@@ -34,14 +34,22 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertTrue({"Move", "Look", "Jump", "Sprint", "LightAttack", "HeavyAttack",
                          "Dodge", "Block", "Transform"}.issubset(names))
 
+    def test_player_and_enemy_blockout_art_exists(self):
+        self.assertTrue((ROOT / "Assets/EchoesOfTheRift/Runtime/Art/ProceduralStickWarrior.cs").is_file())
+        self.assertTrue((ROOT / "Assets/EchoesOfTheRift/Runtime/Art/ProceduralRiftCreature.cs").is_file())
+
     def test_required_gameplay_systems_exist(self):
         paths = (
             "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs",
             "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs",
+            "Assets/EchoesOfTheRift/Runtime/Combat/EnergyResource.cs",
             "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs",
             "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs",
             "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs",
             "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
+            "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs",
+            "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs",
+            "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs",
         )
         for path in paths:
             self.assertTrue((ROOT / path).is_file(), path)
