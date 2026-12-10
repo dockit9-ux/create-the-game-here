@@ -27,6 +27,10 @@ namespace EchoesOfTheRift.Player
         [SerializeField] private CombatHealth ownHealth;
         [SerializeField] private EnergyResource energy;
         [SerializeField] private ThirdPersonPlayerMotor motor;
+        [SerializeField] private StaminaResource stamina;
+        [SerializeField, Min(0f)] private float heavyAttackStaminaCost = 18f;
+        [SerializeField, Min(0f)] private float dodgeStaminaCost = 24f;
+        [SerializeField, Min(0f)] private float blockStaminaPerSecond = 7f;
         [SerializeField] private TransformationController transformations;
         [SerializeField] private PlayerProgression progression;
 
@@ -70,6 +74,7 @@ namespace EchoesOfTheRift.Player
             if (ownHealth == null) ownHealth = GetComponent<CombatHealth>();
             if (motor == null) motor = GetComponent<ThirdPersonPlayerMotor>();
             if (energy == null) energy = GetComponent<EnergyResource>();
+            stamina = GetComponent<StaminaResource>();
             if (transformations == null) transformations = GetComponent<TransformationController>();
             if (progression == null) progression = GetComponent<PlayerProgression>();
             if (feedbackCamera == null && Camera.main != null)
@@ -174,6 +179,9 @@ namespace EchoesOfTheRift.Player
 
             bool blocking = blockAction != null && blockAction.IsPressed();
             if (mobileInput != null) blocking |= mobileInput.IsBlockHeld;
+            if (blocking && stamina != null &&
+                !stamina.TrySpend(blockStaminaPerSecond * Time.deltaTime))
+                blocking = false;
             ownHealth.SetGuarding(blocking);
             if (lockedTarget != null)
             {
@@ -211,6 +219,7 @@ namespace EchoesOfTheRift.Player
         private void TryAttack(bool heavy)
         {
             if (equippedWeapon == null || attacking) return;
+            if (heavy && stamina != null && !stamina.TrySpend(heavyAttackStaminaCost)) return;
 
             if (!heavy && Time.time - lastAttackTime <= comboResetSeconds)
                 comboStep = comboStep % 3 + 1;
@@ -288,6 +297,7 @@ namespace EchoesOfTheRift.Player
         private void TryDodge()
         {
             if (Time.time < nextDodgeTime || motor == null || motor.Controller == null) return;
+            if (stamina != null && !stamina.TrySpend(dodgeStaminaCost)) return;
 
             nextDodgeTime = Time.time + dodgeCooldown;
             Vector3 direction = motor.DesiredMoveDirection.sqrMagnitude > 0.05f
