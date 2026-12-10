@@ -1,43 +1,274 @@
 {
   "name": "PlayerControls",
-  "maps": [{
-    "name": "Gameplay",
-    "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200001",
-    "actions": [
-      {"name":"Move","type":"Value","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200002","expectedControlType":"Vector2","processors":"","interactions":"","initialStateCheck":true},
-      {"name":"Look","type":"Value","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200003","expectedControlType":"Vector2","processors":"","interactions":"","initialStateCheck":true},
-      {"name":"Jump","type":"Button","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200004","expectedControlType":"Button","processors":"","interactions":"","initialStateCheck":false},
-      {"name":"Sprint","type":"Button","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200005","expectedControlType":"Button","processors":"","interactions":"","initialStateCheck":false},
-      {"name":"LightAttack","type":"Button","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200006","expectedControlType":"Button","processors":"","interactions":"","initialStateCheck":false},
-      {"name":"HeavyAttack","type":"Button","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200007","expectedControlType":"Button","processors":"","interactions":"","initialStateCheck":false},
-      {"name":"Dodge","type":"Button","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200008","expectedControlType":"Button","processors":"","interactions":"","initialStateCheck":false},
-      {"name":"Block","type":"Button","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200009","expectedControlType":"Button","processors":"","interactions":"","initialStateCheck":false},
-      {"name":"Transform","type":"Button","id":"9e737c2e-f52a-4c42-b8fa-ea66b620001a","expectedControlType":"Button","processors":"","interactions":"","initialStateCheck":false}
-    ],
-    "bindings": [
-      {"name":"WASD","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200010","path":"2DVector","action":"Move","isComposite":true},
-      {"name":"up","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200011","path":"<Keyboard>/w","action":"Move","isPartOfComposite":true},
-      {"name":"down","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200012","path":"<Keyboard>/s","action":"Move","isPartOfComposite":true},
-      {"name":"left","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200013","path":"<Keyboard>/a","action":"Move","isPartOfComposite":true},
-      {"name":"right","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200014","path":"<Keyboard>/d","action":"Move","isPartOfComposite":true},
-      {"name":"Gamepad Left Stick","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200015","path":"<Gamepad>/leftStick","action":"Move"},
-      {"name":"Mouse Delta","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200020","path":"<Mouse>/delta","action":"Look"},
-      {"name":"Gamepad Right Stick","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200021","path":"<Gamepad>/rightStick","action":"Look"},
-      {"name":"Keyboard Space","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200030","path":"<Keyboard>/space","action":"Jump"},
-      {"name":"Gamepad South","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200031","path":"<Gamepad>/buttonSouth","action":"Jump"},
-      {"name":"Keyboard Shift","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200040","path":"<Keyboard>/leftShift","action":"Sprint"},
-      {"name":"Gamepad Stick Press","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200041","path":"<Gamepad>/leftStickPress","action":"Sprint"},
-      {"name":"Light Attack Keyboard","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200050","path":"<Keyboard>/j","action":"LightAttack"},
-      {"name":"Light Attack Gamepad","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200051","path":"<Gamepad>/buttonWest","action":"LightAttack"},
-      {"name":"Heavy Attack Keyboard","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200052","path":"<Keyboard>/k","action":"HeavyAttack"},
-      {"name":"Heavy Attack Gamepad","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200053","path":"<Gamepad>/buttonNorth","action":"HeavyAttack"},
-      {"name":"Dodge Keyboard","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200054","path":"<Keyboard>/leftCtrl","action":"Dodge"},
-      {"name":"Dodge Gamepad","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200055","path":"<Gamepad>/buttonEast","action":"Dodge"},
-      {"name":"Block Keyboard","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200056","path":"<Keyboard>/leftAlt","action":"Block"},
-      {"name":"Block Gamepad","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200057","path":"<Gamepad>/leftShoulder","action":"Block"},
-      {"name":"Transform Keyboard","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200058","path":"<Keyboard>/q","action":"Transform"},
-      {"name":"Transform Gamepad","id":"9e737c2e-f52a-4c42-b8fa-ea66b6200059","path":"<Gamepad>/rightShoulder","action":"Transform"}
-    ]
-  }],
+  "maps": [
+    {
+      "name": "Gameplay",
+      "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200001",
+      "actions": [
+        {
+          "name": "Move",
+          "type": "Value",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200002",
+          "expectedControlType": "Vector2",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "Look",
+          "type": "Value",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200003",
+          "expectedControlType": "Vector2",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": true
+        },
+        {
+          "name": "Jump",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200004",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Sprint",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200005",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "LightAttack",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200006",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "HeavyAttack",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200007",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Dodge",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200008",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Block",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200009",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Transform",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b620001a",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Ability",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b620001b",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Interact",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b620001c",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
+        }
+      ],
+      "bindings": [
+        {
+          "name": "WASD",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200010",
+          "path": "2DVector",
+          "action": "Move",
+          "isComposite": true
+        },
+        {
+          "name": "up",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200011",
+          "path": "<Keyboard>/w",
+          "action": "Move",
+          "isPartOfComposite": true
+        },
+        {
+          "name": "down",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200012",
+          "path": "<Keyboard>/s",
+          "action": "Move",
+          "isPartOfComposite": true
+        },
+        {
+          "name": "left",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200013",
+          "path": "<Keyboard>/a",
+          "action": "Move",
+          "isPartOfComposite": true
+        },
+        {
+          "name": "right",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200014",
+          "path": "<Keyboard>/d",
+          "action": "Move",
+          "isPartOfComposite": true
+        },
+        {
+          "name": "Gamepad Left Stick",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200015",
+          "path": "<Gamepad>/leftStick",
+          "action": "Move"
+        },
+        {
+          "name": "Mouse Delta",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200020",
+          "path": "<Mouse>/delta",
+          "action": "Look"
+        },
+        {
+          "name": "Gamepad Right Stick",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200021",
+          "path": "<Gamepad>/rightStick",
+          "action": "Look"
+        },
+        {
+          "name": "Keyboard Space",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200030",
+          "path": "<Keyboard>/space",
+          "action": "Jump"
+        },
+        {
+          "name": "Gamepad South",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200031",
+          "path": "<Gamepad>/buttonSouth",
+          "action": "Jump"
+        },
+        {
+          "name": "Keyboard Shift",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200040",
+          "path": "<Keyboard>/leftShift",
+          "action": "Sprint"
+        },
+        {
+          "name": "Gamepad Stick Press",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200041",
+          "path": "<Gamepad>/leftStickPress",
+          "action": "Sprint"
+        },
+        {
+          "name": "Light Attack Keyboard",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200050",
+          "path": "<Keyboard>/j",
+          "action": "LightAttack"
+        },
+        {
+          "name": "Light Attack Gamepad",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200051",
+          "path": "<Gamepad>/buttonWest",
+          "action": "LightAttack"
+        },
+        {
+          "name": "Heavy Attack Keyboard",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200052",
+          "path": "<Keyboard>/k",
+          "action": "HeavyAttack"
+        },
+        {
+          "name": "Heavy Attack Gamepad",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200053",
+          "path": "<Gamepad>/buttonNorth",
+          "action": "HeavyAttack"
+        },
+        {
+          "name": "Dodge Keyboard",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200054",
+          "path": "<Keyboard>/leftCtrl",
+          "action": "Dodge"
+        },
+        {
+          "name": "Dodge Gamepad",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200055",
+          "path": "<Gamepad>/buttonEast",
+          "action": "Dodge"
+        },
+        {
+          "name": "Block Keyboard",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200056",
+          "path": "<Keyboard>/leftAlt",
+          "action": "Block"
+        },
+        {
+          "name": "Block Gamepad",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200057",
+          "path": "<Gamepad>/leftShoulder",
+          "action": "Block"
+        },
+        {
+          "name": "Transform Keyboard",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200058",
+          "path": "<Keyboard>/q",
+          "action": "Transform"
+        },
+        {
+          "name": "Transform Gamepad",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200059",
+          "path": "<Gamepad>/rightShoulder",
+          "action": "Transform"
+        },
+        {
+          "name": "Ability Keyboard",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200060",
+          "path": "<Keyboard>/r",
+          "action": "Ability"
+        },
+        {
+          "name": "Ability Gamepad",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200061",
+          "path": "<Gamepad>/rightTrigger",
+          "action": "Ability"
+        },
+        {
+          "name": "Interact Keyboard",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200062",
+          "path": "<Keyboard>/f",
+          "action": "Interact"
+        },
+        {
+          "name": "Interact Gamepad",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200063",
+          "path": "<Gamepad>/dpad/up",
+          "action": "Interact"
+        }
+      ]
+    }
+  ],
   "controlSchemes": []
 }
