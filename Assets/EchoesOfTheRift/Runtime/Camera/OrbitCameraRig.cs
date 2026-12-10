@@ -1,0 +1,106 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace EchoesOfTheRift.CameraSystem
+{
+    [DisallowMultipleComponent]
+    public sealed class OrbitCameraRig : MonoBehaviour
+    {
+        private const string LookName = "Gameplay/Look";
+
+        [Header("Target")]
+        [SerializeField] private Transform target;
+        [SerializeField] private Vector3 targetOffset = new Vector3(0f, 1.35f, 0f);
+
+        [Header("Orbit")]
+        [SerializeField, Min(0.1f)] private float distance = 5.5f;
+        [SerializeField] private float pitch = 18f;
+        [SerializeField] private float minimumPitch = -25f;
+        [SerializeField] private float maximumPitch = 65f;
+        [SerializeField, Min(0f)] private float mouseSensitivity = 0.08f;
+        [SerializeField, Min(0f)] private float stickSensitivity = 120f;
+        [SerializeField, Min(0f)] private float positionSmoothTime = 14f;
+        [SerializeField, Min(0f)] private float rotationSmoothTime = 18f;
+
+        [Header("Collision")]
+        [SerializeField, Min(0.01f)] private float collisionRadius = 0.2f;
+        [SerializeField, Min(0f)] private float collisionPadding = 0.12f;
+        [SerializeField] private LayerMask obstructionMask = Physics.DefaultRaycastLayers;
+
+        [Header("Input")]
+        [SerializeField] private InputActionAsset inputActions;
+
+        private InputAction lookAction;
+        private float yaw;
+        private Vector3 smoothedPosition;
+
+        private void Awake()
+        {
+            yaw = transform.eulerAngles.y;
+            smoothedPosition = transform.position;
+        }
+
+        private void OnEnable()
+        {
+            CacheLookAction();
+            lookAction?.Enable();
+        }
+
+        private void OnDisable()
+        {
+            lookAction?.Disable();
+        }
+
+        public void Configure(Transform followTarget, InputActionAsset actions)
+        {
+            target = followTarget;
+            inputActions = actions;
+            if (!isActiveAndEnabled) return;
+
+            lookAction?.Disable();
+            CacheLookAction();
+            lookAction?.Enable();
+        }
+
+        private void CacheLookAction()
+        {
+            lookAction = inputActions != null ? inputActions.FindAction(LookName, false) : null;
+        }
+
+        private void LateUpdate()
+        {
+            if (target == null) return;
+
+            if (lookAction != null)
+            {
+                Vector2 look = lookAction.ReadValue<Vector2>();
+                bool mouseInput = lookAction.activeControl != null &&
+                                  lookAction.activeControl.device is Mouse;
+                float sensitivity = mouseInput ? mouseSensitivity : stickSensitivity * Time.deltaTime;
+                yaw += look.x * sensitivity;
+                pitch = Mathf.Clamp(pitch - look.y * sensitivity, minimumPitch, maximumPitch);
+            }
+
+            Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 focus = target.position + targetOffset;
+            Vector3 offset = orbit * new Vector3(0f, 0f, -distance);
+            Vector3 desired = focus + offset;
+            Vector3 ray = desired - focus;
+            float rayLength = ray.magnitude;
+
+            if (rayLength > 0.001f &&
+                Physics.SphereCast(focus, collisionRadius, ray / rayLength,
+                    out RaycastHit hit, rayLength, obstructionMask, QueryTriggerInteraction.Ignore))
+            {
+                float safeDistance = Mathf.Max(0.25f, hit.distance - collisionPadding);
+                desired = focus + ray / rayLength * safeDistance;
+            }
+
+            float positionFactor = 1f - Mathf.Exp(-positionSmoothTime * Time.deltaTime);
+            float rotationFactor = 1f - Mathf.Exp(-rotationSmoothTime * Time.deltaTime);
+            smoothedPosition = Vector3.Lerp(smoothedPosition, desired, positionFactor);
+            transform.position = smoothedPosition;
+            transform.rotation = Quaternion.Slerp(transform.rotation, orbit, rotationFactor);
+        }
+    }
+}

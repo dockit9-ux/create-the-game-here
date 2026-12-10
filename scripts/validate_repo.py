@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Repository checks only; this does not compile Unity C# or create an APK."""
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+EXPECTED_EDITOR = "6000.3.28f1"
+EXPECTED_PACKAGES = {
+    "com.unity.inputsystem": "1.20.2",
+    "com.unity.render-pipelines.universal": "17.3.0",
+}
+REQUIRED_FILES = (
+    "README.md", ".gitignore", ".gitattributes",
+    "ProjectSettings/ProjectVersion.txt", "Packages/manifest.json",
+    "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef",
+    "Assets/EchoesOfTheRift/Editor/EchoesOfTheRift.Editor.asmdef",
+    "Assets/EchoesOfTheRift/Runtime/Player/ThirdPersonPlayerMotor.cs",
+    "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs",
+    "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs",
+    "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions",
+    "BuildScripts/UnityAndroidBuild.cs",
+    "Documentation/TOOLCHAIN.md", "Documentation/PROJECT_STATUS.md",
+    "Documentation/KNOWN_ISSUES.md", "Documentation/ACCEPTANCE_TRACKER.md",
+    "Documentation/BUILD_HISTORY.md", "Documentation/CLOUD_BUILD_SETUP.md",
+    "Documentation/ASSET_LICENSES.md", ".github/workflows/source-validation.yml",
+)
+
+
+def fail(message):
+    print("ERROR: " + message, file=sys.stderr)
+    raise SystemExit(1)
+
+
+def main():
+    missing = [name for name in REQUIRED_FILES if not (ROOT / name).is_file()]
+    if missing:
+        fail("Missing required files: " + ", ".join(missing))
+
+    version = (ROOT / "ProjectSettings/ProjectVersion.txt").read_text(encoding="utf-8")
+    if "m_EditorVersion: " + EXPECTED_EDITOR not in version:
+        fail("ProjectVersion.txt does not match the pinned Unity Editor.")
+
+    manifest = json.loads((ROOT / "Packages/manifest.json").read_text(encoding="utf-8"))
+    dependencies = manifest.get("dependencies", {})
+    for package, expected in EXPECTED_PACKAGES.items():
+        if dependencies.get(package) != expected:
+            fail(package + " must be pinned to " + expected)
+
+    actions = json.loads(
+        (ROOT / "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions").read_text(encoding="utf-8")
+    )
+    gameplay = next((item for item in actions.get("maps", []) if item["name"] == "Gameplay"), None)
+    if gameplay is None:
+        fail("Gameplay action map is missing.")
+    action_names = {item["name"] for item in gameplay.get("actions", [])}
+    if not {"Move", "Look", "Jump", "Sprint"}.issubset(action_names):
+        fail("Gameplay action map is missing a required action.")
+
+    for source in (ROOT / "Assets/EchoesOfTheRift/Runtime").rglob("*.cs"):
+        if "using UnityEditor" in source.read_text(encoding="utf-8"):
+            fail("UnityEditor namespace found in runtime source: " + str(source.relative_to(ROOT)))
+
+    if any(ROOT.rglob("*.gd")):
+        fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
+
+    print("Repository validation passed.")
+    print("Unity import, C# compilation, Unity tests, Android build, and device profiling remain unverified.")
+
+
+if __name__ == "__main__":
+    main()
