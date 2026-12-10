@@ -3,6 +3,8 @@ using EchoesOfTheRift.Abilities;
 using UnityEngine;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Transformations;
+using EchoesOfTheRift.Progression;
+using EchoesOfTheRift.Quests;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -11,6 +13,8 @@ namespace EchoesOfTheRift.Editor
         private const string WeaponFolder = "Assets/EchoesOfTheRift/Data/Weapons";
         private const string TransformationFolder = "Assets/EchoesOfTheRift/Data/Transformations";
         private const string AbilityFolder = "Assets/EchoesOfTheRift/Data/Abilities";
+        private const string SkillFolder = "Assets/EchoesOfTheRift/Data/Skills";
+        private const string QuestFolder = "Assets/EchoesOfTheRift/Data/Quests";
 
         internal static WeaponDefinition LoadTrainingSword()
         {
@@ -57,6 +61,60 @@ namespace EchoesOfTheRift.Editor
             }
             AssetDatabase.SaveAssets();
             return forms;
+        }
+
+        internal static SkillDefinition[] LoadStarterSkills()
+        {
+            EnsureFolder(SkillFolder);
+            return new[]
+            {
+                EnsureSkill("Skill_PowerStrike.asset", "skill.physical.power_strike", "ضربة حاسمة", SkillTreeCategory.PhysicalCombat, 1, 1, "", 1.05f, 1f, 0f, 0f),
+                EnsureSkill("Skill_WeaponDiscipline.asset", "skill.weapon.discipline", "إتقان السلاح", SkillTreeCategory.WeaponMastery, 2, 1, "", 1.08f, 1f, 0f, 0f),
+                EnsureSkill("Skill_EnergyFlow.asset", "skill.energy.flow", "تدفق الطاقة", SkillTreeCategory.EnergyTechniques, 2, 1, "", 1f, 1f, 0f, 20f),
+                EnsureSkill("Skill_Resonance.asset", "skill.transformation.resonance", "رنين التحول", SkillTreeCategory.TransformationMastery, 4, 2, "skill.energy.flow", 1.08f, 1f, 0f, 0f),
+                EnsureSkill("Skill_Stalwart.asset", "skill.defence.stalwart", "الثبات", SkillTreeCategory.Defence, 1, 1, "", 1f, 1f, 25f, 0f),
+                EnsureSkill("Skill_WindStep.asset", "skill.mobility.wind_step", "خطوة الريح", SkillTreeCategory.Mobility, 1, 1, "", 1f, 1.08f, 0f, 0f)
+            };
+        }
+
+        internal static QuestDefinition[] LoadStoryQuests()
+        {
+            EnsureFolder(QuestFolder);
+            return new[] { EnsureFirstEchoesQuest() };
+        }
+
+        private static QuestDefinition EnsureFirstEchoesQuest()
+        {
+            const string path = "Assets/EchoesOfTheRift/Data/Quests/Quest_FirstEchoes.asset";
+            QuestDefinition asset = AssetDatabase.LoadAssetAtPath<QuestDefinition>(path);
+            if (asset != null) return asset;
+
+            var objectives = new[] { new QuestObjectiveDefinition(), new QuestObjectiveDefinition() };
+            objectives[0].Configure("first_echoes.defeat_stalkers", "combat.enemy_defeated",
+                "اهزم مخلوقين من مخلوقات الصدع", 2);
+            objectives[1].Configure("first_echoes.open_cache", "world.treasure_opened",
+                "افتح صندوق الكنز القديم", 1);
+
+            asset = ScriptableObject.CreateInstance<QuestDefinition>();
+            asset.Configure("quest.first_echoes", "أولى الأصداء",
+                "استكشف الغابة واكتشف مصدر الهمسات التي تتردد بين الأطلال.", objectives, 90);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static SkillDefinition EnsureSkill(string fileName, string id, string arabicName,
+            SkillTreeCategory category, int requiredLevel, int cost, string prerequisite,
+            float damage, float movement, float healthBonus, float energyBonus)
+        {
+            string path = SkillFolder + "/" + fileName;
+            SkillDefinition asset = AssetDatabase.LoadAssetAtPath<SkillDefinition>(path);
+            if (asset != null) return asset;
+
+            asset = ScriptableObject.CreateInstance<SkillDefinition>();
+            asset.Configure(id, arabicName, category, requiredLevel, cost, prerequisite,
+                damage, movement, healthBonus, energyBonus);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
         }
 
         internal static WeaponDefinition[] EnsureAllWeapons()

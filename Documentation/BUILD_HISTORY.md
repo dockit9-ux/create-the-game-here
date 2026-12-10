@@ -1,10 +1,11 @@
 # Build history
 
-| Date (UTC) | Branch | Change | Unity result | Android artifact |
-|---|---|---|---|---|
-| 2026-12-10 | main | Initialized repository identity and project rules | Not run | None |
-| 2026-12-10 | feature/unity-foundation | Added Unity project foundation, URP/Input System manifest, starter motor/camera, Editor scene builder, Android build entry point, docs, and source CI | Not run in this session | None |
-| 2026-12-10 | feature/unity-foundation | Moved Android build entry point under the Editor assembly and removed the unused root-level copy | Not run in Unity; source CI passed on later commit | None |
-| 2026-12-10 | feature/unity-foundation | Added repository documentation and updated acceptance records | GitHub Actions source validation passed on commit 7563ad4c2c39373e9849265f2e7addec12e3e128 | None |
+| Date (UTC) | Branch | Change | Repository CI | Unity result | Android artifact |
+|---|---|---|---|---|---|
+| 2026-12-10 | main | Initialized repository identity and project rules | Not run | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Added Unity 6000.3.28f1 foundation, movement, camera, touch routing, blockout hero/enemy, weapon/form data and graybox scene generator | Passed on earlier commits | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Added data-driven form abilities, treasure interaction and graybox HUD hooks | Source CI passed on prior commit | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Added XP/levels/attributes/six skill categories, first signal-driven quest and schema-v2 save migration with v1 preservation | Pending for this commit | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Integrated progression/quest/save into graybox scene; fixed HUD arity and source CI coverage | Pending for this commit | Not run | None |
 
-A source change is not a Unity compilation. A green repository-validation workflow is not a Unity build. A successful Unity build is not proof of correct installation or stable FPS on the target device.
+A passing repository source-validation workflow is not a Unity compile. A successful Unity build is not proof of correct installation or target-device frame rate.

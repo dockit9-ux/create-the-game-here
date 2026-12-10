@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Transformations;
 
 namespace EchoesOfTheRift.Player
@@ -26,6 +27,7 @@ namespace EchoesOfTheRift.Player
         [SerializeField] private EnergyResource energy;
         [SerializeField] private ThirdPersonPlayerMotor motor;
         [SerializeField] private TransformationController transformations;
+        [SerializeField] private PlayerProgression progression;
 
         [Header("Timing")]
         [SerializeField, Min(0.05f)] private float dodgeDuration = 0.2f;
@@ -61,6 +63,8 @@ namespace EchoesOfTheRift.Player
             if (ownHealth == null) ownHealth = GetComponent<CombatHealth>();
             if (motor == null) motor = GetComponent<ThirdPersonPlayerMotor>();
             if (energy == null) energy = GetComponent<EnergyResource>();
+            if (transformations == null) transformations = GetComponent<TransformationController>();
+            if (progression == null) progression = GetComponent<PlayerProgression>();
         }
 
         private void OnEnable()
@@ -181,6 +185,7 @@ namespace EchoesOfTheRift.Player
             float comboMultiplier = heavy ? 1.35f : 1f + (step - 1) * 0.12f;
             float damage = (heavy ? equippedWeapon.HeavyDamage : equippedWeapon.LightDamage) * comboMultiplier;
             if (transformations != null) damage *= transformations.DamageMultiplier;
+            if (progression != null) damage *= progression.DamageMultiplier;
 
             for (int index = 0; index < count; index++)
             {

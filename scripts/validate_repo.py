@@ -29,6 +29,16 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs",
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs",
+    "Assets/EchoesOfTheRift/Runtime/Abilities/AbilityDefinition.cs",
+    "Assets/EchoesOfTheRift/Runtime/Abilities/PlayerAbilityCaster.cs",
+    "Assets/EchoesOfTheRift/Runtime/Progression/PlayerProgression.cs",
+    "Assets/EchoesOfTheRift/Runtime/Progression/SkillDefinition.cs",
+    "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs",
+    "Assets/EchoesOfTheRift/Runtime/Quests/QuestSignalBus.cs",
+    "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/IWorldInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/PlayerInteractor.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs",
@@ -73,10 +83,10 @@ def main():
     action_names = {item["name"] for item in gameplay.get("actions", [])}
     required_actions = {
         "Move", "Look", "Jump", "Sprint", "LightAttack", "HeavyAttack",
-        "Dodge", "Block", "Transform"
+        "Dodge", "Block", "Transform", "Ability", "Interact"
     }
     if not required_actions.issubset(action_names):
-        fail("Gameplay action map is missing required movement/combat actions.")
+        fail("Gameplay action map is missing required actions.")
 
     for source in (ROOT / "Assets/EchoesOfTheRift/Runtime").rglob("*.cs"):
         if "using UnityEditor" in source.read_text(encoding="utf-8"):

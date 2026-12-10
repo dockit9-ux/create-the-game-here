@@ -1,26 +1,33 @@
 using UnityEngine;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.Transformations;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.UI
 {
-    /// <summary>Temporary HUD for the graybox validation scene; not the final localized production Canvas.</summary>
+    /// <summary>Temporary Arabic-first HUD for technical validation; not the final Canvas.</summary>
     [DisallowMultipleComponent]
     public sealed class BasicGameplayHUD : MonoBehaviour
     {
         [SerializeField] private CombatHealth playerHealth;
         [SerializeField] private EnergyResource playerEnergy;
         [SerializeField] private TransformationController transformations;
+        [SerializeField] private PlayerInteractor playerInteractor;
+        [SerializeField] private QuestLog questLog;
         [SerializeField] private bool showDebugStatus;
         private GUIStyle labelStyle;
         private GUIStyle smallStyle;
 
         public void Configure(CombatHealth health, EnergyResource energy,
-            TransformationController transformationController)
+            TransformationController transformationController, PlayerInteractor interactor = null,
+            QuestLog activeQuestLog = null)
         {
             playerHealth = health;
             playerEnergy = energy;
             transformations = transformationController;
+            playerInteractor = interactor;
+            questLog = activeQuestLog;
         }
 
         private void OnGUI()
@@ -28,31 +35,43 @@ namespace EchoesOfTheRift.UI
             EnsureStyles();
             float width = Screen.width;
             float height = Screen.height;
+            GUI.Box(new Rect(16f, 14f, 242f, 98f), GUIContent.none);
 
-            GUI.Box(new Rect(16f, 14f, 242f, 96f), GUIContent.none);
-            float healthFraction = playerHealth != null && playerHealth.MaximumHealth > 0f
+            float hp = playerHealth != null && playerHealth.MaximumHealth > 0f
                 ? playerHealth.CurrentHealth / playerHealth.MaximumHealth : 1f;
-            float energyFraction = playerEnergy != null && playerEnergy.Maximum > 0f
+            float ep = playerEnergy != null && playerEnergy.Maximum > 0f
                 ? playerEnergy.Current / playerEnergy.Maximum : 0f;
-            GUI.Label(new Rect(28f, 20f, 210f, 24f),
-                "الصحة  " + Mathf.RoundToInt(healthFraction * 100f) + "%", labelStyle);
-            DrawBar(new Rect(28f, 47f, 215f, 10f), healthFraction, new Color(0.72f, 0.16f, 0.18f));
-            GUI.Label(new Rect(28f, 63f, 210f, 24f),
-                "الطاقة  " + Mathf.RoundToInt(energyFraction * 100f) + "%", labelStyle);
-            DrawBar(new Rect(28f, 90f, 215f, 8f), energyFraction, new Color(0.08f, 0.72f, 0.85f));
+
+            GUI.Label(new Rect(28f, 19f, 210f, 24f), "الصحة  " + Mathf.RoundToInt(hp * 100f) + "%", labelStyle);
+            DrawBar(new Rect(28f, 45f, 215f, 9f), hp, new Color(0.72f, 0.16f, 0.18f));
+            GUI.Label(new Rect(28f, 61f, 210f, 24f), "الطاقة  " + Mathf.RoundToInt(ep * 100f) + "%", labelStyle);
+            DrawBar(new Rect(28f, 88f, 215f, 8f), ep, new Color(0.08f, 0.72f, 0.85f));
 
             GUI.Box(new Rect(width * 0.40f, 14f, width * 0.58f, 38f), GUIContent.none);
             GUI.Label(new Rect(width * 0.41f, 18f, width * 0.56f, 28f),
                 transformations != null && transformations.IsActive
                     ? "أصداء الصدع  •  " + transformations.CurrentForm.DisplayNameArabic
-                    : "أصداء الصدع  •  ساحة الاختبار", labelStyle);
+                    : "أصداء الصدع  •  فيردانت ريتش", labelStyle);
 
             DrawControl(new Rect(18f, 118f, 126f, 54f), "ركض");
             DrawControl(new Rect(18f, height - 154f, 142f, 136f), "حركة");
             DrawControl(new Rect(width - 318f, height - 124f, 300f, 106f),
                 "ضربة خفيفة   ضربة ثقيلة\nمراوغة   قفز   صد   تحوّل");
             GUI.Label(new Rect(width - 310f, height - 158f, 290f, 26f),
-                "اسحب في أعلى اليمين لتدوير الكاميرا", smallStyle);
+                "أعلى اليمين: الكاميرا • R: قدرة • F: تفاعل", smallStyle);
+
+            if (questLog != null && !string.IsNullOrEmpty(questLog.CurrentObjectiveLine))
+            {
+                GUI.Box(new Rect(width * 0.5f - 185f, 64f, 370f, 54f), GUIContent.none);
+                GUI.Label(new Rect(width * 0.5f - 175f, 68f, 350f, 46f),
+                    questLog.CurrentObjectiveLine, smallStyle);
+            }
+            if (playerInteractor != null && !string.IsNullOrEmpty(playerInteractor.CurrentPrompt))
+            {
+                GUI.Box(new Rect(width * 0.5f - 150f, height * 0.70f, 300f, 44f), GUIContent.none);
+                GUI.Label(new Rect(width * 0.5f - 140f, height * 0.70f + 4f, 280f, 34f),
+                    playerInteractor.CurrentPrompt + "  •  F", labelStyle);
+            }
 
             if (showDebugStatus)
                 GUI.Label(new Rect(18f, height - 18f, 520f, 18f),
@@ -62,13 +81,14 @@ namespace EchoesOfTheRift.UI
         private void EnsureStyles()
         {
             if (labelStyle != null) return;
-            labelStyle = new GUIStyle(GUI.skin.label);
-            labelStyle.fontSize = Mathf.Clamp(Screen.height / 38, 14, 24);
+            labelStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Clamp(Screen.height / 38, 14, 24),
+                wordWrap = true,
+                alignment = TextAnchor.MiddleLeft
+            };
             labelStyle.normal.textColor = Color.white;
-            labelStyle.alignment = TextAnchor.MiddleLeft;
-            labelStyle.wordWrap = true;
-            smallStyle = new GUIStyle(labelStyle);
-            smallStyle.fontSize = Mathf.Clamp(Screen.height / 52, 11, 18);
+            smallStyle = new GUIStyle(labelStyle) { fontSize = Mathf.Clamp(Screen.height / 52, 11, 18) };
         }
 
         private static void DrawControl(Rect rect, string label)

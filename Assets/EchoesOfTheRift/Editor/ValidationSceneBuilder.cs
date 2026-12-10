@@ -14,6 +14,8 @@ using EchoesOfTheRift.Save;
 using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.UI;
 using EchoesOfTheRift.World;
+using EchoesOfTheRift.Progression;
+using EchoesOfTheRift.Quests;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -33,6 +35,8 @@ namespace EchoesOfTheRift.Editor
             WeaponDefinition[] weapons = GameDataBootstrapper.EnsureAllWeapons();
             WeaponDefinition trainingSword = GameDataBootstrapper.LoadTrainingSword();
             TransformationDefinition[] forms = GameDataBootstrapper.LoadAllTransformations();
+            SkillDefinition[] starterSkills = GameDataBootstrapper.LoadStarterSkills();
+            QuestDefinition[] storyQuests = GameDataBootstrapper.LoadStoryQuests();
             if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null || forms.Length != 4)
                 throw new InvalidOperationException("Gameplay data assets could not be created.");
 
@@ -75,8 +79,11 @@ namespace EchoesOfTheRift.Editor
 
             CombatHealth playerHealth = player.AddComponent<CombatHealth>();
             EnergyResource playerEnergy = player.AddComponent<EnergyResource>();
+            PlayerProgression progression = player.AddComponent<PlayerProgression>();
+            progression.Configure(playerHealth, playerEnergy, starterSkills);
             MobileTouchInput touchInput = player.AddComponent<MobileTouchInput>();
             TransformationController transformationController = player.AddComponent<TransformationController>();
+            ThirdPersonPlayerMotor motor = player.AddComponent<ThirdPersonPlayerMotor>();
             ProceduralStickWarrior warrior = player.AddComponent<ProceduralStickWarrior>();
             SetLayerRecursively(player.transform, PlayerLayer);
 
@@ -93,7 +100,6 @@ namespace EchoesOfTheRift.Editor
             OrbitCameraRig cameraRig = cameraObject.AddComponent<OrbitCameraRig>();
             cameraRig.Configure(player.transform, controls, touchInput);
 
-            ThirdPersonPlayerMotor motor = player.AddComponent<ThirdPersonPlayerMotor>();
             motor.Configure(controls, cameraObject.transform, touchInput, transformationController);
 
             Renderer[] warriorRenderers = warrior.GetComponentsInChildren<Renderer>(true);
@@ -112,10 +118,14 @@ namespace EchoesOfTheRift.Editor
             interactor.Configure(controls, touchInput, player.transform);
             CreateTreasureChest(new Vector3(1.8f, 0.55f, 2.0f));
 
+            QuestLog questLog = player.AddComponent<QuestLog>();
+            questLog.Configure(storyQuests, progression);
+            questLog.Accept("quest.first_echoes");
+
             player.AddComponent<PlayerSaveController>();
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
-            hud.Configure(playerHealth, playerEnergy, transformationController, interactor);
+            hud.Configure(playerHealth, playerEnergy, transformationController, interactor, questLog);
 
             CreateEnemy(new Vector3(0f, 0f, 7.5f), player.transform);
             CreateEnemy(new Vector3(-3.5f, 0f, 12f), player.transform);

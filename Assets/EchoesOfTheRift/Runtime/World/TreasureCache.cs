@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Quests;
 
 namespace EchoesOfTheRift.World
 {
@@ -40,6 +41,7 @@ namespace EchoesOfTheRift.World
             EnergyResource resource = interactor.GetComponentInParent<EnergyResource>();
             if (health != null) health.Restore(healingReward);
             if (resource != null) resource.Restore(energyReward);
+            QuestSignalBus.Publish("world.treasure_opened", 1);
             onOpened?.Invoke();
         }
     }

@@ -2,39 +2,59 @@
 
 Last updated: 2026-12-10.
 
-## Repository
+## Repository and workflow
 
-- [x] New repository inspected before writing.
-- [x] Authenticated GitHub account verified as dockit9-ux.
-- [x] Repository permissions verified: admin, maintain, pull, push, triage.
-- [x] main initialized.
-- [x] develop branch created.
-- [x] feature/unity-foundation branch created.
-- [x] Draft PR #1 opened from feature/unity-foundation to develop.
-- [ ] Foundation PR merged into develop.
-- [ ] Branch protection settings independently verified.
+- [x] New GitHub repository: dockit9-ux/create-the-game-here.
+- [x] Default branch confirmed: main.
+- [x] main, develop, and feature/unity-foundation exist.
+- [x] Draft pull request #1 targets develop.
+- [x] GitHub permissions verified: admin, maintain, pull, push, triage.
+- [ ] Pull request is not merged.
+- [ ] Branch protection / required-check policy not independently verified.
 
-## Phase 0 — New project foundation
+## Pinned toolchain
 
-| Item | Status | Evidence |
+- Unity Editor: **6000.3.28f1 (Unity 6.3 LTS)**.
+- URP: **17.3.0**.
+- Input System: **1.20.2**.
+- Android build entry point sets IL2CPP and ARM64.
+- Keep these pinned; do not change without a verified migration.
+
+Unity 6.7 LTS was announced on 2026-12-09, but the UBA supported-version table checked on 2026-12-10 did not list 6000.7 LTS as supported. The project remains on 6000.3.28f1, the selected stable UBA-supported LTS patch.
+
+## Source foundations — not Unity-tested
+
+| Area | Current source work | Status |
 |---|---|---|
-| Repository / branch structure | Implemented | main, develop, feature/unity-foundation |
-| Unity toolchain decision | Implemented as documentation | Documentation/TOOLCHAIN.md |
-| URP and Input System package manifest | Implemented; import unverified | Packages/manifest.json |
-| Active URP pipeline asset and Graphics/Quality assignment | Not configured | Requires pinned Unity Editor import and editor-side configuration |
-| Unity project folder layout | Partially implemented | Assets, Packages, ProjectSettings |
-| Runtime / Editor assembly split | Implemented in source; Unity compile unverified | Two asmdef files |
-| Third-person motor foundation | Implemented in source; Unity compile unverified | ThirdPersonPlayerMotor.cs |
-| Orbit camera foundation | Implemented in source; Unity compile unverified | OrbitCameraRig.cs |
-| Graybox scene generator | Implemented in source; not run in Unity | ValidationSceneBuilder.cs |
-| Android development build entry point | Implemented in Editor source; not run | UnityAndroidBuild.cs |
-| Repository validation workflow | Tested | GitHub Actions run 48571713600 completed successfully on commit 7563ad4c2c39373e9849265f2e7addec12e3e128 |
-| Unity import / C# compilation | Blocked | No Unity Editor in this execution environment |
-| Unity EditMode / PlayMode tests | Blocked | Requires a working Unity Editor project |
-| Unity Build Automation connection | Blocked | No Unity Dashboard / UBA connection exposed to current tools |
-| Android ARM64 APK | Not built | No UBA build result exists |
-| Real-device performance | Pending | Must run on the Realme X2 Pro |
+| Third-person movement | Camera-relative CharacterController, jump, gravity, sprint and progression movement bonuses | Implemented; Unity compile/runtime unverified |
+| Orbit camera | 360 yaw, pitch, smooth follow, sphere-cast obstruction, touch drag | Implemented; Unity runtime unverified |
+| Mobile input | Multi-touch joystick/look, sprint, combat, transform, ability, interact | Input router implemented; final configurable HUD and device testing pending |
+| Protagonist | Articulated procedural 3D blockout with primitive parts | Graybox only; no production skinned rig/animation |
+| Enemies | Procedural Rift creature and basic melee chase/attack; defeat awards XP and quest signal | One basic enemy class; no navmesh/ranged/flying/boss archetypes |
+| Combat | Light/heavy attacks, three-step light chain, guard reduction, dodge invulnerability, deduplicated 3D overlap hits and skill damage bonuses | Partial; no charged, air, parry, counters, lock-on, finishers or weapon-specific full movesets |
+| Weapons | Six ScriptableObject weapon definitions | Data foundations only; equip/upgrade UI, separate movesets and bow projectiles pending |
+| Transformations | Four form data assets, timed activation, energy costs, stat multipliers and unique ability links | Framework only; form-specific models, animation, VFX and cinematics pending |
+| Abilities | Area caster with costs/cooldowns; four form-linked definitions | Framework only; all eight named techniques not yet authored as distinct mechanics |
+| World interaction | Generic interactable scan/prompt and treasure cache with healing/energy and quest signal | One graybox interactable; doors, keys, mechanisms, shrines and NPCs pending |
+| Quests | First quest definition, signal bus, enemy-defeat and treasure objectives, objective tracker | First graybox objective loop wired in source; Unity runtime verification pending |
+| Progression | XP/level, skill points, four attributes, six skill-tree categories, data-driven skill effects | Foundation; catalogue/balance/UI and tests pending |
+| Saving | Schema 2, temp-file/backup recovery, v1 migration, player stats, skills and active/completed quests | Partial; inventory/equipment/transformation/discovery/settings still incomplete |
+| Environment | Verdant Reach graybox generator with trees, rocks, ruins, cache and two enemy spawns | Generator not run in Unity; no water, villages, caves, shrine or boss yet |
+| HUD | Temporary Arabic health/energy, form, quest and interaction debug display | Not final Canvas; Arabic shaping/RTL not verified |
+| CI | GitHub Actions checks pinned metadata, source structure and Python integrity tests | Source-only CI; not a Unity build |
+| Unity / APK | Android ARM64 IL2CPP build method exists | Blocked; no Dashboard/UBA authorization, no APK |
 
-## Next milestone
+## Not started or still missing
 
-Connect this repository to Unity Build Automation, import with the pinned Editor, resolve actual compiler/import errors, configure and verify the URP pipeline asset, generate and inspect the graybox scene, run Unity tests, then build and verify a debug ARM64 APK. Do not start large world production until that foundation passes.
+Main menu and intro; five authored connected regions; story/NPC dialogue; proper boss AI and arenas; all eight unique techniques; four unique transformation appearances and cinematics; six complete weapon movesets; inventory, armour, crafting, loot, settings and equipment UI; functional shrines/map/fast travel; full weather/day-night; verified Arabic shaping and English localization; production art/rigging/animation/audio; world streaming/LOD/pooling; URP asset assignment; Unity EditMode/PlayMode testing; APK and physical device tests.
+
+## Blockers
+
+1. Unity Dashboard / Build Automation sign-in and repository authorization are not available in the current browser connection.
+2. No Unity Editor import or C# compile has been performed.
+3. URP package is pinned but no UniversalRenderPipelineAsset is assigned in GraphicsSettings/QualitySettings.
+4. The graybox scene generator has not run inside Unity.
+5. No Android ARM64 APK/AAB has been built or verified.
+6. No 60 FPS, thermal, memory, battery or crash measurements exist for the target phone.
+
+A passing source-validation workflow is not a Unity compilation, APK build, or device acceptance result.

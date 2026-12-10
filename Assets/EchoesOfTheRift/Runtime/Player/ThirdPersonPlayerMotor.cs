@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Transformations;
 
 namespace EchoesOfTheRift.Player
@@ -25,6 +26,7 @@ namespace EchoesOfTheRift.Player
         [SerializeField] private float gravity = -24f;
         [SerializeField, Min(0f)] private float rotationDegreesPerSecond = 720f;
         [SerializeField] private TransformationController transformations;
+        [SerializeField] private PlayerProgression progression;
 
         private CharacterController controller;
         private InputAction moveAction;
@@ -39,6 +41,8 @@ namespace EchoesOfTheRift.Player
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
+            if (transformations == null) transformations = GetComponent<TransformationController>();
+            if (progression == null) progression = GetComponent<PlayerProgression>();
             if (controller == null)
             {
                 Debug.LogError("ThirdPersonPlayerMotor requires a CharacterController.", this);
@@ -117,6 +121,7 @@ namespace EchoesOfTheRift.Player
             if (mobileInput != null) sprinting |= mobileInput.IsSprintHeld;
             float speed = sprinting ? sprintSpeed : walkSpeed;
             if (transformations != null) speed *= transformations.MovementMultiplier;
+            if (progression != null) speed *= progression.MovementMultiplier;
 
             controller.Move((DesiredMoveDirection * speed + verticalVelocity) * Time.deltaTime);
 

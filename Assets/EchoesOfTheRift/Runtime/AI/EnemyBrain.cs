@@ -1,5 +1,7 @@
 using UnityEngine;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Progression;
+using EchoesOfTheRift.Quests;
 
 namespace EchoesOfTheRift.AI
 {
@@ -134,7 +136,13 @@ namespace EchoesOfTheRift.AI
 
         private void HandleDeath()
         {
+            if (State == EnemyState.Dead) return;
             State = EnemyState.Dead;
+            GameObject instigator = health != null ? health.LastDamageInstigator : null;
+            PlayerProgression playerProgression = instigator != null
+                ? instigator.GetComponentInParent<PlayerProgression>() : null;
+            playerProgression?.AddExperience(20);
+            QuestSignalBus.Publish("combat.enemy_defeated", 1);
             enabled = false;
         }
 
