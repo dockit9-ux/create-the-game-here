@@ -53,7 +53,7 @@ Source of requirements: the owner's uploaded `ECHOES_OF_THE_RIFT.txt` master dev
 - Active branch: `feature/unity-foundation`.
 - Review path: draft PR #1 into `develop`; it is not merged.
 - Pinned Editor/package decision: Unity 6000.3.30f1 / URP 17.3.0 / Input System 1.20.2.
-- Latest repository quality-gate result recorded for the current head: success. It runs source metadata validation and Python tests only.
+- Latest repository quality-gate result for the current audited head f0ad3d60654ae1b3d50af877ef0ffe04a95f5f81: success in [run #48641373368](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48641373368). It runs source metadata validation and Python tests only.
 - Unity import, C# compilation, Unity EditMode/PlayMode tests, URP asset assignment, generated scene execution, Android APK/AAB build and physical-device profiling: **not performed / not verified**.
 
 ## Release gate
