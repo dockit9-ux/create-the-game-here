@@ -16,6 +16,9 @@ namespace EchoesOfTheRift.CameraSystem
 
         [Header("Orbit")]
         [SerializeField, Min(0.1f)] private float distance = 5.5f;
+        [SerializeField, Min(0.1f)] private float minimumDistance = 2.2f;
+        [SerializeField, Min(0.1f)] private float maximumDistance = 8.5f;
+        [SerializeField, Min(0f)] private float pinchZoomSensitivity = 0.012f;
         [SerializeField] private float pitch = 18f;
         [SerializeField] private float minimumPitch = -25f;
         [SerializeField] private float maximumPitch = 65f;
@@ -45,6 +48,8 @@ namespace EchoesOfTheRift.CameraSystem
         private void Awake()
         {
             yaw = transform.eulerAngles.y;
+            maximumDistance = Mathf.Max(minimumDistance, maximumDistance);
+            distance = Mathf.Clamp(distance, minimumDistance, maximumDistance);
             smoothedPosition = transform.position;
         }
 
@@ -120,6 +125,10 @@ namespace EchoesOfTheRift.CameraSystem
                 yaw += touchDelta.x * touchSensitivity;
                 pitch = Mathf.Clamp(pitch - touchDelta.y * touchSensitivity,
                     minimumPitch, maximumPitch);
+                float pinchDelta = mobileInput.ConsumeZoomDelta();
+                if (Mathf.Abs(pinchDelta) > 0.01f)
+                    distance = Mathf.Clamp(distance - pinchDelta * pinchZoomSensitivity,
+                        minimumDistance, maximumDistance);
             }
 
             if (lockedTarget != null)
