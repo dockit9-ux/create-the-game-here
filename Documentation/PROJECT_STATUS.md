@@ -11,7 +11,7 @@ Last updated: 2026-12-10.
 
 ## Pinned toolchain
 
-- Unity Editor: **6000.3.28f1 (Unity 6.3 LTS)**.
+- Unity Editor: **6000.3.30f1 (Unity 6.3 LTS)**.
 - URP: **17.3.0**.
 - Input System: **1.20.2**.
 - Android entry point sets IL2CPP and ARM64.
@@ -43,6 +43,8 @@ Last updated: 2026-12-10.
 Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling, profiling optimization and actual performance acceptance; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Corrected the enemy AI timing model: the 0.2-second think interval now throttles target/state decisions only; pursuit movement, facing and CharacterController gravity update every frame. Added repository regression tests for this contract. This source change is CI-tested but still awaits Unity PlayMode verification.
 
 - Completed the first quest reward loop: bilingual objectives, 90 XP + 80 currency, inventory-backed reward payout and automatic checkpoints on acceptance, progress and completion; existing quest assets update idempotently.
 
