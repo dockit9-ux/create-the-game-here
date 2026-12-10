@@ -456,5 +456,14 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("maximumDistance", camera)
 
 
+    def test_day_night_cycle_has_night_dawn_noon_and_sunset_phases(self):
+        atmosphere = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs").read_text(encoding="utf-8")
+        self.assertIn("EvaluateDaylight(timeOfDay)", atmosphere)
+        self.assertIn("(Mathf.Repeat(normalizedTime, 1f) - 0.25f)", atmosphere)
+        self.assertIn("2f * Mathf.PI", atmosphere)
+        self.assertIn("Mathf.Clamp01(Mathf.Sin(cycleAngle))", atmosphere)
+        self.assertIn("timeOfDay + Time.deltaTime / fullDayDurationSeconds", atmosphere)
+
+
 if __name__ == "__main__":
     unittest.main()
