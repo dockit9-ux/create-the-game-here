@@ -365,6 +365,8 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("VolumeFor(channel)", audio)
         self.assertIn("SetControlPreferences", settings)
         self.assertIn("Handheld.Vibrate()", touch)
+        overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs").read_text(encoding="utf-8")
+        self.assertIn('radius, touchInput.IsBlockHeld', overlay)
         self.assertIn("leftHandedLayout", touch)
         self.assertIn("SetReducedCameraShake", camera)
 
