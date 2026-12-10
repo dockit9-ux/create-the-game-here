@@ -58,3 +58,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-10 | feature/unity-foundation | Added buffered follow-up attack input, per-category combo lengths and Animator weapon/combo metadata with source regression checks | Pending for latest commit | Not run | None |
 
 | 2026-12-10 | feature/unity-foundation | Added a section-by-section audit mapping all 31 master-prompt sections to current source evidence, blockers and release gates | Pending for latest commit | Not run | None |
+
+| 2026-12-10 | feature/unity-foundation | Added distance-scaled enemy AI think intervals and slower lost-target retries while preserving frame-based movement; added regression checks | Pending for latest commit | Not run | None |
