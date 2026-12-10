@@ -52,3 +52,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 
 | 2026-12-10 | feature/unity-foundation | Corrected enemy AI timing so think throttling no longer slows movement/turning; added source regression tests | Passed | Not run | None |
 | 2026-12-10 | feature/unity-foundation | Pinned Unity Editor to official 6000.3.30f1 patch, updated repository validator, and recorded UBA/version rationale | Pending | Not run | None |
+
+| 2026-12-10 | feature/unity-foundation | Added stamina resource with delayed regeneration, sprint/jump/dodge/heavy-attack/guard costs, HUD and save schema v6 migration | Pending for latest commit | Not run | None |
