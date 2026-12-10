@@ -28,6 +28,7 @@ namespace EchoesOfTheRift.Input
         private int blockFinger = NoFinger;
         private int transformFinger = NoFinger;
         private int abilityFinger = NoFinger;
+        private int secondaryAbilityFinger = NoFinger;
         private int interactFinger = NoFinger;
 
         private Vector2 movementOrigin;
@@ -39,6 +40,7 @@ namespace EchoesOfTheRift.Input
         private bool dodgePressed;
         private bool transformPressed;
         private bool abilityPressed;
+        private bool secondaryAbilityPressed;
         private bool interactPressed;
 
         public bool HasMovementInput => movementFinger != NoFinger;
@@ -97,6 +99,12 @@ namespace EchoesOfTheRift.Input
             float y = Screen.height > 0 ? position.y / Screen.height : 0f;
 
             // Upper-right corner hosts ability and interaction, before camera drag is considered.
+            if (x >= 0.86f && y >= 0.64f && y < 0.78f && secondaryAbilityFinger == NoFinger)
+            {
+                secondaryAbilityFinger = id;
+                secondaryAbilityPressed = true;
+                return;
+            }
             if (x >= 0.86f && y >= 0.78f && abilityFinger == NoFinger)
             {
                 abilityFinger = id;
@@ -189,6 +197,7 @@ namespace EchoesOfTheRift.Input
             if (id == blockFinger) blockFinger = NoFinger;
             if (id == transformFinger) transformFinger = NoFinger;
             if (id == abilityFinger) abilityFinger = NoFinger;
+            if (id == secondaryAbilityFinger) secondaryAbilityFinger = NoFinger;
             if (id == interactFinger) interactFinger = NoFinger;
         }
 
@@ -205,6 +214,7 @@ namespace EchoesOfTheRift.Input
         public bool ConsumeDodgePressed() => Consume(ref dodgePressed);
         public bool ConsumeTransformPressed() => Consume(ref transformPressed);
         public bool ConsumeAbilityPressed() => Consume(ref abilityPressed);
+        public bool ConsumeSecondaryAbilityPressed() => Consume(ref secondaryAbilityPressed);
         public bool ConsumeInteractPressed() => Consume(ref interactPressed);
 
         private static bool Consume(ref bool state)
@@ -230,11 +240,12 @@ namespace EchoesOfTheRift.Input
         {
             movementFinger = cameraFinger = sprintFinger = lightFinger = heavyFinger =
                 jumpFinger = dodgeFinger = blockFinger = transformFinger = abilityFinger =
+                secondaryAbilityFinger =
                 interactFinger = NoFinger;
             movement = Vector2.zero;
             lookDelta = Vector2.zero;
             jumpPressed = lightPressed = heavyPressed = dodgePressed = transformPressed =
-                abilityPressed = interactPressed = false;
+                abilityPressed = secondaryAbilityPressed = interactPressed = false;
         }
     }
 }

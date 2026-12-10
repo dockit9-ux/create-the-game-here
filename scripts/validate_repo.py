@@ -31,6 +31,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs",
     "Assets/EchoesOfTheRift/Runtime/Abilities/AbilityDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Abilities/PlayerAbilityCaster.cs",
+    "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
     "Assets/EchoesOfTheRift/Runtime/Progression/PlayerProgression.cs",
     "Assets/EchoesOfTheRift/Runtime/Progression/SkillDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs",
@@ -83,7 +84,7 @@ def main():
     action_names = {item["name"] for item in gameplay.get("actions", [])}
     required_actions = {
         "Move", "Look", "Jump", "Sprint", "LightAttack", "HeavyAttack",
-        "Dodge", "Block", "Transform", "Ability", "Interact"
+        "Dodge", "Block", "Transform", "Ability", "SecondaryAbility", "Interact"
     }
     if not required_actions.issubset(action_names):
         fail("Gameplay action map is missing required actions.")

@@ -37,6 +37,10 @@ namespace EchoesOfTheRift.Editor
                 EnsureAbility("Ability_VoidImpact.asset", "ability.void_impact", "صدمة الفراغ",
                     55f, 12f, 3.2f, 3.8f, 82f)
             };
+            abilities[0].ConfigureBehavior(AbilityBehavior.ForwardBlast, 12f, 0f, 4f, 1f, 0f, 0f, 0, new Color(0.05f, 0.9f, 0.8f));
+            abilities[1].ConfigureBehavior(AbilityBehavior.GroundShockwave, 12f, 0f, 8f, 1f, 0f, 0f, 0, new Color(0.9f, 0.3f, 0.08f));
+            abilities[2].ConfigureBehavior(AbilityBehavior.RadialBurst, 12f, 0f, 7f, 1f, 0f, 0f, 0, new Color(0.3f, 0.5f, 1f));
+            abilities[3].ConfigureBehavior(AbilityBehavior.DelayedImpact, 12f, 0f, 10f, 1f, 0f, 1.1f, 0, new Color(0.7f, 0.1f, 0.9f));
 
             TransformationDefinition[] forms =
             {
@@ -61,6 +65,42 @@ namespace EchoesOfTheRift.Editor
             }
             AssetDatabase.SaveAssets();
             return forms;
+        }
+
+        internal static AbilityDefinition[] LoadSpecialTechniqueCatalogue()
+        {
+            TransformationDefinition[] forms = LoadAllTransformations();
+            AbilityDefinition spiralCore = EnsureAbility("Ability_SpiralCore.asset",
+                "ability.spiral_core", "النواة الحلزونية", 18f, 4.5f, 0.6f, 0.4f, 26f);
+            spiralCore.ConfigureBehavior(AbilityBehavior.Projectile, 13f, 0f, 2.5f, 1f, 0f, 0f, 1,
+                new Color(0.08f, 0.85f, 1f));
+
+            AbilityDefinition shadowFlash = EnsureAbility("Ability_ShadowFlash.asset",
+                "ability.shadow_flash", "وميض الظل", 24f, 6f, 0.5f, 2.1f, 39f);
+            shadowFlash.ConfigureBehavior(AbilityBehavior.DashStrike, 14f, 6.2f, 5f, 1f, 0f, 0f, 0,
+                new Color(0.25f, 0.12f, 0.48f));
+
+            AbilityDefinition astralEdge = EnsureAbility("Ability_AstralEdge.asset",
+                "ability.astral_edge", "النصل النجمي", 28f, 11f, 0f, 1f, 0f);
+            astralEdge.ConfigureBehavior(AbilityBehavior.WeaponEnhancement, 14f, 0f, 0f, 1.65f, 9f, 0f, 0,
+                new Color(0.35f, 0.65f, 1f));
+
+            AbilityDefinition celestialSpear = EnsureAbility("Ability_CelestialSpear.asset",
+                "ability.celestial_spear", "الرمح السماوي", 38f, 9f, 0.7f, 0.3f, 62f);
+            celestialSpear.ConfigureBehavior(AbilityBehavior.PiercingProjectile, 22f, 0f, 7f, 1f, 0f, 0f, 4,
+                new Color(0.9f, 0.85f, 0.45f));
+
+            return new[]
+            {
+                spiralCore,
+                EnsureAbility("Ability_RiftBlast.asset", "ability.rift_blast", "انفجار الصدع", 22f, 5f, 2.5f, 2.1f, 34f),
+                shadowFlash,
+                EnsureAbility("Ability_Earthbreaker.asset", "ability.earthbreaker", "كاسر الأرض", 30f, 7f, 1.8f, 3f, 48f),
+                astralEdge,
+                EnsureAbility("Ability_NovaBurst.asset", "ability.nova_burst", "انفجار نوفا", 42f, 9f, 2.8f, 3.4f, 64f),
+                celestialSpear,
+                EnsureAbility("Ability_VoidImpact.asset", "ability.void_impact", "صدمة الفراغ", 55f, 12f, 3.2f, 3.8f, 82f)
+            };
         }
 
         internal static SkillDefinition[] LoadStarterSkills()

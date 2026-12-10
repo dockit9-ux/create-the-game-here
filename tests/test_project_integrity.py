@@ -33,7 +33,7 @@ class ProjectIntegrityTests(unittest.TestCase):
         names = {item["name"] for item in gameplay["actions"]}
         required = {
             "Move", "Look", "Jump", "Sprint", "LightAttack", "HeavyAttack",
-            "Dodge", "Block", "Transform", "Ability", "Interact"
+            "Dodge", "Block", "Transform", "Ability", "SecondaryAbility", "Interact"
         }
         self.assertTrue(required.issubset(names))
 
@@ -48,6 +48,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs",
             "Assets/EchoesOfTheRift/Runtime/World/PlayerInteractor.cs",
             "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs",
+            "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
         )
         for path in paths:
             self.assertTrue((ROOT / path).is_file(), path)

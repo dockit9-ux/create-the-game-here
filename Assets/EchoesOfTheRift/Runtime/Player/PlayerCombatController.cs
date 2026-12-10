@@ -54,6 +54,8 @@ namespace EchoesOfTheRift.Player
         private int comboStep;
         private Coroutine dodgeRoutine;
         private Coroutine attackRoutine;
+        private float temporaryDamageMultiplier = 1f;
+        private float temporaryDamageUntil;
 
         public bool IsAttacking => attacking;
         public int ComboStep => comboStep;
@@ -119,8 +121,16 @@ namespace EchoesOfTheRift.Player
             blockAction = inputActions != null ? inputActions.FindAction(BlockActionName, false) : null;
         }
 
+        public void ApplyTemporaryDamageMultiplier(float multiplier, float duration)
+        {
+            if (duration <= 0f) return;
+            temporaryDamageMultiplier = Mathf.Max(temporaryDamageMultiplier, Mathf.Max(1f, multiplier));
+            temporaryDamageUntil = Mathf.Max(temporaryDamageUntil, Time.time + duration);
+        }
+
         private void Update()
         {
+            if (Time.time >= temporaryDamageUntil) temporaryDamageMultiplier = 1f;
             if (ownHealth == null || !ownHealth.IsAlive) return;
 
             bool blocking = blockAction != null && blockAction.IsPressed();
@@ -186,6 +196,7 @@ namespace EchoesOfTheRift.Player
             float damage = (heavy ? equippedWeapon.HeavyDamage : equippedWeapon.LightDamage) * comboMultiplier;
             if (transformations != null) damage *= transformations.DamageMultiplier;
             if (progression != null) damage *= progression.DamageMultiplier;
+            damage *= temporaryDamageMultiplier;
 
             for (int index = 0; index < count; index++)
             {

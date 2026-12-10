@@ -1,8 +1,11 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Player;
+using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Transformations;
 
 namespace EchoesOfTheRift.Abilities
@@ -11,12 +14,21 @@ namespace EchoesOfTheRift.Abilities
     public sealed class PlayerAbilityCaster : MonoBehaviour
     {
         private const string AbilityActionName = "Gameplay/Ability";
+        private const string SecondaryAbilityActionName = "Gameplay/SecondaryAbility";
 
+        [Header("Loadout")]
         [SerializeField] private AbilityDefinition defaultAbility;
+        [SerializeField] private AbilityDefinition secondaryAbility;
         [SerializeField] private Transform castOrigin;
+
+        [Header("Actor")]
         [SerializeField] private EnergyResource energy;
         [SerializeField] private CombatHealth ownHealth;
         [SerializeField] private TransformationController transformations;
+        [SerializeField] private PlayerProgression progression;
+        [SerializeField] private PlayerCombatController combatController;
+
+        [Header("Input and targeting")]
         [SerializeField] private InputActionAsset inputActions;
         [SerializeField] private MobileTouchInput mobileInput;
         [SerializeField] private LayerMask targetLayers = Physics.DefaultRaycastLayers;
@@ -24,34 +36,42 @@ namespace EchoesOfTheRift.Abilities
         private readonly Collider[] overlapBuffer = new Collider[48];
         private readonly HashSet<CombatHealth> damagedTargets = new HashSet<CombatHealth>();
         private InputAction abilityAction;
+        private InputAction secondaryAbilityAction;
         private AudioSource audioSource;
-        private float nextCastTime;
+        private float nextPrimaryCastTime;
+        private float nextSecondaryCastTime;
 
         private void Awake()
         {
             if (energy == null) energy = GetComponent<EnergyResource>();
             if (ownHealth == null) ownHealth = GetComponent<CombatHealth>();
             if (transformations == null) transformations = GetComponent<TransformationController>();
+            if (progression == null) progression = GetComponent<PlayerProgression>();
+            if (combatController == null) combatController = GetComponent<PlayerCombatController>();
             if (castOrigin == null) castOrigin = transform;
             audioSource = GetComponent<AudioSource>();
         }
 
         private void OnEnable()
         {
-            CacheAction();
+            CacheActions();
             abilityAction?.Enable();
+            secondaryAbilityAction?.Enable();
         }
 
         private void OnDisable()
         {
             abilityAction?.Disable();
+            secondaryAbilityAction?.Disable();
         }
 
         public void Configure(AbilityDefinition ability, EnergyResource resource,
             CombatHealth actorHealth, TransformationController formController,
-            InputActionAsset actions, MobileTouchInput touchInput, Transform origin = null)
+            InputActionAsset actions, MobileTouchInput touchInput, Transform origin = null,
+            AbilityDefinition secondary = null)
         {
             defaultAbility = ability;
+            secondaryAbility = secondary;
             energy = resource;
             ownHealth = actorHealth;
             transformations = formController;
@@ -61,59 +81,181 @@ namespace EchoesOfTheRift.Abilities
 
             if (!isActiveAndEnabled) return;
             abilityAction?.Disable();
-            CacheAction();
+            secondaryAbilityAction?.Disable();
+            CacheActions();
             abilityAction?.Enable();
+            secondaryAbilityAction?.Enable();
         }
 
-        private void CacheAction()
+        private void CacheActions()
         {
             abilityAction = inputActions != null
-                ? inputActions.FindAction(AbilityActionName, false)
-                : null;
+                ? inputActions.FindAction(AbilityActionName, false) : null;
+            secondaryAbilityAction = inputActions != null
+                ? inputActions.FindAction(SecondaryAbilityActionName, false) : null;
         }
 
         private void Update()
         {
-            bool pressed = abilityAction != null && abilityAction.WasPressedThisFrame();
-            if (mobileInput != null) pressed |= mobileInput.ConsumeAbilityPressed();
-            if (pressed) TryCast();
+            bool primaryPressed = abilityAction != null && abilityAction.WasPressedThisFrame();
+            bool secondaryPressed = secondaryAbilityAction != null &&
+                                    secondaryAbilityAction.WasPressedThisFrame();
+
+            if (mobileInput != null)
+            {
+                primaryPressed |= mobileInput.ConsumeAbilityPressed();
+                secondaryPressed |= mobileInput.ConsumeSecondaryAbilityPressed();
+            }
+
+            if (primaryPressed) TryCast();
+            if (secondaryPressed) TryCastSecondary();
         }
 
         public bool TryCast()
         {
             AbilityDefinition ability = transformations != null && transformations.ActiveAbility != null
-                ? transformations.ActiveAbility
-                : defaultAbility;
+                ? transformations.ActiveAbility : defaultAbility;
+            return Cast(ability, ref nextPrimaryCastTime);
+        }
 
-            if (ability == null || energy == null || Time.time < nextCastTime)
-                return false;
-            if (ownHealth != null && !ownHealth.IsAlive)
-                return false;
-            if (!energy.TrySpend(ability.EnergyCost))
-                return false;
+        public bool TryCastSecondary()
+        {
+            return Cast(secondaryAbility, ref nextSecondaryCastTime);
+        }
+
+        private bool Cast(AbilityDefinition ability, ref float nextCastTime)
+        {
+            if (ability == null || energy == null || Time.time < nextCastTime) return false;
+            if (ownHealth != null && !ownHealth.IsAlive) return false;
+            if (!energy.TrySpend(ability.EnergyCost)) return false;
 
             nextCastTime = Time.time + ability.CooldownSeconds;
             Transform origin = castOrigin != null ? castOrigin : transform;
-            Vector3 center = origin.position + origin.forward * ability.ForwardOffset;
+            Vector3 forwardCenter = origin.position + origin.forward * ability.ForwardOffset;
+            float damageMultiplier = transformations != null ? transformations.DamageMultiplier : 1f;
+            if (progression != null) damageMultiplier *= progression.DamageMultiplier;
 
+            PlayCastPresentation(ability, forwardCenter, origin.rotation);
+
+            switch (ability.Behavior)
+            {
+                case AbilityBehavior.Projectile:
+                case AbilityBehavior.PiercingProjectile:
+                    SpawnProjectile(ability, origin, damageMultiplier);
+                    break;
+
+                case AbilityBehavior.DashStrike:
+                    CharacterController controller = GetComponent<CharacterController>();
+                    if (controller != null && controller.enabled)
+                        controller.Move(origin.forward * ability.DashDistance);
+                    else
+                        transform.position += origin.forward * ability.DashDistance;
+                    ownHealth?.SetInvulnerableFor(0.18f);
+                    DamageArea(ability, transform.position + origin.forward * ability.ForwardOffset,
+                        damageMultiplier, false);
+                    break;
+
+                case AbilityBehavior.WeaponEnhancement:
+                    if (combatController == null) return false;
+                    combatController.ApplyTemporaryDamageMultiplier(
+                        ability.WeaponDamageMultiplier, ability.BuffDuration);
+                    break;
+
+                case AbilityBehavior.GroundShockwave:
+                    Vector3 groundCenter = forwardCenter;
+                    groundCenter.y = transform.position.y + 0.25f;
+                    DamageArea(ability, groundCenter, damageMultiplier, false);
+                    break;
+
+                case AbilityBehavior.RadialBurst:
+                    DamageArea(ability, transform.position, damageMultiplier, false);
+                    break;
+
+                case AbilityBehavior.DelayedImpact:
+                    StartCoroutine(ResolveDelayedImpact(ability, forwardCenter, damageMultiplier));
+                    break;
+
+                default:
+                    DamageArea(ability, forwardCenter, damageMultiplier, true);
+                    break;
+            }
+
+            return true;
+        }
+
+        private void PlayCastPresentation(AbilityDefinition ability, Vector3 position, Quaternion rotation)
+        {
             if (ability.EffectPrefab != null)
             {
-                GameObject effect = Instantiate(ability.EffectPrefab, center, origin.rotation);
+                GameObject effect = Instantiate(ability.EffectPrefab, position, rotation);
                 Destroy(effect, ability.EffectLifetime);
             }
 
             if (ability.CastAudio != null)
             {
                 if (audioSource != null) audioSource.PlayOneShot(ability.CastAudio);
-                else AudioSource.PlayClipAtPoint(ability.CastAudio, center);
+                else AudioSource.PlayClipAtPoint(ability.CastAudio, position);
+            }
+        }
+
+        private void SpawnProjectile(AbilityDefinition ability, Transform origin, float multiplier)
+        {
+            GameObject projectileObject;
+            if (ability.EffectPrefab != null)
+            {
+                projectileObject = Instantiate(ability.EffectPrefab,
+                    origin.position + origin.forward * 0.7f, origin.rotation);
+            }
+            else
+            {
+                projectileObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                projectileObject.transform.position = origin.position + origin.forward * 0.7f;
+                projectileObject.transform.rotation = origin.rotation;
+                projectileObject.transform.localScale = Vector3.one * 0.38f;
+                Renderer renderer = projectileObject.GetComponent<Renderer>();
+                if (renderer != null) renderer.material.color = ability.EffectColor;
+                Collider collider = projectileObject.GetComponent<Collider>();
+                if (collider != null) collider.enabled = false;
             }
 
+            projectileObject.name = ability.DisplayNameArabic + " • Projectile";
+            projectileObject.layer = 2;
+            RiftAbilityProjectile flight = projectileObject.GetComponent<RiftAbilityProjectile>();
+            if (flight == null) flight = projectileObject.AddComponent<RiftAbilityProjectile>();
+            flight.Initialize(gameObject, ownHealth, origin.forward, ability.ProjectileSpeed,
+                ability.Damage * multiplier, ability.Knockback, ability.EffectLifetime,
+                ability.Behavior == AbilityBehavior.PiercingProjectile ? ability.PierceCount : 0,
+                targetLayers);
+        }
+
+        private IEnumerator ResolveDelayedImpact(
+            AbilityDefinition ability, Vector3 center, float multiplier)
+        {
+            GameObject telegraph = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            telegraph.name = "Temporary Ability Impact Warning";
+            telegraph.transform.position = center;
+            telegraph.transform.localScale = new Vector3(
+                ability.Radius * 2f, 0.025f, ability.Radius * 2f);
+
+            Collider warningCollider = telegraph.GetComponent<Collider>();
+            if (warningCollider != null) warningCollider.enabled = false;
+            Renderer warningRenderer = telegraph.GetComponent<Renderer>();
+            if (warningRenderer != null)
+                warningRenderer.material.color = ability.EffectColor;
+
+            yield return new WaitForSeconds(ability.ImpactDelay);
+            DamageArea(ability, center, multiplier, false);
+            Destroy(telegraph);
+        }
+
+        private void DamageArea(AbilityDefinition ability, Vector3 center,
+            float multiplier, bool requireForwardArc)
+        {
             int count = Physics.OverlapSphereNonAlloc(
-                center, ability.Radius, overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
+                center, ability.Radius, overlapBuffer, targetLayers,
+                QueryTriggerInteraction.Ignore);
 
             damagedTargets.Clear();
-            float multiplier = transformations != null ? transformations.DamageMultiplier : 1f;
-
             for (int index = 0; index < count; index++)
             {
                 Collider targetCollider = overlapBuffer[index];
@@ -124,32 +266,24 @@ namespace EchoesOfTheRift.Abilities
                     damagedTargets.Contains(target))
                     continue;
 
-                Vector3 direction = target.transform.position - origin.position;
-                if (direction.sqrMagnitude > 0.001f &&
-                    Vector3.Dot(origin.forward, direction.normalized) < -0.1f)
+                Vector3 direction = target.transform.position - transform.position;
+                if (requireForwardArc && direction.sqrMagnitude > 0.001f &&
+                    Vector3.Dot(transform.forward, direction.normalized) < -0.1f)
                     continue;
 
                 damagedTargets.Add(target);
+                Vector3 knockback = direction.sqrMagnitude > 0.001f
+                    ? direction.normalized * ability.Knockback : transform.forward * ability.Knockback;
+
                 target.ReceiveDamage(new DamageInfo(
                     ability.Damage * multiplier,
                     targetCollider.ClosestPoint(center),
-                    origin.forward,
+                    knockback,
                     gameObject));
             }
 
             for (int index = 0; index < count; index++)
                 overlapBuffer[index] = null;
-            return true;
-        }
-
-        private void OnDrawGizmosSelected()
-        {
-            if (defaultAbility == null) return;
-            Transform origin = castOrigin != null ? castOrigin : transform;
-            Gizmos.color = Color.cyan;
-            Gizmos.DrawWireSphere(
-                origin.position + origin.forward * defaultAbility.ForwardOffset,
-                defaultAbility.Radius);
         }
     }
 }

@@ -35,6 +35,7 @@ namespace EchoesOfTheRift.Editor
             WeaponDefinition[] weapons = GameDataBootstrapper.EnsureAllWeapons();
             WeaponDefinition trainingSword = GameDataBootstrapper.LoadTrainingSword();
             TransformationDefinition[] forms = GameDataBootstrapper.LoadAllTransformations();
+            AbilityDefinition[] techniques = GameDataBootstrapper.LoadSpecialTechniqueCatalogue();
             SkillDefinition[] starterSkills = GameDataBootstrapper.LoadStarterSkills();
             QuestDefinition[] storyQuests = GameDataBootstrapper.LoadStoryQuests();
             if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null || forms.Length != 4)
@@ -112,7 +113,7 @@ namespace EchoesOfTheRift.Editor
 
             PlayerAbilityCaster abilityCaster = player.AddComponent<PlayerAbilityCaster>();
             abilityCaster.Configure(forms[0].UniqueAbility, playerEnergy, playerHealth,
-                transformationController, controls, touchInput);
+                transformationController, controls, touchInput, secondaryAbility: techniques[0]);
 
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
             interactor.Configure(controls, touchInput, player.transform);
