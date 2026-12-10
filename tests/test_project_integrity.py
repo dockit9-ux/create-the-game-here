@@ -233,6 +233,23 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("SaveNow", overlay)
         self.assertIn("GetItemDefinition", inventory)
 
+    def test_keys_locked_doors_levers_bridges_and_campfires_are_interactable(self):
+        door = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs").read_text(encoding="utf-8")
+        lever = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs").read_text(encoding="utf-8")
+        campfire = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/CampfireRestInteractable.cs").read_text(encoding="utf-8")
+        chest = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs").read_text(encoding="utf-8")
+        scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+        self.assertIn("item.ancient_key", door)
+        self.assertIn("Count(keyItemId)", door)
+        self.assertIn("RaiseBridge", lever)
+        self.assertIn("Vector3.Lerp", lever)
+        self.assertIn("health.Restore", campfire)
+        self.assertIn("energy.Restore", campfire)
+        self.assertIn("bonusRewardItem", chest)
+        self.assertIn("CreateLockedDoor", scene)
+        self.assertIn("CreateAncientLever", scene)
+        self.assertIn("CreateCampfire", scene)
+
     def test_dialogue_pauses_and_restores_gameplay_controls(self):
         dialogue = (ROOT / "Assets/EchoesOfTheRift/Runtime/NPCs/DialogueSession.cs").read_text(encoding="utf-8")
         hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs").read_text(encoding="utf-8")

@@ -56,7 +56,7 @@ namespace EchoesOfTheRift.Editor
             BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
             if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null ||
                 forms.Length != 4 || storyNpcs == null || storyNpcs.Length == 0 ||
-                items == null || items.Length == 0 || armours == null || armours.Length == 0 ||
+                items == null || items.Length < 9 || armours == null || armours.Length == 0 ||
                 bosses == null || bosses.Length != 5)
                 throw new InvalidOperationException("Gameplay data assets could not be created.");
 
@@ -148,7 +148,7 @@ namespace EchoesOfTheRift.Editor
 
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
             interactor.Configure(controls, touchInput, player.transform);
-            CreateTreasureChest(new Vector3(1.8f, 0.55f, 2.0f), inventory, items[0]);
+            CreateTreasureChest(new Vector3(1.8f, 0.55f, 2.0f), inventory, items[0], items[8]);
 
             QuestLog questLog = player.AddComponent<QuestLog>();
             questLog.Configure(storyQuests, progression, inventory);
@@ -174,6 +174,10 @@ namespace EchoesOfTheRift.Editor
                 "ليان", "Layan");
             CreateShopkeeper(new Vector3(1.5f, 0f, 9.5f), ShopRole.Trader,
                 "نديم", "Nadeem");
+            CreateLockedDoor(new Vector3(0f, 0f, 16.8f));
+            Transform bridge = CreateMovingBridge(new Vector3(0f, -1.1f, 20.5f));
+            CreateAncientLever(new Vector3(-6.2f, 0f, 17.4f), bridge);
+            CreateCampfire(new Vector3(-6.3f, 0f, 2.4f));
             CreateResourceNode(new Vector3(-3.8f, 0.5f, 2.5f), PrimitiveType.Sphere,
                 "item.rift_shard", "شظية الصدع", "Rift Shard", 2);
             CreateResourceNode(new Vector3(4.0f, 0.45f, 5.0f), PrimitiveType.Cube,
@@ -235,14 +239,97 @@ namespace EchoesOfTheRift.Editor
         }
 
         private static void CreateTreasureChest(Vector3 position, PlayerInventory inventory,
-            InventoryItemDefinition herb)
+            InventoryItemDefinition herb, InventoryItemDefinition ancientKey)
         {
             GameObject chest = GameObject.CreatePrimitive(PrimitiveType.Cube);
             chest.name = "Ancient Treasure Cache - Graybox";
             chest.transform.position = position;
             chest.transform.localScale = new Vector3(0.9f, 0.65f, 0.65f);
             TreasureCache cache = chest.AddComponent<TreasureCache>();
-            cache.Configure(inventory, herb, 2, 25);
+            cache.Configure(inventory, herb, 2, 25, ancientKey, 1);
+        }
+
+        private static void CreateLockedDoor(Vector3 position)
+        {
+            GameObject hinge = new GameObject("Ancient Ruins Locked Door");
+            hinge.transform.position = position + Vector3.up * 2f;
+
+            GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            slab.name = "Ancient Stone Door";
+            slab.transform.SetParent(hinge.transform, false);
+            slab.transform.localPosition = new Vector3(1.35f, 0f, 0f);
+            slab.transform.localScale = new Vector3(2.7f, 4f, 0.55f);
+            hinge.AddComponent<AncientLockedDoorInteractable>();
+        }
+
+        private static Transform CreateMovingBridge(Vector3 position)
+        {
+            GameObject bridge = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bridge.name = "Ancient Mechanism - Retractable Bridge";
+            bridge.transform.position = position;
+            bridge.transform.localScale = new Vector3(5.5f, 0.35f, 2.2f);
+            return bridge.transform;
+        }
+
+        private static void CreateAncientLever(Vector3 position, Transform bridge)
+        {
+            GameObject leverRoot = new GameObject("Ancient Bridge Lever");
+            leverRoot.transform.position = position;
+
+            GameObject baseObject = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            baseObject.name = "Ancient Lever Base";
+            baseObject.transform.SetParent(leverRoot.transform, false);
+            baseObject.transform.localPosition = new Vector3(0f, 0.28f, 0f);
+            baseObject.transform.localScale = new Vector3(0.8f, 0.28f, 0.8f);
+            Collider baseCollider = baseObject.GetComponent<Collider>();
+            if (baseCollider != null) baseCollider.enabled = false;
+
+            GameObject handle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            handle.name = "Ancient Lever Handle";
+            handle.transform.SetParent(leverRoot.transform, false);
+            handle.transform.localPosition = new Vector3(0f, 0.95f, 0f);
+            handle.transform.localRotation = Quaternion.Euler(0f, 0f, 24f);
+            handle.transform.localScale = new Vector3(0.16f, 0.72f, 0.16f);
+            Collider handleCollider = handle.GetComponent<Collider>();
+            if (handleCollider != null) handleCollider.enabled = false;
+
+            leverRoot.AddComponent<AncientLeverInteractable>()
+                .Configure(bridge, new Vector3(0f, 1.45f, 0f));
+            SphereCollider trigger = leverRoot.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 1.5f;
+        }
+
+        private static void CreateCampfire(Vector3 position)
+        {
+            GameObject fireRoot = new GameObject("Restorative Campfire");
+            fireRoot.transform.position = position;
+
+            GameObject logs = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            logs.name = "Campfire Logs";
+            logs.transform.SetParent(fireRoot.transform, false);
+            logs.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+            logs.transform.localScale = new Vector3(0.9f, 0.12f, 0.9f);
+            Collider logsCollider = logs.GetComponent<Collider>();
+            if (logsCollider != null) logsCollider.enabled = false;
+
+            GameObject flame = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            flame.name = "Campfire Ember";
+            flame.transform.SetParent(fireRoot.transform, false);
+            flame.transform.localPosition = new Vector3(0f, 0.62f, 0f);
+            flame.transform.localScale = new Vector3(0.42f, 0.8f, 0.42f);
+            Collider flameCollider = flame.GetComponent<Collider>();
+            if (flameCollider != null) flameCollider.enabled = false;
+
+            Light fireLight = fireRoot.AddComponent<Light>();
+            fireLight.type = LightType.Point;
+            fireLight.color = new Color(1f, 0.38f, 0.12f);
+            fireLight.intensity = 1.4f;
+            fireLight.range = 7f;
+            fireRoot.AddComponent<CampfireRestInteractable>();
+            SphereCollider trigger = fireRoot.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 2.4f;
         }
 
         private static void CreateValidationShrine(WorldMapLocationDefinition location,

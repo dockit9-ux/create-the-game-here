@@ -204,7 +204,9 @@ namespace EchoesOfTheRift.Editor
                 EnsureItem("Item_RiftsteelIngot.asset", "item.riftsteel_ingot", "سبيكة فولاذ الصدع", "Riftsteel Ingot",
                     InventoryItemKind.Material, 99, 0f, 0f),
                 EnsureItem("Item_RiftElixir.asset", "item.rift_elixir", "إكسير الصدع", "Rift Elixir",
-                    InventoryItemKind.Consumable, 10, 45f, 45f)
+                    InventoryItemKind.Consumable, 10, 45f, 45f),
+                EnsureItem("Item_AncientKey.asset", "item.ancient_key", "مفتاح الأطلال القديم", "Ancient Ruins Key",
+                    InventoryItemKind.KeyItem, 1, 0f, 0f)
             };
         }
 

@@ -3,6 +3,7 @@ using UnityEngine.Events;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.Inventory;
+using EchoesOfTheRift.Save;
 
 namespace EchoesOfTheRift.World
 {
@@ -16,6 +17,8 @@ namespace EchoesOfTheRift.World
         [SerializeField, Min(0)] private int currencyReward = 18;
         [SerializeField] private InventoryItemDefinition rewardItem;
         [SerializeField, Min(0)] private int rewardItemCount = 1;
+        [SerializeField] private InventoryItemDefinition bonusRewardItem;
+        [SerializeField, Min(0)] private int bonusRewardItemCount;
         private PlayerInventory inventory;
         [SerializeField] private UnityEvent onOpened;
 
@@ -23,12 +26,15 @@ namespace EchoesOfTheRift.World
         public bool IsOpened => opened;
 
         public void Configure(PlayerInventory playerInventory, InventoryItemDefinition item,
-            int itemCount, int currencyAmount)
+            int itemCount, int currencyAmount, InventoryItemDefinition bonusItem = null,
+            int bonusItemCount = 0)
         {
             inventory = playerInventory;
             rewardItem = item;
             rewardItemCount = Mathf.Max(0, itemCount);
             currencyReward = Mathf.Max(0, currencyAmount);
+            bonusRewardItem = bonusItem;
+            bonusRewardItemCount = Mathf.Max(0, bonusItemCount);
         }
 
         private void Awake()
@@ -38,30 +44,60 @@ namespace EchoesOfTheRift.World
 
         public bool CanInteract(GameObject interactor)
         {
-            return !opened && interactor != null;
+            if (opened || interactor == null) return false;
+            PlayerInventory currentInventory = inventory != null
+                ? inventory : interactor.GetComponentInParent<PlayerInventory>();
+            return currentInventory != null && CanAcceptRewards(currentInventory);
         }
 
         public string GetPrompt(GameObject interactor)
         {
-            return opened ? string.Empty : promptArabic;
+            if (opened) return string.Empty;
+            PlayerInventory currentInventory = inventory != null
+                ? inventory : interactor != null
+                    ? interactor.GetComponentInParent<PlayerInventory>() : null;
+            return currentInventory != null && !CanAcceptRewards(currentInventory)
+                ? "الحقيبة ممتلئة — أفرغ مساحة أولاً"
+                : promptArabic;
+        }
+
+        private bool CanAcceptRewards(PlayerInventory currentInventory)
+        {
+            if (rewardItem != null && rewardItemCount > 0 &&
+                !currentInventory.CanAddItem(rewardItem.ItemId, rewardItemCount))
+                return false;
+            if (bonusRewardItem != null && bonusRewardItemCount > 0 &&
+                !currentInventory.CanAddItem(bonusRewardItem.ItemId, bonusRewardItemCount))
+                return false;
+            return true;
         }
 
         public void Interact(GameObject interactor)
         {
             if (!CanInteract(interactor)) return;
-            opened = true;
+            if (inventory == null) inventory = interactor.GetComponentInParent<PlayerInventory>();
+            if (inventory == null || !CanAcceptRewards(inventory)) return;
 
+            opened = true;
             CombatHealth health = interactor.GetComponentInParent<CombatHealth>();
             EnergyResource resource = interactor.GetComponentInParent<EnergyResource>();
             if (health != null) health.Restore(healingReward);
             if (resource != null) resource.Restore(energyReward);
-            if (inventory == null) inventory = interactor.GetComponentInParent<PlayerInventory>();
-            if (inventory != null)
+
+            if (rewardItem != null && rewardItemCount > 0 &&
+                !inventory.TryAddItem(rewardItem.ItemId, rewardItemCount))
+                return;
+            if (bonusRewardItem != null && bonusRewardItemCount > 0 &&
+                !inventory.TryAddItem(bonusRewardItem.ItemId, bonusRewardItemCount))
             {
-                inventory.AddCurrency(currencyReward);
                 if (rewardItem != null && rewardItemCount > 0)
-                    inventory.TryAddItem(rewardItem.ItemId, rewardItemCount);
+                    inventory.TryRemoveItem(rewardItem.ItemId, rewardItemCount);
+                opened = false;
+                return;
             }
+
+            inventory.AddCurrency(currencyReward);
+            interactor.GetComponentInParent<PlayerSaveController>()?.SaveNow(out _);
             QuestSignalBus.Publish("world.treasure_opened", 1);
             onOpened?.Invoke();
         }

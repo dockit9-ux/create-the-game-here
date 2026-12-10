@@ -74,6 +74,9 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Shops/ShopkeeperInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs",
     "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/CampfireRestInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
@@ -280,6 +283,22 @@ def main():
         fail("NPC dialogue must pause the world and block mobile controls.")
     if "ExitDialogueMode" not in dialogue or "Time.timeScale = previousTimeScale" not in dialogue:
         fail("NPC dialogue must restore the previous world state on close.")
+
+    locked_door = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs").read_text(encoding="utf-8")
+    lever = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs").read_text(encoding="utf-8")
+    campfire = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/CampfireRestInteractable.cs").read_text(encoding="utf-8")
+    chest = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs").read_text(encoding="utf-8")
+    scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+    if "item.ancient_key" not in locked_door or "Count(keyItemId)" not in locked_door:
+        fail("Ancient locked door does not require its key item.")
+    if "RaiseBridge" not in lever or "Vector3.Lerp" not in lever:
+        fail("Ancient lever does not raise its moving bridge.")
+    if "health.Restore" not in campfire or "energy.Restore" not in campfire:
+        fail("Campfire does not restore both health and energy.")
+    if "bonusRewardItem" not in chest or "items[8]" not in scene:
+        fail("Treasure cache does not provide the ancient key.")
+    if "CreateLockedDoor" not in scene or "CreateAncientLever" not in scene or "CreateCampfire" not in scene:
+        fail("Validation scene lacks the connected world interactables.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

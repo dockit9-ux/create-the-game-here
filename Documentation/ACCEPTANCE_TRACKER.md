@@ -42,3 +42,5 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 9 | APK/AAB and device QA | Blocked | No build or physical-device test |
 
 A feature is marked Tested only when actual Unity/device output has been retained and reviewed.
+
+| 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; campfire restores health/energy; Unity PlayMode and persistent-world-state tests pending |
