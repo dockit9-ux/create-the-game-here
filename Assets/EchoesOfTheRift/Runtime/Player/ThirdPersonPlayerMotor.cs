@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Transformations;
 
@@ -27,7 +28,10 @@ namespace EchoesOfTheRift.Player
         [SerializeField, Min(0f)] private float rotationDegreesPerSecond = 720f;
         [SerializeField] private TransformationController transformations;
         [SerializeField] private PlayerProgression progression;
+        [SerializeField, Min(0f)] private float sprintStaminaPerSecond = 18f;
+        [SerializeField, Min(0f)] private float jumpStaminaCost = 8f;
 
+        private StaminaResource stamina;
         private CharacterController controller;
         private InputAction moveAction;
         private InputAction jumpAction;
@@ -43,6 +47,7 @@ namespace EchoesOfTheRift.Player
             controller = GetComponent<CharacterController>();
             if (transformations == null) transformations = GetComponent<TransformationController>();
             if (progression == null) progression = GetComponent<PlayerProgression>();
+            stamina = GetComponent<StaminaResource>();
             if (controller == null)
             {
                 Debug.LogError("ThirdPersonPlayerMotor requires a CharacterController.", this);
@@ -112,13 +117,19 @@ namespace EchoesOfTheRift.Player
             bool jumpPressed = jumpAction != null && jumpAction.WasPressedThisFrame();
             if (mobileInput != null) jumpPressed |= mobileInput.ConsumeJumpPressed();
 
-            if (controller.isGrounded && jumpPressed)
+            if (controller.isGrounded && jumpPressed &&
+                (stamina == null || stamina.TrySpend(jumpStaminaCost)))
                 verticalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
 
             verticalVelocity.y += gravity * Time.deltaTime;
 
             bool sprinting = sprintAction != null && sprintAction.IsPressed();
             if (mobileInput != null) sprinting |= mobileInput.IsSprintHeld;
+            bool moving = DesiredMoveDirection.sqrMagnitude > 0.01f;
+            if (sprinting && moving && stamina != null &&
+                !stamina.TrySpend(sprintStaminaPerSecond * Time.deltaTime))
+                sprinting = false;
+
             float speed = sprinting ? sprintSpeed : walkSpeed;
             if (transformations != null) speed *= transformations.MovementMultiplier;
             if (progression != null) speed *= progression.MovementMultiplier;
