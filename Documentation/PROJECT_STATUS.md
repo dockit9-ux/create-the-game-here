@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-10.
+Last updated: 2026-12-11.
 
 ## Repository and workflow
 
@@ -16,7 +16,9 @@ Last updated: 2026-12-10.
 - Unity Editor: **6000.3.30f1 (Unity 6.3 LTS)**.
 - URP: **17.3.0**.
 - Input System: **1.20.2**.
-- Android entry point sets IL2CPP and ARM64.
+- Android build entry point and cloud pre-export hook set IL2CPP, ARM64, Android 11 minimum API, automatic target SDK, landscape-only orientation, fullscreen and APK output.
+- Unity Dashboard Source Control settings were saved for `dockit9-ux/create-the-game-here`; the `Default Android` target was verified with branch `feature/unity-foundation` and Editor `6000.3.30f1`.
+- Builder OS was inspected as Windows 11 24H2 / Windows Micro (free-tier eligible at the time checked). SDK 37 remains to be selected in the Dashboard; no build has started.
 - Keep pinned versions until a real import/build validates any migration.
 
 ## Source foundations — not Unity-tested
@@ -38,7 +40,7 @@ Last updated: 2026-12-10.
 | Regions / map / travel / mechanisms | Five region definitions, additive loading, discovered-location persistence, map markers, shrine-based fast travel and gates; chest-supplied key, locked door, lever-raised bridge, restorative campfire (health, energy and stamina), damage hazard and destructible loot rock | Graybox interactables added to validation scene; Unity traversal/save tests pending |
 | UI / main menu / settings / diagnostics / localization | Generated main menu and a 13-second skippable opening cinematic scene with touch/keyboard skip, camera choreography and procedural hero/Rift backdrop; new-game/continue/credits/language entry flows and smooth transitions | Source and Editor bootstrap committed; scenes require Unity Editor generation and runtime/device verification |
 | CI | GitHub Actions metadata/file-integrity and Python tests | Source-only CI; not a Unity compile |
-| Rendering / Android | Editor helper creates and assigns URP 17.3.0 as default; Android build refuses a non-URP active pipeline; ARM64 IL2CPP build method | Helper committed, source CI passed; helper still not executed in Unity, UBA remains unauthenticated and no APK exists |
+| Rendering / Android | Editor helper creates/assigns URP 17.3.0; UBA pre-export method validates URP, pins Android 11+/ARM64/IL2CPP, landscape/fullscreen, APK output and generated startup/validation/five-region graybox scenes | Source hook committed; Unity Cloud source-control and target settings saved, but hook has not run in a UBA worker; no APK exists |
 
 ## Still missing from the full request
 
@@ -91,7 +93,7 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 ## Hard blockers
 
-1. Unity Dashboard / Build Automation is not authenticated or authorized in this connected session.
+1. Unity Dashboard Source Control and the `Default Android` target settings have been saved, but no UBA worker has run to prove repository checkout, import or compilation.
 2. No Unity Editor import or C# compilation has been run.
 3. URP 17.3.0 is pinned but no UniversalRenderPipelineAsset is assigned in GraphicsSettings/QualitySettings.
 4. Graybox scene generators have not been executed inside Unity.

@@ -1,6 +1,6 @@
 # Master Prompt Coverage Matrix
 
-Last audited: 2026-12-10  
+Last audited: 2026-12-11  
 Source of requirements: the owner's uploaded `ECHOES_OF_THE_RIFT.txt` master development prompt (sections 1–31 and final creative vision).
 
 ## Status definitions
@@ -42,11 +42,11 @@ Source of requirements: the owner's uploaded `ECHOES_OF_THE_RIFT.txt` master dev
 | 24 | Offline reliable save/load and lifecycle | Three slots, per-slot backups, transactional file writes, schema v6, v1–v5 migration and save capture/restore for RPG/world/settings state exist. | Source foundation | Unity restart, interrupted-write, corrupt-backup, slot-isolation, application pause/quit and Android termination tests; verify every new world/system field is persisted. |
 | 25 | 60 FPS target and thermal/memory/device optimization | Three quality presets/frame caps, mobile settings and a diagnostics overlay for FPS/frame time/memory/AI/particles/streaming exist. | Source diagnostics only | Implement measured LOD/HLOD, pooling, culling, instancing, asset streaming and AI budgets; profile dense scenes and long sessions on Realme X2 Pro; record FPS/frame-time/CPU/GPU/temperature/memory/battery/crashes. |
 | 26 | Modular Unity architecture and maintainability | Runtime/Editor assembly split, typed components, data definitions and subsystem folders exist. | Source foundation | Unity compilation, dependency/API validation, lifecycle/reference review, pooling/allocations review and architecture tests. |
-| 27 | Cloud UBA workflow and real Android deliverables | Android ARM64/IL2CPP build entry point and cloud setup instructions exist. UBA is not authorized/connected in this session. | Blocked | Authorize UBA GitHub connection, select supported pinned Editor/worker, configure project/build target and protected secrets, retain complete logs and artifact verification. |
+| 27 | Cloud UBA workflow and real Android deliverables | Unity Dashboard Source Control settings were saved for the exact repository; `Default Android` is configured for `feature/unity-foundation` and Unity `6000.3.30f1`. A public pre-export method enforces Android 11+/ARM64/IL2CPP, landscape/fullscreen, APK output, URP checks and generated startup/validation/five-region graybox scenes. | Dashboard configured; UBA worker execution unverified | Select SDK 37 (maximum listed for Unity 6000.3.26+), set Pre-Export Method to `EchoesOfTheRift.CloudBuild.CloudBuildPreExport.PreExport`, confirm bundle ID and run a cloud validation build only when the owner approves a technical build; retain full worker logs and artifact checks. |
 | 28 | Nine-phase roadmap and acceptance gates | Acceptance tracker and build/status documentation exist; multiple source systems have been added. | Phase 0 not accepted; later phases partial | Complete each phase in sequence with retained Unity/device evidence; do not call source presence acceptance. |
 | 29 | Full QA checklist and bug tracking | Repository integrity regression tests and known-issues record exist. | Source QA only | Add and run Unity EditMode/PlayMode tests, fresh import, scene validation, gameplay regression, Arabic rendering, mobile interruption and real-device performance/crash tests. |
 | 30 | Non-negotiable rules: no invented APIs, no false claims, no unsafe promotion | Toolchain choice and status wording are documented; feature work remains isolated; PR #1 is draft. | Process in place | Maintain exact verification evidence, protect secrets, keep paid actions owner-authorized, and do not merge until Unity acceptance is real. |
-| 31 | Start project, connect GitHub/UBA, validate and build | GitHub repository and source project are present; GitHub Actions source checks pass. | Partially completed; cloud build blocked | Complete authenticated Unity Dashboard/UBA connection, actual Unity import/compile, tests and build authorization before player-build work. |
+| 31 | Start project, connect GitHub/UBA, validate and build | GitHub repository and source project are present; Unity Dashboard Source Control and `Default Android` target settings are saved; source CI passes; UBA pre-export preparation is committed. | Partially completed; first cloud worker run pending | Verify UBA checkout, Unity import/compile, package resolution, generated scenes, URP assignment and Unity tests before any player build. |
 
 ## Current verified checkpoint
 
@@ -54,7 +54,7 @@ Source of requirements: the owner's uploaded `ECHOES_OF_THE_RIFT.txt` master dev
 - Review path: draft PR #1 into `develop`; it is not merged.
 - Pinned Editor/package decision: Unity 6000.3.30f1 / URP 17.3.0 / Input System 1.20.2.
 - Latest repository quality-gate result for the current audited head f0ad3d60654ae1b3d50af877ef0ffe04a95f5f81: success in [run #48641373368](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48641373368). It runs source metadata validation and Python tests only.
-- Unity import, C# compilation, Unity EditMode/PlayMode tests, URP asset assignment, generated scene execution, Android APK/AAB build and physical-device profiling: **not performed / not verified**.
+- Unity import, C# compilation, Unity EditMode/PlayMode tests, execution of the new UBA pre-export method, URP asset assignment on a worker, generated scene execution, Android APK/AAB build and physical-device profiling: **not performed / not verified**.
 
 ## Release gate
 

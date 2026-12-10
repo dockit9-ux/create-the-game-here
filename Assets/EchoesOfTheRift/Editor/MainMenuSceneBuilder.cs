@@ -11,7 +11,7 @@ using EchoesOfTheRift.UI;
 
 namespace EchoesOfTheRift.Editor
 {
-    internal static class MainMenuSceneBuilder
+    public static class MainMenuSceneBuilder
     {
         private const string SceneFolder = "Assets/EchoesOfTheRift/Scenes";
         private const string MenuScenePath = SceneFolder + "/MainMenu.unity";
@@ -27,7 +27,7 @@ namespace EchoesOfTheRift.Editor
             Debug.Log("Generated MainMenu.unity as the first Android startup scene, with ValidationScene available for the development gameplay loop.");
         }
 
-        internal static void EnsureGenerated()
+        public static void EnsureGenerated()
         {
             MobileUrpProjectSetup.EnsureConfigured();
             EnsureFolder(SceneFolder);

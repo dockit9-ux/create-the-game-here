@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 namespace EchoesOfTheRift.Editor
 {
-    internal static class MobileUrpProjectSetup
+    public static class MobileUrpProjectSetup
     {
         private const string CreateUrpMenuPath =
             "Assets/Create/Rendering/URP Asset (with Universal Renderer)";
@@ -24,7 +24,7 @@ namespace EchoesOfTheRift.Editor
             Debug.Log("Review mobile render scale, shadows, lighting and renderer features before production.");
         }
 
-        internal static RenderPipelineAsset EnsureConfigured()
+        public static RenderPipelineAsset EnsureConfigured()
         {
             Type urpType = Type.GetType(UrpAssemblyQualifiedName, false);
             if (urpType == null)
@@ -74,7 +74,7 @@ namespace EchoesOfTheRift.Editor
             return asset;
         }
 
-        internal static void ValidateActivePipeline()
+        public static void ValidateActivePipeline()
         {
             Type urpType = Type.GetType(UrpAssemblyQualifiedName, false);
             if (urpType == null)

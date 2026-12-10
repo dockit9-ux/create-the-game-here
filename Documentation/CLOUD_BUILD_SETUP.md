@@ -1,25 +1,66 @@
 # Unity Build Automation setup
 
-## Current state
+## Verified Dashboard configuration
 
-The repository is prepared for a Unity Build Automation connection, but no Unity Dashboard account/project connection was available through the tools in this session. Do not assume UBA is already enabled.
+- Organization: `18968566234865`
+- Project: `f5f1e5a0-9075-4e08-a17e-72a505e9c1a1`
+- Unity Dashboard account shown: `dockit9`
+- GitHub repository: `dockit9-ux/create-the-game-here`
+- Source-control provider: GitHub
+- Validation branch: `feature/unity-foundation`
+- Build target: `Default Android`
+- Unity Editor: `6000.3.30f1`
+- Builder OS inspected: Windows 11 24H2
+- Machine inspected: Windows Micro (free-tier eligible at the time checked)
 
-## Required authorization in Unity Dashboard
+The owner supplied a screenshot showing a green check beside the saved Personal Access Token field and the success toast, “Your project's source control settings have been successfully configured.” The exact repository remained selected. Treat the saved Source Control configuration as complete; do not ask the owner to recreate or send the token.
 
-1. Sign in to the Unity Dashboard with the account that will own the project.
-2. Select or create the Unity organization that owns DevOps usage and billing.
-3. Open Build Automation and authorize the GitHub connection for dockit9-ux/create-the-game-here.
-4. Select the repository and feature/unity-foundation for the first validation build; use develop for integrated builds after acceptance.
-5. Select Editor 6000.3.28f1 exactly. Do not substitute a Beta or an unverified version.
-6. Configure Android and confirm the actual worker's SDK/NDK/JDK options against TOOLCHAIN.md.
-7. Use ARM64 and IL2CPP for the development APK. Keep signing keys out of Git; use protected cloud signing secrets only for a release build.
-8. Run the first build manually and retain the full import, compile, build logs, and artifact URL.
-9. Enable automatic builds only after a manual validation build succeeds and the usage limits are understood.
+The Source Branch and exact Editor version were changed in the Default Android target, saved, and verified by reopening the form. No build has been started.
+
+## Required target settings still to save
+
+- Android SDK: choose **SDK 37**, the maximum listed for Unity 6000.3.26+ in the current UBA SDK availability table.
+- Pre-Export Method: `EchoesOfTheRift.CloudBuild.CloudBuildPreExport.PreExport`.
+- Bundle ID: `com.dockit9.echoesofthe.rift`, matching the pre-export script.
+- Keep this as an Android / Windows builder target; Xcode is not applicable to Android.
+- Keep machine selection within the current free-trial allowance. Do not upgrade, activate paid usage or raise spending limits without explicit owner approval.
+
+## Cloud pre-export preparation
+
+The repository includes `Assets/Editor/CloudBuildPreExport.cs`. Unity Build Automation calls its public static `PreExport()` method after Unity script compilation and before project export.
+
+The method:
+1. Fails if the Editor is not exactly Unity 6000.3.30f1 or the active build target is not Android.
+2. Creates/assigns the pinned URP asset and verifies the active pipeline.
+3. Generates missing MainMenu, OpeningCinematic and Validation scenes, plus missing scenes for Verdant Reach, Ember Scar, Frostveil, Drowned Mire and Hollow Citadel.
+4. Labels generated region environments as graybox placeholders, not production art.
+5. Sets IL2CPP, ARM64 only, minimum API 30 (Android 11), automatic target SDK, landscape-only orientation, fullscreen, package identifier and APK output.
+6. Verifies the enabled scene list and Android Player settings, then writes a preparation log line.
+
+The hook does **not** call `BuildPipeline.BuildPlayer`; Unity Build Automation is responsible for the actual player build. Python source checks are not Unity compilation or execution evidence.
+
+## First cloud validation gate
+
+When a technical cloud validation build is approved, retain the full worker log and verify:
+
+- GitHub checkout succeeds for `feature/unity-foundation`.
+- Editor version is 6000.3.30f1.
+- Packages resolve without errors.
+- The pre-export method runs and logs its verified settings.
+- URP asset and all eight enabled scene entries are present.
+- C# scripts compile with no errors.
+- Unity EditMode/PlayMode tests run and reports are retained.
+- Android ARM64 IL2CPP export succeeds and the APK archive is non-empty and structurally valid.
+
+A saved Dashboard setting, green source-validation workflow or pre-export source file is not proof of a successful Unity compile or APK build.
+
+## Build output policy
+
+- No final APK/AAB is delivered until the master prompt's full feature scope and acceptance checklist are complete.
+- An internal technical validation build may be used later to prove the Unity toolchain; label it as an internal test artifact, not the final game.
+- A release APK/AAB requires verified secure signing. Signing keys and passwords must stay in protected cloud secrets and never be committed to Git.
+- Automatic builds remain disabled until manual validation succeeds and usage limits are understood.
 
 ## Billing safety
 
-Build Automation is part of Unity DevOps. Its free allowance is shared across DevOps services; build minutes, concurrency, and artifact storage affect usage. Exceeding free-plan limits may lock access to the DevOps project. Do not enable paid usage or raise spending limits without the account owner's explicit choice.
-
-## Build entry point
-
-The repository includes EchoesOfTheRift.Editor.UnityAndroidBuild.BuildDevelopmentApk. It uses enabled EditorBuildSettings scenes, Android, IL2CPP, ARM64, and verifies that an APK exists and is non-empty. Generate and review the graybox scene in the pinned Editor first. This method has not been executed in this session.
+Build Automation is part of Unity DevOps. Its free allowance is shared across DevOps services; build minutes, concurrency and artifact storage affect usage. Do not enable paid usage, upgrade a machine, raise spending limits or activate paid services without the account owner's explicit choice.

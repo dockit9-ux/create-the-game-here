@@ -1,14 +1,14 @@
 # Known issues and blockers
 
-Last checked: 2026-12-10.
+Last checked: 2026-12-11.
 
 ## Build blockers
 
 - No Unity Editor, C# compiler, Blender, Android SDK/NDK, Gradle or adb is available in this execution session.
 - Unity Dashboard / UBA is not authenticated or authorized for this project in the connected browser profile. The Android build entry point now attempts to generate the URP-validated main menu and validation scenes inside Unity before building.
 - URP package is pinned. An Editor command now creates/assigns the URP asset and Android builds fail when the active pipeline is not URP; this command has not been executed in Unity, so GraphicsSettings/QualitySettings still need real Editor verification.
-- Scene-generation menu items exist but have not run in Unity. Generated .unity scenes/assets are not yet committed.
-- Android ARM64 IL2CPP build entry point has not run. No APK exists.
+- The UBA pre-export method can generate the main menu, opening cinematic, validation scene and five regional graybox scenes without an interactive dialog. It has not run in a real Unity worker; generated scenes are not yet committed or tested.
+- Android ARM64/IL2CPP Player settings are specified and source-checked by the cloud pre-export hook, but no UBA build has run. No APK exists.
 - GitHub Actions performs source validation only; it does not compile C# or execute Unity tests.
 
 ## Gameplay gaps

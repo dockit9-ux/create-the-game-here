@@ -7,10 +7,10 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 0 | New repo, branches and draft PR | Implemented | Repository exists; PR #1 remains draft |
 | 0 | Complete 31-section master prompt audit | Implemented | PROMPT_COVERAGE_MATRIX.md maps every section to current source, graybox, blockers and required acceptance evidence; the game itself remains incomplete |
 | 0 | Unity toolchain pin | Implemented | 6000.3.30f1 / URP 17.3.0 / Input System 1.20.2 |
-| 0 | Unity import and C# compilation | Blocked | No authenticated Unity/UBA worker |
-| 0 | Active URP asset and mobile settings | Partially implemented | Editor asset-creation/assignment command and Android prebuild URP gate added; command still needs to run in Unity |
+| 0 | Unity import and C# compilation | Blocked | Unity Dashboard Source Control and Default Android target settings are saved, but no UBA worker has run checkout/import/compile yet |
+| 0 | Active URP asset and mobile settings | Partially implemented | Cloud pre-export configures the URP asset, validates the active pipeline, applies Android 11+/ARM64/IL2CPP, landscape/fullscreen and APK settings; actual worker execution pending |
 | 0 | Source repository CI | Tested | Python metadata/integrity workflow passed |
-| 0 | Android ARM64 debug APK | Blocked | No Unity player build or artifact |
+| 0 | Android ARM64 debug APK | Blocked | Dashboard target is configured, but the UBA pre-export hook has not run and no Unity player build or APK artifact exists |
 | 1 | Movement, orbit camera, touch routing and visible mobile HUD | Partially implemented | Multi-touch input, visible floating joystick/action buttons, left-hand mirroring and bounded two-finger camera pinch zoom; Unity PlayMode/phone gesture tests pending |
 | 1 | Arabic-first main menu and game-entry flows | Partially implemented | Scene generator, new game/continue/language/credits, procedural 3D hero/Rift backdrop and animated transition added; Unity generation/runtime verification pending |
 | 1 | Skippable opening cinematic | Partially implemented | Generated scene, camera choreography, Arabic/English captions and touch/keyboard skip added; Unity playback test pending |
@@ -51,3 +51,6 @@ A feature is marked Tested only when actual Unity/device output has been retaine
 | 6 | Environmental hazards and destructible objects | Partially implemented | Trigger hazard deals periodic player damage; breakable rock drops a collectible resource; Unity combat/device tests pending |
 
 | 5 | Quest journal UI | Partially implemented | Scrollable active/completed quest list with objective progress; Unity UI/layout tests pending |
+
+| 0 | Unity Build Automation source/target configuration | Partially implemented | Source Control saved for the exact repository; Default Android uses feature/unity-foundation and Editor 6000.3.30f1; SDK 37 and Pre-Export Method field still need to be saved and verified; no worker run yet |
+| 0 | Headless cloud scene and Android pre-export preparation | Partially implemented | Public Assets/Editor hook enforces Android Player settings and generates missing graybox scenes; source checks only, not Unity execution |

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -9,10 +11,73 @@ using EchoesOfTheRift.NPCs;
 
 namespace EchoesOfTheRift.Editor
 {
-    internal static class RegionGrayboxSceneBuilder
+    public static class RegionGrayboxSceneBuilder
     {
         private const string SceneFolder = "Assets/EchoesOfTheRift/Scenes/Regions";
         private const string MaterialFolder = "Assets/EchoesOfTheRift/Data/Materials";
+
+        /// <summary>
+        /// Generates missing regional placeholder scenes without UI prompts for Unity Build Automation.
+        /// This deliberately creates graybox content, not final production art.
+        /// </summary>
+        public static void EnsureGeneratedForCloudBuild()
+        {
+            EnsureFolder(SceneFolder);
+            EnsureFolder(MaterialFolder);
+
+            WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
+            BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
+            WorldMapLocationDefinition[] mapLocations = GameDataBootstrapper.LoadMapLocations();
+            NPCDefinition[] storyNpcs = GameDataBootstrapper.LoadStoryNPCs();
+
+            if (regions == null || regions.Length != 5)
+                throw new InvalidOperationException("Cloud preparation expected exactly five configured world regions.");
+            if (bosses == null || bosses.Length < 5)
+                throw new InvalidOperationException("Cloud preparation expected at least five regional boss definitions.");
+
+            var buildScenes = new List<EditorBuildSettingsScene>();
+            var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            EditorBuildSettingsScene[] currentScenes = EditorBuildSettings.scenes ?? Array.Empty<EditorBuildSettingsScene>();
+            for (int index = 0; index < currentScenes.Length; index++)
+            {
+                EditorBuildSettingsScene current = currentScenes[index];
+                if (string.IsNullOrWhiteSpace(current.path) ||
+                    current.path.IndexOf("/Regions/", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    !seenPaths.Add(current.path))
+                    continue;
+                buildScenes.Add(new EditorBuildSettingsScene(current.path, current.enabled));
+            }
+
+            for (int index = 0; index < regions.Length; index++)
+            {
+                WorldRegionDefinition region = regions[index];
+                if (region == null || string.IsNullOrWhiteSpace(region.SceneName))
+                    throw new InvalidOperationException("A configured world region is missing its scene name.");
+
+                string path = SceneFolder + "/" + region.SceneName + ".unity";
+                if (!File.Exists(path))
+                    BuildRegion(region, path, regions, bosses, mapLocations, storyNpcs);
+
+                if (!File.Exists(path))
+                    throw new InvalidOperationException("Unity did not create the expected regional scene: " + path);
+
+                if (seenPaths.Add(path))
+                    buildScenes.Add(new EditorBuildSettingsScene(path, true));
+                else
+                {
+                    for (int sceneIndex = 0; sceneIndex < buildScenes.Count; sceneIndex++)
+                        if (string.Equals(buildScenes[sceneIndex].path, path, StringComparison.OrdinalIgnoreCase))
+                        {
+                            buildScenes[sceneIndex] = new EditorBuildSettingsScene(path, true);
+                            break;
+                        }
+                }
+            }
+
+            EditorBuildSettings.scenes = buildScenes.ToArray();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
 
         [MenuItem("Echoes of the Rift/Generate Five Region Graybox Scenes")]
         private static void GenerateAll()
@@ -21,32 +86,8 @@ namespace EchoesOfTheRift.Editor
                 "Creates five editable placeholder region scenes and adds them to Build Settings. Save other open work first. These are graybox maps, not final art.",
                 "Generate scenes", "Cancel")) return;
 
-            EnsureFolder(SceneFolder);
-            EnsureFolder(MaterialFolder);
-            WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
-            BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
-            WorldMapLocationDefinition[] mapLocations = GameDataBootstrapper.LoadMapLocations();
-            NPCDefinition[] storyNpcs = GameDataBootstrapper.LoadStoryNPCs();
-            var buildScenes = new List<EditorBuildSettingsScene>();
-            for (int index = 0; index < EditorBuildSettings.scenes.Length; index++)
-            {
-                EditorBuildSettingsScene current = EditorBuildSettings.scenes[index];
-                if (current.path.Contains("/Regions/")) continue;
-                buildScenes.Add(current);
-            }
-
-            for (int index = 0; index < regions.Length; index++)
-            {
-                WorldRegionDefinition region = regions[index];
-                string path = SceneFolder + "/" + region.SceneName + ".unity";
-                BuildRegion(region, path, regions, bosses, mapLocations, storyNpcs);
-                buildScenes.Add(new EditorBuildSettingsScene(path, true));
-            }
-
-            EditorBuildSettings.scenes = buildScenes.ToArray();
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            Debug.Log("Created five separate region graybox scenes. Replace placeholder geometry with production content before release.");
+            EnsureGeneratedForCloudBuild();
+            Debug.Log("Created or verified five separate region graybox scenes. Replace placeholder geometry with production content before release.");
         }
 
         private static void BuildRegion(WorldRegionDefinition region, string scenePath,
