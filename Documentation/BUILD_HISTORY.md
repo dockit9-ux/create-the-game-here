@@ -47,3 +47,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-10 | feature/unity-foundation | Added periodic Rift vent damage and a destructible resource deposit that drops collectible iron ore | Pending for this commit | Not run | None |
 
 | 2026-12-10 | feature/unity-foundation | Added dedicated source/validator tests for hunting, item-specific resource collection and location-specific exploration quests with four bilingual NPCs | Pending for this commit | Not run | None |
+
+| 2026-12-10 | feature/unity-foundation | Added in-game scrollable quest journal for active objectives/progress and completed quests; pauses/restores gameplay and touch input | Pending for this commit | Not run | None |

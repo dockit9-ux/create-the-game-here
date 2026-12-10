@@ -20,6 +20,7 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private PlayerCraftingController crafting;
         [SerializeField] private PlayerInventoryOverlay inventoryOverlay;
         [SerializeField] private EchoesOfTheRift.Shops.PlayerEquipmentShopController shopController;
+        [SerializeField] private QuestJournalOverlay questJournal;
 
         private Texture2D filledCircle;
         private Texture2D ringCircle;
@@ -30,7 +31,8 @@ namespace EchoesOfTheRift.UI
             GameSettingsController gameSettings, WorldMapController map,
             PerformanceDiagnosticsOverlay performance, PlayerCraftingController craftingController = null,
             PlayerInventoryOverlay inventoryPanel = null,
-            EchoesOfTheRift.Shops.PlayerEquipmentShopController shop = null)
+            EchoesOfTheRift.Shops.PlayerEquipmentShopController shop = null,
+            QuestJournalOverlay journal = null)
         {
             touchInput = input;
             settings = gameSettings;
@@ -39,6 +41,7 @@ namespace EchoesOfTheRift.UI
             crafting = craftingController;
             inventoryOverlay = inventoryPanel;
             shopController = shop;
+            questJournal = journal;
         }
 
         private void Awake()
@@ -95,7 +98,8 @@ namespace EchoesOfTheRift.UI
                 (diagnostics != null && diagnostics.IsVisible) ||
                 (crafting != null && crafting.IsOpen) ||
                 (inventoryOverlay != null && inventoryOverlay.IsOpen) ||
-                (shopController != null && shopController.IsOpen))
+                (shopController != null && shopController.IsOpen) ||
+                (questJournal != null && questJournal.IsOpen))
                 return;
 
             EnsureStyles();

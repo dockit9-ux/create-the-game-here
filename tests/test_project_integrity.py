@@ -241,6 +241,18 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertLess(chest.index("bool bonusGranted"), chest.index("opened = true;"))
         self.assertIn("GameLocale.Text(promptArabic, promptEnglish)", chest)
 
+    def test_quest_journal_lists_active_and_completed_quests_and_pauses_gameplay(self):
+        journal = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs").read_text(encoding="utf-8")
+        log = (ROOT / "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs").read_text(encoding="utf-8")
+        scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+        self.assertIn("GetJournalLines", log)
+        self.assertIn("questLog.GetJournalLines()", journal)
+        self.assertIn("CompletedQuestIds", log)
+        self.assertIn("OpenJournal", journal)
+        self.assertIn("CloseJournal", journal)
+        self.assertIn("SetInputBlocked(true)", journal)
+        self.assertIn("questJournal.Configure", scene)
+
     def test_side_quests_have_distinct_resource_and_location_objectives(self):
         bootstrap = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
         resource = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs").read_text(encoding="utf-8")

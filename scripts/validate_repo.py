@@ -73,6 +73,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs",
     "Assets/EchoesOfTheRift/Runtime/Shops/ShopkeeperInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs",
+    "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs",
     "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs",
@@ -335,6 +336,18 @@ def main():
         fail("Hunting, collection and exploration quest givers are missing.")
     if "storyNpcs[3]" not in scene or "CreateMapDiscoveryMarker" not in scene:
         fail("Validation scene does not include all side-quest NPCs and exploration marker.")
+
+    journal = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs").read_text(encoding="utf-8")
+    quest_log = (ROOT / "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs").read_text(encoding="utf-8")
+    scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+    if "GetJournalLines" not in quest_log or "questLog.GetJournalLines()" not in journal:
+        fail("Quest journal does not display active/completed quest details.")
+    if "OpenJournal" not in journal or "CloseJournal" not in journal or "Time.timeScale = 0f" not in journal:
+        fail("Quest journal must have open/close and pause controls.")
+    if "SetInputBlocked(true)" not in journal or "Time.timeScale = previousTimeScale" not in journal:
+        fail("Quest journal does not block touch and restore world state.")
+    if "QuestJournalOverlay" not in scene or "questJournal.Configure" not in scene:
+        fail("Validation scene does not wire the quest journal.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

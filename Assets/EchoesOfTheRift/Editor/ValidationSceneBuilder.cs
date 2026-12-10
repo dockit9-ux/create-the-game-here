@@ -193,8 +193,12 @@ namespace EchoesOfTheRift.Editor
                 crafting, inventoryOverlay, diagnostics, motor, combat, abilityCaster, interactor, targetLock);
             inventoryOverlay.Configure(inventory, saveController, touchInput, settings, worldMap,
                 crafting, diagnostics, shopController, motor, combat, abilityCaster, interactor, targetLock);
+            QuestJournalOverlay questJournal = cameraObject.AddComponent<QuestJournalOverlay>();
+            questJournal.Configure(questLog, touchInput, settings, worldMap, diagnostics, crafting,
+                inventoryOverlay, shopController, motor, combat, abilityCaster, interactor);
             MobileTouchControlsOverlay touchOverlay = cameraObject.AddComponent<MobileTouchControlsOverlay>();
-            touchOverlay.Configure(touchInput, settings, worldMap, diagnostics, crafting, inventoryOverlay, shopController);
+            touchOverlay.Configure(touchInput, settings, worldMap, diagnostics, crafting,
+                inventoryOverlay, shopController, questJournal);
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
             hud.Configure(playerHealth, playerEnergy, transformationController, interactor,

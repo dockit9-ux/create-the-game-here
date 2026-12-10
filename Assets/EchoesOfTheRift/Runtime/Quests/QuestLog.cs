@@ -32,6 +32,47 @@ namespace EchoesOfTheRift.Quests
         public IReadOnlyList<string> CompletedQuestIds => completedQuestIds;
         public string CurrentObjectiveLine => cachedObjectiveLine;
 
+        public string[] GetJournalLines()
+        {
+            var lines = new List<string>();
+            for (int questIndex = 0; questIndex < activeQuests.Count; questIndex++)
+            {
+                QuestProgressState state = activeQuests[questIndex];
+                if (state == null) continue;
+                QuestDefinition definition = FindDefinition(state.questId);
+                if (definition == null) continue;
+
+                lines.Add(definition.DisplayTitle);
+                lines.Add(definition.DisplayDescription);
+                QuestObjectiveDefinition[] objectives = definition.Objectives;
+                for (int objectiveIndex = 0; objectiveIndex < objectives.Length; objectiveIndex++)
+                {
+                    QuestObjectiveDefinition objective = objectives[objectiveIndex];
+                    if (objective == null) continue;
+                    int progress = state.objectiveProgress != null &&
+                        objectiveIndex < state.objectiveProgress.Length
+                        ? Mathf.Clamp(state.objectiveProgress[objectiveIndex], 0, objective.RequiredCount)
+                        : 0;
+                    lines.Add("• " + objective.DisplayDescription + " (" +
+                        progress + "/" + objective.RequiredCount + ")");
+                }
+                lines.Add(string.Empty);
+            }
+
+            for (int index = 0; index < completedQuestIds.Count; index++)
+            {
+                QuestDefinition definition = FindDefinition(completedQuestIds[index]);
+                if (definition == null) continue;
+                lines.Add("✓ " + definition.DisplayTitle + " — " +
+                    GameLocale.Text("مكتملة", "Completed"));
+            }
+
+            if (lines.Count == 0)
+                lines.Add(GameLocale.Text("لا توجد مهام بعد. تحدث مع شخصيات العالم لقبول المهام.",
+                    "No quests yet. Speak to the people of the world to accept quests."));
+            return lines.ToArray();
+        }
+
         private void Awake()
         {
             if (progression == null) progression = GetComponent<PlayerProgression>();
