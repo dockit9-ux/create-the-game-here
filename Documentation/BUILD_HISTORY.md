@@ -15,3 +15,5 @@
 | 2026-12-10 | feature/unity-foundation | Split AudioChannelSource into a Unity attachable component, added scrollable safe-area settings and moved pause/map controls clear of the health HUD | Pending for this commit | Not run | None |
 
 A passing repository validation workflow is not a Unity compile or Android build.
+
+| 2026-12-10 | feature/unity-foundation | Updated repository validator to require save schema v5 and the v4-to-v5 migration path | Pending for this commit | Not run | None |

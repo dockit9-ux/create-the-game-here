@@ -133,7 +133,7 @@ def main():
 
     save_data = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
     save_service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-    if "schemaVersion = 4" not in save_data or "loaded.schemaVersion == 3" not in save_service:
+    if "schemaVersion = 5" not in save_data or "loaded.schemaVersion == 4" not in save_service:
         fail("Save schema and migration paths are inconsistent.")
 
     discovery = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs").read_text(encoding="utf-8")
