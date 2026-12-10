@@ -37,3 +37,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-10 | feature/unity-foundation | Added blacksmith/herbalist/trader shopkeepers, currency-priced weapons/armour/upgrades and consumable/resource stock with save checkpoints | Pending for this commit | Not run | None |
 
 | 2026-12-10 | feature/unity-foundation | Added localized quest objectives, 90 XP + 80 currency reward for First Echoes, save checkpoints on accept/progress/complete, and load-safe restore | Pending for this commit | Not run | None |
+
+| 2026-12-10 | feature/unity-foundation | Added dialogue pause mode to stop movement/combat/world interaction/map/mobile controls while talking, then restore the previous enabled states/time scale; hidden overlapping interaction prompt | Pending for this commit | Not run | None |

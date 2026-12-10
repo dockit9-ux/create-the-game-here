@@ -1,6 +1,11 @@
 using UnityEngine;
 using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.Quests;
+using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Player;
+using EchoesOfTheRift.Abilities;
+using EchoesOfTheRift.Settings;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.NPCs
 {
@@ -12,6 +17,22 @@ namespace EchoesOfTheRift.NPCs
         private int lineIndex;
         private bool offeringQuest;
         private string resultMessage;
+
+        private float previousTimeScale = 1f;
+        private bool motorWasEnabled;
+        private bool combatWasEnabled;
+        private bool abilityWasEnabled;
+        private bool interactorWasEnabled;
+        private bool worldMapWasEnabled;
+        private bool settingsWasEnabled;
+
+        private ThirdPersonPlayerMotor motor;
+        private PlayerCombatController combat;
+        private PlayerAbilityCaster abilityCaster;
+        private PlayerInteractor interactor;
+        private MobileTouchInput mobileInput;
+        private WorldMapController worldMap;
+        private GameSettingsController settings;
 
         public bool IsActive => currentNpc != null;
         public bool IsOfferingQuest => offeringQuest;
@@ -34,12 +55,63 @@ namespace EchoesOfTheRift.NPCs
         {
             if (npc == null || IsActive || npc.DialogueLines == null || npc.DialogueLines.Length == 0)
                 return false;
+
+            ResolvePlayerSystems();
+            if ((settings != null && (settings.IsPaused || settings.IsSettingsOpen)) ||
+                (worldMap != null && worldMap.IsOpen))
+                return false;
+
             currentNpc = npc;
             questLog = activeQuestLog;
             lineIndex = 0;
             offeringQuest = false;
             resultMessage = string.Empty;
+            EnterDialogueMode();
             return true;
+        }
+
+        private void ResolvePlayerSystems()
+        {
+            motor = GetComponent<ThirdPersonPlayerMotor>();
+            combat = GetComponent<PlayerCombatController>();
+            abilityCaster = GetComponent<PlayerAbilityCaster>();
+            interactor = GetComponent<PlayerInteractor>();
+            mobileInput = GetComponent<MobileTouchInput>();
+            worldMap = GetComponent<WorldMapController>();
+            settings = GetComponent<GameSettingsController>();
+        }
+
+        private void EnterDialogueMode()
+        {
+            previousTimeScale = Time.timeScale;
+            Time.timeScale = 0f;
+
+            motorWasEnabled = motor != null && motor.enabled;
+            combatWasEnabled = combat != null && combat.enabled;
+            abilityWasEnabled = abilityCaster != null && abilityCaster.enabled;
+            interactorWasEnabled = interactor != null && interactor.enabled;
+            worldMapWasEnabled = worldMap != null && worldMap.enabled;
+            settingsWasEnabled = settings != null && settings.enabled;
+
+            if (motor != null) motor.enabled = false;
+            if (combat != null) combat.enabled = false;
+            if (abilityCaster != null) abilityCaster.enabled = false;
+            if (interactor != null) interactor.enabled = false;
+            if (worldMap != null) worldMap.enabled = false;
+            if (settings != null) settings.enabled = false;
+            mobileInput?.SetInputBlocked(true);
+        }
+
+        private void ExitDialogueMode()
+        {
+            if (motor != null) motor.enabled = motorWasEnabled;
+            if (combat != null) combat.enabled = combatWasEnabled;
+            if (abilityCaster != null) abilityCaster.enabled = abilityWasEnabled;
+            if (interactor != null) interactor.enabled = interactorWasEnabled;
+            if (worldMap != null) worldMap.enabled = worldMapWasEnabled;
+            if (settings != null) settings.enabled = settingsWasEnabled;
+            mobileInput?.SetInputBlocked(false);
+            Time.timeScale = previousTimeScale;
         }
 
         public void Advance()
@@ -74,11 +146,18 @@ namespace EchoesOfTheRift.NPCs
 
         public void Close()
         {
+            if (currentNpc == null) return;
             currentNpc = null;
             questLog = null;
             lineIndex = 0;
             offeringQuest = false;
             resultMessage = string.Empty;
+            ExitDialogueMode();
+        }
+
+        private void OnDisable()
+        {
+            if (IsActive) Close();
         }
     }
 }

@@ -233,6 +233,17 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("SaveNow", overlay)
         self.assertIn("GetItemDefinition", inventory)
 
+    def test_dialogue_pauses_and_restores_gameplay_controls(self):
+        dialogue = (ROOT / "Assets/EchoesOfTheRift/Runtime/NPCs/DialogueSession.cs").read_text(encoding="utf-8")
+        hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs").read_text(encoding="utf-8")
+        self.assertIn("Time.timeScale = 0f", dialogue)
+        self.assertIn("SetInputBlocked(true)", dialogue)
+        self.assertIn("motor.enabled = false", dialogue)
+        self.assertIn("interactor.enabled = false", dialogue)
+        self.assertIn("Time.timeScale = previousTimeScale", dialogue)
+        self.assertIn("ExitDialogueMode", dialogue)
+        self.assertIn("!dialogueSession.IsActive", hud)
+
     def test_quest_completion_awards_experience_currency_and_checkpoints_progress(self):
         quest = (ROOT / "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs").read_text(encoding="utf-8")
         log = (ROOT / "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs").read_text(encoding="utf-8")

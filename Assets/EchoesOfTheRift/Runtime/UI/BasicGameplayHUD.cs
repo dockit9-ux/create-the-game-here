@@ -152,7 +152,8 @@ namespace EchoesOfTheRift.UI
                 }
             }
 
-            if (playerInteractor != null && !string.IsNullOrEmpty(playerInteractor.CurrentPrompt))
+            if ((dialogueSession == null || !dialogueSession.IsActive) &&
+                playerInteractor != null && !string.IsNullOrEmpty(playerInteractor.CurrentPrompt))
             {
                 GUI.Box(new Rect(width * 0.5f - 150f, height * 0.70f, 300f, 44f), GUIContent.none);
                 GUI.Label(new Rect(width * 0.5f - 140f, height * 0.70f + 4f, 280f, 34f),

@@ -275,6 +275,12 @@ def main():
     if "questLog.Configure(storyQuests, progression, inventory)" not in scene:
         fail("Quest rewards are not connected to player inventory.")
 
+    dialogue = (ROOT / "Assets/EchoesOfTheRift/Runtime/NPCs/DialogueSession.cs").read_text(encoding="utf-8")
+    if "Time.timeScale = 0f" not in dialogue or "SetInputBlocked(true)" not in dialogue:
+        fail("NPC dialogue must pause the world and block mobile controls.")
+    if "ExitDialogueMode" not in dialogue or "Time.timeScale = previousTimeScale" not in dialogue:
+        fail("NPC dialogue must restore the previous world state on close.")
+
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
 
