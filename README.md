@@ -37,6 +37,7 @@ A green source-validation workflow is not proof of Unity compilation or a workin
 See `Documentation/` on `feature/unity-foundation` for:
 
 - `PROJECT_STATUS.md` — implemented source, missing production scope, and hard blockers.
+- `PROMPT_COVERAGE_MATRIX.md` — section-by-section audit of the owner's complete master prompt and release gate.
 - `ACCEPTANCE_TRACKER.md` — milestone status and evidence required for acceptance.
 - `KNOWN_ISSUES.md` — unverified behaviour and open technical gaps.
 - `TOOLCHAIN.md` — pinned Editor, packages, and Android dependencies.
