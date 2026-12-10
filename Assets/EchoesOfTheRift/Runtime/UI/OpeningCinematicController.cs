@@ -17,6 +17,7 @@ namespace EchoesOfTheRift.UI
         [SerializeField, Min(0.1f)] private float fadeDuration = 0.65f;
 
         private Coroutine playRoutine;
+        private float sequenceElapsed;
         private bool isCompleting;
         private bool isLoading;
         private string loadError;
@@ -91,6 +92,7 @@ namespace EchoesOfTheRift.UI
             while (elapsed < durationSeconds && !isCompleting)
             {
                 elapsed += Time.unscaledDeltaTime;
+                sequenceElapsed = elapsed;
                 float progress = Mathf.Clamp01(elapsed / durationSeconds);
                 float segment = progress * (cameraOffsets.Length - 1);
                 int index = Mathf.Clamp(Mathf.FloorToInt(segment), 0, cameraOffsets.Length - 2);
@@ -171,7 +173,7 @@ namespace EchoesOfTheRift.UI
             Rect safe = new Rect(safeArea.x, Screen.height - safeArea.yMax,
                 safeArea.width, safeArea.height);
 
-            float elapsed = Time.unscaledTime;
+            float elapsed = sequenceElapsed;
             string caption = elapsed < 3.5f
                 ? GameLocale.Text("منذ زمنٍ بعيد، انشق نسيج العالم...", "Long ago, the fabric of the world was torn...")
                 : elapsed < 7.5f

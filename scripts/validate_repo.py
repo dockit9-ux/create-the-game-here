@@ -206,7 +206,7 @@ def main():
     menu_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")
     if "Rotating Rift Portal" not in menu_backdrop or "ProceduralStickWarrior" not in menu_builder:
         fail("Main menu is missing its generated 3D hero or Rift backdrop.")
-    if "LoadGameplayAfterTransition" not in menu_controller or "entranceDuration" not in menu_controller:
+    if "LoadSceneAfterTransition" not in menu_controller or "entranceDuration" not in menu_controller:
         fail("Main menu cinematic entrance and smooth scene transition are missing.")
 
     intro = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs").read_text(encoding="utf-8")

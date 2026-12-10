@@ -169,7 +169,7 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("portalRoot.Rotate", backdrop)
         self.assertIn("ProceduralStickWarrior", builder)
         self.assertIn("entranceDuration", menu)
-        self.assertIn("LoadGameplayAfterTransition", menu)
+        self.assertIn("LoadSceneAfterTransition", menu)
 
     def test_main_menu_scene_builder_and_game_entry_flows_are_connected(self):
         builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")
