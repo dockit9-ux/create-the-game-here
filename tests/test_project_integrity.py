@@ -62,6 +62,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
             "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
             "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
+            "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
             "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
@@ -125,6 +126,15 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("location.IsFastTravelPoint", controller)
         self.assertIn("LoadRegionAt", controller)
         self.assertIn("overridePosition.Value", loader)
+
+    def test_runtime_performance_overlay_reports_frame_memory_ai_and_streaming(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")
+        self.assertIn("Time.unscaledDeltaTime", source)
+        self.assertIn("Profiler.GetTotalAllocatedMemoryLong", source)
+        self.assertIn("Profiler.GetTotalReservedMemoryLong", source)
+        self.assertIn("FindObjectsByType<EnemyBrain>", source)
+        self.assertIn("FindObjectsByType<BossBrain>", source)
+        self.assertIn("regionLoader.IsLoading", source)
 
     def test_android_build_requires_an_active_urp_pipeline(self):
         setup = (ROOT / "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs").read_text(encoding="utf-8")

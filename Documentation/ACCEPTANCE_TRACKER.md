@@ -31,6 +31,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 6 | Full production cartographic map and regional quest content | Not started | Final layout, map art and full quest integration remain |
 | 7 | Weapon movesets, final transformations and bosses | Not started | Production implementation and balancing pending |
 | 8 | Configurable mobile graphics, controls, haptics and saved audio levels | Partially implemented | Scrollable safe-area settings panel/audio channel component and v5 save fields added; device and categorized AudioSource scene assignment pending |
+| 8 | Runtime diagnostics overlay | Partially implemented | FPS/frame time, memory, active AI/effects and streaming status added; runtime/device readings pending |
 | 8 | Final art/audio, Arabic RTL and performance profiling | Not started | No release art/audio or device profiling |
 | 9 | APK/AAB and device QA | Blocked | No build or physical-device test |
 

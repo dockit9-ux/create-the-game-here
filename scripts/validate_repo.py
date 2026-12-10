@@ -67,6 +67,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
     "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
     "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
+    "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
@@ -171,6 +172,14 @@ def main():
     android_build = (ROOT / "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs").read_text(encoding="utf-8")
     if "GraphicsSettings.defaultRenderPipeline = asset" not in urp_setup or "ValidateActivePipeline" not in android_build:
         fail("Android build does not enforce the URP render pipeline.")
+
+    diagnostics = (ROOT / "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")
+    if "Profiler.GetTotalAllocatedMemoryLong" not in diagnostics or "GetTotalReservedMemoryLong" not in diagnostics:
+        fail("Performance diagnostics are missing memory measurements.")
+    if "FindObjectsByType<EnemyBrain>" not in diagnostics or "FindObjectsByType<BossBrain>" not in diagnostics:
+        fail("Performance diagnostics are missing active AI counts.")
+    if "WorldRegionLoader" not in diagnostics or "unscaledDeltaTime" not in diagnostics:
+        fail("Performance diagnostics are missing streaming or frame-time measurements.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

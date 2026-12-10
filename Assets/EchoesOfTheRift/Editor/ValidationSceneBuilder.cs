@@ -19,6 +19,7 @@ using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.NPCs;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Inventory;
+using EchoesOfTheRift.Diagnostics;
 using EchoesOfTheRift.Settings;
 
 namespace EchoesOfTheRift.Editor
@@ -154,6 +155,8 @@ namespace EchoesOfTheRift.Editor
             settings.Configure(cameraRig, touchInput, saveController);
             WorldRegionLoader regionLoader = player.AddComponent<WorldRegionLoader>();
             regionLoader.Configure(player.transform, saveController, discovery, regions);
+            PerformanceDiagnosticsOverlay diagnostics = cameraObject.AddComponent<PerformanceDiagnosticsOverlay>();
+            diagnostics.Configure(regionLoader);
             WorldMapController worldMap = player.AddComponent<WorldMapController>();
             worldMap.Configure(discovery, regionLoader, saveController, progression, regions, mapLocations);
 

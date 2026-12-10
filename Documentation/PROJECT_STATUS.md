@@ -34,15 +34,17 @@ Last updated: 2026-12-10.
 | Inventory | Stack-limited items, consumables, currency, chest loot and save integration | Source foundation; equipment, armour, crafting and merchant UI pending |
 | Saving | Schema v4, v1/v2/v3 migration, backup recovery, progression, quests, inventory, currency, weapons/armour/upgrades, bosses, transformations and language | Source foundation; restart and Android lifecycle tests pending |
 | Regions / map / travel | Five region definitions, additive loading, discovered-location persistence, map markers, shrine-based fast travel and gates | Source and graybox generators integrated; Unity scenes not generated or PlayMode-tested |
-| UI / settings / localization | Arabic-first temporary HUD, scrollable safe-area settings panel, performance/balanced/high quality, 30/60 FPS preference, mirrored touch layout, sensitivity/size/vibration controls, reduced camera shake and independent audio levels | Settings source is wired to v5 saves; polish, audio asset assignment and Android tests pending |
+| UI / settings / diagnostics / localization | Arabic-first temporary HUD, scrollable safe-area settings panel, saved graphics/control/audio preferences and in-game performance overlay for frame time/FPS, memory, active enemies/bosses/particles and region streaming | Source implemented; actual readings require a running Unity player and device validation |
 | CI | GitHub Actions metadata/file-integrity and Python tests | Source-only CI; not a Unity compile |
 | Rendering / Android | Editor helper creates and assigns URP 17.3.0 as default; Android build refuses a non-URP active pipeline; ARM64 IL2CPP build method | Helper committed, source CI passed; helper still not executed in Unity, UBA remains unauthenticated and no APK exists |
 
 ## Still missing from the full request
 
-Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling/profiling and quality presets; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
+Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling, profiling optimization and actual performance acceptance; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Added an in-game performance diagnostics overlay for rolling FPS/frame time, allocated/reserved memory, active enemies/bosses/particles and region-streaming status. This is a diagnostic tool, not measured Realme X2 Pro proof.
 
 - Added keyboard/gamepad/touch target lock, front-biased enemy selection, lock-aware camera/hit direction and target health HUD; a brief perfect-parry window staggers enemies/bosses and restores energy.
 
