@@ -54,3 +54,5 @@ A feature is marked Tested only when actual Unity/device output has been retaine
 
 | 0 | Unity Build Automation source/target configuration | Configured; worker execution unverified | Source Control saved for the exact repository; Default Android uses feature/unity-foundation, Editor 6000.3.30f1, SDK 37, Bundle ID com.dockit9.echoesofthe.rift and the verified Pre-Export Method; no worker run yet |
 | 0 | Headless cloud scene and Android pre-export preparation | Partially implemented | Public Assets/Editor hook enforces Android Player settings and generates missing graybox scenes; source checks only, not Unity execution |
+
+| 2 | Functional bow projectile loop | Partially implemented | Bow attacks now spawn a moving SphereCast projectile, aim toward a locked target, apply weapon/transformation/progression/upgrade damage, and restore configured energy on valid hit; Unity PlayMode projectile tests and production arrow art/animation/effects are pending |

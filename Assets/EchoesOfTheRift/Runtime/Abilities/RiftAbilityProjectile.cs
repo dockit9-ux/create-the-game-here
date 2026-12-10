@@ -20,11 +20,14 @@ namespace EchoesOfTheRift.Abilities
         private float knockback;
         private float remainingLife;
         private int remainingPierces;
+        private EnergyResource hitRewardResource;
+        private float energyRewardOnHit;
         private bool initialized;
 
         public void Initialize(GameObject source, CombatHealth sourceHealth, Vector3 travelDirection,
             float travelSpeed, float damageAmount, float impactForce, float lifetime,
-            int pierceCount, LayerMask layers)
+            int pierceCount, LayerMask layers, EnergyResource rewardResource = null,
+            float energyReward = 0f, float collisionRadiusOverride = 0f)
         {
             owner = source;
             ownerHealth = sourceHealth;
@@ -36,6 +39,10 @@ namespace EchoesOfTheRift.Abilities
             remainingLife = Mathf.Max(0.1f, lifetime);
             remainingPierces = Mathf.Max(0, pierceCount);
             targetLayers = layers;
+            hitRewardResource = rewardResource;
+            energyRewardOnHit = Mathf.Max(0f, energyReward);
+            if (collisionRadiusOverride > 0f)
+                collisionRadius = Mathf.Max(0.01f, collisionRadiusOverride);
             initialized = true;
             transform.forward = direction;
         }
@@ -64,6 +71,8 @@ namespace EchoesOfTheRift.Abilities
                     hitTargets.Add(target);
                     target.ReceiveDamage(new DamageInfo(
                         damage, hit.point, direction * knockback, owner));
+                    if (energyRewardOnHit > 0f)
+                        hitRewardResource?.Restore(energyRewardOnHit);
 
                     if (remainingPierces <= 0)
                     {

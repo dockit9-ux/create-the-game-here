@@ -64,3 +64,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-11 | feature/unity-foundation | Added UBA pre-export preparation for pinned Editor, URP validation, Android 11+/ARM64/IL2CPP, landscape/fullscreen/APK and startup/validation/five-region graybox scene checks | Pending | Not run in Unity | No APK |
 
 | 2026-12-11 | feature/unity-foundation | Saved and verified Unity Cloud target Android SDK 37, package identifier and pre-export method while retaining the pinned branch/Editor and free-tier machine; no build queued | Passed source CI earlier | Not run in Unity | No APK |
+
+| 2026-12-11 | feature/unity-foundation | Added Bow-category moving projectile attacks with lock-on aim, swept SphereCast hit detection, optional production visual prefab, temporary placeholder arrow and per-hit energy reward; added source regression tests | Pending | Not run in Unity | No APK |

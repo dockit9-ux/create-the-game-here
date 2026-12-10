@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Transformations;
@@ -33,6 +34,15 @@ namespace EchoesOfTheRift.Player
         [SerializeField, Min(0f)] private float blockStaminaPerSecond = 7f;
         [SerializeField] private TransformationController transformations;
         [SerializeField] private PlayerProgression progression;
+
+        [Header("Ranged Combat")]
+        [SerializeField] private GameObject bowProjectileVisualPrefab;
+        [SerializeField, Min(0.1f)] private float bowProjectileSpeed = 34f;
+        [SerializeField, Min(0.1f)] private float bowProjectileLifetime = 3.2f;
+        [SerializeField, Min(0.01f)] private float bowProjectileCollisionRadius = 0.09f;
+        [SerializeField, Min(0f)] private float bowProjectileKnockback = 1.2f;
+        [SerializeField, Min(0.1f)] private float bowProjectileMuzzleOffset = 0.65f;
+        [SerializeField, Min(0f)] private float bowAimHeightOffset = 0.65f;
 
         [Header("Timing")]
         [SerializeField, Min(0.05f)] private float dodgeDuration = 0.2f;
@@ -270,18 +280,6 @@ namespace EchoesOfTheRift.Player
             if (equippedWeapon == null) return;
 
             Transform origin = attackOrigin != null ? attackOrigin : transform;
-            Vector3 attackDirection = transform.forward;
-            if (lockedTarget != null)
-            {
-                Vector3 direction = lockedTarget.position - transform.position;
-                direction.y = 0f;
-                if (direction.sqrMagnitude > 0.01f) attackDirection = direction.normalized;
-            }
-            Vector3 center = origin.position + attackDirection * equippedWeapon.AttackReach;
-            int count = Physics.OverlapSphereNonAlloc(center, equippedWeapon.AttackRadius,
-                overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
-
-            hitTargets.Clear();
             float comboMultiplier = heavy ? 1.35f : GetLightComboMultiplier(step);
             float damage = (heavy ? equippedWeapon.HeavyDamage : equippedWeapon.LightDamage) * comboMultiplier;
             if (transformations != null) damage *= transformations.DamageMultiplier;
@@ -289,6 +287,37 @@ namespace EchoesOfTheRift.Player
             damage *= weaponUpgradeMultiplier;
             damage *= temporaryDamageMultiplier;
 
+            // A bow launches a moving projectile. It must not use the close-range overlap hitbox.
+            if (equippedWeapon.Category == WeaponCategory.Bow)
+            {
+                Vector3 aimDirection = origin.forward;
+                if (lockedTarget != null)
+                {
+                    Vector3 targetPoint = lockedTarget.position + Vector3.up * bowAimHeightOffset;
+                    Vector3 toTarget = targetPoint - origin.position;
+                    if (toTarget.sqrMagnitude > 0.01f)
+                        aimDirection = toTarget.normalized;
+                }
+
+                LaunchBowProjectile(origin.position + aimDirection * bowProjectileMuzzleOffset,
+                    aimDirection, damage);
+                return;
+            }
+
+            Vector3 attackDirection = transform.forward;
+            if (lockedTarget != null)
+            {
+                Vector3 direction = lockedTarget.position - transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > 0.01f)
+                    attackDirection = direction.normalized;
+            }
+
+            Vector3 center = origin.position + attackDirection * equippedWeapon.AttackReach;
+            int count = Physics.OverlapSphereNonAlloc(center, equippedWeapon.AttackRadius,
+                overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
+
+            hitTargets.Clear();
             for (int index = 0; index < count; index++)
             {
                 Collider targetCollider = overlapBuffer[index];
@@ -311,6 +340,63 @@ namespace EchoesOfTheRift.Player
 
             for (int index = 0; index < count; index++)
                 overlapBuffer[index] = null;
+        }
+
+        private void LaunchBowProjectile(Vector3 spawnPosition, Vector3 direction, float damage)
+        {
+            if (direction.sqrMagnitude < 0.0001f)
+                direction = transform.forward;
+            direction.Normalize();
+
+            Quaternion rotation = Quaternion.LookRotation(direction, Vector3.up);
+            GameObject projectileObject = bowProjectileVisualPrefab != null
+                ? Instantiate(bowProjectileVisualPrefab, spawnPosition, rotation)
+                : CreateBowArrowPlaceholder(spawnPosition, rotation);
+
+            projectileObject.name = "Bow Arrow Projectile";
+            SetLayerRecursively(projectileObject.transform, 2); // Ignore Raycast; the scripted sweep handles impacts.
+            Collider[] visualColliders = projectileObject.GetComponentsInChildren<Collider>(true);
+            for (int index = 0; index < visualColliders.Length; index++)
+                if (visualColliders[index] != null) visualColliders[index].enabled = false;
+
+            RiftAbilityProjectile flight = projectileObject.GetComponent<RiftAbilityProjectile>();
+            if (flight == null)
+                flight = projectileObject.AddComponent<RiftAbilityProjectile>();
+
+            flight.Initialize(gameObject, ownHealth, direction,
+                bowProjectileSpeed, damage, bowProjectileKnockback,
+                bowProjectileLifetime, 0, targetLayers, energy,
+                equippedWeapon != null ? equippedWeapon.EnergyPerHit : 0f,
+                bowProjectileCollisionRadius);
+        }
+
+        private static GameObject CreateBowArrowPlaceholder(Vector3 position, Quaternion rotation)
+        {
+            var arrowRoot = new GameObject("Bow Arrow Visual - Placeholder");
+            arrowRoot.transform.SetPositionAndRotation(position, rotation);
+
+            GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            shaft.name = "Arrow Shaft - Placeholder";
+            shaft.transform.SetParent(arrowRoot.transform, false);
+            shaft.transform.localPosition = Vector3.zero;
+            // The built-in capsule is Y-aligned; rotate its long axis onto the projectile's Z/forward axis.
+            shaft.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            shaft.transform.localScale = new Vector3(0.035f, 0.30f, 0.035f);
+
+            GameObject arrowHead = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            arrowHead.name = "Arrow Head - Placeholder";
+            arrowHead.transform.SetParent(arrowRoot.transform, false);
+            arrowHead.transform.localPosition = new Vector3(0f, 0f, 0.30f);
+            arrowHead.transform.localScale = new Vector3(0.075f, 0.075f, 0.11f);
+
+            return arrowRoot;
+        }
+
+        private static void SetLayerRecursively(Transform root, int layer)
+        {
+            root.gameObject.layer = layer;
+            for (int index = 0; index < root.childCount; index++)
+                SetLayerRecursively(root.GetChild(index), layer);
         }
 
         private void TryDodge()
