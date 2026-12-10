@@ -46,6 +46,8 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 ## Recent source-quality fixes
 
+- Corrected the day/night daylight curve so the sun is below the horizon at night, crosses the horizon at dawn/dusk and peaks around noon; added source regression checks. Actual visual timing and lighting still require Unity scene/device testing.
+
 - Added two-finger pinch zoom in the mobile touch router and connected it to clamped orbit-camera distance. One-finger drag remains the orbit input; pinch values are consumed once per frame. Source checks pass; device gesture tuning remains pending.
 
 - Added buffered light/heavy follow-up input during an active attack, category-specific combo lengths (dual blades 4, greatsword 2, bow 1, other melee 3), and optional Animator integer parameters for weapon category/combo step. Source gate passes; animation-controller wiring and Unity PlayMode timing tests remain pending.
