@@ -43,11 +43,13 @@ namespace EchoesOfTheRift.Editor
             QuestDefinition[] storyQuests = GameDataBootstrapper.LoadStoryQuests();
             NPCDefinition[] storyNpcs = GameDataBootstrapper.LoadStoryNPCs();
             InventoryItemDefinition[] items = GameDataBootstrapper.LoadStarterItems();
+            ArmourDefinition[] armours = GameDataBootstrapper.LoadStarterArmour();
             WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
             BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
             if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null ||
                 forms.Length != 4 || storyNpcs == null || storyNpcs.Length == 0 ||
-                items == null || items.Length == 0 || bosses == null || bosses.Length != 5)
+                items == null || items.Length == 0 || armours == null || armours.Length == 0 ||
+                bosses == null || bosses.Length != 5)
                 throw new InvalidOperationException("Gameplay data assets could not be created.");
 
             EnsureFolder("Assets/EchoesOfTheRift/Scenes");
@@ -123,6 +125,9 @@ namespace EchoesOfTheRift.Editor
             PlayerCombatController combat = player.AddComponent<PlayerCombatController>();
             combat.Configure(controls, trainingSword, playerHealth, playerEnergy,
                 touchInput, transformationController);
+            PlayerEquipment equipment = player.AddComponent<PlayerEquipment>();
+            equipment.Configure(weapons, trainingSword, armours, armours[0],
+                combat, playerHealth, inventory);
 
             PlayerAbilityCaster abilityCaster = player.AddComponent<PlayerAbilityCaster>();
             abilityCaster.Configure(forms[0].UniqueAbility, playerEnergy, playerHealth,

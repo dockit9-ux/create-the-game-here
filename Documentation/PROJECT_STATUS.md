@@ -25,14 +25,14 @@ Last updated: 2026-12-10.
 | Mobile input | Multi-touch joystick, look, attack, dodge, block, transform, interaction, primary/secondary abilities and cycling | Router implemented; final configurable touch HUD and device validation pending |
 | Protagonist / enemies | Procedural articulated hero and Rift creature | Graybox only; no final skinned rig/animations |
 | Combat | Light/heavy attacks, light combo, guard, dodge i-frames, deduplicated 3D hit queries | Partial; no parry, counters, air/sprint attacks, lock-on, full weapon movesets or finishers |
-| Weapons | Six weapon data definitions | Data only; unlock/equip/upgrade UI, animation sets and bow projectile combat pending |
+| Weapons / armour | Six weapon definitions; unlock/equip/upgrade APIs; five armour definitions with mitigation and health bonuses | Gear source is wired to combat and saves; polished shop/equipment UI and unique weapon movesets pending |
 | Transformations | Four forms with energy, timed stats, unique ability links and save hooks for unlocked forms | Framework only; different models, animations and cinematic sequences pending |
 | Energy techniques | Eight behaviour types: forward wave, normal/piercing projectile, dash, weapon buff, shockwave, radial burst and delayed impact | Source foundation; final VFX/audio, balancing and Unity tests pending |
 | RPG progression | XP, levels, attributes, six skill categories, skill effects and quest objective tracker | Source foundation; full skill catalogue and UI pending |
 | NPC / dialogue | Bilingual NPC data, tap-to-talk interaction, dialogue flow and quest offer/acceptance UI | Graybox source integrated into validation-scene generator; Unity run pending |
 | Bosses | Five regional boss definitions, three telegraphed attack styles, health phases, projectiles, rewards and completion ledger | Boss source and spawn generator added; not run/tuned in Unity |
 | Inventory | Stack-limited items, consumables, currency, chest loot and save integration | Source foundation; equipment, armour, crafting and merchant UI pending |
-| Saving | Schema v3, v1/v2 migration, backup recovery, progression, quests, inventory, currency, bosses, transformations and language | Source foundation; restart and Android lifecycle tests pending |
+| Saving | Schema v4, v1/v2/v3 migration, backup recovery, progression, quests, inventory, currency, weapons/armour/upgrades, bosses, transformations and language | Source foundation; restart and Android lifecycle tests pending |
 | Regions | Five definitions, additive loader, gates, discovery, day/night and weather | Graybox scene generator exists; scenes not generated or tested in Unity |
 | UI / localization | Arabic-first temporary HUD; Arabic/English localized dialogue and persisted language choice | Not final UI; full RTL/shaping and translated content pending |
 | CI | GitHub Actions metadata/file-integrity and Python tests | Source-only CI; not a Unity compile |
@@ -43,6 +43,8 @@ Last updated: 2026-12-10.
 Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, shrines, map and fast travel; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; polished settings and separate audio controls; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling/profiling and quality presets; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Gear management now supports unlocking/equipping six weapon types, weapon-specific upgrade levels, five armour sets, mitigation/health bonuses and schema-v4 persistence.
 
 - Startup region loading preserves the player's saved transform instead of replacing it with the region entrance.
 - Region transitions write a checkpoint after applying the new spawn and discovery state.

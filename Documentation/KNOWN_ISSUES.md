@@ -20,12 +20,12 @@ Last checked: 2026-12-10.
 - Eight ability behaviours are represented in code, but final authored VFX/audio, bespoke animation, balancing and tests remain.
 - NPC dialogue, quest offer and five boss behaviour foundations exist in source; their scenes have not been generated or played in Unity.
 - Boss models, arenas, boss-specific cinematics, unique attack animation and polished encounter design remain.
-- Inventory/currency/consumables and chest rewards have source foundations; equipment, armour, crafting, loot tables and traders are incomplete.
+- Inventory/currency/consumables and chest rewards have source foundations; weapon/armour unlock, equip and upgrade APIs are now wired, but a polished gear/shop UI, crafting, loot tables and traders remain incomplete.
 - Five regions have separate graybox recipes; villages, waterfalls, caves, dungeons, shrines, secrets, wildlife, patrols, map and fast travel remain.
 - Weather/time system controls directional light, ambient light and fog; complete sky, wind, weather particles, surface effects and audio remain.
 - Main menu, polished HUD, settings, audio controls and full Arabic/English UI translation remain.
 - Arabic/English NPC dialogue can switch language, but full Arabic shaping, RTL layout and Android font verification are not implemented.
-- Save schema v3 captures progression, quests, inventory, currency, bosses, regions, transformations and language. Application restart, interrupted-write and Android lifecycle tests are pending.
+- Save schema v4 captures progression, quests, inventory, currency, weapons/armour/upgrades, bosses, regions, transformations and language. Application restart, interrupted-write and Android lifecycle tests are pending.
 
 - Region startup now preserves the saved position and a checkpoint is written after transitions; Unity additive-scene PlayMode testing is still required.
 - Boss completion is idempotent and shockwave hits are deduplicated in source; boss return/reward PlayMode testing is pending.

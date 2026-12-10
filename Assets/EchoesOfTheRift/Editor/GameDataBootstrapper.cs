@@ -24,6 +24,7 @@ namespace EchoesOfTheRift.Editor
         private const string NPCFolder = "Assets/EchoesOfTheRift/Data/NPCs";
         private const string BossFolder = "Assets/EchoesOfTheRift/Data/Bosses";
         private const string ItemFolder = "Assets/EchoesOfTheRift/Data/Items";
+        private const string ArmourFolder = "Assets/EchoesOfTheRift/Data/Armour";
 
         internal static WeaponDefinition LoadTrainingSword()
         {
@@ -143,6 +144,41 @@ namespace EchoesOfTheRift.Editor
                 AssetDatabase.CreateAsset(asset, path);
             }
             return new[] { asset };
+        }
+
+        internal static ArmourDefinition[] LoadStarterArmour()
+        {
+            EnsureFolder(ArmourFolder);
+            return new[]
+            {
+                EnsureArmour("Armour_Traveler.asset", "armour.traveler", "درع المسافر",
+                    "Traveler's Garb", 0.08f, 5f, 0, 75, 3f, 0.015f),
+                EnsureArmour("Armour_Rootguard.asset", "armour.rootguard", "حارس الجذور",
+                    "Rootguard", 0.18f, 15f, 250, 90, 4f, 0.02f),
+                EnsureArmour("Armour_Emberplate.asset", "armour.emberplate", "درع الجمر",
+                    "Emberplate", 0.28f, 22f, 500, 120, 5f, 0.02f),
+                EnsureArmour("Armour_Frostweave.asset", "armour.frostweave", "نسج الصقيع",
+                    "Frostweave", 0.22f, 20f, 420, 110, 4f, 0.02f),
+                EnsureArmour("Armour_RiftAegis.asset", "armour.rift_aegis", "درع الصدع",
+                    "Rift Aegis", 0.36f, 35f, 1000, 180, 7f, 0.025f)
+            };
+        }
+
+        private static ArmourDefinition EnsureArmour(string fileName, string id,
+            string arabic, string english, float reduction, float healthBonus, int unlockCost,
+            int upgradeCost, float healthPerLevel, float mitigationPerLevel)
+        {
+            string path = ArmourFolder + "/" + fileName;
+            ArmourDefinition asset = AssetDatabase.LoadAssetAtPath<ArmourDefinition>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<ArmourDefinition>();
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            asset.Configure(id, arabic, english, reduction, healthBonus, unlockCost,
+                upgradeCost, healthPerLevel, mitigationPerLevel, 5);
+            EditorUtility.SetDirty(asset);
+            return asset;
         }
 
         internal static InventoryItemDefinition[] LoadStarterItems()

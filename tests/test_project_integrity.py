@@ -67,6 +67,8 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Bosses/BossProgression.cs",
             "Assets/EchoesOfTheRift/Runtime/Inventory/InventoryItemDefinition.cs",
             "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerInventory.cs",
+            "Assets/EchoesOfTheRift/Runtime/Inventory/ArmourDefinition.cs",
+            "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerEquipment.cs",
         )
         for path in paths:
             self.assertTrue((ROOT / path).is_file(), path)
@@ -90,16 +92,30 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("shockwaveTargets.Add(targetHealth)", source)
         self.assertIn("BossReady", source)
 
+    def test_equipment_unlock_upgrade_and_defence_contracts(self):
+        equipment = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerEquipment.cs").read_text(encoding="utf-8")
+        combat = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
+        health = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs").read_text(encoding="utf-8")
+        self.assertIn("TryUnlockWeapon", equipment)
+        self.assertIn("TryUpgradeEquippedWeapon", equipment)
+        self.assertIn("TryEquipArmour", equipment)
+        self.assertIn("weaponUpgradeMultiplier", combat)
+        self.assertIn("equipmentDamageMultiplier", health)
+
     def test_save_schema_supports_migration_and_rpg_state(self):
         save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
         service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-        self.assertIn("schemaVersion = 3", save)
+        self.assertIn("schemaVersion = 4", save)
+        self.assertIn("loaded.schemaVersion == 3", service)
         self.assertIn("loaded.schemaVersion == 2", service)
         self.assertIn("loaded.schemaVersion == 1", service)
         self.assertIn("activeQuestProgress", save)
         self.assertIn("unlockedSkillIds", save)
         self.assertIn("completedBossIds", save)
         self.assertIn("inventoryStacks", save)
+        self.assertIn("unlockedWeaponIds", save)
+        self.assertIn("weaponUpgrades", save)
+        self.assertIn("equippedArmourId", save)
 
 
 if __name__ == "__main__":

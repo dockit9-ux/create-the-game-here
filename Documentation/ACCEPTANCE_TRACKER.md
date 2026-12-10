@@ -20,7 +20,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 4 | Eight special techniques | Partially implemented | Distinct code behaviours; VFX/audio/animation/test coverage pending |
 | 5 | XP, attributes, six skill categories and quests | Partially implemented | Source foundation; full tree/UI/balance pending |
 | 5 | Inventory, currency and consumables | Partially implemented | Stack inventory, currency, chest rewards and save hooks |
-| 5 | Complete equipment, armour, crafting | Not started | Not implemented |
+| 5 | Weapon/armour unlock, equip and upgrade logic | Partially implemented | Source APIs and five armour definitions; UI and Unity PlayMode tests pending |
+| 5 | Complete crafting and gear shop UI | Not started | Not implemented |
 | 5 | Versioned saves | Partially implemented | Schema v3 with v1/v2 migration; restart/lifecycle testing pending |
 | 5 | Saved position and boss reward idempotence | Partially implemented | Source regression checks added; Unity PlayMode save/return tests pending |
 | 6 | Five connected regional scenes | Partially implemented | Separate graybox generator and gates; scenes not generated/tested |

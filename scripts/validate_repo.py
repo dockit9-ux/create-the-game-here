@@ -43,6 +43,8 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
     "Assets/EchoesOfTheRift/Runtime/Inventory/InventoryItemDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerInventory.cs",
+    "Assets/EchoesOfTheRift/Runtime/Inventory/ArmourDefinition.cs",
+    "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerEquipment.cs",
     "Assets/EchoesOfTheRift/Runtime/Progression/PlayerProgression.cs",
     "Assets/EchoesOfTheRift/Runtime/Progression/SkillDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs",
@@ -117,9 +119,15 @@ def main():
     if "GameObject Source" not in damage_info or "LastDamageInstigator = damage.Source" not in combat_health:
         fail("DamageInfo.Source and CombatHealth attribution are inconsistent.")
 
+    equipment = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerEquipment.cs").read_text(encoding="utf-8")
+    if "TryUnlockWeapon" not in equipment or "TryUpgradeEquippedWeapon" not in equipment:
+        fail("Weapon progression API is missing.")
+    if "TryEquipArmour" not in equipment or "SetEquipmentDamageMultiplier" not in equipment:
+        fail("Armour equipment stats are not connected to combat health.")
+
     save_data = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
     save_service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-    if "schemaVersion = 3" not in save_data or "loaded.schemaVersion == 2" not in save_service:
+    if "schemaVersion = 4" not in save_data or "loaded.schemaVersion == 3" not in save_service:
         fail("Save schema and migration paths are inconsistent.")
 
     if any(ROOT.rglob("*.gd")):
