@@ -50,5 +50,21 @@ namespace EchoesOfTheRift.Save
             if (energy != null) energy.SetCurrent(data.energy);
             return true;
         }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) SaveAutomatically();
+        }
+
+        private void OnApplicationQuit()
+        {
+            SaveAutomatically();
+        }
+
+        private void SaveAutomatically()
+        {
+            if (!SaveNow(out string error))
+                Debug.LogWarning("EOTR auto-save did not complete: " + error, this);
+        }
     }
 }
