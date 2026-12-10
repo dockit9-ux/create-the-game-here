@@ -371,8 +371,8 @@ class ProjectIntegrityTests(unittest.TestCase):
     def test_save_schema_supports_migration_and_rpg_state(self):
         save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
         service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-        self.assertIn("schemaVersion = 5", save)
-        self.assertIn("loaded.schemaVersion == 4", service)
+        self.assertIn("schemaVersion = 6", save)
+        self.assertIn("loaded.schemaVersion == 5", service)
         self.assertIn("loaded.schemaVersion == 3", service)
         self.assertIn("loaded.schemaVersion == 2", service)
         self.assertIn("loaded.schemaVersion == 1", service)
@@ -387,6 +387,41 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("musicVolume", save)
         self.assertIn("targetFrameRate", save)
         self.assertIn("leftHandedLayout", save)
+
+
+    def test_stamina_resource_supports_costs_delayed_regeneration_and_clamping(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/StaminaResource.cs").read_text(encoding="utf-8")
+        self.assertIn("TrySpend(float amount)", source)
+        self.assertIn("regenerationDelaySeconds", source)
+        self.assertIn("regenerationPerSecond * Time.deltaTime", source)
+        self.assertIn("Mathf.Clamp", source)
+        self.assertIn("ValueChanged", source)
+
+    def test_stamina_is_spent_by_sprint_jump_dodge_heavy_attack_and_guard(self):
+        motor = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/ThirdPersonPlayerMotor.cs").read_text(encoding="utf-8")
+        combat = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
+        self.assertIn("sprintStaminaPerSecond * Time.deltaTime", motor)
+        self.assertIn("jumpStaminaCost", motor)
+        self.assertIn("heavyAttackStaminaCost", combat)
+        self.assertIn("dodgeStaminaCost", combat)
+        self.assertIn("blockStaminaPerSecond * Time.deltaTime", combat)
+
+    def test_stamina_is_saved_and_migrated_from_schema_five(self):
+        data = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
+        service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
+        controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs").read_text(encoding="utf-8")
+        self.assertIn("public float stamina = 100f", data)
+        self.assertIn("loaded.schemaVersion == 5", service)
+        self.assertIn("loaded.stamina = 100f", service)
+        self.assertIn("stamina.SetCurrent(data.stamina)", controller)
+        self.assertIn("stamina = stamina != null ? stamina.Current : 100f", controller)
+
+    def test_stamina_is_exposed_in_hud_and_validation_scene(self):
+        hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs").read_text(encoding="utf-8")
+        scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+        self.assertIn("التحمل", hud)
+        self.assertIn("playerStamina.Normalized", hud)
+        self.assertIn("player.AddComponent<StaminaResource>()", scene)
 
 
 if __name__ == "__main__":
