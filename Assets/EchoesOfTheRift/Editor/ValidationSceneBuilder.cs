@@ -99,6 +99,7 @@ namespace EchoesOfTheRift.Editor
 
             CombatHealth playerHealth = player.AddComponent<CombatHealth>();
             EnergyResource playerEnergy = player.AddComponent<EnergyResource>();
+            player.AddComponent<StaminaResource>();
             PlayerProgression progression = player.AddComponent<PlayerProgression>();
             progression.Configure(playerHealth, playerEnergy, starterSkills);
             PlayerInventory inventory = player.AddComponent<PlayerInventory>();
