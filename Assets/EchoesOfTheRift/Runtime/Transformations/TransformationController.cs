@@ -126,7 +126,7 @@ namespace EchoesOfTheRift.Transformations
         {
             if (definition == null || energy == null || Time.time < nextActivationTime)
                 return false;
-            if (!energy.TrySpend(definition.EnergyCost)
+            if (!energy.TrySpend(definition.EnergyCost))
                 return false;
 
             if (activeRoutine != null) StopCoroutine(activeRoutine);
