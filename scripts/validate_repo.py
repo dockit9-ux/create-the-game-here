@@ -201,6 +201,10 @@ def main():
         fail("Android quality and frame-rate settings are not applied.")
     if "SetControlPreferences" not in settings or "leftHandedLayout" not in mobile_input:
         fail("Mobile control preferences are not connected.")
+
+    camera_rig = (ROOT / "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs").read_text(encoding="utf-8")
+    if "ConsumeZoomDelta" not in mobile_input or "minimumDistance" not in camera_rig or "maximumDistance" not in camera_rig:
+        fail("Two-finger camera pinch zoom is not connected or bounded.")
     touch_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs").read_text(encoding="utf-8")
     if 'radius, touchInput.IsBlockHeld' not in touch_overlay:
         fail("Guard control does not show its held state.")
