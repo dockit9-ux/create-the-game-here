@@ -10,7 +10,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 0 | Active URP asset and mobile settings | Partially implemented | Editor asset-creation/assignment command and Android prebuild URP gate added; command still needs to run in Unity |
 | 0 | Source repository CI | Tested | Python metadata/integrity workflow passed |
 | 0 | Android ARM64 debug APK | Blocked | No Unity player build or artifact |
-| 1 | Movement, orbit camera, touch routing and visible mobile HUD | Partially implemented | Multi-touch input plus visible floating joystick/action buttons and left-hand mirroring; Unity PlayMode/phone tests pending |
+| 1 | Movement, orbit camera, touch routing and visible mobile HUD | Partially implemented | Multi-touch input, visible floating joystick/action buttons, left-hand mirroring and bounded two-finger camera pinch zoom; Unity PlayMode/phone gesture tests pending |
 | 1 | Arabic-first main menu and game-entry flows | Partially implemented | Scene generator, new game/continue/language/credits, procedural 3D hero/Rift backdrop and animated transition added; Unity generation/runtime verification pending |
 | 1 | Skippable opening cinematic | Partially implemented | Generated scene, camera choreography, Arabic/English captions and touch/keyboard skip added; Unity playback test pending |
 | 1 | Menu music/UI audio and original logo art | Not started | No authored sound assets or final logo artwork |
