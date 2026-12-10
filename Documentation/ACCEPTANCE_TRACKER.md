@@ -5,7 +5,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | Phase | Requirement | Status | Acceptance evidence / remaining work |
 |---|---|---|---|
 | 0 | New repo, branches and draft PR | Implemented | Repository exists; PR #1 remains draft |
-| 0 | Unity toolchain pin | Implemented | 6000.3.28f1 / URP 17.3.0 / Input System 1.20.2 |
+| 0 | Unity toolchain pin | Implemented | 6000.3.30f1 / URP 17.3.0 / Input System 1.20.2 |
 | 0 | Unity import and C# compilation | Blocked | No authenticated Unity/UBA worker |
 | 0 | Active URP asset and mobile settings | Partially implemented | Editor asset-creation/assignment command and Android prebuild URP gate added; command still needs to run in Unity |
 | 0 | Source repository CI | Tested | Python metadata/integrity workflow passed |
@@ -23,20 +23,21 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 4 | Four transformation definitions and ability links | Partially implemented | Data/stats only; unique models/cinematics pending |
 | 4 | Eight special techniques | Partially implemented | Distinct code behaviours; VFX/audio/animation/test coverage pending |
 | 5 | XP, attributes, six skill categories and quests | Partially implemented | Source foundation; full tree/UI/balance pending |
+| 5 | Stamina resource and action costs | Partially implemented | Regeneration, sprint/jump/dodge/heavy-attack/guard costs, schema-v6 save/load migration and HUD meter added; Unity balance and PlayMode tests pending |
 | 5 | Inventory, currency and consumables | Partially implemented | Stack inventory, currency, chest rewards, gatherable resources, capacity checks and save hooks |
 | 5 | Crafting station and recipes | Partially implemented | Three recipes, resource nodes, material consumption and saved output added; Unity PlayMode tests pending |
 | 5 | Inventory UI and consumable use | Partially implemented | Visible item/currency/slot panel and saved healing/energy use added; Unity device UI tests pending |
 | 5 | Weapon/armour unlock, equip and upgrade logic | Partially implemented | Source APIs and five armour definitions; UI and Unity PlayMode tests pending |
 | 5 | Crafting station and recipes | Partially implemented | Resource nodes, three recipes, station interaction and save hooks added; Unity PlayMode tests pending |
 | 5 | Blacksmith, herbalist and trader interactions | Partially implemented | Weapon/armour purchase/equip/upgrade, remedies and materials purchasing; Unity PlayMode and pricing balance pending |
-| 5 | Versioned saves and three save slots | Partially implemented | Schema v5 with v1/v2/v3/v4 migration, independent slot files/backups and legacy slot-1 migration; restart/lifecycle testing pending |
+| 5 | Versioned saves and three save slots | Partially implemented | Schema v6 with v1/v2/v3/v4/v5 migration, independent slot files/backups and legacy slot-1 migration; restart/lifecycle testing pending |
 | 5 | Saved position and boss reward idempotence | Partially implemented | Source regression checks added; Unity PlayMode save/return tests pending |
 | 6 | Five connected regional scenes | Partially implemented | Separate graybox generator and gates; scenes not generated/tested |
 | 6 | Discovered-only map markers and persistent shrine discovery | Partially implemented | Map catalog, discovery triggers and save fields added; Unity UI/trigger tests pending |
 | 6 | Shrine-gated fast travel | Partially implemented | Destination scene/position loading added; additive PlayMode tests pending |
 | 6 | Full production cartographic map and regional quest content | Not started | Final layout, map art and full quest integration remain |
 | 7 | Weapon movesets, final transformations and bosses | Not started | Production implementation and balancing pending |
-| 8 | Configurable mobile graphics, controls, haptics and saved audio levels | Partially implemented | Scrollable safe-area settings panel/audio channel component and v5 save fields added; device and categorized AudioSource scene assignment pending |
+| 8 | Configurable mobile graphics, controls, haptics and saved audio levels | Partially implemented | Scrollable safe-area settings panel/audio channel component and v6 save fields added; device and categorized AudioSource scene assignment pending |
 | 8 | Runtime diagnostics overlay | Partially implemented | FPS/frame time, memory, active AI/effects and streaming status added; runtime/device readings pending |
 | 8 | Final art/audio, Arabic RTL and performance profiling | Not started | No release art/audio or device profiling |
 | 9 | APK/AAB and device QA | Blocked | No build or physical-device test |
