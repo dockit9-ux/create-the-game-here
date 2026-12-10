@@ -3,6 +3,7 @@ using EchoesOfTheRift.Settings;
 using EchoesOfTheRift.World;
 using EchoesOfTheRift.Diagnostics;
 using EchoesOfTheRift.Localization;
+using EchoesOfTheRift.Crafting;
 
 namespace EchoesOfTheRift.UI
 {
@@ -16,6 +17,7 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private GameSettingsController settings;
         [SerializeField] private WorldMapController worldMap;
         [SerializeField] private PerformanceDiagnosticsOverlay diagnostics;
+        [SerializeField] private PlayerCraftingController crafting;
 
         private Texture2D filledCircle;
         private Texture2D ringCircle;
@@ -24,12 +26,13 @@ namespace EchoesOfTheRift.UI
 
         public void Configure(EchoesOfTheRift.Input.MobileTouchInput input,
             GameSettingsController gameSettings, WorldMapController map,
-            PerformanceDiagnosticsOverlay performance)
+            PerformanceDiagnosticsOverlay performance, PlayerCraftingController craftingController = null)
         {
             touchInput = input;
             settings = gameSettings;
             worldMap = map;
             diagnostics = performance;
+            crafting = craftingController;
         }
 
         private void Awake()
@@ -83,7 +86,8 @@ namespace EchoesOfTheRift.UI
                 return;
             if (settings.IsPaused || settings.IsSettingsOpen ||
                 (worldMap != null && worldMap.IsOpen) ||
-                (diagnostics != null && diagnostics.IsVisible))
+                (diagnostics != null && diagnostics.IsVisible) ||
+                (crafting != null && crafting.IsOpen))
                 return;
 
             EnsureStyles();

@@ -49,6 +49,7 @@ namespace EchoesOfTheRift.Input
         private bool cycleAbilityPressed;
         private bool interactPressed;
         private bool lockOnPressed;
+        private bool inputBlocked;
 
         public bool HasMovementInput => movementFinger != NoFinger;
         public bool HasMovementFinger => movementFinger != NoFinger;
@@ -77,8 +78,19 @@ namespace EchoesOfTheRift.Input
         public bool IsSprintHeld => sprintFinger != NoFinger;
         public bool IsBlockHeld => blockFinger != NoFinger;
 
+        public void SetInputBlocked(bool blocked)
+        {
+            inputBlocked = blocked;
+            if (blocked) ResetAll();
+        }
+
         private void Update()
         {
+            if (inputBlocked)
+            {
+                ResetAll();
+                return;
+            }
             Touchscreen screen = Touchscreen.current;
             if (screen == null) return;
 

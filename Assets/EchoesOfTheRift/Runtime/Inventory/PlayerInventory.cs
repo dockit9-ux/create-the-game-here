@@ -35,6 +35,24 @@ namespace EchoesOfTheRift.Inventory
         public IReadOnlyList<InventoryStack> Items => items;
         public int Currency => currency;
         public int MaximumSlots => maximumSlots;
+        public InventoryItemDefinition GetItemDefinition(string itemId) => FindDefinition(itemId);
+
+        public bool CanAddItem(string itemId, int amount = 1)
+        {
+            InventoryItemDefinition definition = FindDefinition(itemId);
+            if (definition == null || amount <= 0) return false;
+            int remaining = amount;
+            for (int index = 0; index < items.Count && remaining > 0; index++)
+            {
+                InventoryStack stack = items[index];
+                if (stack == null || stack.ItemId != itemId || stack.Quantity >= definition.MaximumStack)
+                    continue;
+                remaining -= Mathf.Min(remaining, definition.MaximumStack - stack.Quantity);
+            }
+            if (remaining <= 0) return true;
+            int newSlots = Mathf.CeilToInt(remaining / (float)definition.MaximumStack);
+            return items.Count + newSlots <= maximumSlots;
+        }
 
         private void Awake()
         {
@@ -63,8 +81,8 @@ namespace EchoesOfTheRift.Inventory
 
         public bool TryAddItem(string itemId, int amount = 1)
         {
+            if (!CanAddItem(itemId, amount)) return false;
             InventoryItemDefinition definition = FindDefinition(itemId);
-            if (definition == null || amount <= 0) return false;
             int remaining = amount;
 
             for (int index = 0; index < items.Count && remaining > 0; index++)
