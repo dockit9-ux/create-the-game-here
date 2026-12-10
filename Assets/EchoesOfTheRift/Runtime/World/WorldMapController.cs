@@ -87,8 +87,9 @@ namespace EchoesOfTheRift.World
         private void OnGUI()
         {
             EnsureStyles();
-            float width = Screen.width;
-            Rect mapButton = new Rect(width - 150f, 14f, 134f, 42f);
+            Rect safe = Screen.safeArea;
+            float guiTop = Screen.height - safe.yMax;
+            Rect mapButton = new Rect(Mathf.Max(safe.x + 12f, safe.xMax - 270f), guiTop + 12f, 120f, 40f);
             string toggleLabel = GameLocale.Text("الخريطة", "World Map");
             if (GUI.Button(mapButton, toggleLabel)) isOpen = !isOpen;
             if (!isOpen) return;

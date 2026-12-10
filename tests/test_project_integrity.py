@@ -60,6 +60,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
             "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
             "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
+            "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
             "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
@@ -129,7 +130,9 @@ class ProjectIntegrityTests(unittest.TestCase):
         camera = (ROOT / "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs").read_text(encoding="utf-8")
         self.assertIn("Application.targetFrameRate", settings)
         self.assertIn("QualitySettings.shadowDistance", settings)
+        audio = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs").read_text(encoding="utf-8")
         self.assertIn("AudioLevelsChanged", settings)
+        self.assertIn("VolumeFor(channel)", audio)
         self.assertIn("SetControlPreferences", settings)
         self.assertIn("Handheld.Vibrate()", touch)
         self.assertIn("leftHandedLayout", touch)

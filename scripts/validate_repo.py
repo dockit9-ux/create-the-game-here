@@ -65,6 +65,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
     "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
     "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
+    "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
@@ -151,7 +152,8 @@ def main():
         fail("Android quality and frame-rate settings are not applied.")
     if "SetControlPreferences" not in settings or "leftHandedLayout" not in mobile_input:
         fail("Mobile control preferences are not connected.")
-    if "AudioLevelsChanged" not in settings or "VolumeFor" not in settings:
+    audio_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs").read_text(encoding="utf-8")
+    if "AudioLevelsChanged" not in settings or "VolumeFor" not in settings or "VolumeFor(channel)" not in audio_source:
         fail("Separate audio channel levels are unavailable.")
 
     if any(ROOT.rglob("*.gd")):

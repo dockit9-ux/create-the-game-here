@@ -38,6 +38,7 @@ namespace EchoesOfTheRift.Settings
         [SerializeField] private bool isPaused;
         private GUIStyle headingStyle;
         private GUIStyle rowStyle;
+        private Vector2 settingsScroll;
 
         public MobileQualityPreset QualityPreset => qualityPreset;
         public int TargetFrameRate => targetFrameRate;
@@ -238,7 +239,7 @@ namespace EchoesOfTheRift.Settings
                 GameLocale.Text("الإعدادات", "Settings")))
                 settingsOpen = !settingsOpen;
 
-            if (GUI.Button(new Rect(safe.x + 12f, safe.y + 12f, 94f, 40f),
+            if (GUI.Button(new Rect(safe.x + 12f, safe.y + 122f, 108f, 40f),
                 isPaused ? GameLocale.Text("متابعة", "Resume") : GameLocale.Text("إيقاف مؤقت", "Pause")))
                 TogglePause();
 
@@ -252,44 +253,41 @@ namespace EchoesOfTheRift.Settings
             GUI.Label(new Rect(panel.x + 16f, panel.y + 10f, panel.width - 32f, 32f),
                 GameLocale.Text("إعدادات اللعبة", "Game Settings"), headingStyle);
 
-            if (isPaused)
-            {
-                if (GUI.Button(new Rect(panel.x + 16f, panel.y + 48f, panel.width - 32f, 38f),
-                    GameLocale.Text("استئناف اللعب", "Resume Game")))
-                    TogglePause();
-            }
-
-            float y = panel.y + (isPaused ? 96f : 50f);
-            DrawSectionLabel(panel, ref y, GameLocale.Text("الرسوم والأداء", "Graphics & Performance"));
-            DrawChoiceRow(panel, ref y, GameLocale.Text("الجودة", "Quality"),
+            Rect view = new Rect(panel.x + 8f, panel.y + 48f, panel.width - 16f, panel.height - 104f);
+            Rect content = new Rect(0f, 0f, view.width - 22f, 470f);
+            settingsScroll = GUI.BeginScrollView(view, settingsScroll, content);
+            float y = 6f;
+            DrawSectionLabel(content, ref y, GameLocale.Text("الرسوم والأداء", "Graphics & Performance"));
+            DrawChoiceRow(content, ref y, GameLocale.Text("الجودة", "Quality"),
                 GameLocale.Text("أداء", "Performance"), GameLocale.Text("متوازن", "Balanced"),
                 GameLocale.Text("عالٍ", "High"), (int)qualityPreset,
                 index => SetQualityPreset((MobileQualityPreset)index));
-            DrawChoiceRow(panel, ref y, GameLocale.Text("معدل الإطارات", "Frame rate"),
+            DrawChoiceRow(content, ref y, GameLocale.Text("معدل الإطارات", "Frame rate"),
                 "30 FPS", "60 FPS", string.Empty, targetFrameRate == 60 ? 1 : 0,
                 index => SetTargetFrameRate(index == 0 ? 30 : 60));
 
-            DrawSectionLabel(panel, ref y, GameLocale.Text("التحكم والكاميرا", "Controls & Camera"));
-            DrawSliderRow(panel, ref y, GameLocale.Text("حساسية الكاميرا", "Camera sensitivity"),
+            DrawSectionLabel(content, ref y, GameLocale.Text("التحكم والكاميرا", "Controls & Camera"));
+            DrawSliderRow(content, ref y, GameLocale.Text("حساسية الكاميرا", "Camera sensitivity"),
                 cameraSensitivity, 0.02f, 0.25f, SetCameraSensitivity, "0.00");
-            DrawSliderRow(panel, ref y, GameLocale.Text("حجم أزرار اللمس", "Touch control size"),
+            DrawSliderRow(content, ref y, GameLocale.Text("حجم أزرار اللمس", "Touch control size"),
                 controlScale, 0.7f, 1.35f, SetControlScale, "0.00");
-            DrawToggleRow(panel, ref y, GameLocale.Text("تخطيط اليد اليسرى", "Left-handed layout"),
+            DrawToggleRow(content, ref y, GameLocale.Text("تخطيط اليد اليسرى", "Left-handed layout"),
                 leftHandedLayout, SetLeftHandedLayout);
-            DrawToggleRow(panel, ref y, GameLocale.Text("الاهتزاز", "Vibration"),
+            DrawToggleRow(content, ref y, GameLocale.Text("الاهتزاز", "Vibration"),
                 vibrationEnabled, SetVibration);
-            DrawToggleRow(panel, ref y, GameLocale.Text("تقليل اهتزاز الكاميرا", "Reduced camera shake"),
+            DrawToggleRow(content, ref y, GameLocale.Text("تقليل اهتزاز الكاميرا", "Reduced camera shake"),
                 reducedCameraShake, SetReducedCameraShake);
 
-            DrawSectionLabel(panel, ref y, GameLocale.Text("الصوت", "Audio"));
-            DrawSliderRow(panel, ref y, GameLocale.Text("الموسيقى", "Music"),
+            DrawSectionLabel(content, ref y, GameLocale.Text("الصوت", "Audio"));
+            DrawSliderRow(content, ref y, GameLocale.Text("الموسيقى", "Music"),
                 musicLevel, 0f, 1f, SetMusicVolume, "0%");
-            DrawSliderRow(panel, ref y, GameLocale.Text("المؤثرات", "Sound effects"),
+            DrawSliderRow(content, ref y, GameLocale.Text("المؤثرات", "Sound effects"),
                 effectsLevel, 0f, 1f, SetEffectsVolume, "0%");
-            DrawSliderRow(panel, ref y, GameLocale.Text("الأجواء", "Ambient"),
+            DrawSliderRow(content, ref y, GameLocale.Text("الأجواء", "Ambient"),
                 ambienceLevel, 0f, 1f, SetAmbienceVolume, "0%");
+            GUI.EndScrollView();
 
-            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 48f, panel.width - 32f, 36f),
+            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 46f, panel.width - 32f, 34f),
                 GameLocale.Text("حفظ وإغلاق", "Save & Close")))
             {
                 SaveSettings();
@@ -376,44 +374,4 @@ namespace EchoesOfTheRift.Settings
         }
     }
 
-    [DisallowMultipleComponent]
-    [RequireComponent(typeof(AudioSource))]
-    public sealed class AudioChannelSource : MonoBehaviour
-    {
-        [SerializeField] private AudioChannelKind channel;
-        [SerializeField] private AudioSource audioSource;
-        private float authoredVolume = 1f;
-
-        private void Awake()
-        {
-            if (audioSource == null) audioSource = GetComponent<AudioSource>();
-            if (audioSource != null) authoredVolume = audioSource.volume;
-        }
-
-        private void OnEnable()
-        {
-            GameSettingsController.AudioLevelsChanged += ApplyVolume;
-            ApplyVolume();
-        }
-
-        private void OnDisable()
-        {
-            GameSettingsController.AudioLevelsChanged -= ApplyVolume;
-        }
-
-        public void Configure(AudioChannelKind audioChannel, AudioSource source)
-        {
-            channel = audioChannel;
-            audioSource = source;
-            if (audioSource != null) authoredVolume = audioSource.volume;
-            ApplyVolume();
-        }
-
-        private void ApplyVolume()
-        {
-            if (audioSource == null) audioSource = GetComponent<AudioSource>();
-            if (audioSource != null)
-                audioSource.volume = authoredVolume * GameSettingsController.VolumeFor(channel);
-        }
-    }
 }

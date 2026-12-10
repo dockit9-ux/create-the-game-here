@@ -34,7 +34,7 @@ Last updated: 2026-12-10.
 | Inventory | Stack-limited items, consumables, currency, chest loot and save integration | Source foundation; equipment, armour, crafting and merchant UI pending |
 | Saving | Schema v4, v1/v2/v3 migration, backup recovery, progression, quests, inventory, currency, weapons/armour/upgrades, bosses, transformations and language | Source foundation; restart and Android lifecycle tests pending |
 | Regions / map / travel | Five region definitions, additive loading, discovered-location persistence, map markers, shrine-based fast travel and gates | Source and graybox generators integrated; Unity scenes not generated or PlayMode-tested |
-| UI / settings / localization | Arabic-first temporary HUD, safe-area settings panel, performance/balanced/high quality, 30/60 FPS preference, mirrored touch layout, sensitivity/size/vibration controls, reduced camera shake and independent audio levels | Settings source is wired to v5 saves; polish, audio asset assignment and Android tests pending |
+| UI / settings / localization | Arabic-first temporary HUD, scrollable safe-area settings panel, performance/balanced/high quality, 30/60 FPS preference, mirrored touch layout, sensitivity/size/vibration controls, reduced camera shake and independent audio levels | Settings source is wired to v5 saves; polish, audio asset assignment and Android tests pending |
 | CI | GitHub Actions metadata/file-integrity and Python tests | Source-only CI; not a Unity compile |
 | Android | ARM64 IL2CPP build method | Blocked; no authorized Unity Dashboard/UBA build and no APK |
 

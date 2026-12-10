@@ -11,6 +11,7 @@
 | 2026-12-10 | feature/unity-foundation | Added weapon unlock/equip and per-weapon upgrades, five armour sets and armour stat effects, plus schema-v4 persistence | Passed on that commit | Not run | None |
 | 2026-12-10 | feature/unity-foundation | Added discovered-only world map, persistent location discovery, five regional shrines, landmark/quest/boss/gate markers and shrine-gated fast travel | Passed on that commit | Not run | None |
 | 2026-12-10 | feature/unity-foundation | Fixed shrine interactables to resolve the active player's discovery component when created in additive region scenes; hardened map control when streaming is unavailable | Passed on that commit | Not run | None |
-| 2026-12-10 | feature/unity-foundation | Added persisted mobile quality/frame-rate, touch layout/sensitivity/size, haptics, camera shake and independent audio levels; save schema v5 | Pending for this commit | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Added persisted mobile quality/frame-rate, touch layout/sensitivity/size, haptics, camera shake and independent audio levels; save schema v5 | Passed on that commit | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Split AudioChannelSource into a Unity attachable component, added scrollable safe-area settings and moved pause/map controls clear of the health HUD | Pending for this commit | Not run | None |
 
 A passing repository validation workflow is not a Unity compile or Android build.
