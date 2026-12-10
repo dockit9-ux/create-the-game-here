@@ -36,7 +36,7 @@ Last updated: 2026-12-10.
 | Regions / map / travel | Five region definitions, additive loading, discovered-location persistence, map markers, shrine-based fast travel and gates | Source and graybox generators integrated; Unity scenes not generated or PlayMode-tested |
 | UI / settings / localization | Arabic-first temporary HUD, scrollable safe-area settings panel, performance/balanced/high quality, 30/60 FPS preference, mirrored touch layout, sensitivity/size/vibration controls, reduced camera shake and independent audio levels | Settings source is wired to v5 saves; polish, audio asset assignment and Android tests pending |
 | CI | GitHub Actions metadata/file-integrity and Python tests | Source-only CI; not a Unity compile |
-| Rendering / Android | Editor helper creates and assigns URP 17.3.0 as default; Android build refuses a non-URP active pipeline; ARM64 IL2CPP build method | Helper committed but not executed in Unity; UBA remains unauthenticated and no APK exists |
+| Rendering / Android | Editor helper creates and assigns URP 17.3.0 as default; Android build refuses a non-URP active pipeline; ARM64 IL2CPP build method | Helper committed, source CI passed; helper still not executed in Unity, UBA remains unauthenticated and no APK exists |
 
 ## Still missing from the full request
 

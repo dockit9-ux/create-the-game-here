@@ -80,9 +80,12 @@ namespace EchoesOfTheRift.Editor
             if (urpType == null)
                 throw new BuildFailedException("The pinned URP package is unavailable or unresolved.");
 
-            if (!IsUrpAsset(GraphicsSettings.currentRenderPipeline, urpType))
+            RenderPipelineAsset defaultAsset = GraphicsSettings.defaultRenderPipeline;
+            RenderPipelineAsset qualityOverride = QualitySettings.renderPipeline;
+            if (!IsUrpAsset(defaultAsset, urpType) ||
+                (qualityOverride != null && !IsUrpAsset(qualityOverride, urpType)))
                 throw new BuildFailedException(
-                    "Android build stopped: the active pipeline is not URP. Run 'Echoes of the Rift/Configure and Validate Mobile URP' in Unity, save the project settings, and commit the generated Rendering asset.");
+                    "Android build stopped: the default or active quality override is not URP. Run 'Echoes of the Rift/Configure and Validate Mobile URP' in Unity, save the project settings, and commit the generated Rendering asset.");
         }
 
         private static RenderPipelineAsset FindExistingUrpAsset(Type urpType)
