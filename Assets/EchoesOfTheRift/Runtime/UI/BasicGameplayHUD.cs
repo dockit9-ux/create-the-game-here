@@ -17,6 +17,7 @@ namespace EchoesOfTheRift.UI
     {
         [SerializeField] private CombatHealth playerHealth;
         [SerializeField] private EnergyResource playerEnergy;
+        [SerializeField] private StaminaResource playerStamina;
         [SerializeField] private TransformationController transformations;
         [SerializeField] private PlayerInteractor playerInteractor;
         [SerializeField] private QuestLog questLog;
@@ -58,6 +59,7 @@ namespace EchoesOfTheRift.UI
         {
             playerHealth = health;
             playerEnergy = energy;
+            playerStamina = health != null ? health.GetComponent<StaminaResource>() : null;
             transformations = transformationController;
             playerInteractor = interactor;
             questLog = activeQuestLog;
@@ -72,17 +74,20 @@ namespace EchoesOfTheRift.UI
             EnsureStyles();
             float width = Screen.width;
             float height = Screen.height;
-            GUI.Box(new Rect(16f, 14f, 242f, 98f), GUIContent.none);
+            GUI.Box(new Rect(16f, 14f, 242f, 132f), GUIContent.none);
 
             float hp = playerHealth != null && playerHealth.MaximumHealth > 0f
                 ? playerHealth.CurrentHealth / playerHealth.MaximumHealth : 1f;
             float ep = playerEnergy != null && playerEnergy.Maximum > 0f
                 ? playerEnergy.Current / playerEnergy.Maximum : 0f;
+            float stamina = playerStamina != null ? playerStamina.Normalized : 1f;
 
             GUI.Label(new Rect(28f, 19f, 210f, 24f), "الصحة  " + Mathf.RoundToInt(hp * 100f) + "%", labelStyle);
             DrawBar(new Rect(28f, 45f, 215f, 9f), hp, new Color(0.72f, 0.16f, 0.18f));
-            GUI.Label(new Rect(28f, 61f, 210f, 24f), "الطاقة  " + Mathf.RoundToInt(ep * 100f) + "%", labelStyle);
-            DrawBar(new Rect(28f, 88f, 215f, 8f), ep, new Color(0.08f, 0.72f, 0.85f));
+            GUI.Label(new Rect(28f, 55f, 210f, 24f), "الطاقة  " + Mathf.RoundToInt(ep * 100f) + "%", labelStyle);
+            DrawBar(new Rect(28f, 80f, 215f, 8f), ep, new Color(0.08f, 0.72f, 0.85f));
+            GUI.Label(new Rect(28f, 91f, 210f, 24f), "التحمل  " + Mathf.RoundToInt(stamina * 100f) + "%", labelStyle);
+            DrawBar(new Rect(28f, 116f, 215f, 8f), stamina, new Color(0.88f, 0.68f, 0.16f));
 
             GUI.Box(new Rect(width * 0.40f, 14f, width * 0.58f, 38f), GUIContent.none);
             GUI.Label(new Rect(width * 0.41f, 18f, width * 0.56f, 28f),
