@@ -4,21 +4,17 @@ using UnityEngine.InputSystem;
 namespace EchoesOfTheRift.Input
 {
     /// <summary>
-    /// Multi-touch router for landscape gameplay. The left zone is an analogue stick;
-    /// the upper-right area controls the camera and the lower-right zones are action buttons.
-    /// The visual HUD is a separate layer and can be styled without changing this input logic.
+    /// Multi-touch router for landscape gameplay. Left-bottom is the analogue stick,
+    /// left-top is sprint, upper-right is camera drag, and lower-right zones are actions.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MobileTouchInput : MonoBehaviour
     {
         private const int NoFinger = -1;
-
-        [Header("Movement zone")]
         [SerializeField, Range(0.2f, 0.5f)] private float movementZoneWidth = 0.43f;
+        [SerializeField, Range(0.3f, 0.8f)] private float movementZoneHeight = 0.65f;
         [SerializeField, Min(20f)] private float joystickRadiusPixels = 125f;
         [SerializeField, Min(0f)] private float joystickDeadZonePixels = 8f;
-
-        [Header("Camera zone")]
         [SerializeField, Range(0.3f, 0.8f)] private float cameraZoneStartX = 0.43f;
         [SerializeField, Range(0.3f, 0.9f)] private float cameraZoneStartY = 0.40f;
 
@@ -59,10 +55,10 @@ namespace EchoesOfTheRift.Input
         private void ProcessTouch(TouchControl touch)
         {
             int id = touch.touchId.ReadValue();
-            TouchPhase phase = touch.phase.ReadValue();
+            UnityEngine.InputSystem.TouchPhase phase = touch.phase.ReadValue();
             Vector2 position = touch.position.ReadValue();
 
-            if (phase == TouchPhase.Began)
+            if (phase == UnityEngine.InputSystem.TouchPhase.Began)
             {
                 BeginTouch(id, position);
                 return;
@@ -70,7 +66,8 @@ namespace EchoesOfTheRift.Input
 
             if (id == movementFinger)
             {
-                if (phase == TouchPhase.Ended || phase == TouchPhase.Canceled)
+                if (phase == UnityEngine.InputSystem.TouchPhase.Ended ||
+                    phase == UnityEngine.InputSystem.TouchPhase.Canceled)
                     ReleaseMovement();
                 else
                     UpdateMovement(position);
@@ -78,13 +75,15 @@ namespace EchoesOfTheRift.Input
 
             if (id == cameraFinger)
             {
-                if (phase == TouchPhase.Ended || phase == TouchPhase.Canceled)
+                if (phase == UnityEngine.InputSystem.TouchPhase.Ended ||
+                    phase == UnityEngine.InputSystem.TouchPhase.Canceled)
                     cameraFinger = NoFinger;
                 else
                     lookDelta += touch.delta.ReadValue();
             }
 
-            if (phase == TouchPhase.Ended || phase == TouchPhase.Canceled)
+            if (phase == UnityEngine.InputSystem.TouchPhase.Ended ||
+                phase == UnityEngine.InputSystem.TouchPhase.Canceled)
                 ReleaseActionFinger(id);
         }
 
@@ -93,7 +92,8 @@ namespace EchoesOfTheRift.Input
             float x = Screen.width > 0 ? position.x / Screen.width : 0f;
             float y = Screen.height > 0 ? position.y / Screen.height : 0f;
 
-            if (x <= 0.35f && y <= 0.20f && sprintFinger == NoFinger)
+            // Sprint is deliberately outside the analogue movement area.
+            if (x <= 0.28f && y >= 0.78f && sprintFinger == NoFinger)
             {
                 sprintFinger = id;
                 return;
@@ -134,7 +134,7 @@ namespace EchoesOfTheRift.Input
                 return;
             }
 
-            if (x <= movementZoneWidth && movementFinger == NoFinger)
+            if (x <= movementZoneWidth && y <= movementZoneHeight && movementFinger == NoFinger)
             {
                 movementFinger = id;
                 movementOrigin = position;
@@ -149,10 +149,10 @@ namespace EchoesOfTheRift.Input
         private void UpdateMovement(Vector2 position)
         {
             Vector2 displacement = (position - movementOrigin) / Mathf.Max(joystickRadiusPixels, 1f);
-            if (displacement.magnitude < joystickDeadZonePixels / Mathf.Max(joystickRadiusPixels, 1f))
-                movement = Vector2.zero;
-            else
-                movement = Vector2.ClampMagnitude(displacement, 1f);
+            float deadZone = joystickDeadZonePixels / Mathf.Max(joystickRadiusPixels, 1f);
+            movement = displacement.magnitude < deadZone
+                ? Vector2.zero
+                : Vector2.ClampMagnitude(displacement, 1f);
         }
 
         private void ReleaseMovement()
@@ -193,10 +193,12 @@ namespace EchoesOfTheRift.Input
         }
 
         private void OnDisable() => ResetAll();
+
         private void OnApplicationFocus(bool hasFocus)
         {
             if (!hasFocus) ResetAll();
         }
+
         private void OnApplicationPause(bool paused)
         {
             if (paused) ResetAll();
