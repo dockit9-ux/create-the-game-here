@@ -41,6 +41,7 @@ namespace EchoesOfTheRift.Player
         [SerializeField, Min(0.1f)] private float bowProjectileLifetime = 3.2f;
         [SerializeField, Min(0.01f)] private float bowProjectileCollisionRadius = 0.09f;
         [SerializeField, Min(0f)] private float bowProjectileKnockback = 1.2f;
+        [SerializeField, Min(0f)] private float bowProjectileGravity = 9.81f;
         [SerializeField, Min(0.1f)] private float bowProjectileMuzzleOffset = 0.65f;
         [SerializeField, Min(0f)] private float bowAimHeightOffset = 0.65f;
 
@@ -293,7 +294,13 @@ namespace EchoesOfTheRift.Player
                 Vector3 aimDirection = origin.forward;
                 if (lockedTarget != null)
                 {
-                    Vector3 targetPoint = lockedTarget.position + Vector3.up * bowAimHeightOffset;
+                    float targetDistance = Vector3.Distance(origin.position, lockedTarget.position);
+                    float estimatedFlightTime = targetDistance / Mathf.Max(0.1f, bowProjectileSpeed);
+                    float gravityCompensation = 0.5f * bowProjectileGravity *
+                        estimatedFlightTime * estimatedFlightTime;
+                    gravityCompensation = Mathf.Min(gravityCompensation, Mathf.Max(0.25f, targetDistance * 0.35f));
+                    Vector3 targetPoint = lockedTarget.position +
+                        Vector3.up * (bowAimHeightOffset + gravityCompensation);
                     Vector3 toTarget = targetPoint - origin.position;
                     if (toTarget.sqrMagnitude > 0.01f)
                         aimDirection = toTarget.normalized;
@@ -367,7 +374,7 @@ namespace EchoesOfTheRift.Player
                 bowProjectileSpeed, damage, bowProjectileKnockback,
                 bowProjectileLifetime, 0, targetLayers, energy,
                 equippedWeapon != null ? equippedWeapon.EnergyPerHit : 0f,
-                bowProjectileCollisionRadius);
+                bowProjectileCollisionRadius, bowProjectileGravity);
         }
 
         private static GameObject CreateBowArrowPlaceholder(Vector3 position, Quaternion rotation)

@@ -20,6 +20,8 @@ namespace EchoesOfTheRift.Abilities
         private float knockback;
         private float remainingLife;
         private int remainingPierces;
+        private Vector3 velocity;
+        private float gravityAcceleration;
         private EnergyResource hitRewardResource;
         private float energyRewardOnHit;
         private bool initialized;
@@ -27,13 +29,16 @@ namespace EchoesOfTheRift.Abilities
         public void Initialize(GameObject source, CombatHealth sourceHealth, Vector3 travelDirection,
             float travelSpeed, float damageAmount, float impactForce, float lifetime,
             int pierceCount, LayerMask layers, EnergyResource rewardResource = null,
-            float energyReward = 0f, float collisionRadiusOverride = 0f)
+            float energyReward = 0f, float collisionRadiusOverride = 0f,
+            float gravity = 0f)
         {
             owner = source;
             ownerHealth = sourceHealth;
             direction = travelDirection.sqrMagnitude > 0.001f
                 ? travelDirection.normalized : transform.forward;
             speed = Mathf.Max(0.1f, travelSpeed);
+            velocity = direction * speed;
+            gravityAcceleration = Mathf.Max(0f, gravity);
             damage = Mathf.Max(0f, damageAmount);
             knockback = Mathf.Max(0f, impactForce);
             remainingLife = Mathf.Max(0.1f, lifetime);
@@ -51,9 +56,16 @@ namespace EchoesOfTheRift.Abilities
         {
             if (!initialized) return;
 
-            float step = speed * Time.deltaTime;
-            if (Physics.SphereCast(transform.position, collisionRadius, direction,
-                    out RaycastHit hit, step, targetLayers, QueryTriggerInteraction.Ignore))
+            float deltaTime = Time.deltaTime;
+            Vector3 nextVelocity = velocity + Vector3.down * gravityAcceleration * deltaTime;
+            // Sweep the curved flight using its frame-average velocity to avoid tunnelling.
+            Vector3 displacement = (velocity + nextVelocity) * (0.5f * deltaTime);
+            float step = displacement.magnitude;
+            Vector3 travelDirection = step > 0.0001f ? displacement / step : direction;
+
+            if (step > 0.0001f && Physics.SphereCast(transform.position, collisionRadius,
+                    travelDirection, out RaycastHit hit, step, targetLayers,
+                    QueryTriggerInteraction.Ignore))
             {
                 CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
                 if (target == null || target == ownerHealth)
@@ -64,13 +76,13 @@ namespace EchoesOfTheRift.Abilities
 
                 if (!target.IsAlive || hitTargets.Contains(target))
                 {
-                    transform.position += direction * step;
+                    transform.position += displacement;
                 }
                 else
                 {
                     hitTargets.Add(target);
                     target.ReceiveDamage(new DamageInfo(
-                        damage, hit.point, direction * knockback, owner));
+                        damage, hit.point, travelDirection * knockback, owner));
                     if (energyRewardOnHit > 0f)
                         hitRewardResource?.Restore(energyRewardOnHit);
 
@@ -80,16 +92,23 @@ namespace EchoesOfTheRift.Abilities
                         return;
                     }
                     remainingPierces--;
-                    transform.position = hit.point + direction * (collisionRadius + 0.04f);
+                    transform.position = hit.point + travelDirection * (collisionRadius + 0.04f);
                 }
             }
             else
             {
-                transform.position += direction * step;
+                transform.position += displacement;
             }
 
-            transform.Rotate(Vector3.forward, 300f * Time.deltaTime, Space.Self);
-            remainingLife -= Time.deltaTime;
+            velocity = nextVelocity;
+            if (velocity.sqrMagnitude > 0.0001f)
+            {
+                direction = velocity.normalized;
+                transform.forward = direction;
+            }
+
+            transform.Rotate(Vector3.forward, 300f * deltaTime, Space.Self);
+            remainingLife -= deltaTime;
             if (remainingLife <= 0f) Destroy(gameObject);
         }
     }

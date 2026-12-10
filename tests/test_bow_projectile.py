@@ -25,8 +25,11 @@ class BowProjectileTests(unittest.TestCase):
         self.assertIn("bowProjectileSpeed", combat)
         self.assertIn("bowProjectileLifetime", combat)
         self.assertIn("bowProjectileCollisionRadius", combat)
+        self.assertIn("bowProjectileGravity", combat)
+        self.assertIn("gravityCompensation", combat)
         self.assertIn("equippedWeapon.EnergyPerHit", combat)
         self.assertIn("Physics.SphereCast", projectile)
+        self.assertIn("Vector3.down * gravityAcceleration", projectile)
         self.assertIn("target.ReceiveDamage(new DamageInfo(", projectile)
 
     def test_projectile_energy_reward_is_optional_for_existing_abilities(self):
