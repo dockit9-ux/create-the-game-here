@@ -320,6 +320,22 @@ def main():
     if "CreateRiftHazard" not in scene or "CreateDestructibleRock" not in scene:
         fail("Validation scene lacks a hazard and destructible loot prop.")
 
+    quest_catalogue = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
+    resource_node = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs").read_text(encoding="utf-8")
+    discovery_trigger = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs").read_text(encoding="utf-8")
+    scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+    for quest_id in ("quest.rift_hunt", "quest.shards_for_scholar", "quest.old_bridge"):
+        if quest_id not in quest_catalogue:
+            fail("Missing side-quest definition: " + quest_id)
+    if "world.resource_gathered." not in resource_node or '" + itemId' not in resource_node:
+        fail("Resource gathering must publish an item-specific objective signal.")
+    if "world.location_discovered." not in discovery_trigger or '" + location.LocationId' not in discovery_trigger:
+        fail("Exploration must publish a location-specific objective signal.")
+    if "EnsureStoryNPC(\"NPC_Rami.asset\"" not in quest_catalogue or        "EnsureStoryNPC(\"NPC_Sahar.asset\"" not in quest_catalogue or        "EnsureStoryNPC(\"NPC_Nabil.asset\"" not in quest_catalogue:
+        fail("Hunting, collection and exploration quest givers are missing.")
+    if "storyNpcs[3]" not in scene or "CreateMapDiscoveryMarker" not in scene:
+        fail("Validation scene does not include all side-quest NPCs and exploration marker.")
+
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
 

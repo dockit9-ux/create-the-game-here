@@ -241,6 +241,21 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertLess(chest.index("bool bonusGranted"), chest.index("opened = true;"))
         self.assertIn("GameLocale.Text(promptArabic, promptEnglish)", chest)
 
+    def test_side_quests_have_distinct_resource_and_location_objectives(self):
+        bootstrap = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
+        resource = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs").read_text(encoding="utf-8")
+        discovery = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs").read_text(encoding="utf-8")
+        scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+        for quest_id in ("quest.rift_hunt", "quest.shards_for_scholar", "quest.old_bridge"):
+            self.assertIn(quest_id, bootstrap)
+        self.assertIn("world.resource_gathered." + '" + itemId', resource)
+        self.assertIn("world.location_discovered." + '" + location.LocationId', discovery)
+        self.assertIn("NPC_Rami.asset", bootstrap)
+        self.assertIn("NPC_Sahar.asset", bootstrap)
+        self.assertIn("NPC_Nabil.asset", bootstrap)
+        self.assertIn("storyNpcs[3]", scene)
+        self.assertIn("CreateMapDiscoveryMarker", scene)
+
     def test_environmental_hazards_and_destructible_props_are_functional(self):
         hazard = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/EnvironmentalHazard.cs").read_text(encoding="utf-8")
         destructible = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs").read_text(encoding="utf-8")
