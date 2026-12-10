@@ -40,6 +40,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs",
     "Assets/EchoesOfTheRift/Runtime/Bosses/BossRiftProjectile.cs",
     "Assets/EchoesOfTheRift/Runtime/Bosses/BossProgression.cs",
+    "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
     "Assets/EchoesOfTheRift/Runtime/Inventory/InventoryItemDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerInventory.cs",
     "Assets/EchoesOfTheRift/Runtime/Progression/PlayerProgression.cs",
@@ -110,6 +111,16 @@ def main():
     for source in (ROOT / "Assets/EchoesOfTheRift/Runtime").rglob("*.cs"):
         if "using UnityEditor" in source.read_text(encoding="utf-8"):
             fail("UnityEditor namespace found in runtime source: " + str(source.relative_to(ROOT)))
+
+    damage_info = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/DamageInfo.cs").read_text(encoding="utf-8")
+    combat_health = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs").read_text(encoding="utf-8")
+    if "GameObject Source" not in damage_info or "LastDamageInstigator = damage.Source" not in combat_health:
+        fail("DamageInfo.Source and CombatHealth attribution are inconsistent.")
+
+    save_data = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
+    save_service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
+    if "schemaVersion = 3" not in save_data or "loaded.schemaVersion == 2" not in save_service:
+        fail("Save schema and migration paths are inconsistent.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

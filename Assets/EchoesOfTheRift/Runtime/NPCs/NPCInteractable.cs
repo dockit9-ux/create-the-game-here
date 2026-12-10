@@ -23,6 +23,9 @@ namespace EchoesOfTheRift.NPCs
 
         public string GetPrompt(GameObject interactor)
         {
+            DialogueSession session = interactor != null
+                ? interactor.GetComponentInParent<DialogueSession>() : null;
+            if (session != null && session.IsActive) return string.Empty;
             return GameLocale.Text(promptArabic, promptEnglish) +
                 (definition != null ? ": " + definition.DisplayName : string.Empty);
         }

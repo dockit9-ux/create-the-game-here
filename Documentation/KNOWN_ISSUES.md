@@ -27,6 +27,9 @@ Last checked: 2026-12-10.
 - Arabic/English NPC dialogue can switch language, but full Arabic shaping, RTL layout and Android font verification are not implemented.
 - Save schema v3 captures progression, quests, inventory, currency, bosses, regions, transformations and language. Application restart, interrupted-write and Android lifecycle tests are pending.
 
+- Region startup now preserves the saved position and a checkpoint is written after transitions; Unity additive-scene PlayMode testing is still required.
+- Boss completion is idempotent and shockwave hits are deduplicated in source; boss return/reward PlayMode testing is pending.
+
 ## Device / performance
 
 No APK installation, FPS, frame time, crash, memory, CPU/GPU, temperature, thermal or battery test has been performed. 60 FPS remains a target only. Realme X2 Pro device acceptance is pending.

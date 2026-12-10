@@ -71,6 +71,25 @@ class ProjectIntegrityTests(unittest.TestCase):
         for path in paths:
             self.assertTrue((ROOT / path).is_file(), path)
 
+    def test_damage_source_contract_is_consistent(self):
+        damage = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/DamageInfo.cs").read_text(encoding="utf-8")
+        health = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs").read_text(encoding="utf-8")
+        self.assertIn("GameObject Source", damage)
+        self.assertIn("LastDamageInstigator = damage.Source", health)
+        self.assertNotIn("damage.Instigator", health)
+
+    def test_region_loader_preserves_saved_transform_on_initial_load(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldRegionLoader.cs").read_text(encoding="utf-8")
+        self.assertIn("preserveSavedPosition", source)
+        self.assertIn("savedPosition, savedRotation", source)
+        self.assertIn("saveController.SaveNow", source)
+
+    def test_boss_rewards_are_idempotent_and_shockwaves_deduplicate_targets(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs").read_text(encoding="utf-8")
+        self.assertIn("playerBossLedger.IsBossDefeated", source)
+        self.assertIn("shockwaveTargets.Add(targetHealth)", source)
+        self.assertIn("BossReady", source)
+
     def test_save_schema_supports_migration_and_rpg_state(self):
         save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
         service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")

@@ -45,7 +45,9 @@ namespace EchoesOfTheRift.Editor
             InventoryItemDefinition[] items = GameDataBootstrapper.LoadStarterItems();
             WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
             BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
-            if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null || forms.Length != 4)
+            if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null ||
+                forms.Length != 4 || storyNpcs == null || storyNpcs.Length == 0 ||
+                items == null || items.Length == 0 || bosses == null || bosses.Length != 5)
                 throw new InvalidOperationException("Gameplay data assets could not be created.");
 
             EnsureFolder("Assets/EchoesOfTheRift/Scenes");
@@ -129,7 +131,7 @@ namespace EchoesOfTheRift.Editor
 
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
             interactor.Configure(controls, touchInput, player.transform);
-            CreateTreasureChest(new Vector3(1.8f, 0.55f, 2.0f));
+            CreateTreasureChest(new Vector3(1.8f, 0.55f, 2.0f), inventory, items[0]);
 
             QuestLog questLog = player.AddComponent<QuestLog>();
             questLog.Configure(storyQuests, progression);
@@ -184,16 +186,14 @@ namespace EchoesOfTheRift.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        private static void CreateTreasureChest(Vector3 position)
+        private static void CreateTreasureChest(Vector3 position, PlayerInventory inventory,
+            InventoryItemDefinition herb)
         {
             GameObject chest = GameObject.CreatePrimitive(PrimitiveType.Cube);
             chest.name = "Ancient Treasure Cache - Graybox";
             chest.transform.position = position;
             chest.transform.localScale = new Vector3(0.9f, 0.65f, 0.65f);
             TreasureCache cache = chest.AddComponent<TreasureCache>();
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            PlayerInventory inventory = player != null ? player.GetComponent<PlayerInventory>() : null;
-            InventoryItemDefinition herb = GameDataBootstrapper.LoadStarterItems()[0];
             cache.Configure(inventory, herb, 2, 25);
         }
 

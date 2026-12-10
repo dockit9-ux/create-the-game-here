@@ -22,6 +22,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 5 | Inventory, currency and consumables | Partially implemented | Stack inventory, currency, chest rewards and save hooks |
 | 5 | Complete equipment, armour, crafting | Not started | Not implemented |
 | 5 | Versioned saves | Partially implemented | Schema v3 with v1/v2 migration; restart/lifecycle testing pending |
+| 5 | Saved position and boss reward idempotence | Partially implemented | Source regression checks added; Unity PlayMode save/return tests pending |
 | 6 | Five connected regional scenes | Partially implemented | Separate graybox generator and gates; scenes not generated/tested |
 | 6 | Map, shrines, fast travel and regional quest content | Not started | Not implemented |
 | 7 | Weapon movesets, final transformations and bosses | Not started | Production implementation and balancing pending |

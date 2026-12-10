@@ -42,6 +42,14 @@ Last updated: 2026-12-10.
 
 Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, shrines, map and fast travel; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; polished settings and separate audio controls; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling/profiling and quality presets; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
+## Recent source-quality fixes
+
+- Startup region loading preserves the player's saved transform instead of replacing it with the region entrance.
+- Region transitions write a checkpoint after applying the new spawn and discovery state.
+- Previously defeated bosses restore as defeated and cannot award XP again; shockwave hits are deduplicated across multiple colliders.
+- HUD boss health tracking listens for bosses loaded in additive region scenes.
+- The validation-scene builder passes chest/inventory references directly instead of searching for the Player by tag.
+
 ## Hard blockers
 
 1. Unity Dashboard / Build Automation is not authenticated or authorized in this connected session.

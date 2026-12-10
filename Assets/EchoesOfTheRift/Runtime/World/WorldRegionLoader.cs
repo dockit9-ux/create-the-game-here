@@ -27,12 +27,17 @@ namespace EchoesOfTheRift.World
 
         private IEnumerator Start()
         {
-            // Wait for PlayerSaveController.Start to restore the last saved region first.
+            // PlayerSaveController.Start restores the persisted transform before this continuation.
             yield return null;
             if (saveController == null || knownRegions == null) yield break;
+
             WorldRegionDefinition saved = FindRegion(saveController.CurrentRegion);
-            if (saved != null && Application.CanStreamedLevelBeLoaded(saved.SceneName))
-                LoadRegion(saved);
+            if (saved == null || !Application.CanStreamedLevelBeLoaded(saved.SceneName))
+                yield break;
+
+            Vector3 savedPosition = player != null ? player.position : transform.position;
+            Quaternion savedRotation = player != null ? player.rotation : transform.rotation;
+            yield return LoadRegionRoutine(saved, true, savedPosition, savedRotation);
         }
 
         public void Configure(Transform actor, PlayerSaveController save,
@@ -47,17 +52,21 @@ namespace EchoesOfTheRift.World
         public bool LoadRegion(WorldRegionDefinition region)
         {
             if (region == null || string.IsNullOrWhiteSpace(region.SceneName) ||
-                isLoading || activeRegionScene == region.SceneName) return false;
+                isLoading || activeRegionScene == region.SceneName)
+                return false;
+
             if (!Application.CanStreamedLevelBeLoaded(region.SceneName))
             {
                 Debug.LogError("Region scene is not in Build Settings: " + region.SceneName, this);
                 return false;
             }
-            StartCoroutine(LoadRegionRoutine(region));
+
+            StartCoroutine(LoadRegionRoutine(region, false, Vector3.zero, Quaternion.identity));
             return true;
         }
 
-        private IEnumerator LoadRegionRoutine(WorldRegionDefinition region)
+        private IEnumerator LoadRegionRoutine(WorldRegionDefinition region,
+            bool preserveSavedPosition, Vector3 savedPosition, Quaternion savedRotation)
         {
             isLoading = true;
             string previousSceneName = activeRegionScene;
@@ -72,6 +81,7 @@ namespace EchoesOfTheRift.World
                     Debug.LogError("Could not start additive scene loading: " + region.SceneName, this);
                     yield break;
                 }
+
                 while (!load.isDone) yield return null;
                 targetScene = SceneManager.GetSceneByName(region.SceneName);
             }
@@ -83,10 +93,21 @@ namespace EchoesOfTheRift.World
                 yield break;
             }
 
-            SceneManager.SetActiveScene(targetScene);
+            if (!SceneManager.SetActiveScene(targetScene))
+            {
+                isLoading = false;
+                Debug.LogError("Could not make the region scene active: " + region.SceneName, this);
+                yield break;
+            }
+
             RegionSpawnPoint spawn = FindSpawnPoint(targetScene, region.RegionId);
-            if (player != null && spawn != null)
-                player.SetPositionAndRotation(spawn.transform.position, spawn.transform.rotation);
+            if (player != null)
+            {
+                if (preserveSavedPosition)
+                    player.SetPositionAndRotation(savedPosition, savedRotation);
+                else if (spawn != null)
+                    player.SetPositionAndRotation(spawn.transform.position, spawn.transform.rotation);
+            }
 
             activeRegionScene = region.SceneName;
             saveController?.SetCurrentRegion(region.RegionId);
@@ -95,8 +116,14 @@ namespace EchoesOfTheRift.World
             if (!string.IsNullOrEmpty(previousSceneName) && previousSceneName != activeRegionScene)
             {
                 AsyncOperation unload = SceneManager.UnloadSceneAsync(previousSceneName);
-                if (unload != null) while (!unload.isDone) yield return null;
+                if (unload != null)
+                    while (!unload.isDone) yield return null;
             }
+
+            // A transition is a checkpoint; preserve the restored transform on the first load.
+            if (saveController != null && !saveController.SaveNow(out string saveError))
+                Debug.LogWarning("Region loaded, but checkpoint save failed: " + saveError, this);
+
             isLoading = false;
         }
 
@@ -116,7 +143,8 @@ namespace EchoesOfTheRift.World
             {
                 RegionSpawnPoint[] points = roots[root].GetComponentsInChildren<RegionSpawnPoint>(true);
                 for (int index = 0; index < points.Length; index++)
-                    if (points[index] != null && points[index].RegionId == id) return points[index];
+                    if (points[index] != null && points[index].RegionId == id)
+                        return points[index];
             }
             return null;
         }

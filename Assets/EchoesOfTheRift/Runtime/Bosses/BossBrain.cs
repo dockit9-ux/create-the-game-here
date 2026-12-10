@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Quests;
@@ -24,6 +26,12 @@ namespace EchoesOfTheRift.Bosses
         private bool attacking;
         private int phaseIndex;
         private readonly Collider[] overlapBuffer = new Collider[48];
+        private readonly HashSet<CombatHealth> shockwaveTargets = new HashSet<CombatHealth>();
+        private readonly MaterialPropertyBlock telegraphPropertyBlock = new MaterialPropertyBlock();
+        private bool announcedReady;
+
+        public static event Action<BossBrain> BossReady;
+        public static event Action<BossBrain> BossRemoved;
 
         public BossCombatPhase CurrentPhase => (BossCombatPhase)Mathf.Clamp(phaseIndex, 0, 3);
         public BossDefinition Definition => definition;
@@ -38,6 +46,11 @@ namespace EchoesOfTheRift.Bosses
             if (attackOrigin == null) attackOrigin = transform;
         }
 
+        private void OnEnable()
+        {
+            AnnounceReady();
+        }
+
         private void Start()
         {
             ResolveTarget();
@@ -48,10 +61,31 @@ namespace EchoesOfTheRift.Bosses
                 health.HealthChanged += HandleHealthChanged;
                 health.Died += HandleDeath;
             }
+            AnnounceReady();
+
+            if (definition != null && health != null && playerBossLedger != null &&
+                playerBossLedger.IsBossDefeated(definition.BossId))
+            {
+                phaseIndex = 3;
+                health.SetCurrentHealth(0f);
+                enabled = false;
+            }
+        }
+
+        private void AnnounceReady()
+        {
+            if (!isActiveAndEnabled || definition == null || announcedReady) return;
+            announcedReady = true;
+            BossReady?.Invoke(this);
         }
 
         private void OnDisable()
         {
+            if (announcedReady)
+            {
+                announcedReady = false;
+                BossRemoved?.Invoke(this);
+            }
             if (health != null)
             {
                 health.HealthChanged -= HandleHealthChanged;
@@ -67,6 +101,7 @@ namespace EchoesOfTheRift.Bosses
             definition = bossDefinition;
             target = bossTarget;
             ResolveTarget();
+            AnnounceReady();
         }
 
         private void ResolveTarget()
@@ -148,9 +183,15 @@ namespace EchoesOfTheRift.Bosses
             if (warningCollider != null) warningCollider.enabled = false;
             Renderer warningRenderer = telegraph.GetComponent<Renderer>();
             if (warningRenderer != null)
-                warningRenderer.material.color = attack.Style == BossAttackStyle.GroundShockwave
+            {
+                Color warningColor = attack.Style == BossAttackStyle.GroundShockwave
                     ? new Color(1f, 0.24f, 0.06f, 0.65f)
                     : new Color(0.65f, 0.12f, 0.95f, 0.65f);
+                warningRenderer.GetPropertyBlock(telegraphPropertyBlock);
+                telegraphPropertyBlock.SetColor("_BaseColor", warningColor);
+                telegraphPropertyBlock.SetColor("_Color", warningColor);
+                warningRenderer.SetPropertyBlock(telegraphPropertyBlock);
+            }
 
             yield return new WaitForSeconds(attack.TelegraphSeconds);
             if (telegraph != null) Destroy(telegraph);
@@ -190,12 +231,14 @@ namespace EchoesOfTheRift.Bosses
             Vector3 center = transform.position;
             int count = Physics.OverlapSphereNonAlloc(center, attack.Radius,
                 overlapBuffer, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            shockwaveTargets.Clear();
             for (int index = 0; index < count; index++)
             {
                 Collider hit = overlapBuffer[index];
                 if (hit == null) continue;
                 CombatHealth targetHealth = hit.GetComponentInParent<CombatHealth>();
-                if (targetHealth == null || targetHealth == health || !targetHealth.IsAlive) continue;
+                if (targetHealth == null || targetHealth == health || !targetHealth.IsAlive ||
+                    !shockwaveTargets.Add(targetHealth)) continue;
                 Vector3 direction = targetHealth.transform.position - center;
                 targetHealth.ReceiveDamage(new DamageInfo(
                     attack.Damage * multiplier, hit.ClosestPoint(center),
@@ -211,7 +254,7 @@ namespace EchoesOfTheRift.Bosses
                 ? (target.position + Vector3.up - origin.position).normalized : origin.forward;
             GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             projectile.name = "Rift Boss Projectile";
-            projectile.transform.position = origin.position + direction * 1.35f;
+            projectile.transform.position = origin.position + Vector3.up * 1.65f + direction * 1.35f;
             projectile.transform.localScale = Vector3.one * 0.55f;
             Collider collider = projectile.GetComponent<Collider>();
             if (collider != null) collider.enabled = false;
@@ -248,11 +291,17 @@ namespace EchoesOfTheRift.Bosses
             attackRoutine = null;
             attacking = false;
 
-            bool rewarded = playerBossLedger != null &&
+            if (playerBossLedger != null)
+            {
+                // A previously completed encounter never awards experience a second time.
+                if (playerBossLedger.IsBossDefeated(definition.BossId)) return;
                 playerBossLedger.MarkBossDefeated(definition.BossId, definition.ExperienceReward);
-            if (!rewarded && target != null)
+            }
+            else if (target != null)
+            {
                 target.GetComponentInParent<EchoesOfTheRift.Progression.PlayerProgression>()
                     ?.AddExperience(definition.ExperienceReward);
+            }
             QuestSignalBus.Publish("boss." + definition.RegionId + ".defeated", 1);
             enabled = false;
         }

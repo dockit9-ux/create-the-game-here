@@ -26,6 +26,28 @@ namespace EchoesOfTheRift.UI
         private GUIStyle labelStyle;
         private GUIStyle smallStyle;
 
+        private void OnEnable()
+        {
+            BossBrain.BossReady += TrackBoss;
+            BossBrain.BossRemoved += ClearBoss;
+        }
+
+        private void OnDisable()
+        {
+            BossBrain.BossReady -= TrackBoss;
+            BossBrain.BossRemoved -= ClearBoss;
+        }
+
+        private void TrackBoss(BossBrain boss)
+        {
+            if (boss != null && !boss.IsDefeated) trackedBoss = boss;
+        }
+
+        private void ClearBoss(BossBrain boss)
+        {
+            if (trackedBoss == boss) trackedBoss = null;
+        }
+
         public void Configure(CombatHealth health, EnergyResource energy,
             TransformationController transformationController, PlayerInteractor interactor = null,
             QuestLog activeQuestLog = null, PlayerAbilityCaster caster = null,
