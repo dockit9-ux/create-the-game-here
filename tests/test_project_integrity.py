@@ -62,6 +62,10 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
             "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
             "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
+            "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingRecipeDefinition.cs",
+            "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs",
+            "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingStationInteractable.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
             "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
             "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
             "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
@@ -199,6 +203,19 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("PerfectParried", health)
         self.assertIn("ApplyStagger", combat)
         self.assertIn("SetLockedTarget", combat)
+
+    def test_crafting_consumes_materials_and_commits_the_result(self):
+        inventory = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerInventory.cs").read_text(encoding="utf-8")
+        crafting = (ROOT / "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs").read_text(encoding="utf-8")
+        scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+        self.assertIn("CanAddItem", inventory)
+        self.assertIn("if (!CanAddItem(itemId, amount)) return false;", inventory)
+        self.assertIn("TryRemoveItem", crafting)
+        self.assertIn("TryAddItem", crafting)
+        self.assertIn("RestoreIngredients", crafting)
+        self.assertIn("SaveNow", crafting)
+        self.assertIn("CreateCraftingStation", scene)
+        self.assertIn("CreateResourceNode", scene)
 
     def test_save_slots_are_independent_and_legacy_save_is_preserved_in_slot_one(self):
         service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")

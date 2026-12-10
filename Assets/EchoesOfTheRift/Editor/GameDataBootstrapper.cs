@@ -9,6 +9,7 @@ using EchoesOfTheRift.World;
 using EchoesOfTheRift.NPCs;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Inventory;
+using EchoesOfTheRift.Crafting;
 using EchoesOfTheRift.Localization;
 
 namespace EchoesOfTheRift.Editor
@@ -26,6 +27,7 @@ namespace EchoesOfTheRift.Editor
         private const string ItemFolder = "Assets/EchoesOfTheRift/Data/Items";
         private const string ArmourFolder = "Assets/EchoesOfTheRift/Data/Armour";
         private const string MapFolder = "Assets/EchoesOfTheRift/Data/Map";
+        private const string CraftingFolder = "Assets/EchoesOfTheRift/Data/Crafting";
 
         internal static WeaponDefinition LoadTrainingSword()
         {
@@ -196,8 +198,61 @@ namespace EchoesOfTheRift.Editor
                 EnsureItem("Item_FrostEssence.asset", "item.frost_essence", "جوهر الصقيع", "Frost Essence",
                     InventoryItemKind.Material, 99, 0f, 0f),
                 EnsureItem("Item_EmberCore.asset", "item.ember_core", "قلب الجمر", "Ember Core",
-                    InventoryItemKind.Material, 99, 0f, 0f)
+                    InventoryItemKind.Material, 99, 0f, 0f),
+                EnsureItem("Item_GreaterHealingHerb.asset", "item.greater_healing_herb", "جرعة الشفاء الكبرى", "Greater Healing Draught",
+                    InventoryItemKind.Consumable, 10, 80f, 0f),
+                EnsureItem("Item_RiftsteelIngot.asset", "item.riftsteel_ingot", "سبيكة فولاذ الصدع", "Riftsteel Ingot",
+                    InventoryItemKind.Material, 99, 0f, 0f),
+                EnsureItem("Item_RiftElixir.asset", "item.rift_elixir", "إكسير الصدع", "Rift Elixir",
+                    InventoryItemKind.Consumable, 10, 45f, 45f)
             };
+        }
+
+        internal static CraftingRecipeDefinition[] LoadCraftingRecipes()
+        {
+            EnsureFolder(CraftingFolder);
+            return new[]
+            {
+                EnsureRecipe("Recipe_GreaterHealing.asset", "recipe.greater_healing",
+                    "جرعة الشفاء الكبرى", "Greater Healing Draught",
+                    new[]
+                    {
+                        new CraftingIngredient("item.healing_herb", 2),
+                        new CraftingIngredient("item.rift_shard", 1)
+                    }, "item.greater_healing_herb", 1, 12),
+                EnsureRecipe("Recipe_Riftsteel.asset", "recipe.riftsteel",
+                    "سبيكة فولاذ الصدع", "Riftsteel Ingot",
+                    new[]
+                    {
+                        new CraftingIngredient("item.iron_ore", 2),
+                        new CraftingIngredient("item.rift_shard", 1)
+                    }, "item.riftsteel_ingot", 1, 8),
+                EnsureRecipe("Recipe_RiftElixir.asset", "recipe.rift_elixir",
+                    "إكسير الصدع", "Rift Elixir",
+                    new[]
+                    {
+                        new CraftingIngredient("item.ember_core", 1),
+                        new CraftingIngredient("item.frost_essence", 1),
+                        new CraftingIngredient("item.rift_shard", 1)
+                    }, "item.rift_elixir", 1, 20)
+            };
+        }
+
+        private static CraftingRecipeDefinition EnsureRecipe(string fileName, string id,
+            string arabicName, string englishName, CraftingIngredient[] ingredients,
+            string outputItemId, int outputAmount, int cost)
+        {
+            string path = CraftingFolder + "/" + fileName;
+            CraftingRecipeDefinition asset =
+                AssetDatabase.LoadAssetAtPath<CraftingRecipeDefinition>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<CraftingRecipeDefinition>();
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            asset.Configure(id, arabicName, englishName, ingredients, outputItemId, outputAmount, cost);
+            EditorUtility.SetDirty(asset);
+            return asset;
         }
 
         private static InventoryItemDefinition EnsureItem(string fileName, string id,

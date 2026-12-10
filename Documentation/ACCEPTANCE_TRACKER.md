@@ -23,7 +23,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 4 | Four transformation definitions and ability links | Partially implemented | Data/stats only; unique models/cinematics pending |
 | 4 | Eight special techniques | Partially implemented | Distinct code behaviours; VFX/audio/animation/test coverage pending |
 | 5 | XP, attributes, six skill categories and quests | Partially implemented | Source foundation; full tree/UI/balance pending |
-| 5 | Inventory, currency and consumables | Partially implemented | Stack inventory, currency, chest rewards and save hooks |
+| 5 | Inventory, currency and consumables | Partially implemented | Stack inventory, currency, chest rewards, gatherable resources, capacity checks and save hooks |
+| 5 | Crafting station and recipes | Partially implemented | Three recipes, resource nodes, material consumption and saved output added; Unity PlayMode tests pending |
 | 5 | Weapon/armour unlock, equip and upgrade logic | Partially implemented | Source APIs and five armour definitions; UI and Unity PlayMode tests pending |
 | 5 | Complete crafting and gear shop UI | Not started | Not implemented |
 | 5 | Versioned saves and three save slots | Partially implemented | Schema v5 with v1/v2/v3/v4 migration, independent slot files/backups and legacy slot-1 migration; restart/lifecycle testing pending |

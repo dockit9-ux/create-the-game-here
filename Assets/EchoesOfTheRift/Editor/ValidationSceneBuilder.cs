@@ -20,6 +20,7 @@ using EchoesOfTheRift.NPCs;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Diagnostics;
+using EchoesOfTheRift.Crafting;
 using EchoesOfTheRift.UI;
 using EchoesOfTheRift.Settings;
 
@@ -47,6 +48,7 @@ namespace EchoesOfTheRift.Editor
             QuestDefinition[] storyQuests = GameDataBootstrapper.LoadStoryQuests();
             NPCDefinition[] storyNpcs = GameDataBootstrapper.LoadStoryNPCs();
             InventoryItemDefinition[] items = GameDataBootstrapper.LoadStarterItems();
+            CraftingRecipeDefinition[] craftingRecipes = GameDataBootstrapper.LoadCraftingRecipes();
             ArmourDefinition[] armours = GameDataBootstrapper.LoadStarterArmour();
             WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
             WorldMapLocationDefinition[] mapLocations = GameDataBootstrapper.LoadMapLocations();
@@ -100,6 +102,7 @@ namespace EchoesOfTheRift.Editor
             progression.Configure(playerHealth, playerEnergy, starterSkills);
             PlayerInventory inventory = player.AddComponent<PlayerInventory>();
             inventory.Configure(items, playerHealth, playerEnergy);
+            PlayerCraftingController crafting = player.AddComponent<PlayerCraftingController>();
             player.AddComponent<BossProgression>();
             DialogueSession dialogueSession = player.AddComponent<DialogueSession>();
             MobileTouchInput touchInput = player.AddComponent<MobileTouchInput>();
@@ -160,8 +163,19 @@ namespace EchoesOfTheRift.Editor
             diagnostics.Configure(regionLoader);
             WorldMapController worldMap = player.AddComponent<WorldMapController>();
             worldMap.Configure(discovery, regionLoader, saveController, progression, regions, mapLocations);
+            crafting.Configure(inventory, craftingRecipes, saveController, touchInput, motor, combat,
+                abilityCaster, interactor, targetLock, worldMap);
+            CreateCraftingStation(new Vector3(0f, 0f, 5f));
+            CreateResourceNode(new Vector3(-3.8f, 0.5f, 2.5f), PrimitiveType.Sphere,
+                "item.rift_shard", "شظية الصدع", "Rift Shard", 2);
+            CreateResourceNode(new Vector3(4.0f, 0.45f, 5.0f), PrimitiveType.Cube,
+                "item.iron_ore", "خام الحديد", "Iron Ore", 2);
+            CreateResourceNode(new Vector3(-4.2f, 0.55f, 8.0f), PrimitiveType.Capsule,
+                "item.frost_essence", "جوهر الصقيع", "Frost Essence", 1);
+            CreateResourceNode(new Vector3(4.5f, 0.55f, 10.0f), PrimitiveType.Cylinder,
+                "item.ember_core", "قلب الجمر", "Ember Core", 1);
             MobileTouchControlsOverlay touchOverlay = cameraObject.AddComponent<MobileTouchControlsOverlay>();
-            touchOverlay.Configure(touchInput, settings, worldMap, diagnostics);
+            touchOverlay.Configure(touchInput, settings, worldMap, diagnostics, crafting);
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
             hud.Configure(playerHealth, playerEnergy, transformationController, interactor,
@@ -239,6 +253,35 @@ namespace EchoesOfTheRift.Editor
             trigger.isTrigger = true;
             trigger.radius = 3.4f;
             marker.AddComponent<WorldMapDiscoveryTrigger>().Configure(location, discovery);
+        }
+
+        private static void CreateCraftingStation(Vector3 position)
+        {
+            GameObject station = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            station.name = "Riftwood Crafting Table";
+            station.transform.position = position + Vector3.up * 0.55f;
+            station.transform.localScale = new Vector3(1.8f, 1.1f, 0.9f);
+            station.AddComponent<CraftingStationInteractable>();
+
+            GameObject anvil = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            anvil.name = "Crafting Table Anvil";
+            anvil.transform.position = station.transform.position + Vector3.up * 0.67f;
+            anvil.transform.localScale = new Vector3(0.44f, 0.15f, 0.44f);
+            Collider collider = anvil.GetComponent<Collider>();
+            if (collider != null) collider.enabled = false;
+        }
+
+        private static void CreateResourceNode(Vector3 position, PrimitiveType primitive,
+            string itemId, string arabicName, string englishName, int quantity)
+        {
+            GameObject node = GameObject.CreatePrimitive(primitive);
+            node.name = "Gatherable Resource - " + englishName;
+            node.transform.position = position;
+            node.transform.localScale = primitive == PrimitiveType.Sphere
+                ? Vector3.one * 0.55f
+                : new Vector3(0.55f, 0.72f, 0.55f);
+            node.AddComponent<ResourceNodeInteractable>().Configure(
+                itemId, arabicName, englishName, quantity);
         }
 
         private static void CreateStoryNpc(Vector3 position, NPCDefinition definition)

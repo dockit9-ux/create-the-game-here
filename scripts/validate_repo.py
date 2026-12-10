@@ -67,6 +67,10 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
     "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
     "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
+    "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingRecipeDefinition.cs",
+    "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs",
+    "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingStationInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
@@ -225,6 +229,16 @@ def main():
         fail("Slot-specific save loading and validation are missing.")
     if "DeleteSaveInSlot(selectedSaveSlot" not in menu_controller or "DrawOverwriteConfirmation" not in menu_controller:
         fail("New Game could erase progress without slot-specific confirmation.")
+
+    inventory = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerInventory.cs").read_text(encoding="utf-8")
+    crafting = (ROOT / "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs").read_text(encoding="utf-8")
+    scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+    if "CanAddItem" not in inventory or "if (!CanAddItem(itemId, amount)) return false;" not in inventory:
+        fail("Inventory capacity validation is not transactional.")
+    if "TryRemoveItem" not in crafting or "TryAddItem" not in crafting or "SaveNow" not in crafting:
+        fail("Crafting must consume materials, create an output and save the result.")
+    if "CreateCraftingStation" not in scene or "CreateResourceNode" not in scene:
+        fail("Validation scene lacks gatherable resources and a crafting station.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
