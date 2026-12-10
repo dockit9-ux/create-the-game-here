@@ -18,7 +18,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Editor/EchoesOfTheRift.Editor.asmdef",
     "Assets/EchoesOfTheRift/Runtime/Player/ThirdPersonPlayerMotor.cs",
     "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs",
-    "Assets/EchoesOfTheRift/Runtime/Player/MobileTouchInput.cs",
+    "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs",
     "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs",
     "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs",
