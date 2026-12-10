@@ -24,7 +24,7 @@ Last updated: 2026-12-10.
 | Third-person movement / orbit camera | CharacterController, camera-relative movement, jump, sprint, 360 orbit, collision avoidance, touch drag | Source implemented; Unity runtime unverified |
 | Mobile input | Multi-touch joystick, look, attack, dodge, block, transform, interaction, primary/secondary abilities and cycling | Router implemented; final configurable touch HUD and device validation pending |
 | Protagonist / enemies | Procedural articulated hero and Rift creature | Graybox only; no final skinned rig/animations |
-| Combat | Light/heavy attacks, light combo, guard, dodge i-frames, deduplicated 3D hit queries | Partial; no parry, counters, air/sprint attacks, lock-on, full weapon movesets or finishers |
+| Combat | Light/heavy attacks, light combo, guard, perfect-parry/stagger reward, dodge i-frames, deduplicated 3D hit queries and lock-aware camera | Partial; counter follow-ups, air/sprint attacks, full weapon movesets, finishers and Unity combat tuning pending |
 | Weapons / armour | Six weapon definitions; unlock/equip/upgrade APIs; five armour definitions with mitigation and health bonuses | Gear source is wired to combat and saves; polished shop/equipment UI and unique weapon movesets pending |
 | Transformations | Four forms with energy, timed stats, unique ability links and save hooks for unlocked forms | Framework only; different models, animations and cinematic sequences pending |
 | Energy techniques | Eight behaviour types: forward wave, normal/piercing projectile, dash, weapon buff, shockwave, radial burst and delayed impact | Source foundation; final VFX/audio, balancing and Unity tests pending |
@@ -43,6 +43,8 @@ Last updated: 2026-12-10.
 Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling/profiling and quality presets; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Added keyboard/gamepad/touch target lock, front-biased enemy selection, lock-aware camera/hit direction and target health HUD; a brief perfect-parry window staggers enemies/bosses and restores energy.
 
 - Added persisted mobile settings (three quality presets, 30/60 FPS cap, touch sensitivity/size, left-handed layout, vibration, reduced camera shake and separate music/effects/ambience levels); save schema is now v5.
 

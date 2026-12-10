@@ -7,6 +7,7 @@ using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.World;
 using EchoesOfTheRift.NPCs;
 using EchoesOfTheRift.Bosses;
+using EchoesOfTheRift.Player;
 
 namespace EchoesOfTheRift.UI
 {
@@ -22,6 +23,7 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private PlayerAbilityCaster abilityCaster;
         [SerializeField] private DialogueSession dialogueSession;
         [SerializeField] private BossBrain trackedBoss;
+        [SerializeField] private LockOnTargeting targetLock;
         [SerializeField] private bool showDebugStatus;
         private GUIStyle labelStyle;
         private GUIStyle smallStyle;
@@ -51,7 +53,8 @@ namespace EchoesOfTheRift.UI
         public void Configure(CombatHealth health, EnergyResource energy,
             TransformationController transformationController, PlayerInteractor interactor = null,
             QuestLog activeQuestLog = null, PlayerAbilityCaster caster = null,
-            DialogueSession dialogue = null, BossBrain boss = null)
+            DialogueSession dialogue = null, BossBrain boss = null,
+            LockOnTargeting lockTarget = null)
         {
             playerHealth = health;
             playerEnergy = energy;
@@ -61,6 +64,7 @@ namespace EchoesOfTheRift.UI
             abilityCaster = caster;
             dialogueSession = dialogue;
             trackedBoss = boss;
+            targetLock = lockTarget;
         }
 
         private void OnGUI()
@@ -101,6 +105,16 @@ namespace EchoesOfTheRift.UI
                 GUI.Box(new Rect(width * 0.5f - 185f, 64f, 370f, 54f), GUIContent.none);
                 GUI.Label(new Rect(width * 0.5f - 175f, 68f, 350f, 46f),
                     questLog.CurrentObjectiveLine, smallStyle);
+            }
+            if (targetLock != null && targetLock.IsLocked && targetLock.LockedHealth != null)
+            {
+                GUI.Box(new Rect(width - 260f, 62f, 244f, 52f), GUIContent.none);
+                GUI.Label(new Rect(width - 250f, 66f, 224f, 22f),
+                    GameLocale.Text("الهدف: ", "Target: ") + targetLock.LockedHealth.name, smallStyle);
+                float targetFraction = targetLock.LockedHealth.MaximumHealth > 0f
+                    ? targetLock.LockedHealth.CurrentHealth / targetLock.LockedHealth.MaximumHealth : 0f;
+                DrawBar(new Rect(width - 250f, 91f, 224f, 10f), targetFraction,
+                    new Color(0.88f, 0.36f, 0.12f));
             }
             if (trackedBoss != null && !trackedBoss.IsDefeated && trackedBoss.Definition != null)
             {

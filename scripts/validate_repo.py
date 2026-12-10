@@ -66,6 +66,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
     "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
     "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
+    "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
@@ -111,7 +112,7 @@ def main():
     action_names = {item["name"] for item in gameplay.get("actions", [])}
     required_actions = {
         "Move", "Look", "Jump", "Sprint", "LightAttack", "HeavyAttack",
-        "Dodge", "Block", "Transform", "Ability", "SecondaryAbility", "CycleAbility", "Interact"
+        "Dodge", "Block", "Transform", "Ability", "SecondaryAbility", "CycleAbility", "Interact", "LockOn"
     }
     if not required_actions.issubset(action_names):
         fail("Gameplay action map is missing required actions.")
@@ -145,6 +146,15 @@ def main():
         fail("Fast travel is not gated by shrine discovery.")
     if "LoadRegionAt" not in region_loader or "overridePosition.Value" not in region_loader:
         fail("Fast travel does not load its authored shrine destination.")
+
+    lock_on = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs").read_text(encoding="utf-8")
+    combat_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
+    combat_health = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs").read_text(encoding="utf-8")
+    camera_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs").read_text(encoding="utf-8")
+    if "ConsumeLockOnPressed" not in lock_on or "SetLockTarget" not in camera_source or "SetLockedTarget" not in combat_source:
+        fail("Target-lock input, camera and combat integration are incomplete.")
+    if "PerfectParried" not in combat_health or "ApplyStagger" not in combat_source:
+        fail("Perfect-parry reward and stagger integration are missing.")
 
     settings = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
     mobile_input = (ROOT / "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs").read_text(encoding="utf-8")

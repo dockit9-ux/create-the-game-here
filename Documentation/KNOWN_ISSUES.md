@@ -14,7 +14,7 @@ Last checked: 2026-12-10.
 ## Gameplay gaps
 
 - Protagonist and enemy art are procedural primitive blockouts, not finished production models, rigging or animations.
-- Combat remains basic light/heavy attacks, a light combo, guard and dodge. Parry/counter, stagger, hit-stop, lock-on, aerial/sprint/charged attacks and finishers remain.
+- Combat now includes a brief perfect-parry window, attacker stagger reward and target lock with camera/hit alignment. Counter follow-ups, hit-stop, aerial/sprint/charged attacks, finishers, animation authoring and PlayMode tests remain.
 - Six weapon categories are definitions only; full weapon-specific combos/animations, equipment, upgrades and bow projectile loop remain.
 - Four transformation data forms do not yet have distinct final models, cinematics, bespoke animations or authored VFX/audio.
 - Eight ability behaviours are represented in code, but final authored VFX/audio, bespoke animation, balancing and tests remain.
@@ -30,6 +30,7 @@ Last checked: 2026-12-10.
 - Region startup now preserves the saved position and a checkpoint is written after transitions; Unity additive-scene PlayMode testing is still required.
 - Boss completion is idempotent and shockwave hits are deduplicated in source; boss return/reward PlayMode testing is pending.
 - Map location discovery is saved and the map only offers fast travel to discovered shrine definitions. Additive scene streaming, shrine interaction and device UI still need PlayMode verification.
+- Target lock and perfect parry exist in source; target selection, camera framing and boss stagger timing require Unity PlayMode tuning.
 - Mobile settings apply Unity quality/frame-rate preferences, touch scaling/left-hand layout, haptics and camera shake reduction; real device behaviour and actual audio source category assignment remain unverified. The repository metadata gate was updated to expect save schema v5.
 
 ## Device / performance

@@ -11,6 +11,7 @@ namespace EchoesOfTheRift.Combat
 
         public event Action<float, float> HealthChanged;
         public event Action<DamageInfo> Damaged;
+        public event Action<GameObject> PerfectParried;
         public event Action Died;
         public float MaximumHealth => maximumHealth;
         public float CurrentHealth { get; private set; }
@@ -24,6 +25,9 @@ namespace EchoesOfTheRift.Combat
         private float equipmentDamageMultiplier = 1f;
         private float baseMaximumHealth = 100f;
         private float equipmentHealthBonus;
+        [SerializeField, Min(0.05f)] private float perfectParryWindow = 0.22f;
+        private bool guarding;
+        private float guardStartedAt = float.NegativeInfinity;
 
         private void Awake()
         {
@@ -35,6 +39,11 @@ namespace EchoesOfTheRift.Combat
         public void ReceiveDamage(DamageInfo damage)
         {
             if (!IsAlive || IsInvulnerable || damage.Amount <= 0f) return;
+            if (guarding && Time.time - guardStartedAt <= perfectParryWindow)
+            {
+                PerfectParried?.Invoke(damage.Source);
+                return;
+            }
             float previous = CurrentHealth;
             float appliedDamage = damage.Amount * guardDamageMultiplier *
                 transformationDamageMultiplier * equipmentDamageMultiplier;
@@ -94,9 +103,11 @@ namespace EchoesOfTheRift.Combat
                 invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
         }
 
-        public void SetGuarding(bool guarding)
+        public void SetGuarding(bool value)
         {
-            guardDamageMultiplier = guarding ? 0.35f : 1f;
+            if (value && !guarding) guardStartedAt = Time.time;
+            guarding = value;
+            guardDamageMultiplier = value ? 0.35f : 1f;
         }
 
         public void SetTransformationDamageMultiplier(float multiplier)

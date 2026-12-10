@@ -121,6 +121,14 @@
           "processors": "",
           "interactions": "",
           "initialStateCheck": false
+        },
+        {
+          "name": "LockOn",
+          "type": "Button",
+          "id": "8b7c9e1d-2d52-4c13-8f41-7a690fc612ab",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": ""
         }
       ],
       "bindings": [
@@ -308,6 +316,28 @@
           "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200067",
           "path": "<Gamepad>/dpad/right",
           "action": "CycleAbility"
+        },
+        {
+          "name": "",
+          "id": "c2a9d83d-f38a-43a3-8d22-d7d4fa8e8ba1",
+          "path": "<Keyboard>/tab",
+          "interactions": "",
+          "processors": "",
+          "groups": "Keyboard&Mouse",
+          "action": "LockOn",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "b63b14a2-10c2-4d75-a94d-e50e82351edc",
+          "path": "<Gamepad>/rightStickPress",
+          "interactions": "",
+          "processors": "",
+          "groups": "Gamepad",
+          "action": "LockOn",
+          "isComposite": false,
+          "isPartOfComposite": false
         }
       ]
     }

@@ -12,7 +12,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 0 | Android ARM64 debug APK | Blocked | No Unity player build or artifact |
 | 1 | Movement, orbit camera, touch routing | Partially implemented | Source exists; Unity PlayMode and phone tests pending |
 | 1 | Finished hero rig/animation and main menu | Not started | Current scene/art are graybox |
-| 2 | Basic attacks, combo, guard and dodge | Partially implemented | Source exists; advanced combat/runtime tests pending |
+| 2 | Basic attacks, combo, guard, dodge and perfect parry | Partially implemented | Source includes parry window and stagger/reward; PlayMode combat tests pending |
+| 2 | Target lock and lock-aware camera | Partially implemented | Keyboard/gamepad/touch selection, health HUD and attack facing integrated; PlayMode tuning pending |
 | 2 | Regional bosses | Partially implemented | Five definitions, phases, telegraphs and AI source; no Unity-tested encounters |
 | 3 | NPC dialogue and first quest | Partially implemented | Bilingual dialogue and quest acceptance source; not run in Unity |
 | 3 | First region production content | Not started | Region builder remains graybox |

@@ -29,6 +29,8 @@ namespace EchoesOfTheRift.Bosses
         private readonly HashSet<CombatHealth> shockwaveTargets = new HashSet<CombatHealth>();
         private readonly MaterialPropertyBlock telegraphPropertyBlock = new MaterialPropertyBlock();
         private bool announcedReady;
+        private float staggeredUntil;
+        private GameObject activeTelegraph;
 
         public static event Action<BossBrain> BossReady;
         public static event Action<BossBrain> BossRemoved;
@@ -93,7 +95,28 @@ namespace EchoesOfTheRift.Bosses
             }
             if (attackRoutine != null) StopCoroutine(attackRoutine);
             attackRoutine = null;
+            if (activeTelegraph != null) Destroy(activeTelegraph);
+            activeTelegraph = null;
             attacking = false;
+        }
+
+        public void ApplyStagger(float duration)
+        {
+            if (IsDefeated || duration <= 0f) return;
+            staggeredUntil = Mathf.Max(staggeredUntil, Time.time + duration);
+            if (activeTelegraph != null)
+            {
+                Destroy(activeTelegraph);
+                activeTelegraph = null;
+            }
+            if (attackRoutine != null)
+            {
+                StopCoroutine(attackRoutine);
+                attackRoutine = null;
+            }
+            attacking = false;
+            nextDecisionTime = staggeredUntil;
+            nextAttackTime = Mathf.Max(nextAttackTime, staggeredUntil);
         }
 
         public void Configure(BossDefinition bossDefinition, Transform bossTarget = null)
@@ -119,6 +142,7 @@ namespace EchoesOfTheRift.Bosses
         {
             if (definition == null || health == null || !health.IsAlive || IsDefeated)
                 return;
+            if (Time.time < staggeredUntil) return;
             if (target == null) ResolveTarget();
             if (target == null || attacking || Time.time < nextDecisionTime) return;
 
@@ -175,6 +199,7 @@ namespace EchoesOfTheRift.Bosses
             GameObject telegraph = GameObject.CreatePrimitive(
                 attack.Style == BossAttackStyle.RiftProjectile ? PrimitiveType.Sphere : PrimitiveType.Cylinder);
             telegraph.name = "Boss Attack Telegraph - " + attack.AttackId;
+            activeTelegraph = telegraph;
             telegraph.transform.position = telegraphPosition + Vector3.up * 0.04f;
             telegraph.transform.localScale = attack.Style == BossAttackStyle.RiftProjectile
                 ? Vector3.one * 0.65f
@@ -195,6 +220,7 @@ namespace EchoesOfTheRift.Bosses
 
             yield return new WaitForSeconds(attack.TelegraphSeconds);
             if (telegraph != null) Destroy(telegraph);
+            if (activeTelegraph == telegraph) activeTelegraph = null;
             if (health == null || !health.IsAlive || target == null)
             {
                 attacking = false;

@@ -58,6 +58,7 @@ namespace EchoesOfTheRift.Player
         private float temporaryDamageMultiplier = 1f;
         private float weaponUpgradeMultiplier = 1f;
         private float temporaryDamageUntil;
+        private Transform lockedTarget;
         [SerializeField] private OrbitCameraRig feedbackCamera;
 
         public bool IsAttacking => attacking;
@@ -78,6 +79,7 @@ namespace EchoesOfTheRift.Player
         private void OnEnable()
         {
             CacheActions();
+            if (ownHealth != null) ownHealth.PerfectParried += HandlePerfectParry;
             lightAction?.Enable();
             heavyAction?.Enable();
             dodgeAction?.Enable();
@@ -96,7 +98,11 @@ namespace EchoesOfTheRift.Player
             attackRoutine = null;
             dodgeRoutine = null;
             attacking = false;
-            if (ownHealth != null) ownHealth.SetGuarding(false);
+            if (ownHealth != null)
+            {
+                ownHealth.SetGuarding(false);
+                ownHealth.PerfectParried -= HandlePerfectParry;
+            }
         }
 
         public void Configure(InputActionAsset actions, WeaponDefinition weapon,
@@ -114,10 +120,24 @@ namespace EchoesOfTheRift.Player
 
             OnDisable();
             CacheActions();
+            if (ownHealth != null) ownHealth.PerfectParried += HandlePerfectParry;
             lightAction?.Enable();
             heavyAction?.Enable();
             dodgeAction?.Enable();
             blockAction?.Enable();
+        }
+
+        public void SetLockedTarget(Transform value) { lockedTarget = value; }
+
+        private void HandlePerfectParry(GameObject attacker)
+        {
+            if (attacker != null)
+            {
+                attacker.GetComponentInParent<EchoesOfTheRift.AI.EnemyBrain>()?.ApplyStagger(0.9f);
+                attacker.GetComponentInParent<EchoesOfTheRift.Bosses.BossBrain>()?.ApplyStagger(0.65f);
+            }
+            energy?.Restore(12f);
+            feedbackCamera?.AddCameraShake(0.08f, 0.11f);
         }
 
         public bool EquipWeapon(WeaponDefinition weapon)
@@ -155,6 +175,22 @@ namespace EchoesOfTheRift.Player
             bool blocking = blockAction != null && blockAction.IsPressed();
             if (mobileInput != null) blocking |= mobileInput.IsBlockHeld;
             ownHealth.SetGuarding(blocking);
+            if (lockedTarget != null)
+            {
+                CombatHealth targetHealth = lockedTarget.GetComponentInParent<CombatHealth>();
+                if (targetHealth == null || !targetHealth.IsAlive)
+                    SetLockedTarget(null);
+                else
+                {
+                    Vector3 direction = lockedTarget.position - transform.position;
+                    direction.y = 0f;
+                    if (direction.sqrMagnitude > 0.01f)
+                    {
+                        Quaternion facing = Quaternion.LookRotation(direction.normalized, Vector3.up);
+                        transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, 900f * Time.deltaTime);
+                    }
+                }
+            }
 
             bool lightPressed = lightAction != null && lightAction.WasPressedThisFrame();
             bool heavyPressed = heavyAction != null && heavyAction.WasPressedThisFrame();
@@ -206,7 +242,14 @@ namespace EchoesOfTheRift.Player
             if (equippedWeapon == null) return;
 
             Transform origin = attackOrigin != null ? attackOrigin : transform;
-            Vector3 center = origin.position + transform.forward * equippedWeapon.AttackReach;
+            Vector3 attackDirection = transform.forward;
+            if (lockedTarget != null)
+            {
+                Vector3 direction = lockedTarget.position - transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > 0.01f) attackDirection = direction.normalized;
+            }
+            Vector3 center = origin.position + attackDirection * equippedWeapon.AttackReach;
             int count = Physics.OverlapSphereNonAlloc(center, equippedWeapon.AttackRadius,
                 overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
 
@@ -233,7 +276,7 @@ namespace EchoesOfTheRift.Player
                     continue;
 
                 hitTargets.Add(target);
-                target.ReceiveDamage(new DamageInfo(damage, center, transform.forward, gameObject));
+                target.ReceiveDamage(new DamageInfo(damage, center, attackDirection, gameObject));
                 feedbackCamera?.AddCameraShake(0.045f, 0.075f);
                 if (energy != null) energy.Restore(equippedWeapon.EnergyPerHit);
             }

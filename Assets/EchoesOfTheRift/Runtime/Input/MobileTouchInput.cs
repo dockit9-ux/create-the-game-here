@@ -34,6 +34,7 @@ namespace EchoesOfTheRift.Input
         private int secondaryAbilityFinger = NoFinger;
         private int cycleAbilityFinger = NoFinger;
         private int interactFinger = NoFinger;
+        private int lockOnFinger = NoFinger;
 
         private Vector2 movementOrigin;
         private Vector2 movement;
@@ -47,6 +48,7 @@ namespace EchoesOfTheRift.Input
         private bool secondaryAbilityPressed;
         private bool cycleAbilityPressed;
         private bool interactPressed;
+        private bool lockOnPressed;
 
         public bool HasMovementInput => movementFinger != NoFinger;
         public bool IsLeftHandedLayout => leftHandedLayout;
@@ -115,6 +117,14 @@ namespace EchoesOfTheRift.Input
             if (leftHandedLayout) x = 1f - x;
             x = Mathf.Clamp01(0.5f + (x - 0.5f) * controlScale);
             y = Mathf.Clamp01(0.5f + (y - 0.5f) * controlScale);
+
+            // Target lock occupies the open touch zone directly above interaction.
+            if (x >= 0.70f && x < 0.86f && y >= 0.64f && y < 0.78f && lockOnFinger == NoFinger)
+            {
+                lockOnFinger = id;
+                lockOnPressed = true;
+                return;
+            }
 
             // Upper-right corner hosts ability and interaction, before camera drag is considered.
             if (x >= 0.56f && x < 0.70f && y >= 0.64f && y < 0.78f && cycleAbilityFinger == NoFinger)
@@ -224,6 +234,7 @@ namespace EchoesOfTheRift.Input
             if (id == secondaryAbilityFinger) secondaryAbilityFinger = NoFinger;
             if (id == cycleAbilityFinger) cycleAbilityFinger = NoFinger;
             if (id == interactFinger) interactFinger = NoFinger;
+            if (id == lockOnFinger) lockOnFinger = NoFinger;
         }
 
         public Vector2 ConsumeLookDelta()
@@ -242,6 +253,7 @@ namespace EchoesOfTheRift.Input
         public bool ConsumeSecondaryAbilityPressed() => Consume(ref secondaryAbilityPressed);
         public bool ConsumeCycleAbilityPressed() => Consume(ref cycleAbilityPressed);
         public bool ConsumeInteractPressed() => Consume(ref interactPressed);
+        public bool ConsumeLockOnPressed() => Consume(ref lockOnPressed);
 
         private bool Consume(ref bool state)
         {
@@ -268,11 +280,11 @@ namespace EchoesOfTheRift.Input
         {
             movementFinger = cameraFinger = sprintFinger = lightFinger = heavyFinger =
                 jumpFinger = dodgeFinger = blockFinger = transformFinger = abilityFinger =
-                secondaryAbilityFinger = cycleAbilityFinger = interactFinger = NoFinger;
+                secondaryAbilityFinger = cycleAbilityFinger = interactFinger = lockOnFinger = NoFinger;
             movement = Vector2.zero;
             lookDelta = Vector2.zero;
             jumpPressed = lightPressed = heavyPressed = dodgePressed = transformPressed =
-                abilityPressed = secondaryAbilityPressed = cycleAbilityPressed = interactPressed = false;
+                abilityPressed = secondaryAbilityPressed = cycleAbilityPressed = interactPressed = lockOnPressed = false;
         }
     }
 }

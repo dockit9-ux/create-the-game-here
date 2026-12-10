@@ -127,6 +127,8 @@ namespace EchoesOfTheRift.Editor
             PlayerCombatController combat = player.AddComponent<PlayerCombatController>();
             combat.Configure(controls, trainingSword, playerHealth, playerEnergy,
                 touchInput, transformationController, cameraRig);
+            LockOnTargeting targetLock = player.AddComponent<LockOnTargeting>();
+            targetLock.Configure(controls, touchInput, cameraRig, combat);
             PlayerEquipment equipment = player.AddComponent<PlayerEquipment>();
             equipment.Configure(weapons, trainingSword, armours, armours[0],
                 combat, playerHealth, inventory);
@@ -156,7 +158,7 @@ namespace EchoesOfTheRift.Editor
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
             hud.Configure(playerHealth, playerEnergy, transformationController, interactor,
-                questLog, abilityCaster, dialogueSession);
+                questLog, abilityCaster, dialogueSession, lockTarget: targetLock);
 
             CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
             CreateValidationShrine(mapLocations[0], discovery);

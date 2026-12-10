@@ -11,6 +11,7 @@ namespace EchoesOfTheRift.CameraSystem
 
         [Header("Target")]
         [SerializeField] private Transform target;
+        [SerializeField] private Transform lockedTarget;
         [SerializeField] private Vector3 targetOffset = new Vector3(0f, 1.35f, 0f);
 
         [Header("Orbit")]
@@ -74,6 +75,8 @@ namespace EchoesOfTheRift.CameraSystem
             lookAction?.Enable();
         }
 
+        public void SetLockTarget(Transform value) { lockedTarget = value; }
+
         public void SetTouchSensitivity(float value)
         {
             touchSensitivity = Mathf.Clamp(value, 0.02f, 0.25f);
@@ -119,8 +122,25 @@ namespace EchoesOfTheRift.CameraSystem
                     minimumPitch, maximumPitch);
             }
 
+            if (lockedTarget != null)
+            {
+                Vector3 lockDirection = lockedTarget.position - target.position;
+                Vector3 flatDirection = new Vector3(lockDirection.x, 0f, lockDirection.z);
+                if (flatDirection.sqrMagnitude > 0.01f)
+                {
+                    float lockYaw = Mathf.Atan2(flatDirection.x, flatDirection.z) * Mathf.Rad2Deg;
+                    float factor = 1f - Mathf.Exp(-rotationSmoothTime * 0.55f * Time.deltaTime);
+                    yaw = Mathf.LerpAngle(yaw, lockYaw, factor);
+                    float elevation = Mathf.Atan2(lockDirection.y, flatDirection.magnitude) * Mathf.Rad2Deg;
+                    pitch = Mathf.Lerp(pitch, Mathf.Clamp(16f - elevation * 0.45f,
+                        minimumPitch, maximumPitch), factor);
+                }
+            }
+
             Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 focus = target.position + targetOffset;
+            if (lockedTarget != null)
+                focus = Vector3.Lerp(focus, lockedTarget.position + Vector3.up * 0.8f, 0.32f);
             Vector3 offset = orbit * new Vector3(0f, 0f, -distance);
             Vector3 desired = focus + offset;
             Vector3 ray = desired - focus;

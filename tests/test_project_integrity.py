@@ -61,6 +61,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
             "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
             "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
+            "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
             "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
@@ -123,6 +124,17 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("location.IsFastTravelPoint", controller)
         self.assertIn("LoadRegionAt", controller)
         self.assertIn("overridePosition.Value", loader)
+
+    def test_target_lock_and_perfect_parry_are_integrated(self):
+        lock_on = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs").read_text(encoding="utf-8")
+        camera = (ROOT / "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs").read_text(encoding="utf-8")
+        health = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs").read_text(encoding="utf-8")
+        combat = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
+        self.assertIn("Gameplay/LockOn", lock_on)
+        self.assertIn("SetLockTarget", camera)
+        self.assertIn("PerfectParried", health)
+        self.assertIn("ApplyStagger", combat)
+        self.assertIn("SetLockedTarget", combat)
 
     def test_mobile_settings_quality_audio_and_haptics_are_wired(self):
         settings = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")

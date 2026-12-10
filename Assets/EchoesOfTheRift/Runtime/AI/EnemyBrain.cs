@@ -38,6 +38,7 @@ namespace EchoesOfTheRift.AI
         private float nextThinkTime;
         private float nextAttackTime;
         private bool subscribedToDeath;
+        private float staggeredUntil;
 
         public EnemyState State { get; private set; } = EnemyState.Idle;
 
@@ -67,6 +68,11 @@ namespace EchoesOfTheRift.AI
         private void Update()
         {
             if (State == EnemyState.Dead || (health != null && !health.IsAlive)) return;
+            if (Time.time < staggeredUntil)
+            {
+                State = EnemyState.Idle;
+                return;
+            }
             if (Time.time < nextThinkTime) return;
             nextThinkTime = Time.time + Mathf.Max(0.05f, thinkInterval);
 
@@ -144,6 +150,13 @@ namespace EchoesOfTheRift.AI
             playerProgression?.AddExperience(20);
             QuestSignalBus.Publish("combat.enemy_defeated", 1);
             enabled = false;
+        }
+
+        public void ApplyStagger(float duration)
+        {
+            if (State == EnemyState.Dead || duration <= 0f) return;
+            staggeredUntil = Mathf.Max(staggeredUntil, Time.time + duration);
+            State = EnemyState.Idle;
         }
 
         public void SetTarget(Transform newTarget)
