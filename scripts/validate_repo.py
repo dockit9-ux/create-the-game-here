@@ -154,8 +154,22 @@ def main():
 
     save_data = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
     save_service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-    if "schemaVersion = 5" not in save_data or "loaded.schemaVersion == 4" not in save_service:
+    if "schemaVersion = 6" not in save_data or "loaded.schemaVersion == 5" not in save_service:
         fail("Save schema and migration paths are inconsistent.")
+
+    stamina = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/StaminaResource.cs").read_text(encoding="utf-8")
+    player_motor = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/ThirdPersonPlayerMotor.cs").read_text(encoding="utf-8")
+    player_combat = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
+    save_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs").read_text(encoding="utf-8")
+    stamina_hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs").read_text(encoding="utf-8")
+    if "TrySpend(float amount)" not in stamina or "regenerationDelaySeconds" not in stamina:
+        fail("Stamina spend/regeneration service is missing.")
+    if "sprintStaminaPerSecond" not in player_motor or "jumpStaminaCost" not in player_motor:
+        fail("Sprint and jump stamina costs are not connected.")
+    if "heavyAttackStaminaCost" not in player_combat or "dodgeStaminaCost" not in player_combat or "blockStaminaPerSecond" not in player_combat:
+        fail("Combat stamina costs are not connected.")
+    if "stamina.SetCurrent(data.stamina)" not in save_controller or "التحمل" not in stamina_hud:
+        fail("Stamina save/load or HUD integration is missing.")
 
     discovery = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs").read_text(encoding="utf-8")
     map_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")
