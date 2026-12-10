@@ -20,4 +20,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-10 | feature/unity-foundation | Added touch/keyboard/gamepad target lock with camera/HUD integration and perfect-parry stagger/energy rewards | Passed on that commit | Not run | None |
 | 2026-12-10 | feature/unity-foundation | Added Unity Editor URP asset creation/assignment command and enforced URP active-pipeline validation before Android builds | Passed | Unity run pending | No APK |
 | 2026-12-10 | feature/unity-foundation | Added runtime diagnostics for rolling frame time/FPS, allocated/reserved memory, active enemies/bosses/particles and region streaming | Passed on that commit | Not run | None |
-| 2026-12-10 | feature/unity-foundation | Added visible mobile joystick/action HUD matching touch router zones, including left-hand mirroring and menu-aware visibility | Pending for this commit | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Added visible mobile joystick/action HUD matching touch router zones, including left-hand mirroring and menu-aware visibility | Passed on that commit | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Added Arabic-first main menu, save-aware continue/new-game, language and credits, menu scene bootstrap, and Android startup scene ordering | Pending for this commit | Not run | None |

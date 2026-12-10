@@ -78,6 +78,8 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs",
     "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
+    "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
+    "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs",
     "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions",
     "Documentation/TOOLCHAIN.md", "Documentation/PROJECT_STATUS.md",
     "Documentation/KNOWN_ISSUES.md", "Documentation/ACCEPTANCE_TRACKER.md",
@@ -187,6 +189,16 @@ def main():
         fail("Visible mobile controls do not follow the configured touch layout.")
     if "settings.IsPaused" not in touch_overlay or "worldMap.IsOpen" not in touch_overlay:
         fail("Mobile controls are not hidden while menus are open.")
+
+    menu_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")
+    menu_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs").read_text(encoding="utf-8")
+    build_script = (ROOT / "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs").read_text(encoding="utf-8")
+    if "SetBuildSceneOrder" not in menu_builder or "ValidationSceneBuilder.Generate()" not in menu_builder:
+        fail("Startup scene generation is not wired to the playable validation scene.")
+    if "ContinueGame" not in menu_controller or "StartNewGame" not in menu_controller:
+        fail("Main menu does not provide continue and new-game flows.")
+    if "MainMenuSceneBuilder.EnsureGenerated()" not in build_script:
+        fail("Android build does not ensure a startup menu scene.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

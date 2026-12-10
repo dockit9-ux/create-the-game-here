@@ -65,6 +65,8 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
             "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
             "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
+            "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
+            "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
             "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
@@ -147,6 +149,17 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("FindObjectsByType<BossBrain>", source)
         self.assertIn("regionLoader.IsLoading", source)
 
+    def test_main_menu_scene_builder_and_game_entry_flows_are_connected(self):
+        builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")
+        menu = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs").read_text(encoding="utf-8")
+        build = (ROOT / "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs").read_text(encoding="utf-8")
+        self.assertIn("MainMenu.unity", builder)
+        self.assertIn("SetBuildSceneOrder", builder)
+        self.assertIn("ContinueGame", menu)
+        self.assertIn("StartNewGame", menu)
+        self.assertIn("GameLocale.SetLanguage", menu)
+        self.assertIn("MainMenuSceneBuilder.EnsureGenerated()", build)
+
     def test_android_build_requires_an_active_urp_pipeline(self):
         setup = (ROOT / "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs").read_text(encoding="utf-8")
         build = (ROOT / "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs").read_text(encoding="utf-8")
@@ -164,6 +177,13 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("PerfectParried", health)
         self.assertIn("ApplyStagger", combat)
         self.assertIn("SetLockedTarget", combat)
+
+    def test_main_menu_settings_save_as_preferences_without_dummy_game_save(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
+        self.assertIn("RestoreFromPlayerPrefs", source)
+        self.assertIn("eotr.settings.quality", source)
+        self.assertIn("showPauseButton", source)
+        self.assertIn("PlayerPrefs.Save()", source)
 
     def test_mobile_settings_quality_audio_and_haptics_are_wired(self):
         settings = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")

@@ -11,7 +11,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 0 | Source repository CI | Tested | Python metadata/integrity workflow passed |
 | 0 | Android ARM64 debug APK | Blocked | No Unity player build or artifact |
 | 1 | Movement, orbit camera, touch routing and visible mobile HUD | Partially implemented | Multi-touch input plus visible floating joystick/action buttons and left-hand mirroring; Unity PlayMode/phone tests pending |
-| 1 | Finished hero rig/animation and main menu | Not started | Current scene/art are graybox |
+| 1 | Arabic-first main menu and game-entry flows | Partially implemented | Scene generator, new game/continue/language/credits and first-scene ordering added; Unity generation/runtime verification pending |
+| 1 | Finished hero rig/animation and polished main menu art | Not started | Character art/cinematics and polished Canvas presentation remain |
 | 2 | Basic attacks, combo, guard, dodge and perfect parry | Partially implemented | Source includes parry window and stagger/reward; PlayMode combat tests pending |
 | 2 | Target lock and lock-aware camera | Partially implemented | Keyboard/gamepad/touch selection, health HUD and attack facing integrated; PlayMode tuning pending |
 | 2 | Regional bosses | Partially implemented | Five definitions, phases, telegraphs and AI source; no Unity-tested encounters |

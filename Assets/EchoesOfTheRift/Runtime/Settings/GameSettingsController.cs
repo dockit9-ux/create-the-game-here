@@ -36,6 +36,7 @@ namespace EchoesOfTheRift.Settings
         [Header("Runtime interface")]
         [SerializeField] private bool settingsOpen;
         [SerializeField] private bool isPaused;
+        [SerializeField] private bool showPauseButton = true;
         private GUIStyle headingStyle;
         private GUIStyle rowStyle;
         private Vector2 settingsScroll;
@@ -63,12 +64,21 @@ namespace EchoesOfTheRift.Settings
             }
         }
 
+        private void Start()
+        {
+            if (SaveService.TryLoad(out GameSaveData data, out _))
+                Restore(data);
+            else
+                RestoreFromPlayerPrefs();
+        }
+
         public void Configure(OrbitCameraRig camera, MobileTouchInput touch,
-            PlayerSaveController save)
+            PlayerSaveController save, bool displayPauseButton = true)
         {
             cameraRig = camera;
             touchInput = touch;
             saveController = save;
+            showPauseButton = displayPauseButton;
             ApplyAll();
         }
 
@@ -165,8 +175,40 @@ namespace EchoesOfTheRift.Settings
 
         public void SaveSettings()
         {
-            if (saveController != null && !saveController.SaveNow(out string error))
-                Debug.LogWarning("Settings could not be saved: " + error, this);
+            if (saveController != null)
+            {
+                if (!saveController.SaveNow(out string error))
+                    Debug.LogWarning("Settings could not be saved: " + error, this);
+                return;
+            }
+
+            PlayerPrefs.SetInt("eotr.settings.quality", (int)qualityPreset);
+            PlayerPrefs.SetInt("eotr.settings.frameRate", targetFrameRate);
+            PlayerPrefs.SetFloat("eotr.settings.cameraSensitivity", cameraSensitivity);
+            PlayerPrefs.SetFloat("eotr.settings.controlScale", controlScale);
+            PlayerPrefs.SetInt("eotr.settings.leftHanded", leftHandedLayout ? 1 : 0);
+            PlayerPrefs.SetInt("eotr.settings.vibration", vibrationEnabled ? 1 : 0);
+            PlayerPrefs.SetInt("eotr.settings.reducedShake", reducedCameraShake ? 1 : 0);
+            PlayerPrefs.SetFloat("eotr.settings.music", musicLevel);
+            PlayerPrefs.SetFloat("eotr.settings.effects", effectsLevel);
+            PlayerPrefs.SetFloat("eotr.settings.ambience", ambienceLevel);
+            PlayerPrefs.Save();
+        }
+
+        private void RestoreFromPlayerPrefs()
+        {
+            qualityPreset = (MobileQualityPreset)Mathf.Clamp(
+                PlayerPrefs.GetInt("eotr.settings.quality", (int)MobileQualityPreset.Balanced), 0, 2);
+            targetFrameRate = PlayerPrefs.GetInt("eotr.settings.frameRate", 60) == 30 ? 30 : 60;
+            cameraSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat("eotr.settings.cameraSensitivity", 0.09f), 0.02f, 0.25f);
+            controlScale = Mathf.Clamp(PlayerPrefs.GetFloat("eotr.settings.controlScale", 1f), 0.7f, 1.35f);
+            leftHandedLayout = PlayerPrefs.GetInt("eotr.settings.leftHanded", 0) != 0;
+            vibrationEnabled = PlayerPrefs.GetInt("eotr.settings.vibration", 1) != 0;
+            reducedCameraShake = PlayerPrefs.GetInt("eotr.settings.reducedShake", 1) != 0;
+            musicLevel = Mathf.Clamp01(PlayerPrefs.GetFloat("eotr.settings.music", 0.8f));
+            effectsLevel = Mathf.Clamp01(PlayerPrefs.GetFloat("eotr.settings.effects", 1f));
+            ambienceLevel = Mathf.Clamp01(PlayerPrefs.GetFloat("eotr.settings.ambience", 0.8f));
+            ApplyAll();
         }
 
         private void ApplyAll()
@@ -239,7 +281,7 @@ namespace EchoesOfTheRift.Settings
                 GameLocale.Text("الإعدادات", "Settings")))
                 settingsOpen = !settingsOpen;
 
-            if (GUI.Button(new Rect(safe.x + 12f, safe.y + 122f, 108f, 40f),
+            if (showPauseButton && GUI.Button(new Rect(safe.x + 12f, safe.y + 122f, 108f, 40f),
                 isPaused ? GameLocale.Text("متابعة", "Resume") : GameLocale.Text("إيقاف مؤقت", "Pause")))
                 TogglePause();
 

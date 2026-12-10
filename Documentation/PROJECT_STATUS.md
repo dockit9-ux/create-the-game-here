@@ -34,7 +34,7 @@ Last updated: 2026-12-10.
 | Inventory | Stack-limited items, consumables, currency, chest loot and save integration | Source foundation; equipment, armour, crafting and merchant UI pending |
 | Saving | Schema v4, v1/v2/v3 migration, backup recovery, progression, quests, inventory, currency, weapons/armour/upgrades, bosses, transformations and language | Source foundation; restart and Android lifecycle tests pending |
 | Regions / map / travel | Five region definitions, additive loading, discovered-location persistence, map markers, shrine-based fast travel and gates | Source and graybox generators integrated; Unity scenes not generated or PlayMode-tested |
-| UI / settings / diagnostics / localization | Arabic-first temporary HUD, scrollable safe-area settings panel, saved graphics/control/audio preferences and in-game performance overlay for frame time/FPS, memory, active enemies/bosses/particles and region streaming | Source implemented; actual readings require a running Unity player and device validation |
+| UI / main menu / settings / diagnostics / localization | Generated main menu as first build scene, new-game/continue/credits/language entry flows, scrollable safe-area settings, saved graphics/control/audio preferences and runtime performance overlay | Source and Editor bootstrap committed; scenes require Unity Editor generation and runtime/device verification |
 | CI | GitHub Actions metadata/file-integrity and Python tests | Source-only CI; not a Unity compile |
 | Rendering / Android | Editor helper creates and assigns URP 17.3.0 as default; Android build refuses a non-URP active pipeline; ARM64 IL2CPP build method | Helper committed, source CI passed; helper still not executed in Unity, UBA remains unauthenticated and no APK exists |
 
@@ -43,6 +43,8 @@ Last updated: 2026-12-10.
 Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling, profiling optimization and actual performance acceptance; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Added an Arabic-first main menu with new game, continue (only when a valid save exists), language selection and project credits. The Editor bootstrap creates the menu and validation gameplay scene, orders the menu first in Build Settings and is invoked by the Android build entry point.
 
 - Added visible on-screen mobile controls for joystick, sprint, combat, dodge, guard, transformation, target lock, abilities and interaction; layout mirrors in left-handed mode and hides while settings/map/pause/diagnostics are open.
 

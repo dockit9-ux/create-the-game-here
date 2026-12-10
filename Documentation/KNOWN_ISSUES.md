@@ -5,7 +5,7 @@ Last checked: 2026-12-10.
 ## Build blockers
 
 - No Unity Editor, C# compiler, Blender, Android SDK/NDK, Gradle or adb is available in this execution session.
-- Unity Dashboard / UBA is not authenticated or authorized for this project in the connected browser profile.
+- Unity Dashboard / UBA is not authenticated or authorized for this project in the connected browser profile. The Android build entry point now attempts to generate the URP-validated main menu and validation scenes inside Unity before building.
 - URP package is pinned. An Editor command now creates/assigns the URP asset and Android builds fail when the active pipeline is not URP; this command has not been executed in Unity, so GraphicsSettings/QualitySettings still need real Editor verification.
 - Scene-generation menu items exist but have not run in Unity. Generated .unity scenes/assets are not yet committed.
 - Android ARM64 IL2CPP build entry point has not run. No APK exists.
@@ -23,7 +23,7 @@ Last checked: 2026-12-10.
 - Inventory/currency/consumables and chest rewards have source foundations; weapon/armour unlock, equip and upgrade APIs are now wired, but a polished gear/shop UI, crafting, loot tables and traders remain incomplete.
 - Five regions have separate graybox recipes; shrine-based fast travel and discovered-only map data now have source foundations. Production shrine art, full cartographic layout, villages, waterfalls, caves, dungeons, secrets, wildlife and patrols remain.
 - Weather/time system controls directional light, ambient light and fog; complete sky, wind, weather particles, surface effects and audio remain.
-- Main menu, polished HUD and complete audio asset authoring remain. A developer performance overlay now reads frame timing, memory, active AI/effects and streaming state; it has not been run or profiled on the target phone. A configurable settings panel and separate audio-channel source are now implemented in source; category-tagged AudioSources and device verification remain.
+- Main menu source and an Editor scene bootstrap are now implemented, including new game/continue/language/credits; generated scenes are still not created in a real Unity Editor session. Polished Canvas UI and complete audio asset authoring remain. The performance overlay has not been run or profiled on the target phone. A configurable settings panel and separate audio-channel source are now implemented in source; category-tagged AudioSources and device verification remain.
 - Arabic/English NPC dialogue can switch language, but full Arabic shaping, RTL layout and Android font verification are not implemented.
 - Save schema v5 captures progression, quests, inventory, currency, weapons/armour/upgrades, bosses, regions, transformations, language and mobile settings. Application restart, interrupted-write and Android lifecycle tests are pending.
 

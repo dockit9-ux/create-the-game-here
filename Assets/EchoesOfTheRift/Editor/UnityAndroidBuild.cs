@@ -13,15 +13,19 @@ namespace EchoesOfTheRift.Editor
 
         public static void BuildDevelopmentApk()
         {
+            MainMenuSceneBuilder.EnsureGenerated();
             MobileUrpProjectSetup.ValidateActivePipeline();
             string[] scenes = EditorBuildSettings.scenes
                 .Where(scene => scene.enabled)
                 .Select(scene => scene.path)
                 .ToArray();
 
-            if (scenes.Length == 0)
+            if (scenes.Length < 2 ||
+                !scenes[0].EndsWith("/MainMenu.unity", StringComparison.Ordinal) ||
+                !scenes.Any(scene => scene.EndsWith("/ValidationScene.unity", StringComparison.Ordinal)))
             {
-                throw new InvalidOperationException("No enabled scenes. Generate and review the validation scene first.");
+                throw new InvalidOperationException(
+                    "Build requires MainMenu.unity as the first scene and ValidationScene.unity in Build Settings.");
             }
 
             string outputPath = Environment.GetEnvironmentVariable("EOTR_APK_OUTPUT");

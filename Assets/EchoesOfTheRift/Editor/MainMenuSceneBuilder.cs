@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using EchoesOfTheRift.Settings;
+using EchoesOfTheRift.UI;
+
+namespace EchoesOfTheRift.Editor
+{
+    internal static class MainMenuSceneBuilder
+    {
+        private const string SceneFolder = "Assets/EchoesOfTheRift/Scenes";
+        private const string MenuScenePath = SceneFolder + "/MainMenu.unity";
+        private const string GameplayScenePath = SceneFolder + "/ValidationScene.unity";
+        private const string GameplaySceneName = "ValidationScene";
+
+        [MenuItem("Echoes of the Rift/Generate Main Menu and Startup Scenes")]
+        private static void GenerateFromMenu()
+        {
+            EnsureGenerated();
+            Debug.Log("Generated MainMenu.unity as the first Android startup scene, with ValidationScene available for the development gameplay loop.");
+        }
+
+        internal static void EnsureGenerated()
+        {
+            MobileUrpProjectSetup.EnsureConfigured();
+            EnsureFolder(SceneFolder);
+
+            if (!File.Exists(GameplayScenePath))
+                ValidationSceneBuilder.Generate();
+            else
+                EnsureBuildScene(GameplayScenePath);
+
+            if (!File.Exists(MenuScenePath))
+                BuildMainMenuScene();
+
+            SetBuildSceneOrder();
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        private static void BuildMainMenuScene()
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            RenderSettings.ambientLight = new Color(0.18f, 0.22f, 0.34f);
+
+            GameObject cameraObject = new GameObject("Main Camera");
+            cameraObject.tag = "MainCamera";
+            cameraObject.transform.position = new Vector3(0f, 1.5f, -10f);
+            cameraObject.transform.rotation = Quaternion.identity;
+            Camera camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.025f, 0.035f, 0.075f);
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 100f;
+            cameraObject.AddComponent<AudioListener>();
+
+            GameObject lightObject = new GameObject("Main Menu Directional Light");
+            Light light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 0.75f;
+            lightObject.transform.rotation = Quaternion.Euler(42f, -28f, 0f);
+
+            GameObject menuRoot = new GameObject("EOTR Main Menu");
+            GameSettingsController settings = menuRoot.AddComponent<GameSettingsController>();
+            settings.Configure(null, null, null, false);
+            menuRoot.AddComponent<MainMenuController>().Configure(settings, GameplaySceneName);
+
+            if (!EditorSceneManager.SaveScene(scene, MenuScenePath))
+                throw new InvalidOperationException("Unity could not save the main menu scene.");
+        }
+
+        private static void SetBuildSceneOrder()
+        {
+            var scenes = new List<EditorBuildSettingsScene>
+            {
+                new EditorBuildSettingsScene(MenuScenePath, true)
+            };
+            for (int index = 0; index < EditorBuildSettings.scenes.Length; index++)
+            {
+                EditorBuildSettingsScene current = EditorBuildSettings.scenes[index];
+                if (string.IsNullOrWhiteSpace(current.path) || current.path == MenuScenePath)
+                    continue;
+                bool alreadyAdded = false;
+                for (int scan = 0; scan < scenes.Count; scan++)
+                    if (scenes[scan].path == current.path) alreadyAdded = true;
+                if (!alreadyAdded) scenes.Add(current);
+            }
+
+            EnsureBuildScene(GameplayScenePath, scenes);
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        private static void EnsureBuildScene(string scenePath)
+        {
+            var scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            EnsureBuildScene(scenePath, scenes);
+            EditorBuildSettings.scenes = scenes.ToArray();
+        }
+
+        private static void EnsureBuildScene(string scenePath, List<EditorBuildSettingsScene> scenes)
+        {
+            for (int index = 0; index < scenes.Count; index++)
+                if (scenes[index].path == scenePath)
+                {
+                    scenes[index] = new EditorBuildSettingsScene(scenePath, true);
+                    return;
+                }
+            scenes.Add(new EditorBuildSettingsScene(scenePath, true));
+        }
+
+        private static void EnsureFolder(string folderPath)
+        {
+            if (AssetDatabase.IsValidFolder(folderPath)) return;
+            string[] parts = folderPath.Split('/');
+            string current = parts[0];
+            for (int index = 1; index < parts.Length; index++)
+            {
+                string next = current + "/" + parts[index];
+                if (!AssetDatabase.IsValidFolder(next))
+                    AssetDatabase.CreateFolder(current, parts[index]);
+                current = next;
+            }
+        }
+    }
+}

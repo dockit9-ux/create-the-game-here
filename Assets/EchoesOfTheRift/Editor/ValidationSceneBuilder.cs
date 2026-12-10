@@ -32,7 +32,7 @@ namespace EchoesOfTheRift.Editor
         private const int PlayerLayer = 8;
 
         [MenuItem("Echoes of the Rift/Generate Graybox Validation Scene")]
-        private static void Generate()
+        internal static void Generate()
         {
             MobileUrpProjectSetup.EnsureConfigured();
             InputActionAsset controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputAssetPath);
