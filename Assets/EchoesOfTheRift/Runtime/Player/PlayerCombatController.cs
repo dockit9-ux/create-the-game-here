@@ -1,0 +1,255 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Player;
+using EchoesOfTheRift.Transformations;
+
+namespace EchoesOfTheRift.Player
+{
+    [DisallowMultipleComponent]
+    public sealed class PlayerCombatController : MonoBehaviour
+    {
+        private const string LightActionName = "Gameplay/LightAttack";
+        private const string HeavyActionName = "Gameplay/HeavyAttack";
+        private const string DodgeActionName = "Gameplay/Dodge";
+        private const string BlockActionName = "Gameplay/Block";
+
+        [Header("Loadout")]
+        [SerializeField] private WeaponDefinition equippedWeapon;
+        [SerializeField] private Transform attackOrigin;
+        [SerializeField] private LayerMask targetLayers = Physics.DefaultRaycastLayers;
+
+        [Header("Actor")]
+        [SerializeField] private CombatHealth ownHealth;
+        [SerializeField] private EnergyResource energy;
+        [SerializeField] private ThirdPersonPlayerMotor motor;
+        [SerializeField] private TransformationController transformations;
+
+        [Header("Timing")]
+        [SerializeField, Min(0.05f)] private float dodgeDuration = 0.2f;
+        [SerializeField, Min(0.05f)] private float dodgeCooldown = 0.7f;
+        [SerializeField, Min(0f)] private float dodgeSpeed = 8f;
+        [SerializeField, Min(0f)] private float comboResetSeconds = 1.1f;
+
+        [Header("Input")]
+        [SerializeField] private InputActionAsset inputActions;
+        [SerializeField] private MobileTouchInput mobileInput;
+        [SerializeField] private Animator animator;
+        [SerializeField] private string lightAttackTrigger = "AttackLight";
+        [SerializeField] private string heavyAttackTrigger = "AttackHeavy";
+
+        private InputAction lightAction;
+        private InputAction heavyAction;
+        private InputAction dodgeAction;
+        private InputAction blockAction;
+        private readonly Collider[] overlapBuffer = new Collider[32];
+        private readonly HashSet<CombatHealth> hitTargets = new HashSet<CombatHealth>();
+        private bool attacking;
+        private float nextDodgeTime;
+        private float lastAttackTime;
+        private int comboStep;
+        private Coroutine dodgeRoutine;
+        private Coroutine attackRoutine;
+
+        public bool IsAttacking => attacking;
+        public int ComboStep => comboStep;
+
+        private void Awake()
+        {
+            if (ownHealth == null) ownHealth = GetComponent<CombatHealth>();
+            if (motor == null) motor = GetComponent<ThirdPersonPlayerMotor>();
+            if (energy == null) energy = GetComponent<EnergyResource>();
+        }
+
+        private void OnEnable()
+        {
+            CacheActions();
+            lightAction?.Enable();
+            heavyAction?.Enable();
+            dodgeAction?.Enable();
+            blockAction?.Enable();
+        }
+
+        private void OnDisable()
+        {
+            lightAction?.Disable();
+            heavyAction?.Disable();
+            dodgeAction?.Disable();
+            blockAction?.Disable();
+            if (ownHealth != null) ownHealth.SetIncomingDamageMultiplier(1f);
+        }
+
+        public void Configure(InputActionAsset actions, WeaponDefinition weapon,
+            CombatHealth health, EnergyResource energyResource, MobileTouchInput touchInput,
+            TransformationController transformationController)
+        {
+            inputActions = actions;
+            equippedWeapon = weapon;
+            ownHealth = health;
+            energy = energyResource;
+            mobileInput = touchInput;
+            transformations = transformationController;
+            if (!isActiveAndEnabled) return;
+
+            OnDisable();
+            CacheActions();
+            lightAction?.Enable();
+            heavyAction?.Enable();
+            dodgeAction?.Enable();
+            blockAction?.Enable();
+        }
+
+        private void CacheActions()
+        {
+            lightAction = inputActions != null ? inputActions.FindAction(LightActionName, false) : null;
+            heavyAction = inputActions != null ? inputActions.FindAction(HeavyActionName, false) : null;
+            dodgeAction = inputActions != null ? inputActions.FindAction(DodgeActionName, false) : null;
+            blockAction = inputActions != null ? inputActions.FindAction(BlockActionName, false) : null;
+        }
+
+        private void Update()
+        {
+            if (ownHealth == null || !ownHealth.IsAlive) return;
+
+            bool blocking = blockAction != null && blockAction.IsPressed();
+            if (mobileInput != null) blocking |= mobileInput.IsBlockHeld;
+            ownHealth.SetIncomingDamageMultiplier(blocking ? 0.35f : 1f);
+
+            bool lightPressed = lightAction != null && lightAction.WasPressedThisFrame();
+            bool heavyPressed = heavyAction != null && heavyAction.WasPressedThisFrame();
+            bool dodgePressed = dodgeAction != null && dodgeAction.WasPressedThisFrame();
+
+            if (mobileInput != null)
+            {
+                lightPressed |= mobileInput.ConsumeLightPressed();
+                heavyPressed |= mobileInput.ConsumeHeavyPressed();
+                dodgePressed |= mobileInput.ConsumeDodgePressed();
+            }
+
+            if (dodgePressed) TryDodge();
+            if (!attacking && heavyPressed) TryAttack(true);
+            else if (!attacking && lightPressed) TryAttack(false);
+        }
+
+        private void TryAttack(bool heavy)
+        {
+            if (equippedWeapon == null || attacking) return;
+
+            if (!heavy && Time.time - lastAttackTime <= comboResetSeconds)
+                comboStep = comboStep % 3 + 1;
+            else
+                comboStep = 1;
+
+            lastAttackTime = Time.time;
+            attackRoutine = StartCoroutine(AttackSequence(heavy, comboStep));
+        }
+
+        private IEnumerator AttackSequence(bool heavy, int step)
+        {
+            attacking = true;
+            TriggerAnimation(heavy ? heavyAttackTrigger : lightAttackTrigger);
+
+            float windup = heavy ? equippedWeapon.HeavyWindup : equippedWeapon.LightWindup;
+            float recovery = heavy ? equippedWeapon.HeavyRecovery : equippedWeapon.LightRecovery;
+            if (windup > 0f) yield return new WaitForSeconds(windup);
+
+            ApplyAttackDamage(heavy, step);
+
+            if (recovery > 0f) yield return new WaitForSeconds(recovery);
+            attacking = false;
+            attackRoutine = null;
+        }
+
+        private void ApplyAttackDamage(bool heavy, int step)
+        {
+            if (equippedWeapon == null) return;
+
+            Transform origin = attackOrigin != null ? attackOrigin : transform;
+            Vector3 center = origin.position + transform.forward * equippedWeapon.AttackReach;
+            int count = Physics.OverlapSphereNonAlloc(center, equippedWeapon.AttackRadius,
+                overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
+
+            hitTargets.Clear();
+            float comboMultiplier = heavy ? 1.35f : 1f + (step - 1) * 0.12f;
+            float damage = (heavy ? equippedWeapon.HeavyDamage : equippedWeapon.LightDamage) * comboMultiplier;
+            if (transformations != null) damage *= transformations.DamageMultiplier;
+
+            for (int index = 0; index < count; index++)
+            {
+                Collider targetCollider = overlapBuffer[index];
+                if (targetCollider == null) continue;
+
+                CombatHealth target = targetCollider.GetComponentInParent<CombatHealth>();
+                if (target == null || target == ownHealth || !target.IsAlive || !hitTargets.Add(target))
+                    continue;
+
+                Vector3 direction = target.transform.position - transform.position;
+                if (direction.sqrMagnitude > 0.001f &&
+                    Vector3.Dot(transform.forward, direction.normalized) < -0.15f)
+                    continue;
+
+                target.ReceiveDamage(new DamageInfo(damage, center, transform.forward, gameObject));
+                if (energy != null) energy.Restore(equippedWeapon.EnergyPerHit);
+            }
+
+            for (int index = 0; index < count; index++)
+                overlapBuffer[index] = null;
+        }
+
+        private void TryDodge()
+        {
+            if (Time.time < nextDodgeTime || motor == null || motor.Controller == null) return;
+
+            nextDodgeTime = Time.time + dodgeCooldown;
+            Vector3 direction = motor.DesiredMoveDirection.sqrMagnitude > 0.05f
+                ? motor.DesiredMoveDirection.normalized
+                : transform.forward;
+
+            if (ownHealth != null) ownHealth.SetInvulnerableFor(dodgeDuration);
+            if (dodgeRoutine != null) StopCoroutine(dodgeRoutine);
+            dodgeRoutine = StartCoroutine(DodgeSequence(direction));
+        }
+
+        private IEnumerator DodgeSequence(Vector3 direction)
+        {
+            float elapsed = 0f;
+            while (elapsed < dodgeDuration)
+            {
+                if (motor == null || motor.Controller == null || !motor.Controller.enabled)
+                    break;
+
+                motor.Controller.Move(direction * dodgeSpeed * Time.deltaTime);
+                elapsed += Time.deltaTime;
+                yield return null;
+            }
+            dodgeRoutine = null;
+        }
+
+        private void TriggerAnimation(string parameterName)
+        {
+            if (animator == null || string.IsNullOrEmpty(parameterName)) return;
+            AnimatorControllerParameter[] parameters = animator.parameters;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                if (parameters[index].name == parameterName &&
+                    parameters[index].type == AnimatorControllerParameterType.Trigger)
+                {
+                    animator.SetTrigger(parameterName);
+                    return;
+                }
+            }
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (equippedWeapon == null) return;
+            Transform origin = attackOrigin != null ? attackOrigin : transform;
+            Gizmos.color = new Color(1f, 0.35f, 0.12f, 0.45f);
+            Gizmos.DrawWireSphere(origin.position + transform.forward * equippedWeapon.AttackReach,
+                equippedWeapon.AttackRadius);
+        }
+    }
+}

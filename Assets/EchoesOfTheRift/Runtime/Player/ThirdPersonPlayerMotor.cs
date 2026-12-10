@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Transformations;
 
 namespace EchoesOfTheRift.Player
 {
@@ -14,6 +16,7 @@ namespace EchoesOfTheRift.Player
         [Header("Input")]
         [SerializeField] private InputActionAsset inputActions;
         [SerializeField] private Transform cameraTransform;
+        [SerializeField] private MobileTouchInput mobileInput;
 
         [Header("Movement")]
         [SerializeField, Min(0f)] private float walkSpeed = 4.2f;
@@ -21,6 +24,7 @@ namespace EchoesOfTheRift.Player
         [SerializeField, Min(0f)] private float jumpHeight = 1.35f;
         [SerializeField] private float gravity = -24f;
         [SerializeField, Min(0f)] private float rotationDegreesPerSecond = 720f;
+        [SerializeField] private TransformationController transformations;
 
         private CharacterController controller;
         private InputAction moveAction;
@@ -29,6 +33,8 @@ namespace EchoesOfTheRift.Player
         private Vector3 verticalVelocity;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
+        public Vector3 DesiredMoveDirection { get; private set; }
+        public CharacterController Controller => controller;
 
         private void Awake()
         {
@@ -53,14 +59,18 @@ namespace EchoesOfTheRift.Player
             moveAction?.Disable();
             jumpAction?.Disable();
             sprintAction?.Disable();
+            DesiredMoveDirection = Vector3.zero;
         }
 
-        public void Configure(InputActionAsset actions, Transform cameraReference)
+        public void Configure(InputActionAsset actions, Transform cameraReference,
+            MobileTouchInput touchInput = null, TransformationController transformationController = null)
         {
             inputActions = actions;
             cameraTransform = cameraReference;
-            if (!isActiveAndEnabled) return;
+            mobileInput = touchInput;
+            transformations = transformationController;
 
+            if (!isActiveAndEnabled) return;
             OnDisable();
             CacheActions();
             moveAction?.Enable();
@@ -73,43 +83,47 @@ namespace EchoesOfTheRift.Player
             moveAction = inputActions != null ? inputActions.FindAction(MoveName, false) : null;
             jumpAction = inputActions != null ? inputActions.FindAction(JumpName, false) : null;
             sprintAction = inputActions != null ? inputActions.FindAction(SprintName, false) : null;
-
-            if (inputActions == null)
-            {
-                Debug.LogWarning("Player input actions are not assigned; movement input is unavailable.", this);
-            }
         }
 
         private void Update()
         {
-            if (controller == null || !controller.enabled) return;
+            if (controller == null || !controller.enabled || !controller.gameObject.activeInHierarchy)
+                return;
 
-            Vector2 input = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
+            Vector2 input = mobileInput != null && mobileInput.HasMovementInput
+                ? mobileInput.Movement
+                : (moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero);
+
             Vector3 forward = cameraTransform != null
                 ? Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up).normalized
                 : Vector3.forward;
-
             if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
 
             Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
-            Vector3 direction = Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
+            DesiredMoveDirection = Vector3.ClampMagnitude(forward * input.y + right * input.x, 1f);
 
-            if (controller.isGrounded && verticalVelocity.y < 0f) verticalVelocity.y = -2f;
-            if (controller.isGrounded && jumpAction != null && jumpAction.WasPressedThisFrame())
-            {
+            if (controller.isGrounded && verticalVelocity.y < 0f)
+                verticalVelocity.y = -2f;
+
+            bool jumpPressed = jumpAction != null && jumpAction.WasPressedThisFrame();
+            if (mobileInput != null) jumpPressed |= mobileInput.ConsumeJumpPressed();
+
+            if (controller.isGrounded && jumpPressed)
                 verticalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
-            }
 
             verticalVelocity.y += gravity * Time.deltaTime;
-            bool sprinting = sprintAction != null && sprintAction.IsPressed();
-            float speed = sprinting ? sprintSpeed : walkSpeed;
-            controller.Move((direction * speed + verticalVelocity) * Time.deltaTime);
 
-            if (direction.sqrMagnitude > 0.001f)
+            bool sprinting = sprintAction != null && sprintAction.IsPressed();
+            if (mobileInput != null) sprinting |= mobileInput.IsSprintHeld;
+            float speed = sprinting ? sprintSpeed : walkSpeed;
+            if (transformations != null) speed *= transformations.MovementMultiplier;
+
+            controller.Move((DesiredMoveDirection * speed + verticalVelocity) * Time.deltaTime);
+
+            if (DesiredMoveDirection.sqrMagnitude > 0.001f)
             {
-                Quaternion desiredRotation = Quaternion.LookRotation(direction, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(
-                    transform.rotation, desiredRotation,
+                Quaternion desiredRotation = Quaternion.LookRotation(DesiredMoveDirection, Vector3.up);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, desiredRotation,
                     rotationDegreesPerSecond * Time.deltaTime);
             }
         }

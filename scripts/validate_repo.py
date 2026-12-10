@@ -18,6 +18,13 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Editor/EchoesOfTheRift.Editor.asmdef",
     "Assets/EchoesOfTheRift/Runtime/Player/ThirdPersonPlayerMotor.cs",
     "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs",
+    "Assets/EchoesOfTheRift/Runtime/Player/MobileTouchInput.cs",
+    "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs",
+    "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs",
+    "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs",
+    "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs",
+    "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs",
+    "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
     "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs",
     "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions",
@@ -55,8 +62,12 @@ def main():
     if gameplay is None:
         fail("Gameplay action map is missing.")
     action_names = {item["name"] for item in gameplay.get("actions", [])}
-    if not {"Move", "Look", "Jump", "Sprint"}.issubset(action_names):
-        fail("Gameplay action map is missing a required action.")
+    required_actions = {
+        "Move", "Look", "Jump", "Sprint", "LightAttack", "HeavyAttack",
+        "Dodge", "Block", "Transform"
+    }
+    if not required_actions.issubset(action_names):
+        fail("Gameplay action map is missing required movement/combat actions.")
 
     for source in (ROOT / "Assets/EchoesOfTheRift/Runtime").rglob("*.cs"):
         if "using UnityEditor" in source.read_text(encoding="utf-8"):

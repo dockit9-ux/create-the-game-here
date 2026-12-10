@@ -1,0 +1,214 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace EchoesOfTheRift.Input
+{
+    /// <summary>
+    /// Multi-touch router for landscape gameplay. The left zone is an analogue stick;
+    /// the upper-right area controls the camera and the lower-right zones are action buttons.
+    /// The visual HUD is a separate layer and can be styled without changing this input logic.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class MobileTouchInput : MonoBehaviour
+    {
+        private const int NoFinger = -1;
+
+        [Header("Movement zone")]
+        [SerializeField, Range(0.2f, 0.5f)] private float movementZoneWidth = 0.43f;
+        [SerializeField, Min(20f)] private float joystickRadiusPixels = 125f;
+        [SerializeField, Min(0f)] private float joystickDeadZonePixels = 8f;
+
+        [Header("Camera zone")]
+        [SerializeField, Range(0.3f, 0.8f)] private float cameraZoneStartX = 0.43f;
+        [SerializeField, Range(0.3f, 0.9f)] private float cameraZoneStartY = 0.40f;
+
+        private int movementFinger = NoFinger;
+        private int cameraFinger = NoFinger;
+        private int sprintFinger = NoFinger;
+        private int lightFinger = NoFinger;
+        private int heavyFinger = NoFinger;
+        private int jumpFinger = NoFinger;
+        private int dodgeFinger = NoFinger;
+        private int blockFinger = NoFinger;
+        private int transformFinger = NoFinger;
+
+        private Vector2 movementOrigin;
+        private Vector2 movement;
+        private Vector2 lookDelta;
+        private bool jumpPressed;
+        private bool lightPressed;
+        private bool heavyPressed;
+        private bool dodgePressed;
+        private bool transformPressed;
+
+        public bool HasMovementInput => movementFinger != NoFinger;
+        public Vector2 Movement => movement;
+        public bool IsSprintHeld => sprintFinger != NoFinger;
+        public bool IsBlockHeld => blockFinger != NoFinger;
+
+        private void Update()
+        {
+            Touchscreen screen = Touchscreen.current;
+            if (screen == null) return;
+
+            var touches = screen.touches;
+            for (int index = 0; index < touches.Count; index++)
+                ProcessTouch(touches[index]);
+        }
+
+        private void ProcessTouch(TouchControl touch)
+        {
+            int id = touch.touchId.ReadValue();
+            TouchPhase phase = touch.phase.ReadValue();
+            Vector2 position = touch.position.ReadValue();
+
+            if (phase == TouchPhase.Began)
+            {
+                BeginTouch(id, position);
+                return;
+            }
+
+            if (id == movementFinger)
+            {
+                if (phase == TouchPhase.Ended || phase == TouchPhase.Canceled)
+                    ReleaseMovement();
+                else
+                    UpdateMovement(position);
+            }
+
+            if (id == cameraFinger)
+            {
+                if (phase == TouchPhase.Ended || phase == TouchPhase.Canceled)
+                    cameraFinger = NoFinger;
+                else
+                    lookDelta += touch.delta.ReadValue();
+            }
+
+            if (phase == TouchPhase.Ended || phase == TouchPhase.Canceled)
+                ReleaseActionFinger(id);
+        }
+
+        private void BeginTouch(int id, Vector2 position)
+        {
+            float x = Screen.width > 0 ? position.x / Screen.width : 0f;
+            float y = Screen.height > 0 ? position.y / Screen.height : 0f;
+
+            if (x <= 0.35f && y <= 0.20f && sprintFinger == NoFinger)
+            {
+                sprintFinger = id;
+                return;
+            }
+            if (x >= 0.84f && y <= 0.34f && lightFinger == NoFinger)
+            {
+                lightFinger = id;
+                lightPressed = true;
+                return;
+            }
+            if (x >= 0.70f && x < 0.84f && y <= 0.34f && heavyFinger == NoFinger)
+            {
+                heavyFinger = id;
+                heavyPressed = true;
+                return;
+            }
+            if (x >= 0.86f && y > 0.34f && y <= 0.64f && jumpFinger == NoFinger)
+            {
+                jumpFinger = id;
+                jumpPressed = true;
+                return;
+            }
+            if (x >= 0.72f && x < 0.86f && y > 0.34f && y <= 0.64f && dodgeFinger == NoFinger)
+            {
+                dodgeFinger = id;
+                dodgePressed = true;
+                return;
+            }
+            if (x >= 0.56f && x < 0.70f && y <= 0.34f && blockFinger == NoFinger)
+            {
+                blockFinger = id;
+                return;
+            }
+            if (x >= 0.56f && x < 0.70f && y > 0.34f && y <= 0.64f && transformFinger == NoFinger)
+            {
+                transformFinger = id;
+                transformPressed = true;
+                return;
+            }
+
+            if (x <= movementZoneWidth && movementFinger == NoFinger)
+            {
+                movementFinger = id;
+                movementOrigin = position;
+                movement = Vector2.zero;
+                return;
+            }
+
+            if (x >= cameraZoneStartX && y >= cameraZoneStartY && cameraFinger == NoFinger)
+                cameraFinger = id;
+        }
+
+        private void UpdateMovement(Vector2 position)
+        {
+            Vector2 displacement = (position - movementOrigin) / Mathf.Max(joystickRadiusPixels, 1f);
+            if (displacement.magnitude < joystickDeadZonePixels / Mathf.Max(joystickRadiusPixels, 1f))
+                movement = Vector2.zero;
+            else
+                movement = Vector2.ClampMagnitude(displacement, 1f);
+        }
+
+        private void ReleaseMovement()
+        {
+            movementFinger = NoFinger;
+            movement = Vector2.zero;
+        }
+
+        private void ReleaseActionFinger(int id)
+        {
+            if (id == sprintFinger) sprintFinger = NoFinger;
+            if (id == lightFinger) lightFinger = NoFinger;
+            if (id == heavyFinger) heavyFinger = NoFinger;
+            if (id == jumpFinger) jumpFinger = NoFinger;
+            if (id == dodgeFinger) dodgeFinger = NoFinger;
+            if (id == blockFinger) blockFinger = NoFinger;
+            if (id == transformFinger) transformFinger = NoFinger;
+        }
+
+        public Vector2 ConsumeLookDelta()
+        {
+            Vector2 result = lookDelta;
+            lookDelta = Vector2.zero;
+            return result;
+        }
+
+        public bool ConsumeJumpPressed() => Consume(ref jumpPressed);
+        public bool ConsumeLightPressed() => Consume(ref lightPressed);
+        public bool ConsumeHeavyPressed() => Consume(ref heavyPressed);
+        public bool ConsumeDodgePressed() => Consume(ref dodgePressed);
+        public bool ConsumeTransformPressed() => Consume(ref transformPressed);
+
+        private static bool Consume(ref bool state)
+        {
+            bool result = state;
+            state = false;
+            return result;
+        }
+
+        private void OnDisable() => ResetAll();
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) ResetAll();
+        }
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ResetAll();
+        }
+
+        private void ResetAll()
+        {
+            movementFinger = cameraFinger = sprintFinger = lightFinger = heavyFinger =
+                jumpFinger = dodgeFinger = blockFinger = transformFinger = NoFinger;
+            movement = Vector2.zero;
+            lookDelta = Vector2.zero;
+            jumpPressed = lightPressed = heavyPressed = dodgePressed = transformPressed = false;
+        }
+    }
+}

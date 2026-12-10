@@ -1,0 +1,142 @@
+using System;
+using System.IO;
+using System.Text;
+using UnityEngine;
+
+namespace EchoesOfTheRift.Save
+{
+    public static class SaveService
+    {
+        public const int CurrentSchemaVersion = 1;
+        private const string SaveFileName = "echoes-save.json";
+        private const string TemporarySuffix = ".tmp";
+        private const string BackupSuffix = ".bak";
+
+        private static string SavePath => Path.Combine(Application.persistentDataPath, SaveFileName);
+        private static string TemporaryPath => SavePath + TemporarySuffix;
+        private static string BackupPath => SavePath + BackupSuffix;
+
+        public static bool TrySave(GameSaveData data, out string error)
+        {
+            error = null;
+            if (data == null)
+            {
+                error = "Save data is null.";
+                return false;
+            }
+
+            data.schemaVersion = CurrentSchemaVersion;
+            string directory = Application.persistentDataPath;
+            string json = JsonUtility.ToJson(data, true);
+
+            try
+            {
+                Directory.CreateDirectory(directory);
+                if (File.Exists(TemporaryPath)) File.Delete(TemporaryPath);
+
+                using (var stream = new FileStream(TemporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+                {
+                    writer.Write(json);
+                    writer.Flush();
+                    stream.Flush();
+                }
+
+                if (File.Exists(SavePath))
+                    File.Copy(SavePath, BackupPath, true);
+
+                if (File.Exists(SavePath))
+                    File.Delete(SavePath);
+
+                File.Move(TemporaryPath, SavePath);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                error = exception.Message;
+                try
+                {
+                    if (!File.Exists(SavePath) && File.Exists(BackupPath))
+                        File.Copy(BackupPath, SavePath, true);
+                }
+                catch (Exception recoveryException)
+                {
+                    error += " | Backup recovery failed: " + recoveryException.Message;
+                }
+
+                return false;
+            }
+        }
+
+        public static bool TryLoad(out GameSaveData data, out string error)
+        {
+            data = null;
+            error = null;
+
+            if (TryRead(SavePath, out data, out string primaryError))
+                return true;
+
+            if (TryRead(BackupPath, out data, out string backupError))
+            {
+                error = "Primary save unavailable; restored from backup. " + primaryError;
+                return true;
+            }
+
+            error = "No valid save found. Primary: " + primaryError + " Backup: " + backupError;
+            return false;
+        }
+
+        private static bool TryRead(string path, out GameSaveData data, out string error)
+        {
+            data = null;
+            error = null;
+            try
+            {
+                if (!File.Exists(path))
+                {
+                    error = "File does not exist: " + Path.GetFileName(path);
+                    return false;
+                }
+
+                string json = File.ReadAllText(path, Encoding.UTF8);
+                GameSaveData loaded = JsonUtility.FromJson<GameSaveData>(json);
+                if (loaded == null)
+                {
+                    error = "Save file could not be parsed.";
+                    return false;
+                }
+
+                if (loaded.schemaVersion != CurrentSchemaVersion)
+                {
+                    error = "Unsupported save schema version: " + loaded.schemaVersion;
+                    return false;
+                }
+
+                data = loaded;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                error = exception.Message;
+                return false;
+            }
+        }
+
+        public static bool DeleteSave(out string error)
+        {
+            error = null;
+            try
+            {
+                if (File.Exists(SavePath)) File.Delete(SavePath);
+                if (File.Exists(BackupPath)) File.Delete(BackupPath);
+                if (File.Exists(TemporaryPath)) File.Delete(TemporaryPath);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                error = exception.Message;
+                return false;
+            }
+        }
+    }
+}

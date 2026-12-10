@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using EchoesOfTheRift.Input;
 
 namespace EchoesOfTheRift.CameraSystem
 {
@@ -19,6 +20,7 @@ namespace EchoesOfTheRift.CameraSystem
         [SerializeField] private float maximumPitch = 65f;
         [SerializeField, Min(0f)] private float mouseSensitivity = 0.08f;
         [SerializeField, Min(0f)] private float stickSensitivity = 120f;
+        [SerializeField, Min(0f)] private float touchSensitivity = 0.09f;
         [SerializeField, Min(0f)] private float positionSmoothTime = 14f;
         [SerializeField, Min(0f)] private float rotationSmoothTime = 18f;
 
@@ -29,6 +31,7 @@ namespace EchoesOfTheRift.CameraSystem
 
         [Header("Input")]
         [SerializeField] private InputActionAsset inputActions;
+        [SerializeField] private MobileTouchInput mobileInput;
 
         private InputAction lookAction;
         private float yaw;
@@ -51,10 +54,12 @@ namespace EchoesOfTheRift.CameraSystem
             lookAction?.Disable();
         }
 
-        public void Configure(Transform followTarget, InputActionAsset actions)
+        public void Configure(Transform followTarget, InputActionAsset actions,
+            MobileTouchInput touchInput = null)
         {
             target = followTarget;
             inputActions = actions;
+            mobileInput = touchInput;
             if (!isActiveAndEnabled) return;
 
             lookAction?.Disable();
@@ -79,6 +84,14 @@ namespace EchoesOfTheRift.CameraSystem
                 float sensitivity = mouseInput ? mouseSensitivity : stickSensitivity * Time.deltaTime;
                 yaw += look.x * sensitivity;
                 pitch = Mathf.Clamp(pitch - look.y * sensitivity, minimumPitch, maximumPitch);
+            }
+
+            if (mobileInput != null)
+            {
+                Vector2 touchDelta = mobileInput.ConsumeLookDelta();
+                yaw += touchDelta.x * touchSensitivity;
+                pitch = Mathf.Clamp(pitch - touchDelta.y * touchSensitivity,
+                    minimumPitch, maximumPitch);
             }
 
             Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);

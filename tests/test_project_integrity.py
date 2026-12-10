@@ -23,7 +23,7 @@ class ProjectIntegrityTests(unittest.TestCase):
         for source in (ROOT / "Assets/EchoesOfTheRift/Runtime").rglob("*.cs"):
             self.assertNotIn("using UnityEditor", source.read_text(encoding="utf-8"))
 
-    def test_input_actions_are_present(self):
+    def test_input_actions_include_combat(self):
         actions = json.loads(
             (ROOT / "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions").read_text(
                 encoding="utf-8"
@@ -31,7 +31,20 @@ class ProjectIntegrityTests(unittest.TestCase):
         )
         gameplay = next(item for item in actions["maps"] if item["name"] == "Gameplay")
         names = {item["name"] for item in gameplay["actions"]}
-        self.assertTrue({"Move", "Look", "Jump", "Sprint"}.issubset(names))
+        self.assertTrue({"Move", "Look", "Jump", "Sprint", "LightAttack", "HeavyAttack",
+                         "Dodge", "Block", "Transform"}.issubset(names))
+
+    def test_required_gameplay_systems_exist(self):
+        paths = (
+            "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs",
+            "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs",
+            "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs",
+            "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs",
+            "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs",
+            "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
+        )
+        for path in paths:
+            self.assertTrue((ROOT / path).is_file(), path)
 
 
 if __name__ == "__main__":
