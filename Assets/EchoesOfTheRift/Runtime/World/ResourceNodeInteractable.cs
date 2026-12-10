@@ -69,6 +69,7 @@ namespace EchoesOfTheRift.World
             respawnAt = Time.time + respawnSeconds;
             SetVisible(false);
             QuestSignalBus.Publish("world.resource_gathered", quantity);
+            QuestSignalBus.Publish("world.resource_gathered." + itemId, quantity);
         }
 
         private void Update()

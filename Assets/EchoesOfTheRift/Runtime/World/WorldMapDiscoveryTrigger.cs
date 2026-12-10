@@ -29,7 +29,11 @@ namespace EchoesOfTheRift.World
             WorldDiscoveryState state = discoveryState != null
                 ? discoveryState
                 : other.GetComponentInParent<WorldDiscoveryState>();
-            state?.MarkLocationDiscovered(location.LocationId);
+            if (state != null && state.MarkLocationDiscovered(location.LocationId))
+            {
+                QuestSignalBus.Publish("world.location_discovered", 1);
+                QuestSignalBus.Publish("world.location_discovered." + location.LocationId, 1);
+            }
         }
     }
 }

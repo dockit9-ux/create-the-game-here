@@ -201,9 +201,15 @@ namespace EchoesOfTheRift.Editor
                 questLog, abilityCaster, dialogueSession, lockTarget: targetLock);
 
             CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
+            CreateStoryNpc(new Vector3(-5.5f, 0f, 3.8f), storyNpcs[1]);
+            CreateStoryNpc(new Vector3(5.2f, 0f, 3.6f), storyNpcs[2]);
+            CreateStoryNpc(new Vector3(4.4f, 0f, 7.8f), storyNpcs[3]);
             CreateValidationShrine(mapLocations[0], discovery);
+            CreateMapDiscoveryMarker(mapLocations[1], discovery);
             CreateEnemy(new Vector3(0f, 0f, 7.5f), player.transform);
             CreateEnemy(new Vector3(-3.5f, 0f, 12f), player.transform);
+            CreateEnemy(new Vector3(4.8f, 0f, 12.8f), player.transform);
+            CreateEnemy(new Vector3(-6.7f, 0f, 13.5f), player.transform);
 
             GameObject lightObject = new GameObject("Directional Light");
             Light light = lightObject.AddComponent<Light>();
@@ -374,6 +380,18 @@ namespace EchoesOfTheRift.Editor
             rock.AddComponent<DestructibleWorldObject>().Configure(
                 dropItem != null ? dropItem.ItemId : "item.iron_ore",
                 "خام حديد", "Iron Ore", 2);
+        }
+
+        private static void CreateMapDiscoveryMarker(WorldMapLocationDefinition location,
+            WorldDiscoveryState discovery)
+        {
+            if (location == null) return;
+            GameObject marker = new GameObject("Exploration Discovery Trigger - " + location.LocationId);
+            marker.transform.position = location.WorldPosition;
+            SphereCollider trigger = marker.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 3.0f;
+            marker.AddComponent<WorldMapDiscoveryTrigger>().Configure(location, discovery);
         }
 
         private static void CreateValidationShrine(WorldMapLocationDefinition location,

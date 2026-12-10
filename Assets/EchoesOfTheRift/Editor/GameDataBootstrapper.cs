@@ -119,34 +119,47 @@ namespace EchoesOfTheRift.Editor
         internal static NPCDefinition[] LoadStoryNPCs()
         {
             EnsureFolder(NPCFolder);
-            const string path = "Assets/EchoesOfTheRift/Data/NPCs/NPC_Mira.asset";
-            NPCDefinition asset = AssetDatabase.LoadAssetAtPath<NPCDefinition>(path);
-            if (asset == null)
+            return new[]
             {
-                var name = new LocalizedLine { arabic = "ميرا حارسة الأطلال", english = "Mira, Keeper of the Ruins" };
-                var lines = new[]
-                {
-                    new LocalizedLine
+                EnsureStoryNPC("NPC_Mira.asset", "npc.mira",
+                    "ميرا حارسة الأطلال", "Mira, Keeper of the Ruins",
+                    new[]
                     {
-                        arabic = "أخيراً وصل حامل العلامة. الغابة تهمس باسمك منذ أن انشقّ الصدع.",
-                        english = "At last, the bearer of the mark has arrived. The forest has whispered your name since the Rift opened."
-                    },
-                    new LocalizedLine
+                        new LocalizedLine { arabic = "أخيراً وصل حامل العلامة. الغابة تهمس باسمك منذ أن انشقّ الصدع.",
+                            english = "At last, the bearer of the mark has arrived. The forest has whispered your name since the Rift opened." },
+                        new LocalizedLine { arabic = "اهزم مخلوقين من مخلوقات الصدع وافتح الصندوق القديم؛ فقد تركت لك فيه مورداً يساعدك.",
+                            english = "Defeat two Rift creatures and open the ancient cache; I left supplies there to help you." },
+                        new LocalizedLine { arabic = "هذه أولى خطواتك. لا تثق بكل ما تسمعه من الصدع.",
+                            english = "This is only your first step. Do not trust everything you hear from the Rift." }
+                    }, "quest.first_echoes"),
+                EnsureStoryNPC("NPC_Rami.asset", "npc.rami",
+                    "رامي صياد الصدع", "Rami, Rift Hunter",
+                    new[]
                     {
-                        arabic = "تسللت مخلوقات الصدع إلى الأطلال. أهزم اثنين منها وافتح الصندوق القديم؛ فقد تركت لك فيه مورداً يساعدك.",
-                        english = "Rift creatures have entered the ruins. Defeat two of them and open the ancient cache; I left a useful supply inside."
-                    },
-                    new LocalizedLine
+                        new LocalizedLine { arabic = "انحسر الخطر الأول، لكنه لم ينتهِ. ما زالت آثار المخلوقات تظهر قرب الممر الشمالي.",
+                            english = "The first threat has faded, but it is not over. Creature tracks still appear near the northern pass." },
+                        new LocalizedLine { arabic = "أحتاج منك صيد مخلوقين آخرين. لا تقترب منهما دون استعداد.",
+                            english = "I need you to hunt two more creatures. Do not approach them unprepared." }
+                    }, "quest.rift_hunt"),
+                EnsureStoryNPC("NPC_Sahar.asset", "npc.sahar",
+                    "سحر باحثة الآثار", "Sahar, Relic Scholar",
+                    new[]
                     {
-                        arabic = "هذه أولى خطواتك. لا تثق بكل ما تسمعه من الصدع.",
-                        english = "This is only your first step. Do not trust everything you hear from the Rift."
-                    }
-                };
-                asset = ScriptableObject.CreateInstance<NPCDefinition>();
-                asset.Configure("npc.mira", name, lines, "quest.first_echoes");
-                AssetDatabase.CreateAsset(asset, path);
-            }
-            return new[] { asset };
+                        new LocalizedLine { arabic = "الشظايا التي تتساقط من الصدع تحمل نمطاً لا أفهمه بعد.",
+                            english = "The shards falling from the Rift carry a pattern I do not yet understand." },
+                        new LocalizedLine { arabic = "اجمع شظيتين نظيفتين من الغابة وسأكافئك على العينة.",
+                            english = "Gather two clean shards from the forest and I will reward you for the samples." }
+                    }, "quest.shards_for_scholar"),
+                EnsureStoryNPC("NPC_Nabil.asset", "npc.nabil",
+                    "نبيل رسام الخرائط", "Nabil, Cartographer",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "هناك جسر حجري قديم في الشمال، لكنه غاب عن الخرائط الجديدة.",
+                            english = "There is an ancient stone bridge to the north, but it has vanished from the newer maps." },
+                        new LocalizedLine { arabic = "اعثر عليه وأعد لي وصفاً للطريق. أحتاج إلى تحديث خريطتي.",
+                            english = "Find it and bring me a description of the route. I need to update my map." }
+                    }, "quest.old_bridge")
+            };
         }
 
         internal static ArmourDefinition[] LoadStarterArmour()
@@ -464,7 +477,81 @@ namespace EchoesOfTheRift.Editor
         internal static QuestDefinition[] LoadStoryQuests()
         {
             EnsureFolder(QuestFolder);
-            return new[] { EnsureFirstEchoesQuest() };
+            return new[]
+            {
+                EnsureFirstEchoesQuest(),
+                EnsureRiftHuntQuest(),
+                EnsureShardCollectionQuest(),
+                EnsureLandmarkExplorationQuest()
+            };
+        }
+
+        private static QuestDefinition EnsureRiftHuntQuest()
+        {
+            const string path = "Assets/EchoesOfTheRift/Data/Quests/Quest_RiftHunt.asset";
+            QuestDefinition asset = AssetDatabase.LoadAssetAtPath<QuestDefinition>(path);
+            if (asset == null) asset = ScriptableObject.CreateInstance<QuestDefinition>();
+            var objectives = new[] { new QuestObjectiveDefinition() };
+            objectives[0].Configure("rift_hunt.defeat_stalkers", "combat.enemy_defeated",
+                "اقضِ على مخلوقين إضافيين من الصدع", 2,
+                "Hunt two additional Rift creatures");
+            asset.Configure("quest.rift_hunt", "صيد الصدع",
+                "يهدد الصيادون قرب الأطلال. خفف أعداد المخلوقات قبل حلول الظلام.",
+                objectives, 75, 60, "Rift Hunt",
+                "Rift creatures threaten the ruins. Reduce their numbers before nightfall.");
+            if (AssetDatabase.GetAssetPath(asset) == string.Empty) AssetDatabase.CreateAsset(asset, path);
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        private static QuestDefinition EnsureShardCollectionQuest()
+        {
+            const string path = "Assets/EchoesOfTheRift/Data/Quests/Quest_ShardsForTheScholar.asset";
+            QuestDefinition asset = AssetDatabase.LoadAssetAtPath<QuestDefinition>(path);
+            if (asset == null) asset = ScriptableObject.CreateInstance<QuestDefinition>();
+            var objectives = new[] { new QuestObjectiveDefinition() };
+            objectives[0].Configure("shards.collect_rift", "world.resource_gathered.item.rift_shard",
+                "اجمع شظيتي صدع من الغابة", 2,
+                "Gather two Rift Shards from the forest");
+            asset.Configure("quest.shards_for_scholar", "عينات من الصدع",
+                "تحتاج الباحثة إلى عينات مستقرة لفهم أثر الصدع على الغابة.",
+                objectives, 65, 45, "Shards for the Scholar",
+                "The scholar needs stable samples to understand the Rift's effect on the forest.");
+            if (AssetDatabase.GetAssetPath(asset) == string.Empty) AssetDatabase.CreateAsset(asset, path);
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        private static QuestDefinition EnsureLandmarkExplorationQuest()
+        {
+            const string path = "Assets/EchoesOfTheRift/Data/Quests/Quest_OldBridge.asset";
+            QuestDefinition asset = AssetDatabase.LoadAssetAtPath<QuestDefinition>(path);
+            if (asset == null) asset = ScriptableObject.CreateInstance<QuestDefinition>();
+            var objectives = new[] { new QuestObjectiveDefinition() };
+            objectives[0].Configure("old_bridge.discover",
+                "world.location_discovered.loc.verdant.bridge",
+                "اكتشف الجسر الحجري القديم شمال الغابة", 1,
+                "Discover the ancient stone bridge in the northern forest");
+            asset.Configure("quest.old_bridge", "درب الخرائط القديم",
+                "تقول الخرائط إن جسراً قديماً يربط أطلال الغابة بممر أبعد.",
+                objectives, 55, 40, "The Old Cartographer's Trail",
+                "The maps say an old bridge connects the forest ruins to a distant pass.");
+            if (AssetDatabase.GetAssetPath(asset) == string.Empty) AssetDatabase.CreateAsset(asset, path);
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        private static NPCDefinition EnsureStoryNPC(string fileName, string id,
+            string nameArabic, string nameEnglish, LocalizedLine[] dialogue, string questId)
+        {
+            string path = NPCFolder + "/" + fileName;
+            NPCDefinition asset = AssetDatabase.LoadAssetAtPath<NPCDefinition>(path);
+            if (asset == null) asset = ScriptableObject.CreateInstance<NPCDefinition>();
+            var name = new LocalizedLine { arabic = nameArabic, english = nameEnglish };
+            asset.Configure(id, name, dialogue, questId);
+            if (AssetDatabase.GetAssetPath(asset) == string.Empty) AssetDatabase.CreateAsset(asset, path);
+            EditorUtility.SetDirty(asset);
+            return asset;
         }
 
         private static QuestDefinition EnsureFirstEchoesQuest()
