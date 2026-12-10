@@ -201,6 +201,9 @@ def main():
         fail("Android quality and frame-rate settings are not applied.")
     if "SetControlPreferences" not in settings or "leftHandedLayout" not in mobile_input:
         fail("Mobile control preferences are not connected.")
+    touch_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs").read_text(encoding="utf-8")
+    if 'radius, touchInput.IsBlockHeld' not in touch_overlay:
+        fail("Guard control does not show its held state.")
     audio_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs").read_text(encoding="utf-8")
     if "AudioLevelsChanged" not in settings or "VolumeFor" not in settings or "VolumeFor(channel)" not in audio_source:
         fail("Separate audio channel levels are unavailable.")
