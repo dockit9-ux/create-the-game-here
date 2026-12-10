@@ -23,6 +23,10 @@ namespace EchoesOfTheRift.Input
 
         private int movementFinger = NoFinger;
         private int cameraFinger = NoFinger;
+        private int pinchFinger = NoFinger;
+        private Vector2 cameraTouchPosition;
+        private Vector2 pinchTouchPosition;
+        private float previousPinchDistance;
         private int sprintFinger = NoFinger;
         private int lightFinger = NoFinger;
         private int heavyFinger = NoFinger;
@@ -39,6 +43,7 @@ namespace EchoesOfTheRift.Input
         private Vector2 movementOrigin;
         private Vector2 movement;
         private Vector2 lookDelta;
+        private float zoomDelta;
         private bool jumpPressed;
         private bool lightPressed;
         private bool heavyPressed;
@@ -54,6 +59,7 @@ namespace EchoesOfTheRift.Input
         public bool HasMovementInput => movementFinger != NoFinger;
         public bool HasMovementFinger => movementFinger != NoFinger;
         public Vector2 MovementOriginPixels => movementOrigin;
+        public float PinchZoomDelta => zoomDelta;
         public bool IsLightHeld => lightFinger != NoFinger;
         public bool IsHeavyHeld => heavyFinger != NoFinger;
         public bool IsJumpHeld => jumpFinger != NoFinger;
@@ -86,6 +92,8 @@ namespace EchoesOfTheRift.Input
 
         private void Update()
         {
+            lookDelta = Vector2.zero;
+            zoomDelta = 0f;
             if (inputBlocked)
             {
                 ResetAll();
@@ -124,9 +132,42 @@ namespace EchoesOfTheRift.Input
             {
                 if (phase == UnityEngine.InputSystem.TouchPhase.Ended ||
                     phase == UnityEngine.InputSystem.TouchPhase.Canceled)
-                    cameraFinger = NoFinger;
+                {
+                    if (pinchFinger != NoFinger)
+                    {
+                        cameraFinger = pinchFinger;
+                        cameraTouchPosition = pinchTouchPosition;
+                        pinchFinger = NoFinger;
+                        previousPinchDistance = 0f;
+                    }
+                    else
+                    {
+                        cameraFinger = NoFinger;
+                    }
+                }
                 else
-                    lookDelta += touch.delta.ReadValue();
+                {
+                    cameraTouchPosition = position;
+                    if (pinchFinger != NoFinger)
+                        UpdatePinchDistance();
+                    else
+                        lookDelta += touch.delta.ReadValue();
+                }
+            }
+
+            if (id == pinchFinger)
+            {
+                if (phase == UnityEngine.InputSystem.TouchPhase.Ended ||
+                    phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+                {
+                    pinchFinger = NoFinger;
+                    previousPinchDistance = 0f;
+                }
+                else
+                {
+                    pinchTouchPosition = position;
+                    UpdatePinchDistance();
+                }
             }
 
             if (phase == UnityEngine.InputSystem.TouchPhase.Ended ||
@@ -226,8 +267,29 @@ namespace EchoesOfTheRift.Input
                 return;
             }
 
-            if (x >= cameraZoneStartX && y >= cameraZoneStartY && cameraFinger == NoFinger)
-                cameraFinger = id;
+            if (x >= cameraZoneStartX && y >= cameraZoneStartY)
+            {
+                if (cameraFinger == NoFinger)
+                {
+                    cameraFinger = id;
+                    cameraTouchPosition = position;
+                    return;
+                }
+                if (pinchFinger == NoFinger && id != cameraFinger)
+                {
+                    pinchFinger = id;
+                    pinchTouchPosition = position;
+                    previousPinchDistance = Vector2.Distance(cameraTouchPosition, pinchTouchPosition);
+                }
+            }
+        }
+
+        private void UpdatePinchDistance()
+        {
+            float currentDistance = Vector2.Distance(cameraTouchPosition, pinchTouchPosition);
+            if (previousPinchDistance > 0.01f && currentDistance > 0.01f)
+                zoomDelta += currentDistance - previousPinchDistance;
+            previousPinchDistance = currentDistance;
         }
 
         private void UpdateMovement(Vector2 position)
@@ -268,6 +330,13 @@ namespace EchoesOfTheRift.Input
             return result;
         }
 
+        public float ConsumeZoomDelta()
+        {
+            float result = zoomDelta;
+            zoomDelta = 0f;
+            return result;
+        }
+
         public bool ConsumeJumpPressed() => Consume(ref jumpPressed);
         public bool ConsumeLightPressed() => Consume(ref lightPressed);
         public bool ConsumeHeavyPressed() => Consume(ref heavyPressed);
@@ -302,11 +371,15 @@ namespace EchoesOfTheRift.Input
 
         private void ResetAll()
         {
-            movementFinger = cameraFinger = sprintFinger = lightFinger = heavyFinger =
+            movementFinger = cameraFinger = pinchFinger = sprintFinger = lightFinger = heavyFinger =
                 jumpFinger = dodgeFinger = blockFinger = transformFinger = abilityFinger =
                 secondaryAbilityFinger = cycleAbilityFinger = interactFinger = lockOnFinger = NoFinger;
             movement = Vector2.zero;
+            cameraTouchPosition = Vector2.zero;
+            pinchTouchPosition = Vector2.zero;
+            previousPinchDistance = 0f;
             lookDelta = Vector2.zero;
+            zoomDelta = 0f;
             jumpPressed = lightPressed = heavyPressed = dodgePressed = transformPressed =
                 abilityPressed = secondaryAbilityPressed = cycleAbilityPressed = interactPressed = lockOnPressed = false;
         }
