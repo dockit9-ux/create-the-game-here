@@ -193,6 +193,15 @@ namespace EchoesOfTheRift.Settings
             PlayerPrefs.SetFloat("eotr.settings.effects", effectsLevel);
             PlayerPrefs.SetFloat("eotr.settings.ambience", ambienceLevel);
             PlayerPrefs.Save();
+
+            // In the main menu there is no player save controller. Update an existing
+            // campaign save when present, but never create a Continue entry for settings alone.
+            if (SaveService.TryLoad(out GameSaveData existingData, out _))
+            {
+                Capture(existingData);
+                if (!SaveService.TrySave(existingData, out string saveError))
+                    Debug.LogWarning("Could not update saved campaign settings: " + saveError, this);
+            }
         }
 
         private void RestoreFromPlayerPrefs()

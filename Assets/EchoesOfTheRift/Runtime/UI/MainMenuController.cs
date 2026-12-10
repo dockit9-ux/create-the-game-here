@@ -52,7 +52,9 @@ namespace EchoesOfTheRift.UI
         private void OnGUI()
         {
             EnsureStyles();
-            Rect safe = Screen.safeArea;
+            Rect screenSafeArea = Screen.safeArea;
+            Rect safe = new Rect(screenSafeArea.x, Screen.height - screenSafeArea.yMax,
+                screenSafeArea.width, screenSafeArea.height);
             GUI.color = new Color(0.025f, 0.035f, 0.075f, 1f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = new Color(0.18f, 0.26f, 0.42f, 0.24f);

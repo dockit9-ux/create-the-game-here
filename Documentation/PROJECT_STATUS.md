@@ -44,7 +44,7 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 ## Recent source-quality fixes
 
-- Added an Arabic-first main menu with new game, continue (only when a valid save exists), language selection and project credits. The Editor bootstrap creates the menu and validation gameplay scene, orders the menu first in Build Settings and is invoked by the Android build entry point.
+- Added an Arabic-first main menu with new game, continue (only when a valid save exists), language selection and project credits. The Editor bootstrap creates the menu and validation gameplay scene, orders the menu first in Build Settings and is invoked by the Android build entry point. Menu settings remain independent when no campaign exists and update the current campaign when one does.
 
 - Added visible on-screen mobile controls for joystick, sprint, combat, dodge, guard, transformation, target lock, abilities and interaction; layout mirrors in left-handed mode and hides while settings/map/pause/diagnostics are open.
 

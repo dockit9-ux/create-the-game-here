@@ -184,6 +184,8 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("eotr.settings.quality", source)
         self.assertIn("showPauseButton", source)
         self.assertIn("PlayerPrefs.Save()", source)
+        self.assertIn("SaveService.TryLoad(out GameSaveData existingData", source)
+        self.assertIn("never create a Continue entry", source)
 
     def test_mobile_settings_quality_audio_and_haptics_are_wired(self):
         settings = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
