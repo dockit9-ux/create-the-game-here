@@ -31,6 +31,11 @@ namespace EchoesOfTheRift.AI
         [SerializeField, Min(0f)] private float attackDamage = 9f;
         [SerializeField, Min(0.1f)] private float attackCooldown = 1.6f;
         [SerializeField, Min(0.01f)] private float thinkInterval = 0.2f;
+        [SerializeField, Min(0f)] private float mediumThinkDistance = 24f;
+        [SerializeField, Min(0f)] private float farThinkDistance = 45f;
+        [SerializeField, Min(0.05f)] private float mediumThinkInterval = 0.4f;
+        [SerializeField, Min(0.05f)] private float farThinkInterval = 0.8f;
+        [SerializeField, Min(0.1f)] private float lostTargetRetryInterval = 1f;
         [SerializeField] private Transform attackOrigin;
 
         private CombatHealth health;
@@ -101,7 +106,8 @@ namespace EchoesOfTheRift.AI
 
         private void Think()
         {
-            nextThinkTime = Time.time + Mathf.Max(0.05f, thinkInterval);
+            float nearInterval = Mathf.Max(0.05f, thinkInterval);
+            nextThinkTime = Time.time + nearInterval;
 
             if (target == null)
             {
@@ -111,6 +117,7 @@ namespace EchoesOfTheRift.AI
 
             if (target == null)
             {
+                nextThinkTime = Time.time + Mathf.Max(nearInterval, lostTargetRetryInterval);
                 StopPursuit();
                 return;
             }
@@ -120,6 +127,8 @@ namespace EchoesOfTheRift.AI
 
             if (targetHealth == null || !targetHealth.IsAlive)
             {
+                targetHealth = null;
+                nextThinkTime = Time.time + Mathf.Max(nearInterval, lostTargetRetryInterval);
                 StopPursuit();
                 return;
             }
@@ -127,6 +136,7 @@ namespace EchoesOfTheRift.AI
             Vector3 flatToTarget = target.position - transform.position;
             flatToTarget.y = 0f;
             float distanceSquared = flatToTarget.sqrMagnitude;
+            nextThinkTime = Time.time + GetThinkInterval(distanceSquared);
             float disengageRangeSquared = disengageRange * disengageRange;
             float aggroRangeSquared = aggroRange * aggroRange;
             float attackRangeSquared = attackRange * attackRange;
@@ -166,6 +176,19 @@ namespace EchoesOfTheRift.AI
                 targetHealth.ReceiveDamage(new DamageInfo(attackDamage, point,
                     attackDirection, gameObject));
             }
+        }
+
+        private float GetThinkInterval(float distanceSquared)
+        {
+            float mediumSquared = mediumThinkDistance * mediumThinkDistance;
+            float farDistance = Mathf.Max(mediumThinkDistance, farThinkDistance);
+            float farSquared = farDistance * farDistance;
+
+            if (distanceSquared > farSquared)
+                return Mathf.Max(thinkInterval, farThinkInterval);
+            if (distanceSquared > mediumSquared)
+                return Mathf.Max(thinkInterval, mediumThinkInterval);
+            return Mathf.Max(0.05f, thinkInterval);
         }
 
         private void ApplyMovement()
