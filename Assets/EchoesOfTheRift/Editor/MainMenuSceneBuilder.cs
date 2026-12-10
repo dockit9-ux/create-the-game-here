@@ -17,6 +17,8 @@ namespace EchoesOfTheRift.Editor
         private const string MenuScenePath = SceneFolder + "/MainMenu.unity";
         private const string GameplayScenePath = SceneFolder + "/ValidationScene.unity";
         private const string GameplaySceneName = "ValidationScene";
+        private const string OpeningScenePath = SceneFolder + "/OpeningCinematic.unity";
+        private const string OpeningSceneName = "OpeningCinematic";
 
         [MenuItem("Echoes of the Rift/Generate Main Menu and Startup Scenes")]
         private static void GenerateFromMenu()
@@ -35,6 +37,8 @@ namespace EchoesOfTheRift.Editor
             else
                 EnsureBuildScene(GameplayScenePath);
 
+            if (!File.Exists(OpeningScenePath))
+                BuildOpeningScene();
             if (!File.Exists(MenuScenePath))
                 BuildMainMenuScene();
 
@@ -42,6 +46,44 @@ namespace EchoesOfTheRift.Editor
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+        }
+
+        private static void BuildOpeningScene()
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            RenderSettings.ambientLight = new Color(0.16f, 0.20f, 0.31f);
+
+            GameObject cameraObject = new GameObject("Opening Cinematic Camera");
+            cameraObject.tag = "MainCamera";
+            cameraObject.transform.position = new Vector3(-7.5f, 4.1f, -8.0f);
+            cameraObject.transform.LookAt(new Vector3(0f, 1.25f, 4f));
+            Camera camera = cameraObject.AddComponent<Camera>();
+            camera.fieldOfView = 50f;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 150f;
+            cameraObject.AddComponent<AudioListener>();
+
+            GameObject backdropRoot = new GameObject("Opening Cinematic Rift Environment");
+            MainMenuBackdropController backdrop = backdropRoot.AddComponent<MainMenuBackdropController>();
+            backdrop.ConfigurePortalPosition(new Vector3(0f, 2.2f, 5.7f));
+
+            GameObject hero = new GameObject("Opening Cinematic Hero");
+            hero.transform.position = Vector3.zero;
+            hero.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            hero.AddComponent<ProceduralStickWarrior>();
+
+            GameObject directionalObject = new GameObject("Opening Cinematic Key Light");
+            Light directional = directionalObject.AddComponent<Light>();
+            directional.type = LightType.Directional;
+            directional.intensity = 1.3f;
+            directional.color = new Color(0.72f, 0.82f, 1f);
+            directionalObject.transform.rotation = Quaternion.Euler(38f, -24f, 0f);
+
+            cameraObject.AddComponent<OpeningCinematicController>()
+                .Configure(camera, hero.transform, backdrop, GameplaySceneName);
+
+            if (!EditorSceneManager.SaveScene(scene, OpeningScenePath))
+                throw new InvalidOperationException("Unity could not save the opening cinematic scene.");
         }
 
         private static void BuildMainMenuScene()
@@ -100,6 +142,7 @@ namespace EchoesOfTheRift.Editor
                 if (!alreadyAdded) scenes.Add(current);
             }
 
+            EnsureBuildScene(OpeningScenePath, scenes);
             EnsureBuildScene(GameplayScenePath, scenes);
             EditorBuildSettings.scenes = scenes.ToArray();
         }

@@ -68,6 +68,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs",
             "Assets/EchoesOfTheRift/Runtime/UI/MainMenuBackdropController.cs",
+            "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
             "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
@@ -149,6 +150,16 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("FindObjectsByType<EnemyBrain>", source)
         self.assertIn("FindObjectsByType<BossBrain>", source)
         self.assertIn("regionLoader.IsLoading", source)
+
+    def test_opening_cinematic_is_generated_and_skippable_by_touch(self):
+        intro = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs").read_text(encoding="utf-8")
+        menu = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs").read_text(encoding="utf-8")
+        builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")
+        self.assertIn("Touchscreen.current", intro)
+        self.assertIn("Skip Intro", intro)
+        self.assertIn("CompleteAndLoad", intro)
+        self.assertIn("OpeningScenePath", builder)
+        self.assertIn("LoadSceneWithTransition(openingSceneName)", menu)
 
     def test_main_menu_has_a_generated_3d_scene_and_animated_transitions(self):
         backdrop = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuBackdropController.cs").read_text(encoding="utf-8")

@@ -11,6 +11,18 @@ namespace EchoesOfTheRift.UI
         [SerializeField, Min(0f)] private float pulseSpeed = 1.2f;
 
         private Transform portalRoot;
+        private float cinematicIntensity = 1f;
+        public Transform PortalRoot => portalRoot;
+
+        public void ConfigurePortalPosition(Vector3 position)
+        {
+            portalPosition = position;
+        }
+
+        public void SetCinematicIntensity(float multiplier)
+        {
+            cinematicIntensity = Mathf.Clamp(multiplier, 0.3f, 1.8f);
+        }
         private readonly List<Renderer> portalRenderers = new List<Renderer>(20);
         private readonly MaterialPropertyBlock propertyBlock = new MaterialPropertyBlock();
         private Material portalMaterial;
@@ -26,7 +38,7 @@ namespace EchoesOfTheRift.UI
         {
             if (portalRoot == null) return;
             portalRoot.Rotate(Vector3.forward, rotationDegreesPerSecond * Time.deltaTime, Space.Self);
-            float pulse = 0.55f + Mathf.Sin(Time.time * pulseSpeed) * 0.22f;
+            float pulse = (0.55f + Mathf.Sin(Time.time * pulseSpeed) * 0.22f) * cinematicIntensity;
             Color emission = new Color(0.08f, 0.72f, 1f) * pulse;
             for (int index = 0; index < portalRenderers.Count; index++)
             {

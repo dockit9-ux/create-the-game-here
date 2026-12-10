@@ -22,7 +22,8 @@ namespace EchoesOfTheRift.Editor
 
             if (scenes.Length < 2 ||
                 !scenes[0].EndsWith("/MainMenu.unity", StringComparison.Ordinal) ||
-                !scenes.Any(scene => scene.EndsWith("/ValidationScene.unity", StringComparison.Ordinal)))
+                !scenes.Any(scene => scene.EndsWith("/ValidationScene.unity", StringComparison.Ordinal)) ||
+                !scenes.Any(scene => scene.EndsWith("/OpeningCinematic.unity", StringComparison.Ordinal)))
             {
                 throw new InvalidOperationException(
                     "Build requires MainMenu.unity as the first scene and ValidationScene.unity in Build Settings.");

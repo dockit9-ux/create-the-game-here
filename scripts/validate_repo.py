@@ -81,6 +81,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MainMenuBackdropController.cs",
+    "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs",
     "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions",
     "Documentation/TOOLCHAIN.md", "Documentation/PROJECT_STATUS.md",
     "Documentation/KNOWN_ISSUES.md", "Documentation/ACCEPTANCE_TRACKER.md",
@@ -207,6 +208,14 @@ def main():
         fail("Main menu is missing its generated 3D hero or Rift backdrop.")
     if "LoadGameplayAfterTransition" not in menu_controller or "entranceDuration" not in menu_controller:
         fail("Main menu cinematic entrance and smooth scene transition are missing.")
+
+    intro = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs").read_text(encoding="utf-8")
+    menu_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")
+    menu_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs").read_text(encoding="utf-8")
+    if "Skip Intro" not in intro or "Touchscreen.current" not in intro or "OpeningCinematic" not in menu_builder:
+        fail("Skippable opening cinematic is missing touch skip or generated scene integration.")
+    if "LoadSceneWithTransition(openingSceneName)" not in menu_controller:
+        fail("New Game does not enter the opening cinematic.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

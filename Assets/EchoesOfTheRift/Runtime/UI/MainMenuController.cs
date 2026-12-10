@@ -12,6 +12,7 @@ namespace EchoesOfTheRift.UI
     {
         [SerializeField] private GameSettingsController settings;
         [SerializeField] private string gameplaySceneName = "ValidationScene";
+        [SerializeField] private string openingSceneName = "OpeningCinematic";
         [SerializeField] private bool continueAvailable;
         [SerializeField] private bool creditsOpen;
         [SerializeField] private bool isLoading;
@@ -123,7 +124,7 @@ namespace EchoesOfTheRift.UI
                 statusMessage = GameLocale.Text("تعذر حذف الحفظ السابق: ", "Could not clear previous save: ") + error;
                 return;
             }
-            LoadGameplayScene();
+            LoadSceneWithTransition(openingSceneName);
         }
 
         private void ContinueGame()
@@ -134,12 +135,12 @@ namespace EchoesOfTheRift.UI
                 statusMessage = GameLocale.Text("لا يوجد حفظ صالح للمتابعة.", "No valid save is available.") + " " + error;
                 return;
             }
-            LoadGameplayScene();
+            LoadSceneWithTransition(gameplaySceneName);
         }
 
-        private void LoadGameplayScene()
+        private void LoadSceneWithTransition(string sceneName)
         {
-            if (!Application.CanStreamedLevelBeLoaded(gameplaySceneName))
+            if (!Application.CanStreamedLevelBeLoaded(sceneName))
             {
                 statusMessage = GameLocale.Text(
                     "مشهد اللعب غير موجود في إعدادات البناء. أعد توليد مشاهد التطوير من Unity.",
@@ -148,13 +149,13 @@ namespace EchoesOfTheRift.UI
             }
 
             isLoading = true;
-            StartCoroutine(LoadGameplayAfterTransition());
+            StartCoroutine(LoadSceneAfterTransition(sceneName));
         }
 
-        private IEnumerator LoadGameplayAfterTransition()
+        private IEnumerator LoadSceneAfterTransition(string sceneName)
         {
             yield return new WaitForSecondsRealtime(transitionDuration);
-            AsyncOperation operation = SceneManager.LoadSceneAsync(gameplaySceneName, LoadSceneMode.Single);
+            AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
             if (operation == null)
             {
                 isLoading = false;

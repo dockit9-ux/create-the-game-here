@@ -12,7 +12,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 0 | Android ARM64 debug APK | Blocked | No Unity player build or artifact |
 | 1 | Movement, orbit camera, touch routing and visible mobile HUD | Partially implemented | Multi-touch input plus visible floating joystick/action buttons and left-hand mirroring; Unity PlayMode/phone tests pending |
 | 1 | Arabic-first main menu and game-entry flows | Partially implemented | Scene generator, new game/continue/language/credits, procedural 3D hero/Rift backdrop and animated transition added; Unity generation/runtime verification pending |
-| 1 | Skippable opening cinematic and menu audio/logo assets | Not started | No skippable intro scene or authored music/UI sound/original logo asset yet |
+| 1 | Skippable opening cinematic | Partially implemented | Generated scene, camera choreography, Arabic/English captions and touch/keyboard skip added; Unity playback test pending |
+| 1 | Menu music/UI audio and original logo art | Not started | No authored sound assets or final logo artwork |
 | 1 | Finished hero rig/animation and polished main menu art | Not started | Character art/cinematics and polished Canvas presentation remain |
 | 2 | Basic attacks, combo, guard, dodge and perfect parry | Partially implemented | Source includes parry window and stagger/reward; PlayMode combat tests pending |
 | 2 | Target lock and lock-aware camera | Partially implemented | Keyboard/gamepad/touch selection, health HUD and attack facing integrated; PlayMode tuning pending |
