@@ -66,5 +66,16 @@ class EnemyAITimingTests(unittest.TestCase):
         self.assertIn("desiredMoveDirection = Vector3.zero", think)
 
 
+    def test_think_cadence_scales_with_target_distance(self):
+        think = method_body(self.source, "private void Think()")
+        cadence = method_body(self.source, "private float GetThinkInterval(float distanceSquared)")
+        self.assertIn("GetThinkInterval(distanceSquared)", think)
+        self.assertIn("mediumThinkDistance", cadence)
+        self.assertIn("farThinkDistance", cadence)
+        self.assertIn("mediumThinkInterval", cadence)
+        self.assertIn("farThinkInterval", cadence)
+        self.assertIn("lostTargetRetryInterval", think)
+
+
 if __name__ == "__main__":
     unittest.main()
