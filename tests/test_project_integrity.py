@@ -65,6 +65,8 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingRecipeDefinition.cs",
             "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs",
             "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingStationInteractable.cs",
+            "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs",
+            "Assets/EchoesOfTheRift/Runtime/Shops/ShopkeeperInteractable.cs",
             "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs",
             "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
             "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
@@ -204,6 +206,23 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("PerfectParried", health)
         self.assertIn("ApplyStagger", combat)
         self.assertIn("SetLockedTarget", combat)
+
+    def test_blacksmith_herbalist_and_trader_use_saved_currency_transactions(self):
+        shop = (ROOT / "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs").read_text(encoding="utf-8")
+        shopkeeper = (ROOT / "Assets/EchoesOfTheRift/Runtime/Shops/ShopkeeperInteractable.cs").read_text(encoding="utf-8")
+        equipment = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerEquipment.cs").read_text(encoding="utf-8")
+        scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+        self.assertIn("TryUnlockWeapon", shop)
+        self.assertIn("TryUnlockArmour", shop)
+        self.assertIn("TryUpgradeEquippedWeapon", shop)
+        self.assertIn("TryUpgradeEquippedArmour", shop)
+        self.assertIn("TrySpendCurrency", shop)
+        self.assertIn("SaveNow", shop)
+        self.assertIn("ShopkeeperInteractable", shopkeeper)
+        self.assertIn("GetWeaponUpgradeLevelFor", equipment)
+        self.assertIn("ShopRole.Blacksmith", scene)
+        self.assertIn("ShopRole.Herbalist", scene)
+        self.assertIn("ShopRole.Trader", scene)
 
     def test_inventory_panel_lists_items_and_uses_consumables(self):
         overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")

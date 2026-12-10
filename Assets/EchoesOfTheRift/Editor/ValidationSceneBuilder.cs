@@ -21,6 +21,7 @@ using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Diagnostics;
 using EchoesOfTheRift.Crafting;
+using EchoesOfTheRift.Shops;
 using EchoesOfTheRift.UI;
 using EchoesOfTheRift.Settings;
 
@@ -136,6 +137,7 @@ namespace EchoesOfTheRift.Editor
             LockOnTargeting targetLock = player.AddComponent<LockOnTargeting>();
             targetLock.Configure(controls, touchInput, cameraRig, combat);
             PlayerEquipment equipment = player.AddComponent<PlayerEquipment>();
+            PlayerEquipmentShopController shopController = player.AddComponent<PlayerEquipmentShopController>();
             equipment.Configure(weapons, trainingSword, armours, armours[0],
                 combat, playerHealth, inventory);
 
@@ -166,6 +168,12 @@ namespace EchoesOfTheRift.Editor
             crafting.Configure(inventory, craftingRecipes, saveController, touchInput, motor, combat,
                 abilityCaster, interactor, targetLock, worldMap);
             CreateCraftingStation(new Vector3(0f, 0f, 5f));
+            CreateShopkeeper(new Vector3(5.5f, 0f, 4.8f), ShopRole.Blacksmith,
+                "سالم", "Salim");
+            CreateShopkeeper(new Vector3(-5.4f, 0f, 5.6f), ShopRole.Herbalist,
+                "ليان", "Layan");
+            CreateShopkeeper(new Vector3(1.5f, 0f, 9.5f), ShopRole.Trader,
+                "نديم", "Nadeem");
             CreateResourceNode(new Vector3(-3.8f, 0.5f, 2.5f), PrimitiveType.Sphere,
                 "item.rift_shard", "شظية الصدع", "Rift Shard", 2);
             CreateResourceNode(new Vector3(4.0f, 0.45f, 5.0f), PrimitiveType.Cube,
@@ -175,10 +183,12 @@ namespace EchoesOfTheRift.Editor
             CreateResourceNode(new Vector3(4.5f, 0.55f, 10.0f), PrimitiveType.Cylinder,
                 "item.ember_core", "قلب الجمر", "Ember Core", 1);
             PlayerInventoryOverlay inventoryOverlay = cameraObject.AddComponent<PlayerInventoryOverlay>();
+            shopController.Configure(equipment, inventory, saveController, touchInput, settings, worldMap,
+                crafting, inventoryOverlay, diagnostics, motor, combat, abilityCaster, interactor, targetLock);
             inventoryOverlay.Configure(inventory, saveController, touchInput, settings, worldMap,
-                crafting, diagnostics, motor, combat, abilityCaster, interactor, targetLock);
+                crafting, diagnostics, shopController, motor, combat, abilityCaster, interactor, targetLock);
             MobileTouchControlsOverlay touchOverlay = cameraObject.AddComponent<MobileTouchControlsOverlay>();
-            touchOverlay.Configure(touchInput, settings, worldMap, diagnostics, crafting, inventoryOverlay);
+            touchOverlay.Configure(touchInput, settings, worldMap, diagnostics, crafting, inventoryOverlay, shopController);
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
             hud.Configure(playerHealth, playerEnergy, transformationController, interactor,
@@ -256,6 +266,16 @@ namespace EchoesOfTheRift.Editor
             trigger.isTrigger = true;
             trigger.radius = 3.4f;
             marker.AddComponent<WorldMapDiscoveryTrigger>().Configure(location, discovery);
+        }
+
+        private static void CreateShopkeeper(Vector3 position, ShopRole role,
+            string arabicName, string englishName)
+        {
+            GameObject shopkeeper = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            shopkeeper.name = role + " - " + englishName;
+            shopkeeper.transform.position = position;
+            shopkeeper.transform.localScale = new Vector3(0.78f, 0.95f, 0.78f);
+            shopkeeper.AddComponent<ShopkeeperInteractable>().Configure(role, arabicName, englishName);
         }
 
         private static void CreateCraftingStation(Vector3 position)

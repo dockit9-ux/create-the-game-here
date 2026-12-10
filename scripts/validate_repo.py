@@ -70,6 +70,8 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingRecipeDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs",
     "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingStationInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs",
+    "Assets/EchoesOfTheRift/Runtime/Shops/ShopkeeperInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs",
     "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
@@ -246,6 +248,16 @@ def main():
         fail("Inventory panel cannot display and use consumables.")
     if "CloseInventory" not in inventory_overlay or "Time.timeScale = 0f" not in inventory_overlay:
         fail("Inventory panel must pause gameplay and expose a close path.")
+
+    shop = (ROOT / "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs").read_text(encoding="utf-8")
+    shopkeeper = (ROOT / "Assets/EchoesOfTheRift/Runtime/Shops/ShopkeeperInteractable.cs").read_text(encoding="utf-8")
+    equipment = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerEquipment.cs").read_text(encoding="utf-8")
+    if "TryUnlockWeapon" not in shop or "TryUpgradeEquippedWeapon" not in shop or "TryUnlockArmour" not in shop:
+        fail("Blacksmith purchases and upgrade actions are incomplete.")
+    if "TrySpendCurrency" not in shop or "TryAddItem" not in shop:
+        fail("Herbalist/trader purchases do not use inventory transactions.")
+    if "ShopkeeperInteractable" not in shopkeeper or "TryUnlockArmour" not in equipment:
+        fail("World shopkeeper interaction or gear service is missing.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

@@ -33,3 +33,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-10 | feature/unity-foundation | Added transactional inventory capacity validation, four gatherable resource nodes, a crafting table and three recipes with rollback and save checkpoints | Pending for this commit | Not run | None |
 
 | 2026-12-10 | feature/unity-foundation | Added inventory UI with item counts, currency, quick consumable use, save checkpoint and gameplay input pause | Pending for this commit | Not run | None |
+
+| 2026-12-10 | feature/unity-foundation | Added blacksmith/herbalist/trader shopkeepers, currency-priced weapons/armour/upgrades and consumable/resource stock with save checkpoints | Pending for this commit | Not run | None |

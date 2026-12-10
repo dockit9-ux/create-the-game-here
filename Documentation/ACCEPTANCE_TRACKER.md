@@ -27,7 +27,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 5 | Crafting station and recipes | Partially implemented | Three recipes, resource nodes, material consumption and saved output added; Unity PlayMode tests pending |
 | 5 | Inventory UI and consumable use | Partially implemented | Visible item/currency/slot panel and saved healing/energy use added; Unity device UI tests pending |
 | 5 | Weapon/armour unlock, equip and upgrade logic | Partially implemented | Source APIs and five armour definitions; UI and Unity PlayMode tests pending |
-| 5 | Complete crafting and gear shop UI | Not started | Not implemented |
+| 5 | Crafting station and recipes | Partially implemented | Resource nodes, three recipes, station interaction and save hooks added; Unity PlayMode tests pending |
+| 5 | Blacksmith, herbalist and trader interactions | Partially implemented | Weapon/armour purchase/equip/upgrade, remedies and materials purchasing; Unity PlayMode and pricing balance pending |
 | 5 | Versioned saves and three save slots | Partially implemented | Schema v5 with v1/v2/v3/v4 migration, independent slot files/backups and legacy slot-1 migration; restart/lifecycle testing pending |
 | 5 | Saved position and boss reward idempotence | Partially implemented | Source regression checks added; Unity PlayMode save/return tests pending |
 | 6 | Five connected regional scenes | Partially implemented | Separate graybox generator and gates; scenes not generated/tested |

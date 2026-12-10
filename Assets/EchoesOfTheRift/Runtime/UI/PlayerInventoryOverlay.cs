@@ -8,6 +8,7 @@ using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.Player;
 using EchoesOfTheRift.Save;
+using EchoesOfTheRift.Shops;
 using EchoesOfTheRift.Settings;
 using EchoesOfTheRift.World;
 
@@ -23,6 +24,7 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private WorldMapController worldMap;
         [SerializeField] private PlayerCraftingController crafting;
         [SerializeField] private PerformanceDiagnosticsOverlay diagnostics;
+        [SerializeField] private PlayerEquipmentShopController shopController;
         [SerializeField] private ThirdPersonPlayerMotor motor;
         [SerializeField] private PlayerCombatController combat;
         [SerializeField] private PlayerAbilityCaster abilityCaster;
@@ -49,6 +51,7 @@ namespace EchoesOfTheRift.UI
         public void Configure(PlayerInventory playerInventory, PlayerSaveController save,
             MobileTouchInput touch, GameSettingsController gameSettings, WorldMapController map,
             PlayerCraftingController craftingController, PerformanceDiagnosticsOverlay performance,
+            PlayerEquipmentShopController shop,
             ThirdPersonPlayerMotor playerMotor, PlayerCombatController playerCombat,
             PlayerAbilityCaster playerAbilities, PlayerInteractor playerInteractor,
             LockOnTargeting playerTargetLock)
@@ -60,6 +63,7 @@ namespace EchoesOfTheRift.UI
             worldMap = map;
             crafting = craftingController;
             diagnostics = performance;
+            shopController = shop;
             motor = playerMotor;
             combat = playerCombat;
             abilityCaster = playerAbilities;
@@ -73,6 +77,7 @@ namespace EchoesOfTheRift.UI
                 (settings != null && (settings.IsPaused || settings.IsSettingsOpen)) ||
                 (worldMap != null && worldMap.IsOpen) ||
                 (crafting != null && crafting.IsOpen) ||
+                (shopController != null && shopController.IsOpen) ||
                 (diagnostics != null && diagnostics.IsVisible))
                 return false;
 
@@ -139,6 +144,7 @@ namespace EchoesOfTheRift.UI
             if (!isOpen && (settings == null || (!settings.IsPaused && !settings.IsSettingsOpen)) &&
                 (worldMap == null || !worldMap.IsOpen) &&
                 (crafting == null || !crafting.IsOpen) &&
+                (shopController == null || !shopController.IsOpen) &&
                 (diagnostics == null || !diagnostics.IsVisible))
             {
                 if (GUI.Button(new Rect(safe.x + 12f, safe.y + 172f, 116f, 38f),

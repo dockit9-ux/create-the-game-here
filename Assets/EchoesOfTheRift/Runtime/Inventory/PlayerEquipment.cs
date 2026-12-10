@@ -40,6 +40,16 @@ namespace EchoesOfTheRift.Inventory
         public int EquippedArmourUpgradeLevel => GetArmourUpgradeLevel(equippedArmourId);
         public WeaponDefinition EquippedWeapon => FindWeapon(equippedWeaponId);
         public ArmourDefinition EquippedArmour => FindArmour(equippedArmourId);
+        public WeaponDefinition[] WeaponCatalogue => weaponCatalogue ?? Array.Empty<WeaponDefinition>();
+        public ArmourDefinition[] ArmourCatalogue => armourCatalogue ?? Array.Empty<ArmourDefinition>();
+        public int GetWeaponUpgradeLevelFor(string id) => GetWeaponUpgradeLevel(id);
+        public int GetArmourUpgradeLevelFor(string id) => GetArmourUpgradeLevel(id);
+        public WeaponDefinition[] WeaponCatalogue => weaponCatalogue ?? Array.Empty<WeaponDefinition>();
+        public ArmourDefinition[] ArmourCatalogue => armourCatalogue ?? Array.Empty<ArmourDefinition>();
+        public int GetWeaponUpgradeLevelFor(string id) => GetWeaponUpgradeLevel(id);
+        public int GetArmourUpgradeLevelFor(string id) => GetArmourUpgradeLevel(id);
+        public WeaponDefinition GetWeaponDefinition(string id) => FindWeapon(id);
+        public ArmourDefinition GetArmourDefinition(string id) => FindArmour(id);
 
         private void Awake()
         {
