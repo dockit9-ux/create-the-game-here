@@ -4,10 +4,11 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 
 | Milestone | Requirement | Status | Evidence / next step |
 |---|---|---|---|
-| Phase 0 | Repository and branches | Implemented | main, develop, feature branch |
+| Phase 0 | Repository and branches | Implemented | main, develop, feature branch, draft PR #1 |
 | Phase 0 | Stable Unity LTS selection | Implemented | 6000.3.28f1 is on current UBA LTS list |
-| Phase 0 | URP + Input System manifest | Implemented | Package versions pinned; import pending |
-| Phase 0 | Repository validation CI | Implemented | First actual workflow run pending |
+| Phase 0 | URP + Input System package manifest | Implemented | Package versions pinned; import pending |
+| Phase 0 | Active URP pipeline asset and Graphics/Quality configuration | Not started | Requires actual pinned Unity Editor import and configuration |
+| Phase 0 | Repository validation CI | Tested | GitHub Actions run 48571713600 passed |
 | Phase 0 | Unity import and C# compilation | Blocked | Requires UBA or a licensed Editor worker |
 | Phase 0 | Android validation APK | Blocked | Requires successful Unity Android IL2CPP build |
 | Phase 1 | Third-person movement | Partially implemented | Runtime source exists; compile/gameplay and touch controls pending |

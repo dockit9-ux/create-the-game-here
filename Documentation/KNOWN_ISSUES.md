@@ -6,16 +6,18 @@ Last checked: 2026-12-10.
 
 1. This execution environment has no Unity Editor, C# compiler/.NET SDK, Blender, Android SDK, NDK, Gradle, or adb. The project has not been imported or compiled here.
 2. Unity Build Automation documents Android and Unity 6000.3 LTS support, but this session has no Unity Dashboard connection or UBA project authorization. No cloud build can be started from the currently connected tools.
-3. The graybox scene builder exists but has not been executed in Unity. No generated scene is committed yet.
-4. The Android build script exists but has not run in a real Editor. No APK exists.
-5. Dedicated mobile joystick, separate right-side camera zone, action buttons, left-handed layout, safe-area handling, and interruption recovery are not implemented. The current actions only include keyboard, gamepad, and a basic touchscreen look binding.
-6. Runtime motor and camera code have not passed Unity compilation or runtime tests.
-7. No FPS, thermal, battery, memory, or crash tests were performed on the target phone.
+3. The URP package dependency is pinned, but an actual UniversalRenderPipelineAsset has not yet been created and assigned in GraphicsSettings / QualitySettings. URP runtime rendering is therefore not yet verified or configured.
+4. The graybox scene builder exists but has not been executed in Unity. No generated scene is committed yet.
+5. The Android build entry point exists under the Editor assembly but has not run in a real Editor. No APK exists.
+6. Dedicated mobile joystick, separate right-side camera zone, action buttons, left-handed layout, safe-area handling, and interruption recovery are not implemented. The current actions include keyboard, gamepad, and a basic touchscreen look binding only.
+7. Runtime motor and camera code have not passed Unity compilation or runtime tests.
+8. No FPS, thermal, battery, memory, or crash tests were performed on the target phone.
 
 ## Repository governance
 
 - GitHub admin and push permission were verified.
-- The available GitHub connector does not expose a branch-protection/ruleset write operation. Required-check enforcement must be configured in GitHub settings or an authorized admin interface.
+- The repository rulesets API returned an empty list. Branch-protection read requests were denied to the connected integration (HTTP 403), so branch protection settings have not been independently verified.
+- The available GitHub connector does not expose a branch-protection/ruleset write operation. Required-check enforcement may need to be configured in GitHub repository settings.
 - No signing keys, service tokens, or paid subscriptions were created or stored.
 
 ## Art and content
