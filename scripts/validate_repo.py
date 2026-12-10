@@ -259,6 +259,22 @@ def main():
     if "ShopkeeperInteractable" not in shopkeeper or "TryUnlockArmour" not in equipment:
         fail("World shopkeeper interaction or gear service is missing.")
 
+    quest_definition = (ROOT / "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs").read_text(encoding="utf-8")
+    quest_log = (ROOT / "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs").read_text(encoding="utf-8")
+    save_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs").read_text(encoding="utf-8")
+    quest_data = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
+    scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+    if "CurrencyReward" not in quest_definition or "DisplayTitle" not in quest_definition:
+        fail("Quest reward or bilingual metadata missing.")
+    if "inventory.AddCurrency(definition.CurrencyReward)" not in quest_log:
+        fail("Quest completion does not grant currency.")
+    if "ProgressChanged += SaveAfterQuestProgress" not in save_controller or "ProgressChanged -= SaveAfterQuestProgress" not in save_controller:
+        fail("Quest acceptance/progress/completion is not checkpointed.")
+    if "Defeat two creatures of the Rift" not in quest_data or "objectives, 90, 80" not in quest_data:
+        fail("First quest bilingual objectives or currency reward missing.")
+    if "questLog.Configure(storyQuests, progression, inventory)" not in scene:
+        fail("Quest rewards are not connected to player inventory.")
+
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
 

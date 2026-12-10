@@ -233,6 +233,19 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("SaveNow", overlay)
         self.assertIn("GetItemDefinition", inventory)
 
+    def test_quest_completion_awards_experience_currency_and_checkpoints_progress(self):
+        quest = (ROOT / "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs").read_text(encoding="utf-8")
+        log = (ROOT / "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs").read_text(encoding="utf-8")
+        save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs").read_text(encoding="utf-8")
+        bootstrap = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
+        self.assertIn("CurrencyReward", quest)
+        self.assertIn("DisplayTitle", quest)
+        self.assertIn("inventory.AddCurrency(definition.CurrencyReward)", log)
+        self.assertIn("ProgressChanged?.Invoke()", log)
+        self.assertIn("SaveAfterQuestProgress", save)
+        self.assertIn("objectives, 90, 80", bootstrap)
+        self.assertIn("Defeat two creatures of the Rift", bootstrap)
+
     def test_crafting_consumes_materials_and_commits_the_result(self):
         inventory = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerInventory.cs").read_text(encoding="utf-8")
         crafting = (ROOT / "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs").read_text(encoding="utf-8")

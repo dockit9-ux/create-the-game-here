@@ -18,7 +18,7 @@ Last checked: 2026-12-10.
 - Six weapon categories are definitions only; full weapon-specific combos/animations, equipment, upgrades and bow projectile loop remain.
 - Four transformation data forms do not yet have distinct final models, cinematics, bespoke animations or authored VFX/audio.
 - Eight ability behaviours are represented in code, but final authored VFX/audio, bespoke animation, balancing and tests remain.
-- NPC dialogue, quest offer and five boss behaviour foundations exist in source; their scenes have not been generated or played in Unity.
+- NPC dialogue and the first quest now have a source-level reward loop: defeat two Rift creatures, open the ancient cache, earn 90 XP + 80 currency, and checkpoint quest state. Quest scenes and end-to-end behaviour have not been run in Unity.
 - Boss models, arenas, boss-specific cinematics, unique attack animation and polished encounter design remain.
 - Inventory/currency/consumables, chest rewards and weapon/armour progression APIs exist. Four resource nodes, an interactive crafting station and three transactional recipes are now in source. A visible inventory panel supports item quantities, currency and consumable use; Unity interaction tests, broader loot tables, Unity interaction tests, merchant pricing balance and full crafting progression remain incomplete. Blacksmith, herbalist and trader interfaces are now present in source and each successful purchase is checkpointed.
 - Five regions have separate graybox recipes; shrine-based fast travel and discovered-only map data now have source foundations. Production shrine art, full cartographic layout, villages, waterfalls, caves, dungeons, secrets, wildlife and patrols remain.

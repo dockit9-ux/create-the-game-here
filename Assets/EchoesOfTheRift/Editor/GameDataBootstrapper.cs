@@ -469,18 +469,25 @@ namespace EchoesOfTheRift.Editor
         {
             const string path = "Assets/EchoesOfTheRift/Data/Quests/Quest_FirstEchoes.asset";
             QuestDefinition asset = AssetDatabase.LoadAssetAtPath<QuestDefinition>(path);
-            if (asset != null) return asset;
+            if (asset == null)
+                asset = ScriptableObject.CreateInstance<QuestDefinition>();
 
             var objectives = new[] { new QuestObjectiveDefinition(), new QuestObjectiveDefinition() };
             objectives[0].Configure("first_echoes.defeat_stalkers", "combat.enemy_defeated",
-                "اهزم مخلوقين من مخلوقات الصدع", 2);
+                "اهزم مخلوقين من مخلوقات الصدع", 2,
+                "Defeat two creatures of the Rift");
             objectives[1].Configure("first_echoes.open_cache", "world.treasure_opened",
-                "افتح صندوق الكنز القديم", 1);
+                "افتح صندوق الكنز القديم", 1,
+                "Open the ancient treasure cache");
 
-            asset = ScriptableObject.CreateInstance<QuestDefinition>();
             asset.Configure("quest.first_echoes", "أولى الأصداء",
-                "استكشف الغابة واكتشف مصدر الهمسات التي تتردد بين الأطلال.", objectives, 90);
-            AssetDatabase.CreateAsset(asset, path);
+                "استكشف الغابة واكتشف مصدر الهمسات التي تتردد بين الأطلال.",
+                objectives, 90, 80, "First Echoes",
+                "Explore the forest and discover the source of the whispers among the ruins.");
+
+            if (AssetDatabase.GetAssetPath(asset) == string.Empty)
+                AssetDatabase.CreateAsset(asset, path);
+            EditorUtility.SetDirty(asset);
             return asset;
         }
 

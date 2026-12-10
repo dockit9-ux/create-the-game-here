@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Save;
+using EchoesOfTheRift.Inventory;
+using EchoesOfTheRift.Localization;
 
 namespace EchoesOfTheRift.Quests
 {
@@ -18,6 +20,7 @@ namespace EchoesOfTheRift.Quests
     {
         [SerializeField] private QuestDefinition[] availableQuests;
         [SerializeField] private PlayerProgression progression;
+        [SerializeField] private PlayerInventory inventory;
         [SerializeField] private List<QuestProgressState> activeQuests =
             new List<QuestProgressState>();
         [SerializeField] private List<string> completedQuestIds = new List<string>();
@@ -32,6 +35,7 @@ namespace EchoesOfTheRift.Quests
         private void Awake()
         {
             if (progression == null) progression = GetComponent<PlayerProgression>();
+            if (inventory == null) inventory = GetComponent<PlayerInventory>();
             if (activeQuests == null) activeQuests = new List<QuestProgressState>();
             if (completedQuestIds == null) completedQuestIds = new List<string>();
             RefreshObjectiveLine();
@@ -47,10 +51,12 @@ namespace EchoesOfTheRift.Quests
             QuestSignalBus.SignalPublished -= HandleSignal;
         }
 
-        public void Configure(QuestDefinition[] definitions, PlayerProgression playerProgression)
+        public void Configure(QuestDefinition[] definitions, PlayerProgression playerProgression,
+            PlayerInventory playerInventory = null)
         {
             availableQuests = definitions;
             progression = playerProgression;
+            if (playerInventory != null) inventory = playerInventory;
             RefreshObjectiveLine();
         }
 
@@ -229,7 +235,10 @@ namespace EchoesOfTheRift.Quests
             activeQuests.Remove(state);
             if (!completedQuestIds.Contains(definition.QuestId))
                 completedQuestIds.Add(definition.QuestId);
-            if (progression != null) progression.AddExperience(definition.ExperienceReward);
+            if (progression != null && definition.ExperienceReward > 0)
+                progression.AddExperience(definition.ExperienceReward);
+            if (inventory != null && definition.CurrencyReward > 0)
+                inventory.AddCurrency(definition.CurrencyReward);
         }
 
         private QuestProgressState FindActiveState(string questId)
@@ -283,8 +292,8 @@ namespace EchoesOfTheRift.Quests
                         ? state.objectiveProgress[objectiveIndex] : 0;
                     if (progress >= objective.RequiredCount) continue;
 
-                    cachedObjectiveLine = definition.TitleArabic + " — " +
-                        objective.DescriptionArabic + " (" + progress + "/" +
+                    cachedObjectiveLine = definition.DisplayTitle + " — " +
+                        objective.DisplayDescription + " (" + progress + "/" +
                         objective.RequiredCount + ")";
                     return;
                 }

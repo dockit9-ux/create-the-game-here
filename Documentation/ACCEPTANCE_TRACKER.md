@@ -18,7 +18,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 2 | Basic attacks, combo, guard, dodge and perfect parry | Partially implemented | Source includes parry window and stagger/reward; PlayMode combat tests pending |
 | 2 | Target lock and lock-aware camera | Partially implemented | Keyboard/gamepad/touch selection, health HUD and attack facing integrated; PlayMode tuning pending |
 | 2 | Regional bosses | Partially implemented | Five definitions, phases, telegraphs and AI source; no Unity-tested encounters |
-| 3 | NPC dialogue and first quest | Partially implemented | Bilingual dialogue and quest acceptance source; not run in Unity |
+| 3 | First quest rewards and persistence | Partially implemented | Mira offers two-defeat/open-cache objectives, 90 XP + 80 currency, localized tracker and autosave; Unity end-to-end test pending |
 | 3 | First region production content | Not started | Region builder remains graybox |
 | 4 | Four transformation definitions and ability links | Partially implemented | Data/stats only; unique models/cinematics pending |
 | 4 | Eight special techniques | Partially implemented | Distinct code behaviours; VFX/audio/animation/test coverage pending |

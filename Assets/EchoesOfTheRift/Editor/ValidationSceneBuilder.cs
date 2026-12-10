@@ -151,7 +151,7 @@ namespace EchoesOfTheRift.Editor
             CreateTreasureChest(new Vector3(1.8f, 0.55f, 2.0f), inventory, items[0]);
 
             QuestLog questLog = player.AddComponent<QuestLog>();
-            questLog.Configure(storyQuests, progression);
+            questLog.Configure(storyQuests, progression, inventory);
 
             WorldDiscoveryState discovery = player.AddComponent<WorldDiscoveryState>();
             discovery.Configure(regions, mapLocations);

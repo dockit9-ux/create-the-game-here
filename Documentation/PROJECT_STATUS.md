@@ -29,7 +29,7 @@ Last updated: 2026-12-10.
 | Transformations | Four forms with energy, timed stats, unique ability links and save hooks for unlocked forms | Framework only; different models, animations and cinematic sequences pending |
 | Energy techniques | Eight behaviour types: forward wave, normal/piercing projectile, dash, weapon buff, shockwave, radial burst and delayed impact | Source foundation; final VFX/audio, balancing and Unity tests pending |
 | RPG progression | XP, levels, attributes, six skill categories, skill effects and quest objective tracker | Source foundation; full skill catalogue and UI pending |
-| NPC / dialogue | Bilingual NPC data, tap-to-talk interaction, dialogue flow and quest offer/acceptance UI | Graybox source integrated into validation-scene generator; Unity run pending |
+| NPC / dialogue / first quest | Bilingual dialogue, accept/decline, defeat-two/open-cache objectives, 90 XP + 80 currency, localized tracker and automatic quest checkpoints | Graybox source integrated into validation-scene generator; Unity end-to-end run pending |
 | Bosses | Five regional boss definitions, three telegraphed attack styles, health phases, projectiles, rewards and completion ledger | Boss source and spawn generator added; not run/tuned in Unity |
 | Inventory / crafting / shops | Inventory panel, consumables, transactional resource gathering, three recipes, blacksmith weapon/armour purchases and upgrades, herbalist remedies and trader resources | Source and graybox interactables implemented; Unity interaction, pricing balance and save tests pending |
 | Saving | Schema v5, three independent save slots, slot-1 migration from original single-save file, per-slot backup recovery, progression, quests, inventory, equipment and settings | Source implemented; Unity restart and Android lifecycle tests pending |
@@ -43,6 +43,8 @@ Last updated: 2026-12-10.
 Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling, profiling optimization and actual performance acceptance; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Completed the first quest reward loop: bilingual objectives, 90 XP + 80 currency, inventory-backed reward payout and automatic checkpoints on acceptance, progress and completion; existing quest assets update idempotently.
 
 - Added interacting shopkeepers for three roles: blacksmith (weapon/armour unlock, equip and upgrades), herbalist (healing items) and trader (crafting materials); purchases deduct currency, respect inventory capacity and save the transaction.
 

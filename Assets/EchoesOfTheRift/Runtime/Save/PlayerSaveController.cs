@@ -27,6 +27,8 @@ namespace EchoesOfTheRift.Save
         [SerializeField] private string currentRegion = "VerdantReach";
         [SerializeField] private string equippedWeaponId = "weapon.training_sword";
 
+        private bool isApplyingLoadedData;
+
         public string CurrentRegion => currentRegion;
 
         private void Awake()
@@ -50,6 +52,7 @@ namespace EchoesOfTheRift.Save
                 discoveryState.RegionDiscovered += SaveAfterDiscovery;
                 discoveryState.LocationDiscovered += SaveAfterDiscovery;
             }
+            if (questLog != null) questLog.ProgressChanged += SaveAfterQuestProgress;
         }
 
         private void OnDisable()
@@ -59,6 +62,14 @@ namespace EchoesOfTheRift.Save
                 discoveryState.RegionDiscovered -= SaveAfterDiscovery;
                 discoveryState.LocationDiscovered -= SaveAfterDiscovery;
             }
+            if (questLog != null) questLog.ProgressChanged -= SaveAfterQuestProgress;
+        }
+
+        private void SaveAfterQuestProgress()
+        {
+            if (isApplyingLoadedData) return;
+            if (!SaveNow(out string error))
+                Debug.LogWarning("Quest progress checkpoint failed: " + error, this);
         }
 
         private void Start()
@@ -118,23 +129,32 @@ namespace EchoesOfTheRift.Save
         private void ApplyLoadedData(GameSaveData data)
         {
             if (data == null) return;
-            currentRegion = string.IsNullOrWhiteSpace(data.currentRegion) ? "VerdantReach" : data.currentRegion;
-            equippedWeaponId = string.IsNullOrWhiteSpace(data.equippedWeaponId)
-                ? "weapon.training_sword" : data.equippedWeaponId;
+            isApplyingLoadedData = true;
+            try
+            {
+                currentRegion = string.IsNullOrWhiteSpace(data.currentRegion)
+                    ? "VerdantReach" : data.currentRegion;
+                equippedWeaponId = string.IsNullOrWhiteSpace(data.equippedWeaponId)
+                    ? "weapon.training_sword" : data.equippedWeaponId;
 
-            GameLocale.RestoreLanguageIndex(data.languageIndex);
-            progression?.Restore(data);
-            questLog?.Restore(data);
-            discoveryState?.Restore(data);
-            inventory?.Restore(data);
-            equipment?.Restore(data);
-            settings?.Restore(data);
-            equippedWeaponId = equipment != null ? equipment.EquippedWeaponId : data.equippedWeaponId;
-            bossProgression?.Restore(data);
-            transformations?.Restore(data);
-            transform.SetPositionAndRotation(data.playerPosition, data.playerRotation);
-            if (health != null) health.SetCurrentHealth(data.health);
-            if (energy != null) energy.SetCurrent(data.energy);
+                GameLocale.RestoreLanguageIndex(data.languageIndex);
+                progression?.Restore(data);
+                questLog?.Restore(data);
+                discoveryState?.Restore(data);
+                inventory?.Restore(data);
+                equipment?.Restore(data);
+                settings?.Restore(data);
+                equippedWeaponId = equipment != null ? equipment.EquippedWeaponId : data.equippedWeaponId;
+                bossProgression?.Restore(data);
+                transformations?.Restore(data);
+                transform.SetPositionAndRotation(data.playerPosition, data.playerRotation);
+                if (health != null) health.SetCurrentHealth(data.health);
+                if (energy != null) energy.SetCurrent(data.energy);
+            }
+            finally
+            {
+                isApplyingLoadedData = false;
+            }
         }
 
         private void OnApplicationPause(bool paused)
