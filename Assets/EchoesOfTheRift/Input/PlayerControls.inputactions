@@ -112,6 +112,15 @@
           "processors": "",
           "interactions": "",
           "initialStateCheck": false
+        },
+        {
+          "name": "CycleAbility",
+          "type": "Button",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b620001e",
+          "expectedControlType": "Button",
+          "processors": "",
+          "interactions": "",
+          "initialStateCheck": false
         }
       ],
       "bindings": [
@@ -287,6 +296,18 @@
           "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200065",
           "path": "<Gamepad>/dpad/down",
           "action": "SecondaryAbility"
+        },
+        {
+          "name": "Cycle Ability Keyboard",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200066",
+          "path": "<Keyboard>/y",
+          "action": "CycleAbility"
+        },
+        {
+          "name": "Cycle Ability Gamepad",
+          "id": "9e737c2e-f52a-4c42-b8fa-ea66b6200067",
+          "path": "<Gamepad>/dpad/right",
+          "action": "CycleAbility"
         }
       ]
     }

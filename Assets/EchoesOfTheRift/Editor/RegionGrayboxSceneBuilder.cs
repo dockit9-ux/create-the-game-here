@@ -33,7 +33,7 @@ namespace EchoesOfTheRift.Editor
             {
                 WorldRegionDefinition region = regions[index];
                 string path = SceneFolder + "/" + region.SceneName + ".unity";
-                BuildRegion(region, path);
+                BuildRegion(region, path, regions);
                 buildScenes.Add(new EditorBuildSettingsScene(path, true));
             }
 
@@ -43,7 +43,8 @@ namespace EchoesOfTheRift.Editor
             Debug.Log("Created five separate region graybox scenes. Replace placeholder geometry with production content before release.");
         }
 
-        private static void BuildRegion(WorldRegionDefinition region, string scenePath)
+        private static void BuildRegion(WorldRegionDefinition region, string scenePath,
+            WorldRegionDefinition[] allRegions)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.fog = true;
@@ -59,6 +60,8 @@ namespace EchoesOfTheRift.Editor
             Prop(PrimitiveType.Plane, "Region Ground - Placeholder", Vector3.zero,
                 new Vector3(18f, 1f, 18f), ground);
             BuildLandmarks(region, stone, accent, flora);
+            WorldRegionDefinition nextRegion = NextRegion(region, allRegions);
+            if (nextRegion != null) CreateGate(nextRegion);
 
             var spawn = new GameObject("Region Spawn Point");
             spawn.transform.position = new Vector3(0f, 0.15f, -4f);
@@ -123,6 +126,28 @@ namespace EchoesOfTheRift.Editor
                     Prop(PrimitiveType.Cube, "Final Gate Placeholder", new Vector3(0f, 2.8f, 18f), new Vector3(5f, 5.6f, 0.7f), accent);
                     break;
             }
+        }
+
+        private static WorldRegionDefinition NextRegion(WorldRegionDefinition current,
+            WorldRegionDefinition[] allRegions)
+        {
+            if (allRegions == null || allRegions.Length == 0) return null;
+            int currentIndex = -1;
+            for (int index = 0; index < allRegions.Length; index++)
+                if (allRegions[index] == current ||
+                    (allRegions[index] != null && allRegions[index].RegionId == current.RegionId))
+                    currentIndex = index;
+            if (currentIndex < 0) return null;
+            return allRegions[(currentIndex + 1) % allRegions.Length];
+        }
+
+        private static void CreateGate(WorldRegionDefinition destination)
+        {
+            GameObject gate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            gate.name = "Region Gate - " + destination.DisplayNameArabic;
+            gate.transform.position = new Vector3(0f, 1.35f, 13.5f);
+            gate.transform.localScale = new Vector3(2.4f, 2.8f, 0.45f);
+            gate.AddComponent<WorldRegionGate>().Configure(destination);
         }
 
         private static void Tree(Vector3 p, float h, Material trunk, Material leaves)

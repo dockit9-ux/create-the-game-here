@@ -92,7 +92,7 @@ def main():
     action_names = {item["name"] for item in gameplay.get("actions", [])}
     required_actions = {
         "Move", "Look", "Jump", "Sprint", "LightAttack", "HeavyAttack",
-        "Dodge", "Block", "Transform", "Ability", "SecondaryAbility", "Interact"
+        "Dodge", "Block", "Transform", "Ability", "SecondaryAbility", "CycleAbility", "Interact"
     }
     if not required_actions.issubset(action_names):
         fail("Gameplay action map is missing required actions.")

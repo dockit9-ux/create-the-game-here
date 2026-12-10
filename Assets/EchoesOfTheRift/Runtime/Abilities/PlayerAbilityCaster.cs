@@ -15,10 +15,12 @@ namespace EchoesOfTheRift.Abilities
     {
         private const string AbilityActionName = "Gameplay/Ability";
         private const string SecondaryAbilityActionName = "Gameplay/SecondaryAbility";
+        private const string CycleAbilityActionName = "Gameplay/CycleAbility";
 
         [Header("Loadout")]
         [SerializeField] private AbilityDefinition defaultAbility;
         [SerializeField] private AbilityDefinition secondaryAbility;
+        [SerializeField] private AbilityDefinition[] techniqueCatalogue;
         [SerializeField] private Transform castOrigin;
 
         [Header("Actor")]
@@ -37,9 +39,12 @@ namespace EchoesOfTheRift.Abilities
         private readonly HashSet<CombatHealth> damagedTargets = new HashSet<CombatHealth>();
         private InputAction abilityAction;
         private InputAction secondaryAbilityAction;
+        private InputAction cycleAbilityAction;
+        private int selectedTechniqueIndex;
         private AudioSource audioSource;
         private float nextPrimaryCastTime;
         private float nextSecondaryCastTime;
+        public string CurrentSecondaryAbilityName => secondaryAbility != null ? secondaryAbility.DisplayNameArabic : string.Empty;
 
         private void Awake()
         {
@@ -57,21 +62,25 @@ namespace EchoesOfTheRift.Abilities
             CacheActions();
             abilityAction?.Enable();
             secondaryAbilityAction?.Enable();
+            cycleAbilityAction?.Enable();
         }
 
         private void OnDisable()
         {
             abilityAction?.Disable();
             secondaryAbilityAction?.Disable();
+            cycleAbilityAction?.Disable();
         }
 
         public void Configure(AbilityDefinition ability, EnergyResource resource,
             CombatHealth actorHealth, TransformationController formController,
             InputActionAsset actions, MobileTouchInput touchInput, Transform origin = null,
-            AbilityDefinition secondary = null)
+            AbilityDefinition secondary = null, AbilityDefinition[] techniqueCatalogue = null)
         {
             defaultAbility = ability;
             secondaryAbility = secondary;
+            this.techniqueCatalogue = techniqueCatalogue;
+            selectedTechniqueIndex = FindTechniqueIndex(secondary);
             energy = resource;
             ownHealth = actorHealth;
             transformations = formController;
@@ -82,9 +91,11 @@ namespace EchoesOfTheRift.Abilities
             if (!isActiveAndEnabled) return;
             abilityAction?.Disable();
             secondaryAbilityAction?.Disable();
+            cycleAbilityAction?.Disable();
             CacheActions();
             abilityAction?.Enable();
             secondaryAbilityAction?.Enable();
+            cycleAbilityAction?.Enable();
         }
 
         private void CacheActions()
@@ -93,6 +104,8 @@ namespace EchoesOfTheRift.Abilities
                 ? inputActions.FindAction(AbilityActionName, false) : null;
             secondaryAbilityAction = inputActions != null
                 ? inputActions.FindAction(SecondaryAbilityActionName, false) : null;
+            cycleAbilityAction = inputActions != null
+                ? inputActions.FindAction(CycleAbilityActionName, false) : null;
         }
 
         private void Update()
@@ -107,6 +120,9 @@ namespace EchoesOfTheRift.Abilities
                 secondaryPressed |= mobileInput.ConsumeSecondaryAbilityPressed();
             }
 
+            bool cyclePressed = cycleAbilityAction != null && cycleAbilityAction.WasPressedThisFrame();
+            if (mobileInput != null) cyclePressed |= mobileInput.ConsumeCycleAbilityPressed();
+            if (cyclePressed) CycleSecondaryAbility();
             if (primaryPressed) TryCast();
             if (secondaryPressed) TryCastSecondary();
         }
@@ -121,6 +137,29 @@ namespace EchoesOfTheRift.Abilities
         public bool TryCastSecondary()
         {
             return Cast(secondaryAbility, ref nextSecondaryCastTime);
+        }
+
+        public bool CycleSecondaryAbility(int direction = 1)
+        {
+            if (techniqueCatalogue == null || techniqueCatalogue.Length == 0) return false;
+            for (int attempt = 0; attempt < techniqueCatalogue.Length; attempt++)
+            {
+                selectedTechniqueIndex = (selectedTechniqueIndex + (direction >= 0 ? 1 : -1) +
+                    techniqueCatalogue.Length) % techniqueCatalogue.Length;
+                AbilityDefinition candidate = techniqueCatalogue[selectedTechniqueIndex];
+                if (candidate == null) continue;
+                secondaryAbility = candidate;
+                return true;
+            }
+            return false;
+        }
+
+        private int FindTechniqueIndex(AbilityDefinition selected)
+        {
+            if (techniqueCatalogue == null || selected == null) return 0;
+            for (int index = 0; index < techniqueCatalogue.Length; index++)
+                if (techniqueCatalogue[index] == selected) return index;
+            return 0;
         }
 
         private bool Cast(AbilityDefinition ability, ref float nextCastTime)

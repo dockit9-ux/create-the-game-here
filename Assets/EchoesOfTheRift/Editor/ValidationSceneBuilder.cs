@@ -114,7 +114,8 @@ namespace EchoesOfTheRift.Editor
 
             PlayerAbilityCaster abilityCaster = player.AddComponent<PlayerAbilityCaster>();
             abilityCaster.Configure(forms[0].UniqueAbility, playerEnergy, playerHealth,
-                transformationController, controls, touchInput, secondaryAbility: techniques[0]);
+                transformationController, controls, touchInput, secondary: techniques[0],
+                techniqueCatalogue: techniques);
 
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
             interactor.Configure(controls, touchInput, player.transform);
@@ -124,15 +125,15 @@ namespace EchoesOfTheRift.Editor
             questLog.Configure(storyQuests, progression);
             questLog.Accept("quest.first_echoes");
 
-            PlayerSaveController saveController = player.AddComponent<PlayerSaveController>();
             WorldDiscoveryState discovery = player.AddComponent<WorldDiscoveryState>();
             discovery.Configure(regions);
             discovery.MarkDiscovered("VerdantReach");
+            PlayerSaveController saveController = player.AddComponent<PlayerSaveController>();
             WorldRegionLoader regionLoader = player.AddComponent<WorldRegionLoader>();
             regionLoader.Configure(player.transform, saveController, discovery, regions);
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
-            hud.Configure(playerHealth, playerEnergy, transformationController, interactor, questLog);
+            hud.Configure(playerHealth, playerEnergy, transformationController, interactor, questLog, abilityCaster);
 
             CreateEnemy(new Vector3(0f, 0f, 7.5f), player.transform);
             CreateEnemy(new Vector3(-3.5f, 0f, 12f), player.transform);
@@ -143,13 +144,33 @@ namespace EchoesOfTheRift.Editor
             light.intensity = 1.15f;
             lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
 
+            CreateRegionGate(new Vector3(0f, 0.7f, 24f), regions[1]);
+
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("Unity could not save the validation scene.");
 
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            EnsureBuildScene(ScenePath);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("Generated the EOTR graybox gameplay scene. It is a test foundation, not final art or a verified Android build.");
+        }
+
+        private static void CreateRegionGate(Vector3 position, WorldRegionDefinition destination)
+        {
+            GameObject gate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            gate.name = "Region Gate - " + destination.DisplayNameArabic;
+            gate.transform.position = position;
+            gate.transform.localScale = new Vector3(2.4f, 2.8f, 0.45f);
+            gate.AddComponent<WorldRegionGate>().Configure(destination);
+        }
+
+        private static void EnsureBuildScene(string scenePath)
+        {
+            var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            for (int index = 0; index < scenes.Count; index++)
+                if (scenes[index].path == scenePath) return;
+            scenes.Add(new EditorBuildSettingsScene(scenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
         }
 
         private static void CreateTreasureChest(Vector3 position)

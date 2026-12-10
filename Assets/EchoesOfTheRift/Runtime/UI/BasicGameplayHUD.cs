@@ -1,5 +1,6 @@
 using UnityEngine;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.World;
@@ -15,19 +16,21 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private TransformationController transformations;
         [SerializeField] private PlayerInteractor playerInteractor;
         [SerializeField] private QuestLog questLog;
+        [SerializeField] private PlayerAbilityCaster abilityCaster;
         [SerializeField] private bool showDebugStatus;
         private GUIStyle labelStyle;
         private GUIStyle smallStyle;
 
         public void Configure(CombatHealth health, EnergyResource energy,
             TransformationController transformationController, PlayerInteractor interactor = null,
-            QuestLog activeQuestLog = null)
+            QuestLog activeQuestLog = null, PlayerAbilityCaster caster = null)
         {
             playerHealth = health;
             playerEnergy = energy;
             transformations = transformationController;
             playerInteractor = interactor;
             questLog = activeQuestLog;
+            abilityCaster = caster;
         }
 
         private void OnGUI()
@@ -58,7 +61,10 @@ namespace EchoesOfTheRift.UI
             DrawControl(new Rect(width - 318f, height - 124f, 300f, 106f),
                 "ضربة خفيفة   ضربة ثقيلة\nمراوغة   قفز   صد   تحوّل");
             GUI.Label(new Rect(width - 310f, height - 158f, 290f, 26f),
-                "أعلى اليمين: الكاميرا • R: قدرة • F: تفاعل", smallStyle);
+                "الكاميرا: أعلى اليمين • R: قدرة • Y: تبديل • F: تفاعل", smallStyle);
+            if (abilityCaster != null && !string.IsNullOrEmpty(abilityCaster.CurrentSecondaryAbilityName))
+                GUI.Label(new Rect(width - 310f, height - 184f, 290f, 24f),
+                    "القدرة الثانوية: " + abilityCaster.CurrentSecondaryAbilityName, smallStyle);
 
             if (questLog != null && !string.IsNullOrEmpty(questLog.CurrentObjectiveLine))
             {

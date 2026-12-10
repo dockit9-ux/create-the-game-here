@@ -33,7 +33,7 @@ class ProjectIntegrityTests(unittest.TestCase):
         names = {item["name"] for item in gameplay["actions"]}
         required = {
             "Move", "Look", "Jump", "Sprint", "LightAttack", "HeavyAttack",
-            "Dodge", "Block", "Transform", "Ability", "SecondaryAbility", "Interact"
+            "Dodge", "Block", "Transform", "Ability", "SecondaryAbility", "CycleAbility", "Interact"
         }
         self.assertTrue(required.issubset(names))
 
