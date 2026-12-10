@@ -11,15 +11,18 @@ namespace EchoesOfTheRift.World
     {
         [SerializeField, Min(0f)] private float healthRestore = 45f;
         [SerializeField, Min(0f)] private float energyRestore = 50f;
+        [SerializeField, Min(0f)] private float staminaRestore = 50f;
 
         public bool CanInteract(GameObject interactor)
         {
             if (interactor == null) return false;
             CombatHealth health = interactor.GetComponentInParent<CombatHealth>();
             EnergyResource energy = interactor.GetComponentInParent<EnergyResource>();
+            StaminaResource stamina = interactor.GetComponentInParent<StaminaResource>();
             bool needsHealth = health != null && health.CurrentHealth < health.MaximumHealth;
             bool needsEnergy = energy != null && energy.Current < energy.Maximum;
-            return needsHealth || needsEnergy;
+            bool needsStamina = stamina != null && stamina.Current < stamina.Maximum;
+            return needsHealth || needsEnergy || needsStamina;
         }
 
         public string GetPrompt(GameObject interactor)
@@ -34,8 +37,10 @@ namespace EchoesOfTheRift.World
             if (!CanInteract(interactor)) return;
             CombatHealth health = interactor.GetComponentInParent<CombatHealth>();
             EnergyResource energy = interactor.GetComponentInParent<EnergyResource>();
+            StaminaResource stamina = interactor.GetComponentInParent<StaminaResource>();
             if (health != null) health.Restore(healthRestore);
             if (energy != null) energy.Restore(energyRestore);
+            if (stamina != null) stamina.Restore(staminaRestore);
             QuestSignalBus.Publish("world.campfire_used", 1);
 
             PlayerSaveController save = interactor.GetComponentInParent<PlayerSaveController>();
