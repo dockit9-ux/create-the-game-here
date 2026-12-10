@@ -1,9 +1,12 @@
 using UnityEngine;
+using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.World;
+using EchoesOfTheRift.NPCs;
+using EchoesOfTheRift.Bosses;
 
 namespace EchoesOfTheRift.UI
 {
@@ -17,13 +20,16 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private PlayerInteractor playerInteractor;
         [SerializeField] private QuestLog questLog;
         [SerializeField] private PlayerAbilityCaster abilityCaster;
+        [SerializeField] private DialogueSession dialogueSession;
+        [SerializeField] private BossBrain trackedBoss;
         [SerializeField] private bool showDebugStatus;
         private GUIStyle labelStyle;
         private GUIStyle smallStyle;
 
         public void Configure(CombatHealth health, EnergyResource energy,
             TransformationController transformationController, PlayerInteractor interactor = null,
-            QuestLog activeQuestLog = null, PlayerAbilityCaster caster = null)
+            QuestLog activeQuestLog = null, PlayerAbilityCaster caster = null,
+            DialogueSession dialogue = null, BossBrain boss = null)
         {
             playerHealth = health;
             playerEnergy = energy;
@@ -31,6 +37,8 @@ namespace EchoesOfTheRift.UI
             playerInteractor = interactor;
             questLog = activeQuestLog;
             abilityCaster = caster;
+            dialogueSession = dialogue;
+            trackedBoss = boss;
         }
 
         private void OnGUI()
@@ -72,6 +80,42 @@ namespace EchoesOfTheRift.UI
                 GUI.Label(new Rect(width * 0.5f - 175f, 68f, 350f, 46f),
                     questLog.CurrentObjectiveLine, smallStyle);
             }
+            if (trackedBoss != null && !trackedBoss.IsDefeated && trackedBoss.Definition != null)
+            {
+                GUI.Box(new Rect(width * 0.5f - 170f, height - 215f, 340f, 50f), GUIContent.none);
+                string bossName = GameLocale.Text(trackedBoss.Definition.DisplayNameArabic,
+                    trackedBoss.Definition.DisplayNameEnglish);
+                GUI.Label(new Rect(width * 0.5f - 160f, height - 210f, 320f, 22f), bossName, smallStyle);
+                DrawBar(new Rect(width * 0.5f - 160f, height - 185f, 320f, 10f),
+                    trackedBoss.HealthFraction, new Color(0.68f, 0.1f, 0.22f));
+            }
+
+            if (dialogueSession != null && dialogueSession.IsActive)
+            {
+                GUI.Box(new Rect(24f, height - 310f, width - 48f, 128f), GUIContent.none);
+                GUI.Label(new Rect(40f, height - 302f, width - 80f, 24f), dialogueSession.SpeakerName, labelStyle);
+                if (dialogueSession.IsOfferingQuest)
+                {
+                    GUI.Label(new Rect(40f, height - 270f, width - 80f, 30f), dialogueSession.QuestChoicePrompt, smallStyle);
+                    if (GUI.Button(new Rect(width - 260f, height - 222f, 104f, 32f), GameLocale.Text("قبول", "Accept")))
+                        dialogueSession.AcceptQuest();
+                    if (GUI.Button(new Rect(width - 144f, height - 222f, 104f, 32f), GameLocale.Text("لاحقاً", "Later")))
+                        dialogueSession.Close();
+                }
+                else if (!string.IsNullOrEmpty(dialogueSession.ResultMessage))
+                {
+                    GUI.Label(new Rect(40f, height - 270f, width - 80f, 32f), dialogueSession.ResultMessage, smallStyle);
+                    if (GUI.Button(new Rect(width - 160f, height - 222f, 120f, 32f), GameLocale.Text("إغلاق", "Close")))
+                        dialogueSession.Close();
+                }
+                else
+                {
+                    GUI.Label(new Rect(40f, height - 270f, width - 80f, 42f), dialogueSession.CurrentLine, smallStyle);
+                    if (GUI.Button(new Rect(width - 160f, height - 222f, 120f, 32f), GameLocale.Text("التالي", "Next")))
+                        dialogueSession.Advance();
+                }
+            }
+
             if (playerInteractor != null && !string.IsNullOrEmpty(playerInteractor.CurrentPrompt))
             {
                 GUI.Box(new Rect(width * 0.5f - 150f, height * 0.70f, 300f, 44f), GUIContent.none);

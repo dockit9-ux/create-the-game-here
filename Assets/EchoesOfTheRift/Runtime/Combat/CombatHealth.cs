@@ -35,7 +35,7 @@ namespace EchoesOfTheRift.Combat
             float appliedDamage = damage.Amount * guardDamageMultiplier * transformationDamageMultiplier;
             if (appliedDamage <= 0f) return;
 
-            LastDamageInstigator = damage.Instigator;
+            LastDamageInstigator = damage.Source;
             CurrentHealth = Mathf.Max(0f, CurrentHealth - appliedDamage);
             Damaged?.Invoke(damage);
             HealthChanged?.Invoke(CurrentHealth, maximumHealth);

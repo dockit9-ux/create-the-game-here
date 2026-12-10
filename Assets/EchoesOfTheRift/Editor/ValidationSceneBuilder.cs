@@ -16,6 +16,9 @@ using EchoesOfTheRift.UI;
 using EchoesOfTheRift.World;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Quests;
+using EchoesOfTheRift.NPCs;
+using EchoesOfTheRift.Bosses;
+using EchoesOfTheRift.Inventory;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -38,7 +41,10 @@ namespace EchoesOfTheRift.Editor
             AbilityDefinition[] techniques = GameDataBootstrapper.LoadSpecialTechniqueCatalogue();
             SkillDefinition[] starterSkills = GameDataBootstrapper.LoadStarterSkills();
             QuestDefinition[] storyQuests = GameDataBootstrapper.LoadStoryQuests();
+            NPCDefinition[] storyNpcs = GameDataBootstrapper.LoadStoryNPCs();
+            InventoryItemDefinition[] items = GameDataBootstrapper.LoadStarterItems();
             WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
+            BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
             if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null || forms.Length != 4)
                 throw new InvalidOperationException("Gameplay data assets could not be created.");
 
@@ -83,6 +89,10 @@ namespace EchoesOfTheRift.Editor
             EnergyResource playerEnergy = player.AddComponent<EnergyResource>();
             PlayerProgression progression = player.AddComponent<PlayerProgression>();
             progression.Configure(playerHealth, playerEnergy, starterSkills);
+            PlayerInventory inventory = player.AddComponent<PlayerInventory>();
+            inventory.Configure(items, playerHealth, playerEnergy);
+            player.AddComponent<BossProgression>();
+            DialogueSession dialogueSession = player.AddComponent<DialogueSession>();
             MobileTouchInput touchInput = player.AddComponent<MobileTouchInput>();
             TransformationController transformationController = player.AddComponent<TransformationController>();
             ThirdPersonPlayerMotor motor = player.AddComponent<ThirdPersonPlayerMotor>();
@@ -123,7 +133,6 @@ namespace EchoesOfTheRift.Editor
 
             QuestLog questLog = player.AddComponent<QuestLog>();
             questLog.Configure(storyQuests, progression);
-            questLog.Accept("quest.first_echoes");
 
             WorldDiscoveryState discovery = player.AddComponent<WorldDiscoveryState>();
             discovery.Configure(regions);
@@ -133,8 +142,10 @@ namespace EchoesOfTheRift.Editor
             regionLoader.Configure(player.transform, saveController, discovery, regions);
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
-            hud.Configure(playerHealth, playerEnergy, transformationController, interactor, questLog, abilityCaster);
+            hud.Configure(playerHealth, playerEnergy, transformationController, interactor,
+                questLog, abilityCaster, dialogueSession);
 
+            CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
             CreateEnemy(new Vector3(0f, 0f, 7.5f), player.transform);
             CreateEnemy(new Vector3(-3.5f, 0f, 12f), player.transform);
 
@@ -179,7 +190,20 @@ namespace EchoesOfTheRift.Editor
             chest.name = "Ancient Treasure Cache - Graybox";
             chest.transform.position = position;
             chest.transform.localScale = new Vector3(0.9f, 0.65f, 0.65f);
-            chest.AddComponent<TreasureCache>();
+            TreasureCache cache = chest.AddComponent<TreasureCache>();
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            PlayerInventory inventory = player != null ? player.GetComponent<PlayerInventory>() : null;
+            InventoryItemDefinition herb = GameDataBootstrapper.LoadStarterItems()[0];
+            cache.Configure(inventory, herb, 2, 25);
+        }
+
+        private static void CreateStoryNpc(Vector3 position, NPCDefinition definition)
+        {
+            GameObject npc = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            npc.name = definition != null ? definition.DisplayName : "Mira - Graybox NPC";
+            npc.transform.position = position;
+            npc.transform.localScale = new Vector3(0.78f, 0.95f, 0.78f);
+            npc.AddComponent<NPCInteractable>().Configure(definition);
         }
 
         private static void CreateEnemy(Vector3 position, Transform target)

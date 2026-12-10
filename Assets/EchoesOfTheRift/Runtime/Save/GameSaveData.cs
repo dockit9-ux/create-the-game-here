@@ -4,23 +4,20 @@ using UnityEngine;
 namespace EchoesOfTheRift.Save
 {
     [Serializable]
-    public sealed class QuestObjectiveProgressSaveData
-    {
-        public string objectiveId;
-        public int progress;
-    }
-
+    public sealed class QuestObjectiveProgressSaveData { public string objectiveId; public int progress; }
     [Serializable]
     public sealed class QuestProgressSaveData
     {
         public string questId;
         public QuestObjectiveProgressSaveData[] objectives = Array.Empty<QuestObjectiveProgressSaveData>();
     }
+    [Serializable]
+    public sealed class InventoryStackSaveData { public string itemId; public int quantity; }
 
     [Serializable]
     public sealed class GameSaveData
     {
-        public int schemaVersion = 2;
+        public int schemaVersion = 3;
         public string currentRegion = "VerdantReach";
         public Vector3 playerPosition;
         public Quaternion playerRotation;
@@ -34,11 +31,16 @@ namespace EchoesOfTheRift.Save
         public float health = 100f;
         public float energy = 25f;
         public string equippedWeaponId = "weapon.training_sword";
+        // Kept for reading older saves that used one id per item.
         public string[] inventoryItemIds = Array.Empty<string>();
+        public InventoryStackSaveData[] inventoryStacks = Array.Empty<InventoryStackSaveData>();
+        public int currency;
+        public int languageIndex;
         public string[] unlockedTransformationIds = { "form.rift_awakening" };
         public string[] unlockedSkillIds = Array.Empty<string>();
         public string[] completedQuestIds = Array.Empty<string>();
         public QuestProgressSaveData[] activeQuestProgress = Array.Empty<QuestProgressSaveData>();
+        public string[] completedBossIds = Array.Empty<string>();
         public string[] discoveredRegionIds = { "VerdantReach" };
         public string[] discoveredLocationIds = Array.Empty<string>();
     }

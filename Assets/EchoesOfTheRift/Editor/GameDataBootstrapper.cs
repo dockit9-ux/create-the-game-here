@@ -6,6 +6,10 @@ using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.World;
+using EchoesOfTheRift.NPCs;
+using EchoesOfTheRift.Bosses;
+using EchoesOfTheRift.Inventory;
+using EchoesOfTheRift.Localization;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -17,6 +21,9 @@ namespace EchoesOfTheRift.Editor
         private const string SkillFolder = "Assets/EchoesOfTheRift/Data/Skills";
         private const string QuestFolder = "Assets/EchoesOfTheRift/Data/Quests";
         private const string RegionFolder = "Assets/EchoesOfTheRift/Data/Regions";
+        private const string NPCFolder = "Assets/EchoesOfTheRift/Data/NPCs";
+        private const string BossFolder = "Assets/EchoesOfTheRift/Data/Bosses";
+        private const string ItemFolder = "Assets/EchoesOfTheRift/Data/Items";
 
         internal static WeaponDefinition LoadTrainingSword()
         {
@@ -103,6 +110,114 @@ namespace EchoesOfTheRift.Editor
                 celestialSpear,
                 EnsureAbility("Ability_VoidImpact.asset", "ability.void_impact", "صدمة الفراغ", 55f, 12f, 3.2f, 3.8f, 82f)
             };
+        }
+
+        internal static NPCDefinition[] LoadStoryNPCs()
+        {
+            EnsureFolder(NPCFolder);
+            const string path = "Assets/EchoesOfTheRift/Data/NPCs/NPC_Mira.asset";
+            NPCDefinition asset = AssetDatabase.LoadAssetAtPath<NPCDefinition>(path);
+            if (asset == null)
+            {
+                var name = new LocalizedLine { arabic = "ميرا حارسة الأطلال", english = "Mira, Keeper of the Ruins" };
+                var lines = new[]
+                {
+                    new LocalizedLine
+                    {
+                        arabic = "أخيراً وصل حامل العلامة. الغابة تهمس باسمك منذ أن انشقّ الصدع.",
+                        english = "At last, the bearer of the mark has arrived. The forest has whispered your name since the Rift opened."
+                    },
+                    new LocalizedLine
+                    {
+                        arabic = "تسللت مخلوقات الصدع إلى الأطلال. أهزم اثنين منها وافتح الصندوق القديم؛ فقد تركت لك فيه مورداً يساعدك.",
+                        english = "Rift creatures have entered the ruins. Defeat two of them and open the ancient cache; I left a useful supply inside."
+                    },
+                    new LocalizedLine
+                    {
+                        arabic = "هذه أولى خطواتك. لا تثق بكل ما تسمعه من الصدع.",
+                        english = "This is only your first step. Do not trust everything you hear from the Rift."
+                    }
+                };
+                asset = ScriptableObject.CreateInstance<NPCDefinition>();
+                asset.Configure("npc.mira", name, lines, "quest.first_echoes");
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            return new[] { asset };
+        }
+
+        internal static InventoryItemDefinition[] LoadStarterItems()
+        {
+            EnsureFolder(ItemFolder);
+            return new[]
+            {
+                EnsureItem("Item_HealingHerb.asset", "item.healing_herb", "عشبة شفاء", "Healing Herb",
+                    InventoryItemKind.Consumable, 20, 35f, 0f),
+                EnsureItem("Item_RiftShard.asset", "item.rift_shard", "شظية الصدع", "Rift Shard",
+                    InventoryItemKind.Material, 99, 0f, 0f),
+                EnsureItem("Item_IronOre.asset", "item.iron_ore", "خام الحديد", "Iron Ore",
+                    InventoryItemKind.Material, 99, 0f, 0f),
+                EnsureItem("Item_FrostEssence.asset", "item.frost_essence", "جوهر الصقيع", "Frost Essence",
+                    InventoryItemKind.Material, 99, 0f, 0f),
+                EnsureItem("Item_EmberCore.asset", "item.ember_core", "قلب الجمر", "Ember Core",
+                    InventoryItemKind.Material, 99, 0f, 0f)
+            };
+        }
+
+        private static InventoryItemDefinition EnsureItem(string fileName, string id,
+            string arabic, string english, InventoryItemKind kind, int stack, float heal, float restoreEnergy)
+        {
+            string path = ItemFolder + "/" + fileName;
+            InventoryItemDefinition asset = AssetDatabase.LoadAssetAtPath<InventoryItemDefinition>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<InventoryItemDefinition>();
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            asset.Configure(id, arabic, english, kind, stack, heal, restoreEnergy);
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        internal static BossDefinition[] LoadAllBosses()
+        {
+            EnsureFolder(BossFolder);
+            return new[]
+            {
+                EnsureBoss("Boss_VerdantGuardian.asset", "boss.verdant_guardian", "VerdantReach",
+                    "حارس الجذور القديمة", "Guardian of Ancient Roots", 850f, 2.5f, 3f, 240),
+                EnsureBoss("Boss_EmberTyrant.asset", "boss.ember_tyrant", "EmberScar",
+                    "طاغية الجمر", "Ember Tyrant", 1250f, 2.8f, 3.2f, 420),
+                EnsureBoss("Boss_FrostWarden.asset", "boss.frost_warden", "Frostveil",
+                    "حارس الصقيع", "Frost Warden", 1500f, 2.2f, 3.4f, 600),
+                EnsureBoss("Boss_MireOracle.asset", "boss.mire_oracle", "DrownedMire",
+                    "عرّافة المستنقع", "Mire Oracle", 1850f, 2.1f, 3.5f, 820),
+                EnsureBoss("Boss_RiftSovereign.asset", "boss.rift_sovereign", "HollowCitadel",
+                    "سيّد الصدع", "Rift Sovereign", 2600f, 3f, 3.8f, 1400)
+            };
+        }
+
+        private static BossDefinition EnsureBoss(string fileName, string id, string regionId,
+            string arabic, string english, float health, float speed, float range, int xp)
+        {
+            string path = BossFolder + "/" + fileName;
+            BossDefinition asset = AssetDatabase.LoadAssetAtPath<BossDefinition>(path);
+            if (asset == null)
+                asset = ScriptableObject.CreateInstance<BossDefinition>();
+
+            var patterns = new[]
+            {
+                BossPatternFactory.Create(id + ".sweep", BossAttackStyle.MeleeSweep,
+                    0f, 4.2f, 24f, 2.2f, 0.85f, 0.7f, 2.8f, 11f),
+                BossPatternFactory.Create(id + ".shockwave", BossAttackStyle.GroundShockwave,
+                    0f, 8f, 32f, 4.4f, 1.25f, 1f, 5.4f, 11f),
+                BossPatternFactory.Create(id + ".rift_projectile", BossAttackStyle.RiftProjectile,
+                    4f, 20f, 27f, 1.2f, 0.9f, 0.8f, 4.3f, 13f)
+            };
+            asset.Configure(id, regionId, arabic, english, health, speed, range, xp,
+                0.68f, 0.32f, patterns);
+            if (AssetDatabase.GetAssetPath(asset) == string.Empty) AssetDatabase.CreateAsset(asset, path);
+            EditorUtility.SetDirty(asset);
+            return asset;
         }
 
         internal static WorldRegionDefinition[] LoadAllRegions()

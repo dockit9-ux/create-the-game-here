@@ -110,9 +110,11 @@ namespace EchoesOfTheRift.World
                 for (int componentIndex = 0; componentIndex < behaviours.Length; componentIndex++)
                 {
                     MonoBehaviour behaviour = behaviours[componentIndex];
-                    if (!(behaviour is IWorldInteractable interactable) ||
-                        !interactable.CanInteract(gameObject))
-                        continue;
+                    if (!(behaviour is IWorldInteractable interactable)) continue;
+                    bool canInteract = interactable.CanInteract(gameObject);
+                    string prompt = interactable.GetPrompt(gameObject);
+                    // Keep locked-region explanations visible even though the gate cannot yet be used.
+                    if (!canInteract && string.IsNullOrEmpty(prompt)) continue;
 
                     Vector3 closestPoint = candidateCollider.ClosestPoint(origin);
                     float distance = (closestPoint - origin).sqrMagnitude;
@@ -121,7 +123,7 @@ namespace EchoesOfTheRift.World
                     nearestDistance = distance;
                     nearestBehaviour = behaviour;
                     nearestTarget = interactable;
-                    nearestPrompt = interactable.GetPrompt(gameObject);
+                    nearestPrompt = prompt;
                 }
             }
 

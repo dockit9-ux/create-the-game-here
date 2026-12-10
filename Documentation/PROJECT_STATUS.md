@@ -4,12 +4,9 @@ Last updated: 2026-12-10.
 
 ## Repository and workflow
 
-- [x] New GitHub repository: dockit9-ux/create-the-game-here.
-- [x] Default branch confirmed: main.
-- [x] main, develop, and feature/unity-foundation exist.
-- [x] Draft pull request #1 targets develop.
+- [x] Repository and branches exist: main, develop, feature/unity-foundation.
+- [x] Draft pull request #1 targets develop; not merged.
 - [x] GitHub permissions verified: admin, maintain, pull, push, triage.
-- [ ] Pull request is not merged.
 - [ ] Branch protection / required-check policy not independently verified.
 
 ## Pinned toolchain
@@ -17,44 +14,41 @@ Last updated: 2026-12-10.
 - Unity Editor: **6000.3.28f1 (Unity 6.3 LTS)**.
 - URP: **17.3.0**.
 - Input System: **1.20.2**.
-- Android build entry point sets IL2CPP and ARM64.
-- Keep these pinned; do not change without a verified migration.
-
-Unity 6.7 LTS was announced on 2026-12-09, but the UBA supported-version table checked on 2026-12-10 did not list 6000.7 LTS as supported. The project remains on 6000.3.28f1, the selected stable UBA-supported LTS patch.
+- Android entry point sets IL2CPP and ARM64.
+- Keep pinned versions until a real import/build validates any migration.
 
 ## Source foundations — not Unity-tested
 
 | Area | Current source work | Status |
 |---|---|---|
-| Third-person movement | Camera-relative CharacterController, jump, gravity, sprint and progression movement bonuses | Implemented; Unity compile/runtime unverified |
-| Orbit camera | 360 yaw, pitch, smooth follow, sphere-cast obstruction, touch drag | Implemented; Unity runtime unverified |
-| Mobile input | Multi-touch joystick/look, sprint, combat, transform, ability, interact | Input router implemented; final configurable HUD and device testing pending |
-| Protagonist | Articulated procedural 3D blockout with primitive parts | Graybox only; no production skinned rig/animation |
-| Enemies | Procedural Rift creature and basic melee chase/attack; defeat awards XP and quest signal | One basic enemy class; no navmesh/ranged/flying/boss archetypes |
-| Combat | Light/heavy attacks, three-step light chain, guard reduction, dodge invulnerability, deduplicated 3D overlap hits and skill damage bonuses | Partial; no charged, air, parry, counters, lock-on, finishers or weapon-specific full movesets |
-| Weapons | Six ScriptableObject weapon definitions | Data foundations only; equip/upgrade UI, separate movesets and bow projectiles pending |
-| Transformations | Four form data assets, timed activation, energy costs, stat multipliers and unique ability links | Framework only; form-specific models, animation, VFX and cinematics pending |
-| Abilities | Area caster with costs/cooldowns; four form-linked definitions | Framework only; all eight named techniques not yet authored as distinct mechanics |
-| World interaction | Generic interactable scan/prompt and treasure cache with healing/energy and quest signal | One graybox interactable; doors, keys, mechanisms, shrines and NPCs pending |
-| Quests | First quest definition, signal bus, enemy-defeat and treasure objectives, objective tracker | First graybox objective loop wired in source; Unity runtime verification pending |
-| Progression | XP/level, skill points, four attributes, six skill-tree categories, data-driven skill effects | Foundation; catalogue/balance/UI and tests pending |
-| Saving | Schema 2, temp-file/backup recovery, v1 migration, player stats, skills and active/completed quests | Partial; inventory/equipment/transformation/discovery/settings still incomplete |
-| Environment | Verdant Reach graybox generator with trees, rocks, ruins, cache and two enemy spawns | Generator not run in Unity; no water, villages, caves, shrine or boss yet |
-| HUD | Temporary Arabic health/energy, form, quest and interaction debug display | Not final Canvas; Arabic shaping/RTL not verified |
-| CI | GitHub Actions checks pinned metadata, source structure and Python integrity tests | Source-only CI; not a Unity build |
-| Unity / APK | Android ARM64 IL2CPP build method exists | Blocked; no Dashboard/UBA authorization, no APK |
+| Third-person movement / orbit camera | CharacterController, camera-relative movement, jump, sprint, 360 orbit, collision avoidance, touch drag | Source implemented; Unity runtime unverified |
+| Mobile input | Multi-touch joystick, look, attack, dodge, block, transform, interaction, primary/secondary abilities and cycling | Router implemented; final configurable touch HUD and device validation pending |
+| Protagonist / enemies | Procedural articulated hero and Rift creature | Graybox only; no final skinned rig/animations |
+| Combat | Light/heavy attacks, light combo, guard, dodge i-frames, deduplicated 3D hit queries | Partial; no parry, counters, air/sprint attacks, lock-on, full weapon movesets or finishers |
+| Weapons | Six weapon data definitions | Data only; unlock/equip/upgrade UI, animation sets and bow projectile combat pending |
+| Transformations | Four forms with energy, timed stats, unique ability links and save hooks for unlocked forms | Framework only; different models, animations and cinematic sequences pending |
+| Energy techniques | Eight behaviour types: forward wave, normal/piercing projectile, dash, weapon buff, shockwave, radial burst and delayed impact | Source foundation; final VFX/audio, balancing and Unity tests pending |
+| RPG progression | XP, levels, attributes, six skill categories, skill effects and quest objective tracker | Source foundation; full skill catalogue and UI pending |
+| NPC / dialogue | Bilingual NPC data, tap-to-talk interaction, dialogue flow and quest offer/acceptance UI | Graybox source integrated into validation-scene generator; Unity run pending |
+| Bosses | Five regional boss definitions, three telegraphed attack styles, health phases, projectiles, rewards and completion ledger | Boss source and spawn generator added; not run/tuned in Unity |
+| Inventory | Stack-limited items, consumables, currency, chest loot and save integration | Source foundation; equipment, armour, crafting and merchant UI pending |
+| Saving | Schema v3, v1/v2 migration, backup recovery, progression, quests, inventory, currency, bosses, transformations and language | Source foundation; restart and Android lifecycle tests pending |
+| Regions | Five definitions, additive loader, gates, discovery, day/night and weather | Graybox scene generator exists; scenes not generated or tested in Unity |
+| UI / localization | Arabic-first temporary HUD; Arabic/English localized dialogue and persisted language choice | Not final UI; full RTL/shaping and translated content pending |
+| CI | GitHub Actions metadata/file-integrity and Python tests | Source-only CI; not a Unity compile |
+| Android | ARM64 IL2CPP build method | Blocked; no authorized Unity Dashboard/UBA build and no APK |
 
-## Not started or still missing
+## Still missing from the full request
 
-Main menu and intro; five authored connected regions; story/NPC dialogue; proper boss AI and arenas; all eight unique techniques; four unique transformation appearances and cinematics; six complete weapon movesets; inventory, armour, crafting, loot, settings and equipment UI; functional shrines/map/fast travel; full weather/day-night; verified Arabic shaping and English localization; production art/rigging/animation/audio; world streaming/LOD/pooling; URP asset assignment; Unity EditMode/PlayMode testing; APK and physical device tests.
+Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, shrines, map and fast travel; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; polished settings and separate audio controls; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling/profiling and quality presets; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
-## Blockers
+## Hard blockers
 
-1. Unity Dashboard / Build Automation sign-in and repository authorization are not available in the current browser connection.
-2. No Unity Editor import or C# compile has been performed.
-3. URP package is pinned but no UniversalRenderPipelineAsset is assigned in GraphicsSettings/QualitySettings.
-4. The graybox scene generator has not run inside Unity.
-5. No Android ARM64 APK/AAB has been built or verified.
-6. No 60 FPS, thermal, memory, battery or crash measurements exist for the target phone.
+1. Unity Dashboard / Build Automation is not authenticated or authorized in this connected session.
+2. No Unity Editor import or C# compilation has been run.
+3. URP 17.3.0 is pinned but no UniversalRenderPipelineAsset is assigned in GraphicsSettings/QualitySettings.
+4. Graybox scene generators have not been executed inside Unity.
+5. No Android ARM64 APK/AAB exists.
+6. No Realme X2 Pro FPS, frame-time, thermal, memory, battery or crash measurements exist.
 
-A passing source-validation workflow is not a Unity compilation, APK build, or device acceptance result.
+A green repository CI workflow is not a Unity compile, APK or device acceptance test.

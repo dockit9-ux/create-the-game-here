@@ -4,6 +4,7 @@ using UnityEngine.InputSystem;
 using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Save;
 
 namespace EchoesOfTheRift.Transformations
 {
@@ -87,6 +88,31 @@ namespace EchoesOfTheRift.Transformations
             bool pressed = transformAction != null && transformAction.WasPressedThisFrame();
             if (mobileInput != null) pressed |= mobileInput.ConsumeTransformPressed();
             if (pressed) TryActivateNext();
+        }
+
+        public void Capture(GameSaveData data)
+        {
+            if (data == null || forms == null) return;
+            var unlocked = new System.Collections.Generic.List<string>();
+            for (int index = 0; index < forms.Length; index++)
+                if (forms[index] != null && index < unlockedForms.Length && unlockedForms[index])
+                    unlocked.Add(forms[index].FormId);
+            data.unlockedTransformationIds = unlocked.ToArray();
+        }
+
+        public void Restore(GameSaveData data)
+        {
+            if (unlockedForms == null || unlockedForms.Length != 4)
+                unlockedForms = new[] { true, false, false, false };
+            for (int index = 0; index < unlockedForms.Length; index++) unlockedForms[index] = index == 0;
+            if (data == null || data.unlockedTransformationIds == null || forms == null) return;
+            for (int index = 0; index < forms.Length; index++)
+            {
+                if (forms[index] == null) continue;
+                for (int savedIndex = 0; savedIndex < data.unlockedTransformationIds.Length; savedIndex++)
+                    if (data.unlockedTransformationIds[savedIndex] == forms[index].FormId)
+                        unlockedForms[(int)forms[index].Form] = true;
+            }
         }
 
         public bool UnlockForm(TransformationForm form)

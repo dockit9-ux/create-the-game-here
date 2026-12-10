@@ -2,36 +2,35 @@
 
 Last checked: 2026-12-10.
 
-## Toolchain and release blockers
+## Build blockers
 
-1. Unity Editor is pinned at 6000.3.28f1, but the execution session has no Unity Editor, .NET/C# compiler, Blender, Android SDK/NDK, Gradle or adb.
-2. Unity Build Automation support is documented, but the Unity Dashboard browser connection is not authenticated/authorized for this project. No cloud player build has started.
-3. URP 17.3.0 is pinned; a UniversalRenderPipelineAsset is not yet committed or assigned to GraphicsSettings/QualitySettings.
-4. ValidationSceneBuilder exists, but Unity has not executed it. No generated .unity scene is committed.
-5. Android ARM64 IL2CPP build code exists but has not run. No APK exists.
-6. GitHub Actions checks repository metadata and Python tests only; it does not import Unity, compile C#, run EditMode/PlayMode tests, or build Android.
+- No Unity Editor, C# compiler, Blender, Android SDK/NDK, Gradle or adb is available in this execution session.
+- Unity Dashboard / UBA is not authenticated or authorized for this project in the connected browser profile.
+- URP package is pinned, but no UniversalRenderPipelineAsset has been committed or assigned in GraphicsSettings/QualitySettings.
+- Scene-generation menu items exist but have not run in Unity. Generated .unity scenes/assets are not yet committed.
+- Android ARM64 IL2CPP build entry point has not run. No APK exists.
+- GitHub Actions performs source validation only; it does not compile C# or execute Unity tests.
 
-## Gameplay limits
+## Gameplay gaps
 
-- The multi-touch input router is not yet a polished, configurable button Canvas. Left-handed layout, button size/position settings, sensitivity, safe-area handling, vibration and device-aspect tests remain.
-- The hero and enemy use procedural primitive blockout meshes, not final production models, skinning or polished animations.
-- Combat provides light/heavy attacks and a three-step light combo, overlap checks, guard mitigation and dodge invulnerability. It lacks animation-window hitboxes, charged/sprint/jump/air attacks, parry, counter, stagger, hit-stop, lock-on and finishers.
-- Six weapon categories have data definitions but not distinct full movesets, animation clips, upgrade/equipment UX or a bow projectile system.
-- Four form data definitions and four ability references exist; they do not yet have visibly distinct final models, animations, cinematics, unique VFX and layered audio.
-- The area ability caster is a foundation, not eight authored techniques. Spiral Core, Rift Blast, Shadow Flash, Earthbreaker, Astral Edge, Nova Burst, Celestial Spear and Void Impact still need separate mechanics and authored effects.
-- The first quest uses only test signals for enemy defeats and opening a cache. Story NPCs, dialogue, side quests, main quest chain and regional rewards remain.
-- TreasureCache is a graybox object; opened-state/loot persistence, keys, locked doors, shrines, levers and puzzle mechanics remain.
-- Progression now includes XP, levels, stat points and six skill-tree categories in source, but the authored catalogue, balance, UI and Unity tests are incomplete.
-- Save schema v2 migrates v1 and captures progression/quest foundations. Inventory, armour, resources, unlocked transformations, region discoveries, boss completions and settings still need complete ownership/persistence integration.
-- Only the first region's graybox generation recipe exists. No five-region production environments, authored landmarks, rivers, villages, caves, shrines or bosses exist.
-- Main menu, production UI, RTL shaping/English localization, audio/music, fast travel, world map, weather/day-night and production art are pending.
+- Protagonist and enemy art are procedural primitive blockouts, not finished production models, rigging or animations.
+- Combat remains basic light/heavy attacks, a light combo, guard and dodge. Parry/counter, stagger, hit-stop, lock-on, aerial/sprint/charged attacks and finishers remain.
+- Six weapon categories are definitions only; full weapon-specific combos/animations, equipment, upgrades and bow projectile loop remain.
+- Four transformation data forms do not yet have distinct final models, cinematics, bespoke animations or authored VFX/audio.
+- Eight ability behaviours are represented in code, but final authored VFX/audio, bespoke animation, balancing and tests remain.
+- NPC dialogue, quest offer and five boss behaviour foundations exist in source; their scenes have not been generated or played in Unity.
+- Boss models, arenas, boss-specific cinematics, unique attack animation and polished encounter design remain.
+- Inventory/currency/consumables and chest rewards have source foundations; equipment, armour, crafting, loot tables and traders are incomplete.
+- Five regions have separate graybox recipes; villages, waterfalls, caves, dungeons, shrines, secrets, wildlife, patrols, map and fast travel remain.
+- Weather/time system controls directional light, ambient light and fog; complete sky, wind, weather particles, surface effects and audio remain.
+- Main menu, polished HUD, settings, audio controls and full Arabic/English UI translation remain.
+- Arabic/English NPC dialogue can switch language, but full Arabic shaping, RTL layout and Android font verification are not implemented.
+- Save schema v3 captures progression, quests, inventory, currency, bosses, regions, transformations and language. Application restart, interrupted-write and Android lifecycle tests are pending.
 
 ## Device / performance
 
-No APK installation, FPS, frame time, crash, memory, CPU/GPU, temperature, thermal or battery test has been performed. 60 FPS is a target only. Realme X2 Pro device acceptance is pending.
+No APK installation, FPS, frame time, crash, memory, CPU/GPU, temperature, thermal or battery test has been performed. 60 FPS remains a target only. Realme X2 Pro device acceptance is pending.
 
 ## Governance / cost
 
-- GitHub admin and push permission verified.
-- Branch protection/ruleset settings not independently verified.
-- No signing key, paid subscription, purchased asset or external spending action was created.
+GitHub admin and push permissions were verified. Branch protection settings were not independently verified. No paid service, purchased asset, signing key or external spending action was created.

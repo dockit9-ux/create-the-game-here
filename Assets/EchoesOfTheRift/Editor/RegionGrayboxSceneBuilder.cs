@@ -3,6 +3,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using EchoesOfTheRift.World;
+using EchoesOfTheRift.Bosses;
+using EchoesOfTheRift.Combat;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -21,6 +23,7 @@ namespace EchoesOfTheRift.Editor
             EnsureFolder(SceneFolder);
             EnsureFolder(MaterialFolder);
             WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
+            BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
             var buildScenes = new List<EditorBuildSettingsScene>();
             for (int index = 0; index < EditorBuildSettings.scenes.Length; index++)
             {
@@ -33,7 +36,7 @@ namespace EchoesOfTheRift.Editor
             {
                 WorldRegionDefinition region = regions[index];
                 string path = SceneFolder + "/" + region.SceneName + ".unity";
-                BuildRegion(region, path, regions);
+                BuildRegion(region, path, regions, bosses);
                 buildScenes.Add(new EditorBuildSettingsScene(path, true));
             }
 
@@ -44,7 +47,7 @@ namespace EchoesOfTheRift.Editor
         }
 
         private static void BuildRegion(WorldRegionDefinition region, string scenePath,
-            WorldRegionDefinition[] allRegions)
+            WorldRegionDefinition[] allRegions, BossDefinition[] bosses)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.fog = true;
@@ -62,6 +65,8 @@ namespace EchoesOfTheRift.Editor
             BuildLandmarks(region, stone, accent, flora);
             WorldRegionDefinition nextRegion = NextRegion(region, allRegions);
             if (nextRegion != null) CreateGate(nextRegion);
+            BossDefinition regionalBoss = FindBoss(region.RegionId, bosses);
+            if (regionalBoss != null) CreateBoss(regionalBoss);
 
             var spawn = new GameObject("Region Spawn Point");
             spawn.transform.position = new Vector3(0f, 0.15f, -4f);
@@ -126,6 +131,40 @@ namespace EchoesOfTheRift.Editor
                     Prop(PrimitiveType.Cube, "Final Gate Placeholder", new Vector3(0f, 2.8f, 18f), new Vector3(5f, 5.6f, 0.7f), accent);
                     break;
             }
+        }
+
+        private static BossDefinition FindBoss(string regionId, BossDefinition[] bosses)
+        {
+            if (bosses == null) return null;
+            for (int index = 0; index < bosses.Length; index++)
+                if (bosses[index] != null && bosses[index].RegionId == regionId) return bosses[index];
+            return null;
+        }
+
+        private static void CreateBoss(BossDefinition definition)
+        {
+            GameObject boss = new GameObject("Boss - " + definition.DisplayNameArabic + " - Graybox");
+            boss.transform.position = new Vector3(7f, 0f, 7f);
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Boss Body Placeholder";
+            body.transform.SetParent(boss.transform, false);
+            body.transform.localPosition = new Vector3(0f, 1.45f, 0f);
+            body.transform.localScale = new Vector3(1.7f, 1.5f, 1.7f);
+            GameObject core = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            core.name = "Boss Rift Core Placeholder";
+            core.transform.SetParent(boss.transform, false);
+            core.transform.localPosition = new Vector3(0f, 3.4f, 0.25f);
+            core.transform.localScale = Vector3.one * 0.9f;
+            Collider bodyCollider = body.GetComponent<Collider>();
+            Collider coreCollider = core.GetComponent<Collider>();
+            if (bodyCollider != null) bodyCollider.enabled = false;
+            if (coreCollider != null) coreCollider.enabled = false;
+            CharacterController controller = boss.AddComponent<CharacterController>();
+            controller.height = 3.5f;
+            controller.radius = 0.85f;
+            controller.center = new Vector3(0f, 1.75f, 0f);
+            boss.AddComponent<CombatHealth>();
+            boss.AddComponent<BossBrain>().Configure(definition);
         }
 
         private static WorldRegionDefinition NextRegion(WorldRegionDefinition current,

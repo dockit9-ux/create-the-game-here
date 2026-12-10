@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.Save
 {
     public static class SaveService
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
         private const string SaveFileName = "echoes-save.json";
         private const string TemporarySuffix = ".tmp";
         private const string BackupSuffix = ".bak";
@@ -113,10 +113,23 @@ namespace EchoesOfTheRift.Save
                     loaded.activeQuestProgress = Array.Empty<QuestProgressSaveData>();
                     loaded.discoveredRegionIds = new[] { "VerdantReach" };
                     loaded.discoveredLocationIds = Array.Empty<string>();
+                    loaded.schemaVersion = 2;
+                }
+
+                if (loaded.schemaVersion == 2)
+                {
+                    loaded.inventoryStacks = Array.Empty<InventoryStackSaveData>();
+                    loaded.currency = 0;
+                    loaded.languageIndex = 0;
+                    loaded.completedBossIds = Array.Empty<string>();
                     loaded.schemaVersion = CurrentSchemaVersion;
                 }
 
                 if (loaded.inventoryItemIds == null) loaded.inventoryItemIds = Array.Empty<string>();
+                if (loaded.inventoryStacks == null) loaded.inventoryStacks = Array.Empty<InventoryStackSaveData>();
+                if (loaded.completedBossIds == null) loaded.completedBossIds = Array.Empty<string>();
+                loaded.currency = Mathf.Max(0, loaded.currency);
+                loaded.languageIndex = Mathf.Clamp(loaded.languageIndex, 0, 1);
                 if (loaded.unlockedTransformationIds == null)
                     loaded.unlockedTransformationIds = new[] { "form.rift_awakening" };
                 if (loaded.unlockedSkillIds == null) loaded.unlockedSkillIds = Array.Empty<string>();

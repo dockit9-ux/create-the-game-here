@@ -1,7 +1,11 @@
 using UnityEngine;
+using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Inventory;
+using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Quests;
+using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Save
@@ -14,8 +18,13 @@ namespace EchoesOfTheRift.Save
         [SerializeField] private PlayerProgression progression;
         [SerializeField] private QuestLog questLog;
         [SerializeField] private WorldDiscoveryState discoveryState;
+        [SerializeField] private PlayerInventory inventory;
+        [SerializeField] private BossProgression bossProgression;
+        [SerializeField] private TransformationController transformations;
         [SerializeField] private string currentRegion = "VerdantReach";
         [SerializeField] private string equippedWeaponId = "weapon.training_sword";
+
+        public string CurrentRegion => currentRegion;
 
         private void Awake()
         {
@@ -24,13 +33,13 @@ namespace EchoesOfTheRift.Save
             if (progression == null) progression = GetComponent<PlayerProgression>();
             if (questLog == null) questLog = GetComponent<QuestLog>();
             if (discoveryState == null) discoveryState = GetComponent<WorldDiscoveryState>();
+            if (inventory == null) inventory = GetComponent<PlayerInventory>();
+            if (bossProgression == null) bossProgression = GetComponent<BossProgression>();
+            if (transformations == null) transformations = GetComponent<TransformationController>();
         }
-
-        public string CurrentRegion => currentRegion;
 
         private void Start()
         {
-            // On a first launch there is no file; the authored starting quest remains active.
             if (SaveService.TryLoad(out GameSaveData data, out _))
                 ApplyLoadedData(data);
         }
@@ -44,12 +53,16 @@ namespace EchoesOfTheRift.Save
                 playerRotation = transform.rotation,
                 health = health != null ? health.CurrentHealth : 100f,
                 energy = energy != null ? energy.Current : 25f,
-                equippedWeaponId = equippedWeaponId
+                equippedWeaponId = equippedWeaponId,
+                languageIndex = (int)GameLocale.CurrentLanguage
             };
 
             progression?.Capture(data);
             questLog?.Capture(data);
             discoveryState?.Capture(data);
+            inventory?.Capture(data);
+            bossProgression?.Capture(data);
+            transformations?.Capture(data);
             return SaveService.TrySave(data, out error);
         }
 
@@ -77,9 +90,13 @@ namespace EchoesOfTheRift.Save
             equippedWeaponId = string.IsNullOrWhiteSpace(data.equippedWeaponId)
                 ? "weapon.training_sword" : data.equippedWeaponId;
 
+            GameLocale.RestoreLanguageIndex(data.languageIndex);
             progression?.Restore(data);
             questLog?.Restore(data);
             discoveryState?.Restore(data);
+            inventory?.Restore(data);
+            bossProgression?.Restore(data);
+            transformations?.Restore(data);
             transform.SetPositionAndRotation(data.playerPosition, data.playerRotation);
             if (health != null) health.SetCurrentHealth(data.health);
             if (energy != null) energy.SetCurrent(data.energy);
