@@ -11,6 +11,7 @@ namespace EchoesOfTheRift.World
     public sealed class TreasureCache : MonoBehaviour, IWorldInteractable
     {
         [SerializeField] private string promptArabic = "افتح الصندوق";
+        [SerializeField] private string promptEnglish = "Open treasure cache";
         [SerializeField, Min(0f)] private float energyReward = 15f;
         [SerializeField, Min(0f)] private float healingReward = 10f;
         [SerializeField] private bool startsOpened;
@@ -57,8 +58,9 @@ namespace EchoesOfTheRift.World
                 ? inventory : interactor != null
                     ? interactor.GetComponentInParent<PlayerInventory>() : null;
             return currentInventory != null && !CanAcceptRewards(currentInventory)
-                ? "الحقيبة ممتلئة — أفرغ مساحة أولاً"
-                : promptArabic;
+                ? GameLocale.Text("الحقيبة ممتلئة — أفرغ مساحة أولاً",
+                    "Inventory full — make room first")
+                : GameLocale.Text(promptArabic, promptEnglish);
         }
 
         private bool CanAcceptRewards(PlayerInventory currentInventory)
@@ -78,24 +80,25 @@ namespace EchoesOfTheRift.World
             if (inventory == null) inventory = interactor.GetComponentInParent<PlayerInventory>();
             if (inventory == null || !CanAcceptRewards(inventory)) return;
 
+            bool primaryGranted = rewardItem == null || rewardItemCount <= 0 ||
+                inventory.TryAddItem(rewardItem.ItemId, rewardItemCount);
+            if (!primaryGranted) return;
+
+            bool bonusGranted = bonusRewardItem == null || bonusRewardItemCount <= 0 ||
+                inventory.TryAddItem(bonusRewardItem.ItemId, bonusRewardItemCount);
+            if (!bonusGranted)
+            {
+                if (rewardItem != null && rewardItemCount > 0)
+                    inventory.TryRemoveItem(rewardItem.ItemId, rewardItemCount);
+                return;
+            }
+
+            // Commit the cache only after every item has been added successfully.
             opened = true;
             CombatHealth health = interactor.GetComponentInParent<CombatHealth>();
             EnergyResource resource = interactor.GetComponentInParent<EnergyResource>();
             if (health != null) health.Restore(healingReward);
             if (resource != null) resource.Restore(energyReward);
-
-            if (rewardItem != null && rewardItemCount > 0 &&
-                !inventory.TryAddItem(rewardItem.ItemId, rewardItemCount))
-                return;
-            if (bonusRewardItem != null && bonusRewardItemCount > 0 &&
-                !inventory.TryAddItem(bonusRewardItem.ItemId, bonusRewardItemCount))
-            {
-                if (rewardItem != null && rewardItemCount > 0)
-                    inventory.TryRemoveItem(rewardItem.ItemId, rewardItemCount);
-                opened = false;
-                return;
-            }
-
             inventory.AddCurrency(currencyReward);
             interactor.GetComponentInParent<PlayerSaveController>()?.SaveNow(out _);
             QuestSignalBus.Publish("world.treasure_opened", 1);

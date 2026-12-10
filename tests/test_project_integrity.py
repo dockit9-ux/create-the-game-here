@@ -233,6 +233,14 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("SaveNow", overlay)
         self.assertIn("GetItemDefinition", inventory)
 
+    def test_treasure_cache_commits_only_after_all_rewards_are_added(self):
+        chest = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs").read_text(encoding="utf-8")
+        self.assertIn("bool primaryGranted", chest)
+        self.assertIn("bool bonusGranted", chest)
+        self.assertIn("opened = true;", chest)
+        self.assertLess(chest.index("bool bonusGranted"), chest.index("opened = true;"))
+        self.assertIn("GameLocale.Text(promptArabic, promptEnglish)", chest)
+
     def test_keys_locked_doors_levers_bridges_and_campfires_are_interactable(self):
         door = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs").read_text(encoding="utf-8")
         lever = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs").read_text(encoding="utf-8")

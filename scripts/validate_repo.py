@@ -300,6 +300,14 @@ def main():
     if "CreateLockedDoor" not in scene or "CreateAncientLever" not in scene or "CreateCampfire" not in scene:
         fail("Validation scene lacks the connected world interactables.")
 
+    treasure_cache = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs").read_text(encoding="utf-8")
+    if "bool primaryGranted" not in treasure_cache or "bool bonusGranted" not in treasure_cache:
+        fail("Treasure chest reward delivery must be transactional.")
+    if "opened = true;" not in treasure_cache or treasure_cache.index("opened = true;") < treasure_cache.index("bool bonusGranted"):
+        fail("Treasure chest opens before all reward items are delivered.")
+    if "promptEnglish" not in treasure_cache or "Inventory full" not in treasure_cache:
+        fail("Treasure chest prompts must support Arabic and English.")
+
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
 

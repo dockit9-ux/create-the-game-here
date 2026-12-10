@@ -41,3 +41,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-10 | feature/unity-foundation | Added dialogue pause mode to stop movement/combat/world interaction/map/mobile controls while talking, then restore the previous enabled states/time scale; hidden overlapping interaction prompt | Pending for this commit | Not run | None |
 
 | 2026-12-10 | feature/unity-foundation | Added chest-supplied ancient key, animated key-locked door, lever-raised bridge and restorative campfire to validation scene | Pending for this commit | Not run | None |
+
+| 2026-12-10 | feature/unity-foundation | Hardened treasure chest reward transaction so it opens only after all item rewards are delivered; localized capacity prompts | Pending for this commit | Not run | None |
