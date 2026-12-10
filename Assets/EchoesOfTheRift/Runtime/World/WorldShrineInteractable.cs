@@ -17,7 +17,9 @@ namespace EchoesOfTheRift.World
 
         public bool CanInteract(GameObject interactor)
         {
-            if (location == null || discoveryState == null || interactor == null) return false;
+            if (location == null || interactor == null) return false;
+            WorldDiscoveryState state = ResolveDiscoveryState(interactor);
+            if (state == null) return false;
             WorldRegionLoader loader = interactor.GetComponentInParent<WorldRegionLoader>();
             return loader == null || !loader.IsLoading;
         }
@@ -25,7 +27,8 @@ namespace EchoesOfTheRift.World
         public string GetPrompt(GameObject interactor)
         {
             if (location == null) return string.Empty;
-            bool discovered = discoveryState != null && discoveryState.IsLocationDiscovered(location.LocationId);
+            WorldDiscoveryState state = interactor != null ? ResolveDiscoveryState(interactor) : null;
+            bool discovered = state != null && state.IsLocationDiscovered(location.LocationId);
             return discovered
                 ? GameLocale.Text("افتح خريطة السفر السريع", "Open fast-travel map")
                 : GameLocale.Text("اكتشف المزار القديم", "Discover ancient shrine");
@@ -34,9 +37,20 @@ namespace EchoesOfTheRift.World
         public void Interact(GameObject interactor)
         {
             if (!CanInteract(interactor)) return;
-            discoveryState.MarkLocationDiscovered(location.LocationId);
+            WorldDiscoveryState state = ResolveDiscoveryState(interactor);
+            if (state == null) return;
+            state.MarkLocationDiscovered(location.LocationId);
             WorldMapController map = interactor.GetComponentInParent<WorldMapController>();
             map?.OpenMapForRegion(location.RegionId);
+        }
+
+        private WorldDiscoveryState ResolveDiscoveryState(GameObject interactor)
+        {
+            return discoveryState != null
+                ? discoveryState
+                : interactor != null
+                    ? interactor.GetComponentInParent<WorldDiscoveryState>()
+                    : null;
         }
     }
 }

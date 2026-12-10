@@ -106,6 +106,12 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("weaponUpgradeMultiplier", combat)
         self.assertIn("equipmentDamageMultiplier", health)
 
+    def test_shrine_resolves_live_player_discovery_state(self):
+        shrine = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldShrineInteractable.cs").read_text(encoding="utf-8")
+        self.assertIn("ResolveDiscoveryState(interactor)", shrine)
+        self.assertIn("GetComponentInParent<WorldDiscoveryState>()", shrine)
+        self.assertIn("map?.OpenMapForRegion", shrine)
+
     def test_map_locations_are_persisted_and_fast_travel_requires_shrine_discovery(self):
         discovery = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs").read_text(encoding="utf-8")
         controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")

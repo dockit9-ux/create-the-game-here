@@ -29,7 +29,7 @@ Last checked: 2026-12-10.
 
 - Region startup now preserves the saved position and a checkpoint is written after transitions; Unity additive-scene PlayMode testing is still required.
 - Boss completion is idempotent and shockwave hits are deduplicated in source; boss return/reward PlayMode testing is pending.
-- Map location discovery is saved and the map only offers fast travel to discovered shrine definitions; additive scene streaming and device UI still need PlayMode verification.
+- Map location discovery is saved and the map only offers fast travel to discovered shrine definitions. Additive scene streaming, shrine interaction and device UI still need PlayMode verification.
 
 ## Device / performance
 

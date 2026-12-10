@@ -45,7 +45,7 @@ Final character art/rig/animation and four unique transformation appearances/cin
 ## Recent source-quality fixes
 
 - Gear management now supports unlocking/equipping six weapon types, weapon-specific upgrade levels, five armour sets, mitigation/health bonuses and schema-v4 persistence.
-- World map displays only discovered location markers; shrine discoveries are persisted and unlock actual fast-travel destinations using region scene loading.
+- World map displays only discovered location markers; shrine discoveries are persisted and unlock actual fast-travel destinations using region scene loading. Shrine interactions resolve the player's live discovery service in additive scenes.
 
 - Startup region loading preserves the player's saved transform instead of replacing it with the region entrance.
 - Region transitions write a checkpoint after applying the new spawn and discovery state.

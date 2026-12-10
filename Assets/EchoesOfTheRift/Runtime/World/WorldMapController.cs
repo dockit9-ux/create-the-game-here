@@ -172,7 +172,7 @@ namespace EchoesOfTheRift.World
                         typeLabel + " • " + location.DisplayName, bodyStyle);
                     if (location.IsFastTravelPoint)
                     {
-                        GUI.enabled = !regionLoader.IsLoading;
+                        GUI.enabled = regionLoader != null && !regionLoader.IsLoading;
                         if (GUI.Button(new Rect(content.width - 150f, y, 140f, 28f),
                             GameLocale.Text("سفر سريع", "Fast Travel")))
                             TryFastTravel(location.LocationId);
