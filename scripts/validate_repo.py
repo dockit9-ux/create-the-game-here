@@ -315,8 +315,8 @@ def main():
         fail("Ancient locked door does not require its key item.")
     if "RaiseBridge" not in lever or "Vector3.Lerp" not in lever:
         fail("Ancient lever does not raise its moving bridge.")
-    if "health.Restore" not in campfire or "energy.Restore" not in campfire:
-        fail("Campfire does not restore both health and energy.")
+    if "health.Restore" not in campfire or "energy.Restore" not in campfire or "stamina.Restore" not in campfire:
+        fail("Campfire does not restore health, energy and stamina.")
     if "bonusRewardItem" not in chest or "items[8]" not in scene:
         fail("Treasure cache does not provide the ancient key.")
     if "CreateLockedDoor" not in scene or "CreateAncientLever" not in scene or "CreateCampfire" not in scene:
