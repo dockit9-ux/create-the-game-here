@@ -22,7 +22,7 @@ Last updated: 2026-12-10.
 | Area | Current source work | Status |
 |---|---|---|
 | Third-person movement / orbit camera | CharacterController, camera-relative movement, jump, sprint, 360 orbit, collision avoidance, touch drag | Source implemented; Unity runtime unverified |
-| Mobile input | Multi-touch joystick, look, attack, dodge, block, transform, interaction, primary/secondary abilities and cycling | Router implemented; final configurable touch HUD and device validation pending |
+| Mobile input | Multi-touch joystick, camera drag, sprint, attack, heavy attack, dodge, block, transform, lock-on, interaction and primary/secondary abilities | Router plus visible Arabic-first controls, floating joystick, left-hand mirroring and menu-aware hiding implemented in source; device validation pending |
 | Protagonist / enemies | Procedural articulated hero and Rift creature | Graybox only; no final skinned rig/animations |
 | Combat | Light/heavy attacks, light combo, guard, perfect-parry/stagger reward, dodge i-frames, deduplicated 3D hit queries and lock-aware camera | Partial; counter follow-ups, air/sprint attacks, full weapon movesets, finishers and Unity combat tuning pending |
 | Weapons / armour | Six weapon definitions; unlock/equip/upgrade APIs; five armour definitions with mitigation and health bonuses | Gear source is wired to combat and saves; polished shop/equipment UI and unique weapon movesets pending |
@@ -43,6 +43,8 @@ Last updated: 2026-12-10.
 Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling, profiling optimization and actual performance acceptance; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Added visible on-screen mobile controls for joystick, sprint, combat, dodge, guard, transformation, target lock, abilities and interaction; layout mirrors in left-handed mode and hides while settings/map/pause/diagnostics are open.
 
 - Added an in-game performance diagnostics overlay for rolling FPS/frame time, allocated/reserved memory, active enemies/bosses/particles and region-streaming status. This is a diagnostic tool, not measured Realme X2 Pro proof.
 

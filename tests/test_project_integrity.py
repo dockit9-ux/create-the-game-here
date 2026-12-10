@@ -63,6 +63,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
             "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
             "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
+            "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
             "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
@@ -126,6 +127,16 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("location.IsFastTravelPoint", controller)
         self.assertIn("LoadRegionAt", controller)
         self.assertIn("overridePosition.Value", loader)
+
+    def test_mobile_touch_overlay_mirrors_and_hides_for_menus(self):
+        overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs").read_text(encoding="utf-8")
+        mobile = (ROOT / "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs").read_text(encoding="utf-8")
+        self.assertIn("LogicalToScreenPoint", overlay)
+        self.assertIn("IsLeftHandedLayout", overlay)
+        self.assertIn("settings.IsPaused", overlay)
+        self.assertIn("worldMap.IsOpen", overlay)
+        self.assertIn("MovementOriginPixels", mobile)
+        self.assertIn("ConsumeLockOnPressed", mobile)
 
     def test_runtime_performance_overlay_reports_frame_memory_ai_and_streaming(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")

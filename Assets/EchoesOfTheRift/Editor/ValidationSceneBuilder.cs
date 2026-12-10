@@ -20,6 +20,7 @@ using EchoesOfTheRift.NPCs;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Diagnostics;
+using EchoesOfTheRift.UI;
 using EchoesOfTheRift.Settings;
 
 namespace EchoesOfTheRift.Editor
@@ -159,6 +160,8 @@ namespace EchoesOfTheRift.Editor
             diagnostics.Configure(regionLoader);
             WorldMapController worldMap = player.AddComponent<WorldMapController>();
             worldMap.Configure(discovery, regionLoader, saveController, progression, regions, mapLocations);
+            MobileTouchControlsOverlay touchOverlay = cameraObject.AddComponent<MobileTouchControlsOverlay>();
+            touchOverlay.Configure(touchInput, settings, worldMap, diagnostics);
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
             hud.Configure(playerHealth, playerEnergy, transformationController, interactor,

@@ -68,6 +68,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
     "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
     "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
+    "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
@@ -180,6 +181,12 @@ def main():
         fail("Performance diagnostics are missing active AI counts.")
     if "WorldRegionLoader" not in diagnostics or "unscaledDeltaTime" not in diagnostics:
         fail("Performance diagnostics are missing streaming or frame-time measurements.")
+
+    touch_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs").read_text(encoding="utf-8")
+    if "LogicalToScreenPoint" not in touch_overlay or "IsLeftHandedLayout" not in touch_overlay:
+        fail("Visible mobile controls do not follow the configured touch layout.")
+    if "settings.IsPaused" not in touch_overlay or "worldMap.IsOpen" not in touch_overlay:
+        fail("Mobile controls are not hidden while menus are open.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

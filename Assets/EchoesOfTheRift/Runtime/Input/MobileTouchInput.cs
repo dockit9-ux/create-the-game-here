@@ -51,6 +51,18 @@ namespace EchoesOfTheRift.Input
         private bool lockOnPressed;
 
         public bool HasMovementInput => movementFinger != NoFinger;
+        public bool HasMovementFinger => movementFinger != NoFinger;
+        public Vector2 MovementOriginPixels => movementOrigin;
+        public bool IsLightHeld => lightFinger != NoFinger;
+        public bool IsHeavyHeld => heavyFinger != NoFinger;
+        public bool IsJumpHeld => jumpFinger != NoFinger;
+        public bool IsDodgeHeld => dodgeFinger != NoFinger;
+        public bool IsTransformHeld => transformFinger != NoFinger;
+        public bool IsAbilityHeld => abilityFinger != NoFinger;
+        public bool IsSecondaryAbilityHeld => secondaryAbilityFinger != NoFinger;
+        public bool IsCycleAbilityHeld => cycleAbilityFinger != NoFinger;
+        public bool IsInteractHeld => interactFinger != NoFinger;
+        public bool IsLockOnHeld => lockOnFinger != NoFinger;
         public bool IsLeftHandedLayout => leftHandedLayout;
         public float ControlScale => controlScale;
 

@@ -31,7 +31,7 @@ Last checked: 2026-12-10.
 - Boss completion is idempotent and shockwave hits are deduplicated in source; boss return/reward PlayMode testing is pending.
 - Map location discovery is saved and the map only offers fast travel to discovered shrine definitions. Additive scene streaming, shrine interaction and device UI still need PlayMode verification.
 - Target lock and perfect parry exist in source; target selection, camera framing and boss stagger timing require Unity PlayMode tuning.
-- Mobile settings apply Unity quality/frame-rate preferences, touch scaling/left-hand layout, haptics and camera shake reduction; real device behaviour and actual audio source category assignment remain unverified. The repository metadata gate was updated to expect save schema v5.
+- Mobile settings apply Unity quality/frame-rate preferences, touch scaling/left-hand layout, haptics and camera shake reduction. Visible on-screen buttons and joystick now follow the same logical zones; touch hitbox precision, safe-area fit and device behaviour remain unverified. The repository metadata gate was updated to expect save schema v5.
 
 ## Device / performance
 
