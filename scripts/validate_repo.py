@@ -190,6 +190,11 @@ def main():
     if "PerfectParried" not in combat_health or "ApplyStagger" not in combat_source:
         fail("Perfect-parry reward and stagger integration are missing.")
 
+    if "BufferAttack(true)" not in combat_source or "TryStartBufferedAttack()" not in combat_source:
+        fail("Combat input buffering is missing.")
+    if "GetMaximumComboSteps()" not in combat_source or 'SetIntegerAnimationParameter("WeaponCategory"' not in combat_source:
+        fail("Weapon-specific combo metadata is missing.")
+
     settings = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
     mobile_input = (ROOT / "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs").read_text(encoding="utf-8")
     if "Application.targetFrameRate" not in settings or "QualitySettings.shadowDistance" not in settings:
