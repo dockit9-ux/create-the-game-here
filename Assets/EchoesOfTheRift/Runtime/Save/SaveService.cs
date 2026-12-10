@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.Save
 {
     public static class SaveService
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
         private const string SaveFileName = "echoes-save.json";
         private const string TemporarySuffix = ".tmp";
         private const string BackupSuffix = ".bak";
@@ -26,15 +26,15 @@ namespace EchoesOfTheRift.Save
             }
 
             data.schemaVersion = CurrentSchemaVersion;
-            string directory = Application.persistentDataPath;
             string json = JsonUtility.ToJson(data, true);
 
             try
             {
-                Directory.CreateDirectory(directory);
+                Directory.CreateDirectory(Application.persistentDataPath);
                 if (File.Exists(TemporaryPath)) File.Delete(TemporaryPath);
 
-                using (var stream = new FileStream(TemporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var stream = new FileStream(TemporaryPath, FileMode.CreateNew,
+                           FileAccess.Write, FileShare.None))
                 using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
                 {
                     writer.Write(json);
@@ -42,12 +42,8 @@ namespace EchoesOfTheRift.Save
                     stream.Flush();
                 }
 
-                if (File.Exists(SavePath))
-                    File.Copy(SavePath, BackupPath, true);
-
-                if (File.Exists(SavePath))
-                    File.Delete(SavePath);
-
+                if (File.Exists(SavePath)) File.Copy(SavePath, BackupPath, true);
+                if (File.Exists(SavePath)) File.Delete(SavePath);
                 File.Move(TemporaryPath, SavePath);
                 return true;
             }
@@ -63,7 +59,6 @@ namespace EchoesOfTheRift.Save
                 {
                     error += " | Backup recovery failed: " + recoveryException.Message;
                 }
-
                 return false;
             }
         }
@@ -72,10 +67,7 @@ namespace EchoesOfTheRift.Save
         {
             data = null;
             error = null;
-
-            if (TryRead(SavePath, out data, out string primaryError))
-                return true;
-
+            if (TryRead(SavePath, out data, out string primaryError)) return true;
             if (TryRead(BackupPath, out data, out string backupError))
             {
                 error = "Primary save unavailable; restored from backup. " + primaryError;
@@ -98,19 +90,43 @@ namespace EchoesOfTheRift.Save
                     return false;
                 }
 
-                string json = File.ReadAllText(path, Encoding.UTF8);
-                GameSaveData loaded = JsonUtility.FromJson<GameSaveData>(json);
+                GameSaveData loaded = JsonUtility.FromJson<GameSaveData>(
+                    File.ReadAllText(path, Encoding.UTF8));
                 if (loaded == null)
                 {
                     error = "Save file could not be parsed.";
                     return false;
                 }
 
-                if (loaded.schemaVersion != CurrentSchemaVersion)
+                if (loaded.schemaVersion < 1 || loaded.schemaVersion > CurrentSchemaVersion)
                 {
                     error = "Unsupported save schema version: " + loaded.schemaVersion;
                     return false;
                 }
+
+                if (loaded.schemaVersion == 1)
+                {
+                    // Schema 1 fields are retained; schema 2 adds RPG/quest fields.
+                    loaded.skillPoints = 0;
+                    loaded.vitality = loaded.strength = loaded.agility = loaded.spirit = 0;
+                    loaded.unlockedSkillIds = Array.Empty<string>();
+                    loaded.activeQuestProgress = Array.Empty<QuestProgressSaveData>();
+                    loaded.discoveredRegionIds = new[] { "VerdantReach" };
+                    loaded.discoveredLocationIds = Array.Empty<string>();
+                    loaded.schemaVersion = CurrentSchemaVersion;
+                }
+
+                if (loaded.inventoryItemIds == null) loaded.inventoryItemIds = Array.Empty<string>();
+                if (loaded.unlockedTransformationIds == null)
+                    loaded.unlockedTransformationIds = new[] { "form.rift_awakening" };
+                if (loaded.unlockedSkillIds == null) loaded.unlockedSkillIds = Array.Empty<string>();
+                if (loaded.completedQuestIds == null) loaded.completedQuestIds = Array.Empty<string>();
+                if (loaded.activeQuestProgress == null)
+                    loaded.activeQuestProgress = Array.Empty<QuestProgressSaveData>();
+                if (loaded.discoveredRegionIds == null)
+                    loaded.discoveredRegionIds = new[] { "VerdantReach" };
+                if (loaded.discoveredLocationIds == null)
+                    loaded.discoveredLocationIds = Array.Empty<string>();
 
                 data = loaded;
                 return true;

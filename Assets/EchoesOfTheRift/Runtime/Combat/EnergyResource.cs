@@ -39,5 +39,13 @@ namespace EchoesOfTheRift.Combat
             Current = Mathf.Clamp(value, 0f, maximumEnergy);
             ValueChanged?.Invoke(Current, maximumEnergy);
         }
+
+        public void SetMaximum(float value)
+        {
+            float ratio = maximumEnergy > 0f ? Current / maximumEnergy : 1f;
+            maximumEnergy = Mathf.Max(1f, value);
+            Current = Mathf.Clamp(ratio * maximumEnergy, 0f, maximumEnergy);
+            ValueChanged?.Invoke(Current, maximumEnergy);
+        }
     }
 }

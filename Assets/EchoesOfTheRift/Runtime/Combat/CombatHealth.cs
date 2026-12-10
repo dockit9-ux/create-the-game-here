@@ -12,11 +12,11 @@ namespace EchoesOfTheRift.Combat
         public event Action<float, float> HealthChanged;
         public event Action<DamageInfo> Damaged;
         public event Action Died;
-
         public float MaximumHealth => maximumHealth;
         public float CurrentHealth { get; private set; }
         public bool IsAlive => CurrentHealth > 0f;
         public bool IsInvulnerable => Time.time < invulnerableUntil;
+        public GameObject LastDamageInstigator { get; private set; }
 
         private float invulnerableUntil;
         private float guardDamageMultiplier = 1f;
@@ -31,15 +31,15 @@ namespace EchoesOfTheRift.Combat
         public void ReceiveDamage(DamageInfo damage)
         {
             if (!IsAlive || IsInvulnerable || damage.Amount <= 0f) return;
-
             float previous = CurrentHealth;
-            float reduction = guardDamageMultiplier * transformationDamageMultiplier;
-            CurrentHealth = Mathf.Max(0f, CurrentHealth - damage.Amount * reduction);
+            float appliedDamage = damage.Amount * guardDamageMultiplier * transformationDamageMultiplier;
+            if (appliedDamage <= 0f) return;
+
+            LastDamageInstigator = damage.Instigator;
+            CurrentHealth = Mathf.Max(0f, CurrentHealth - appliedDamage);
             Damaged?.Invoke(damage);
             HealthChanged?.Invoke(CurrentHealth, maximumHealth);
-
-            if (previous > 0f && CurrentHealth <= 0f)
-                Died?.Invoke();
+            if (previous > 0f && CurrentHealth <= 0f) Died?.Invoke();
         }
 
         public void Restore(float amount)
@@ -55,6 +55,14 @@ namespace EchoesOfTheRift.Combat
             CurrentHealth = Mathf.Clamp(value, 0f, maximumHealth);
             HealthChanged?.Invoke(CurrentHealth, maximumHealth);
             if (previous > 0f && CurrentHealth <= 0f) Died?.Invoke();
+        }
+
+        public void SetMaximumHealth(float value)
+        {
+            float ratio = maximumHealth > 0f ? CurrentHealth / maximumHealth : 1f;
+            maximumHealth = Mathf.Max(1f, value);
+            CurrentHealth = Mathf.Clamp(ratio * maximumHealth, 0f, maximumHealth);
+            HealthChanged?.Invoke(CurrentHealth, maximumHealth);
         }
 
         public void SetInvulnerableFor(float seconds)

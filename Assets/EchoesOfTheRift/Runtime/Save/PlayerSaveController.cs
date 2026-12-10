@@ -1,5 +1,7 @@
 using UnityEngine;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Progression;
+using EchoesOfTheRift.Quests;
 
 namespace EchoesOfTheRift.Save
 {
@@ -8,15 +10,24 @@ namespace EchoesOfTheRift.Save
     {
         [SerializeField] private CombatHealth health;
         [SerializeField] private EnergyResource energy;
+        [SerializeField] private PlayerProgression progression;
+        [SerializeField] private QuestLog questLog;
         [SerializeField] private string currentRegion = "VerdantReach";
-        [SerializeField] private int playerLevel = 1;
-        [SerializeField] private long experience;
         [SerializeField] private string equippedWeaponId = "weapon.training_sword";
 
         private void Awake()
         {
             if (health == null) health = GetComponent<CombatHealth>();
             if (energy == null) energy = GetComponent<EnergyResource>();
+            if (progression == null) progression = GetComponent<PlayerProgression>();
+            if (questLog == null) questLog = GetComponent<QuestLog>();
+        }
+
+        private void Start()
+        {
+            // On a first launch there is no file; the authored starting quest remains active.
+            if (SaveService.TryLoad(out GameSaveData data, out _))
+                ApplyLoadedData(data);
         }
 
         public bool SaveNow(out string error)
@@ -26,29 +37,45 @@ namespace EchoesOfTheRift.Save
                 currentRegion = currentRegion,
                 playerPosition = transform.position,
                 playerRotation = transform.rotation,
-                playerLevel = playerLevel,
-                experience = experience,
                 health = health != null ? health.CurrentHealth : 100f,
                 energy = energy != null ? energy.Current : 25f,
                 equippedWeaponId = equippedWeaponId
             };
+
+            progression?.Capture(data);
+            questLog?.Capture(data);
             return SaveService.TrySave(data, out error);
         }
 
         public bool LoadNow(out string error)
         {
-            if (!SaveService.TryLoad(out GameSaveData data, out error))
-                return false;
+            if (!SaveService.TryLoad(out GameSaveData data, out error)) return false;
+            ApplyLoadedData(data);
+            return true;
+        }
 
+        public void SetCurrentRegion(string regionId)
+        {
+            if (!string.IsNullOrWhiteSpace(regionId)) currentRegion = regionId;
+        }
+
+        public void SetEquippedWeaponId(string weaponId)
+        {
+            if (!string.IsNullOrWhiteSpace(weaponId)) equippedWeaponId = weaponId;
+        }
+
+        private void ApplyLoadedData(GameSaveData data)
+        {
+            if (data == null) return;
+            currentRegion = string.IsNullOrWhiteSpace(data.currentRegion) ? "VerdantReach" : data.currentRegion;
+            equippedWeaponId = string.IsNullOrWhiteSpace(data.equippedWeaponId)
+                ? "weapon.training_sword" : data.equippedWeaponId;
+
+            progression?.Restore(data);
+            questLog?.Restore(data);
             transform.SetPositionAndRotation(data.playerPosition, data.playerRotation);
-            currentRegion = string.IsNullOrEmpty(data.currentRegion) ? "VerdantReach" : data.currentRegion;
-            playerLevel = Mathf.Max(1, data.playerLevel);
-            experience = System.Math.Max(0L, data.experience);
-            equippedWeaponId = data.equippedWeaponId;
-
             if (health != null) health.SetCurrentHealth(data.health);
             if (energy != null) energy.SetCurrent(data.energy);
-            return true;
         }
 
         private void OnApplicationPause(bool paused)
