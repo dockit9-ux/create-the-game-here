@@ -34,15 +34,17 @@ Last updated: 2026-12-10.
 | Inventory | Stack-limited items, consumables, currency, chest loot and save integration | Source foundation; equipment, armour, crafting and merchant UI pending |
 | Saving | Schema v4, v1/v2/v3 migration, backup recovery, progression, quests, inventory, currency, weapons/armour/upgrades, bosses, transformations and language | Source foundation; restart and Android lifecycle tests pending |
 | Regions / map / travel | Five region definitions, additive loading, discovered-location persistence, map markers, shrine-based fast travel and gates | Source and graybox generators integrated; Unity scenes not generated or PlayMode-tested |
-| UI / localization | Arabic-first temporary HUD; Arabic/English localized dialogue and persisted language choice | Not final UI; full RTL/shaping and translated content pending |
+| UI / settings / localization | Arabic-first temporary HUD, safe-area settings panel, performance/balanced/high quality, 30/60 FPS preference, mirrored touch layout, sensitivity/size/vibration controls, reduced camera shake and independent audio levels | Settings source is wired to v5 saves; polish, audio asset assignment and Android tests pending |
 | CI | GitHub Actions metadata/file-integrity and Python tests | Source-only CI; not a Unity compile |
 | Android | ARM64 IL2CPP build method | Blocked; no authorized Unity Dashboard/UBA build and no APK |
 
 ## Still missing from the full request
 
-Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; polished settings and separate audio controls; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling/profiling and quality presets; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
+Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling/profiling and quality presets; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Added persisted mobile settings (three quality presets, 30/60 FPS cap, touch sensitivity/size, left-handed layout, vibration, reduced camera shake and separate music/effects/ambience levels); save schema is now v5.
 
 - Gear management now supports unlocking/equipping six weapon types, weapon-specific upgrade levels, five armour sets, mitigation/health bonuses and schema-v4 persistence.
 - World map displays only discovered location markers; shrine discoveries are persisted and unlock actual fast-travel destinations using region scene loading. Shrine interactions resolve the player's live discovery service in additive scenes.

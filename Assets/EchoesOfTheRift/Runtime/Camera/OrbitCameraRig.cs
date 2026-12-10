@@ -36,6 +36,10 @@ namespace EchoesOfTheRift.CameraSystem
         private InputAction lookAction;
         private float yaw;
         private Vector3 smoothedPosition;
+        private float shakeMultiplier = 1f;
+        private float shakeMagnitude;
+        private float shakeDuration;
+        private float shakeRemaining;
 
         private void Awake()
         {
@@ -68,6 +72,24 @@ namespace EchoesOfTheRift.CameraSystem
             lookAction?.Disable();
             CacheLookAction();
             lookAction?.Enable();
+        }
+
+        public void SetTouchSensitivity(float value)
+        {
+            touchSensitivity = Mathf.Clamp(value, 0.02f, 0.25f);
+        }
+
+        public void SetReducedCameraShake(bool reduced)
+        {
+            shakeMultiplier = reduced ? 0.25f : 1f;
+        }
+
+        public void AddCameraShake(float magnitude, float duration)
+        {
+            if (magnitude <= 0f || duration <= 0f || shakeMultiplier <= 0f) return;
+            shakeMagnitude = Mathf.Max(shakeMagnitude, Mathf.Clamp(magnitude, 0f, 0.35f));
+            shakeDuration = Mathf.Max(shakeDuration, Mathf.Clamp(duration, 0f, 0.5f));
+            shakeRemaining = Mathf.Max(shakeRemaining, duration);
         }
 
         private void CacheLookAction()
@@ -115,7 +137,15 @@ namespace EchoesOfTheRift.CameraSystem
             float positionFactor = 1f - Mathf.Exp(-positionSmoothTime * Time.deltaTime);
             float rotationFactor = 1f - Mathf.Exp(-rotationSmoothTime * Time.deltaTime);
             smoothedPosition = Vector3.Lerp(smoothedPosition, desired, positionFactor);
-            transform.position = smoothedPosition;
+            Vector3 shakeOffset = Vector3.zero;
+            if (shakeRemaining > 0f && shakeDuration > 0f)
+            {
+                float envelope = Mathf.Clamp01(shakeRemaining / shakeDuration);
+                shakeOffset = Random.insideUnitSphere * (shakeMagnitude * shakeMultiplier * envelope);
+                shakeRemaining = Mathf.Max(0f, shakeRemaining - Time.deltaTime);
+                if (shakeRemaining <= 0f) shakeMagnitude = 0f;
+            }
+            transform.position = smoothedPosition + shakeOffset;
             transform.rotation = Quaternion.Slerp(transform.rotation, orbit, rotationFactor);
         }
     }

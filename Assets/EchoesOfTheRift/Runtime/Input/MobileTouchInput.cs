@@ -15,6 +15,9 @@ namespace EchoesOfTheRift.Input
         [SerializeField, Range(0.3f, 0.8f)] private float movementZoneHeight = 0.65f;
         [SerializeField, Min(20f)] private float joystickRadiusPixels = 125f;
         [SerializeField, Min(0f)] private float joystickDeadZonePixels = 8f;
+        [SerializeField, Range(0.7f, 1.35f)] private float controlScale = 1f;
+        [SerializeField] private bool leftHandedLayout;
+        [SerializeField] private bool vibrationEnabled = true;
         [SerializeField, Range(0.3f, 0.8f)] private float cameraZoneStartX = 0.43f;
         [SerializeField, Range(0.3f, 0.9f)] private float cameraZoneStartY = 0.40f;
 
@@ -46,6 +49,16 @@ namespace EchoesOfTheRift.Input
         private bool interactPressed;
 
         public bool HasMovementInput => movementFinger != NoFinger;
+        public bool IsLeftHandedLayout => leftHandedLayout;
+        public float ControlScale => controlScale;
+
+        public void SetControlPreferences(bool useLeftHandedLayout, float sizeScale, bool enableVibration)
+        {
+            leftHandedLayout = useLeftHandedLayout;
+            controlScale = Mathf.Clamp(sizeScale, 0.7f, 1.35f);
+            vibrationEnabled = enableVibration;
+            joystickRadiusPixels = Mathf.Clamp(125f * controlScale, 80f, 190f);
+        }
         public Vector2 Movement => movement;
         public bool IsSprintHeld => sprintFinger != NoFinger;
         public bool IsBlockHeld => blockFinger != NoFinger;
@@ -99,6 +112,9 @@ namespace EchoesOfTheRift.Input
         {
             float x = Screen.width > 0 ? position.x / Screen.width : 0f;
             float y = Screen.height > 0 ? position.y / Screen.height : 0f;
+            if (leftHandedLayout) x = 1f - x;
+            x = Mathf.Clamp01(0.5f + (x - 0.5f) * controlScale);
+            y = Mathf.Clamp01(0.5f + (y - 0.5f) * controlScale);
 
             // Upper-right corner hosts ability and interaction, before camera drag is considered.
             if (x >= 0.56f && x < 0.70f && y >= 0.64f && y < 0.78f && cycleAbilityFinger == NoFinger)
@@ -227,10 +243,12 @@ namespace EchoesOfTheRift.Input
         public bool ConsumeCycleAbilityPressed() => Consume(ref cycleAbilityPressed);
         public bool ConsumeInteractPressed() => Consume(ref interactPressed);
 
-        private static bool Consume(ref bool state)
+        private bool Consume(ref bool state)
         {
             bool result = state;
             state = false;
+            if (result && vibrationEnabled && Application.isMobilePlatform)
+                Handheld.Vibrate();
             return result;
         }
 

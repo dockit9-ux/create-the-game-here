@@ -19,6 +19,7 @@ using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.NPCs;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Inventory;
+using EchoesOfTheRift.Settings;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -125,7 +126,7 @@ namespace EchoesOfTheRift.Editor
 
             PlayerCombatController combat = player.AddComponent<PlayerCombatController>();
             combat.Configure(controls, trainingSword, playerHealth, playerEnergy,
-                touchInput, transformationController);
+                touchInput, transformationController, cameraRig);
             PlayerEquipment equipment = player.AddComponent<PlayerEquipment>();
             equipment.Configure(weapons, trainingSword, armours, armours[0],
                 combat, playerHealth, inventory);
@@ -146,6 +147,8 @@ namespace EchoesOfTheRift.Editor
             discovery.Configure(regions, mapLocations);
             discovery.MarkDiscovered("VerdantReach");
             PlayerSaveController saveController = player.AddComponent<PlayerSaveController>();
+            GameSettingsController settings = player.AddComponent<GameSettingsController>();
+            settings.Configure(cameraRig, touchInput, saveController);
             WorldRegionLoader regionLoader = player.AddComponent<WorldRegionLoader>();
             regionLoader.Configure(player.transform, saveController, discovery, regions);
             WorldMapController worldMap = player.AddComponent<WorldMapController>();

@@ -1,0 +1,419 @@
+using UnityEngine;
+using EchoesOfTheRift.CameraSystem;
+using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Save;
+using EchoesOfTheRift.Localization;
+
+namespace EchoesOfTheRift.Settings
+{
+    public enum MobileQualityPreset { Performance, Balanced, High }
+    public enum AudioChannelKind { Music, SoundEffects, Ambience }
+
+    [DisallowMultipleComponent]
+    public sealed class GameSettingsController : MonoBehaviour
+    {
+        private static float musicVolume = 0.8f;
+        private static float soundEffectsVolume = 1f;
+        private static float ambienceVolume = 0.8f;
+
+        [Header("Connected systems")]
+        [SerializeField] private OrbitCameraRig cameraRig;
+        [SerializeField] private MobileTouchInput touchInput;
+        [SerializeField] private PlayerSaveController saveController;
+
+        [Header("Persisted preferences")]
+        [SerializeField] private MobileQualityPreset qualityPreset = MobileQualityPreset.Balanced;
+        [SerializeField, Range(30, 60)] private int targetFrameRate = 60;
+        [SerializeField, Range(0.02f, 0.25f)] private float cameraSensitivity = 0.09f;
+        [SerializeField, Range(0.7f, 1.35f)] private float controlScale = 1f;
+        [SerializeField] private bool leftHandedLayout;
+        [SerializeField] private bool vibrationEnabled = true;
+        [SerializeField] private bool reducedCameraShake = true;
+        [SerializeField, Range(0f, 1f)] private float musicLevel = 0.8f;
+        [SerializeField, Range(0f, 1f)] private float effectsLevel = 1f;
+        [SerializeField, Range(0f, 1f)] private float ambienceLevel = 0.8f;
+
+        [Header("Runtime interface")]
+        [SerializeField] private bool settingsOpen;
+        [SerializeField] private bool isPaused;
+        private GUIStyle headingStyle;
+        private GUIStyle rowStyle;
+
+        public MobileQualityPreset QualityPreset => qualityPreset;
+        public int TargetFrameRate => targetFrameRate;
+        public bool IsPaused => isPaused;
+        public bool IsSettingsOpen => settingsOpen;
+        public static event System.Action AudioLevelsChanged;
+
+        private void Awake()
+        {
+            if (touchInput == null) touchInput = GetComponent<MobileTouchInput>();
+            if (saveController == null) saveController = GetComponent<PlayerSaveController>();
+            ApplyAll();
+        }
+
+        private void OnDisable()
+        {
+            if (isPaused)
+            {
+                Time.timeScale = 1f;
+                AudioListener.pause = false;
+                isPaused = false;
+            }
+        }
+
+        public void Configure(OrbitCameraRig camera, MobileTouchInput touch,
+            PlayerSaveController save)
+        {
+            cameraRig = camera;
+            touchInput = touch;
+            saveController = save;
+            ApplyAll();
+        }
+
+        public void Capture(GameSaveData data)
+        {
+            if (data == null) return;
+            data.qualityPreset = (int)qualityPreset;
+            data.targetFrameRate = targetFrameRate;
+            data.cameraSensitivity = cameraSensitivity;
+            data.controlScale = controlScale;
+            data.leftHandedLayout = leftHandedLayout;
+            data.vibrationEnabled = vibrationEnabled;
+            data.reducedCameraShake = reducedCameraShake;
+            data.musicVolume = musicLevel;
+            data.soundEffectsVolume = effectsLevel;
+            data.ambienceVolume = ambienceLevel;
+        }
+
+        public void Restore(GameSaveData data)
+        {
+            if (data == null) return;
+            qualityPreset = (MobileQualityPreset)Mathf.Clamp(data.qualityPreset, 0, 2);
+            targetFrameRate = data.targetFrameRate == 30 ? 30 : 60;
+            cameraSensitivity = Mathf.Clamp(data.cameraSensitivity, 0.02f, 0.25f);
+            controlScale = Mathf.Clamp(data.controlScale, 0.7f, 1.35f);
+            leftHandedLayout = data.leftHandedLayout;
+            vibrationEnabled = data.vibrationEnabled;
+            reducedCameraShake = data.reducedCameraShake;
+            musicLevel = Mathf.Clamp01(data.musicVolume);
+            effectsLevel = Mathf.Clamp01(data.soundEffectsVolume);
+            ambienceLevel = Mathf.Clamp01(data.ambienceVolume);
+            ApplyAll();
+        }
+
+        public void SetQualityPreset(MobileQualityPreset value)
+        {
+            qualityPreset = value;
+            ApplyQuality();
+        }
+
+        public void SetTargetFrameRate(int value)
+        {
+            targetFrameRate = value >= 60 ? 60 : 30;
+            Application.targetFrameRate = targetFrameRate;
+        }
+
+        public void SetCameraSensitivity(float value)
+        {
+            cameraSensitivity = Mathf.Clamp(value, 0.02f, 0.25f);
+            cameraRig?.SetTouchSensitivity(cameraSensitivity);
+        }
+
+        public void SetControlScale(float value)
+        {
+            controlScale = Mathf.Clamp(value, 0.7f, 1.35f);
+            ApplyTouchPreferences();
+        }
+
+        public void SetLeftHandedLayout(bool value)
+        {
+            leftHandedLayout = value;
+            ApplyTouchPreferences();
+        }
+
+        public void SetVibration(bool value)
+        {
+            vibrationEnabled = value;
+            ApplyTouchPreferences();
+        }
+
+        public void SetReducedCameraShake(bool value)
+        {
+            reducedCameraShake = value;
+            cameraRig?.SetReducedCameraShake(value);
+        }
+
+        public void SetMusicVolume(float value)
+        {
+            musicLevel = Mathf.Clamp01(value);
+            ApplyAudioVolumes();
+        }
+
+        public void SetEffectsVolume(float value)
+        {
+            effectsLevel = Mathf.Clamp01(value);
+            ApplyAudioVolumes();
+        }
+
+        public void SetAmbienceVolume(float value)
+        {
+            ambienceLevel = Mathf.Clamp01(value);
+            ApplyAudioVolumes();
+        }
+
+        public void SaveSettings()
+        {
+            if (saveController != null && !saveController.SaveNow(out string error))
+                Debug.LogWarning("Settings could not be saved: " + error, this);
+        }
+
+        private void ApplyAll()
+        {
+            ApplyQuality();
+            ApplyTouchPreferences();
+            SetCameraSensitivity(cameraSensitivity);
+            cameraRig?.SetReducedCameraShake(reducedCameraShake);
+            ApplyAudioVolumes();
+        }
+
+        private void ApplyQuality()
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = targetFrameRate;
+            switch (qualityPreset)
+            {
+                case MobileQualityPreset.Performance:
+                    QualitySettings.shadowDistance = 22f;
+                    QualitySettings.shadowResolution = ShadowResolution.Low;
+                    QualitySettings.antiAliasing = 0;
+                    QualitySettings.lodBias = 0.65f;
+                    QualitySettings.maximumLODLevel = 1;
+                    break;
+                case MobileQualityPreset.High:
+                    QualitySettings.shadowDistance = 55f;
+                    QualitySettings.shadowResolution = ShadowResolution.High;
+                    QualitySettings.antiAliasing = 4;
+                    QualitySettings.lodBias = 1.35f;
+                    QualitySettings.maximumLODLevel = 0;
+                    break;
+                default:
+                    QualitySettings.shadowDistance = 38f;
+                    QualitySettings.shadowResolution = ShadowResolution.Medium;
+                    QualitySettings.antiAliasing = 2;
+                    QualitySettings.lodBias = 1f;
+                    QualitySettings.maximumLODLevel = 0;
+                    break;
+            }
+        }
+
+        private void ApplyTouchPreferences()
+        {
+            touchInput?.SetControlPreferences(leftHandedLayout, controlScale, vibrationEnabled);
+        }
+
+        private void ApplyAudioVolumes()
+        {
+            musicVolume = musicLevel;
+            soundEffectsVolume = effectsLevel;
+            ambienceVolume = ambienceLevel;
+            AudioLevelsChanged?.Invoke();
+        }
+
+        public static float VolumeFor(AudioChannelKind channel)
+        {
+            switch (channel)
+            {
+                case AudioChannelKind.Music: return musicVolume;
+                case AudioChannelKind.SoundEffects: return soundEffectsVolume;
+                default: return ambienceVolume;
+            }
+        }
+
+        private void OnGUI()
+        {
+            EnsureStyles();
+            Rect safe = SafeGuiArea();
+            if (GUI.Button(new Rect(safe.xMax - 132f, safe.y + 12f, 120f, 40f),
+                GameLocale.Text("الإعدادات", "Settings")))
+                settingsOpen = !settingsOpen;
+
+            if (GUI.Button(new Rect(safe.x + 12f, safe.y + 12f, 94f, 40f),
+                isPaused ? GameLocale.Text("متابعة", "Resume") : GameLocale.Text("إيقاف مؤقت", "Pause")))
+                TogglePause();
+
+            if (!settingsOpen && !isPaused) return;
+
+            float panelWidth = Mathf.Min(520f, safe.width - 20f);
+            float panelHeight = Mathf.Min(570f, safe.height - 20f);
+            Rect panel = new Rect(safe.center.x - panelWidth * 0.5f,
+                safe.center.y - panelHeight * 0.5f, panelWidth, panelHeight);
+            GUI.Box(panel, GUIContent.none);
+            GUI.Label(new Rect(panel.x + 16f, panel.y + 10f, panel.width - 32f, 32f),
+                GameLocale.Text("إعدادات اللعبة", "Game Settings"), headingStyle);
+
+            if (isPaused)
+            {
+                if (GUI.Button(new Rect(panel.x + 16f, panel.y + 48f, panel.width - 32f, 38f),
+                    GameLocale.Text("استئناف اللعب", "Resume Game")))
+                    TogglePause();
+            }
+
+            float y = panel.y + (isPaused ? 96f : 50f);
+            DrawSectionLabel(panel, ref y, GameLocale.Text("الرسوم والأداء", "Graphics & Performance"));
+            DrawChoiceRow(panel, ref y, GameLocale.Text("الجودة", "Quality"),
+                GameLocale.Text("أداء", "Performance"), GameLocale.Text("متوازن", "Balanced"),
+                GameLocale.Text("عالٍ", "High"), (int)qualityPreset,
+                index => SetQualityPreset((MobileQualityPreset)index));
+            DrawChoiceRow(panel, ref y, GameLocale.Text("معدل الإطارات", "Frame rate"),
+                "30 FPS", "60 FPS", string.Empty, targetFrameRate == 60 ? 1 : 0,
+                index => SetTargetFrameRate(index == 0 ? 30 : 60));
+
+            DrawSectionLabel(panel, ref y, GameLocale.Text("التحكم والكاميرا", "Controls & Camera"));
+            DrawSliderRow(panel, ref y, GameLocale.Text("حساسية الكاميرا", "Camera sensitivity"),
+                cameraSensitivity, 0.02f, 0.25f, SetCameraSensitivity, "0.00");
+            DrawSliderRow(panel, ref y, GameLocale.Text("حجم أزرار اللمس", "Touch control size"),
+                controlScale, 0.7f, 1.35f, SetControlScale, "0.00");
+            DrawToggleRow(panel, ref y, GameLocale.Text("تخطيط اليد اليسرى", "Left-handed layout"),
+                leftHandedLayout, SetLeftHandedLayout);
+            DrawToggleRow(panel, ref y, GameLocale.Text("الاهتزاز", "Vibration"),
+                vibrationEnabled, SetVibration);
+            DrawToggleRow(panel, ref y, GameLocale.Text("تقليل اهتزاز الكاميرا", "Reduced camera shake"),
+                reducedCameraShake, SetReducedCameraShake);
+
+            DrawSectionLabel(panel, ref y, GameLocale.Text("الصوت", "Audio"));
+            DrawSliderRow(panel, ref y, GameLocale.Text("الموسيقى", "Music"),
+                musicLevel, 0f, 1f, SetMusicVolume, "0%");
+            DrawSliderRow(panel, ref y, GameLocale.Text("المؤثرات", "Sound effects"),
+                effectsLevel, 0f, 1f, SetEffectsVolume, "0%");
+            DrawSliderRow(panel, ref y, GameLocale.Text("الأجواء", "Ambient"),
+                ambienceLevel, 0f, 1f, SetAmbienceVolume, "0%");
+
+            if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 48f, panel.width - 32f, 36f),
+                GameLocale.Text("حفظ وإغلاق", "Save & Close")))
+            {
+                SaveSettings();
+                settingsOpen = false;
+            }
+        }
+
+        private void TogglePause()
+        {
+            isPaused = !isPaused;
+            Time.timeScale = isPaused ? 0f : 1f;
+            AudioListener.pause = isPaused;
+            if (isPaused) SaveSettings();
+        }
+
+        private static Rect SafeGuiArea()
+        {
+            Rect safe = Screen.safeArea;
+            return new Rect(safe.x, Screen.height - safe.yMax, safe.width, safe.height);
+        }
+
+        private void EnsureStyles()
+        {
+            if (headingStyle != null) return;
+            headingStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Clamp(Screen.height / 42, 14, 22),
+                fontStyle = FontStyle.Bold,
+                wordWrap = true
+            };
+            rowStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Clamp(Screen.height / 58, 10, 16),
+                wordWrap = true
+            };
+        }
+
+        private void DrawSectionLabel(Rect panel, ref float y, string text)
+        {
+            GUI.Label(new Rect(panel.x + 16f, y, panel.width - 32f, 24f), text, headingStyle);
+            y += 26f;
+        }
+
+        private void DrawChoiceRow(Rect panel, ref float y, string label, string first,
+            string second, string third, int selected, System.Action<int> change)
+        {
+            GUI.Label(new Rect(panel.x + 16f, y, 138f, 30f), label, rowStyle);
+            float x = panel.x + 156f;
+            float buttonWidth = (panel.width - 184f) / (string.IsNullOrEmpty(third) ? 2f : 3f);
+            string[] labels = string.IsNullOrEmpty(third)
+                ? new[] { first, second } : new[] { first, second, third };
+            for (int index = 0; index < labels.Length; index++)
+            {
+                if (GUI.Button(new Rect(x + index * buttonWidth, y, buttonWidth - 4f, 30f),
+                    labels[index]))
+                    change(index);
+            }
+            y += 34f;
+        }
+
+        private void DrawSliderRow(Rect panel, ref float y, string label, float value,
+            float minimum, float maximum, System.Action<float> change, string format)
+        {
+            GUI.Label(new Rect(panel.x + 16f, y, 150f, 28f), label, rowStyle);
+            float sliderX = panel.x + 164f;
+            float sliderWidth = panel.width - 242f;
+            float next = GUI.HorizontalSlider(new Rect(sliderX, y + 9f, sliderWidth, 20f),
+                value, minimum, maximum);
+            GUI.Label(new Rect(panel.xMax - 68f, y, 54f, 28f),
+                format == "0%" ? Mathf.RoundToInt(next * 100f).ToString() + "%" : next.ToString(format),
+                rowStyle);
+            if (!Mathf.Approximately(next, value)) change(next);
+            y += 30f;
+        }
+
+        private void DrawToggleRow(Rect panel, ref float y, string label, bool value,
+            System.Action<bool> change)
+        {
+            GUI.Label(new Rect(panel.x + 16f, y, panel.width - 138f, 28f), label, rowStyle);
+            if (GUI.Button(new Rect(panel.xMax - 112f, y, 96f, 28f),
+                value ? GameLocale.Text("مفعّل", "On") : GameLocale.Text("متوقف", "Off")))
+                change(!value);
+            y += 30f;
+        }
+    }
+
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(AudioSource))]
+    public sealed class AudioChannelSource : MonoBehaviour
+    {
+        [SerializeField] private AudioChannelKind channel;
+        [SerializeField] private AudioSource audioSource;
+        private float authoredVolume = 1f;
+
+        private void Awake()
+        {
+            if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (audioSource != null) authoredVolume = audioSource.volume;
+        }
+
+        private void OnEnable()
+        {
+            GameSettingsController.AudioLevelsChanged += ApplyVolume;
+            ApplyVolume();
+        }
+
+        private void OnDisable()
+        {
+            GameSettingsController.AudioLevelsChanged -= ApplyVolume;
+        }
+
+        public void Configure(AudioChannelKind audioChannel, AudioSource source)
+        {
+            channel = audioChannel;
+            audioSource = source;
+            if (audioSource != null) authoredVolume = audioSource.volume;
+            ApplyVolume();
+        }
+
+        private void ApplyVolume()
+        {
+            if (audioSource == null) audioSource = GetComponent<AudioSource>();
+            if (audioSource != null)
+                audioSource.volume = authoredVolume * GameSettingsController.VolumeFor(channel);
+        }
+    }
+}

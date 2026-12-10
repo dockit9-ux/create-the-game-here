@@ -59,6 +59,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/World/WorldShrineInteractable.cs",
             "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
             "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
+            "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
             "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
@@ -122,10 +123,23 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("LoadRegionAt", controller)
         self.assertIn("overridePosition.Value", loader)
 
+    def test_mobile_settings_quality_audio_and_haptics_are_wired(self):
+        settings = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
+        touch = (ROOT / "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs").read_text(encoding="utf-8")
+        camera = (ROOT / "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs").read_text(encoding="utf-8")
+        self.assertIn("Application.targetFrameRate", settings)
+        self.assertIn("QualitySettings.shadowDistance", settings)
+        self.assertIn("AudioLevelsChanged", settings)
+        self.assertIn("SetControlPreferences", settings)
+        self.assertIn("Handheld.Vibrate()", touch)
+        self.assertIn("leftHandedLayout", touch)
+        self.assertIn("SetReducedCameraShake", camera)
+
     def test_save_schema_supports_migration_and_rpg_state(self):
         save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
         service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-        self.assertIn("schemaVersion = 4", save)
+        self.assertIn("schemaVersion = 5", save)
+        self.assertIn("loaded.schemaVersion == 4", service)
         self.assertIn("loaded.schemaVersion == 3", service)
         self.assertIn("loaded.schemaVersion == 2", service)
         self.assertIn("loaded.schemaVersion == 1", service)
@@ -137,6 +151,9 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("weaponUpgrades", save)
         self.assertIn("equippedArmourId", save)
         self.assertIn("discoveredLocationIds", save)
+        self.assertIn("musicVolume", save)
+        self.assertIn("targetFrameRate", save)
+        self.assertIn("leftHandedLayout", save)
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Transformations;
+using EchoesOfTheRift.CameraSystem;
 
 namespace EchoesOfTheRift.Player
 {
@@ -57,6 +58,7 @@ namespace EchoesOfTheRift.Player
         private float temporaryDamageMultiplier = 1f;
         private float weaponUpgradeMultiplier = 1f;
         private float temporaryDamageUntil;
+        [SerializeField] private OrbitCameraRig feedbackCamera;
 
         public bool IsAttacking => attacking;
         public int ComboStep => comboStep;
@@ -69,6 +71,8 @@ namespace EchoesOfTheRift.Player
             if (energy == null) energy = GetComponent<EnergyResource>();
             if (transformations == null) transformations = GetComponent<TransformationController>();
             if (progression == null) progression = GetComponent<PlayerProgression>();
+            if (feedbackCamera == null && Camera.main != null)
+                feedbackCamera = Camera.main.GetComponent<OrbitCameraRig>();
         }
 
         private void OnEnable()
@@ -97,7 +101,7 @@ namespace EchoesOfTheRift.Player
 
         public void Configure(InputActionAsset actions, WeaponDefinition weapon,
             CombatHealth health, EnergyResource energyResource, MobileTouchInput touchInput,
-            TransformationController transformationController)
+            TransformationController transformationController, OrbitCameraRig cameraRig = null)
         {
             inputActions = actions;
             equippedWeapon = weapon;
@@ -105,6 +109,7 @@ namespace EchoesOfTheRift.Player
             energy = energyResource;
             mobileInput = touchInput;
             transformations = transformationController;
+            if (cameraRig != null) feedbackCamera = cameraRig;
             if (!isActiveAndEnabled) return;
 
             OnDisable();
@@ -229,6 +234,7 @@ namespace EchoesOfTheRift.Player
 
                 hitTargets.Add(target);
                 target.ReceiveDamage(new DamageInfo(damage, center, transform.forward, gameObject));
+                feedbackCamera?.AddCameraShake(0.045f, 0.075f);
                 if (energy != null) energy.Restore(equippedWeapon.EnergyPerHit);
             }
 

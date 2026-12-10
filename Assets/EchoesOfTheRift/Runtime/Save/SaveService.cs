@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.Save
 {
     public static class SaveService
     {
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
         private const string SaveFileName = "echoes-save.json";
         private const string TemporarySuffix = ".tmp";
         private const string BackupSuffix = ".bak";
@@ -122,7 +122,7 @@ namespace EchoesOfTheRift.Save
                     loaded.currency = 0;
                     loaded.languageIndex = 0;
                     loaded.completedBossIds = Array.Empty<string>();
-                    loaded.schemaVersion = CurrentSchemaVersion;
+                    loaded.schemaVersion = 3;
                 }
 
                 if (loaded.schemaVersion == 3)
@@ -132,6 +132,21 @@ namespace EchoesOfTheRift.Save
                     loaded.unlockedArmourIds = new[] { "armour.traveler" };
                     loaded.weaponUpgrades = Array.Empty<WeaponUpgradeSaveData>();
                     loaded.armourUpgrades = Array.Empty<ArmourUpgradeSaveData>();
+                    loaded.schemaVersion = 4;
+                }
+
+                if (loaded.schemaVersion == 4)
+                {
+                    loaded.qualityPreset = 1;
+                    loaded.targetFrameRate = 60;
+                    loaded.cameraSensitivity = 0.09f;
+                    loaded.controlScale = 1f;
+                    loaded.leftHandedLayout = false;
+                    loaded.vibrationEnabled = true;
+                    loaded.reducedCameraShake = true;
+                    loaded.musicVolume = 0.8f;
+                    loaded.soundEffectsVolume = 1f;
+                    loaded.ambienceVolume = 0.8f;
                     loaded.schemaVersion = CurrentSchemaVersion;
                 }
 

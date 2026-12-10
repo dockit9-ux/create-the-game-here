@@ -7,6 +7,7 @@ using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.World;
+using EchoesOfTheRift.Settings;
 
 namespace EchoesOfTheRift.Save
 {
@@ -20,6 +21,7 @@ namespace EchoesOfTheRift.Save
         [SerializeField] private WorldDiscoveryState discoveryState;
         [SerializeField] private PlayerInventory inventory;
         [SerializeField] private PlayerEquipment equipment;
+        [SerializeField] private GameSettingsController settings;
         [SerializeField] private BossProgression bossProgression;
         [SerializeField] private TransformationController transformations;
         [SerializeField] private string currentRegion = "VerdantReach";
@@ -36,6 +38,7 @@ namespace EchoesOfTheRift.Save
             if (discoveryState == null) discoveryState = GetComponent<WorldDiscoveryState>();
             if (inventory == null) inventory = GetComponent<PlayerInventory>();
             if (equipment == null) equipment = GetComponent<PlayerEquipment>();
+            if (settings == null) settings = GetComponent<GameSettingsController>();
             if (bossProgression == null) bossProgression = GetComponent<BossProgression>();
             if (transformations == null) transformations = GetComponent<TransformationController>();
         }
@@ -88,6 +91,7 @@ namespace EchoesOfTheRift.Save
             discoveryState?.Capture(data);
             inventory?.Capture(data);
             equipment?.Capture(data);
+            settings?.Capture(data);
             equippedWeaponId = data.equippedWeaponId;
             bossProgression?.Capture(data);
             transformations?.Capture(data);
@@ -124,6 +128,7 @@ namespace EchoesOfTheRift.Save
             discoveryState?.Restore(data);
             inventory?.Restore(data);
             equipment?.Restore(data);
+            settings?.Restore(data);
             equippedWeaponId = equipment != null ? equipment.EquippedWeaponId : data.equippedWeaponId;
             bossProgression?.Restore(data);
             transformations?.Restore(data);

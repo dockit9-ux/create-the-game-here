@@ -23,13 +23,14 @@ Last checked: 2026-12-10.
 - Inventory/currency/consumables and chest rewards have source foundations; weapon/armour unlock, equip and upgrade APIs are now wired, but a polished gear/shop UI, crafting, loot tables and traders remain incomplete.
 - Five regions have separate graybox recipes; shrine-based fast travel and discovered-only map data now have source foundations. Production shrine art, full cartographic layout, villages, waterfalls, caves, dungeons, secrets, wildlife and patrols remain.
 - Weather/time system controls directional light, ambient light and fog; complete sky, wind, weather particles, surface effects and audio remain.
-- Main menu, polished HUD, settings, audio controls and full Arabic/English UI translation remain.
+- Main menu, polished HUD and complete audio asset authoring remain. A configurable settings panel and separate audio-channel source are now implemented in source; category-tagged AudioSources and device verification remain.
 - Arabic/English NPC dialogue can switch language, but full Arabic shaping, RTL layout and Android font verification are not implemented.
-- Save schema v4 captures progression, quests, inventory, currency, weapons/armour/upgrades, bosses, regions, transformations and language. Application restart, interrupted-write and Android lifecycle tests are pending.
+- Save schema v5 captures progression, quests, inventory, currency, weapons/armour/upgrades, bosses, regions, transformations, language and mobile settings. Application restart, interrupted-write and Android lifecycle tests are pending.
 
 - Region startup now preserves the saved position and a checkpoint is written after transitions; Unity additive-scene PlayMode testing is still required.
 - Boss completion is idempotent and shockwave hits are deduplicated in source; boss return/reward PlayMode testing is pending.
 - Map location discovery is saved and the map only offers fast travel to discovered shrine definitions. Additive scene streaming, shrine interaction and device UI still need PlayMode verification.
+- Mobile settings apply Unity quality/frame-rate preferences, touch scaling/left-hand layout, haptics and camera shake reduction; real device behaviour and actual audio source category assignment remain unverified.
 
 ## Device / performance
 

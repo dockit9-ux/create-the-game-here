@@ -64,6 +64,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/World/WorldShrineInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
     "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
+    "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
@@ -143,6 +144,15 @@ def main():
         fail("Fast travel is not gated by shrine discovery.")
     if "LoadRegionAt" not in region_loader or "overridePosition.Value" not in region_loader:
         fail("Fast travel does not load its authored shrine destination.")
+
+    settings = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
+    mobile_input = (ROOT / "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs").read_text(encoding="utf-8")
+    if "Application.targetFrameRate" not in settings or "QualitySettings.shadowDistance" not in settings:
+        fail("Android quality and frame-rate settings are not applied.")
+    if "SetControlPreferences" not in settings or "leftHandedLayout" not in mobile_input:
+        fail("Mobile control preferences are not connected.")
+    if "AudioLevelsChanged" not in settings or "VolumeFor" not in settings:
+        fail("Separate audio channel levels are unavailable.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
