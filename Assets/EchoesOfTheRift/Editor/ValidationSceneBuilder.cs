@@ -3,8 +3,15 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using EchoesOfTheRift.AI;
+using EchoesOfTheRift.Art;
 using EchoesOfTheRift.CameraSystem;
+using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Player;
+using EchoesOfTheRift.Save;
+using EchoesOfTheRift.Transformations;
+using EchoesOfTheRift.UI;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -12,77 +19,167 @@ namespace EchoesOfTheRift.Editor
     {
         private const string ScenePath = "Assets/EchoesOfTheRift/Scenes/ValidationScene.unity";
         private const string InputAssetPath = "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions";
+        private const int PlayerLayer = 8;
 
         [MenuItem("Echoes of the Rift/Generate Graybox Validation Scene")]
         private static void Generate()
         {
             InputActionAsset controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputAssetPath);
             if (controls == null)
-            {
-                throw new InvalidOperationException(
-                    "PlayerControls.inputactions could not be loaded. Resolve package import errors first.");
-            }
+                throw new InvalidOperationException("PlayerControls.inputactions could not be loaded.");
+
+            WeaponDefinition[] weapons = GameDataBootstrapper.EnsureAllWeapons();
+            WeaponDefinition trainingSword = GameDataBootstrapper.LoadTrainingSword();
+            TransformationDefinition[] forms = GameDataBootstrapper.LoadAllTransformations();
+            if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null || forms.Length != 4)
+                throw new InvalidOperationException("Gameplay data assets could not be created.");
 
             EnsureFolder("Assets/EchoesOfTheRift/Scenes");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.34f, 0.37f, 0.42f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.24f, 0.30f, 0.40f);
+            RenderSettings.ambientEquatorColor = new Color(0.18f, 0.23f, 0.27f);
+            RenderSettings.ambientGroundColor = new Color(0.08f, 0.10f, 0.12f);
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = new Color(0.24f, 0.31f, 0.32f);
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogDensity = 0.006f;
 
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Graybox Ground";
-            ground.transform.localScale = new Vector3(12f, 1f, 12f);
+            ground.name = "Verdant Reach - Graybox Ground";
+            ground.transform.localScale = new Vector3(14f, 1f, 14f);
 
-            GameObject player = new GameObject("Player - Graybox Only");
-            player.transform.position = new Vector3(0f, 0.05f, 0f);
-            CharacterController controller = player.AddComponent<CharacterController>();
-            controller.height = 1.8f;
-            controller.radius = 0.34f;
-            controller.center = new Vector3(0f, 0.9f, 0f);
-            controller.stepOffset = 0.3f;
-            controller.slopeLimit = 45f;
+            CreateTree(new Vector3(-5f, 0f, 5f), 2.3f);
+            CreateTree(new Vector3(5f, 0f, 7f), 2.8f);
+            CreateTree(new Vector3(-6.5f, 0f, 14f), 2.1f);
+            CreateTree(new Vector3(7f, 0f, 15f), 2.5f);
+            CreateRocks(new Vector3(-3.5f, 0f, 9f), 0.8f);
+            CreateRocks(new Vector3(3.8f, 0f, 12f), 1.0f);
+            CreateRuinPillar(new Vector3(-8f, 0f, 18f));
+            CreateRuinPillar(new Vector3(8f, 0f, 18f));
 
-            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            visual.name = "Temporary Capsule Visual - Not Final Art";
-            visual.transform.SetParent(player.transform, false);
-            visual.transform.localPosition = new Vector3(0f, 0.9f, 0f);
-            Collider visualCollider = visual.GetComponent<Collider>();
-            if (visualCollider != null) UnityEngine.Object.DestroyImmediate(visualCollider);
+            GameObject player = new GameObject("Player");
+            player.tag = "Player";
+            player.layer = PlayerLayer;
+            player.transform.position = new Vector3(0f, 0.06f, 0f);
+
+            CharacterController playerController = player.AddComponent<CharacterController>();
+            playerController.height = 1.9f;
+            playerController.radius = 0.34f;
+            playerController.center = new Vector3(0f, 0.95f, 0f);
+            playerController.stepOffset = 0.3f;
+            playerController.slopeLimit = 45f;
+
+            CombatHealth playerHealth = player.AddComponent<CombatHealth>();
+            EnergyResource playerEnergy = player.AddComponent<EnergyResource>();
+            MobileTouchInput touchInput = player.AddComponent<MobileTouchInput>();
+            TransformationController transformationController = player.AddComponent<TransformationController>();
+            ProceduralStickWarrior warrior = player.AddComponent<ProceduralStickWarrior>();
+            SetLayerRecursively(player.transform, PlayerLayer);
 
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
+            cameraObject.transform.position = new Vector3(0f, 4.5f, -7f);
+            cameraObject.transform.rotation = Quaternion.Euler(18f, 0f, 0f);
             Camera camera = cameraObject.AddComponent<Camera>();
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 400f;
             camera.fieldOfView = 60f;
             cameraObject.AddComponent<AudioListener>();
-            cameraObject.transform.position = new Vector3(0f, 4.5f, -7f);
 
             OrbitCameraRig cameraRig = cameraObject.AddComponent<OrbitCameraRig>();
-            cameraRig.Configure(player.transform, controls);
+            cameraRig.Configure(player.transform, controls, touchInput);
+
             ThirdPersonPlayerMotor motor = player.AddComponent<ThirdPersonPlayerMotor>();
-            motor.Configure(controls, cameraObject.transform);
+            motor.Configure(controls, cameraObject.transform, touchInput, transformationController);
+
+            Renderer[] warriorRenderers = warrior.GetComponentsInChildren<Renderer>(true);
+            transformationController.Configure(forms, playerEnergy, playerHealth,
+                warriorRenderers, controls, touchInput);
+
+            PlayerCombatController combat = player.AddComponent<PlayerCombatController>();
+            combat.Configure(controls, trainingSword, playerHealth, playerEnergy,
+                touchInput, transformationController);
+
+            player.AddComponent<PlayerSaveController>();
+
+            BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
+            hud.Configure(playerHealth, playerEnergy, transformationController);
+
+            CreateEnemy(new Vector3(0f, 0f, 7.5f), player.transform);
+            CreateEnemy(new Vector3(-3.5f, 0f, 12f), player.transform);
 
             GameObject lightObject = new GameObject("Directional Light");
             Light light = lightObject.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.intensity = 1.1f;
-            lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
-
-            GameObject landmark = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            landmark.name = "Graybox Landmark";
-            landmark.transform.position = new Vector3(0f, 1f, 12f);
-            landmark.transform.localScale = new Vector3(3f, 2f, 0.8f);
+            light.intensity = 1.15f;
+            lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
-            {
                 throw new InvalidOperationException("Unity could not save the validation scene.");
-            }
 
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("Generated a temporary graybox scene. This is not production art or proof of an Android build.");
+            Debug.Log("Generated the EOTR graybox gameplay scene. It is a test foundation, not final art or a verified Android build.");
+        }
+
+        private static void CreateEnemy(Vector3 position, Transform target)
+        {
+            GameObject enemy = new GameObject("Rift Stalker - Graybox Enemy");
+            enemy.transform.position = position;
+            CharacterController controller = enemy.AddComponent<CharacterController>();
+            controller.height = 2.3f;
+            controller.radius = 0.43f;
+            controller.center = new Vector3(0f, 1.12f, 0f);
+            controller.stepOffset = 0.25f;
+
+            CombatHealth health = enemy.AddComponent<CombatHealth>();
+            ProceduralRiftCreature creature = enemy.AddComponent<ProceduralRiftCreature>();
+            EnemyBrain brain = enemy.AddComponent<EnemyBrain>();
+            brain.SetTarget(target);
+        }
+
+        private static void CreateTree(Vector3 position, float height)
+        {
+            GameObject tree = new GameObject("Graybox Forest Tree");
+            tree.transform.position = position;
+            GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            trunk.name = "Tree Trunk - Placeholder";
+            trunk.transform.SetParent(tree.transform, false);
+            trunk.transform.localPosition = new Vector3(0f, height * 0.48f, 0f);
+            trunk.transform.localScale = new Vector3(0.22f, height * 0.48f, 0.22f);
+
+            GameObject canopy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            canopy.name = "Tree Canopy - Placeholder";
+            canopy.transform.SetParent(tree.transform, false);
+            canopy.transform.localPosition = new Vector3(0f, height * 1.18f, 0f);
+            canopy.transform.localScale = new Vector3(height * 0.76f, height * 0.90f, height * 0.76f);
+        }
+
+        private static void CreateRocks(Vector3 position, float scale)
+        {
+            GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            rock.name = "Forest Rock - Placeholder";
+            rock.transform.position = position + new Vector3(0f, scale * 0.35f, 0f);
+            rock.transform.localScale = new Vector3(scale * 1.4f, scale * 0.8f, scale);
+            rock.transform.rotation = Quaternion.Euler(12f, 28f, 8f);
+        }
+
+        private static void CreateRuinPillar(Vector3 position)
+        {
+            GameObject pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            pillar.name = "Ancient Ruin Pillar - Placeholder";
+            pillar.transform.position = position + new Vector3(0f, 1.2f, 0f);
+            pillar.transform.localScale = new Vector3(0.85f, 2.4f, 0.85f);
+        }
+
+        private static void SetLayerRecursively(Transform root, int layer)
+        {
+            root.gameObject.layer = layer;
+            for (int index = 0; index < root.childCount; index++)
+                SetLayerRecursively(root.GetChild(index), layer);
         }
 
         private static void EnsureFolder(string folderPath)
