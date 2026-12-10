@@ -445,5 +445,16 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("stamina.Restore(staminaRestore)", campfire)
 
 
+    def test_mobile_pinch_zoom_is_routed_to_bounded_orbit_camera_distance(self):
+        touch = (ROOT / "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs").read_text(encoding="utf-8")
+        camera = (ROOT / "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs").read_text(encoding="utf-8")
+        self.assertIn("pinchFinger", touch)
+        self.assertIn("UpdatePinchDistance", touch)
+        self.assertIn("ConsumeZoomDelta", touch)
+        self.assertIn("mobileInput.ConsumeZoomDelta()", camera)
+        self.assertIn("minimumDistance", camera)
+        self.assertIn("maximumDistance", camera)
+
+
 if __name__ == "__main__":
     unittest.main()
