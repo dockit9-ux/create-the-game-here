@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.Save
 {
     public static class SaveService
     {
-        public const int CurrentSchemaVersion = 5;
+        public const int CurrentSchemaVersion = 6;
         public const int SaveSlotCount = 3;
         private const string LegacySaveFileName = "echoes-save.json";
         private const string SaveSlotPrefix = "echoes-save-slot-";
@@ -211,6 +211,12 @@ namespace EchoesOfTheRift.Save
                     loaded.musicVolume = 0.8f;
                     loaded.soundEffectsVolume = 1f;
                     loaded.ambienceVolume = 0.8f;
+                    loaded.schemaVersion = 5;
+                }
+
+                if (loaded.schemaVersion == 5)
+                {
+                    loaded.stamina = 100f;
                     loaded.schemaVersion = CurrentSchemaVersion;
                 }
 
