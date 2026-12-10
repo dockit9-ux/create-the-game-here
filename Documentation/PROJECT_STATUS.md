@@ -17,8 +17,8 @@ Last updated: 2026-12-11.
 - URP: **17.3.0**.
 - Input System: **1.20.2**.
 - Android build entry point and cloud pre-export hook set IL2CPP, ARM64, Android 11 minimum API, automatic target SDK, landscape-only orientation, fullscreen and APK output.
-- Unity Dashboard Source Control settings were saved for `dockit9-ux/create-the-game-here`; the `Default Android` target was verified with branch `feature/unity-foundation` and Editor `6000.3.30f1`.
-- Builder OS was inspected as Windows 11 24H2 / Windows Micro (free-tier eligible at the time checked). SDK 37 remains to be selected in the Dashboard; no build has started.
+- Unity Dashboard Source Control settings were saved for `dockit9-ux/create-the-game-here`; the `Default Android` target was verified with branch `feature/unity-foundation`, Editor `6000.3.30f1`, SDK 37, Bundle ID `com.dockit9.echoesofthe.rift`, and Pre-Export Method `EchoesOfTheRift.CloudBuild.CloudBuildPreExport.PreExport`.
+- Builder OS was inspected as Windows 11 24H2 / Windows Micro (free-tier eligible at the time checked). SDK 37, the Pre-Export Method and Bundle ID were saved and verified in the Dashboard; no build has started.
 - Keep pinned versions until a real import/build validates any migration.
 
 ## Source foundations — not Unity-tested

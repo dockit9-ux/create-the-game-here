@@ -52,5 +52,5 @@ A feature is marked Tested only when actual Unity/device output has been retaine
 
 | 5 | Quest journal UI | Partially implemented | Scrollable active/completed quest list with objective progress; Unity UI/layout tests pending |
 
-| 0 | Unity Build Automation source/target configuration | Partially implemented | Source Control saved for the exact repository; Default Android uses feature/unity-foundation and Editor 6000.3.30f1; SDK 37 and Pre-Export Method field still need to be saved and verified; no worker run yet |
+| 0 | Unity Build Automation source/target configuration | Configured; worker execution unverified | Source Control saved for the exact repository; Default Android uses feature/unity-foundation, Editor 6000.3.30f1, SDK 37, Bundle ID com.dockit9.echoesofthe.rift and the verified Pre-Export Method; no worker run yet |
 | 0 | Headless cloud scene and Android pre-export preparation | Partially implemented | Public Assets/Editor hook enforces Android Player settings and generates missing graybox scenes; source checks only, not Unity execution |

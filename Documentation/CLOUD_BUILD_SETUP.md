@@ -15,13 +15,13 @@
 
 The owner supplied a screenshot showing a green check beside the saved Personal Access Token field and the success toast, “Your project's source control settings have been successfully configured.” The exact repository remained selected. Treat the saved Source Control configuration as complete; do not ask the owner to recreate or send the token.
 
-The Source Branch and exact Editor version were changed in the Default Android target, saved, and verified by reopening the form. No build has been started.
+The Source Branch and exact Editor version were changed in the Default Android target, saved, and verified by reopening the form. The SDK, method and package identifier were saved and verified by reopening the configuration details. No build has been started.
 
-## Required target settings still to save
+## Target settings saved and verified
 
-- Android SDK: choose **SDK 37**, the maximum listed for Unity 6000.3.26+ in the current UBA SDK availability table.
-- Pre-Export Method: `EchoesOfTheRift.CloudBuild.CloudBuildPreExport.PreExport`.
-- Bundle ID: `com.dockit9.echoesofthe.rift`, matching the pre-export script.
+- Android SDK: **37** (saved and verified).
+- Pre-Export Method: **`EchoesOfTheRift.CloudBuild.CloudBuildPreExport.PreExport`** (saved and verified).
+- Bundle ID: **`com.dockit9.echoesofthe.rift`** (saved and verified to match the pre-export script).
 - Keep this as an Android / Windows builder target; Xcode is not applicable to Android.
 - Keep machine selection within the current free-trial allowance. Do not upgrade, activate paid usage or raise spending limits without explicit owner approval.
 

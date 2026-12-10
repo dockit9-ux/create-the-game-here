@@ -62,3 +62,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-10 | feature/unity-foundation | Added distance-scaled enemy AI think intervals and slower lost-target retries while preserving frame-based movement; added regression checks | Pending for latest commit | Not run | None |
 
 | 2026-12-11 | feature/unity-foundation | Added UBA pre-export preparation for pinned Editor, URP validation, Android 11+/ARM64/IL2CPP, landscape/fullscreen/APK and startup/validation/five-region graybox scene checks | Pending | Not run in Unity | No APK |
+
+| 2026-12-11 | feature/unity-foundation | Saved and verified Unity Cloud target Android SDK 37, package identifier and pre-export method while retaining the pinned branch/Editor and free-tier machine; no build queued | Passed source CI earlier | Not run in Unity | No APK |
