@@ -4,6 +4,8 @@ Last updated: 2026-12-10.
 
 ## Repository and workflow
 
+- [x] Master prompt coverage matrix added in `Documentation/PROMPT_COVERAGE_MATRIX.md`; each of the 31 prompt sections is mapped to current evidence, status and remaining acceptance work.
+
 - [x] Repository and branches exist: main, develop, feature/unity-foundation.
 - [x] Draft pull request #1 targets develop; not merged.
 - [x] GitHub permissions verified: admin, maintain, pull, push, triage.
