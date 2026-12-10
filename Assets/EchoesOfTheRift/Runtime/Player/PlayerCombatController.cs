@@ -39,6 +39,7 @@ namespace EchoesOfTheRift.Player
         [SerializeField, Min(0.05f)] private float dodgeCooldown = 0.7f;
         [SerializeField, Min(0f)] private float dodgeSpeed = 8f;
         [SerializeField, Min(0f)] private float comboResetSeconds = 1.1f;
+        [SerializeField, Min(0.05f)] private float comboBufferSeconds = 0.95f;
 
         [Header("Input")]
         [SerializeField] private InputActionAsset inputActions;
@@ -57,6 +58,9 @@ namespace EchoesOfTheRift.Player
         private float nextDodgeTime;
         private float lastAttackTime;
         private int comboStep;
+        private bool bufferedLightAttack;
+        private bool bufferedHeavyAttack;
+        private float bufferedAttackExpires;
         private Coroutine dodgeRoutine;
         private Coroutine attackRoutine;
         private float temporaryDamageMultiplier = 1f;
@@ -103,6 +107,7 @@ namespace EchoesOfTheRift.Player
             attackRoutine = null;
             dodgeRoutine = null;
             attacking = false;
+            ClearBufferedAttacks();
             if (ownHealth != null)
             {
                 ownHealth.SetGuarding(false);
@@ -212,8 +217,16 @@ namespace EchoesOfTheRift.Player
             }
 
             if (dodgePressed) TryDodge();
-            if (!attacking && heavyPressed) TryAttack(true);
-            else if (!attacking && lightPressed) TryAttack(false);
+            if (attacking)
+            {
+                if (heavyPressed) BufferAttack(true);
+                else if (lightPressed) BufferAttack(false);
+                return;
+            }
+
+            if (TryStartBufferedAttack()) return;
+            if (heavyPressed) TryAttack(true);
+            else if (lightPressed) TryAttack(false);
         }
 
         private void TryAttack(bool heavy)
@@ -222,7 +235,7 @@ namespace EchoesOfTheRift.Player
             if (heavy && stamina != null && !stamina.TrySpend(heavyAttackStaminaCost)) return;
 
             if (!heavy && Time.time - lastAttackTime <= comboResetSeconds)
-                comboStep = comboStep % 3 + 1;
+                comboStep = comboStep % GetMaximumComboSteps() + 1;
             else
                 comboStep = 1;
 
@@ -233,6 +246,11 @@ namespace EchoesOfTheRift.Player
         private IEnumerator AttackSequence(bool heavy, int step)
         {
             attacking = true;
+            if (equippedWeapon != null)
+            {
+                SetIntegerAnimationParameter("WeaponCategory", (int)equippedWeapon.Category);
+                SetIntegerAnimationParameter("ComboStep", step);
+            }
             TriggerAnimation(heavy ? heavyAttackTrigger : lightAttackTrigger);
 
             float windup = heavy ? equippedWeapon.HeavyWindup : equippedWeapon.LightWindup;
@@ -244,6 +262,7 @@ namespace EchoesOfTheRift.Player
             if (recovery > 0f) yield return new WaitForSeconds(recovery);
             attacking = false;
             attackRoutine = null;
+            TryStartBufferedAttack();
         }
 
         private void ApplyAttackDamage(bool heavy, int step)
@@ -263,7 +282,7 @@ namespace EchoesOfTheRift.Player
                 overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
 
             hitTargets.Clear();
-            float comboMultiplier = heavy ? 1.35f : 1f + (step - 1) * 0.12f;
+            float comboMultiplier = heavy ? 1.35f : GetLightComboMultiplier(step);
             float damage = (heavy ? equippedWeapon.HeavyDamage : equippedWeapon.LightDamage) * comboMultiplier;
             if (transformations != null) damage *= transformations.DamageMultiplier;
             if (progression != null) damage *= progression.DamageMultiplier;
@@ -322,6 +341,79 @@ namespace EchoesOfTheRift.Player
                 yield return null;
             }
             dodgeRoutine = null;
+        }
+
+        private int GetMaximumComboSteps()
+        {
+            if (equippedWeapon == null) return 3;
+            switch (equippedWeapon.Category)
+            {
+                case WeaponCategory.DualBlades: return 4;
+                case WeaponCategory.Greatsword: return 2;
+                case WeaponCategory.Bow: return 1;
+                default: return 3;
+            }
+        }
+
+        private float GetLightComboMultiplier(int step)
+        {
+            switch (equippedWeapon != null ? equippedWeapon.Category : WeaponCategory.SingleSword)
+            {
+                case WeaponCategory.DualBlades:
+                    return step == 1 ? 0.86f : step == 2 ? 0.94f : step == 3 ? 1.05f : 1.18f;
+                case WeaponCategory.Greatsword:
+                    return step == 1 ? 1.05f : 1.45f;
+                case WeaponCategory.Spear:
+                    return 0.95f + (step - 1) * 0.16f;
+                case WeaponCategory.EnergyWeapon:
+                    return 1f + (step - 1) * 0.18f;
+                default:
+                    return 1f + (step - 1) * 0.12f;
+            }
+        }
+
+        private void BufferAttack(bool heavy)
+        {
+            bufferedHeavyAttack = heavy;
+            bufferedLightAttack = !heavy;
+            bufferedAttackExpires = Time.time + Mathf.Max(0.05f, comboBufferSeconds);
+        }
+
+        private bool TryStartBufferedAttack()
+        {
+            if (!bufferedLightAttack && !bufferedHeavyAttack) return false;
+            if (Time.time > bufferedAttackExpires)
+            {
+                ClearBufferedAttacks();
+                return false;
+            }
+
+            bool heavy = bufferedHeavyAttack;
+            ClearBufferedAttacks();
+            TryAttack(heavy);
+            return attacking;
+        }
+
+        private void ClearBufferedAttacks()
+        {
+            bufferedLightAttack = false;
+            bufferedHeavyAttack = false;
+            bufferedAttackExpires = 0f;
+        }
+
+        private void SetIntegerAnimationParameter(string parameterName, int value)
+        {
+            if (animator == null || string.IsNullOrEmpty(parameterName)) return;
+            AnimatorControllerParameter[] parameters = animator.parameters;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                if (parameters[index].name == parameterName &&
+                    parameters[index].type == AnimatorControllerParameterType.Int)
+                {
+                    animator.SetInteger(parameterName, value);
+                    return;
+                }
+            }
         }
 
         private void TriggerAnimation(string parameterName)
