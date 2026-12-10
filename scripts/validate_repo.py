@@ -175,6 +175,10 @@ def main():
     if "GetThinkInterval(distanceSquared)" not in enemy or "farThinkInterval" not in enemy:
         fail("Enemy AI does not scale its think cadence by target distance.")
 
+    atmosphere = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs").read_text(encoding="utf-8")
+    if "EvaluateDaylight(timeOfDay)" not in atmosphere or "2f * Mathf.PI" not in atmosphere:
+        fail("World day/night lighting curve is missing the sunrise/noon/sunset cycle.")
+
     discovery = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs").read_text(encoding="utf-8")
     map_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")
     region_loader = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldRegionLoader.cs").read_text(encoding="utf-8")
