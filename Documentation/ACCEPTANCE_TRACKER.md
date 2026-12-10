@@ -5,6 +5,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | Phase | Requirement | Status | Acceptance evidence / remaining work |
 |---|---|---|---|
 | 0 | New repo, branches and draft PR | Implemented | Repository exists; PR #1 remains draft |
+| 0 | Complete 31-section master prompt audit | Implemented | PROMPT_COVERAGE_MATRIX.md maps every section to current source, graybox, blockers and required acceptance evidence; the game itself remains incomplete |
 | 0 | Unity toolchain pin | Implemented | 6000.3.30f1 / URP 17.3.0 / Input System 1.20.2 |
 | 0 | Unity import and C# compilation | Blocked | No authenticated Unity/UBA worker |
 | 0 | Active URP asset and mobile settings | Partially implemented | Editor asset-creation/assignment command and Android prebuild URP gate added; command still needs to run in Unity |
