@@ -217,6 +217,15 @@ def main():
     if "LoadSceneWithTransition(openingSceneName)" not in menu_controller:
         fail("New Game does not enter the opening cinematic.")
 
+    save_service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
+    menu_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs").read_text(encoding="utf-8")
+    if "SaveSlotCount = 3" not in save_service or "SelectSlot" not in save_service:
+        fail("Three-slot save management is missing.")
+    if "TryLoadSlot" not in save_service or "HasValidSaveInSlot" not in save_service:
+        fail("Slot-specific save loading and validation are missing.")
+    if "DeleteSaveInSlot(selectedSaveSlot" not in menu_controller or "DrawOverwriteConfirmation" not in menu_controller:
+        fail("New Game could erase progress without slot-specific confirmation.")
+
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
 

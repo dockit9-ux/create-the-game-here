@@ -26,7 +26,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 5 | Inventory, currency and consumables | Partially implemented | Stack inventory, currency, chest rewards and save hooks |
 | 5 | Weapon/armour unlock, equip and upgrade logic | Partially implemented | Source APIs and five armour definitions; UI and Unity PlayMode tests pending |
 | 5 | Complete crafting and gear shop UI | Not started | Not implemented |
-| 5 | Versioned saves | Partially implemented | Schema v5 with v1/v2/v3/v4 migration; restart/lifecycle testing pending |
+| 5 | Versioned saves and three save slots | Partially implemented | Schema v5 with v1/v2/v3/v4 migration, independent slot files/backups and legacy slot-1 migration; restart/lifecycle testing pending |
 | 5 | Saved position and boss reward idempotence | Partially implemented | Source regression checks added; Unity PlayMode save/return tests pending |
 | 6 | Five connected regional scenes | Partially implemented | Separate graybox generator and gates; scenes not generated/tested |
 | 6 | Discovered-only map markers and persistent shrine discovery | Partially implemented | Map catalog, discovery triggers and save fields added; Unity UI/trigger tests pending |

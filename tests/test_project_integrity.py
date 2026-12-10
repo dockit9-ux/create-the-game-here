@@ -200,6 +200,18 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("ApplyStagger", combat)
         self.assertIn("SetLockedTarget", combat)
 
+    def test_save_slots_are_independent_and_legacy_save_is_preserved_in_slot_one(self):
+        service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
+        menu = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs").read_text(encoding="utf-8")
+        self.assertIn("SaveSlotCount = 3", service)
+        self.assertIn("echoes-save-slot-", service)
+        self.assertIn("TryLoadSlot", service)
+        self.assertIn("slot == 1", service)
+        self.assertIn("LegacySavePath", service)
+        self.assertIn("HasValidSaveInSlot(selectedSaveSlot)", menu)
+        self.assertIn("DeleteSaveInSlot(selectedSaveSlot", menu)
+        self.assertIn("DrawOverwriteConfirmation", menu)
+
     def test_main_menu_settings_save_as_preferences_without_dummy_game_save(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
         self.assertIn("RestoreFromPlayerPrefs", source)

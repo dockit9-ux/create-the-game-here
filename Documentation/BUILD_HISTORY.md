@@ -27,3 +27,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-10 | feature/unity-foundation | Added a skippable New Game opening scene with camera choreography, bilingual captions, touch/keyboard skip and direct Continue-to-gameplay flow | Source gate found a stale transition-method assertion; corrected in next commit | Not run | None |
 
 | 2026-12-10 | feature/unity-foundation | Updated validator/tests for renamed generic scene transition and fixed opening captions to use scene-relative elapsed time | Pending for this commit | Not run | None |
+
+| 2026-12-10 | feature/unity-foundation | Added three independent save slots, per-slot backup recovery, slot selector and explicit overwrite confirmation, with legacy single-save migration to slot 1 | Pending for this commit | Not run | None |

@@ -8,13 +8,50 @@ namespace EchoesOfTheRift.Save
     public static class SaveService
     {
         public const int CurrentSchemaVersion = 5;
-        private const string SaveFileName = "echoes-save.json";
+        public const int SaveSlotCount = 3;
+        private const string LegacySaveFileName = "echoes-save.json";
+        private const string SaveSlotPrefix = "echoes-save-slot-";
+        private const string ActiveSlotPreferenceKey = "eotr.save.activeSlot";
         private const string TemporarySuffix = ".tmp";
         private const string BackupSuffix = ".bak";
 
-        private static string SavePath => Path.Combine(Application.persistentDataPath, SaveFileName);
+        public static int ActiveSlot =>
+            Mathf.Clamp(PlayerPrefs.GetInt(ActiveSlotPreferenceKey, 1), 1, SaveSlotCount);
+
+        private static string SlotSavePath(int slot) =>
+            Path.Combine(Application.persistentDataPath, SaveSlotPrefix + slot + ".json");
+        private static string LegacySavePath =>
+            Path.Combine(Application.persistentDataPath, LegacySaveFileName);
+        private static string SavePath => SlotSavePath(ActiveSlot);
         private static string TemporaryPath => SavePath + TemporarySuffix;
         private static string BackupPath => SavePath + BackupSuffix;
+        private static string LegacyBackupPath => LegacySavePath + BackupSuffix;
+
+        public static bool SelectSlot(int slot, out string error)
+        {
+            error = null;
+            if (slot < 1 || slot > SaveSlotCount)
+            {
+                error = "Save slot must be between 1 and " + SaveSlotCount + ".";
+                return false;
+            }
+            PlayerPrefs.SetInt(ActiveSlotPreferenceKey, slot);
+            PlayerPrefs.Save();
+            return true;
+        }
+
+        public static bool HasValidSaveInSlot(int slot)
+        {
+            if (slot < 1 || slot > SaveSlotCount) return false;
+            string path = SlotSavePath(slot);
+            if (TryRead(path, out _, out _) || TryRead(path + BackupSuffix, out _, out _))
+                return true;
+
+            // Preserve the original single-save project as slot 1.
+            return slot == 1 &&
+                (TryRead(LegacySavePath, out _, out _) ||
+                 TryRead(LegacyBackupPath, out _, out _));
+        }
 
         public static bool TrySave(GameSaveData data, out string error)
         {
@@ -65,16 +102,43 @@ namespace EchoesOfTheRift.Save
 
         public static bool TryLoad(out GameSaveData data, out string error)
         {
+            return TryLoadSlot(ActiveSlot, out data, out error);
+        }
+
+        public static bool TryLoadSlot(int slot, out GameSaveData data, out string error)
+        {
             data = null;
             error = null;
-            if (TryRead(SavePath, out data, out string primaryError)) return true;
-            if (TryRead(BackupPath, out data, out string backupError))
+            if (slot < 1 || slot > SaveSlotCount)
             {
-                error = "Primary save unavailable; restored from backup. " + primaryError;
+                error = "Invalid save slot: " + slot;
+                return false;
+            }
+
+            string primaryPath = SlotSavePath(slot);
+            if (TryRead(primaryPath, out data, out string primaryError)) return true;
+            if (TryRead(primaryPath + BackupSuffix, out data, out string backupError))
+            {
+                error = "Slot save unavailable; recovered from backup. " + primaryError;
                 return true;
             }
 
-            error = "No valid save found. Primary: " + primaryError + " Backup: " + backupError;
+            if (slot == 1)
+            {
+                if (TryRead(LegacySavePath, out data, out string legacyError))
+                {
+                    error = "Loaded the original single-slot save; it will migrate to slot 1 on the next save. " + legacyError;
+                    return true;
+                }
+                if (TryRead(LegacyBackupPath, out data, out string legacyBackupError))
+                {
+                    error = "Recovered the original single-slot backup. " + legacyBackupError;
+                    return true;
+                }
+            }
+
+            error = "No valid save in slot " + slot + ". Primary: " + primaryError +
+                " Backup: " + backupError;
             return false;
         }
 
@@ -183,12 +247,31 @@ namespace EchoesOfTheRift.Save
 
         public static bool DeleteSave(out string error)
         {
+            return DeleteSaveInSlot(ActiveSlot, out error);
+        }
+
+        public static bool DeleteSaveInSlot(int slot, out string error)
+        {
             error = null;
+            if (slot < 1 || slot > SaveSlotCount)
+            {
+                error = "Invalid save slot: " + slot;
+                return false;
+            }
+
             try
             {
-                if (File.Exists(SavePath)) File.Delete(SavePath);
-                if (File.Exists(BackupPath)) File.Delete(BackupPath);
-                if (File.Exists(TemporaryPath)) File.Delete(TemporaryPath);
+                string path = SlotSavePath(slot);
+                DeleteIfExists(path);
+                DeleteIfExists(path + BackupSuffix);
+                DeleteIfExists(path + TemporarySuffix);
+
+                if (slot == 1)
+                {
+                    DeleteIfExists(LegacySavePath);
+                    DeleteIfExists(LegacyBackupPath);
+                    DeleteIfExists(LegacySavePath + TemporarySuffix);
+                }
                 return true;
             }
             catch (Exception exception)
@@ -196,6 +279,11 @@ namespace EchoesOfTheRift.Save
                 error = exception.Message;
                 return false;
             }
+        }
+
+        private static void DeleteIfExists(string path)
+        {
+            if (File.Exists(path)) File.Delete(path);
         }
     }
 }

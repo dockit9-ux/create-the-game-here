@@ -14,6 +14,8 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private string gameplaySceneName = "ValidationScene";
         [SerializeField] private string openingSceneName = "OpeningCinematic";
         [SerializeField] private bool continueAvailable;
+        [SerializeField, Range(1, SaveService.SaveSlotCount)] private int selectedSaveSlot = 1;
+        [SerializeField] private bool overwriteConfirmationOpen;
         [SerializeField] private bool creditsOpen;
         [SerializeField] private bool isLoading;
         [SerializeField] private string statusMessage;
@@ -39,6 +41,7 @@ namespace EchoesOfTheRift.UI
         private void Awake()
         {
             if (settings == null) settings = GetComponent<GameSettingsController>();
+            selectedSaveSlot = SaveService.ActiveSlot;
             RefreshContinueState();
         }
 
@@ -52,7 +55,21 @@ namespace EchoesOfTheRift.UI
 
         private void RefreshContinueState()
         {
-            continueAvailable = SaveService.TryLoad(out _, out _);
+            continueAvailable = SaveService.HasValidSaveInSlot(selectedSaveSlot);
+        }
+
+        private void SelectSaveSlot(int slot)
+        {
+            if (!SaveService.SelectSlot(slot, out string error))
+            {
+                statusMessage = error;
+                return;
+            }
+
+            selectedSaveSlot = slot;
+            RefreshContinueState();
+            overwriteConfirmationOpen = false;
+            statusMessage = string.Empty;
         }
 
         private void OnGUI()
@@ -83,7 +100,30 @@ namespace EchoesOfTheRift.UI
             float buttonWidth = Mathf.Min(340f, safe.width * 0.47f);
             float buttonHeight = Mathf.Clamp(safe.height * 0.13f, 40f, 52f);
             float buttonX = safe.x + 40f;
-            float firstY = safe.y + safe.height * 0.43f;
+            float firstY = safe.y + safe.height * 0.47f;
+
+            GUI.Label(new Rect(buttonX, firstY - 44f, buttonWidth, 30f),
+                GameLocale.Text("اختر خانة الحفظ", "Choose a Save Slot"), subtitleStyle);
+            float slotGap = 6f;
+            float slotWidth = (buttonWidth - slotGap * (SaveService.SaveSlotCount - 1)) /
+                SaveService.SaveSlotCount;
+            for (int slot = 1; slot <= SaveService.SaveSlotCount; slot++)
+            {
+                int capturedSlot = slot;
+                float slotX = buttonX + (slot - 1) * (slotWidth + slotGap);
+                bool hasSave = SaveService.HasValidSaveInSlot(slot);
+                string slotText = GameLocale.Text(
+                    "فتحة " + slot + (hasSave ? " • محفوظ" : " • فارغة"),
+                    "Slot " + slot + (hasSave ? " • Saved" : " • Empty"));
+                Color oldBackground = GUI.backgroundColor;
+                GUI.backgroundColor = slot == selectedSaveSlot
+                    ? new Color(0.45f, 0.32f, 0.72f, 1f)
+                    : new Color(0.16f, 0.23f, 0.36f, 0.88f);
+                GUI.enabled = !isLoading;
+                if (GUI.Button(new Rect(slotX, firstY - 12f, slotWidth, 38f), slotText, buttonStyle))
+                    SelectSaveSlot(capturedSlot);
+                GUI.backgroundColor = oldBackground;
+            }
 
             GUI.enabled = !isLoading;
             DrawPrimaryButton(new Rect(buttonX, firstY, buttonWidth, buttonHeight),
@@ -113,29 +153,77 @@ namespace EchoesOfTheRift.UI
                     statusMessage, footerStyle);
 
             if (creditsOpen) DrawCredits(safe);
+            if (overwriteConfirmationOpen) DrawOverwriteConfirmation(safe);
             if (isLoading) DrawLoading(safe);
             GUI.color = Color.white;
         }
 
         private void StartNewGame()
         {
-            if (!SaveService.DeleteSave(out string error))
+            if (continueAvailable)
             {
-                statusMessage = GameLocale.Text("تعذر حذف الحفظ السابق: ", "Could not clear previous save: ") + error;
+                overwriteConfirmationOpen = true;
                 return;
             }
+            BeginNewGame();
+        }
+
+        private void BeginNewGame()
+        {
+            if (!SaveService.SelectSlot(selectedSaveSlot, out string selectError))
+            {
+                statusMessage = selectError;
+                return;
+            }
+            if (!SaveService.DeleteSaveInSlot(selectedSaveSlot, out string deleteError))
+            {
+                statusMessage = GameLocale.Text("تعذر مسح خانة الحفظ: ", "Could not clear save slot: ") + deleteError;
+                return;
+            }
+            overwriteConfirmationOpen = false;
+            continueAvailable = false;
             LoadSceneWithTransition(openingSceneName);
         }
 
         private void ContinueGame()
         {
-            if (!SaveService.TryLoad(out _, out string error))
+            if (!SaveService.SelectSlot(selectedSaveSlot, out string selectError))
+            {
+                statusMessage = selectError;
+                return;
+            }
+            if (!SaveService.TryLoadSlot(selectedSaveSlot, out _, out string error))
             {
                 continueAvailable = false;
-                statusMessage = GameLocale.Text("لا يوجد حفظ صالح للمتابعة.", "No valid save is available.") + " " + error;
+                statusMessage = GameLocale.Text("لا يوجد حفظ صالح في هذه الخانة.", "No valid save exists in this slot.") + " " + error;
                 return;
             }
             LoadSceneWithTransition(gameplaySceneName);
+        }
+
+        private void DrawOverwriteConfirmation(Rect safe)
+        {
+            GUI.color = new Color(0f, 0f, 0f, 0.78f);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            float width = Mathf.Min(440f, safe.width - 28f);
+            Rect panel = new Rect(safe.center.x - width * 0.5f,
+                safe.center.y - 104f, width, 208f);
+            GUI.Box(panel, GUIContent.none, panelStyle);
+            GUI.Label(new Rect(panel.x + 18f, panel.y + 22f, panel.width - 36f, 66f),
+                GameLocale.Text(
+                    "هذه الخانة تحتوي تقدماً محفوظاً. هل تريد بدء لعبة جديدة ومسحها؟",
+                    "This slot contains saved progress. Start a new game and erase it?"),
+                footerStyle);
+
+            float buttonWidth = (panel.width - 52f) * 0.5f;
+            GUI.enabled = !isLoading;
+            DrawPrimaryButton(new Rect(panel.x + 18f, panel.yMax - 64f, buttonWidth, 42f),
+                GameLocale.Text("مسح وبدء جديد", "Erase & Start"), BeginNewGame);
+            DrawSecondaryButton(new Rect(panel.x + 34f + buttonWidth, panel.yMax - 64f,
+                buttonWidth, 42f), GameLocale.Text("إلغاء", "Cancel"),
+                () => overwriteConfirmationOpen = false);
+            GUI.enabled = true;
         }
 
         private void LoadSceneWithTransition(string sceneName)

@@ -32,7 +32,7 @@ Last updated: 2026-12-10.
 | NPC / dialogue | Bilingual NPC data, tap-to-talk interaction, dialogue flow and quest offer/acceptance UI | Graybox source integrated into validation-scene generator; Unity run pending |
 | Bosses | Five regional boss definitions, three telegraphed attack styles, health phases, projectiles, rewards and completion ledger | Boss source and spawn generator added; not run/tuned in Unity |
 | Inventory | Stack-limited items, consumables, currency, chest loot and save integration | Source foundation; equipment, armour, crafting and merchant UI pending |
-| Saving | Schema v4, v1/v2/v3 migration, backup recovery, progression, quests, inventory, currency, weapons/armour/upgrades, bosses, transformations and language | Source foundation; restart and Android lifecycle tests pending |
+| Saving | Schema v5, three independent save slots, slot-1 migration from original single-save file, per-slot backup recovery, progression, quests, inventory, equipment and settings | Source implemented; Unity restart and Android lifecycle tests pending |
 | Regions / map / travel | Five region definitions, additive loading, discovered-location persistence, map markers, shrine-based fast travel and gates | Source and graybox generators integrated; Unity scenes not generated or PlayMode-tested |
 | UI / main menu / settings / diagnostics / localization | Generated main menu and a 13-second skippable opening cinematic scene with touch/keyboard skip, camera choreography and procedural hero/Rift backdrop; new-game/continue/credits/language entry flows and smooth transitions | Source and Editor bootstrap committed; scenes require Unity Editor generation and runtime/device verification |
 | CI | GitHub Actions metadata/file-integrity and Python tests | Source-only CI; not a Unity compile |
@@ -43,6 +43,8 @@ Last updated: 2026-12-10.
 Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling, profiling optimization and actual performance acceptance; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Added three independent save slots with per-slot temporary/backup files, slot selection, explicit overwrite confirmation, and backward compatibility with the original single-save file in slot 1.
 
 - Added a skippable opening sequence for New Game: camera moves around the procedural hero and Rift portal, captions are Arabic/English, and skip accepts touch, mouse or keyboard; Continue bypasses the intro.
 
