@@ -2,17 +2,48 @@
 
 A Unity 3D mobile action-RPG project for Android.
 
-## Project status
+## Development status
 
-This repository is the clean starting point for the new Unity project. The first development change is being prepared on an isolated feature branch. No Unity compilation or Android APK build is claimed until a real Unity Build Automation run produces verified results.
+The active development work lives on `feature/unity-foundation` and is reviewed through draft pull request #1 into `develop`. The default `main` branch remains the stable repository starting point.
 
-## Project rules
+The development branch currently contains a broad **source foundation** for third-person movement and camera, mobile touch input, combat, enemy and boss logic, abilities, transformations, progression, quests and dialogue, inventory/crafting/shops, equipment, save slots, region streaming and discovery, shrine fast travel, world interactions, settings, a generated main menu, and a skippable opening sequence. These are implementation foundations, not a claim that the complete game is finished.
+
+The current character and enemy visuals are procedural graybox blockouts. Production character rigs, animation, original region art, detailed environments, final boss models, authored effects, audio, complete Arabic RTL/shaping, weapon-specific movesets, and the remaining world content are still required.
+
+## Verification status
+
+- Repository source validation and Python integrity tests: **passing on the current development head**.
+- Unity project import and package resolution: **not yet verified**.
+- C# compilation in the pinned Unity Editor: **not yet verified**.
+- Unity EditMode / PlayMode tests: **not yet run**.
+- Android ARM64 IL2CPP APK/AAB: **not built**.
+- Realme X2 Pro installation, frame-time, thermal, memory, battery, and crash profiling: **not tested**.
+
+A green source-validation workflow is not proof of Unity compilation or a working Android build. Do not describe the project as a complete game or share a release APK until the full acceptance checklist is satisfied.
+
+## Verified project rules
 
 - Unity + C# + Universal Render Pipeline (URP).
-- Android ARM64 target; landscape orientation.
+- Pinned Editor: Unity 6000.3.30f1 (Unity 6.3 LTS); URP 17.3.0; Input System 1.20.2.
+- Android ARM64 / IL2CPP target; landscape orientation.
 - Arabic-first localization with English available.
 - Offline-first single-player gameplay.
-- Keep `main` stable; integrate tested work through `develop`.
+- Keep `main` stable; integrate accepted work through `develop`.
+- Keep experimental work isolated on feature branches.
 - Never commit signing credentials, tokens, or other secrets.
 
-See `Documentation/` on the development branch for the verified toolchain, status, roadmap, build requirements, and known blockers.
+## Development documentation
+
+See `Documentation/` on `feature/unity-foundation` for:
+
+- `PROJECT_STATUS.md` — implemented source, missing production scope, and hard blockers.
+- `ACCEPTANCE_TRACKER.md` — milestone status and evidence required for acceptance.
+- `KNOWN_ISSUES.md` — unverified behaviour and open technical gaps.
+- `TOOLCHAIN.md` — pinned Editor, packages, and Android dependencies.
+- `BUILD_HISTORY.md` — source changes, CI results, and explicit Unity/APK status.
+- `CLOUD_BUILD_SETUP.md` — the remaining Unity Build Automation authorization and configuration steps.
+- `ASSET_LICENSES.md` — asset provenance and licensing policy.
+
+## Delivery policy
+
+No final APK or release claim is made until the project has been imported and compiled by the pinned Unity Editor, the required Unity tests have passed, all five regions and core gameplay systems have met their acceptance criteria, Android ARM64 builds are verified, and device testing has been recorded. Cloud-build access and any paid usage must be explicitly authorized by the repository owner.
