@@ -21,7 +21,7 @@ namespace EchoesOfTheRift.Save
     [Serializable]
     public sealed class GameSaveData
     {
-        public int schemaVersion = 5;
+        public int schemaVersion = 6;
         public string currentRegion = "VerdantReach";
         public Vector3 playerPosition;
         public Quaternion playerRotation;
@@ -34,6 +34,7 @@ namespace EchoesOfTheRift.Save
         public int spirit;
         public float health = 100f;
         public float energy = 25f;
+        public float stamina = 100f;
         public string equippedWeaponId = "weapon.training_sword";
         public string equippedArmourId = "armour.traveler";
         public string[] unlockedWeaponIds = { "weapon.training_sword" };
