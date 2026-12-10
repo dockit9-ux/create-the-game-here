@@ -5,6 +5,7 @@ using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Quests;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -15,6 +16,7 @@ namespace EchoesOfTheRift.Editor
         private const string AbilityFolder = "Assets/EchoesOfTheRift/Data/Abilities";
         private const string SkillFolder = "Assets/EchoesOfTheRift/Data/Skills";
         private const string QuestFolder = "Assets/EchoesOfTheRift/Data/Quests";
+        private const string RegionFolder = "Assets/EchoesOfTheRift/Data/Regions";
 
         internal static WeaponDefinition LoadTrainingSword()
         {
@@ -101,6 +103,46 @@ namespace EchoesOfTheRift.Editor
                 celestialSpear,
                 EnsureAbility("Ability_VoidImpact.asset", "ability.void_impact", "صدمة الفراغ", 55f, 12f, 3.2f, 3.8f, 82f)
             };
+        }
+
+        internal static WorldRegionDefinition[] LoadAllRegions()
+        {
+            EnsureFolder(RegionFolder);
+            return new[]
+            {
+                EnsureRegion("Region_VerdantReach.asset", "VerdantReach", "فيردانت ريتش", "VerdantReach",
+                    RegionKind.EnchantedForest, 1, new Color(0.20f, 0.40f, 0.28f),
+                    new Color(0.34f, 0.42f, 0.38f), WorldWeather.Clear, 0.006f),
+                EnsureRegion("Region_EmberScar.asset", "EmberScar", "ندبة الجمر", "EmberScar",
+                    RegionKind.VolcanicWastes, 3, new Color(0.34f, 0.12f, 0.08f),
+                    new Color(0.28f, 0.17f, 0.14f), WorldWeather.VolcanicAsh, 0.018f),
+                EnsureRegion("Region_Frostveil.asset", "Frostveil", "ستار الصقيع", "Frostveil",
+                    RegionKind.FrozenHighlands, 6, new Color(0.42f, 0.60f, 0.72f),
+                    new Color(0.40f, 0.48f, 0.57f), WorldWeather.Snow, 0.012f),
+                EnsureRegion("Region_DrownedMire.asset", "DrownedMire", "المستنقع الغارق", "DrownedMire",
+                    RegionKind.CursedSwamp, 9, new Color(0.18f, 0.28f, 0.20f),
+                    new Color(0.22f, 0.28f, 0.23f), WorldWeather.Fog, 0.025f),
+                EnsureRegion("Region_HollowCitadel.asset", "HollowCitadel", "القلعة الجوفاء", "HollowCitadel",
+                    RegionKind.RiftCitadel, 12, new Color(0.20f, 0.12f, 0.30f),
+                    new Color(0.18f, 0.14f, 0.23f), WorldWeather.RiftStorm, 0.028f)
+            };
+        }
+
+        private static WorldRegionDefinition EnsureRegion(string fileName, string id, string arabicName,
+            string sceneName, RegionKind kind, int unlockLevel, Color fogColor, Color ambientColor,
+            WorldWeather weather, float fogDensity)
+        {
+            string path = RegionFolder + "/" + fileName;
+            WorldRegionDefinition asset = AssetDatabase.LoadAssetAtPath<WorldRegionDefinition>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<WorldRegionDefinition>();
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            asset.Configure(id, arabicName, sceneName, kind, unlockLevel,
+                fogColor, ambientColor, weather, fogDensity);
+            EditorUtility.SetDirty(asset);
+            return asset;
         }
 
         internal static SkillDefinition[] LoadStarterSkills()

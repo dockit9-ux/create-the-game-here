@@ -1,0 +1,231 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using EchoesOfTheRift.World;
+
+namespace EchoesOfTheRift.Editor
+{
+    internal static class RegionGrayboxSceneBuilder
+    {
+        private const string SceneFolder = "Assets/EchoesOfTheRift/Scenes/Regions";
+        private const string MaterialFolder = "Assets/EchoesOfTheRift/Data/Materials";
+
+        [MenuItem("Echoes of the Rift/Generate Five Region Graybox Scenes")]
+        private static void GenerateAll()
+        {
+            if (!EditorUtility.DisplayDialog("Generate region test scenes",
+                "Creates five editable placeholder region scenes and adds them to Build Settings. Save other open work first. These are graybox maps, not final art.",
+                "Generate scenes", "Cancel")) return;
+
+            EnsureFolder(SceneFolder);
+            EnsureFolder(MaterialFolder);
+            WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
+            var buildScenes = new List<EditorBuildSettingsScene>();
+            for (int index = 0; index < EditorBuildSettings.scenes.Length; index++)
+            {
+                EditorBuildSettingsScene current = EditorBuildSettings.scenes[index];
+                if (current.path.Contains("/Regions/")) continue;
+                buildScenes.Add(current);
+            }
+
+            for (int index = 0; index < regions.Length; index++)
+            {
+                WorldRegionDefinition region = regions[index];
+                string path = SceneFolder + "/" + region.SceneName + ".unity";
+                BuildRegion(region, path);
+                buildScenes.Add(new EditorBuildSettingsScene(path, true));
+            }
+
+            EditorBuildSettings.scenes = buildScenes.ToArray();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("Created five separate region graybox scenes. Replace placeholder geometry with production content before release.");
+        }
+
+        private static void BuildRegion(WorldRegionDefinition region, string scenePath)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            RenderSettings.fog = true;
+            RenderSettings.fogColor = region.FogColor;
+            RenderSettings.fogDensity = region.FogDensity;
+            RenderSettings.ambientLight = region.AmbientColor;
+
+            Material ground = RegionMaterial(region.RegionId + "_Ground", GroundColor(region.Kind));
+            Material stone = RegionMaterial(region.RegionId + "_Stone", StoneColor(region.Kind));
+            Material accent = RegionMaterial(region.RegionId + "_Accent", AccentColor(region.Kind));
+            Material flora = RegionMaterial(region.RegionId + "_Flora", FloraColor(region.Kind));
+
+            Prop(PrimitiveType.Plane, "Region Ground - Placeholder", Vector3.zero,
+                new Vector3(18f, 1f, 18f), ground);
+            BuildLandmarks(region, stone, accent, flora);
+
+            var spawn = new GameObject("Region Spawn Point");
+            spawn.transform.position = new Vector3(0f, 0.15f, -4f);
+            spawn.AddComponent<RegionSpawnPoint>().Configure(region.RegionId);
+
+            GameObject sunObject = new GameObject("Region Directional Light");
+            Light sun = sunObject.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.1f;
+            sunObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            sunObject.AddComponent<WorldAtmosphereController>().Configure(sun, region);
+
+            if (!EditorSceneManager.SaveScene(scene, scenePath))
+                throw new System.InvalidOperationException("Could not save region scene: " + scenePath);
+        }
+
+        private static void BuildLandmarks(WorldRegionDefinition region, Material stone, Material accent, Material flora)
+        {
+            switch (region.Kind)
+            {
+                case RegionKind.EnchantedForest:
+                    Tree(new Vector3(-6f, 0f, 3f), 4.3f, stone, flora);
+                    Tree(new Vector3(6f, 0f, 4f), 5.2f, stone, flora);
+                    Tree(new Vector3(-7f, 0f, 11f), 4.5f, stone, flora);
+                    Tree(new Vector3(7f, 0f, 12f), 4.8f, stone, flora);
+                    Prop(PrimitiveType.Cube, "Ancient Bridge Placeholder", new Vector3(0f, 0.45f, 9f), new Vector3(6f, 0.45f, 1.6f), stone);
+                    Pillars(new Vector3(-5f, 0f, 15f), 2.4f, stone);
+                    Pillars(new Vector3(5f, 0f, 15f), 2.4f, stone);
+                    Prop(PrimitiveType.Cube, "River Channel Placeholder", new Vector3(0f, 0.04f, 1f), new Vector3(2f, 0.05f, 18f), accent);
+                    break;
+                case RegionKind.VolcanicWastes:
+                    Prop(PrimitiveType.Cylinder, "Basalt Volcano Placeholder", new Vector3(-5f, 2.3f, 10f), new Vector3(3f, 5f, 3f), stone);
+                    Prop(PrimitiveType.Cylinder, "Obsidian Crag Placeholder", new Vector3(6f, 1.7f, 12f), new Vector3(2.8f, 3.6f, 2.8f), stone);
+                    Prop(PrimitiveType.Cube, "Lava Flow Placeholder", new Vector3(0f, 0.05f, 7f), new Vector3(2.2f, 0.08f, 18f), accent);
+                    Pillars(new Vector3(-8f, 0f, 2f), 3f, stone);
+                    Pillars(new Vector3(8f, 0f, 2f), 3f, stone);
+                    Prop(PrimitiveType.Cube, "Ember Fortress Wall Placeholder", new Vector3(0f, 1.7f, 17f), new Vector3(12f, 3.4f, 0.7f), stone);
+                    break;
+                case RegionKind.FrozenHighlands:
+                    Prop(PrimitiveType.Cylinder, "Glacial Peak West Placeholder", new Vector3(-6f, 3.3f, 10f), new Vector3(4f, 6.5f, 4f), stone);
+                    Prop(PrimitiveType.Cylinder, "Glacial Peak East Placeholder", new Vector3(6f, 3.8f, 13f), new Vector3(4.5f, 7.5f, 4.5f), stone);
+                    Prop(PrimitiveType.Cube, "Frozen Lake Placeholder", new Vector3(0f, 0.03f, 6f), new Vector3(7f, 0.06f, 8f), accent);
+                    Tree(new Vector3(-8f, 0f, 2f), 3.8f, stone, flora);
+                    Tree(new Vector3(8f, 0f, 3f), 3.8f, stone, flora);
+                    Pillars(new Vector3(0f, 0f, 16f), 2.7f, stone);
+                    break;
+                case RegionKind.CursedSwamp:
+                    Prop(PrimitiveType.Cube, "Toxic Pool West Placeholder", new Vector3(-4.5f, 0.02f, 6f), new Vector3(5f, 0.05f, 6f), accent);
+                    Prop(PrimitiveType.Cube, "Toxic Pool East Placeholder", new Vector3(4.5f, 0.02f, 12f), new Vector3(5f, 0.05f, 6f), accent);
+                    Tree(new Vector3(-7f, 0f, 3f), 4f, stone, flora);
+                    Tree(new Vector3(7f, 0f, 4f), 4.5f, stone, flora);
+                    Tree(new Vector3(0f, 0f, 15f), 4.4f, stone, flora);
+                    Pillars(new Vector3(-2f, 0f, 17f), 2.1f, stone);
+                    Prop(PrimitiveType.Sphere, "Swamp Growth Placeholder", new Vector3(5f, 1f, 2f), Vector3.one * 1.4f, flora);
+                    break;
+                case RegionKind.RiftCitadel:
+                    Prop(PrimitiveType.Cube, "Citadel Rear Wall Placeholder", new Vector3(0f, 3f, 17f), new Vector3(16f, 6f, 1f), stone);
+                    Pillars(new Vector3(-7f, 0f, 5f), 5f, stone);
+                    Pillars(new Vector3(7f, 0f, 5f), 5f, stone);
+                    Prop(PrimitiveType.Sphere, "Rift Core Placeholder", new Vector3(0f, 4f, 12f), Vector3.one * 2.6f, accent);
+                    Prop(PrimitiveType.Cube, "Citadel Platform Placeholder", new Vector3(0f, 0.22f, 10f), new Vector3(10f, 0.4f, 10f), flora);
+                    Prop(PrimitiveType.Cube, "Final Gate Placeholder", new Vector3(0f, 2.8f, 18f), new Vector3(5f, 5.6f, 0.7f), accent);
+                    break;
+            }
+        }
+
+        private static void Tree(Vector3 p, float h, Material trunk, Material leaves)
+        {
+            Prop(PrimitiveType.Cylinder, "Placeholder Tree Trunk", p + Vector3.up * (h * 0.45f),
+                new Vector3(0.35f, h * 0.45f, 0.35f), trunk);
+            Prop(PrimitiveType.Sphere, "Placeholder Tree Canopy", p + Vector3.up * h,
+                new Vector3(h * 0.72f, h * 0.8f, h * 0.72f), leaves);
+        }
+
+        private static void Pillars(Vector3 start, float height, Material material)
+        {
+            for (int i = 0; i < 3; i++)
+                Prop(PrimitiveType.Cube, "Ruin Pillar Placeholder",
+                    start + new Vector3(i * 2.2f, height * 0.5f, 0f),
+                    new Vector3(0.8f, height, 0.8f), material);
+        }
+
+        private static void Prop(PrimitiveType type, string name, Vector3 position, Vector3 scale, Material material)
+        {
+            GameObject prop = GameObject.CreatePrimitive(type);
+            prop.name = name;
+            prop.transform.position = position;
+            prop.transform.localScale = scale;
+            Renderer renderer = prop.GetComponent<Renderer>();
+            if (renderer != null && material != null) renderer.sharedMaterial = material;
+        }
+
+        private static Material RegionMaterial(string id, Color color)
+        {
+            string path = MaterialFolder + "/Region_" + id + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) shader = Shader.Find("Standard");
+                if (shader == null) throw new System.InvalidOperationException("No supported scene shader found.");
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.color = color;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static Color GroundColor(RegionKind kind)
+        {
+            switch (kind)
+            {
+                case RegionKind.EnchantedForest: return new Color(0.20f, 0.29f, 0.18f);
+                case RegionKind.VolcanicWastes: return new Color(0.10f, 0.09f, 0.09f);
+                case RegionKind.FrozenHighlands: return new Color(0.64f, 0.72f, 0.78f);
+                case RegionKind.CursedSwamp: return new Color(0.16f, 0.19f, 0.13f);
+                default: return new Color(0.09f, 0.07f, 0.13f);
+            }
+        }
+
+        private static Color StoneColor(RegionKind kind)
+        {
+            switch (kind)
+            {
+                case RegionKind.VolcanicWastes: return new Color(0.18f, 0.10f, 0.09f);
+                case RegionKind.FrozenHighlands: return new Color(0.53f, 0.65f, 0.75f);
+                case RegionKind.CursedSwamp: return new Color(0.22f, 0.23f, 0.18f);
+                case RegionKind.RiftCitadel: return new Color(0.15f, 0.13f, 0.19f);
+                default: return new Color(0.34f, 0.35f, 0.32f);
+            }
+        }
+
+        private static Color AccentColor(RegionKind kind)
+        {
+            switch (kind)
+            {
+                case RegionKind.VolcanicWastes: return new Color(0.94f, 0.18f, 0.035f);
+                case RegionKind.FrozenHighlands: return new Color(0.24f, 0.70f, 0.94f);
+                case RegionKind.CursedSwamp: return new Color(0.25f, 0.48f, 0.23f);
+                case RegionKind.RiftCitadel: return new Color(0.72f, 0.12f, 0.95f);
+                default: return new Color(0.18f, 0.56f, 0.78f);
+            }
+        }
+
+        private static Color FloraColor(RegionKind kind)
+        {
+            switch (kind)
+            {
+                case RegionKind.FrozenHighlands: return new Color(0.12f, 0.25f, 0.31f);
+                case RegionKind.CursedSwamp: return new Color(0.30f, 0.39f, 0.12f);
+                case RegionKind.RiftCitadel: return new Color(0.26f, 0.14f, 0.34f);
+                case RegionKind.VolcanicWastes: return new Color(0.23f, 0.11f, 0.08f);
+                default: return new Color(0.10f, 0.38f, 0.18f);
+            }
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            string[] parts = path.Split('/');
+            string current = parts[0];
+            for (int index = 1; index < parts.Length; index++)
+            {
+                string next = current + "/" + parts[index];
+                if (!AssetDatabase.IsValidFolder(next)) AssetDatabase.CreateFolder(current, parts[index]);
+                current = next;
+            }
+        }
+    }
+}

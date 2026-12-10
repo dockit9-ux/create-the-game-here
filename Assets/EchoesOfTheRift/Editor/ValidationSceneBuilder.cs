@@ -38,6 +38,7 @@ namespace EchoesOfTheRift.Editor
             AbilityDefinition[] techniques = GameDataBootstrapper.LoadSpecialTechniqueCatalogue();
             SkillDefinition[] starterSkills = GameDataBootstrapper.LoadStarterSkills();
             QuestDefinition[] storyQuests = GameDataBootstrapper.LoadStoryQuests();
+            WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
             if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null || forms.Length != 4)
                 throw new InvalidOperationException("Gameplay data assets could not be created.");
 
@@ -123,7 +124,12 @@ namespace EchoesOfTheRift.Editor
             questLog.Configure(storyQuests, progression);
             questLog.Accept("quest.first_echoes");
 
-            player.AddComponent<PlayerSaveController>();
+            PlayerSaveController saveController = player.AddComponent<PlayerSaveController>();
+            WorldDiscoveryState discovery = player.AddComponent<WorldDiscoveryState>();
+            discovery.Configure(regions);
+            discovery.MarkDiscovered("VerdantReach");
+            WorldRegionLoader regionLoader = player.AddComponent<WorldRegionLoader>();
+            regionLoader.Configure(player.transform, saveController, discovery, regions);
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
             hud.Configure(playerHealth, playerEnergy, transformationController, interactor, questLog);

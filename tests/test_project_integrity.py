@@ -48,6 +48,14 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs",
             "Assets/EchoesOfTheRift/Runtime/World/PlayerInteractor.cs",
             "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldRegionDefinition.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldRegionLoader.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldRegionGate.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs",
+            "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
         )
         for path in paths:

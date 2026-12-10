@@ -2,6 +2,7 @@ using UnityEngine;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Quests;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Save
 {
@@ -12,6 +13,7 @@ namespace EchoesOfTheRift.Save
         [SerializeField] private EnergyResource energy;
         [SerializeField] private PlayerProgression progression;
         [SerializeField] private QuestLog questLog;
+        [SerializeField] private WorldDiscoveryState discoveryState;
         [SerializeField] private string currentRegion = "VerdantReach";
         [SerializeField] private string equippedWeaponId = "weapon.training_sword";
 
@@ -21,7 +23,10 @@ namespace EchoesOfTheRift.Save
             if (energy == null) energy = GetComponent<EnergyResource>();
             if (progression == null) progression = GetComponent<PlayerProgression>();
             if (questLog == null) questLog = GetComponent<QuestLog>();
+            if (discoveryState == null) discoveryState = GetComponent<WorldDiscoveryState>();
         }
+
+        public string CurrentRegion => currentRegion;
 
         private void Start()
         {
@@ -44,6 +49,7 @@ namespace EchoesOfTheRift.Save
 
             progression?.Capture(data);
             questLog?.Capture(data);
+            discoveryState?.Capture(data);
             return SaveService.TrySave(data, out error);
         }
 
@@ -73,6 +79,7 @@ namespace EchoesOfTheRift.Save
 
             progression?.Restore(data);
             questLog?.Restore(data);
+            discoveryState?.Restore(data);
             transform.SetPositionAndRotation(data.playerPosition, data.playerRotation);
             if (health != null) health.SetCurrentHealth(data.health);
             if (energy != null) energy.SetCurrent(data.energy);
