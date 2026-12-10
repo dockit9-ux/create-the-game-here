@@ -16,6 +16,7 @@ namespace EchoesOfTheRift.Save
     {
         [SerializeField] private CombatHealth health;
         [SerializeField] private EnergyResource energy;
+        [SerializeField] private StaminaResource stamina;
         [SerializeField] private PlayerProgression progression;
         [SerializeField] private QuestLog questLog;
         [SerializeField] private WorldDiscoveryState discoveryState;
@@ -35,6 +36,7 @@ namespace EchoesOfTheRift.Save
         {
             if (health == null) health = GetComponent<CombatHealth>();
             if (energy == null) energy = GetComponent<EnergyResource>();
+            if (stamina == null) stamina = GetComponent<StaminaResource>();
             if (progression == null) progression = GetComponent<PlayerProgression>();
             if (questLog == null) questLog = GetComponent<QuestLog>();
             if (discoveryState == null) discoveryState = GetComponent<WorldDiscoveryState>();
@@ -93,6 +95,7 @@ namespace EchoesOfTheRift.Save
                 playerRotation = transform.rotation,
                 health = health != null ? health.CurrentHealth : 100f,
                 energy = energy != null ? energy.Current : 25f,
+                stamina = stamina != null ? stamina.Current : 100f,
                 equippedWeaponId = equippedWeaponId,
                 languageIndex = (int)GameLocale.CurrentLanguage
             };
@@ -150,6 +153,7 @@ namespace EchoesOfTheRift.Save
                 transform.SetPositionAndRotation(data.playerPosition, data.playerRotation);
                 if (health != null) health.SetCurrentHealth(data.health);
                 if (energy != null) energy.SetCurrent(data.energy);
+                if (stamina != null) stamina.SetCurrent(data.stamina);
             }
             finally
             {
