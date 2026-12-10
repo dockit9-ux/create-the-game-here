@@ -174,8 +174,11 @@ namespace EchoesOfTheRift.Editor
                 "item.frost_essence", "جوهر الصقيع", "Frost Essence", 1);
             CreateResourceNode(new Vector3(4.5f, 0.55f, 10.0f), PrimitiveType.Cylinder,
                 "item.ember_core", "قلب الجمر", "Ember Core", 1);
+            PlayerInventoryOverlay inventoryOverlay = cameraObject.AddComponent<PlayerInventoryOverlay>();
+            inventoryOverlay.Configure(inventory, saveController, touchInput, settings, worldMap,
+                crafting, diagnostics, motor, combat, abilityCaster, interactor, targetLock);
             MobileTouchControlsOverlay touchOverlay = cameraObject.AddComponent<MobileTouchControlsOverlay>();
-            touchOverlay.Configure(touchInput, settings, worldMap, diagnostics, crafting);
+            touchOverlay.Configure(touchInput, settings, worldMap, diagnostics, crafting, inventoryOverlay);
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
             hud.Configure(playerHealth, playerEnergy, transformationController, interactor,

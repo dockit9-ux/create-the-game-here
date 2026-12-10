@@ -70,6 +70,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingRecipeDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs",
     "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingStationInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs",
     "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
@@ -239,6 +240,12 @@ def main():
         fail("Crafting must consume materials, create an output and save the result.")
     if "CreateCraftingStation" not in scene or "CreateResourceNode" not in scene:
         fail("Validation scene lacks gatherable resources and a crafting station.")
+
+    inventory_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")
+    if "TryUseItem" not in inventory_overlay or "GetItemDefinition" not in inventory_overlay:
+        fail("Inventory panel cannot display and use consumables.")
+    if "CloseInventory" not in inventory_overlay or "Time.timeScale = 0f" not in inventory_overlay:
+        fail("Inventory panel must pause gameplay and expose a close path.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

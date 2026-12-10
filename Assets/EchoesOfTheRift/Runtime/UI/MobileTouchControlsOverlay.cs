@@ -18,6 +18,7 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private WorldMapController worldMap;
         [SerializeField] private PerformanceDiagnosticsOverlay diagnostics;
         [SerializeField] private PlayerCraftingController crafting;
+        [SerializeField] private PlayerInventoryOverlay inventoryOverlay;
 
         private Texture2D filledCircle;
         private Texture2D ringCircle;
@@ -26,13 +27,15 @@ namespace EchoesOfTheRift.UI
 
         public void Configure(EchoesOfTheRift.Input.MobileTouchInput input,
             GameSettingsController gameSettings, WorldMapController map,
-            PerformanceDiagnosticsOverlay performance, PlayerCraftingController craftingController = null)
+            PerformanceDiagnosticsOverlay performance, PlayerCraftingController craftingController = null,
+            PlayerInventoryOverlay inventoryPanel = null)
         {
             touchInput = input;
             settings = gameSettings;
             worldMap = map;
             diagnostics = performance;
             crafting = craftingController;
+            inventoryOverlay = inventoryPanel;
         }
 
         private void Awake()
@@ -87,7 +90,8 @@ namespace EchoesOfTheRift.UI
             if (settings.IsPaused || settings.IsSettingsOpen ||
                 (worldMap != null && worldMap.IsOpen) ||
                 (diagnostics != null && diagnostics.IsVisible) ||
-                (crafting != null && crafting.IsOpen))
+                (crafting != null && crafting.IsOpen) ||
+                (inventoryOverlay != null && inventoryOverlay.IsOpen))
                 return;
 
             EnsureStyles();

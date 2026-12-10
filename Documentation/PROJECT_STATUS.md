@@ -31,7 +31,7 @@ Last updated: 2026-12-10.
 | RPG progression | XP, levels, attributes, six skill categories, skill effects and quest objective tracker | Source foundation; full skill catalogue and UI pending |
 | NPC / dialogue | Bilingual NPC data, tap-to-talk interaction, dialogue flow and quest offer/acceptance UI | Graybox source integrated into validation-scene generator; Unity run pending |
 | Bosses | Five regional boss definitions, three telegraphed attack styles, health phases, projectiles, rewards and completion ledger | Boss source and spawn generator added; not run/tuned in Unity |
-| Inventory / crafting | Stack-limited items, consumables, currency, chest loot, transactional capacity checks, gatherable resources, three recipes and an interactable crafting station UI | Source and graybox station/node generators implemented; Unity interaction and save tests pending |
+| Inventory / crafting | Stack-limited items, consumables, currency, visible inventory panel, use-item actions, transactional capacity checks, gatherable resources, three recipes and an interactable crafting station UI | Source and graybox station/node generators implemented; Unity interaction and save tests pending |
 | Saving | Schema v5, three independent save slots, slot-1 migration from original single-save file, per-slot backup recovery, progression, quests, inventory, equipment and settings | Source implemented; Unity restart and Android lifecycle tests pending |
 | Regions / map / travel | Five region definitions, additive loading, discovered-location persistence, map markers, shrine-based fast travel and gates | Source and graybox generators integrated; Unity scenes not generated or PlayMode-tested |
 | UI / main menu / settings / diagnostics / localization | Generated main menu and a 13-second skippable opening cinematic scene with touch/keyboard skip, camera choreography and procedural hero/Rift backdrop; new-game/continue/credits/language entry flows and smooth transitions | Source and Editor bootstrap committed; scenes require Unity Editor generation and runtime/device verification |
@@ -43,6 +43,8 @@ Last updated: 2026-12-10.
 Final character art/rig/animation and four unique transformation appearances/cinematics; production terrain, water/waterfalls, villages, caves, dungeons, dense secrets, production shrine art and a polished full-screen cartographic map; five region-specific boss models/arenas; varied ranged/flying/magical/ambush/elite enemies and scalable AI; six weapon-specific combat systems; equipment, armour and crafting; complete weather particles/sky/audio; main menu and opening cinematic; premium main menu and cinematic presentation; full Arabic RTL/shaping and translated content; correct Arabic shaping/RTL, English coverage and verified mobile fonts; active URP asset; LOD/pooling, profiling optimization and actual performance acceptance; Unity EditMode/PlayMode tests; cloud APK and real-device performance tests.
 
 ## Recent source-quality fixes
+
+- Added a visible Arabic-first inventory panel showing item names, quantities, slot use and currency; healing/energy consumables can be used and the resulting state is saved.
 
 - Added four gatherable resource nodes, an interactable crafting station and three recipes (greater healing draught, Riftsteel ingot and Rift elixir); crafting checks ingredients/currency/capacity, restores materials on transaction failure, and saves successful output.
 

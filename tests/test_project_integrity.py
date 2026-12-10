@@ -65,6 +65,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingRecipeDefinition.cs",
             "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs",
             "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingStationInteractable.cs",
+            "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs",
             "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
             "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
             "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
@@ -203,6 +204,15 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("PerfectParried", health)
         self.assertIn("ApplyStagger", combat)
         self.assertIn("SetLockedTarget", combat)
+
+    def test_inventory_panel_lists_items_and_uses_consumables(self):
+        overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")
+        inventory = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerInventory.cs").read_text(encoding="utf-8")
+        self.assertIn("inventory.Items", overlay)
+        self.assertIn("inventory.Currency", overlay)
+        self.assertIn("TryUseItem", overlay)
+        self.assertIn("SaveNow", overlay)
+        self.assertIn("GetItemDefinition", inventory)
 
     def test_crafting_consumes_materials_and_commits_the_result(self):
         inventory = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerInventory.cs").read_text(encoding="utf-8")
