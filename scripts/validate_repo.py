@@ -171,6 +171,10 @@ def main():
     if "stamina.SetCurrent(data.stamina)" not in save_controller or "التحمل" not in stamina_hud:
         fail("Stamina save/load or HUD integration is missing.")
 
+    enemy = (ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs").read_text(encoding="utf-8")
+    if "GetThinkInterval(distanceSquared)" not in enemy or "farThinkInterval" not in enemy:
+        fail("Enemy AI does not scale its think cadence by target distance.")
+
     discovery = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs").read_text(encoding="utf-8")
     map_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")
     region_loader = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldRegionLoader.cs").read_text(encoding="utf-8")
