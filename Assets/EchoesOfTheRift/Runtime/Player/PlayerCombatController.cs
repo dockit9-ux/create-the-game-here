@@ -55,10 +55,12 @@ namespace EchoesOfTheRift.Player
         private Coroutine dodgeRoutine;
         private Coroutine attackRoutine;
         private float temporaryDamageMultiplier = 1f;
+        private float weaponUpgradeMultiplier = 1f;
         private float temporaryDamageUntil;
 
         public bool IsAttacking => attacking;
         public int ComboStep => comboStep;
+        public WeaponDefinition EquippedWeapon => equippedWeapon;
 
         private void Awake()
         {
@@ -111,6 +113,18 @@ namespace EchoesOfTheRift.Player
             heavyAction?.Enable();
             dodgeAction?.Enable();
             blockAction?.Enable();
+        }
+
+        public bool EquipWeapon(WeaponDefinition weapon)
+        {
+            if (weapon == null || attacking) return false;
+            equippedWeapon = weapon;
+            return true;
+        }
+
+        public void SetWeaponUpgradeMultiplier(float multiplier)
+        {
+            weaponUpgradeMultiplier = Mathf.Clamp(multiplier, 1f, 2f);
         }
 
         private void CacheActions()
@@ -196,6 +210,7 @@ namespace EchoesOfTheRift.Player
             float damage = (heavy ? equippedWeapon.HeavyDamage : equippedWeapon.LightDamage) * comboMultiplier;
             if (transformations != null) damage *= transformations.DamageMultiplier;
             if (progression != null) damage *= progression.DamageMultiplier;
+            damage *= weaponUpgradeMultiplier;
             damage *= temporaryDamageMultiplier;
 
             for (int index = 0; index < count; index++)

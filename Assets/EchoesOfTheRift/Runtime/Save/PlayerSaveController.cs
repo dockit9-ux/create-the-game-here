@@ -19,6 +19,7 @@ namespace EchoesOfTheRift.Save
         [SerializeField] private QuestLog questLog;
         [SerializeField] private WorldDiscoveryState discoveryState;
         [SerializeField] private PlayerInventory inventory;
+        [SerializeField] private PlayerEquipment equipment;
         [SerializeField] private BossProgression bossProgression;
         [SerializeField] private TransformationController transformations;
         [SerializeField] private string currentRegion = "VerdantReach";
@@ -34,6 +35,7 @@ namespace EchoesOfTheRift.Save
             if (questLog == null) questLog = GetComponent<QuestLog>();
             if (discoveryState == null) discoveryState = GetComponent<WorldDiscoveryState>();
             if (inventory == null) inventory = GetComponent<PlayerInventory>();
+            if (equipment == null) equipment = GetComponent<PlayerEquipment>();
             if (bossProgression == null) bossProgression = GetComponent<BossProgression>();
             if (transformations == null) transformations = GetComponent<TransformationController>();
         }
@@ -61,6 +63,8 @@ namespace EchoesOfTheRift.Save
             questLog?.Capture(data);
             discoveryState?.Capture(data);
             inventory?.Capture(data);
+            equipment?.Capture(data);
+            equippedWeaponId = data.equippedWeaponId;
             bossProgression?.Capture(data);
             transformations?.Capture(data);
             return SaveService.TrySave(data, out error);
@@ -95,6 +99,8 @@ namespace EchoesOfTheRift.Save
             questLog?.Restore(data);
             discoveryState?.Restore(data);
             inventory?.Restore(data);
+            equipment?.Restore(data);
+            equippedWeaponId = equipment != null ? equipment.EquippedWeaponId : data.equippedWeaponId;
             bossProgression?.Restore(data);
             transformations?.Restore(data);
             transform.SetPositionAndRotation(data.playerPosition, data.playerRotation);

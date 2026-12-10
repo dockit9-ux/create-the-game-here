@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.Save
 {
     public static class SaveService
     {
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
         private const string SaveFileName = "echoes-save.json";
         private const string TemporarySuffix = ".tmp";
         private const string BackupSuffix = ".bak";
@@ -125,7 +125,22 @@ namespace EchoesOfTheRift.Save
                     loaded.schemaVersion = CurrentSchemaVersion;
                 }
 
+                if (loaded.schemaVersion == 3)
+                {
+                    loaded.equippedArmourId = "armour.traveler";
+                    loaded.unlockedWeaponIds = new[] { loaded.equippedWeaponId ?? "weapon.training_sword" };
+                    loaded.unlockedArmourIds = new[] { "armour.traveler" };
+                    loaded.weaponUpgrades = Array.Empty<WeaponUpgradeSaveData>();
+                    loaded.armourUpgrades = Array.Empty<ArmourUpgradeSaveData>();
+                    loaded.schemaVersion = CurrentSchemaVersion;
+                }
+
                 if (loaded.inventoryItemIds == null) loaded.inventoryItemIds = Array.Empty<string>();
+                if (loaded.unlockedWeaponIds == null)
+                    loaded.unlockedWeaponIds = new[] { loaded.equippedWeaponId ?? "weapon.training_sword" };
+                if (loaded.unlockedArmourIds == null) loaded.unlockedArmourIds = new[] { "armour.traveler" };
+                if (loaded.weaponUpgrades == null) loaded.weaponUpgrades = Array.Empty<WeaponUpgradeSaveData>();
+                if (loaded.armourUpgrades == null) loaded.armourUpgrades = Array.Empty<ArmourUpgradeSaveData>();
                 if (loaded.inventoryStacks == null) loaded.inventoryStacks = Array.Empty<InventoryStackSaveData>();
                 if (loaded.completedBossIds == null) loaded.completedBossIds = Array.Empty<string>();
                 loaded.currency = Mathf.Max(0, loaded.currency);

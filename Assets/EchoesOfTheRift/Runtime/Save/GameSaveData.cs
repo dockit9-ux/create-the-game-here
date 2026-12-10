@@ -13,11 +13,15 @@ namespace EchoesOfTheRift.Save
     }
     [Serializable]
     public sealed class InventoryStackSaveData { public string itemId; public int quantity; }
+    [Serializable]
+    public sealed class WeaponUpgradeSaveData { public string weaponId; public int level; }
+    [Serializable]
+    public sealed class ArmourUpgradeSaveData { public string armourId; public int level; }
 
     [Serializable]
     public sealed class GameSaveData
     {
-        public int schemaVersion = 3;
+        public int schemaVersion = 4;
         public string currentRegion = "VerdantReach";
         public Vector3 playerPosition;
         public Quaternion playerRotation;
@@ -31,6 +35,11 @@ namespace EchoesOfTheRift.Save
         public float health = 100f;
         public float energy = 25f;
         public string equippedWeaponId = "weapon.training_sword";
+        public string equippedArmourId = "armour.traveler";
+        public string[] unlockedWeaponIds = { "weapon.training_sword" };
+        public string[] unlockedArmourIds = { "armour.traveler" };
+        public WeaponUpgradeSaveData[] weaponUpgrades = Array.Empty<WeaponUpgradeSaveData>();
+        public ArmourUpgradeSaveData[] armourUpgrades = Array.Empty<ArmourUpgradeSaveData>();
         // Kept for reading older saves that used one id per item.
         public string[] inventoryItemIds = Array.Empty<string>();
         public InventoryStackSaveData[] inventoryStacks = Array.Empty<InventoryStackSaveData>();

@@ -26,6 +26,8 @@ namespace EchoesOfTheRift.Combat
         [SerializeField, Min(0f)] private float lightRecovery = 0.34f;
         [SerializeField, Min(0f)] private float heavyRecovery = 0.62f;
         [SerializeField, Min(0f)] private float energyPerHit = 6f;
+        [SerializeField, Min(0)] private int unlockCost = 150;
+        [SerializeField, Min(1)] private int upgradeCostBase = 60;
 
         public string WeaponId => weaponId;
         public WeaponCategory Category => category;
@@ -38,9 +40,11 @@ namespace EchoesOfTheRift.Combat
         public float LightRecovery => lightRecovery;
         public float HeavyRecovery => heavyRecovery;
         public float EnergyPerHit => energyPerHit;
+        public int UnlockCost => unlockCost;
+        public int UpgradeCostBase => upgradeCostBase;
 
         public void Configure(string id, WeaponCategory weaponCategory, float light, float heavy,
-            float radius, float reach, float energyGain)
+            float radius, float reach, float energyGain, int unlockPrice = 150, int upgradePriceBase = 60)
         {
             weaponId = id;
             category = weaponCategory;
@@ -49,6 +53,8 @@ namespace EchoesOfTheRift.Combat
             attackRadius = Mathf.Max(0.2f, radius);
             attackReach = Mathf.Max(0.1f, reach);
             energyPerHit = Mathf.Max(0f, energyGain);
+            unlockCost = Mathf.Max(0, unlockPrice);
+            upgradeCostBase = Mathf.Max(1, upgradePriceBase);
         }
     }
 }

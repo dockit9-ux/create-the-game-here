@@ -21,10 +21,14 @@ namespace EchoesOfTheRift.Combat
         private float invulnerableUntil;
         private float guardDamageMultiplier = 1f;
         private float transformationDamageMultiplier = 1f;
+        private float equipmentDamageMultiplier = 1f;
+        private float baseMaximumHealth = 100f;
+        private float equipmentHealthBonus;
 
         private void Awake()
         {
             maximumHealth = Mathf.Max(1f, maximumHealth);
+            baseMaximumHealth = maximumHealth;
             CurrentHealth = Mathf.Clamp(startingHealth, 0f, maximumHealth);
         }
 
@@ -32,7 +36,8 @@ namespace EchoesOfTheRift.Combat
         {
             if (!IsAlive || IsInvulnerable || damage.Amount <= 0f) return;
             float previous = CurrentHealth;
-            float appliedDamage = damage.Amount * guardDamageMultiplier * transformationDamageMultiplier;
+            float appliedDamage = damage.Amount * guardDamageMultiplier *
+                transformationDamageMultiplier * equipmentDamageMultiplier;
             if (appliedDamage <= 0f) return;
 
             LastDamageInstigator = damage.Source;
@@ -60,8 +65,26 @@ namespace EchoesOfTheRift.Combat
         public void SetMaximumHealth(float value)
         {
             float ratio = maximumHealth > 0f ? CurrentHealth / maximumHealth : 1f;
-            maximumHealth = Mathf.Max(1f, value);
-            CurrentHealth = Mathf.Clamp(ratio * maximumHealth, 0f, maximumHealth);
+            baseMaximumHealth = Mathf.Max(1f, value);
+            RecalculateMaximumHealth(ratio);
+        }
+
+        public void SetEquipmentHealthBonus(float bonus)
+        {
+            float ratio = maximumHealth > 0f ? CurrentHealth / maximumHealth : 1f;
+            equipmentHealthBonus = Mathf.Max(0f, bonus);
+            RecalculateMaximumHealth(ratio);
+        }
+
+        public void SetEquipmentDamageMultiplier(float multiplier)
+        {
+            equipmentDamageMultiplier = Mathf.Clamp(multiplier, 0.2f, 1f);
+        }
+
+        private void RecalculateMaximumHealth(float preservedHealthRatio)
+        {
+            maximumHealth = Mathf.Max(1f, baseMaximumHealth + equipmentHealthBonus);
+            CurrentHealth = Mathf.Clamp(preservedHealthRatio * maximumHealth, 0f, maximumHealth);
             HealthChanged?.Invoke(CurrentHealth, maximumHealth);
         }
 
