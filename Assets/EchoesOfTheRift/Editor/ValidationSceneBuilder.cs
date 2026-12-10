@@ -4,6 +4,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.AI;
+using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Art;
 using EchoesOfTheRift.CameraSystem;
 using EchoesOfTheRift.Combat;
@@ -12,6 +13,7 @@ using EchoesOfTheRift.Player;
 using EchoesOfTheRift.Save;
 using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.UI;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -102,10 +104,18 @@ namespace EchoesOfTheRift.Editor
             combat.Configure(controls, trainingSword, playerHealth, playerEnergy,
                 touchInput, transformationController);
 
+            PlayerAbilityCaster abilityCaster = player.AddComponent<PlayerAbilityCaster>();
+            abilityCaster.Configure(forms[0].UniqueAbility, playerEnergy, playerHealth,
+                transformationController, controls, touchInput);
+
+            PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
+            interactor.Configure(controls, touchInput, player.transform);
+            CreateTreasureChest(new Vector3(1.8f, 0.55f, 2.0f));
+
             player.AddComponent<PlayerSaveController>();
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
-            hud.Configure(playerHealth, playerEnergy, transformationController);
+            hud.Configure(playerHealth, playerEnergy, transformationController, interactor);
 
             CreateEnemy(new Vector3(0f, 0f, 7.5f), player.transform);
             CreateEnemy(new Vector3(-3.5f, 0f, 12f), player.transform);
@@ -123,6 +133,15 @@ namespace EchoesOfTheRift.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("Generated the EOTR graybox gameplay scene. It is a test foundation, not final art or a verified Android build.");
+        }
+
+        private static void CreateTreasureChest(Vector3 position)
+        {
+            GameObject chest = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            chest.name = "Ancient Treasure Cache - Graybox";
+            chest.transform.position = position;
+            chest.transform.localScale = new Vector3(0.9f, 0.65f, 0.65f);
+            chest.AddComponent<TreasureCache>();
         }
 
         private static void CreateEnemy(Vector3 position, Transform target)
