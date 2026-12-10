@@ -23,7 +23,7 @@ Last updated: 2026-12-10.
 
 | Area | Current source work | Status |
 |---|---|---|
-| Third-person movement / orbit camera | CharacterController, camera-relative movement, jump, sprint, 360 orbit, collision avoidance, touch drag and bounded two-finger pinch zoom | Source implemented; Unity runtime unverified |
+| Third-person movement / orbit camera | CharacterController, camera-relative movement, jump, sprint, 360 orbit, collision avoidance, touch drag and bounded two-finger pinch zoom | Source implemented with distance-scaled think cadence and frame-based movement; Unity runtime unverified |
 | Mobile input | Multi-touch joystick, camera drag, sprint, attack, heavy attack, dodge, block, transform, lock-on, interaction and primary/secondary abilities | Router plus visible Arabic-first controls, floating joystick, left-hand mirroring and menu-aware hiding implemented in source; device validation pending |
 | Protagonist / enemies | Procedural articulated hero and Rift creature | Graybox only; no final skinned rig/animations |
 | Combat | Light/heavy attacks, buffered combo input, category-specific combo lengths, Animator weapon/step metadata, guard, perfect-parry/stagger reward, dodge i-frames, deduplicated 3D hit queries and lock-aware camera | Partial; counter follow-ups, air/sprint attacks, authored per-weapon movesets/animations, bow projectile loop, finishers and Unity combat tuning pending |
@@ -52,7 +52,7 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 - Added a shared stamina resource with delayed regeneration, sprint/jump/dodge/heavy-attack/guard costs, HUD display and schema-v6 persistence. Schema-v5 saves migrate with full initial stamina. Repository source checks cover the wiring; Unity gameplay and stamina-balance tests remain pending.
 
-- Corrected the enemy AI timing model: the 0.2-second think interval now throttles target/state decisions only; pursuit movement, facing and CharacterController gravity update every frame. Added repository regression tests for this contract. This source change is CI-tested but still awaits Unity PlayMode verification.
+- Corrected the enemy AI timing model: think cadence now scales by target distance; target/state decisions are throttled while pursuit movement, facing and CharacterController gravity update every frame. Lost-target lookup is also backed off. Added repository regression tests for this contract. This source change is CI-tested but still awaits Unity PlayMode verification.
 
 - Completed the first quest reward loop: bilingual objectives, 90 XP + 80 currency, inventory-backed reward payout and automatic checkpoints on acceptance, progress and completion; existing quest assets update idempotently.
 
