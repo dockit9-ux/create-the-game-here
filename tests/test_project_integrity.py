@@ -424,5 +424,18 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("player.AddComponent<StaminaResource>()", scene)
 
 
+    def test_combat_buffers_inputs_and_uses_weapon_specific_combo_lengths(self):
+        combat = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
+        self.assertIn("comboBufferSeconds", combat)
+        self.assertIn("BufferAttack(true)", combat)
+        self.assertIn("BufferAttack(false)", combat)
+        self.assertIn("TryStartBufferedAttack()", combat)
+        self.assertIn("WeaponCategory.DualBlades: return 4", combat)
+        self.assertIn("WeaponCategory.Greatsword: return 2", combat)
+        self.assertIn("WeaponCategory.Bow: return 1", combat)
+        self.assertIn('SetIntegerAnimationParameter("WeaponCategory"', combat)
+        self.assertIn('SetIntegerAnimationParameter("ComboStep"', combat)
+
+
 if __name__ == "__main__":
     unittest.main()
