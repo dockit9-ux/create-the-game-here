@@ -49,3 +49,6 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-10 | feature/unity-foundation | Added dedicated source/validator tests for hunting, item-specific resource collection and location-specific exploration quests with four bilingual NPCs | Pending for this commit | Not run | None |
 
 | 2026-12-10 | feature/unity-foundation | Added in-game scrollable quest journal for active objectives/progress and completed quests; pauses/restores gameplay and touch input | Pending for this commit | Not run | None |
+
+| 2026-12-10 | feature/unity-foundation | Corrected enemy AI timing so think throttling no longer slows movement/turning; added source regression tests | Passed | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Pinned Unity Editor to official 6000.3.30f1 patch, updated repository validator, and recorded UBA/version rationale | Pending | Not run | None |
