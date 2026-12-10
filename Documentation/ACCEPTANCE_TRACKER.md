@@ -15,7 +15,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 1 | Skippable opening cinematic | Partially implemented | Generated scene, camera choreography, Arabic/English captions and touch/keyboard skip added; Unity playback test pending |
 | 1 | Menu music/UI audio and original logo art | Not started | No authored sound assets or final logo artwork |
 | 1 | Finished hero rig/animation and polished main menu art | Not started | Character art/cinematics and polished Canvas presentation remain |
-| 2 | Basic attacks, combo, guard, dodge and perfect parry | Partially implemented | Source includes parry window and stagger/reward; PlayMode combat tests pending |
+| 2 | Basic attacks, combo, guard, dodge and perfect parry | Partially implemented | Source includes parry/stagger, attack buffering and category-dependent combo lengths; unique weapon animation movesets and PlayMode combat tests pending |
 | 2 | Target lock and lock-aware camera | Partially implemented | Keyboard/gamepad/touch selection, health HUD and attack facing integrated; PlayMode tuning pending |
 | 2 | Regional bosses | Partially implemented | Five definitions, phases, telegraphs and AI source; no Unity-tested encounters |
 | 3 | Main quest and side-quest categories | Partially implemented | First Echoes, Rift Hunt, Shards for the Scholar and Old Cartographer's Trail; four bilingual quest givers, specific objective signals and autosave; Unity end-to-end test pending |
