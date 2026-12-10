@@ -465,12 +465,24 @@ namespace EchoesOfTheRift.Editor
             EnsureFolder(SkillFolder);
             return new[]
             {
-                EnsureSkill("Skill_PowerStrike.asset", "skill.physical.power_strike", "ضربة حاسمة", SkillTreeCategory.PhysicalCombat, 1, 1, "", 1.05f, 1f, 0f, 0f),
-                EnsureSkill("Skill_WeaponDiscipline.asset", "skill.weapon.discipline", "إتقان السلاح", SkillTreeCategory.WeaponMastery, 2, 1, "", 1.08f, 1f, 0f, 0f),
-                EnsureSkill("Skill_EnergyFlow.asset", "skill.energy.flow", "تدفق الطاقة", SkillTreeCategory.EnergyTechniques, 2, 1, "", 1f, 1f, 0f, 20f),
-                EnsureSkill("Skill_Resonance.asset", "skill.transformation.resonance", "رنين التحول", SkillTreeCategory.TransformationMastery, 4, 2, "skill.energy.flow", 1.08f, 1f, 0f, 0f),
-                EnsureSkill("Skill_Stalwart.asset", "skill.defence.stalwart", "الثبات", SkillTreeCategory.Defence, 1, 1, "", 1f, 1f, 25f, 0f),
-                EnsureSkill("Skill_WindStep.asset", "skill.mobility.wind_step", "خطوة الريح", SkillTreeCategory.Mobility, 1, 1, "", 1f, 1.08f, 0f, 0f)
+                EnsureSkill("Skill_PowerStrike.asset", "skill.physical.power_strike", "ضربة حاسمة",
+                    SkillTreeCategory.PhysicalCombat, 1, 1, "", 1.05f, 1f, 0f, 0f,
+                    "Mighty Strike", "تزيد ضرر الضربات المباشرة.", "Increases direct attack damage."),
+                EnsureSkill("Skill_WeaponDiscipline.asset", "skill.weapon.discipline", "إتقان السلاح",
+                    SkillTreeCategory.WeaponMastery, 2, 1, "", 1.08f, 1f, 0f, 0f,
+                    "Weapon Discipline", "تحسن إتقانك لكل أنواع الأسلحة.", "Improves damage with all weapon types."),
+                EnsureSkill("Skill_EnergyFlow.asset", "skill.energy.flow", "تدفق الطاقة",
+                    SkillTreeCategory.EnergyTechniques, 2, 1, "", 1f, 1f, 0f, 20f,
+                    "Energy Flow", "تزيد الحد الأقصى لطاقة الصدع.", "Increases maximum Rift energy."),
+                EnsureSkill("Skill_Resonance.asset", "skill.transformation.resonance", "رنين التحول",
+                    SkillTreeCategory.TransformationMastery, 4, 2, "skill.energy.flow", 1.08f, 1f, 0f, 0f,
+                    "Transformation Resonance", "تقوي أثر التحولات وتتطلب تدفق الطاقة.", "Strengthens transformations; requires Energy Flow."),
+                EnsureSkill("Skill_Stalwart.asset", "skill.defence.stalwart", "الثبات",
+                    SkillTreeCategory.Defence, 1, 1, "", 1f, 1f, 25f, 0f,
+                    "Stalwart Defence", "تزيد الحد الأقصى للصحة.", "Increases maximum health."),
+                EnsureSkill("Skill_WindStep.asset", "skill.mobility.wind_step", "خطوة الريح",
+                    SkillTreeCategory.Mobility, 1, 1, "", 1f, 1.08f, 0f, 0f,
+                    "Wind Step", "تحسن سرعة الحركة والتنقل.", "Improves movement speed and mobility")
             };
         }
 
@@ -582,16 +594,17 @@ namespace EchoesOfTheRift.Editor
 
         private static SkillDefinition EnsureSkill(string fileName, string id, string arabicName,
             SkillTreeCategory category, int requiredLevel, int cost, string prerequisite,
-            float damage, float movement, float healthBonus, float energyBonus)
+            float damage, float movement, float healthBonus, float energyBonus,
+            string englishName, string arabicDescription, string englishDescription)
         {
             string path = SkillFolder + "/" + fileName;
             SkillDefinition asset = AssetDatabase.LoadAssetAtPath<SkillDefinition>(path);
-            if (asset != null) return asset;
-
-            asset = ScriptableObject.CreateInstance<SkillDefinition>();
+            if (asset == null) asset = ScriptableObject.CreateInstance<SkillDefinition>();
             asset.Configure(id, arabicName, category, requiredLevel, cost, prerequisite,
-                damage, movement, healthBonus, energyBonus);
-            AssetDatabase.CreateAsset(asset, path);
+                damage, movement, healthBonus, energyBonus,
+                englishName, arabicDescription, englishDescription);
+            if (AssetDatabase.GetAssetPath(asset) == string.Empty) AssetDatabase.CreateAsset(asset, path);
+            EditorUtility.SetDirty(asset);
             return asset;
         }
 

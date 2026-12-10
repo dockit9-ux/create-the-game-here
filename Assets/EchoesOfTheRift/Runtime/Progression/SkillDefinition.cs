@@ -1,4 +1,5 @@
 using UnityEngine;
+using EchoesOfTheRift.Localization;
 
 namespace EchoesOfTheRift.Progression
 {
@@ -17,6 +18,9 @@ namespace EchoesOfTheRift.Progression
     {
         [SerializeField] private string skillId = "skill.new";
         [SerializeField] private string displayNameArabic = "مهارة جديدة";
+        [SerializeField] private string displayNameEnglish = "New Skill";
+        [SerializeField, TextArea] private string descriptionArabic;
+        [SerializeField, TextArea] private string descriptionEnglish;
         [SerializeField] private SkillTreeCategory category;
         [SerializeField, Min(1)] private int requiredLevel = 1;
         [SerializeField, Min(1)] private int skillPointCost = 1;
@@ -28,6 +32,8 @@ namespace EchoesOfTheRift.Progression
 
         public string SkillId => skillId;
         public string DisplayNameArabic => displayNameArabic;
+        public string DisplayName => GameLocale.Text(displayNameArabic, displayNameEnglish);
+        public string DisplayDescription => GameLocale.Text(descriptionArabic, descriptionEnglish);
         public SkillTreeCategory Category => category;
         public int RequiredLevel => requiredLevel;
         public int SkillPointCost => skillPointCost;
@@ -39,10 +45,14 @@ namespace EchoesOfTheRift.Progression
 
         public void Configure(string id, string arabicName, SkillTreeCategory skillCategory,
             int level, int cost, string prerequisite, float damage, float movement,
-            float healthBonus, float energyBonus)
+            float healthBonus, float energyBonus, string englishName = "New Skill",
+            string arabicDescription = "", string englishDescription = "")
         {
             skillId = id;
             displayNameArabic = arabicName;
+            displayNameEnglish = englishName;
+            descriptionArabic = arabicDescription;
+            descriptionEnglish = englishDescription;
             category = skillCategory;
             requiredLevel = Mathf.Max(1, level);
             skillPointCost = Mathf.Max(1, cost);

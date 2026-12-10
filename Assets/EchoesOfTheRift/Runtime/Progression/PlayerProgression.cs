@@ -34,6 +34,8 @@ namespace EchoesOfTheRift.Progression
         public int Spirit => spirit;
         public long ExperienceForNextLevel => 100L + Math.Max(0, level - 1) * 50L;
         public IReadOnlyList<string> UnlockedSkillIds => unlockedSkillIds;
+        public SkillDefinition[] AvailableSkills => availableSkills ?? Array.Empty<SkillDefinition>();
+        public SkillDefinition GetSkillDefinition(string skillId) => FindSkill(skillId);
 
         public float DamageMultiplier
         {
