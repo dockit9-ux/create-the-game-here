@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_EDITOR = "6000.3.28f1"
+EXPECTED_EDITOR = "6000.3.30f1"
 EXPECTED_PACKAGES = {
     "com.unity.inputsystem": "1.20.2",
     "com.unity.render-pipelines.universal": "17.3.0",
