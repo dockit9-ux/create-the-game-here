@@ -14,7 +14,7 @@ Last checked: 2026-12-10.
 ## Gameplay gaps
 
 - Protagonist and enemy art are procedural primitive blockouts, not finished production models, rigging or animations.
-- Combat now includes a brief perfect-parry window, attacker stagger reward and target lock with camera/hit alignment. Counter follow-ups, hit-stop, aerial/sprint/charged attacks, finishers, animation authoring and PlayMode tests remain.
+- Combat now includes a brief perfect-parry window, attacker stagger reward, target lock with camera/hit alignment, buffered follow-up input and category-dependent combo chain lengths. Unique animation clips/controller wiring, bow projectiles, counter follow-ups, hit-stop, aerial/sprint/charged attacks, finishers and PlayMode tests remain.
 - Six weapon categories are definitions only; full weapon-specific combos/animations, equipment, upgrades and bow projectile loop remain.
 - Four transformation data forms do not yet have distinct final models, cinematics, bespoke animations or authored VFX/audio.
 - Eight ability behaviours are represented in code, but final authored VFX/audio, bespoke animation, balancing and tests remain.
