@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Input;
 
@@ -30,6 +31,7 @@ namespace EchoesOfTheRift.Transformations
         private int selectedIndex = -1;
 
         public TransformationDefinition CurrentForm => currentForm;
+        public AbilityDefinition ActiveAbility => currentForm != null ? currentForm.UniqueAbility : null;
         public bool IsActive => currentForm != null;
         public float DamageMultiplier => currentForm != null ? currentForm.DamageMultiplier : 1f;
         public float MovementMultiplier => currentForm != null ? currentForm.MovementMultiplier : 1f;
