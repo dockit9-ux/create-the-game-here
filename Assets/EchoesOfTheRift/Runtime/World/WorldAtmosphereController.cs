@@ -75,7 +75,7 @@ namespace EchoesOfTheRift.World
 
         private void UpdateLighting()
         {
-            float daylight = Mathf.Clamp01(Mathf.Sin(timeOfDay * Mathf.PI));
+            float daylight = EvaluateDaylight(timeOfDay);
             if (sun != null)
             {
                 float angle = timeOfDay * 360f - 90f;
@@ -86,6 +86,14 @@ namespace EchoesOfTheRift.World
             RenderSettings.ambientLight = ambientGradient != null
                 ? Color.Lerp(regionAmbientColor * 0.25f, ambientGradient.Evaluate(timeOfDay), daylight)
                 : Color.Lerp(regionAmbientColor * 0.25f, regionAmbientColor, daylight);
+        }
+
+        private static float EvaluateDaylight(float normalizedTime)
+        {
+            // The sun is below the horizon from midnight to dawn and dusk to midnight.
+            // At 0.25 the sun is on the horizon, at 0.5 it reaches noon, and at 0.75 it sets.
+            float cycleAngle = (Mathf.Repeat(normalizedTime, 1f) - 0.25f) * (2f * Mathf.PI);
+            return Mathf.Clamp01(Mathf.Sin(cycleAngle));
         }
 
         private void ApplyWeather(WorldWeather weather)
