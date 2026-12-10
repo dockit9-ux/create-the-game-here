@@ -6,7 +6,7 @@ Last checked: 2026-12-10.
 
 - No Unity Editor, C# compiler, Blender, Android SDK/NDK, Gradle or adb is available in this execution session.
 - Unity Dashboard / UBA is not authenticated or authorized for this project in the connected browser profile.
-- URP package is pinned, but no UniversalRenderPipelineAsset has been committed or assigned in GraphicsSettings/QualitySettings.
+- URP package is pinned. An Editor command now creates/assigns the URP asset and Android builds fail when the active pipeline is not URP; this command has not been executed in Unity, so GraphicsSettings/QualitySettings still need real Editor verification.
 - Scene-generation menu items exist but have not run in Unity. Generated .unity scenes/assets are not yet committed.
 - Android ARM64 IL2CPP build entry point has not run. No APK exists.
 - GitHub Actions performs source validation only; it does not compile C# or execute Unity tests.

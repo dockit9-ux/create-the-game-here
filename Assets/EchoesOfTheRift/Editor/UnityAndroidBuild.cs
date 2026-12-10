@@ -13,6 +13,7 @@ namespace EchoesOfTheRift.Editor
 
         public static void BuildDevelopmentApk()
         {
+            MobileUrpProjectSetup.ValidateActivePipeline();
             string[] scenes = EditorBuildSettings.scenes
                 .Where(scene => scene.enabled)
                 .Select(scene => scene.path)

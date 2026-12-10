@@ -75,6 +75,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs",
     "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs",
+    "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
     "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions",
     "Documentation/TOOLCHAIN.md", "Documentation/PROJECT_STATUS.md",
     "Documentation/KNOWN_ISSUES.md", "Documentation/ACCEPTANCE_TRACKER.md",
@@ -165,6 +166,11 @@ def main():
     audio_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs").read_text(encoding="utf-8")
     if "AudioLevelsChanged" not in settings or "VolumeFor" not in settings or "VolumeFor(channel)" not in audio_source:
         fail("Separate audio channel levels are unavailable.")
+
+    urp_setup = (ROOT / "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs").read_text(encoding="utf-8")
+    android_build = (ROOT / "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs").read_text(encoding="utf-8")
+    if "GraphicsSettings.defaultRenderPipeline = asset" not in urp_setup or "ValidateActivePipeline" not in android_build:
+        fail("Android build does not enforce the URP render pipeline.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

@@ -62,6 +62,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
             "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
             "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
+            "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
             "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
@@ -124,6 +125,13 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("location.IsFastTravelPoint", controller)
         self.assertIn("LoadRegionAt", controller)
         self.assertIn("overridePosition.Value", loader)
+
+    def test_android_build_requires_an_active_urp_pipeline(self):
+        setup = (ROOT / "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs").read_text(encoding="utf-8")
+        build = (ROOT / "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs").read_text(encoding="utf-8")
+        self.assertIn("GraphicsSettings.defaultRenderPipeline = asset", setup)
+        self.assertIn("ValidateActivePipeline", setup)
+        self.assertIn("MobileUrpProjectSetup.ValidateActivePipeline()", build)
 
     def test_target_lock_and_perfect_parry_are_integrated(self):
         lock_on = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs").read_text(encoding="utf-8")

@@ -17,4 +17,5 @@
 A passing repository validation workflow is not a Unity compile or Android build.
 
 | 2026-12-10 | feature/unity-foundation | Updated repository validator to require save schema v5 and the v4-to-v5 migration path | Passed on that commit | Not run | None |
-| 2026-12-10 | feature/unity-foundation | Added touch/keyboard/gamepad target lock with camera/HUD integration and perfect-parry stagger/energy rewards | Pending for this commit | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Added touch/keyboard/gamepad target lock with camera/HUD integration and perfect-parry stagger/energy rewards | Passed on that commit | Not run | None |
+| 2026-12-10 | feature/unity-foundation | Added Unity Editor URP asset creation/assignment command and enforced URP active-pipeline validation before Android builds | Pending for this commit | Not run | None |

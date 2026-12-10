@@ -7,7 +7,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 0 | New repo, branches and draft PR | Implemented | Repository exists; PR #1 remains draft |
 | 0 | Unity toolchain pin | Implemented | 6000.3.28f1 / URP 17.3.0 / Input System 1.20.2 |
 | 0 | Unity import and C# compilation | Blocked | No authenticated Unity/UBA worker |
-| 0 | Active URP asset and mobile settings | Not started | Needs Unity Editor creation and verification |
+| 0 | Active URP asset and mobile settings | Partially implemented | Editor asset-creation/assignment command and Android prebuild URP gate added; command still needs to run in Unity |
 | 0 | Source repository CI | Tested | Python metadata/integrity workflow passed |
 | 0 | Android ARM64 debug APK | Blocked | No Unity player build or artifact |
 | 1 | Movement, orbit camera, touch routing | Partially implemented | Source exists; Unity PlayMode and phone tests pending |

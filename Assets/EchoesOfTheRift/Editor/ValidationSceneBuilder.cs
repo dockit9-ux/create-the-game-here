@@ -32,6 +32,7 @@ namespace EchoesOfTheRift.Editor
         [MenuItem("Echoes of the Rift/Generate Graybox Validation Scene")]
         private static void Generate()
         {
+            MobileUrpProjectSetup.EnsureConfigured();
             InputActionAsset controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputAssetPath);
             if (controls == null)
                 throw new InvalidOperationException("PlayerControls.inputactions could not be loaded.");
