@@ -60,8 +60,11 @@ namespace EchoesOfTheRift.CameraSystem
             target = followTarget;
             inputActions = actions;
             mobileInput = touchInput;
-            if (!isActiveAndEnabled) return;
 
+            if (target != null && target.gameObject.layer >= 0 && target.gameObject.layer <= 31)
+                obstructionMask &= ~(1 << target.gameObject.layer);
+
+            if (!isActiveAndEnabled) return;
             lookAction?.Disable();
             CacheLookAction();
             lookAction?.Enable();
