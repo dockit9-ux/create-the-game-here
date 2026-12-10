@@ -70,7 +70,7 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 - Added keyboard/gamepad/touch target lock, front-biased enemy selection, lock-aware camera/hit direction and target health HUD; a brief perfect-parry window staggers enemies/bosses and restores energy.
 
-- Added persisted mobile settings (three quality presets, 30/60 FPS cap, touch sensitivity/size, left-handed layout, vibration, reduced camera shake and separate music/effects/ambience levels); save schema is now v5.
+- Added persisted mobile settings (three quality presets, 30/60 FPS cap, touch sensitivity/size, left-handed layout, vibration, reduced camera shake and separate music/effects/ambience levels); save schema is now v6.
 
 - Gear management now supports unlocking/equipping six weapon types, weapon-specific upgrade levels, five armour sets, mitigation/health bonuses and schema-v4 persistence.
 - World map displays only discovered location markers; shrine discoveries are persisted and unlock actual fast-travel destinations using region scene loading. Shrine interactions resolve the player's live discovery service in additive scenes.
