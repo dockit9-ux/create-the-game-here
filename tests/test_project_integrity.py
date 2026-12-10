@@ -437,5 +437,11 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn('SetIntegerAnimationParameter("ComboStep"', combat)
 
 
+    def test_campfire_restores_all_player_resources(self):
+        campfire = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/CampfireRestInteractable.cs").read_text(encoding="utf-8")
+        self.assertIn("needsStamina", campfire)
+        self.assertIn("stamina.Restore(staminaRestore)", campfire)
+
+
 if __name__ == "__main__":
     unittest.main()
