@@ -44,3 +44,5 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 A feature is marked Tested only when actual Unity/device output has been retained and reviewed.
 
 | 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; campfire restores health/energy; Unity PlayMode and persistent-world-state tests pending |
+
+| 6 | Environmental hazards and destructible objects | Partially implemented | Trigger hazard deals periodic player damage; breakable rock drops a collectible resource; Unity combat/device tests pending |

@@ -178,6 +178,8 @@ namespace EchoesOfTheRift.Editor
             Transform bridge = CreateMovingBridge(new Vector3(0f, -1.1f, 20.5f));
             CreateAncientLever(new Vector3(-6.2f, 0f, 17.4f), bridge);
             CreateCampfire(new Vector3(-6.3f, 0f, 2.4f));
+            CreateRiftHazard(new Vector3(-7.0f, 0.08f, 10.2f));
+            CreateDestructibleRock(new Vector3(6.8f, 0.75f, 12.4f), items[2]);
             CreateResourceNode(new Vector3(-3.8f, 0.5f, 2.5f), PrimitiveType.Sphere,
                 "item.rift_shard", "شظية الصدع", "Rift Shard", 2);
             CreateResourceNode(new Vector3(4.0f, 0.45f, 5.0f), PrimitiveType.Cube,
@@ -330,6 +332,48 @@ namespace EchoesOfTheRift.Editor
             SphereCollider trigger = fireRoot.AddComponent<SphereCollider>();
             trigger.isTrigger = true;
             trigger.radius = 2.4f;
+        }
+
+        private static void CreateRiftHazard(Vector3 position)
+        {
+            GameObject hazard = new GameObject("Rift Ember Vent Hazard");
+            hazard.transform.position = position;
+            BoxCollider trigger = hazard.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.size = new Vector3(2.2f, 0.5f, 2.2f);
+            Rigidbody body = hazard.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            hazard.AddComponent<EnvironmentalHazard>();
+
+            GameObject vent = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            vent.name = "Rift Ember Vent Grate";
+            vent.transform.SetParent(hazard.transform, false);
+            vent.transform.localPosition = new Vector3(0f, -0.18f, 0f);
+            vent.transform.localScale = new Vector3(1.1f, 0.12f, 1.1f);
+            Collider collider = vent.GetComponent<Collider>();
+            if (collider != null) collider.enabled = false;
+
+            GameObject ember = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ember.name = "Rift Ember Vent Core";
+            ember.transform.SetParent(hazard.transform, false);
+            ember.transform.localPosition = new Vector3(0f, 0.2f, 0f);
+            ember.transform.localScale = new Vector3(0.42f, 0.18f, 0.42f);
+            Collider emberCollider = ember.GetComponent<Collider>();
+            if (emberCollider != null) emberCollider.enabled = false;
+        }
+
+        private static void CreateDestructibleRock(Vector3 position, InventoryItemDefinition dropItem)
+        {
+            GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            rock.name = "Destructible Riftstone Deposit";
+            rock.transform.position = position;
+            rock.transform.localScale = new Vector3(1.25f, 1.05f, 1.25f);
+            CombatHealth durability = rock.AddComponent<CombatHealth>();
+            durability.SetCurrentHealth(55f);
+            rock.AddComponent<DestructibleWorldObject>().Configure(
+                dropItem != null ? dropItem.ItemId : "item.iron_ore",
+                "خام حديد", "Iron Ore", 2);
         }
 
         private static void CreateValidationShrine(WorldMapLocationDefinition location,

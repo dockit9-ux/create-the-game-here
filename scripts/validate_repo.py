@@ -77,6 +77,8 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/World/CampfireRestInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/EnvironmentalHazard.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs",
     "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
@@ -307,6 +309,16 @@ def main():
         fail("Treasure chest opens before all reward items are delivered.")
     if "promptEnglish" not in treasure_cache or "Inventory full" not in treasure_cache:
         fail("Treasure chest prompts must support Arabic and English.")
+
+    hazard = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/EnvironmentalHazard.cs").read_text(encoding="utf-8")
+    destructible = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs").read_text(encoding="utf-8")
+    scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+    if "OnTriggerStay" not in hazard or "new DamageInfo" not in hazard:
+        fail("Environmental hazard is missing periodic trigger damage.")
+    if "HandleDestroyed" not in destructible or "ResourceNodeInteractable" not in destructible:
+        fail("Destructible world object does not generate a collectible drop.")
+    if "CreateRiftHazard" not in scene or "CreateDestructibleRock" not in scene:
+        fail("Validation scene lacks a hazard and destructible loot prop.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

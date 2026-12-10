@@ -241,6 +241,17 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertLess(chest.index("bool bonusGranted"), chest.index("opened = true;"))
         self.assertIn("GameLocale.Text(promptArabic, promptEnglish)", chest)
 
+    def test_environmental_hazards_and_destructible_props_are_functional(self):
+        hazard = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/EnvironmentalHazard.cs").read_text(encoding="utf-8")
+        destructible = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs").read_text(encoding="utf-8")
+        scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+        self.assertIn("OnTriggerStay", hazard)
+        self.assertIn("new DamageInfo", hazard)
+        self.assertIn("HandleDestroyed", destructible)
+        self.assertIn("ResourceNodeInteractable", destructible)
+        self.assertIn("CreateRiftHazard", scene)
+        self.assertIn("CreateDestructibleRock", scene)
+
     def test_keys_locked_doors_levers_bridges_and_campfires_are_interactable(self):
         door = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs").read_text(encoding="utf-8")
         lever = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs").read_text(encoding="utf-8")
