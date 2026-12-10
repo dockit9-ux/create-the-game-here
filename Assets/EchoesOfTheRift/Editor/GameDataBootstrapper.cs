@@ -1,4 +1,5 @@
 using UnityEditor;
+using EchoesOfTheRift.Abilities;
 using UnityEngine;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Transformations;
@@ -9,6 +10,7 @@ namespace EchoesOfTheRift.Editor
     {
         private const string WeaponFolder = "Assets/EchoesOfTheRift/Data/Weapons";
         private const string TransformationFolder = "Assets/EchoesOfTheRift/Data/Transformations";
+        private const string AbilityFolder = "Assets/EchoesOfTheRift/Data/Abilities";
 
         internal static WeaponDefinition LoadTrainingSword()
         {
@@ -20,7 +22,19 @@ namespace EchoesOfTheRift.Editor
         internal static TransformationDefinition[] LoadAllTransformations()
         {
             EnsureFolder(TransformationFolder);
-            return new[]
+            AbilityDefinition[] abilities =
+            {
+                EnsureAbility("Ability_RiftBlast.asset", "ability.rift_blast", "انفجار الصدع",
+                    22f, 5f, 2.5f, 2.1f, 34f),
+                EnsureAbility("Ability_Earthbreaker.asset", "ability.earthbreaker", "كاسر الأرض",
+                    30f, 7f, 1.8f, 3.0f, 48f),
+                EnsureAbility("Ability_NovaBurst.asset", "ability.nova_burst", "انفجار نوفا",
+                    42f, 9f, 2.8f, 3.4f, 64f),
+                EnsureAbility("Ability_VoidImpact.asset", "ability.void_impact", "صدمة الفراغ",
+                    55f, 12f, 3.2f, 3.8f, 82f)
+            };
+
+            TransformationDefinition[] forms =
             {
                 EnsureTransformation("Transformation_RiftAwakening.asset",
                     TransformationForm.RiftAwakening, "form.rift_awakening", "يقظة الصدع",
@@ -35,6 +49,14 @@ namespace EchoesOfTheRift.Editor
                     TransformationForm.RiftSovereign, "form.rift_sovereign", "سيّد الصدع",
                     18f, 60f, 1.85f, 1.22f, 0.62f, new Color(0.86f, 0.12f, 0.94f))
             };
+
+            for (int index = 0; index < forms.Length; index++)
+            {
+                forms[index].SetUniqueAbility(abilities[index]);
+                EditorUtility.SetDirty(forms[index]);
+            }
+            AssetDatabase.SaveAssets();
+            return forms;
         }
 
         internal static WeaponDefinition[] EnsureAllWeapons()
@@ -66,6 +88,20 @@ namespace EchoesOfTheRift.Editor
 
             asset = ScriptableObject.CreateInstance<WeaponDefinition>();
             asset.Configure(id, category, light, heavy, radius, reach, energy);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        private static AbilityDefinition EnsureAbility(string fileName, string id, string arabicName,
+            float cost, float cooldown, float offset, float radius, float damage)
+        {
+            EnsureFolder(AbilityFolder);
+            string path = AbilityFolder + "/" + fileName;
+            AbilityDefinition asset = AssetDatabase.LoadAssetAtPath<AbilityDefinition>(path);
+            if (asset != null) return asset;
+
+            asset = ScriptableObject.CreateInstance<AbilityDefinition>();
+            asset.Configure(id, arabicName, cost, cooldown, offset, radius, damage);
             AssetDatabase.CreateAsset(asset, path);
             return asset;
         }
