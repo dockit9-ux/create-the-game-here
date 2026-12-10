@@ -126,7 +126,7 @@ namespace EchoesOfTheRift.Transformations
         {
             if (definition == null || energy == null || Time.time < nextActivationTime)
                 return false;
-            if (!energy.TrySpend(definition.EnergyCost))
+            if (!energy.TrySpend(definition.EnergyCost)
                 return false;
 
             if (activeRoutine != null) StopCoroutine(activeRoutine);
@@ -134,7 +134,7 @@ namespace EchoesOfTheRift.Transformations
             selectedIndex = (int)definition.Form;
             nextActivationTime = Time.time + definition.CooldownSeconds;
             if (health != null)
-                health.SetIncomingDamageMultiplier(definition.DamageTakenMultiplier);
+                health.SetTransformationDamageMultiplier(definition.DamageTakenMultiplier);
             ApplyAura(definition.AuraColor);
             activeRoutine = StartCoroutine(ExpireAfterDuration(definition.DurationSeconds));
             return true;
@@ -174,7 +174,7 @@ namespace EchoesOfTheRift.Transformations
         private void ClearActiveForm()
         {
             currentForm = null;
-            if (health != null) health.SetIncomingDamageMultiplier(1f);
+            if (health != null) health.SetTransformationDamageMultiplier(1f);
             ApplyAura(Color.black);
         }
     }

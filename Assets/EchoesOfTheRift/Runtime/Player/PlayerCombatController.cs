@@ -4,7 +4,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Input;
-using EchoesOfTheRift.Player;
 using EchoesOfTheRift.Transformations;
 
 namespace EchoesOfTheRift.Player
@@ -79,7 +78,13 @@ namespace EchoesOfTheRift.Player
             heavyAction?.Disable();
             dodgeAction?.Disable();
             blockAction?.Disable();
-            if (ownHealth != null) ownHealth.SetIncomingDamageMultiplier(1f);
+
+            if (attackRoutine != null) StopCoroutine(attackRoutine);
+            if (dodgeRoutine != null) StopCoroutine(dodgeRoutine);
+            attackRoutine = null;
+            dodgeRoutine = null;
+            attacking = false;
+            if (ownHealth != null) ownHealth.SetGuarding(false);
         }
 
         public void Configure(InputActionAsset actions, WeaponDefinition weapon,
@@ -116,7 +121,7 @@ namespace EchoesOfTheRift.Player
 
             bool blocking = blockAction != null && blockAction.IsPressed();
             if (mobileInput != null) blocking |= mobileInput.IsBlockHeld;
-            ownHealth.SetIncomingDamageMultiplier(blocking ? 0.35f : 1f);
+            ownHealth.SetGuarding(blocking);
 
             bool lightPressed = lightAction != null && lightAction.WasPressedThisFrame();
             bool heavyPressed = heavyAction != null && heavyAction.WasPressedThisFrame();
@@ -183,7 +188,7 @@ namespace EchoesOfTheRift.Player
                 if (targetCollider == null) continue;
 
                 CombatHealth target = targetCollider.GetComponentInParent<CombatHealth>();
-                if (target == null || target == ownHealth || !target.IsAlive || !hitTargets.Add(target))
+                if (target == null || target == ownHealth || !target.IsAlive || hitTargets.Contains(target))
                     continue;
 
                 Vector3 direction = target.transform.position - transform.position;
@@ -191,6 +196,7 @@ namespace EchoesOfTheRift.Player
                     Vector3.Dot(transform.forward, direction.normalized) < -0.15f)
                     continue;
 
+                hitTargets.Add(target);
                 target.ReceiveDamage(new DamageInfo(damage, center, transform.forward, gameObject));
                 if (energy != null) energy.Restore(equippedWeapon.EnergyPerHit);
             }

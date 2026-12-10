@@ -19,7 +19,8 @@ namespace EchoesOfTheRift.Combat
         public bool IsInvulnerable => Time.time < invulnerableUntil;
 
         private float invulnerableUntil;
-        private float incomingDamageMultiplier = 1f;
+        private float guardDamageMultiplier = 1f;
+        private float transformationDamageMultiplier = 1f;
 
         private void Awake()
         {
@@ -32,7 +33,8 @@ namespace EchoesOfTheRift.Combat
             if (!IsAlive || IsInvulnerable || damage.Amount <= 0f) return;
 
             float previous = CurrentHealth;
-            CurrentHealth = Mathf.Max(0f, CurrentHealth - damage.Amount * incomingDamageMultiplier);
+            float reduction = guardDamageMultiplier * transformationDamageMultiplier;
+            CurrentHealth = Mathf.Max(0f, CurrentHealth - damage.Amount * reduction);
             Damaged?.Invoke(damage);
             HealthChanged?.Invoke(CurrentHealth, maximumHealth);
 
@@ -61,9 +63,14 @@ namespace EchoesOfTheRift.Combat
                 invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
         }
 
-        public void SetIncomingDamageMultiplier(float multiplier)
+        public void SetGuarding(bool guarding)
         {
-            incomingDamageMultiplier = Mathf.Clamp(multiplier, 0f, 2f);
+            guardDamageMultiplier = guarding ? 0.35f : 1f;
+        }
+
+        public void SetTransformationDamageMultiplier(float multiplier)
+        {
+            transformationDamageMultiplier = Mathf.Clamp(multiplier, 0f, 1f);
         }
     }
 }
