@@ -1,4 +1,5 @@
 using UnityEngine;
+using EchoesOfTheRift.Abilities;
 
 namespace EchoesOfTheRift.Transformations
 {
@@ -24,6 +25,7 @@ namespace EchoesOfTheRift.Transformations
         [SerializeField, Min(1f)] private float movementMultiplier = 1.12f;
         [SerializeField, Range(0f, 1f)] private float damageTakenMultiplier = 0.8f;
         [SerializeField] private Color auraColor = new Color(0.15f, 0.9f, 0.7f, 1f);
+        [SerializeField] private AbilityDefinition uniqueAbility;
 
         public TransformationForm Form => form;
         public string FormId => formId;
@@ -35,6 +37,12 @@ namespace EchoesOfTheRift.Transformations
         public float MovementMultiplier => movementMultiplier;
         public float DamageTakenMultiplier => damageTakenMultiplier;
         public Color AuraColor => auraColor;
+        public AbilityDefinition UniqueAbility => uniqueAbility;
+
+        public void SetUniqueAbility(AbilityDefinition ability)
+        {
+            uniqueAbility = ability;
+        }
 
         public void Configure(TransformationForm transformation, string id, string arabicName,
             float duration, float cost, float damage, float movement, float defense, Color aura)
