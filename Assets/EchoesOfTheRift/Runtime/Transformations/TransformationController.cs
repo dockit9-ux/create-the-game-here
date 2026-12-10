@@ -103,7 +103,7 @@ namespace EchoesOfTheRift.Transformations
 
         public bool TryActivateNext()
         {
-            if (forms == null || forms.Length == 0 || Time.time < nextActivationTime)
+            if (IsActive || forms == null || forms.Length == 0 || Time.time < nextActivationTime)
                 return false;
 
             for (int offset = 1; offset <= 4; offset++)
@@ -124,12 +124,11 @@ namespace EchoesOfTheRift.Transformations
 
         private bool Activate(TransformationDefinition definition)
         {
-            if (definition == null || energy == null || Time.time < nextActivationTime)
+            if (IsActive || definition == null || energy == null || Time.time < nextActivationTime)
                 return false;
             if (!energy.TrySpend(definition.EnergyCost))
                 return false;
 
-            if (activeRoutine != null) StopCoroutine(activeRoutine);
             currentForm = definition;
             selectedIndex = (int)definition.Form;
             nextActivationTime = Time.time + definition.CooldownSeconds;
@@ -160,7 +159,10 @@ namespace EchoesOfTheRift.Transformations
 
         private void ApplyAura(Color color)
         {
-            if (auraRenderers == null) return;
+            if (auraRenderers == null || auraRenderers.Length == 0)
+                auraRenderers = GetComponentsInChildren<Renderer>(true);
+            if (propertyBlock == null) propertyBlock = new MaterialPropertyBlock();
+
             for (int index = 0; index < auraRenderers.Length; index++)
             {
                 Renderer renderer = auraRenderers[index];
