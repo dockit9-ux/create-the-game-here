@@ -29,6 +29,7 @@ namespace EchoesOfTheRift.Art
 
             visualRoot = new GameObject("Procedural Warrior Blockout Rig").transform;
             visualRoot.SetParent(transform, false);
+            visualRoot.gameObject.layer = gameObject.layer;
             CreatePart("Hips", PrimitiveType.Capsule, visualRoot, new Vector3(0f, 0.91f, 0f),
                 new Vector3(0.24f, 0.17f, 0.16f), bodyMaterial);
             chest = CreatePart("Torso", PrimitiveType.Capsule, visualRoot, new Vector3(0f, 1.27f, 0f),
@@ -113,6 +114,7 @@ namespace EchoesOfTheRift.Art
             GameObject part = GameObject.CreatePrimitive(primitive);
             part.name = partName;
             part.transform.SetParent(parent, false);
+            part.layer = parent.gameObject.layer;
             part.transform.localPosition = localPosition;
             part.transform.localScale = localScale;
             part.transform.localRotation = localRotation ?? Quaternion.identity;
