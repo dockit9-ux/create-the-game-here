@@ -12,7 +12,6 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private EnergyResource playerEnergy;
         [SerializeField] private TransformationController transformations;
         [SerializeField] private bool showDebugStatus;
-
         private GUIStyle labelStyle;
         private GUIStyle smallStyle;
 
@@ -35,7 +34,6 @@ namespace EchoesOfTheRift.UI
                 ? playerHealth.CurrentHealth / playerHealth.MaximumHealth : 1f;
             float energyFraction = playerEnergy != null && playerEnergy.Maximum > 0f
                 ? playerEnergy.Current / playerEnergy.Maximum : 0f;
-
             GUI.Label(new Rect(28f, 20f, 210f, 24f),
                 "الصحة  " + Mathf.RoundToInt(healthFraction * 100f) + "%", labelStyle);
             DrawBar(new Rect(28f, 47f, 215f, 10f), healthFraction, new Color(0.72f, 0.16f, 0.18f));
@@ -49,6 +47,7 @@ namespace EchoesOfTheRift.UI
                     ? "أصداء الصدع  •  " + transformations.CurrentForm.DisplayNameArabic
                     : "أصداء الصدع  •  ساحة الاختبار", labelStyle);
 
+            DrawControl(new Rect(18f, 118f, 126f, 54f), "ركض");
             DrawControl(new Rect(18f, height - 154f, 142f, 136f), "حركة");
             DrawControl(new Rect(width - 318f, height - 124f, 300f, 106f),
                 "ضربة خفيفة   ضربة ثقيلة\nمراوغة   قفز   صد   تحوّل");
@@ -68,7 +67,6 @@ namespace EchoesOfTheRift.UI
             labelStyle.normal.textColor = Color.white;
             labelStyle.alignment = TextAnchor.MiddleLeft;
             labelStyle.wordWrap = true;
-
             smallStyle = new GUIStyle(labelStyle);
             smallStyle.fontSize = Mathf.Clamp(Screen.height / 52, 11, 18);
         }
