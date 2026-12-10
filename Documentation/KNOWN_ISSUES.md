@@ -21,7 +21,7 @@ Last checked: 2026-12-10.
 - NPC dialogue, quest offer and five boss behaviour foundations exist in source; their scenes have not been generated or played in Unity.
 - Boss models, arenas, boss-specific cinematics, unique attack animation and polished encounter design remain.
 - Inventory/currency/consumables and chest rewards have source foundations; weapon/armour unlock, equip and upgrade APIs are now wired, but a polished gear/shop UI, crafting, loot tables and traders remain incomplete.
-- Five regions have separate graybox recipes; villages, waterfalls, caves, dungeons, shrines, secrets, wildlife, patrols, map and fast travel remain.
+- Five regions have separate graybox recipes; shrine-based fast travel and discovered-only map data now have source foundations. Production shrine art, full cartographic layout, villages, waterfalls, caves, dungeons, secrets, wildlife and patrols remain.
 - Weather/time system controls directional light, ambient light and fog; complete sky, wind, weather particles, surface effects and audio remain.
 - Main menu, polished HUD, settings, audio controls and full Arabic/English UI translation remain.
 - Arabic/English NPC dialogue can switch language, but full Arabic shaping, RTL layout and Android font verification are not implemented.
@@ -29,6 +29,7 @@ Last checked: 2026-12-10.
 
 - Region startup now preserves the saved position and a checkpoint is written after transitions; Unity additive-scene PlayMode testing is still required.
 - Boss completion is idempotent and shockwave hits are deduplicated in source; boss return/reward PlayMode testing is pending.
+- Map location discovery is saved and the map only offers fast travel to discovered shrine definitions; additive scene streaming and device UI still need PlayMode verification.
 
 ## Device / performance
 

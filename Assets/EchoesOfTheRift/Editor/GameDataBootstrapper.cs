@@ -25,6 +25,7 @@ namespace EchoesOfTheRift.Editor
         private const string BossFolder = "Assets/EchoesOfTheRift/Data/Bosses";
         private const string ItemFolder = "Assets/EchoesOfTheRift/Data/Items";
         private const string ArmourFolder = "Assets/EchoesOfTheRift/Data/Armour";
+        private const string MapFolder = "Assets/EchoesOfTheRift/Data/Map";
 
         internal static WeaponDefinition LoadTrainingSword()
         {
@@ -277,6 +278,99 @@ namespace EchoesOfTheRift.Editor
                     RegionKind.RiftCitadel, 12, new Color(0.20f, 0.12f, 0.30f),
                     new Color(0.18f, 0.14f, 0.23f), WorldWeather.RiftStorm, 0.028f)
             };
+        }
+
+        internal static WorldMapLocationDefinition[] LoadMapLocations()
+        {
+            EnsureFolder(MapFolder);
+            return new[]
+            {
+                EnsureMapLocation("Map_Verdant_Shrine.asset", "loc.verdant.shrine", "VerdantReach",
+                    "مزار الغابة", "Forest Shrine", MapLocationKind.Shrine,
+                    new Vector3(-2.4f, 0.35f, 1f), new Vector3(-2.4f, 0.06f, -1.4f), true),
+                EnsureMapLocation("Map_Verdant_Bridge.asset", "loc.verdant.bridge", "VerdantReach",
+                    "الجسر القديم", "Ancient Bridge", MapLocationKind.Landmark,
+                    new Vector3(0f, 0.6f, 9f), new Vector3(0f, 0.06f, 9f), false),
+                EnsureMapLocation("Map_Verdant_Mira.asset", "loc.verdant.mira", "VerdantReach",
+                    "مخيم ميرا", "Mira's Camp", MapLocationKind.Quest,
+                    new Vector3(-1.65f, 0.5f, 1.75f), new Vector3(-1.65f, 0.06f, 1.75f), false),
+                EnsureMapLocation("Map_Verdant_Boss.asset", "loc.verdant.boss", "VerdantReach",
+                    "عرين حارس الجذور", "Ancient Roots Guardian Lair", MapLocationKind.Boss,
+                    new Vector3(7f, 0.7f, 7f), new Vector3(7f, 0.06f, 7f), false),
+                EnsureMapLocation("Map_Verdant_Gate.asset", "loc.verdant.gate", "VerdantReach",
+                    "بوابة ندبة الجمر", "Ember Scar Gate", MapLocationKind.LockedArea,
+                    new Vector3(0f, 1.4f, 13.5f), new Vector3(0f, 0.06f, 13.5f), false),
+
+                EnsureMapLocation("Map_Ember_Shrine.asset", "loc.ember.shrine", "EmberScar",
+                    "مذبح الجمر", "Ember Altar", MapLocationKind.Shrine,
+                    new Vector3(-5f, 0.35f, 1f), new Vector3(-5f, 0.06f, -1.5f), true),
+                EnsureMapLocation("Map_Ember_Crater.asset", "loc.ember.crater", "EmberScar",
+                    "فوهة البازلت", "Basalt Crater", MapLocationKind.Landmark,
+                    new Vector3(-5f, 2.3f, 10f), new Vector3(-5f, 0.06f, 10f), false),
+                EnsureMapLocation("Map_Ember_Boss.asset", "loc.ember.boss", "EmberScar",
+                    "عرين طاغية الجمر", "Ember Tyrant Lair", MapLocationKind.Boss,
+                    new Vector3(7f, 0.7f, 7f), new Vector3(7f, 0.06f, 7f), false),
+                EnsureMapLocation("Map_Ember_Gate.asset", "loc.ember.gate", "EmberScar",
+                    "ممر ستار الصقيع", "Frostveil Pass", MapLocationKind.LockedArea,
+                    new Vector3(0f, 1.4f, 13.5f), new Vector3(0f, 0.06f, 13.5f), false),
+
+                EnsureMapLocation("Map_Frost_Shrine.asset", "loc.frost.shrine", "Frostveil",
+                    "مزار الجليد", "Glacial Shrine", MapLocationKind.Shrine,
+                    new Vector3(-5f, 0.35f, 1f), new Vector3(-5f, 0.06f, -1.5f), true),
+                EnsureMapLocation("Map_Frost_Lake.asset", "loc.frost.lake", "Frostveil",
+                    "البحيرة المتجمدة", "Frozen Lake", MapLocationKind.Landmark,
+                    new Vector3(0f, 0.1f, 6f), new Vector3(0f, 0.06f, 6f), false),
+                EnsureMapLocation("Map_Frost_Boss.asset", "loc.frost.boss", "Frostveil",
+                    "عرين حارس الصقيع", "Frost Warden Lair", MapLocationKind.Boss,
+                    new Vector3(7f, 0.7f, 7f), new Vector3(7f, 0.06f, 7f), false),
+                EnsureMapLocation("Map_Frost_Gate.asset", "loc.frost.gate", "Frostveil",
+                    "طريق المستنقع الغارق", "Drowned Mire Passage", MapLocationKind.LockedArea,
+                    new Vector3(0f, 1.4f, 13.5f), new Vector3(0f, 0.06f, 13.5f), false),
+
+                EnsureMapLocation("Map_Mire_Shrine.asset", "loc.mire.shrine", "DrownedMire",
+                    "مزار المستنقع", "Mire Shrine", MapLocationKind.Shrine,
+                    new Vector3(-5f, 0.35f, 1f), new Vector3(-5f, 0.06f, -1.5f), true),
+                EnsureMapLocation("Map_Mire_Pool.asset", "loc.mire.pool", "DrownedMire",
+                    "البركة السامة", "Toxic Pool", MapLocationKind.Landmark,
+                    new Vector3(-4.5f, 0.1f, 6f), new Vector3(-4.5f, 0.06f, 6f), false),
+                EnsureMapLocation("Map_Mire_Boss.asset", "loc.mire.boss", "DrownedMire",
+                    "عرين عرّافة المستنقع", "Mire Oracle Lair", MapLocationKind.Boss,
+                    new Vector3(7f, 0.7f, 7f), new Vector3(7f, 0.06f, 7f), false),
+                EnsureMapLocation("Map_Mire_Gate.asset", "loc.mire.gate", "DrownedMire",
+                    "بوابة القلعة الجوفاء", "Hollow Citadel Gate", MapLocationKind.LockedArea,
+                    new Vector3(0f, 1.4f, 13.5f), new Vector3(0f, 0.06f, 13.5f), false),
+
+                EnsureMapLocation("Map_Citadel_Shrine.asset", "loc.citadel.shrine", "HollowCitadel",
+                    "مزار الصدع", "Rift Shrine", MapLocationKind.Shrine,
+                    new Vector3(0f, 0.35f, 3f), new Vector3(0f, 0.06f, 0.5f), true),
+                EnsureMapLocation("Map_Citadel_Core.asset", "loc.citadel.core", "HollowCitadel",
+                    "قلب الصدع", "Rift Core", MapLocationKind.Landmark,
+                    new Vector3(0f, 4f, 12f), new Vector3(0f, 0.06f, 12f), false),
+                EnsureMapLocation("Map_Citadel_Boss.asset", "loc.citadel.boss", "HollowCitadel",
+                    "عرين سيد الصدع", "Rift Sovereign Lair", MapLocationKind.Boss,
+                    new Vector3(7f, 0.7f, 7f), new Vector3(7f, 0.06f, 7f), false),
+                EnsureMapLocation("Map_Citadel_Final.asset", "loc.citadel.final", "HollowCitadel",
+                    "البوابة النهائية", "Final Rift Gate", MapLocationKind.LockedArea,
+                    new Vector3(0f, 2.8f, 18f), new Vector3(0f, 0.06f, 18f), false)
+            };
+        }
+
+        private static WorldMapLocationDefinition EnsureMapLocation(string fileName, string id,
+            string region, string arabicName, string englishName, MapLocationKind kind,
+            Vector3 markerPosition, Vector3 travelPosition, bool fastTravel)
+        {
+            string path = MapFolder + "/" + fileName;
+            WorldMapLocationDefinition asset =
+                AssetDatabase.LoadAssetAtPath<WorldMapLocationDefinition>(path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<WorldMapLocationDefinition>();
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            asset.Configure(id, region, arabicName, englishName, kind,
+                markerPosition, travelPosition, Vector3.zero, fastTravel);
+            EditorUtility.SetDirty(asset);
+            return asset;
         }
 
         private static WorldRegionDefinition EnsureRegion(string fileName, string id, string arabicName,

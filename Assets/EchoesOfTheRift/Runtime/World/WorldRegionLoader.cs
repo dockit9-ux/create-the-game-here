@@ -37,7 +37,7 @@ namespace EchoesOfTheRift.World
 
             Vector3 savedPosition = player != null ? player.position : transform.position;
             Quaternion savedRotation = player != null ? player.rotation : transform.rotation;
-            yield return LoadRegionRoutine(saved, true, savedPosition, savedRotation);
+            yield return LoadRegionRoutine(saved, true, savedPosition, savedRotation, null, null);
         }
 
         public void Configure(Transform actor, PlayerSaveController save,
@@ -61,12 +61,39 @@ namespace EchoesOfTheRift.World
                 return false;
             }
 
-            StartCoroutine(LoadRegionRoutine(region, false, Vector3.zero, Quaternion.identity));
+            StartCoroutine(LoadRegionRoutine(region, false, Vector3.zero, Quaternion.identity, null, null));
+            return true;
+        }
+
+        public bool LoadRegionAt(WorldRegionDefinition region, Vector3 position, Quaternion rotation)
+        {
+            if (region == null || string.IsNullOrWhiteSpace(region.SceneName) || isLoading)
+                return false;
+
+            if (activeRegionScene == region.SceneName)
+            {
+                if (player != null) player.SetPositionAndRotation(position, rotation);
+                saveController?.SetCurrentRegion(region.RegionId);
+                discoveryState?.MarkDiscovered(region.RegionId);
+                if (saveController != null && !saveController.SaveNow(out string error))
+                    Debug.LogWarning("Fast-travel checkpoint failed: " + error, this);
+                return true;
+            }
+
+            if (!Application.CanStreamedLevelBeLoaded(region.SceneName))
+            {
+                Debug.LogError("Fast-travel destination is not in Build Settings: " + region.SceneName, this);
+                return false;
+            }
+
+            StartCoroutine(LoadRegionRoutine(region, false, Vector3.zero, Quaternion.identity,
+                position, rotation));
             return true;
         }
 
         private IEnumerator LoadRegionRoutine(WorldRegionDefinition region,
-            bool preserveSavedPosition, Vector3 savedPosition, Quaternion savedRotation)
+            bool preserveSavedPosition, Vector3 savedPosition, Quaternion savedRotation,
+            Vector3? overridePosition, Quaternion? overrideRotation)
         {
             isLoading = true;
             string previousSceneName = activeRegionScene;
@@ -105,6 +132,8 @@ namespace EchoesOfTheRift.World
             {
                 if (preserveSavedPosition)
                     player.SetPositionAndRotation(savedPosition, savedRotation);
+                else if (overridePosition.HasValue && overrideRotation.HasValue)
+                    player.SetPositionAndRotation(overridePosition.Value, overrideRotation.Value);
                 else if (spawn != null)
                     player.SetPositionAndRotation(spawn.transform.position, spawn.transform.rotation);
             }

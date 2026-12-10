@@ -5,6 +5,7 @@ using UnityEngine;
 using EchoesOfTheRift.World;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.NPCs;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -24,6 +25,8 @@ namespace EchoesOfTheRift.Editor
             EnsureFolder(MaterialFolder);
             WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
             BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
+            WorldMapLocationDefinition[] mapLocations = GameDataBootstrapper.LoadMapLocations();
+            NPCDefinition[] storyNpcs = GameDataBootstrapper.LoadStoryNPCs();
             var buildScenes = new List<EditorBuildSettingsScene>();
             for (int index = 0; index < EditorBuildSettings.scenes.Length; index++)
             {
@@ -36,7 +39,7 @@ namespace EchoesOfTheRift.Editor
             {
                 WorldRegionDefinition region = regions[index];
                 string path = SceneFolder + "/" + region.SceneName + ".unity";
-                BuildRegion(region, path, regions, bosses);
+                BuildRegion(region, path, regions, bosses, mapLocations, storyNpcs);
                 buildScenes.Add(new EditorBuildSettingsScene(path, true));
             }
 
@@ -47,7 +50,8 @@ namespace EchoesOfTheRift.Editor
         }
 
         private static void BuildRegion(WorldRegionDefinition region, string scenePath,
-            WorldRegionDefinition[] allRegions, BossDefinition[] bosses)
+            WorldRegionDefinition[] allRegions, BossDefinition[] bosses,
+            WorldMapLocationDefinition[] mapLocations, NPCDefinition[] storyNpcs)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.fog = true;
@@ -63,6 +67,7 @@ namespace EchoesOfTheRift.Editor
             Prop(PrimitiveType.Plane, "Region Ground - Placeholder", Vector3.zero,
                 new Vector3(18f, 1f, 18f), ground);
             BuildLandmarks(region, stone, accent, flora);
+            CreateRegionMapContent(region, mapLocations, storyNpcs, accent);
             WorldRegionDefinition nextRegion = NextRegion(region, allRegions);
             if (nextRegion != null) CreateGate(nextRegion);
             BossDefinition regionalBoss = FindBoss(region.RegionId, bosses);
@@ -131,6 +136,66 @@ namespace EchoesOfTheRift.Editor
                     Prop(PrimitiveType.Cube, "Final Gate Placeholder", new Vector3(0f, 2.8f, 18f), new Vector3(5f, 5.6f, 0.7f), accent);
                     break;
             }
+        }
+
+        private static void CreateRegionMapContent(WorldRegionDefinition region,
+            WorldMapLocationDefinition[] locations, NPCDefinition[] storyNpcs, Material shrineMaterial)
+        {
+            if (locations == null) return;
+            for (int index = 0; index < locations.Length; index++)
+            {
+                WorldMapLocationDefinition location = locations[index];
+                if (location == null || location.RegionId != region.RegionId) continue;
+                if (location.Kind == MapLocationKind.Shrine)
+                    CreateShrine(location, shrineMaterial);
+                else
+                    CreateDiscoveryMarker(location);
+            }
+
+            if (region.RegionId == "VerdantReach" && storyNpcs != null && storyNpcs.Length > 0)
+                CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
+        }
+
+        private static void CreateShrine(WorldMapLocationDefinition location, Material material)
+        {
+            GameObject shrine = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            shrine.name = "Ancient Shrine - " + location.DisplayNameEnglish;
+            shrine.transform.position = location.WorldPosition;
+            shrine.transform.localScale = new Vector3(0.9f, 0.24f, 0.9f);
+            Renderer renderer = shrine.GetComponent<Renderer>();
+            if (renderer != null && material != null) renderer.sharedMaterial = material;
+            shrine.AddComponent<WorldShrineInteractable>();
+            WorldShrineInteractable interactable = shrine.GetComponent<WorldShrineInteractable>();
+            interactable.Configure(location, null);
+
+            GameObject crystal = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crystal.name = "Shrine Rift Crystal";
+            crystal.transform.SetParent(shrine.transform, false);
+            crystal.transform.localPosition = new Vector3(0f, 1.15f, 0f);
+            crystal.transform.localScale = Vector3.one * 0.48f;
+            Collider crystalCollider = crystal.GetComponent<Collider>();
+            if (crystalCollider != null) crystalCollider.enabled = false;
+
+            CreateDiscoveryMarker(location);
+        }
+
+        private static void CreateDiscoveryMarker(WorldMapLocationDefinition location)
+        {
+            GameObject marker = new GameObject("Map Discovery Trigger - " + location.LocationId);
+            marker.transform.position = location.WorldPosition;
+            SphereCollider trigger = marker.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = location.Kind == MapLocationKind.Shrine ? 3.4f : 2.7f;
+            marker.AddComponent<WorldMapDiscoveryTrigger>().Configure(location, null);
+        }
+
+        private static void CreateStoryNpc(Vector3 position, NPCDefinition definition)
+        {
+            GameObject npc = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            npc.name = definition.DisplayName;
+            npc.transform.position = position;
+            npc.transform.localScale = new Vector3(0.78f, 0.95f, 0.78f);
+            npc.AddComponent<NPCInteractable>().Configure(definition);
         }
 
         private static BossDefinition FindBoss(string regionId, BossDefinition[] bosses)

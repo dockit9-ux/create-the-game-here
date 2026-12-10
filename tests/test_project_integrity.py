@@ -55,6 +55,10 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs",
             "Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs",
             "Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldMapLocationDefinition.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldShrineInteractable.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
             "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
@@ -102,6 +106,16 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("weaponUpgradeMultiplier", combat)
         self.assertIn("equipmentDamageMultiplier", health)
 
+    def test_map_locations_are_persisted_and_fast_travel_requires_shrine_discovery(self):
+        discovery = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs").read_text(encoding="utf-8")
+        controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")
+        loader = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldRegionLoader.cs").read_text(encoding="utf-8")
+        self.assertIn("data.discoveredLocationIds", discovery)
+        self.assertIn("IsLocationDiscovered(locationId)", controller)
+        self.assertIn("location.IsFastTravelPoint", controller)
+        self.assertIn("LoadRegionAt", controller)
+        self.assertIn("overridePosition.Value", loader)
+
     def test_save_schema_supports_migration_and_rpg_state(self):
         save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
         service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
@@ -116,6 +130,7 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("unlockedWeaponIds", save)
         self.assertIn("weaponUpgrades", save)
         self.assertIn("equippedArmourId", save)
+        self.assertIn("discoveredLocationIds", save)
 
 
 if __name__ == "__main__":

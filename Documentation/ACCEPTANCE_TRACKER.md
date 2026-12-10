@@ -22,10 +22,12 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 5 | Inventory, currency and consumables | Partially implemented | Stack inventory, currency, chest rewards and save hooks |
 | 5 | Weapon/armour unlock, equip and upgrade logic | Partially implemented | Source APIs and five armour definitions; UI and Unity PlayMode tests pending |
 | 5 | Complete crafting and gear shop UI | Not started | Not implemented |
-| 5 | Versioned saves | Partially implemented | Schema v3 with v1/v2 migration; restart/lifecycle testing pending |
+| 5 | Versioned saves | Partially implemented | Schema v4 with v1/v2/v3 migration; restart/lifecycle testing pending |
 | 5 | Saved position and boss reward idempotence | Partially implemented | Source regression checks added; Unity PlayMode save/return tests pending |
 | 6 | Five connected regional scenes | Partially implemented | Separate graybox generator and gates; scenes not generated/tested |
-| 6 | Map, shrines, fast travel and regional quest content | Not started | Not implemented |
+| 6 | Discovered-only map markers and persistent shrine discovery | Partially implemented | Map catalog, discovery triggers and save fields added; Unity UI/trigger tests pending |
+| 6 | Shrine-gated fast travel | Partially implemented | Destination scene/position loading added; additive PlayMode tests pending |
+| 6 | Full production cartographic map and regional quest content | Not started | Final layout, map art and full quest integration remain |
 | 7 | Weapon movesets, final transformations and bosses | Not started | Production implementation and balancing pending |
 | 8 | Final art/audio, Arabic RTL, settings and performance | Not started | No release assets or device profiling |
 | 9 | APK/AAB and device QA | Blocked | No build or physical-device test |

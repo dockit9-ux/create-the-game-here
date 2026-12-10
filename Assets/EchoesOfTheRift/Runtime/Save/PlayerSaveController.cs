@@ -40,10 +40,34 @@ namespace EchoesOfTheRift.Save
             if (transformations == null) transformations = GetComponent<TransformationController>();
         }
 
+        private void OnEnable()
+        {
+            if (discoveryState != null)
+            {
+                discoveryState.RegionDiscovered += SaveAfterDiscovery;
+                discoveryState.LocationDiscovered += SaveAfterDiscovery;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (discoveryState != null)
+            {
+                discoveryState.RegionDiscovered -= SaveAfterDiscovery;
+                discoveryState.LocationDiscovered -= SaveAfterDiscovery;
+            }
+        }
+
         private void Start()
         {
             if (SaveService.TryLoad(out GameSaveData data, out _))
                 ApplyLoadedData(data);
+        }
+
+        private void SaveAfterDiscovery(string discoveredId)
+        {
+            if (!SaveNow(out string error))
+                Debug.LogWarning("Discovery checkpoint failed for " + discoveredId + ": " + error, this);
         }
 
         public bool SaveNow(out string error)

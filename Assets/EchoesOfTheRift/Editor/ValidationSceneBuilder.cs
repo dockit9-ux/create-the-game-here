@@ -45,6 +45,7 @@ namespace EchoesOfTheRift.Editor
             InventoryItemDefinition[] items = GameDataBootstrapper.LoadStarterItems();
             ArmourDefinition[] armours = GameDataBootstrapper.LoadStarterArmour();
             WorldRegionDefinition[] regions = GameDataBootstrapper.LoadAllRegions();
+            WorldMapLocationDefinition[] mapLocations = GameDataBootstrapper.LoadMapLocations();
             BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
             if (trainingSword == null || weapons == null || weapons.Length != 6 || forms == null ||
                 forms.Length != 4 || storyNpcs == null || storyNpcs.Length == 0 ||
@@ -142,17 +143,20 @@ namespace EchoesOfTheRift.Editor
             questLog.Configure(storyQuests, progression);
 
             WorldDiscoveryState discovery = player.AddComponent<WorldDiscoveryState>();
-            discovery.Configure(regions);
+            discovery.Configure(regions, mapLocations);
             discovery.MarkDiscovered("VerdantReach");
             PlayerSaveController saveController = player.AddComponent<PlayerSaveController>();
             WorldRegionLoader regionLoader = player.AddComponent<WorldRegionLoader>();
             regionLoader.Configure(player.transform, saveController, discovery, regions);
+            WorldMapController worldMap = player.AddComponent<WorldMapController>();
+            worldMap.Configure(discovery, regionLoader, saveController, progression, regions, mapLocations);
 
             BasicGameplayHUD hud = cameraObject.AddComponent<BasicGameplayHUD>();
             hud.Configure(playerHealth, playerEnergy, transformationController, interactor,
                 questLog, abilityCaster, dialogueSession);
 
             CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
+            CreateValidationShrine(mapLocations[0], discovery);
             CreateEnemy(new Vector3(0f, 0f, 7.5f), player.transform);
             CreateEnemy(new Vector3(-3.5f, 0f, 12f), player.transform);
 
@@ -200,6 +204,29 @@ namespace EchoesOfTheRift.Editor
             chest.transform.localScale = new Vector3(0.9f, 0.65f, 0.65f);
             TreasureCache cache = chest.AddComponent<TreasureCache>();
             cache.Configure(inventory, herb, 2, 25);
+        }
+
+        private static void CreateValidationShrine(WorldMapLocationDefinition location,
+            WorldDiscoveryState discovery)
+        {
+            if (location == null) return;
+            GameObject shrine = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            shrine.name = "Ancient Shrine - Graybox";
+            shrine.transform.position = location.WorldPosition;
+            shrine.transform.localScale = new Vector3(0.9f, 0.24f, 0.9f);
+            shrine.AddComponent<WorldShrineInteractable>().Configure(location, discovery);
+            GameObject crystal = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crystal.transform.SetParent(shrine.transform, false);
+            crystal.transform.localPosition = new Vector3(0f, 1.15f, 0f);
+            crystal.transform.localScale = Vector3.one * 0.48f;
+            Collider crystalCollider = crystal.GetComponent<Collider>();
+            if (crystalCollider != null) crystalCollider.enabled = false;
+            GameObject marker = new GameObject("Shrine Discovery Trigger");
+            marker.transform.position = location.WorldPosition;
+            SphereCollider trigger = marker.AddComponent<SphereCollider>();
+            trigger.isTrigger = true;
+            trigger.radius = 3.4f;
+            marker.AddComponent<WorldMapDiscoveryTrigger>().Configure(location, discovery);
         }
 
         private static void CreateStoryNpc(Vector3 position, NPCDefinition definition)

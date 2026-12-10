@@ -1,4 +1,5 @@
 using UnityEngine;
+using EchoesOfTheRift.Localization;
 
 namespace EchoesOfTheRift.World
 {
@@ -20,6 +21,7 @@ namespace EchoesOfTheRift.World
 
         public string RegionId => regionId;
         public string DisplayNameArabic => displayNameArabic;
+        public string DisplayName => GameLocale.Text(displayNameArabic, regionId);
         public string SceneName => sceneName;
         public RegionKind Kind => kind;
         public int UnlockLevel => unlockLevel;

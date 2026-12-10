@@ -60,6 +60,10 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs",
     "Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs",
     "Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/WorldMapLocationDefinition.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/WorldShrineInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
@@ -129,6 +133,16 @@ def main():
     save_service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
     if "schemaVersion = 4" not in save_data or "loaded.schemaVersion == 3" not in save_service:
         fail("Save schema and migration paths are inconsistent.")
+
+    discovery = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs").read_text(encoding="utf-8")
+    map_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")
+    region_loader = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldRegionLoader.cs").read_text(encoding="utf-8")
+    if "discoveredLocationIds" not in discovery or "data.discoveredLocationIds" not in discovery:
+        fail("Discovered map locations are not persisted.")
+    if "discoveryState.IsLocationDiscovered(locationId)" not in map_controller:
+        fail("Fast travel is not gated by shrine discovery.")
+    if "LoadRegionAt" not in region_loader or "overridePosition.Value" not in region_loader:
+        fail("Fast travel does not load its authored shrine destination.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

@@ -9,14 +9,20 @@ namespace EchoesOfTheRift.World
     public sealed class WorldDiscoveryState : MonoBehaviour
     {
         [SerializeField] private WorldRegionDefinition[] knownRegions;
+        [SerializeField] private WorldMapLocationDefinition[] knownLocations;
         [SerializeField] private List<string> discoveredRegionIds = new List<string>();
+        [SerializeField] private List<string> discoveredLocationIds = new List<string>();
         public event Action<string> RegionDiscovered;
+        public event Action<string> LocationDiscovered;
         public IReadOnlyList<string> DiscoveredRegionIds => discoveredRegionIds;
+        public IReadOnlyList<string> DiscoveredLocationIds => discoveredLocationIds;
 
-        public void Configure(WorldRegionDefinition[] regions)
+        public void Configure(WorldRegionDefinition[] regions, WorldMapLocationDefinition[] locations = null)
         {
             knownRegions = regions;
+            knownLocations = locations;
             if (discoveredRegionIds == null) discoveredRegionIds = new List<string>();
+            if (discoveredLocationIds == null) discoveredLocationIds = new List<string>();
         }
 
         public bool IsDiscovered(string regionId)
@@ -32,9 +38,24 @@ namespace EchoesOfTheRift.World
             return true;
         }
 
+        public bool IsLocationDiscovered(string locationId)
+        {
+            return !string.IsNullOrEmpty(locationId) && discoveredLocationIds.Contains(locationId);
+        }
+
+        public bool MarkLocationDiscovered(string locationId)
+        {
+            if (FindLocation(locationId) == null || IsLocationDiscovered(locationId)) return false;
+            discoveredLocationIds.Add(locationId);
+            LocationDiscovered?.Invoke(locationId);
+            return true;
+        }
+
         public void Capture(GameSaveData data)
         {
-            if (data != null) data.discoveredRegionIds = discoveredRegionIds.ToArray();
+            if (data == null) return;
+            data.discoveredRegionIds = discoveredRegionIds.ToArray();
+            data.discoveredLocationIds = discoveredLocationIds.ToArray();
         }
 
         public void Restore(GameSaveData data)
@@ -51,6 +72,26 @@ namespace EchoesOfTheRift.World
             }
             if (FindRegion("VerdantReach") != null && !discoveredRegionIds.Contains("VerdantReach"))
                 discoveredRegionIds.Add("VerdantReach");
+
+            discoveredLocationIds.Clear();
+            if (data != null && data.discoveredLocationIds != null)
+            {
+                for (int index = 0; index < data.discoveredLocationIds.Length; index++)
+                {
+                    string id = data.discoveredLocationIds[index];
+                    if (FindLocation(id) != null && !discoveredLocationIds.Contains(id))
+                        discoveredLocationIds.Add(id);
+                }
+            }
+        }
+
+        private WorldMapLocationDefinition FindLocation(string id)
+        {
+            if (knownLocations == null) return null;
+            for (int index = 0; index < knownLocations.Length; index++)
+                if (knownLocations[index] != null && knownLocations[index].LocationId == id)
+                    return knownLocations[index];
+            return null;
         }
 
         private WorldRegionDefinition FindRegion(string id)
