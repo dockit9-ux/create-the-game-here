@@ -67,6 +67,7 @@ class ProjectIntegrityTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
             "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs",
+            "Assets/EchoesOfTheRift/Runtime/UI/MainMenuBackdropController.cs",
             "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
             "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
             "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
@@ -148,6 +149,16 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("FindObjectsByType<EnemyBrain>", source)
         self.assertIn("FindObjectsByType<BossBrain>", source)
         self.assertIn("regionLoader.IsLoading", source)
+
+    def test_main_menu_has_a_generated_3d_scene_and_animated_transitions(self):
+        backdrop = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuBackdropController.cs").read_text(encoding="utf-8")
+        menu = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs").read_text(encoding="utf-8")
+        builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")
+        self.assertIn("Rotating Rift Portal", backdrop)
+        self.assertIn("portalRoot.Rotate", backdrop)
+        self.assertIn("ProceduralStickWarrior", builder)
+        self.assertIn("entranceDuration", menu)
+        self.assertIn("LoadGameplayAfterTransition", menu)
 
     def test_main_menu_scene_builder_and_game_entry_flows_are_connected(self):
         builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")

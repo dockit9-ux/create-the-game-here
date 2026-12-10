@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using EchoesOfTheRift.Settings;
+using EchoesOfTheRift.Art;
 using EchoesOfTheRift.UI;
 
 namespace EchoesOfTheRift.Editor
@@ -50,19 +51,27 @@ namespace EchoesOfTheRift.Editor
 
             GameObject cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
-            cameraObject.transform.position = new Vector3(0f, 1.5f, -10f);
-            cameraObject.transform.rotation = Quaternion.identity;
+            cameraObject.transform.position = new Vector3(0f, 2.0f, -11f);
+            cameraObject.transform.LookAt(new Vector3(0f, 1.4f, 4.2f));
             Camera camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.025f, 0.035f, 0.075f);
             camera.nearClipPlane = 0.1f;
             camera.farClipPlane = 100f;
+            camera.fieldOfView = 42f;
             cameraObject.AddComponent<AudioListener>();
+            cameraObject.AddComponent<MainMenuBackdropController>();
+
+            GameObject hero = new GameObject("Main Menu Hero - Procedural Blockout");
+            hero.transform.position = new Vector3(2.6f, 0f, 4.4f);
+            hero.transform.rotation = Quaternion.Euler(0f, 205f, 0f);
+            hero.AddComponent<ProceduralStickWarrior>();
 
             GameObject lightObject = new GameObject("Main Menu Directional Light");
             Light light = lightObject.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.intensity = 0.75f;
+            light.intensity = 1.15f;
+            light.color = new Color(0.72f, 0.82f, 1f);
             lightObject.transform.rotation = Quaternion.Euler(42f, -28f, 0f);
 
             GameObject menuRoot = new GameObject("EOTR Main Menu");

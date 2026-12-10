@@ -80,6 +80,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
     "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs",
+    "Assets/EchoesOfTheRift/Runtime/UI/MainMenuBackdropController.cs",
     "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions",
     "Documentation/TOOLCHAIN.md", "Documentation/PROJECT_STATUS.md",
     "Documentation/KNOWN_ISSUES.md", "Documentation/ACCEPTANCE_TRACKER.md",
@@ -199,6 +200,13 @@ def main():
         fail("Main menu does not provide continue and new-game flows.")
     if "MainMenuSceneBuilder.EnsureGenerated()" not in build_script:
         fail("Android build does not ensure a startup menu scene.")
+
+    menu_backdrop = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/MainMenuBackdropController.cs").read_text(encoding="utf-8")
+    menu_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")
+    if "Rotating Rift Portal" not in menu_backdrop or "ProceduralStickWarrior" not in menu_builder:
+        fail("Main menu is missing its generated 3D hero or Rift backdrop.")
+    if "LoadGameplayAfterTransition" not in menu_controller or "entranceDuration" not in menu_controller:
+        fail("Main menu cinematic entrance and smooth scene transition are missing.")
 
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")

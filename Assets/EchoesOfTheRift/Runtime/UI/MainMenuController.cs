@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using EchoesOfTheRift.Localization;
@@ -15,6 +16,9 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private bool creditsOpen;
         [SerializeField] private bool isLoading;
         [SerializeField] private string statusMessage;
+        [SerializeField, Min(0.1f)] private float entranceDuration = 1.25f;
+        [SerializeField, Min(0.1f)] private float transitionDuration = 0.55f;
+        private float enteredAt;
 
         private GUIStyle titleStyle;
         private GUIStyle subtitleStyle;
@@ -39,6 +43,7 @@ namespace EchoesOfTheRift.UI
 
         private void Start()
         {
+            enteredAt = Time.unscaledTime;
             if (settings != null)
                 settings.Configure(null, null, null, false);
             RefreshContinueState();
@@ -55,24 +60,28 @@ namespace EchoesOfTheRift.UI
             Rect screenSafeArea = Screen.safeArea;
             Rect safe = new Rect(screenSafeArea.x, Screen.height - screenSafeArea.yMax,
                 screenSafeArea.width, screenSafeArea.height);
-            GUI.color = new Color(0.025f, 0.035f, 0.075f, 1f);
+            float entrance = Mathf.SmoothStep(0f, 1f,
+                Mathf.Clamp01((Time.unscaledTime - enteredAt) / entranceDuration));
+            GUI.color = new Color(0.025f, 0.035f, 0.075f, 0.56f * entrance);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = new Color(0.18f, 0.26f, 0.42f, 0.24f);
+            GUI.color = new Color(0.08f, 0.13f, 0.24f, 0.30f * entrance);
             GUI.DrawTexture(new Rect(safe.x + safe.width * 0.08f,
                 safe.y + safe.height * 0.17f, safe.width * 0.84f, safe.height * 0.65f),
                 Texture2D.whiteTexture);
             GUI.color = Color.white;
 
+            GUI.color = new Color(1f, 1f, 1f, entrance);
             float titleTop = safe.y + safe.height * 0.08f;
-            GUI.Label(new Rect(safe.x + 12f, titleTop, safe.width - 24f, 64f),
+            float panelWidth = Mathf.Min(safe.width * 0.54f, 470f);
+            GUI.Label(new Rect(safe.x + 24f, titleTop, panelWidth, 64f),
                 GameLocale.Text("أصداء الصدع", "ECHOES OF THE RIFT"), titleStyle);
-            GUI.Label(new Rect(safe.x + 12f, titleTop + 60f, safe.width - 24f, 30f),
+            GUI.Label(new Rect(safe.x + 24f, titleTop + 60f, panelWidth, 30f),
                 GameLocale.Text("حين يستيقظ الصدع، يتردد صدى العالم.", "When the Rift awakens, the world answers."),
                 subtitleStyle);
 
-            float buttonWidth = Mathf.Min(340f, safe.width - 36f);
+            float buttonWidth = Mathf.Min(340f, safe.width * 0.47f);
             float buttonHeight = Mathf.Clamp(safe.height * 0.13f, 40f, 52f);
-            float buttonX = safe.center.x - buttonWidth * 0.5f;
+            float buttonX = safe.x + 40f;
             float firstY = safe.y + safe.height * 0.43f;
 
             GUI.enabled = !isLoading;
@@ -104,6 +113,7 @@ namespace EchoesOfTheRift.UI
 
             if (creditsOpen) DrawCredits(safe);
             if (isLoading) DrawLoading(safe);
+            GUI.color = Color.white;
         }
 
         private void StartNewGame()
@@ -138,6 +148,12 @@ namespace EchoesOfTheRift.UI
             }
 
             isLoading = true;
+            StartCoroutine(LoadGameplayAfterTransition());
+        }
+
+        private IEnumerator LoadGameplayAfterTransition()
+        {
+            yield return new WaitForSecondsRealtime(transitionDuration);
             AsyncOperation operation = SceneManager.LoadSceneAsync(gameplaySceneName, LoadSceneMode.Single);
             if (operation == null)
             {
@@ -213,6 +229,7 @@ namespace EchoesOfTheRift.UI
                 normal = { textColor = Color.white },
                 hover = { textColor = Color.white },
                 active = { textColor = Color.white },
+                focused = { textColor = Color.white },
                 wordWrap = true
             };
             footerStyle = new GUIStyle(GUI.skin.label)
