@@ -25,6 +25,7 @@ namespace EchoesOfTheRift.AI
         [SerializeField, Min(0f)] private float moveSpeed = 2.8f;
         [SerializeField, Min(0f)] private float turnSpeed = 540f;
         [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
+        [SerializeField] private float gravity = -24f;
 
         [Header("Combat")]
         [SerializeField, Min(0f)] private float attackDamage = 9f;
@@ -39,6 +40,9 @@ namespace EchoesOfTheRift.AI
         private float nextAttackTime;
         private bool subscribedToDeath;
         private float staggeredUntil;
+        private float verticalVelocity;
+        private Vector3 desiredMoveDirection;
+        private Vector3 desiredFacingDirection;
 
         public EnemyState State { get; private set; } = EnemyState.Idle;
 
@@ -56,6 +60,7 @@ namespace EchoesOfTheRift.AI
                 health.Died += HandleDeath;
                 subscribedToDeath = true;
             }
+            nextThinkTime = 0f;
         }
 
         private void OnDisable()
@@ -63,17 +68,39 @@ namespace EchoesOfTheRift.AI
             if (subscribedToDeath && health != null)
                 health.Died -= HandleDeath;
             subscribedToDeath = false;
+            desiredMoveDirection = Vector3.zero;
         }
 
         private void Update()
         {
             if (State == EnemyState.Dead || (health != null && !health.IsAlive)) return;
+
             if (Time.time < staggeredUntil)
             {
                 State = EnemyState.Idle;
+                desiredMoveDirection = Vector3.zero;
+                ApplyMovement();
                 return;
             }
-            if (Time.time < nextThinkTime) return;
+
+            // Expensive target/state decisions are throttled. Movement and facing
+            // are deliberately updated every frame so thinkInterval cannot reduce
+            // the configured movement speed or make pursuit visibly stutter.
+            if (Time.time >= nextThinkTime)
+                Think();
+
+            if (desiredFacingDirection.sqrMagnitude > 0.0001f)
+            {
+                Quaternion desired = Quaternion.LookRotation(desiredFacingDirection, Vector3.up);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, desired,
+                    turnSpeed * Time.deltaTime);
+            }
+
+            ApplyMovement();
+        }
+
+        private void Think()
+        {
             nextThinkTime = Time.time + Mathf.Max(0.05f, thinkInterval);
 
             if (target == null)
@@ -84,66 +111,97 @@ namespace EchoesOfTheRift.AI
 
             if (target == null)
             {
-                State = EnemyState.Idle;
+                StopPursuit();
                 return;
             }
 
-            if (targetHealth == null) targetHealth = target.GetComponentInParent<CombatHealth>();
+            if (targetHealth == null)
+                targetHealth = target.GetComponentInParent<CombatHealth>();
+
             if (targetHealth == null || !targetHealth.IsAlive)
             {
-                State = EnemyState.Idle;
+                StopPursuit();
                 return;
             }
 
             Vector3 flatToTarget = target.position - transform.position;
             flatToTarget.y = 0f;
-            float distance = flatToTarget.magnitude;
+            float distanceSquared = flatToTarget.sqrMagnitude;
+            float disengageRangeSquared = disengageRange * disengageRange;
+            float aggroRangeSquared = aggroRange * aggroRange;
+            float attackRangeSquared = attackRange * attackRange;
 
-            if (distance > disengageRange)
+            if (distanceSquared > disengageRangeSquared)
             {
-                State = EnemyState.Idle;
+                StopPursuit();
                 return;
             }
 
-            if (distance > aggroRange && State == EnemyState.Idle) return;
-
-            if (distance > 0.05f)
+            if (distanceSquared > aggroRangeSquared && State == EnemyState.Idle)
             {
-                Quaternion desired = Quaternion.LookRotation(flatToTarget.normalized, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, desired,
-                    turnSpeed * Time.deltaTime);
+                desiredMoveDirection = Vector3.zero;
+                desiredFacingDirection = Vector3.zero;
+                return;
             }
 
-            if (distance > attackRange)
+            if (distanceSquared > 0.0025f)
+                desiredFacingDirection = flatToTarget.normalized;
+
+            if (distanceSquared > attackRangeSquared)
             {
                 State = EnemyState.Chasing;
-                MoveTowards(flatToTarget.normalized);
+                desiredMoveDirection = flatToTarget.normalized;
                 return;
             }
 
             State = EnemyState.Attacking;
+            desiredMoveDirection = Vector3.zero;
             if (Time.time >= nextAttackTime)
             {
                 nextAttackTime = Time.time + attackCooldown;
                 Vector3 point = attackOrigin != null ? attackOrigin.position : transform.position;
+                Vector3 attackDirection = distanceSquared > 0.0025f
+                    ? flatToTarget.normalized
+                    : transform.forward;
                 targetHealth.ReceiveDamage(new DamageInfo(attackDamage, point,
-                    flatToTarget.normalized, gameObject));
+                    attackDirection, gameObject));
             }
         }
 
-        private void MoveTowards(Vector3 direction)
+        private void ApplyMovement()
         {
-            Vector3 velocity = direction * moveSpeed * Time.deltaTime;
+            Vector3 planarVelocity = State == EnemyState.Chasing
+                ? desiredMoveDirection * moveSpeed
+                : Vector3.zero;
+
             if (controller != null && controller.enabled)
-                controller.Move(velocity);
-            else
-                transform.position += velocity;
+            {
+                if (controller.isGrounded && verticalVelocity < 0f)
+                    verticalVelocity = -2f;
+
+                verticalVelocity += gravity * Time.deltaTime;
+                Vector3 velocity = planarVelocity + Vector3.up * verticalVelocity;
+                controller.Move(velocity * Time.deltaTime);
+                return;
+            }
+
+            if (State == EnemyState.Chasing)
+                transform.position += planarVelocity * Time.deltaTime;
+        }
+
+        private void StopPursuit()
+        {
+            State = EnemyState.Idle;
+            desiredMoveDirection = Vector3.zero;
+            desiredFacingDirection = Vector3.zero;
         }
 
         private void HandleDeath()
         {
             if (State == EnemyState.Dead) return;
             State = EnemyState.Dead;
+            desiredMoveDirection = Vector3.zero;
+            desiredFacingDirection = Vector3.zero;
             GameObject instigator = health != null ? health.LastDamageInstigator : null;
             PlayerProgression playerProgression = instigator != null
                 ? instigator.GetComponentInParent<PlayerProgression>() : null;
@@ -157,6 +215,7 @@ namespace EchoesOfTheRift.AI
             if (State == EnemyState.Dead || duration <= 0f) return;
             staggeredUntil = Mathf.Max(staggeredUntil, Time.time + duration);
             State = EnemyState.Idle;
+            desiredMoveDirection = Vector3.zero;
         }
 
         public void SetTarget(Transform newTarget)
@@ -164,6 +223,9 @@ namespace EchoesOfTheRift.AI
             target = newTarget;
             targetHealth = target != null ? target.GetComponentInParent<CombatHealth>() : null;
             State = EnemyState.Idle;
+            desiredMoveDirection = Vector3.zero;
+            desiredFacingDirection = Vector3.zero;
+            nextThinkTime = 0f;
         }
     }
 }
