@@ -97,6 +97,25 @@ class TransformationPresentationTests(unittest.TestCase):
         ):
             self.assertIn(contract, source)
 
+    def test_transformation_definition_sanitizes_non_finite_runtime_data(self):
+        definition = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs").read_text(encoding="utf-8")
+        for contract in (
+            "ClampFinite(duration, 25f, 1f, 600f)",
+            "ClampFinite(cost, 35f, 0f, 1000f)",
+            "ClampFinite(damage, 1f, 1f, 10f)",
+            "ClampFinite(movement, 1f, 1f, 5f)",
+            "ClampFinite(defense, 1f, 0f, 1f)",
+            "SanitizeAuraColor(aura)",
+            "private void OnValidate()",
+            "float.IsNaN(value) || float.IsInfinity(value)",
+        ):
+            self.assertIn(contract, definition)
+
+        play = read("Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs")
+        self.assertIn("TransformationDefinition_ClampsNonFiniteStatsAndAuraChannels", play)
+        self.assertIn("float.PositiveInfinity", play)
+        self.assertIn("float.NaN", play)
+
     def test_existing_transformation_cost_and_stat_contract_remains(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
         self.assertIn("energy.TrySpend(definition.EnergyCost)", source)
