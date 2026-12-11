@@ -2,6 +2,7 @@ using UnityEngine;
 using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.Quests;
+using EchoesOfTheRift.Save;
 
 namespace EchoesOfTheRift.World
 {
@@ -13,6 +14,9 @@ namespace EchoesOfTheRift.World
         [SerializeField] private string displayNameEnglish = "Resource";
         [SerializeField, Min(1)] private int quantity = 1;
         [SerializeField, Min(1f)] private float respawnSeconds = 150f;
+        [SerializeField] private string persistentId;
+        [SerializeField] private WorldPersistentState worldState;
+        private bool isPersistentDrop;
 
         private Renderer[] renderers;
         private Collider[] colliders;
@@ -20,13 +24,17 @@ namespace EchoesOfTheRift.World
         private float respawnAt;
 
         public void Configure(string resourceItemId, string arabicName,
-            string englishName, int amount, float respawnDelay = 150f)
+            string englishName, int amount, float respawnDelay = 150f,
+            WorldPersistentState persistence = null, string stableId = null)
         {
             itemId = resourceItemId;
             displayNameArabic = arabicName;
             displayNameEnglish = englishName;
             quantity = Mathf.Max(1, amount);
             respawnSeconds = Mathf.Max(1f, respawnDelay);
+            worldState = persistence;
+            if (!string.IsNullOrWhiteSpace(stableId)) persistentId = stableId.Trim();
+            isPersistentDrop = worldState != null && !string.IsNullOrWhiteSpace(persistentId);
         }
 
         private void Awake()
@@ -42,6 +50,7 @@ namespace EchoesOfTheRift.World
 
         public bool CanInteract(GameObject interactor)
         {
+            RefreshPersistentState();
             if (depleted || interactor == null) return false;
             PlayerInventory inventory = interactor.GetComponentInParent<PlayerInventory>();
             return inventory != null && inventory.CanAddItem(itemId, quantity);
@@ -49,6 +58,7 @@ namespace EchoesOfTheRift.World
 
         public string GetPrompt(GameObject interactor)
         {
+            RefreshPersistentState();
             PlayerInventory inventory = interactor != null
                 ? interactor.GetComponentInParent<PlayerInventory>() : null;
             if (inventory != null && !inventory.CanAddItem(itemId, quantity))
@@ -68,15 +78,31 @@ namespace EchoesOfTheRift.World
             depleted = true;
             respawnAt = Time.time + respawnSeconds;
             SetVisible(false);
+            if (isPersistentDrop)
+            {
+                worldState.MarkWorldDropCollected(persistentId);
+                PlayerSaveController save = interactor.GetComponentInParent<PlayerSaveController>();
+                if (save != null && !save.SaveNow(out string error))
+                    Debug.LogWarning("World drop checkpoint failed: " + error, this);
+            }
             QuestSignalBus.Publish("world.resource_gathered", quantity);
             QuestSignalBus.Publish("world.resource_gathered." + itemId, quantity);
         }
 
         private void Update()
         {
-            if (!depleted || Time.time < respawnAt) return;
+            RefreshPersistentState();
+            if (!depleted || isPersistentDrop || Time.time < respawnAt) return;
             depleted = false;
             SetVisible(true);
+        }
+
+        private void RefreshPersistentState()
+        {
+            if (!isPersistentDrop || depleted || worldState == null) return;
+            if (!worldState.IsWorldDropCollected(persistentId)) return;
+            depleted = true;
+            SetVisible(false);
         }
 
         private void SetVisible(bool value)

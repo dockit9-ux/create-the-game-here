@@ -57,6 +57,7 @@ namespace EchoesOfTheRift.Save
         public string[] openedDoorIds = Array.Empty<string>();
         public string[] activatedMechanismIds = Array.Empty<string>();
         public string[] destroyedObjectIds = Array.Empty<string>();
+        public string[] collectedWorldDropIds = Array.Empty<string>();
         public int qualityPreset = 1;
         public int targetFrameRate = 60;
         public float cameraSensitivity = 0.09f;

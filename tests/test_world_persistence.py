@@ -20,7 +20,7 @@ class WorldPersistenceTests(unittest.TestCase):
 
     def test_world_state_roundtrips_four_interactable_categories(self):
         source = read("Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs")
-        for key in ("openedCacheIds", "openedDoorIds", "activatedMechanismIds", "destroyedObjectIds"):
+        for key in ("openedCacheIds", "openedDoorIds", "activatedMechanismIds", "destroyedObjectIds", "collectedWorldDropIds"):
             self.assertIn(key, source)
             self.assertIn("data." + key, source)
 
@@ -35,6 +35,7 @@ class WorldPersistenceTests(unittest.TestCase):
         door = read("Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs")
         lever = read("Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs")
         rock = read("Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs")
+        drop = read("Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs")
         self.assertIn("MarkCacheOpened(persistentId)", chest)
         self.assertIn("IsCacheOpened(persistentId)", chest)
         self.assertIn("MarkDoorOpened(persistentId)", door)
@@ -43,6 +44,9 @@ class WorldPersistenceTests(unittest.TestCase):
         self.assertIn("IsMechanismActivated(persistentId)", lever)
         self.assertIn("MarkObjectDestroyed(persistentId)", rock)
         self.assertIn("IsObjectDestroyed(persistentId)", rock)
+        self.assertIn("EnsurePendingDrop()", rock)
+        self.assertIn("MarkWorldDropCollected(persistentId)", drop)
+        self.assertIn("IsWorldDropCollected(persistentId)", drop)
 
     def test_scene_builder_assigns_region_qualified_ids(self):
         source = read("Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs")

@@ -12,16 +12,19 @@ namespace EchoesOfTheRift.World
         [SerializeField] private List<string> openedDoorIds = new List<string>();
         [SerializeField] private List<string> activatedMechanismIds = new List<string>();
         [SerializeField] private List<string> destroyedObjectIds = new List<string>();
+        [SerializeField] private List<string> collectedWorldDropIds = new List<string>();
 
         public bool IsCacheOpened(string id) => Contains(openedCacheIds, id);
         public bool IsDoorOpened(string id) => Contains(openedDoorIds, id);
         public bool IsMechanismActivated(string id) => Contains(activatedMechanismIds, id);
         public bool IsObjectDestroyed(string id) => Contains(destroyedObjectIds, id);
+        public bool IsWorldDropCollected(string id) => Contains(collectedWorldDropIds, id);
 
         public bool MarkCacheOpened(string id) => AddUnique(openedCacheIds, id);
         public bool MarkDoorOpened(string id) => AddUnique(openedDoorIds, id);
         public bool MarkMechanismActivated(string id) => AddUnique(activatedMechanismIds, id);
         public bool MarkObjectDestroyed(string id) => AddUnique(destroyedObjectIds, id);
+        public bool MarkWorldDropCollected(string id) => AddUnique(collectedWorldDropIds, id);
 
         public void Capture(GameSaveData data)
         {
@@ -30,6 +33,7 @@ namespace EchoesOfTheRift.World
             data.openedDoorIds = openedDoorIds.ToArray();
             data.activatedMechanismIds = activatedMechanismIds.ToArray();
             data.destroyedObjectIds = destroyedObjectIds.ToArray();
+            data.collectedWorldDropIds = collectedWorldDropIds.ToArray();
         }
 
         public void Restore(GameSaveData data)
@@ -38,6 +42,7 @@ namespace EchoesOfTheRift.World
             RestoreList(openedDoorIds, data != null ? data.openedDoorIds : null);
             RestoreList(activatedMechanismIds, data != null ? data.activatedMechanismIds : null);
             RestoreList(destroyedObjectIds, data != null ? data.destroyedObjectIds : null);
+            RestoreList(collectedWorldDropIds, data != null ? data.collectedWorldDropIds : null);
         }
 
         private static bool Contains(List<string> values, string id)

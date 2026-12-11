@@ -44,7 +44,11 @@ namespace EchoesOfTheRift.World
         {
             if (restoreChecked || worldState == null) return;
             restoreChecked = true;
-            if (worldState.IsObjectDestroyed(persistentId)) ApplyDestroyedState();
+            if (worldState.IsObjectDestroyed(persistentId))
+            {
+                ApplyDestroyedState();
+                EnsurePendingDrop();
+            }
         }
 
         private void OnDestroy()
@@ -65,20 +69,28 @@ namespace EchoesOfTheRift.World
             for (int index = 0; index < colliders.Length; index++)
                 if (colliders[index] != null) colliders[index].enabled = false;
 
-            if (!string.IsNullOrWhiteSpace(lootItemId))
-            {
-                GameObject pickup = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                pickup.name = "Dropped Resource - " + lootNameEnglish;
-                pickup.transform.position = transform.position + Vector3.up * 0.45f;
-                pickup.transform.localScale = Vector3.one * 0.48f;
-                pickup.AddComponent<ResourceNodeInteractable>().Configure(
-                    lootItemId, lootNameArabic, lootNameEnglish, lootQuantity);
-            }
+            EnsurePendingDrop();
             QuestSignalBus.Publish("world.object_destroyed", 1);
             PlayerSaveController save = worldState != null ? worldState.GetComponent<PlayerSaveController>() : null;
             if (save != null && !save.SaveNow(out string error))
                 Debug.LogWarning("Destroyed object checkpoint failed: " + error, this);
         }
+
+        private void EnsurePendingDrop()
+        {
+            if (string.IsNullOrWhiteSpace(lootItemId)) return;
+            string dropId = string.IsNullOrWhiteSpace(persistentId) ? null : persistentId + ".drop";
+            if (worldState != null && worldState.IsWorldDropCollected(dropId)) return;
+
+            GameObject pickup = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            pickup.name = "Dropped Resource - " + lootNameEnglish;
+            pickup.transform.position = transform.position + Vector3.up * 0.45f;
+            pickup.transform.localScale = Vector3.one * 0.48f;
+            pickup.AddComponent<ResourceNodeInteractable>().Configure(
+                lootItemId, lootNameArabic, lootNameEnglish, lootQuantity,
+                150f, worldState, dropId);
+        }
+
 
         private void ApplyDestroyedState()
         {

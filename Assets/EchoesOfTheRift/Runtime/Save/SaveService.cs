@@ -226,6 +226,7 @@ namespace EchoesOfTheRift.Save
                     loaded.openedDoorIds = Array.Empty<string>();
                     loaded.activatedMechanismIds = Array.Empty<string>();
                     loaded.destroyedObjectIds = Array.Empty<string>();
+                    loaded.collectedWorldDropIds = Array.Empty<string>();
                     loaded.schemaVersion = CurrentSchemaVersion;
                 }
 
@@ -253,6 +254,7 @@ namespace EchoesOfTheRift.Save
                 if (loaded.openedDoorIds == null) loaded.openedDoorIds = Array.Empty<string>();
                 if (loaded.activatedMechanismIds == null) loaded.activatedMechanismIds = Array.Empty<string>();
                 if (loaded.destroyedObjectIds == null) loaded.destroyedObjectIds = Array.Empty<string>();
+                if (loaded.collectedWorldDropIds == null) loaded.collectedWorldDropIds = Array.Empty<string>();
 
                 data = loaded;
                 return true;

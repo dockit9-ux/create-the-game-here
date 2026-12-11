@@ -167,7 +167,8 @@ def main():
     world_state = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs").read_text(encoding="utf-8")
     player_save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs").read_text(encoding="utf-8")
     if ("openedCacheIds" not in world_state or "activatedMechanismIds" not in world_state or
-            "destroyedObjectIds" not in world_state or "worldPersistentState?.Capture(data)" not in player_save):
+            "destroyedObjectIds" not in world_state or "collectedWorldDropIds" not in world_state or
+            "worldPersistentState?.Capture(data)" not in player_save):
         fail("Persistent world interactions are not connected to player saves.")
 
     stamina = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/StaminaResource.cs").read_text(encoding="utf-8")
@@ -401,6 +402,9 @@ def main():
     destructible_persistence = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs").read_text(encoding="utf-8")
     if "MarkObjectDestroyed(persistentId)" not in destructible_persistence or "IsObjectDestroyed(persistentId)" not in destructible_persistence:
         fail("Destroyed world state is not persistent.")
+    resource_drop = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs").read_text(encoding="utf-8")
+    if "MarkWorldDropCollected(persistentId)" not in resource_drop or "IsWorldDropCollected(persistentId)" not in resource_drop:
+        fail("Persistent world drops must be saved when collected.")
     if "promptEnglish" not in treasure_cache or "Inventory full" not in treasure_cache:
         fail("Treasure chest prompts must support Arabic and English.")
 
