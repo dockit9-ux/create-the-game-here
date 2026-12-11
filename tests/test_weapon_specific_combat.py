@@ -13,11 +13,12 @@ class WeaponSpecificCombatTests(unittest.TestCase):
     def test_dual_blades_perform_two_separate_timed_light_strikes(self):
         source = self.source
         self.assertIn("category == WeaponCategory.DualBlades && !heavy", source)
-        self.assertIn("ApplyAttackDamage(false, step, damageScale * dualBladeStrikeDamageMultiplier,", source)
-        self.assertIn("-dualBladeLateralOffset, reachMultiplier, heightOffset)", source)
+        self.assertIn("yield return ApplyAttackWindow(false, step,", source)
+        self.assertIn("damageScale * dualBladeStrikeDamageMultiplier,\n                    -dualBladeLateralOffset, reachMultiplier, heightOffset, strikeWindow", source)
         self.assertIn("WaitForSeconds(dualBladeSecondStrikeDelay)", source)
-        self.assertIn("damageScale * dualBladeStrikeDamageMultiplier,\n                        dualBladeLateralOffset, reachMultiplier, heightOffset)", source)
+        self.assertIn("dualBladeLateralOffset, reachMultiplier, heightOffset, strikeWindow", source)
         self.assertIn("hitTargets.Clear()", source)
+        self.assertIn("float strikeWindow = activeWindow * 0.5f", source)
 
     def test_greatsword_uses_a_wider_frontal_cleave(self):
         source = self.source
@@ -51,6 +52,32 @@ class WeaponSpecificCombatTests(unittest.TestCase):
         self.assertIn("Physics.SphereCast", (
             ROOT / "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs"
         ).read_text(encoding="utf-8"))
+
+    def test_melee_hit_windows_sample_non_alloc_queries_and_deduplicate_per_swing(self):
+        source = self.source
+        window_start = source.index("private IEnumerator ApplyAttackWindow(")
+        damage_start = source.index("private void ApplyAttackDamage(", window_start)
+        window = source[window_start:damage_start]
+        damage_end = source.index("private int GetAttackStyleParameter()", damage_start)
+        damage = source[damage_start:damage_end]
+
+        self.assertIn("hitTargets.Clear()", window)
+        self.assertIn("while (elapsed < duration)", window)
+        self.assertIn("ApplyAttackDamage(heavy, step, damageScale,", window)
+        self.assertIn("yield return null", window)
+        self.assertIn("if (Time.timeScale > 0f)", window)
+        self.assertIn("elapsed += Time.deltaTime", window)
+        self.assertNotIn("hitTargets.Clear()", damage)
+        self.assertIn("Physics.OverlapSphereNonAlloc", damage)
+        self.assertIn("Physics.OverlapCapsuleNonAlloc", damage)
+        self.assertIn("hitTargets.Contains(target)", damage)
+        self.assertIn("hitTargets.Add(target)", damage)
+
+    def test_bow_emits_one_projectile_instead_of_repeating_inside_melee_window(self):
+        attack = self.source.split("private IEnumerator AttackSequence(", 1)[1].split("private IEnumerator ApplyAttackWindow(", 1)[0]
+        self.assertIn("else if (category == WeaponCategory.Bow)", attack)
+        self.assertIn("ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset)", attack)
+        self.assertNotIn("ApplyAttackWindow(heavy, step", attack)
 
     def test_attack_style_metadata_is_optional_and_category_specific(self):
         source = self.source
