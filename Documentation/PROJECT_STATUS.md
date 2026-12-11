@@ -1,3 +1,10 @@
+## Latest source checkpoint — 2026-12-11 (opening cinematic Canvas presentation)
+
+- Latest verified code head: `833d2422b0536e195fbc815bcb50be530d9213e2` on `feature/unity-foundation`.
+- Added `PremiumOpeningCinematicCanvasView` for bilingual RTLTextMeshPro captions, a safe-area skip control, loading state and retryable scene-load error state. It reads the existing sequence timer and loading/error state from `OpeningCinematicController`; camera choreography, duration, skip input and scene-loading remain controller-owned.
+- The opening-scene generator now attaches/configures the Canvas view. The controller's IMGUI rendering is suppressed while the Canvas is active; the skip control is hidden during loading/error/completion.
+- Repository Quality Gate [#633 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48860460524) and [#634 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48860467205) both passed: repository metadata validation and 194 Python/source-contract tests.
+- **Verification boundary:** this is source-level UI integration, not a played/compiled cinematic. The generated opening scene remains a graybox camera sequence with procedural blockout hero/portal; authored cinematic assets, original character animation, VFX/audio and licensed Arabic TMP font coverage remain outstanding. Unity import/C# compilation, actual UI/skip/retry playback, Android export and device acceptance are unverified. No Unity cloud build was launched; Unity 6000.3.30f1 remains pinned.
 ## Latest source checkpoint — 2026-12-11 (diagnostics Canvas and HUD mobile-efficiency pass)
 
 - Latest verified code head: `8c59e336f516b0ecb7f309e75f4f4acff8ad4453` on `feature/unity-foundation`.
