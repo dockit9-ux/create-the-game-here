@@ -1,3 +1,11 @@
+## Latest source checkpoint — 2026-12-11
+
+- Latest source head: `ac0bcaa888ca658420d3e65e7a9c6f0a185730a2` on `feature/unity-foundation`.
+- GitHub Repository Quality Gate run #508 (push) and run #509 (pull request) passed: Unity project metadata validation and 174 Python repository/source tests.
+- Combat numeric hardening now rejects non-finite values in `DamageInfo`, `CombatHealth`, `EnergyResource` and `StaminaResource`; invalid positions/directions are sanitized and invalid health/resource mutations leave valid state unchanged.
+- Added four Unity EditMode regression tests for non-finite damage/vector inputs and health, energy and stamina state corruption.
+- **Verification boundary:** the 174 Python tests and metadata validator passed. The new Unity EditMode tests have only been authored; Unity Editor import, C# compilation, EditMode/PlayMode execution, Android export and physical-device profiling remain unverified. No APK exists from this checkpoint.
+
 ## Corrected headless Unity licensing blocker — 2026-12-11
 
 - GitHub-hosted Unity CLI experiment installed Unity CLI 1.3.0 and Unity 6000.3.30f1 + Android modules, then stopped at the Personal account sign-in step. No Unity Editor import, C# compile, EditMode/PlayMode run, or APK export was reached.
