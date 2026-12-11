@@ -1,0 +1,164 @@
+{
+  "project": "ECHOES OF THE RIFT",
+  "pipeline": "Blender -> FBX -> Unity ModelImporter -> Prefab/Animator/LODGroup",
+  "blender_version": "5.2.5 LTS",
+  "license": "Original procedural geometry authored for this repository; no external art assets used.",
+  "units": "1 Blender unit = 1 metre; Z-up source, FBX exported Y-up for Unity",
+  "assets": [
+    {
+      "name": "EOTR_Hero_RiftAwakening",
+      "path": "Characters/EOTR_Hero_RiftAwakening.fbx",
+      "type": "skinned-character",
+      "form": "RiftAwakening",
+      "vertices": 7122,
+      "triangles": 14004,
+      "bones": 20,
+      "deforming_bones": 19,
+      "animation_clips": [
+        "Attack_Heavy",
+        "Attack_Light",
+        "Dodge",
+        "Idle",
+        "Run",
+        "Technique_RiftBlast",
+        "Transform",
+        "Walk"
+      ],
+      "sha256": "90d174b0f9a329a73599f26c94559bb8b7d61f10591749e4e957e541dce497f1"
+    },
+    {
+      "name": "EOTR_Hero_WildheartAscension",
+      "path": "Characters/EOTR_Hero_WildheartAscension.fbx",
+      "type": "skinned-character",
+      "form": "WildheartAscension",
+      "vertices": 8510,
+      "triangles": 16764,
+      "bones": 20,
+      "deforming_bones": 19,
+      "animation_clips": [
+        "Attack_Heavy",
+        "Attack_Light",
+        "Dodge",
+        "Finisher_Wildheart",
+        "Idle",
+        "Run",
+        "Transform",
+        "Walk"
+      ],
+      "sha256": "eaa7d38df3fc8fe93620bc0b442e0ca78929fdb16c644952c36675b8575cffba"
+    },
+    {
+      "name": "EOTR_Hero_AstralAscendant",
+      "path": "Characters/EOTR_Hero_AstralAscendant.fbx",
+      "type": "skinned-character",
+      "form": "AstralAscendant",
+      "vertices": 7602,
+      "triangles": 14956,
+      "bones": 20,
+      "deforming_bones": 19,
+      "animation_clips": [
+        "Attack_Heavy",
+        "Attack_Light",
+        "Dodge",
+        "Idle",
+        "Run",
+        "Technique_CelestialSpear",
+        "Transform",
+        "Walk"
+      ],
+      "sha256": "4b9bd83ffacfab140709256a88db93bfa9ffdee237d0cb985b2a8b89399c9bd1"
+    },
+    {
+      "name": "EOTR_Hero_RiftSovereign",
+      "path": "Characters/EOTR_Hero_RiftSovereign.fbx",
+      "type": "skinned-character",
+      "form": "RiftSovereign",
+      "vertices": 7608,
+      "triangles": 14940,
+      "bones": 20,
+      "deforming_bones": 19,
+      "animation_clips": [
+        "Attack_Heavy",
+        "Attack_Light",
+        "Dodge",
+        "Idle",
+        "Run",
+        "Transform",
+        "Ultimate_VoidImpact",
+        "Walk"
+      ],
+      "sha256": "a3d4d5715f6c2c1eeece707b21f5f54652cd1bc7dbd539468184d11536a4b229"
+    },
+    {
+      "name": "EOTR_VerdantReach_Environment_LOD0",
+      "path": "Environment/EOTR_VerdantReach_Environment_LOD0.fbx",
+      "type": "static-environment",
+      "lod": "LOD0",
+      "vertices": 9945,
+      "triangles": 18576,
+      "materials": [
+        "EOTR_Ancient_Bark",
+        "EOTR_Ancient_Bronze",
+        "EOTR_Deep_Foliage",
+        "EOTR_Fern_Green",
+        "EOTR_Forest_Canopy",
+        "EOTR_Mooncap",
+        "EOTR_Mossy_Stone",
+        "EOTR_Rift_Crystal",
+        "EOTR_River_Enamel",
+        "EOTR_Ruin_Shadow_Stone",
+        "EOTR_Verdant_Terrain"
+      ],
+      "sha256": "8924e0b83a12735bc9bad98a61f9836627fb603cb6a2697741c2ddee12ed4b8d"
+    },
+    {
+      "name": "EOTR_VerdantReach_Environment_LOD1",
+      "path": "Environment/EOTR_VerdantReach_Environment_LOD1.fbx",
+      "type": "static-environment",
+      "lod": "LOD1",
+      "vertices": 5986,
+      "triangles": 10774,
+      "materials": [
+        "EOTR_Ancient_Bark",
+        "EOTR_Ancient_Bronze",
+        "EOTR_Deep_Foliage",
+        "EOTR_Fern_Green",
+        "EOTR_Forest_Canopy",
+        "EOTR_Mooncap",
+        "EOTR_Mossy_Stone",
+        "EOTR_Rift_Crystal",
+        "EOTR_River_Enamel",
+        "EOTR_Ruin_Shadow_Stone",
+        "EOTR_Verdant_Terrain"
+      ],
+      "sha256": "cf6bc123da6f993ff712ed439308aef726bc665a4ac19b28c119261f70696ef4"
+    },
+    {
+      "name": "EOTR_VerdantReach_Environment_LOD2",
+      "path": "Environment/EOTR_VerdantReach_Environment_LOD2.fbx",
+      "type": "static-environment",
+      "lod": "LOD2",
+      "vertices": 3168,
+      "triangles": 5197,
+      "materials": [
+        "EOTR_Ancient_Bark",
+        "EOTR_Ancient_Bronze",
+        "EOTR_Deep_Foliage",
+        "EOTR_Fern_Green",
+        "EOTR_Forest_Canopy",
+        "EOTR_Mooncap",
+        "EOTR_Mossy_Stone",
+        "EOTR_Rift_Crystal",
+        "EOTR_River_Enamel",
+        "EOTR_Ruin_Shadow_Stone",
+        "EOTR_Verdant_Terrain"
+      ],
+      "sha256": "e4e51e4c1c3e3c361a012217891fe41b98b7ef6d98efcf87255f9a072458a0ae"
+    }
+  ],
+  "source_blend": {
+    "path": "Source/EOTR_Art_Source.blend",
+    "size_bytes": 1567473,
+    "sha256": "1edecf108276e6a1f4f3efe7849ca57589d3a091501d89e39e52b09528c97a6f"
+  }
+}
