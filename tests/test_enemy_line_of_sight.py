@@ -54,8 +54,16 @@ class EnemyLineOfSightTests(unittest.TestCase):
     def test_projectile_spawn_rechecks_visibility(self):
         projectile = method_body(self.source, "private void LaunchRangedProjectile(")
         self.assertIn("!HasClearLineOfSight(victim)", projectile)
-        self.assertLess(projectile.find("HasClearLineOfSight(victim)"),
-                        projectile.find("Instantiate("))
+        visibility_check = projectile.find("HasClearLineOfSight(victim)")
+        spawn_positions = [
+            position for position in (
+                projectile.find("Instantiate("),
+                projectile.find("RuntimeObjectPool.Spawn("),
+                projectile.find("CreateProjectilePlaceholder(")
+            ) if position >= 0
+        ]
+        self.assertTrue(spawn_positions, "Ranged attack must use a projectile spawn path.")
+        self.assertLess(visibility_check, min(spawn_positions))
 
 
 if __name__ == "__main__":
