@@ -875,30 +875,60 @@ namespace EchoesOfTheRift.Editor
             return new[]
             {
                 EnsureWeapon("Weapon_SingleSword.asset", "weapon.single_sword", WeaponCategory.SingleSword,
-                    13f, 27f, 1.2f, 1.45f, 7f),
+                    13f, 27f, 1.2f, 1.45f, 7f,
+                    lightWindupSeconds: 0.12f, heavyWindupSeconds: 0.28f,
+                    lightActiveDuration: 0.13f, heavyActiveDuration: 0.19f,
+                    lightRecoverySeconds: 0.34f, heavyRecoverySeconds: 0.62f),
                 EnsureWeapon("Weapon_DualBlades.asset", "weapon.dual_blades", WeaponCategory.DualBlades,
-                    8f, 18f, 1.0f, 1.1f, 5f),
+                    8f, 18f, 1.0f, 1.1f, 5f,
+                    lightWindupSeconds: 0.07f, heavyWindupSeconds: 0.22f,
+                    lightActiveDuration: 0.12f, heavyActiveDuration: 0.14f,
+                    lightRecoverySeconds: 0.26f, heavyRecoverySeconds: 0.52f),
                 EnsureWeapon("Weapon_Greatsword.asset", "weapon.greatsword", WeaponCategory.Greatsword,
-                    21f, 45f, 1.55f, 1.75f, 9f),
+                    21f, 45f, 1.55f, 1.75f, 9f,
+                    lightWindupSeconds: 0.20f, heavyWindupSeconds: 0.36f,
+                    lightActiveDuration: 0.20f, heavyActiveDuration: 0.28f,
+                    lightRecoverySeconds: 0.48f, heavyRecoverySeconds: 0.84f),
                 EnsureWeapon("Weapon_Spear.asset", "weapon.spear", WeaponCategory.Spear,
-                    12f, 31f, 1.1f, 2.1f, 7f),
+                    12f, 31f, 1.1f, 2.1f, 7f,
+                    lightWindupSeconds: 0.14f, heavyWindupSeconds: 0.30f,
+                    lightActiveDuration: 0.12f, heavyActiveDuration: 0.18f,
+                    lightRecoverySeconds: 0.40f, heavyRecoverySeconds: 0.72f),
                 EnsureWeapon("Weapon_Bow.asset", "weapon.bow", WeaponCategory.Bow,
-                    14f, 34f, 0.8f, 7f, 8f),
+                    14f, 34f, 0.8f, 7f, 8f,
+                    lightWindupSeconds: 0.24f, heavyWindupSeconds: 0.40f,
+                    lightActiveDuration: 0.08f, heavyActiveDuration: 0.12f,
+                    lightRecoverySeconds: 0.46f, heavyRecoverySeconds: 0.78f),
                 EnsureWeapon("Weapon_Energy.asset", "weapon.energy", WeaponCategory.EnergyWeapon,
-                    16f, 38f, 1.35f, 1.6f, 11f)
+                    16f, 38f, 1.35f, 1.6f, 11f,
+                    lightWindupSeconds: 0.14f, heavyWindupSeconds: 0.32f,
+                    lightActiveDuration: 0.16f, heavyActiveDuration: 0.24f,
+                    lightRecoverySeconds: 0.38f, heavyRecoverySeconds: 0.76f)
             };
         }
 
         private static WeaponDefinition EnsureWeapon(string fileName, string id,
-            WeaponCategory category, float light, float heavy, float radius, float reach, float energy)
+            WeaponCategory category, float light, float heavy, float radius, float reach, float energy,
+            float lightWindupSeconds = 0.12f, float heavyWindupSeconds = 0.28f,
+            float lightActiveDuration = 0.13f, float heavyActiveDuration = 0.18f,
+            float lightRecoverySeconds = 0.34f, float heavyRecoverySeconds = 0.62f)
         {
             string path = WeaponFolder + "/" + fileName;
             WeaponDefinition asset = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(path);
-            if (asset != null) return asset;
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<WeaponDefinition>();
+                AssetDatabase.CreateAsset(asset, path);
+                asset.Configure(id, category, light, heavy, radius, reach, energy);
+            }
 
-            asset = ScriptableObject.CreateInstance<WeaponDefinition>();
-            asset.Configure(id, category, light, heavy, radius, reach, energy);
-            AssetDatabase.CreateAsset(asset, path);
+            // Update only timing data on existing generated assets. Preserve any intentional
+            // inspector tuning to weapon damage, reach, radius, economy and upgrade values.
+            asset.ConfigureAttackTiming(
+                lightWindupSeconds, heavyWindupSeconds,
+                lightActiveDuration, heavyActiveDuration,
+                lightRecoverySeconds, heavyRecoverySeconds);
+            EditorUtility.SetDirty(asset);
             return asset;
         }
 
