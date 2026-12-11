@@ -41,6 +41,19 @@ class UnityTestAssemblyMetadataTests(unittest.TestCase):
         ):
             self.assertIn(contract, source)
 
+    def test_edit_mode_suite_covers_transformation_unlock_save_integrity(self):
+        source = (
+            TEST_ROOT / "EditMode/TransformationUnlockSaveTests.cs"
+        ).read_text(encoding="utf-8")
+        for contract in (
+            "RestoreAndCapture_UseFormIdentityNotCatalogueArrayOrder",
+            "RestoreCaptureAndUnlock_InvalidEnumValuesAreIgnoredSafely",
+            "Restore_AlwaysKeepsTheIntroductoryFormUnlocked",
+            "controller.Restore(saved)",
+            "controller.Capture(captured)",
+        ):
+            self.assertIn(contract, source)
+
     def test_play_mode_tests_cover_pool_reuse_and_stale_delayed_leases(self):
         source = (
             TEST_ROOT / "PlayMode/RuntimeObjectPoolPlayModeTests.cs"
