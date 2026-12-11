@@ -86,7 +86,9 @@ class PremiumCanvasUiTests(unittest.TestCase):
         self.assertIn("nextBossSearchAt = Time.unscaledTime + 1.5f", source)
         self.assertIn("private readonly bool[] touchPressed = new bool[11]", source)
         self.assertIn("touchPressed[10] = mobileInput.IsInteractHeld", source)
+        self.assertIn("bool isPressed = touchPressed[i];", source)
         self.assertNotIn("bool[] pressed =", source)
+        self.assertNotIn("pressed[i]", source)
 
     def test_gameplay_canvas_has_modal_aware_touch_visuals_and_safe_area_layout(self):
         source = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs")
