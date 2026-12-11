@@ -105,3 +105,11 @@ GitHub admin and push permissions were verified. Branch protection settings were
 - Added an automated contract covering the 11 known legacy IMGUI presentation screens paired with Canvas views. Each `OnGUI()` method must return immediately while its Canvas replacement is active; the repository validator and Python regression test enforce the exact guard.
 - Quality Gate #645 (push) and #646 (pull request) passed 195 Python/source-contract tests.
 - This does not prove rendered layout, actual Unity lifecycle or Android usability. Unity import/C# compile, scene generation, PlayMode, touch interaction, Arabic TMP fonts and device testing remain pending. No Unity cloud build was launched; the pinned Editor remains `6000.3.30f1`.
+
+
+## Enemy navigation scalability checkpoint — 2026-12-11
+
+- Added scored multi-angle obstacle avoidance and shared/rate-limited Player-tag discovery; Quality Gate #666/#667 passed 198 Python/source-contract tests.
+- The first validator attempt #664/#665 failed because its string slice treated the new resolver as part of `Think()`. The validator was corrected to isolate the two methods, and the final checkpoint passed. This was a repository-validator issue, not evidence of a C# compilation.
+- Full navigation around complex geometry, ledges, dynamic doors, narrow passages, multiple simultaneous enemies and region streaming still requires Unity PlayMode tests. Full NavMesh/pathfinding is not implemented/accepted yet.
+- The current execution environment has no Unity Editor, C# compiler or Blender executable and no connected UBA action; no Unity compile, APK or device profiling was performed.
