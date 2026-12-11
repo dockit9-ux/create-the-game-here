@@ -91,3 +91,10 @@ GitHub admin and push permissions were verified. Branch protection settings were
 - GitHub Quality Gate #614 (push) and #615 (pull request) passed repository metadata validation and 193 Python/source-contract tests. The earlier source-gate failures #604–#608 were validator defects, not Unity or C# compile results; they were corrected before the passing checkpoint.
 - **Still unverified:** Unity import/C# compilation, Canvas runtime rendering, Arabic TMP font coverage, actual diagnostics values in a running player, Unity Profiler results, Android APK, Realme X2 Pro FPS/frame-time/thermal/memory/battery/crash measurements. The diagnostics overlay is a measurement interface, not evidence that the target device meets 60 FPS.
 - The Unity Editor remains pinned at 6000.3.30f1. No Unity cloud build was run for this source/UI checkpoint.
+
+
+## Opening cinematic Canvas presentation — 2026-12-11
+
+- Replaced the opening sequence's runtime presentation source with a Canvas/RTLTextMeshPro view for timed bilingual captions, skip, loading and retryable scene-load errors. The original controller remains responsible for camera movement, elapsed time, touch/keyboard skip input and loading the gameplay scene.
+- The generated opening-scene builder attaches the Canvas, and legacy IMGUI drawing is suppressed while it is enabled. Quality Gate #633/#634 passed 194 Python/source-contract tests.
+- **Still unverified:** Unity scene generation/import/compilation, actual caption timing and safe areas, skip/retry interaction, Canvas/TMP rendering, Arabic licensed font/fallback, cinematic fade, Android playback. The cinematic art itself is still graybox and no final authored soundtrack/VFX/animation has been added. No Unity cloud build was run.
