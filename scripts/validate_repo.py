@@ -957,7 +957,7 @@ def main():
             "ModelImporterAvatarSetup.CreateFromThisModel" not in generated_importer or
             "BlendTreeType.Simple1D" not in generated_importer or
             '"Transform_End", "TransformEnd"' not in generated_importer or
-            "new LODGroup()" not in generated_importer or
+            "root.AddComponent<LODGroup>()" not in generated_importer or
             "visualSet.ActiveAnimator" not in combat_controller):
         fail("Blender-imported rigged transformation visuals are not fully connected to the Unity player/Animator/LOD path.")
     for required in ("ActivateForm_ShowsOnlyTheSelectedRigAndReturnsItsRenderers",
