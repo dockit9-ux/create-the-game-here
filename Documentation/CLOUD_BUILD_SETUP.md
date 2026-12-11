@@ -105,3 +105,9 @@ Official references:
 - https://unity.com/products/unity-personal
 - https://docs.unity.com/en-us/devops/pricing/free-plan
 - https://docs.unity.com/en-us/build-automation/pricing-and-usage
+
+## Licensing finding — GitHub-hosted Unity CLI experiment — 2026-12-11
+
+A separate GitHub Actions attempt installed the standalone Unity CLI and the pinned Editor/Android modules, then stalled at interactive Personal account sign-in. It did not reach Editor import/compilation. Unity's official CLI reference says service-account auth cannot activate Unity licenses; Unity 6.3 manual .ulf activation excludes Unity Personal. Signing in to the Unity Dashboard/UBA is not a license activation on a newly provisioned GitHub runner. The experimental GitHub CLI workflow has been removed. Do not request another OAuth login from the owner or enable a paid service to bypass this.
+
+**Preserved route:** continue only with the already-saved `Default Android` Unity Build Automation target on the included Windows Micro worker after checking current free DevOps usage. The free allowance is limited, not unlimited. If the included allowance is exhausted, stop with no payment. No successful post-fix Unity compile or APK is presently verified.
