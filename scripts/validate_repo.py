@@ -36,6 +36,7 @@ REQUIRED_FILES = (
     "tests/test_enemy_line_of_sight.py",
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs",
+    "Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs",
     "Assets/EchoesOfTheRift/Runtime/Abilities/AbilityDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Abilities/PlayerAbilityCaster.cs",
     "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
