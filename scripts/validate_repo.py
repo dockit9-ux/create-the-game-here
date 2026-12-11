@@ -208,7 +208,7 @@ def main():
             "HasValidSaveInSlot" not in premium_menu):
         fail("Premium main menu is not wired to the save-slot game flows.")
     for required in ("health.CurrentHealth", "energy.Current", "stamina.Current",
-                     "questLog.CurrentObjectiveLine", "dialogue.AcceptQuest()",
+                     "questLog.CurrentObjectiveLine", "dialogue?.AcceptQuest()",
                      "trackedBoss.HealthFraction", "interactor.CurrentPrompt"):
         if required not in premium_hud:
             fail("Premium gameplay HUD is missing live gameplay data binding: " + required)
