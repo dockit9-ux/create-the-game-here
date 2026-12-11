@@ -353,6 +353,7 @@ namespace EchoesOfTheRift.Player
         private IEnumerator AttackSequence(bool heavy, int step, float damageScale,
             float reachMultiplier, float heightOffset, float chargeProgress, int attackContext)
         {
+            ResolveAnimator();
             attacking = true;
             if (equippedWeapon != null)
             {
@@ -728,6 +729,7 @@ namespace EchoesOfTheRift.Player
 
         private void SetIntegerAnimationParameter(string parameterName, int value)
         {
+            ResolveAnimator();
             if (animator == null || string.IsNullOrEmpty(parameterName)) return;
             AnimatorControllerParameter[] parameters = animator.parameters;
             for (int index = 0; index < parameters.Length; index++)
@@ -776,6 +778,7 @@ namespace EchoesOfTheRift.Player
 
         private void SetFloatAnimationParameter(string parameterName, float value)
         {
+            ResolveAnimator();
             if (animator == null || string.IsNullOrEmpty(parameterName)) return;
             AnimatorControllerParameter[] parameters = animator.parameters;
             for (int index = 0; index < parameters.Length; index++)
@@ -791,6 +794,7 @@ namespace EchoesOfTheRift.Player
 
         private void TriggerAnimation(string parameterName)
         {
+            ResolveAnimator();
             if (animator == null || string.IsNullOrEmpty(parameterName)) return;
             AnimatorControllerParameter[] parameters = animator.parameters;
             for (int index = 0; index < parameters.Length; index++)
@@ -802,6 +806,22 @@ namespace EchoesOfTheRift.Player
                     return;
                 }
             }
+        }
+
+        private void ResolveAnimator()
+        {
+            if (transformations != null)
+            {
+                TransformationVisualSet visualSet = transformations.GetComponent<TransformationVisualSet>();
+                if (visualSet != null && visualSet.ActiveAnimator != null)
+                {
+                    animator = visualSet.ActiveAnimator;
+                    return;
+                }
+            }
+
+            if (animator == null)
+                animator = GetComponentInChildren<Animator>(true);
         }
 
         private void OnDrawGizmosSelected()
