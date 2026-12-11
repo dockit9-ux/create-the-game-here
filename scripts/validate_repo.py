@@ -490,6 +490,14 @@ def main():
             "ApplyObstacleAvoidance(strafe.normalized)" not in ranged_ai):
         fail("Ranged enemies must respect obstacles when retreating and strafing.")
 
+    boss_choose = boss_source.split("private BossAttackPatternDefinition ChooseAttack(float distance)", 1)[1].split(
+        "private IEnumerator PerformAttack(", 1)[0]
+    if ("BossAttackPatternDefinition repeatedFallback = null" not in boss_choose or
+            "candidate.AttackId != lastAttackId" not in boss_choose or
+            "return repeatedFallback" not in boss_choose or
+            "lastAttackId = attack.AttackId" not in boss_source):
+        fail("Boss AI must prefer a different valid attack and retain a fallback when only one pattern is available.")
+
     atmosphere = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs").read_text(encoding="utf-8")
     if "EvaluateDaylight(timeOfDay)" not in atmosphere or "2f * Mathf.PI" not in atmosphere:
         fail("World day/night lighting curve is missing the sunrise/noon/sunset cycle.")
