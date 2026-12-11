@@ -128,6 +128,9 @@ namespace EchoesOfTheRift.AI
         private bool IsRanged => archetype == EnemyArchetype.Ranged ||
                                  archetype == EnemyArchetype.Magical;
         private bool IsRoaming => archetype == EnemyArchetype.RoamingCreature;
+        private bool UsesAmbushBurst => archetype == EnemyArchetype.Ambush &&
+            !float.IsNegativeInfinity(ambushActivatedAt) &&
+            Time.time - ambushActivatedAt < ambushBurstSeconds;
         private bool UsesHeavyTelegraph => archetype == EnemyArchetype.Heavy ||
                                            archetype == EnemyArchetype.Elite;
 
@@ -758,7 +761,10 @@ namespace EchoesOfTheRift.AI
         private void ApplyMovement()
         {
             bool moving = State == EnemyState.Chasing || State == EnemyState.Roaming;
-            Vector3 planarVelocity = moving ? desiredMoveDirection * moveSpeed : Vector3.zero;
+            float currentMoveSpeed = UsesAmbushBurst
+                ? Mathf.Max(moveSpeed, ambushBurstSpeed)
+                : moveSpeed;
+            Vector3 planarVelocity = moving ? desiredMoveDirection * currentMoveSpeed : Vector3.zero;
 
             if (IsFlying)
             {
