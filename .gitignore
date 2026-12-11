@@ -27,3 +27,7 @@ sysinfo.txt
 *.stackdump
 *.prof
 *.data
+# Blender autosave and backup files are never source-of-truth assets.
+*.blend1
+*.blend2
+*.blend@
