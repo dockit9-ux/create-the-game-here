@@ -41,7 +41,7 @@ The owner does not need to install Blender. The workflow `.github/workflows/blen
 
 ## Unity import boundary
 
-The FBX files are authored in Blender's Z-up metre units and exported with the FBX Unity axis conversion (Y-up). The Unity Editor import postprocessor sets consistent scale, normals, tangents, material import, mesh compression and animation settings, then builds hero prefabs/controllers and a three-level LODGroup. That Unity import step must still be verified by a real Unity Editor/UBA import; successful Blender export does not prove Unity import, animation retargeting, scene integration or Android runtime behaviour.
+The FBX files are authored in Blender's Z-up metre units and exported with the FBX Unity axis conversion (Y-up). The Unity Editor import postprocessor sets consistent scale, normals, tangents, URP/Lit material conversion, mesh compression and animation settings, then builds hero prefabs/controllers and a three-level LODGroup. It imports the terrain-only FBX as a non-convex MeshCollider and attaches it as a non-rendering child of the environment prefab. RegionGrayboxSceneBuilder places that prefab in Verdant Reach and retains the graybox recipe only as a fallback when the imported prefab is unavailable. That Unity import step must still be verified by a real Unity Editor/UBA import; successful Blender export does not prove Unity import, animation retargeting, scene integration or Android runtime behaviour.
 
 ## Quality boundary
 
