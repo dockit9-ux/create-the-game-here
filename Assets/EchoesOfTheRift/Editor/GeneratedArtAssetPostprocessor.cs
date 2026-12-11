@@ -25,7 +25,7 @@ namespace EchoesOfTheRift.Editor
         private static bool isBuilding;
 
         // Increment whenever this importer changes generated FBX output.
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         private void OnPreprocessModel()
         {
@@ -361,7 +361,9 @@ namespace EchoesOfTheRift.Editor
             string[] requiredClips =
             {
                 "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
-                "Dodge", "Transform", "Transform_End", signatureName
+                "Dodge", "Transform", "Transform_End", "Block", "Parry",
+                "HitReact", "Jump", "Fall", "Land", "Interact", "Cast",
+                "Victory", "Defeat", signatureName
             };
             List<string> missingClips = requiredClips
                 .Where(name => FindClip(clips, name) == null)
@@ -382,9 +384,19 @@ namespace EchoesOfTheRift.Editor
             AnimatorController controller =
                 AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
             controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Block", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Falling", AnimatorControllerParameterType.Bool);
             controller.AddParameter("AttackLight", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("AttackHeavy", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Dodge", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Parry", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("HitReact", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Land", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Interact", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Cast", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Victory", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Defeat", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Transform", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("TransformEnd", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Signature", AnimatorControllerParameterType.Trigger);
@@ -409,16 +421,18 @@ namespace EchoesOfTheRift.Editor
             AddTriggeredState(machine, locomotionState, clips, "Attack_Light", "AttackLight");
             AddTriggeredState(machine, locomotionState, clips, "Attack_Heavy", "AttackHeavy");
             AddTriggeredState(machine, locomotionState, clips, "Dodge", "Dodge");
+            AddTriggeredState(machine, locomotionState, clips, "Parry", "Parry");
+            AddTriggeredState(machine, locomotionState, clips, "HitReact", "HitReact");
+            AddTriggeredState(machine, locomotionState, clips, "Jump", "Jump");
+            AddTriggeredState(machine, locomotionState, clips, "Land", "Land");
+            AddTriggeredState(machine, locomotionState, clips, "Interact", "Interact");
+            AddTriggeredState(machine, locomotionState, clips, "Cast", "Cast");
+            AddTriggeredState(machine, locomotionState, clips, "Victory", "Victory");
+            AddTriggeredState(machine, locomotionState, clips, "Defeat", "Defeat", false);
+            AddBooleanState(machine, locomotionState, clips, "Block", "Block");
+            AddBooleanState(machine, locomotionState, clips, "Fall", "Falling");
             AddTriggeredState(machine, locomotionState, clips, "Transform", "Transform");
             AddTriggeredState(machine, locomotionState, clips, "Transform_End", "TransformEnd");
-
-            string signatureName = form switch
-            {
-                "WildheartAscension" => "Finisher_Wildheart",
-                "AstralAscendant" => "Technique_CelestialSpear",
-                "RiftSovereign" => "Ultimate_VoidImpact",
-                _ => "Technique_RiftBlast"
-            };
             AddTriggeredState(machine, locomotionState, clips, signatureName, "Signature");
 
             EditorUtility.SetDirty(controller);
@@ -430,7 +444,8 @@ namespace EchoesOfTheRift.Editor
             AnimatorState locomotionState,
             AnimationClip[] clips,
             string clipName,
-            string triggerName)
+            string triggerName,
+            bool returnToLocomotion = true)
         {
             AnimationClip clip = FindClip(clips, clipName);
             if (clip == null)
@@ -446,10 +461,41 @@ namespace EchoesOfTheRift.Editor
             enter.duration = 0.07f;
             enter.canTransitionToSelf = false;
 
+            if (returnToLocomotion)
+            {
+                AnimatorStateTransition exit = state.AddTransition(locomotionState);
+                exit.hasExitTime = true;
+                exit.exitTime = 0.93f;
+                exit.duration = 0.09f;
+                exit.canTransitionToSelf = false;
+            }
+        }
+
+        private static void AddBooleanState(
+            AnimatorStateMachine machine,
+            AnimatorState locomotionState,
+            AnimationClip[] clips,
+            string clipName,
+            string parameterName)
+        {
+            AnimationClip clip = FindClip(clips, clipName);
+            if (clip == null)
+                throw new InvalidDataException(
+                    "EOTR Blender FBX is missing required boolean animation clip: " + clipName);
+
+            AnimatorState state = machine.AddState(clipName);
+            state.motion = clip;
+
+            AnimatorStateTransition enter = machine.AddAnyStateTransition(state);
+            enter.AddCondition(AnimatorConditionMode.If, 0f, parameterName);
+            enter.hasExitTime = false;
+            enter.duration = 0.08f;
+            enter.canTransitionToSelf = false;
+
             AnimatorStateTransition exit = state.AddTransition(locomotionState);
-            exit.hasExitTime = true;
-            exit.exitTime = 0.93f;
-            exit.duration = 0.09f;
+            exit.AddCondition(AnimatorConditionMode.IfNot, 0f, parameterName);
+            exit.hasExitTime = false;
+            exit.duration = 0.10f;
             exit.canTransitionToSelf = false;
         }
 
