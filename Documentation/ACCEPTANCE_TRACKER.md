@@ -51,6 +51,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 
 | 8 | Premium Canvas inventory and quest journal | Partially implemented | Scrollable uGUI/RTLTextMeshPro panels are wired to live inventory, consumable use, quest progress and existing pause/input lifecycle; legacy IMGUI rendering is suppressed. Source Quality Gate #535/#536 passed. Unity import/compile, rendered layout, Arabic font fallback, scroll/touch behaviour and device acceptance remain pending. |
 
+| 8 | Premium discovered-only world map Canvas | Partially implemented | Canvas/RTLTextMeshPro panel lists only discovered regions and discovered sites, and routes shrine travel through the existing validation path. Source Quality Gate #551/#552 passed. Final illustrated cartographic map, Unity compilation/rendering, discovery refresh, scrolling/touch and additive travel/device acceptance remain pending. |
+
 A feature is marked Tested only when actual Unity/device output has been retained and reviewed.
 
 | 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; schema-v7 persistence now restores opened caches/doors and activated bridges; campfire restores health/energy/stamina; Unity PlayMode validation pending |
