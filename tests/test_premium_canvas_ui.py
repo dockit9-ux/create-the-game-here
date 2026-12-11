@@ -173,8 +173,14 @@ class PremiumCanvasUiTests(unittest.TestCase):
             "shop.TryUpgradeEquippedArmourInShop()",
             "ScrollRect",
             "ContentSizeFitter",
+            "transactionInProgress",
+            "RunTransaction",
+            "shop.InventoryData.Currency >= weapon.UnlockCost",
+            "shop.InventoryData.Currency >= armour.UnlockCost",
+            "GameLocale.IsRightToLeft ? new Vector2(0.03f, 0.18f)",
         ):
             self.assertIn(contract, view)
+        self.assertNotIn("Time.unscaledTime + 0.4f", view)
 
         crafting = read("Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs")
         shop = read("Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs")
