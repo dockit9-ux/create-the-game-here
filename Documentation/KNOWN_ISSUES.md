@@ -4,6 +4,8 @@ Last checked: 2026-12-11.
 
 ## Build blockers
 
+- Active Input Handling was not previously explicit in the repository. The Editor bootstrap now selects Input System Package (New) in global Player Settings and the active Build Profile override, and both Android build paths validate it. This is still source-level evidence; the first UBA worker must confirm the serialized setting, package import, and script reload.
+
 - No Unity Editor, C# compiler, Blender, Android SDK/NDK, Gradle or adb is available in this execution session.
 - Unity Dashboard / UBA is not authenticated or authorized for this project in the connected browser profile. The Android build entry point now attempts to generate the URP-validated main menu and validation scenes inside Unity before building.
 - URP package is pinned. An Editor command now creates/assigns the URP asset and Android builds fail when the active pipeline is not URP; this command has not been executed in Unity, so GraphicsSettings/QualitySettings still need real Editor verification.
