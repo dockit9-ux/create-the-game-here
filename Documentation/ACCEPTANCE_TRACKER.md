@@ -32,14 +32,14 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 5 | Weapon/armour unlock, equip and upgrade logic | Partially implemented | Source APIs and five armour definitions; UI and Unity PlayMode tests pending |
 | 5 | Crafting station and recipes | Partially implemented | Resource nodes, three recipes, station interaction and save hooks added; Unity PlayMode tests pending |
 | 5 | Blacksmith, herbalist and trader interactions | Partially implemented | Weapon/armour purchase/equip/upgrade, remedies and materials purchasing; Unity PlayMode and pricing balance pending |
-| 5 | Versioned saves and three save slots | Partially implemented | Schema v6 with v1/v2/v3/v4/v5 migration, independent slot files/backups and legacy slot-1 migration; restart/lifecycle testing pending |
+| 5 | Versioned saves and three save slots | Partially implemented | Schema v7 with v1/v2/v3/v4/v5/v6 migration, independent slot files/backups and legacy slot-1 migration; restart/lifecycle testing pending |
 | 5 | Saved position and boss reward idempotence | Partially implemented | Source regression checks added; Unity PlayMode save/return tests pending |
 | 6 | Five connected regional scenes | Partially implemented | Separate graybox generator and gates; scenes not generated/tested |
 | 6 | Discovered-only map markers and persistent shrine discovery | Partially implemented | Map catalog, discovery triggers and save fields added; Unity UI/trigger tests pending |
 | 6 | Shrine-gated fast travel | Partially implemented | Destination scene/position loading added; additive PlayMode tests pending |
 | 6 | Full production cartographic map and regional quest content | Not started | Final layout, map art and full quest integration remain |
 | 7 | Weapon movesets, final transformations and bosses | Not started | Production implementation and balancing pending |
-| 8 | Configurable mobile graphics, controls, haptics and saved audio levels | Partially implemented | Scrollable safe-area settings panel/audio channel component and v6 save fields added; device and categorized AudioSource scene assignment pending |
+| 8 | Configurable mobile graphics, controls, haptics and saved audio levels | Partially implemented | Scrollable safe-area settings panel/audio channel component and v7 save fields added; device and categorized AudioSource scene assignment pending |
 | 7 | Day/night lighting and regional weather | Partially implemented | Day cycle, sun/ambient/fog variation and weather-particle binding source exist; Unity scene timing, actual weather emitters, sky/surface effects and audio remain unverified |
 | 8 | Runtime diagnostics overlay | Partially implemented | FPS/frame time, memory, active AI/effects and streaming status added; runtime/device readings pending |
 | 8 | Final art/audio, Arabic RTL and performance profiling | Not started | No release art/audio or device profiling |
@@ -47,9 +47,9 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 
 A feature is marked Tested only when actual Unity/device output has been retained and reviewed.
 
-| 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; campfire restores health/energy/stamina; Unity PlayMode and persistent-world-state tests pending |
+| 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; schema-v7 persistence now restores opened caches/doors and activated bridges; campfire restores health/energy/stamina; Unity PlayMode validation pending |
 
-| 6 | Environmental hazards and destructible objects | Partially implemented | Trigger hazard deals periodic player damage; breakable rock drops a collectible resource; Unity combat/device tests pending |
+| 6 | Environmental hazards and destructible objects | Partially implemented | Trigger hazard deals periodic player damage; broken resource deposits now persist by stable ID and do not re-drop resources after reload; Unity combat/device tests pending |
 
 | 5 | Quest journal UI | Partially implemented | Scrollable active/completed quest list with objective progress; Unity UI/layout tests pending |
 
