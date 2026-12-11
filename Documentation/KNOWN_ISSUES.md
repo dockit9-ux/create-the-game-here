@@ -40,3 +40,5 @@ No APK installation or target-device FPS, frame-time, crash, memory, CPU/GPU, te
 ## Governance / cost
 
 GitHub admin and push permissions were verified. Branch protection settings were not independently verified. No paid service, purchased asset, signing key or external spending action was created.
+
+- Heavy attacks now charge through keyboard/action or held mobile input; normal release fires, while touch cancellation, focus loss, application pause, in-game pause, light attack or dodge cancels the hold. Charge scales damage up to a configured cap and adds stamina cost. Sprint and airborne contexts add damage/reach/height and optional Animator metadata. A temporary IMGUI charge meter is present; timing, animation, input order and balance still require Unity PlayMode/device validation.

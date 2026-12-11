@@ -62,6 +62,16 @@ namespace EchoesOfTheRift.Player
         [SerializeField, Min(0f)] private float comboResetSeconds = 1.1f;
         [SerializeField, Min(0.05f)] private float comboBufferSeconds = 0.95f;
 
+        [Header("Charged, sprint and aerial attacks")]
+        [SerializeField, Min(0.05f)] private float minimumHeavyChargeSeconds = 0.22f;
+        [SerializeField, Min(0.1f)] private float maximumHeavyChargeSeconds = 1.15f;
+        [SerializeField, Min(1f)] private float maximumHeavyChargeDamageMultiplier = 1.8f;
+        [SerializeField, Min(0f)] private float chargedHeavyAdditionalStaminaCost = 8f;
+        [SerializeField, Min(1f)] private float sprintAttackDamageMultiplier = 1.16f;
+        [SerializeField, Min(1f)] private float airborneAttackDamageMultiplier = 1.12f;
+        [SerializeField, Min(1f)] private float sprintAttackReachMultiplier = 1.2f;
+        [SerializeField, Min(0f)] private float aerialAttackHeightOffset = 0.38f;
+
         [Header("Input")]
         [SerializeField] private InputActionAsset inputActions;
         [SerializeField] private MobileTouchInput mobileInput;
@@ -81,7 +91,9 @@ namespace EchoesOfTheRift.Player
         private int comboStep;
         private bool bufferedLightAttack;
         private bool bufferedHeavyAttack;
+        private float bufferedHeavyChargeProgress;
         private float bufferedAttackExpires;
+        private float heavyChargeStartedAt = -1f;
         private Coroutine dodgeRoutine;
         private Coroutine attackRoutine;
         private float temporaryDamageMultiplier = 1f;
@@ -93,6 +105,16 @@ namespace EchoesOfTheRift.Player
         public bool IsAttacking => attacking;
         public int ComboStep => comboStep;
         public WeaponDefinition EquippedWeapon => equippedWeapon;
+        public bool IsHeavyCharging => heavyChargeStartedAt >= 0f;
+        public float HeavyChargeProgress
+        {
+            get
+            {
+                if (!IsHeavyCharging) return 0f;
+                float maximum = Mathf.Max(minimumHeavyChargeSeconds + 0.01f, maximumHeavyChargeSeconds);
+                return Mathf.Clamp01((Time.time - heavyChargeStartedAt) / maximum);
+            }
+        }
 
         private void Awake()
         {
@@ -129,6 +151,7 @@ namespace EchoesOfTheRift.Player
             dodgeRoutine = null;
             attacking = false;
             ClearBufferedAttacks();
+            CancelHeavyCharge();
             if (ownHealth != null)
             {
                 ownHealth.SetGuarding(false);
@@ -201,7 +224,17 @@ namespace EchoesOfTheRift.Player
         private void Update()
         {
             if (Time.time >= temporaryDamageUntil) temporaryDamageMultiplier = 1f;
-            if (ownHealth == null || !ownHealth.IsAlive) return;
+            if (Time.timeScale <= 0f || ownHealth == null || !ownHealth.IsAlive)
+            {
+                CancelHeavyCharge();
+                if (mobileInput != null)
+                {
+                    mobileInput.ConsumeHeavyPressed();
+                    mobileInput.ConsumeHeavyReleased();
+                    mobileInput.ConsumeHeavyCancelled();
+                }
+                return;
+            }
 
             bool blocking = blockAction != null && blockAction.IsPressed();
             if (mobileInput != null) blocking |= mobileInput.IsBlockHeld;
@@ -228,43 +261,84 @@ namespace EchoesOfTheRift.Player
 
             bool lightPressed = lightAction != null && lightAction.WasPressedThisFrame();
             bool heavyPressed = heavyAction != null && heavyAction.WasPressedThisFrame();
+            bool heavyReleased = heavyAction != null && heavyAction.WasReleasedThisFrame();
+            bool heavyCancelled = false;
             bool dodgePressed = dodgeAction != null && dodgeAction.WasPressedThisFrame();
 
             if (mobileInput != null)
             {
                 lightPressed |= mobileInput.ConsumeLightPressed();
                 heavyPressed |= mobileInput.ConsumeHeavyPressed();
+                heavyReleased |= mobileInput.ConsumeHeavyReleased();
+                heavyCancelled = mobileInput.ConsumeHeavyCancelled();
                 dodgePressed |= mobileInput.ConsumeDodgePressed();
             }
 
-            if (dodgePressed) TryDodge();
+            if (heavyPressed && !IsHeavyCharging)
+                heavyChargeStartedAt = Time.time;
+            if (heavyCancelled || (lightPressed && IsHeavyCharging))
+                CancelHeavyCharge();
+
+            bool heavyAttackRequested = false;
+            float heavyChargeProgress = 0f;
+            if (!heavyCancelled && heavyReleased && IsHeavyCharging)
+            {
+                heavyChargeProgress = FinishHeavyCharge();
+                heavyAttackRequested = true;
+            }
+
+            if (dodgePressed)
+            {
+                TryDodge();
+                if (IsHeavyCharging) CancelHeavyCharge();
+                heavyAttackRequested = false;
+            }
+
             if (attacking)
             {
-                if (heavyPressed) BufferAttack(true);
+                if (heavyAttackRequested) BufferAttack(true, heavyChargeProgress);
                 else if (lightPressed) BufferAttack(false);
                 return;
             }
 
             if (TryStartBufferedAttack()) return;
-            if (heavyPressed) TryAttack(true);
+            if (heavyAttackRequested) TryAttack(true, heavyChargeProgress);
             else if (lightPressed) TryAttack(false);
         }
 
-        private void TryAttack(bool heavy)
+        private void TryAttack(bool heavy, float chargeProgress = 0f)
         {
             if (equippedWeapon == null || attacking) return;
-            if (heavy && stamina != null && !stamina.TrySpend(heavyAttackStaminaCost)) return;
+            float boundedCharge = heavy ? Mathf.Clamp01(chargeProgress) : 0f;
+            float additionalStamina = boundedCharge * Mathf.Max(0f, chargedHeavyAdditionalStaminaCost);
+            if (heavy && stamina != null &&
+                !stamina.TrySpend(heavyAttackStaminaCost + additionalStamina))
+                return;
 
             if (!heavy && Time.time - lastAttackTime <= comboResetSeconds)
                 comboStep = comboStep % GetMaximumComboSteps() + 1;
             else
                 comboStep = 1;
 
+            float chargedDamageMultiplier = heavy
+                ? Mathf.Lerp(1f, Mathf.Max(1f, maximumHeavyChargeDamageMultiplier), boundedCharge)
+                : 1f;
+            bool sprintAttack = motor != null && motor.IsSprinting;
+            bool aerialAttack = motor != null && !motor.IsGrounded;
+            float damageScale = chargedDamageMultiplier;
+            if (sprintAttack) damageScale *= Mathf.Max(1f, sprintAttackDamageMultiplier);
+            if (aerialAttack) damageScale *= Mathf.Max(1f, airborneAttackDamageMultiplier);
+            float reachMultiplier = sprintAttack ? Mathf.Max(1f, sprintAttackReachMultiplier) : 1f;
+            float heightOffset = aerialAttack ? Mathf.Max(0f, aerialAttackHeightOffset) : 0f;
+            int attackContext = aerialAttack ? (sprintAttack ? 3 : 2) : sprintAttack ? 1 : 0;
+
             lastAttackTime = Time.time;
-            attackRoutine = StartCoroutine(AttackSequence(heavy, comboStep));
+            attackRoutine = StartCoroutine(AttackSequence(heavy, comboStep,
+                damageScale, reachMultiplier, heightOffset, boundedCharge, attackContext));
         }
 
-        private IEnumerator AttackSequence(bool heavy, int step)
+        private IEnumerator AttackSequence(bool heavy, int step, float damageScale,
+            float reachMultiplier, float heightOffset, float chargeProgress, int attackContext)
         {
             attacking = true;
             if (equippedWeapon != null)
@@ -273,6 +347,8 @@ namespace EchoesOfTheRift.Player
                 SetIntegerAnimationParameter("ComboStep", step);
                 SetIntegerAnimationParameter("AttackStyle", GetAttackStyleParameter());
                 SetIntegerAnimationParameter("AttackHeavy", heavy ? 1 : 0);
+                SetIntegerAnimationParameter("AttackContext", attackContext);
+                SetFloatAnimationParameter("AttackCharge", chargeProgress);
             }
             TriggerAnimation(heavy ? heavyAttackTrigger : lightAttackTrigger);
 
@@ -284,15 +360,17 @@ namespace EchoesOfTheRift.Player
             // Dual blades are two independently hittable, fast slashes rather than one generic sphere.
             if (category == WeaponCategory.DualBlades && !heavy)
             {
-                ApplyAttackDamage(false, step, dualBladeStrikeDamageMultiplier, -dualBladeLateralOffset);
+                ApplyAttackDamage(false, step, damageScale * dualBladeStrikeDamageMultiplier,
+                    -dualBladeLateralOffset, reachMultiplier, heightOffset);
                 if (dualBladeSecondStrikeDelay > 0f)
                     yield return new WaitForSeconds(dualBladeSecondStrikeDelay);
                 if (ownHealth == null || ownHealth.IsAlive)
-                    ApplyAttackDamage(false, step, dualBladeStrikeDamageMultiplier, dualBladeLateralOffset);
+                    ApplyAttackDamage(false, step, damageScale * dualBladeStrikeDamageMultiplier,
+                        dualBladeLateralOffset, reachMultiplier, heightOffset);
             }
             else
             {
-                ApplyAttackDamage(heavy, step);
+                ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset);
             }
 
             if (recovery > 0f) yield return new WaitForSeconds(recovery);
@@ -302,7 +380,7 @@ namespace EchoesOfTheRift.Player
         }
 
         private void ApplyAttackDamage(bool heavy, int step, float damageScale = 1f,
-            float lateralOffset = 0f)
+            float lateralOffset = 0f, float reachMultiplier = 1f, float heightOffset = 0f)
         {
             if (equippedWeapon == null) return;
 
@@ -334,8 +412,8 @@ namespace EchoesOfTheRift.Player
                         aimDirection = toTarget.normalized;
                 }
 
-                LaunchBowProjectile(origin.position + aimDirection * bowProjectileMuzzleOffset,
-                    aimDirection, damage);
+                LaunchBowProjectile(origin.position + Vector3.up * heightOffset +
+                    aimDirection * (bowProjectileMuzzleOffset * reachMultiplier), aimDirection, damage);
                 return;
             }
 
@@ -359,9 +437,9 @@ namespace EchoesOfTheRift.Player
             if (spearThrust)
             {
                 // A spear is a long, narrow thrust capsule, not a short circular melee hitbox.
-                Vector3 point0 = shiftedOrigin + attackDirection * 0.2f;
-                Vector3 point1 = shiftedOrigin +
-                    attackDirection * (equippedWeapon.AttackReach + spearThrustReachBonus);
+                Vector3 point0 = shiftedOrigin + Vector3.up * heightOffset + attackDirection * (0.2f * reachMultiplier);
+                Vector3 point1 = shiftedOrigin + Vector3.up * heightOffset +
+                    attackDirection * ((equippedWeapon.AttackReach + spearThrustReachBonus) * reachMultiplier);
                 float thrustRadius = equippedWeapon.AttackRadius * spearThrustRadiusMultiplier;
                 center = (point0 + point1) * 0.5f;
                 count = Physics.OverlapCapsuleNonAlloc(point0, point1, thrustRadius,
@@ -377,8 +455,8 @@ namespace EchoesOfTheRift.Player
                     radius *= energyPulseRadiusMultiplier;
 
                 center = radialEnergyPulse
-                    ? transform.position + Vector3.up * energyPulseCenterHeight
-                    : shiftedOrigin + attackDirection * reach;
+                    ? transform.position + Vector3.up * (energyPulseCenterHeight + heightOffset)
+                    : shiftedOrigin + Vector3.up * heightOffset + attackDirection * (reach * reachMultiplier);
 
                 // Greatswords cover a broad frontal arc; energy heavy attacks pulse around the player.
                 count = Physics.OverlapSphereNonAlloc(center, radius,
@@ -549,10 +627,17 @@ namespace EchoesOfTheRift.Player
             }
         }
 
+        // Compatibility: BufferAttack(true) remains an uncharged heavy-buffer entry point.
         private void BufferAttack(bool heavy)
+        {
+            BufferAttack(heavy, 0f);
+        }
+
+        private void BufferAttack(bool heavy, float chargeProgress)
         {
             bufferedHeavyAttack = heavy;
             bufferedLightAttack = !heavy;
+            bufferedHeavyChargeProgress = heavy ? Mathf.Clamp01(chargeProgress) : 0f;
             bufferedAttackExpires = Time.time + Mathf.Max(0.05f, comboBufferSeconds);
         }
 
@@ -566,8 +651,9 @@ namespace EchoesOfTheRift.Player
             }
 
             bool heavy = bufferedHeavyAttack;
+            float chargeProgress = bufferedHeavyChargeProgress;
             ClearBufferedAttacks();
-            TryAttack(heavy);
+            TryAttack(heavy, chargeProgress);
             return attacking;
         }
 
@@ -575,6 +661,7 @@ namespace EchoesOfTheRift.Player
         {
             bufferedLightAttack = false;
             bufferedHeavyAttack = false;
+            bufferedHeavyChargeProgress = 0f;
             bufferedAttackExpires = 0f;
         }
 
@@ -588,6 +675,46 @@ namespace EchoesOfTheRift.Player
                     parameters[index].type == AnimatorControllerParameterType.Int)
                 {
                     animator.SetInteger(parameterName, value);
+                    return;
+                }
+            }
+        }
+
+        private float FinishHeavyCharge()
+        {
+            if (!IsHeavyCharging) return 0f;
+            float minimum = Mathf.Max(0.01f, minimumHeavyChargeSeconds);
+            float maximum = Mathf.Max(minimum + 0.01f, maximumHeavyChargeSeconds);
+            float heldSeconds = Mathf.Clamp(Time.time - heavyChargeStartedAt, 0f, maximum);
+            heavyChargeStartedAt = -1f;
+            return Mathf.Clamp01((heldSeconds - minimum) / (maximum - minimum));
+        }
+
+        private void CancelHeavyCharge()
+        {
+            heavyChargeStartedAt = -1f;
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) CancelHeavyCharge();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) CancelHeavyCharge();
+        }
+
+        private void SetFloatAnimationParameter(string parameterName, float value)
+        {
+            if (animator == null || string.IsNullOrEmpty(parameterName)) return;
+            AnimatorControllerParameter[] parameters = animator.parameters;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                if (parameters[index].name == parameterName &&
+                    parameters[index].type == AnimatorControllerParameterType.Float)
+                {
+                    animator.SetFloat(parameterName, value);
                     return;
                 }
             }

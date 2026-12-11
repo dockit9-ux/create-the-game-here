@@ -80,3 +80,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-11 | feature/unity-foundation | Added explicit English display names for all five world regions and updated the editor bootstrapper to refresh existing region assets without changing region IDs, scene names or world tuning | Pending | Not run in Unity | No APK |
 
 | 2026-12-11 | feature/unity-foundation | Implemented distinct source hit behaviour for all six weapon categories, dual-blade double-hit timing, wide greatsword cleave, extended spear thrust, energy heavy radial pulse and Animator attack-style metadata; added regression tests | Passed source CI run #48710503619 (78 Python tests) | Not run in Unity | No APK |
+
+| 2026-12-11 | feature/unity-foundation | Added charged heavy attack release/cancel handling for keyboard and mobile touch, bounded damage and extra stamina cost, sprint/aerial attack context multipliers, optional Animator parameters and a temporary HUD charge meter | Pending CI | Not run in Unity | No APK |

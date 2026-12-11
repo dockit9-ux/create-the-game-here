@@ -47,6 +47,8 @@ namespace EchoesOfTheRift.Input
         private bool jumpPressed;
         private bool lightPressed;
         private bool heavyPressed;
+        private bool heavyReleased;
+        private bool heavyCancelled;
         private bool dodgePressed;
         private bool transformPressed;
         private bool abilityPressed;
@@ -172,7 +174,7 @@ namespace EchoesOfTheRift.Input
 
             if (phase == UnityEngine.InputSystem.TouchPhase.Ended ||
                 phase == UnityEngine.InputSystem.TouchPhase.Canceled)
-                ReleaseActionFinger(id);
+                ReleaseActionFinger(id, phase == UnityEngine.InputSystem.TouchPhase.Ended);
         }
 
         private void BeginTouch(int id, Vector2 position)
@@ -307,11 +309,16 @@ namespace EchoesOfTheRift.Input
             movement = Vector2.zero;
         }
 
-        private void ReleaseActionFinger(int id)
+        private void ReleaseActionFinger(int id, bool completedNormally)
         {
             if (id == sprintFinger) sprintFinger = NoFinger;
             if (id == lightFinger) lightFinger = NoFinger;
-            if (id == heavyFinger) heavyFinger = NoFinger;
+            if (id == heavyFinger)
+            {
+                heavyFinger = NoFinger;
+                if (completedNormally) heavyReleased = true;
+                else heavyCancelled = true;
+            }
             if (id == jumpFinger) jumpFinger = NoFinger;
             if (id == dodgeFinger) dodgeFinger = NoFinger;
             if (id == blockFinger) blockFinger = NoFinger;
@@ -340,6 +347,8 @@ namespace EchoesOfTheRift.Input
         public bool ConsumeJumpPressed() => Consume(ref jumpPressed);
         public bool ConsumeLightPressed() => Consume(ref lightPressed);
         public bool ConsumeHeavyPressed() => Consume(ref heavyPressed);
+        public bool ConsumeHeavyReleased() => Consume(ref heavyReleased);
+        public bool ConsumeHeavyCancelled() => Consume(ref heavyCancelled);
         public bool ConsumeDodgePressed() => Consume(ref dodgePressed);
         public bool ConsumeTransformPressed() => Consume(ref transformPressed);
         public bool ConsumeAbilityPressed() => Consume(ref abilityPressed);
@@ -371,6 +380,9 @@ namespace EchoesOfTheRift.Input
 
         private void ResetAll()
         {
+            // Interruptions cancel a heavy hold; only a normal finger lift releases it.
+            if (heavyFinger != NoFinger) heavyCancelled = true;
+            heavyReleased = false;
             movementFinger = cameraFinger = pinchFinger = sprintFinger = lightFinger = heavyFinger =
                 jumpFinger = dodgeFinger = blockFinger = transformFinger = abilityFinger =
                 secondaryAbilityFinger = cycleAbilityFinger = interactFinger = lockOnFinger = NoFinger;

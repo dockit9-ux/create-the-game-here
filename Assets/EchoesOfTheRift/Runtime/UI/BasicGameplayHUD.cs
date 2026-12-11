@@ -25,9 +25,16 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private DialogueSession dialogueSession;
         [SerializeField] private BossBrain trackedBoss;
         [SerializeField] private LockOnTargeting targetLock;
+        [SerializeField] private PlayerCombatController playerCombat;
         [SerializeField] private bool showDebugStatus;
         private GUIStyle labelStyle;
         private GUIStyle smallStyle;
+
+        private void Awake()
+        {
+            if (playerCombat == null && playerHealth != null)
+                playerCombat = playerHealth.GetComponent<PlayerCombatController>();
+        }
 
         private void OnEnable()
         {
@@ -60,6 +67,7 @@ namespace EchoesOfTheRift.UI
             playerHealth = health;
             playerEnergy = energy;
             playerStamina = health != null ? health.GetComponent<StaminaResource>() : null;
+            playerCombat = health != null ? health.GetComponent<PlayerCombatController>() : null;
             transformations = transformationController;
             playerInteractor = interactor;
             questLog = activeQuestLog;
@@ -76,8 +84,10 @@ namespace EchoesOfTheRift.UI
             GameLocale.ApplyTextAlignment(smallStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             float width = Screen.width;
             float height = Screen.height;
+            bool heavyCharging = playerCombat != null && playerCombat.IsHeavyCharging;
+            float statusPanelHeight = heavyCharging ? 162f : 132f;
             float statusPanelX = GameLocale.DirectionalX(16f, 242f, 0f, width);
-            GUI.Box(new Rect(statusPanelX, 14f, 242f, 132f), GUIContent.none);
+            GUI.Box(new Rect(statusPanelX, 14f, 242f, statusPanelHeight), GUIContent.none);
 
             float hp = playerHealth != null && playerHealth.MaximumHealth > 0f
                 ? playerHealth.CurrentHealth / playerHealth.MaximumHealth : 1f;
@@ -91,6 +101,13 @@ namespace EchoesOfTheRift.UI
             DrawBar(new Rect(statusPanelX + 12f, 80f, 218f, 8f), ep, new Color(0.08f, 0.72f, 0.85f));
             GUI.Label(new Rect(statusPanelX + 12f, 91f, 218f, 24f), GameLocale.ForDisplay(GameLocale.Text("التحمل  ", "Stamina  ") + Mathf.RoundToInt(stamina * 100f) + "%"), labelStyle);
             DrawBar(new Rect(statusPanelX + 12f, 116f, 218f, 8f), stamina, new Color(0.88f, 0.68f, 0.16f));
+            if (heavyCharging)
+            {
+                GUI.Label(new Rect(statusPanelX + 12f, 126f, 218f, 18f),
+                    GameLocale.ForDisplay(GameLocale.Text("شحن الهجوم الثقيل", "Heavy Attack Charge")), smallStyle);
+                DrawBar(new Rect(statusPanelX + 12f, 146f, 218f, 8f),
+                    playerCombat.HeavyChargeProgress, new Color(0.95f, 0.42f, 0.12f));
+            }
 
             GUI.Box(new Rect(width * 0.40f, 14f, width * 0.58f, 38f), GUIContent.none);
             GUI.Label(new Rect(width * 0.41f, 18f, width * 0.56f, 28f),

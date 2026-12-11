@@ -110,7 +110,7 @@ namespace EchoesOfTheRift.UI
             DrawJoystick(joystickRadius);
             DrawAction("ركض", "RUN", 0.14f, 0.88f, radius, touchInput.IsSprintHeld, new Color(0.3f, 0.72f, 0.9f));
             DrawAction("هجوم", "ATK", 0.91f, 0.18f, radius, touchInput.IsLightHeld, new Color(0.88f, 0.34f, 0.24f));
-            DrawAction("ثقيل", "HEAVY", 0.77f, 0.18f, radius, touchInput.IsHeavyHeld, new Color(0.76f, 0.28f, 0.2f));
+            DrawAction("اشحن", "HOLD", 0.77f, 0.18f, radius, touchInput.IsHeavyHeld, new Color(0.76f, 0.28f, 0.2f));
             DrawAction("قفز", "JUMP", 0.93f, 0.50f, radius, touchInput.IsJumpHeld, new Color(0.34f, 0.72f, 0.42f));
             DrawAction("تفادٍ", "DODGE", 0.77f, 0.50f, radius, touchInput.IsDodgeHeld, new Color(0.33f, 0.61f, 0.88f));
             DrawAction("صد", "GUARD", 0.63f, 0.18f, radius, touchInput.IsBlockHeld, new Color(0.45f, 0.62f, 0.85f));

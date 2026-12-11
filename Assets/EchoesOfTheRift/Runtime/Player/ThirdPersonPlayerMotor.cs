@@ -39,6 +39,7 @@ namespace EchoesOfTheRift.Player
         private Vector3 verticalVelocity;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
+        public bool IsSprinting { get; private set; }
         public Vector3 DesiredMoveDirection { get; private set; }
         public CharacterController Controller => controller;
 
@@ -69,6 +70,7 @@ namespace EchoesOfTheRift.Player
             jumpAction?.Disable();
             sprintAction?.Disable();
             DesiredMoveDirection = Vector3.zero;
+            IsSprinting = false;
         }
 
         public void Configure(InputActionAsset actions, Transform cameraReference,
@@ -130,6 +132,7 @@ namespace EchoesOfTheRift.Player
                 !stamina.TrySpend(sprintStaminaPerSecond * Time.deltaTime))
                 sprinting = false;
 
+            IsSprinting = sprinting && moving;
             float speed = sprinting ? sprintSpeed : walkSpeed;
             if (transformations != null) speed *= transformations.MovementMultiplier;
             if (progression != null) speed *= progression.MovementMultiplier;
