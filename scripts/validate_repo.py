@@ -2,6 +2,7 @@
 """Repository checks only; this does not compile Unity C# or create an APK."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -91,6 +92,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs",
     "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
+    "Assets/EchoesOfTheRift/Editor/MobileInputProjectSetup.cs",
     "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MainMenuBackdropController.cs",
@@ -224,6 +226,24 @@ def main():
     android_build = (ROOT / "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs").read_text(encoding="utf-8")
     if "GraphicsSettings.defaultRenderPipeline = asset" not in urp_setup or "ValidateActivePipeline" not in android_build:
         fail("Android build does not enforce the URP render pipeline.")
+
+    mobile_input_setup = (ROOT / "Assets/EchoesOfTheRift/Editor/MobileInputProjectSetup.cs").read_text(encoding="utf-8")
+    cloud_preexport = (ROOT / "Assets/Editor/CloudBuildPreExport.cs").read_text(encoding="utf-8")
+    if 'ActiveInputHandlerProperty = "activeInputHandler"' not in mobile_input_setup or "InputSystemOnly = 1" not in mobile_input_setup:
+        fail("The new Input System is not explicitly selected in Player Settings.")
+    if "BuildProfile.GetActiveBuildProfile()" not in mobile_input_setup or "s_GlobalPlayerSettings" not in mobile_input_setup:
+        fail("Input handling must cover both global Player Settings and the active Build Profile.")
+    if "MobileInputProjectSetup.EnsureConfigured()" not in cloud_preexport or "MobileInputProjectSetup.ValidateActiveInputHandler()" not in cloud_preexport:
+        fail("Unity Build Automation must configure and validate the active input backend.")
+
+    legacy_input_api = re.compile(
+        r"\b(?:UnityEngine\.)?Input\.(?:GetAxis(?:Raw)?|GetButton(?:Down|Up)?|"
+        r"GetKey(?:Down|Up)?|GetMouseButton(?:Down|Up)?|GetTouch|GetJoystickNames|"
+        r"touches|mousePosition|acceleration|anyKey(?:Down)?|inputString|multiTouchEnabled)\b"
+    )
+    for source in (ROOT / "Assets/EchoesOfTheRift/Runtime").rglob("*.cs"):
+        if legacy_input_api.search(source.read_text(encoding="utf-8")):
+            fail("Legacy Input Manager API found in runtime source: " + str(source.relative_to(ROOT)))
 
     diagnostics = (ROOT / "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")
     if "Profiler.GetTotalAllocatedMemoryLong" not in diagnostics or "GetTotalReservedMemoryLong" not in diagnostics:
