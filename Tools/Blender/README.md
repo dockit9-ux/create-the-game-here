@@ -21,12 +21,12 @@ The pipeline creates and validates:
 | `Environment/EOTR_VerdantReach_Environment_LOD0.fbx` | Composed first-region forest, river, ruins, bridge and shrine |
 | `Environment/EOTR_VerdantReach_Environment_LOD1.fbx` | Decimated mobile LOD |
 | `Environment/EOTR_VerdantReach_Environment_LOD2.fbx` | Far-distance mobile LOD |
-| `Source/EOTR_Art_Source.blend` | Editable Blender source scene |
+| `Tools/Blender/Generated/Source/EOTR_Art_Source.blend` | Editable Blender source scene, deliberately outside Unity's `Assets/` import tree |
 | `EOTR_Art_Manifest.json` | Tool version, geometry counts, bone counts, clips, file hashes and paths |
 
 The hero variants share the same humanoid skeleton layout and hand/back attachment sockets. Their armour shapes, energy structures, silhouettes and finisher clips are different; they are not simple material recolours.
 
-The character source creates an armature, bone-weighted mesh, humanoid joint hierarchy and NLA animation clips for idle, walk, run, light attack, heavy attack, dodge, transformation and a form-specific signature move.
+The character source creates an armature, bone-weighted mesh, humanoid joint hierarchy and NLA animation clips for idle, walk, run, light attack, heavy attack, dodge, transformation entry/exit and a form-specific signature move.
 
 ## Run locally (not required by the owner)
 
@@ -37,7 +37,7 @@ blender --background --factory-startup --python Tools/Blender/generate_eotr_asse
   --output-dir Assets/EchoesOfTheRift/Art/Generated
 ```
 
-The owner does not need to install Blender. The workflow `.github/workflows/blender-art-pipeline.yml` runs this in GitHub's cloud runner when the Blender source or pipeline changes, validates all seven FBX assets and the editable .blend file, runs the repository source test gate, and commits generated assets back to `feature/unity-foundation`.
+The owner does not need to install Blender. The workflow `.github/workflows/blender-art-pipeline.yml` runs this in GitHub's cloud runner when the Blender source or pipeline changes, validates all seven FBX assets and the editable `.blend` file, runs the repository source test gate, and commits FBX/manifest output under `Assets/` plus the editable source under `Tools/Blender/Generated/Source/`. The `.blend` master is intentionally outside Unity's asset-import tree, so Unity can consume the FBX files without requiring Blender on the Unity machine.
 
 ## Unity import boundary
 
