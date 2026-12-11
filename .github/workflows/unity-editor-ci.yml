@@ -53,7 +53,7 @@ jobs:
           UNITY_DOWNLOAD_CACHE: ${{ runner.temp }}/unity-downloads
         run: |
           set -euo pipefail
-          unity install 6000.3.30f1 -m android --cm
+          unity install 6000.3.30f1 -m android --cm --accept-eula
           unity editors --installed --json
 
       - name: Sign in to the owner's Unity Personal account
