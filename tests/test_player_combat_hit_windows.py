@@ -11,8 +11,15 @@ def read(path: str) -> str:
 class PlayerCombatHitWindowTests(unittest.TestCase):
     def test_melee_hit_windows_are_timed_and_pause_aware(self):
         source = read("Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs")
-        self.assertIn("lightAttackActiveWindowSeconds = 0.12f", source)
-        self.assertIn("heavyAttackActiveWindowSeconds = 0.17f", source)
+        self.assertIn("equippedWeapon.HeavyActiveSeconds", source)
+        self.assertIn("equippedWeapon.LightActiveSeconds", source)
+        self.assertNotIn("lightAttackActiveWindowSeconds", source)
+        self.assertNotIn("heavyAttackActiveWindowSeconds", source)
+
+        weapon = read("Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs")
+        for contract in ("LightActiveSeconds", "HeavyActiveSeconds", "ConfigureAttackTiming",
+                         "ClampFinite(lightActiveDuration", "ClampFinite(heavyActiveDuration"):
+            self.assertIn(contract, weapon)
 
         window = source.split("private IEnumerator ApplyAttackWindow(", 1)[1].split(
             "private void ApplyAttackDamage(", 1
