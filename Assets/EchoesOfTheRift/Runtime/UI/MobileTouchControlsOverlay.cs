@@ -165,7 +165,7 @@ namespace EchoesOfTheRift.UI
 
             string label = GameLocale.CurrentLanguage == GameLanguage.Arabic ? arabic : english;
             controlLabelStyle.fontSize = Mathf.Clamp(Mathf.RoundToInt(radius * 0.43f), 9, 14);
-            GUI.Label(rect, label, controlLabelStyle);
+            GUI.Label(rect, GameLocale.ForDisplay(label), controlLabelStyle);
         }
 
         private void DrawCameraHint()
@@ -173,7 +173,7 @@ namespace EchoesOfTheRift.UI
             Vector2 center = LogicalToScreenPoint(0.50f, 0.77f);
             Rect hint = new Rect(center.x - 78f, Screen.height - center.y - 15f, 156f, 30f);
             GUI.color = new Color(1f, 1f, 1f, 0.34f);
-            GUI.Label(hint, GameLocale.Text("اسحب لتحريك الكاميرا", "Drag to move camera"), hintStyle);
+            GUI.Label(hint, GameLocale.ForDisplay(GameLocale.Text("اسحب لتحريك الكاميرا", "Drag to move camera")), hintStyle);
             GUI.color = Color.white;
         }
 

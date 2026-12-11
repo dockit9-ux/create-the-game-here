@@ -72,9 +72,12 @@ namespace EchoesOfTheRift.UI
         private void OnGUI()
         {
             EnsureStyles();
+            GameLocale.ApplyTextAlignment(labelStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
+            GameLocale.ApplyTextAlignment(smallStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             float width = Screen.width;
             float height = Screen.height;
-            GUI.Box(new Rect(16f, 14f, 242f, 132f), GUIContent.none);
+            float statusPanelX = GameLocale.DirectionalX(16f, 242f, 0f, width);
+            GUI.Box(new Rect(statusPanelX, 14f, 242f, 132f), GUIContent.none);
 
             float hp = playerHealth != null && playerHealth.MaximumHealth > 0f
                 ? playerHealth.CurrentHealth / playerHealth.MaximumHealth : 1f;
@@ -82,40 +85,40 @@ namespace EchoesOfTheRift.UI
                 ? playerEnergy.Current / playerEnergy.Maximum : 0f;
             float stamina = playerStamina != null ? playerStamina.Normalized : 1f;
 
-            GUI.Label(new Rect(28f, 19f, 210f, 24f), "الصحة  " + Mathf.RoundToInt(hp * 100f) + "%", labelStyle);
-            DrawBar(new Rect(28f, 45f, 215f, 9f), hp, new Color(0.72f, 0.16f, 0.18f));
-            GUI.Label(new Rect(28f, 55f, 210f, 24f), "الطاقة  " + Mathf.RoundToInt(ep * 100f) + "%", labelStyle);
-            DrawBar(new Rect(28f, 80f, 215f, 8f), ep, new Color(0.08f, 0.72f, 0.85f));
-            GUI.Label(new Rect(28f, 91f, 210f, 24f), "التحمل  " + Mathf.RoundToInt(stamina * 100f) + "%", labelStyle);
-            DrawBar(new Rect(28f, 116f, 215f, 8f), stamina, new Color(0.88f, 0.68f, 0.16f));
+            GUI.Label(new Rect(statusPanelX + 12f, 19f, 218f, 24f), GameLocale.ForDisplay(GameLocale.Text("الصحة  ", "Health  ") + Mathf.RoundToInt(hp * 100f) + "%"), labelStyle);
+            DrawBar(new Rect(statusPanelX + 12f, 45f, 218f, 9f), hp, new Color(0.72f, 0.16f, 0.18f));
+            GUI.Label(new Rect(statusPanelX + 12f, 55f, 218f, 24f), GameLocale.ForDisplay(GameLocale.Text("الطاقة  ", "Energy  ") + Mathf.RoundToInt(ep * 100f) + "%"), labelStyle);
+            DrawBar(new Rect(statusPanelX + 12f, 80f, 218f, 8f), ep, new Color(0.08f, 0.72f, 0.85f));
+            GUI.Label(new Rect(statusPanelX + 12f, 91f, 218f, 24f), GameLocale.ForDisplay(GameLocale.Text("التحمل  ", "Stamina  ") + Mathf.RoundToInt(stamina * 100f) + "%"), labelStyle);
+            DrawBar(new Rect(statusPanelX + 12f, 116f, 218f, 8f), stamina, new Color(0.88f, 0.68f, 0.16f));
 
             GUI.Box(new Rect(width * 0.40f, 14f, width * 0.58f, 38f), GUIContent.none);
             GUI.Label(new Rect(width * 0.41f, 18f, width * 0.56f, 28f),
-                transformations != null && transformations.IsActive
-                    ? "أصداء الصدع  •  " + transformations.CurrentForm.DisplayNameArabic
-                    : "أصداء الصدع  •  فيردانت ريتش", labelStyle);
+                GameLocale.ForDisplay(transformations != null && transformations.IsActive
+                    ? GameLocale.Text("أصداء الصدع  •  ", "ECHOES OF THE RIFT  •  ") + transformations.CurrentForm.DisplayNameArabic
+                    : GameLocale.Text("أصداء الصدع  •  فيردانت ريتش", "ECHOES OF THE RIFT  •  VERDANT REACH")), labelStyle);
 
-            DrawControl(new Rect(18f, 118f, 126f, 54f), "ركض");
-            DrawControl(new Rect(18f, height - 154f, 142f, 136f), "حركة");
+            DrawControl(new Rect(18f, 118f, 126f, 54f), GameLocale.Text("ركض", "Run"));
+            DrawControl(new Rect(18f, height - 154f, 142f, 136f), GameLocale.Text("حركة", "Move"));
             DrawControl(new Rect(width - 318f, height - 124f, 300f, 106f),
                 "ضربة خفيفة   ضربة ثقيلة\nمراوغة   قفز   صد   تحوّل");
             GUI.Label(new Rect(width - 310f, height - 158f, 290f, 26f),
-                "الكاميرا: أعلى اليمين • R: قدرة • Y: تبديل • F: تفاعل", smallStyle);
+                GameLocale.ForDisplay(GameLocale.Text("الكاميرا: أعلى اليمين • R: قدرة • Y: تبديل • F: تفاعل", "Camera: upper-right • R: Ability • Y: Cycle • F: Interact")), smallStyle);
             if (abilityCaster != null && !string.IsNullOrEmpty(abilityCaster.CurrentSecondaryAbilityName))
                 GUI.Label(new Rect(width - 310f, height - 184f, 290f, 24f),
-                    "القدرة الثانوية: " + abilityCaster.CurrentSecondaryAbilityName, smallStyle);
+                    GameLocale.ForDisplay("القدرة الثانوية: " + abilityCaster.CurrentSecondaryAbilityName), smallStyle);
 
             if (questLog != null && !string.IsNullOrEmpty(questLog.CurrentObjectiveLine))
             {
                 GUI.Box(new Rect(width * 0.5f - 185f, 64f, 370f, 54f), GUIContent.none);
                 GUI.Label(new Rect(width * 0.5f - 175f, 68f, 350f, 46f),
-                    questLog.CurrentObjectiveLine, smallStyle);
+                    GameLocale.ForDisplay(questLog.CurrentObjectiveLine), smallStyle);
             }
             if (targetLock != null && targetLock.IsLocked && targetLock.LockedHealth != null)
             {
                 GUI.Box(new Rect(width - 260f, 62f, 244f, 52f), GUIContent.none);
                 GUI.Label(new Rect(width - 250f, 66f, 224f, 22f),
-                    GameLocale.Text("الهدف: ", "Target: ") + targetLock.LockedHealth.name, smallStyle);
+                    GameLocale.ForDisplay(GameLocale.Text("الهدف: ", "Target: ") + targetLock.LockedHealth.name), smallStyle);
                 float targetFraction = targetLock.LockedHealth.MaximumHealth > 0f
                     ? targetLock.LockedHealth.CurrentHealth / targetLock.LockedHealth.MaximumHealth : 0f;
                 DrawBar(new Rect(width - 250f, 91f, 224f, 10f), targetFraction,
@@ -126,7 +129,7 @@ namespace EchoesOfTheRift.UI
                 GUI.Box(new Rect(width * 0.5f - 170f, height - 215f, 340f, 50f), GUIContent.none);
                 string bossName = GameLocale.Text(trackedBoss.Definition.DisplayNameArabic,
                     trackedBoss.Definition.DisplayNameEnglish);
-                GUI.Label(new Rect(width * 0.5f - 160f, height - 210f, 320f, 22f), bossName, smallStyle);
+                GUI.Label(new Rect(width * 0.5f - 160f, height - 210f, 320f, 22f), GameLocale.ForDisplay(bossName), smallStyle);
                 DrawBar(new Rect(width * 0.5f - 160f, height - 185f, 320f, 10f),
                     trackedBoss.HealthFraction, new Color(0.68f, 0.1f, 0.22f));
             }
@@ -134,25 +137,25 @@ namespace EchoesOfTheRift.UI
             if (dialogueSession != null && dialogueSession.IsActive)
             {
                 GUI.Box(new Rect(24f, height - 310f, width - 48f, 128f), GUIContent.none);
-                GUI.Label(new Rect(40f, height - 302f, width - 80f, 24f), dialogueSession.SpeakerName, labelStyle);
+                GUI.Label(new Rect(40f, height - 302f, width - 80f, 24f), GameLocale.ForDisplay(dialogueSession.SpeakerName), labelStyle);
                 if (dialogueSession.IsOfferingQuest)
                 {
-                    GUI.Label(new Rect(40f, height - 270f, width - 80f, 30f), dialogueSession.QuestChoicePrompt, smallStyle);
-                    if (GUI.Button(new Rect(width - 260f, height - 222f, 104f, 32f), GameLocale.Text("قبول", "Accept")))
+                    GUI.Label(new Rect(40f, height - 270f, width - 80f, 30f), GameLocale.ForDisplay(dialogueSession.QuestChoicePrompt), smallStyle);
+                    if (GUI.Button(new Rect(width - 260f, height - 222f, 104f, 32f), GameLocale.ForDisplay(GameLocale.Text("قبول", "Accept"))))
                         dialogueSession.AcceptQuest();
-                    if (GUI.Button(new Rect(width - 144f, height - 222f, 104f, 32f), GameLocale.Text("لاحقاً", "Later")))
+                    if (GUI.Button(new Rect(width - 144f, height - 222f, 104f, 32f), GameLocale.ForDisplay(GameLocale.Text("لاحقاً", "Later"))))
                         dialogueSession.Close();
                 }
                 else if (!string.IsNullOrEmpty(dialogueSession.ResultMessage))
                 {
-                    GUI.Label(new Rect(40f, height - 270f, width - 80f, 32f), dialogueSession.ResultMessage, smallStyle);
-                    if (GUI.Button(new Rect(width - 160f, height - 222f, 120f, 32f), GameLocale.Text("إغلاق", "Close")))
+                    GUI.Label(new Rect(40f, height - 270f, width - 80f, 32f), GameLocale.ForDisplay(dialogueSession.ResultMessage), smallStyle);
+                    if (GUI.Button(new Rect(width - 160f, height - 222f, 120f, 32f), GameLocale.ForDisplay(GameLocale.Text("إغلاق", "Close"))))
                         dialogueSession.Close();
                 }
                 else
                 {
-                    GUI.Label(new Rect(40f, height - 270f, width - 80f, 42f), dialogueSession.CurrentLine, smallStyle);
-                    if (GUI.Button(new Rect(width - 160f, height - 222f, 120f, 32f), GameLocale.Text("التالي", "Next")))
+                    GUI.Label(new Rect(40f, height - 270f, width - 80f, 42f), GameLocale.ForDisplay(dialogueSession.CurrentLine), smallStyle);
+                    if (GUI.Button(new Rect(width - 160f, height - 222f, 120f, 32f), GameLocale.ForDisplay(GameLocale.Text("التالي", "Next"))))
                         dialogueSession.Advance();
                 }
             }
@@ -162,12 +165,12 @@ namespace EchoesOfTheRift.UI
             {
                 GUI.Box(new Rect(width * 0.5f - 150f, height * 0.70f, 300f, 44f), GUIContent.none);
                 GUI.Label(new Rect(width * 0.5f - 140f, height * 0.70f + 4f, 280f, 34f),
-                    playerInteractor.CurrentPrompt + "  •  F", labelStyle);
+                    GameLocale.ForDisplay(playerInteractor.CurrentPrompt + "  •  F"), labelStyle);
             }
 
             if (showDebugStatus)
                 GUI.Label(new Rect(18f, height - 18f, 520f, 18f),
-                    "GRAYBOX VALIDATION • NOT FINAL UI OR ART", smallStyle);
+                    GameLocale.ForDisplay("GRAYBOX VALIDATION • NOT FINAL UI OR ART"), smallStyle);
         }
 
         private void EnsureStyles()
@@ -187,7 +190,7 @@ namespace EchoesOfTheRift.UI
         {
             GUI.Box(rect, GUIContent.none);
             GUI.Label(new Rect(rect.x + 9f, rect.y + 8f, rect.width - 18f, rect.height - 16f),
-                label, GUI.skin.label);
+                GameLocale.ForDisplay(label), GUI.skin.label);
         }
 
         private static void DrawBar(Rect rect, float fraction, Color fillColor)
@@ -195,7 +198,9 @@ namespace EchoesOfTheRift.UI
             GUI.color = new Color(0f, 0f, 0f, 0.65f);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = fillColor;
-            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width * Mathf.Clamp01(fraction), rect.height),
+            float fillWidth = rect.width * Mathf.Clamp01(fraction);
+            float fillX = GameLocale.IsRightToLeft ? rect.xMax - fillWidth : rect.x;
+            GUI.DrawTexture(new Rect(fillX, rect.y, fillWidth, rect.height),
                 Texture2D.whiteTexture);
             GUI.color = Color.white;
         }

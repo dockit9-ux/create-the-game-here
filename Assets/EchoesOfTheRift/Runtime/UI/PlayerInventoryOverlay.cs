@@ -148,12 +148,14 @@ namespace EchoesOfTheRift.UI
                 (diagnostics == null || !diagnostics.IsVisible))
             {
                 if (GUI.Button(new Rect(safe.x + 12f, safe.y + 172f, 116f, 38f),
-                    GameLocale.Text("الحقيبة", "Inventory")))
+                    GameLocale.ForDisplay(GameLocale.Text("الحقيبة", "Inventory"))))
                     OpenInventory();
             }
 
             if (!isOpen) return;
             EnsureStyles();
+            GameLocale.ApplyTextAlignment(headingStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
+            GameLocale.ApplyTextAlignment(detailStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
 
             GUI.color = new Color(0f, 0f, 0f, 0.78f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
@@ -164,19 +166,19 @@ namespace EchoesOfTheRift.UI
             Rect panel = new Rect(safe.center.x - width * 0.5f,
                 safe.center.y - height * 0.5f, width, height);
             GUI.Box(panel, GUIContent.none);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 12f, width - 130f, 34f),
-                GameLocale.Text("حقيبة المسافر", "Traveler's Inventory"), headingStyle);
-            if (GUI.Button(new Rect(panel.xMax - 94f, panel.y + 12f, 76f, 32f),
-                GameLocale.Text("إغلاق", "Close")))
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.x + 112f : panel.x + 18f, panel.y + 12f, width - 130f, 34f),
+                GameLocale.ForDisplay(GameLocale.Text("حقيبة المسافر", "Traveler's Inventory")), headingStyle);
+            if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? panel.x + 18f : panel.xMax - 94f, panel.y + 12f, 76f, 32f),
+                GameLocale.ForDisplay(GameLocale.Text("إغلاق", "Close"))))
             {
                 CloseInventory();
                 return;
             }
 
             GUI.Label(new Rect(panel.x + 18f, panel.y + 50f, width - 36f, 30f),
-                GameLocale.Text("العملات: ", "Currency: ") + inventory.Currency +
+                GameLocale.ForDisplay(GameLocale.Text("العملات: ", "Currency: ") + inventory.Currency +
                 "    •    " + GameLocale.Text("الخانات: ", "Slots: ") +
-                inventory.Items.Count + "/" + inventory.MaximumSlots, detailStyle);
+                inventory.Items.Count + "/" + inventory.MaximumSlots), detailStyle);
 
             Rect view = new Rect(panel.x + 10f, panel.y + 84f, width - 20f, height - 142f);
             const float rowHeight = 58f;
@@ -192,15 +194,15 @@ namespace EchoesOfTheRift.UI
                 InventoryItemDefinition definition = inventory.GetItemDefinition(stack.ItemId);
                 string name = definition != null ? definition.DisplayName : stack.ItemId;
                 GUI.Box(new Rect(4f, y, content.width - 8f, 50f), GUIContent.none);
-                GUI.Label(new Rect(16f, y + 7f, content.width - 168f, 26f), name, detailStyle);
-                GUI.Label(new Rect(16f, y + 27f, content.width - 168f, 19f),
-                    GameLocale.Text("الكمية: ", "Quantity: ") + stack.Quantity, detailStyle);
+                GUI.Label(new Rect(GameLocale.IsRightToLeft ? 150f : 16f, y + 7f, content.width - 168f, 26f), GameLocale.ForDisplay(name), detailStyle);
+                GUI.Label(new Rect(GameLocale.IsRightToLeft ? 150f : 16f, y + 27f, content.width - 168f, 19f),
+                    GameLocale.ForDisplay(GameLocale.Text("الكمية: ", "Quantity: ") + stack.Quantity), detailStyle);
 
                 bool isConsumable = definition != null &&
                     definition.Kind == InventoryItemKind.Consumable;
                 GUI.enabled = isConsumable;
-                if (GUI.Button(new Rect(content.width - 142f, y + 9f, 124f, 32f),
-                    GameLocale.Text("استخدم", "Use")))
+                if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? 18f : content.width - 142f, y + 9f, 124f, 32f),
+                    GameLocale.ForDisplay(GameLocale.Text("استخدم", "Use"))))
                     UseItem(stack.ItemId);
                 GUI.enabled = true;
                 y += rowHeight;
@@ -208,13 +210,13 @@ namespace EchoesOfTheRift.UI
 
             if (inventory.Items.Count == 0)
                 GUI.Label(new Rect(16f, y + 12f, content.width - 32f, 36f),
-                    GameLocale.Text("الحقيبة فارغة. اجمع الموارد من العالم.", "Your bag is empty. Gather resources in the world."),
+                    GameLocale.ForDisplay(GameLocale.Text("الحقيبة فارغة. اجمع الموارد من العالم.", "Your bag is empty. Gather resources in the world.")),
                     detailStyle);
             GUI.EndScrollView();
 
             if (!string.IsNullOrEmpty(statusMessage))
                 GUI.Label(new Rect(panel.x + 16f, panel.yMax - 48f, width - 32f, 34f),
-                    statusMessage, detailStyle);
+                    GameLocale.ForDisplay(statusMessage), detailStyle);
         }
 
         private void UseItem(string itemId)

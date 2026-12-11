@@ -148,12 +148,14 @@ namespace EchoesOfTheRift.UI
                 (shop == null || !shop.IsOpen))
             {
                 if (GUI.Button(new Rect(safe.x + 12f, safe.y + 214f, 116f, 38f),
-                    GameLocale.Text("دفتر المهام", "Quest Journal")))
+                    GameLocale.ForDisplay(GameLocale.Text("دفتر المهام", "Quest Journal"))))
                     OpenJournal();
             }
 
             if (!isOpen) return;
             EnsureStyles();
+            GameLocale.ApplyTextAlignment(titleStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
+            GameLocale.ApplyTextAlignment(lineStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             GUI.color = new Color(0f, 0f, 0f, 0.78f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
@@ -163,10 +165,10 @@ namespace EchoesOfTheRift.UI
             Rect panel = new Rect(safe.center.x - width * 0.5f,
                 safe.center.y - height * 0.5f, width, height);
             GUI.Box(panel, GUIContent.none);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 12f, width - 130f, 34f),
-                GameLocale.Text("دفتر الرحلة", "Journey Journal"), titleStyle);
-            if (GUI.Button(new Rect(panel.xMax - 94f, panel.y + 12f, 76f, 32f),
-                GameLocale.Text("إغلاق", "Close")))
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.x + 112f : panel.x + 18f, panel.y + 12f, width - 130f, 34f),
+                GameLocale.ForDisplay(GameLocale.Text("دفتر الرحلة", "Journey Journal")), titleStyle);
+            if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? panel.x + 18f : panel.xMax - 94f, panel.y + 12f, 76f, 32f),
+                GameLocale.ForDisplay(GameLocale.Text("إغلاق", "Close"))))
             {
                 CloseJournal();
                 return;
@@ -188,8 +190,8 @@ namespace EchoesOfTheRift.UI
                     continue;
                 }
                 bool isHeading = !line.StartsWith("• ") && !line.StartsWith("✓ ");
-                GUI.Label(new Rect(16f, y, content.width - 28f, rowHeight * 1.5f),
-                    line, isHeading ? titleStyle : lineStyle);
+                GUI.Label(new Rect(GameLocale.IsRightToLeft ? 12f : 16f, y, content.width - 28f, rowHeight * 1.5f),
+                    GameLocale.ForDisplay(line), isHeading ? titleStyle : lineStyle);
                 y += rowHeight * (isHeading ? 1.45f : 1.2f);
             }
             GUI.EndScrollView();

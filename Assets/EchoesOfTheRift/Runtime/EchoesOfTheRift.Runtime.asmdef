@@ -1,7 +1,10 @@
 {
   "name": "EchoesOfTheRift.Runtime",
   "rootNamespace": "EchoesOfTheRift",
-  "references": ["Unity.InputSystem"],
+  "references": [
+    "RTLTMPro",
+    "Unity.InputSystem"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

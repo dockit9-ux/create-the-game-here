@@ -91,26 +91,28 @@ namespace EchoesOfTheRift.UI
             GUI.color = new Color(1f, 1f, 1f, entrance);
             float titleTop = safe.y + safe.height * 0.08f;
             float panelWidth = Mathf.Min(safe.width * 0.54f, 470f);
-            GUI.Label(new Rect(safe.x + 24f, titleTop, panelWidth, 64f),
-                GameLocale.Text("أصداء الصدع", "ECHOES OF THE RIFT"), titleStyle);
-            GUI.Label(new Rect(safe.x + 24f, titleTop + 60f, panelWidth, 30f),
-                GameLocale.Text("حين يستيقظ الصدع، يتردد صدى العالم.", "When the Rift awakens, the world answers."),
+            float titleX = GameLocale.IsRightToLeft ? safe.xMax - panelWidth - 24f : safe.x + 24f;
+            GUI.Label(new Rect(titleX, titleTop, panelWidth, 64f),
+                GameLocale.ForDisplay(GameLocale.Text("أصداء الصدع", "ECHOES OF THE RIFT")), titleStyle);
+            GUI.Label(new Rect(titleX, titleTop + 60f, panelWidth, 30f),
+                GameLocale.ForDisplay(GameLocale.Text("حين يستيقظ الصدع، يتردد صدى العالم.", "When the Rift awakens, the world answers.")),
                 subtitleStyle);
 
             float buttonWidth = Mathf.Min(340f, safe.width * 0.47f);
             float buttonHeight = Mathf.Clamp(safe.height * 0.13f, 40f, 52f);
-            float buttonX = safe.x + 40f;
+            float buttonX = GameLocale.IsRightToLeft ? safe.xMax - buttonWidth - 40f : safe.x + 40f;
             float firstY = safe.y + safe.height * 0.47f;
 
             GUI.Label(new Rect(buttonX, firstY - 44f, buttonWidth, 30f),
-                GameLocale.Text("اختر خانة الحفظ", "Choose a Save Slot"), subtitleStyle);
+                GameLocale.ForDisplay(GameLocale.Text("اختر خانة الحفظ", "Choose a Save Slot")), subtitleStyle);
             float slotGap = 6f;
             float slotWidth = (buttonWidth - slotGap * (SaveService.SaveSlotCount - 1)) /
                 SaveService.SaveSlotCount;
             for (int slot = 1; slot <= SaveService.SaveSlotCount; slot++)
             {
                 int capturedSlot = slot;
-                float slotX = buttonX + (slot - 1) * (slotWidth + slotGap);
+                float visualSlot = GameLocale.IsRightToLeft ? SaveService.SaveSlotCount - slot : slot - 1;
+                float slotX = buttonX + visualSlot * (slotWidth + slotGap);
                 bool hasSave = SaveService.HasValidSaveInSlot(slot);
                 string slotText = GameLocale.Text(
                     "فتحة " + slot + (hasSave ? " • محفوظ" : " • فارغة"),
@@ -120,7 +122,7 @@ namespace EchoesOfTheRift.UI
                     ? new Color(0.45f, 0.32f, 0.72f, 1f)
                     : new Color(0.16f, 0.23f, 0.36f, 0.88f);
                 GUI.enabled = !isLoading;
-                if (GUI.Button(new Rect(slotX, firstY - 12f, slotWidth, 38f), slotText, buttonStyle))
+                if (GUI.Button(new Rect(slotX, firstY - 12f, slotWidth, 38f), GameLocale.ForDisplay(slotText), buttonStyle))
                     SelectSaveSlot(capturedSlot);
                 GUI.backgroundColor = oldBackground;
             }
@@ -137,20 +139,20 @@ namespace EchoesOfTheRift.UI
                 GameLocale.Text("اعتمادات المشروع", "Credits"), () => creditsOpen = true);
             GUI.enabled = true;
 
-            Rect languageRect = new Rect(safe.x + 12f, safe.yMax - 44f, 130f, 34f);
-            if (GUI.Button(languageRect, GameLocale.Text("English", "العربية"), buttonStyle))
+            Rect languageRect = new Rect(GameLocale.IsRightToLeft ? safe.xMax - 142f : safe.x + 12f, safe.yMax - 44f, 130f, 34f);
+            if (GUI.Button(languageRect, GameLocale.ForDisplay(GameLocale.Text("English", "العربية")), buttonStyle))
             {
                 GameLocale.SetLanguage(GameLocale.CurrentLanguage == GameLanguage.Arabic
                     ? GameLanguage.English : GameLanguage.Arabic);
             }
 
-            Rect exitRect = new Rect(safe.xMax - 112f, safe.yMax - 44f, 100f, 34f);
-            if (GUI.Button(exitRect, GameLocale.Text("خروج", "Exit"), buttonStyle))
+            Rect exitRect = new Rect(GameLocale.IsRightToLeft ? safe.x + 12f : safe.xMax - 112f, safe.yMax - 44f, 100f, 34f);
+            if (GUI.Button(exitRect, GameLocale.ForDisplay(GameLocale.Text("خروج", "Exit")), buttonStyle))
                 Application.Quit();
 
             if (!string.IsNullOrEmpty(statusMessage))
                 GUI.Label(new Rect(safe.x + 12f, safe.yMax - 82f, safe.width - 24f, 30f),
-                    statusMessage, footerStyle);
+                    GameLocale.ForDisplay(statusMessage), footerStyle);
 
             if (creditsOpen) DrawCredits(safe);
             if (overwriteConfirmationOpen) DrawOverwriteConfirmation(safe);
@@ -211,16 +213,16 @@ namespace EchoesOfTheRift.UI
                 safe.center.y - 104f, width, 208f);
             GUI.Box(panel, GUIContent.none, panelStyle);
             GUI.Label(new Rect(panel.x + 18f, panel.y + 22f, panel.width - 36f, 66f),
-                GameLocale.Text(
+                GameLocale.ForDisplay(GameLocale.Text(
                     "هذه الخانة تحتوي تقدماً محفوظاً. هل تريد بدء لعبة جديدة ومسحها؟",
-                    "This slot contains saved progress. Start a new game and erase it?"),
+                    "This slot contains saved progress. Start a new game and erase it?")),
                 footerStyle);
 
             float buttonWidth = (panel.width - 52f) * 0.5f;
             GUI.enabled = !isLoading;
-            DrawPrimaryButton(new Rect(panel.x + 18f, panel.yMax - 64f, buttonWidth, 42f),
+            DrawPrimaryButton(new Rect(GameLocale.IsRightToLeft ? panel.xMax - 18f - buttonWidth : panel.x + 18f, panel.yMax - 64f, buttonWidth, 42f),
                 GameLocale.Text("مسح وبدء جديد", "Erase & Start"), BeginNewGame);
-            DrawSecondaryButton(new Rect(panel.x + 34f + buttonWidth, panel.yMax - 64f,
+            DrawSecondaryButton(new Rect(GameLocale.IsRightToLeft ? panel.x + 34f : panel.x + 34f + buttonWidth, panel.yMax - 64f,
                 buttonWidth, 42f), GameLocale.Text("إلغاء", "Cancel"),
                 () => overwriteConfirmationOpen = false);
             GUI.enabled = true;
@@ -257,14 +259,14 @@ namespace EchoesOfTheRift.UI
                 safe.width * 0.72f, safe.height * 0.56f);
             GUI.Box(panel, GUIContent.none, panelStyle);
             GUI.Label(new Rect(panel.x + 18f, panel.y + 18f, panel.width - 36f, 42f),
-                GameLocale.Text("عن المشروع", "About the Project"), titleStyle);
+                GameLocale.ForDisplay(GameLocale.Text("عن المشروع", "About the Project")), titleStyle);
             GUI.Label(new Rect(panel.x + 22f, panel.y + 80f, panel.width - 44f, 100f),
-                GameLocale.Text(
+                GameLocale.ForDisplay(GameLocale.Text(
                     "أصداء الصدع — لعبة تقمّص أدوار وحركة ثلاثية الأبعاد قيد التطوير.\nمشروع مستقل يقوده صاحبه، ويُبنى تدريجياً من أنظمة قابلة للاختبار.",
-                    "Echoes of the Rift — a 3D action RPG in development.\nAn independently directed project, being built through testable gameplay systems."),
+                    "Echoes of the Rift — a 3D action RPG in development.\nAn independently directed project, being built through testable gameplay systems.")),
                 footerStyle);
             if (GUI.Button(new Rect(panel.x + 26f, panel.yMax - 58f, panel.width - 52f, 40f),
-                GameLocale.Text("إغلاق", "Close"), buttonStyle))
+                GameLocale.ForDisplay(GameLocale.Text("إغلاق", "Close")), buttonStyle))
                 creditsOpen = false;
         }
 
@@ -273,14 +275,14 @@ namespace EchoesOfTheRift.UI
             Rect panel = new Rect(safe.center.x - 150f, safe.center.y - 42f, 300f, 84f);
             GUI.Box(panel, GUIContent.none, panelStyle);
             GUI.Label(new Rect(panel.x + 12f, panel.y + 18f, panel.width - 24f, 48f),
-                GameLocale.Text("جارٍ دخول العالم...", "Entering the world..."), titleStyle);
+                GameLocale.ForDisplay(GameLocale.Text("جارٍ دخول العالم...", "Entering the world...")), titleStyle);
         }
 
         private void DrawPrimaryButton(Rect rect, string label, System.Action action)
         {
             Color previous = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.56f, 0.31f, 0.82f, 0.96f);
-            if (GUI.Button(rect, label, buttonStyle)) action();
+            if (GUI.Button(rect, GameLocale.ForDisplay(label), buttonStyle)) action();
             GUI.backgroundColor = previous;
         }
 
@@ -288,7 +290,7 @@ namespace EchoesOfTheRift.UI
         {
             Color previous = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.18f, 0.29f, 0.46f, 0.95f);
-            if (GUI.Button(rect, label, buttonStyle)) action();
+            if (GUI.Button(rect, GameLocale.ForDisplay(label), buttonStyle)) action();
             GUI.backgroundColor = previous;
         }
 

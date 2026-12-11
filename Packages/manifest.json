@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "com.unity.inputsystem": "1.20.2",
-    "com.unity.render-pipelines.universal": "17.3.0"
+    "com.unity.render-pipelines.universal": "17.3.0",
+    "com.nosuchstudio.rtltmpro": "https://github.com/hk1ll3r/RTLTMPro.git?path=/UPMPackage#v4.0.0"
   }
 }

@@ -285,13 +285,15 @@ namespace EchoesOfTheRift.Settings
         private void OnGUI()
         {
             EnsureStyles();
+            GameLocale.ApplyTextAlignment(headingStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
+            GameLocale.ApplyTextAlignment(rowStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             Rect safe = SafeGuiArea();
-            if (GUI.Button(new Rect(safe.xMax - 132f, safe.y + 12f, 120f, 40f),
-                GameLocale.Text("الإعدادات", "Settings")))
+            if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? safe.x + 12f : safe.xMax - 132f, safe.y + 12f, 120f, 40f),
+                GameLocale.ForDisplay(GameLocale.Text("الإعدادات", "Settings"))))
                 settingsOpen = !settingsOpen;
 
-            if (showPauseButton && GUI.Button(new Rect(safe.x + 12f, safe.y + 122f, 108f, 40f),
-                isPaused ? GameLocale.Text("متابعة", "Resume") : GameLocale.Text("إيقاف مؤقت", "Pause")))
+            if (showPauseButton && GUI.Button(new Rect(GameLocale.IsRightToLeft ? safe.xMax - 120f : safe.x + 12f, safe.y + 122f, 108f, 40f),
+                GameLocale.ForDisplay(isPaused ? GameLocale.Text("متابعة", "Resume") : GameLocale.Text("إيقاف مؤقت", "Pause"))))
                 TogglePause();
 
             if (!settingsOpen && !isPaused) return;
@@ -302,7 +304,7 @@ namespace EchoesOfTheRift.Settings
                 safe.center.y - panelHeight * 0.5f, panelWidth, panelHeight);
             GUI.Box(panel, GUIContent.none);
             GUI.Label(new Rect(panel.x + 16f, panel.y + 10f, panel.width - 32f, 32f),
-                GameLocale.Text("إعدادات اللعبة", "Game Settings"), headingStyle);
+                GameLocale.ForDisplay(GameLocale.Text("إعدادات اللعبة", "Game Settings")), headingStyle);
 
             Rect view = new Rect(panel.x + 8f, panel.y + 48f, panel.width - 16f, panel.height - 104f);
             Rect content = new Rect(0f, 0f, view.width - 22f, 470f);
@@ -339,7 +341,7 @@ namespace EchoesOfTheRift.Settings
             GUI.EndScrollView();
 
             if (GUI.Button(new Rect(panel.x + 16f, panel.yMax - 46f, panel.width - 32f, 34f),
-                GameLocale.Text("حفظ وإغلاق", "Save & Close")))
+                GameLocale.ForDisplay(GameLocale.Text("حفظ وإغلاق", "Save & Close"))))
             {
                 SaveSettings();
                 settingsOpen = false;
@@ -378,22 +380,22 @@ namespace EchoesOfTheRift.Settings
 
         private void DrawSectionLabel(Rect panel, ref float y, string text)
         {
-            GUI.Label(new Rect(panel.x + 16f, y, panel.width - 32f, 24f), text, headingStyle);
+            GUI.Label(new Rect(panel.x + 16f, y, panel.width - 32f, 24f), GameLocale.ForDisplay(text), headingStyle);
             y += 26f;
         }
 
         private void DrawChoiceRow(Rect panel, ref float y, string label, string first,
             string second, string third, int selected, System.Action<int> change)
         {
-            GUI.Label(new Rect(panel.x + 16f, y, 138f, 30f), label, rowStyle);
-            float x = panel.x + 156f;
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.xMax - 154f : panel.x + 16f, y, 138f, 30f), GameLocale.ForDisplay(label), rowStyle);
+            float x = GameLocale.IsRightToLeft ? panel.x + 18f : panel.x + 156f;
             float buttonWidth = (panel.width - 184f) / (string.IsNullOrEmpty(third) ? 2f : 3f);
             string[] labels = string.IsNullOrEmpty(third)
                 ? new[] { first, second } : new[] { first, second, third };
             for (int index = 0; index < labels.Length; index++)
             {
-                if (GUI.Button(new Rect(x + index * buttonWidth, y, buttonWidth - 4f, 30f),
-                    labels[index]))
+                if (GUI.Button(new Rect(x + (GameLocale.IsRightToLeft ? labels.Length - 1 - index : index) * buttonWidth, y, buttonWidth - 4f, 30f),
+                    GameLocale.ForDisplay(labels[index])))
                     change(index);
             }
             y += 34f;
@@ -402,13 +404,13 @@ namespace EchoesOfTheRift.Settings
         private void DrawSliderRow(Rect panel, ref float y, string label, float value,
             float minimum, float maximum, System.Action<float> change, string format)
         {
-            GUI.Label(new Rect(panel.x + 16f, y, 150f, 28f), label, rowStyle);
-            float sliderX = panel.x + 164f;
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.xMax - 166f : panel.x + 16f, y, 150f, 28f), GameLocale.ForDisplay(label), rowStyle);
+            float sliderX = GameLocale.IsRightToLeft ? panel.x + 78f : panel.x + 164f;
             float sliderWidth = panel.width - 242f;
             float next = GUI.HorizontalSlider(new Rect(sliderX, y + 9f, sliderWidth, 20f),
                 value, minimum, maximum);
             GUI.Label(new Rect(panel.xMax - 68f, y, 54f, 28f),
-                format == "0%" ? Mathf.RoundToInt(next * 100f).ToString() + "%" : next.ToString(format),
+                GameLocale.ForDisplay(format == "0%" ? Mathf.RoundToInt(next * 100f).ToString() + "%" : next.ToString(format)),
                 rowStyle);
             if (!Mathf.Approximately(next, value)) change(next);
             y += 30f;
@@ -417,9 +419,9 @@ namespace EchoesOfTheRift.Settings
         private void DrawToggleRow(Rect panel, ref float y, string label, bool value,
             System.Action<bool> change)
         {
-            GUI.Label(new Rect(panel.x + 16f, y, panel.width - 138f, 28f), label, rowStyle);
-            if (GUI.Button(new Rect(panel.xMax - 112f, y, 96f, 28f),
-                value ? GameLocale.Text("مفعّل", "On") : GameLocale.Text("متوقف", "Off")))
+            GUI.Label(new Rect(panel.x + 16f, y, panel.width - 138f, 28f), GameLocale.ForDisplay(label), rowStyle);
+            if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? panel.x + 16f : panel.xMax - 112f, y, 96f, 28f),
+                GameLocale.ForDisplay(value ? GameLocale.Text("مفعّل", "On") : GameLocale.Text("متوقف", "Off"))))
                 change(!value);
             y += 30f;
         }

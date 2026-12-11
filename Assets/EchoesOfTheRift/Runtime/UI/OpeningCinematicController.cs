@@ -187,9 +187,9 @@ namespace EchoesOfTheRift.UI
             if (!isLoading && string.IsNullOrEmpty(loadError))
             {
                 GUI.Label(new Rect(safe.x + 24f, safe.yMax - 88f, safe.width - 48f, 56f),
-                    caption, captionStyle);
+                    GameLocale.ForDisplay(caption), captionStyle);
                 if (GUI.Button(new Rect(safe.xMax - 156f, safe.y + 18f, 140f, 42f),
-                    GameLocale.Text("تخطي المقدمة", "Skip Intro"), skipStyle))
+                    GameLocale.ForDisplay(GameLocale.Text("تخطي المقدمة", "Skip Intro")), skipStyle))
                     CompleteAndLoad();
             }
             else
@@ -198,9 +198,9 @@ namespace EchoesOfTheRift.UI
                     ? GameLocale.Text("جارٍ فتح العالم...", "Opening the world...")
                     : loadError;
                 GUI.Label(new Rect(safe.center.x - 210f, safe.center.y - 34f, 420f, 68f),
-                    message, captionStyle);
+                    GameLocale.ForDisplay(message), captionStyle);
                 if (!isLoading && GUI.Button(new Rect(safe.center.x - 90f,
-                    safe.center.y + 40f, 180f, 42f), GameLocale.Text("دخول العالم", "Enter World"), skipStyle))
+                    safe.center.y + 40f, 180f, 42f), GameLocale.ForDisplay(GameLocale.Text("دخول العالم", "Enter World")), skipStyle))
                     StartCoroutine(FadeAndLoadGameplay());
             }
         }
