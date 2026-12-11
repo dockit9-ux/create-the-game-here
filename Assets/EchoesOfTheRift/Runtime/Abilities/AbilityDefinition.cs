@@ -1,4 +1,5 @@
 using UnityEngine;
+using EchoesOfTheRift.Localization;
 
 namespace EchoesOfTheRift.Abilities
 {
@@ -19,6 +20,7 @@ namespace EchoesOfTheRift.Abilities
     {
         [SerializeField] private string abilityId = "ability.rift_blast";
         [SerializeField] private string displayNameArabic = "انفجار الصدع";
+        [SerializeField] private string displayNameEnglish = "Rift Blast";
         [SerializeField] private AbilityBehavior behavior = AbilityBehavior.ForwardBlast;
         [SerializeField, Min(0f)] private float energyCost = 24f;
         [SerializeField, Min(0.1f)] private float cooldownSeconds = 5f;
@@ -39,6 +41,8 @@ namespace EchoesOfTheRift.Abilities
 
         public string AbilityId => abilityId;
         public string DisplayNameArabic => displayNameArabic;
+        public string DisplayNameEnglish => displayNameEnglish;
+        public string DisplayName => GameLocale.Text(displayNameArabic, displayNameEnglish);
         public AbilityBehavior Behavior => behavior;
         public float EnergyCost => energyCost;
         public float CooldownSeconds => cooldownSeconds;
@@ -67,6 +71,11 @@ namespace EchoesOfTheRift.Abilities
             forwardOffset = Mathf.Max(0f, offset);
             radius = Mathf.Max(0.1f, areaRadius);
             damage = Mathf.Max(0f, baseDamage);
+        }
+
+        public void SetEnglishName(string englishName)
+        {
+            displayNameEnglish = string.IsNullOrWhiteSpace(englishName) ? displayNameArabic : englishName.Trim();
         }
 
         public void ConfigureBehavior(AbilityBehavior abilityBehavior, float speed,

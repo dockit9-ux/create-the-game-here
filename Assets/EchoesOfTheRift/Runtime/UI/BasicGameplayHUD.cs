@@ -95,7 +95,7 @@ namespace EchoesOfTheRift.UI
             GUI.Box(new Rect(width * 0.40f, 14f, width * 0.58f, 38f), GUIContent.none);
             GUI.Label(new Rect(width * 0.41f, 18f, width * 0.56f, 28f),
                 GameLocale.ForDisplay(transformations != null && transformations.IsActive
-                    ? GameLocale.Text("أصداء الصدع  •  ", "ECHOES OF THE RIFT  •  ") + transformations.CurrentForm.DisplayNameArabic
+                    ? GameLocale.Text("أصداء الصدع  •  ", "ECHOES OF THE RIFT  •  ") + transformations.CurrentForm.DisplayName
                     : GameLocale.Text("أصداء الصدع  •  فيردانت ريتش", "ECHOES OF THE RIFT  •  VERDANT REACH")), labelStyle);
 
             DrawControl(new Rect(18f, 118f, 126f, 54f), GameLocale.Text("ركض", "Run"));

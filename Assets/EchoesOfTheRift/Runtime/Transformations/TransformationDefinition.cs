@@ -1,5 +1,6 @@
 using UnityEngine;
 using EchoesOfTheRift.Abilities;
+using EchoesOfTheRift.Localization;
 
 namespace EchoesOfTheRift.Transformations
 {
@@ -18,6 +19,7 @@ namespace EchoesOfTheRift.Transformations
         [SerializeField] private TransformationForm form;
         [SerializeField] private string formId = "form.rift_awakening";
         [SerializeField] private string displayNameArabic = "يقظة الصدع";
+        [SerializeField] private string displayNameEnglish = "Rift Awakening";
         [SerializeField, Min(1f)] private float durationSeconds = 25f;
         [SerializeField, Min(0f)] private float energyCost = 35f;
         [SerializeField, Min(0f)] private float cooldownSeconds = 8f;
@@ -30,6 +32,8 @@ namespace EchoesOfTheRift.Transformations
         public TransformationForm Form => form;
         public string FormId => formId;
         public string DisplayNameArabic => displayNameArabic;
+        public string DisplayNameEnglish => displayNameEnglish;
+        public string DisplayName => GameLocale.Text(displayNameArabic, displayNameEnglish);
         public float DurationSeconds => durationSeconds;
         public float EnergyCost => energyCost;
         public float CooldownSeconds => cooldownSeconds;
@@ -38,6 +42,11 @@ namespace EchoesOfTheRift.Transformations
         public float DamageTakenMultiplier => damageTakenMultiplier;
         public Color AuraColor => auraColor;
         public AbilityDefinition UniqueAbility => uniqueAbility;
+
+        public void SetEnglishName(string englishName)
+        {
+            displayNameEnglish = string.IsNullOrWhiteSpace(englishName) ? displayNameArabic : englishName.Trim();
+        }
 
         public void SetUniqueAbility(AbilityDefinition ability)
         {

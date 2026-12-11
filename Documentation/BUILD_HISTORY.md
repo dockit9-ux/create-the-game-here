@@ -74,3 +74,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-11 | feature/unity-foundation | Added pinned RTLTMPro 4.0.0 Git UPM dependency, cached Arabic shaping/bidi formatter, formatter routing across current IMGUI labels/buttons, English HUD labels and RTL-mirrored menu/inventory/journal/settings layouts | Pending | Not run in Unity | No APK |
 
 | 2026-12-11 | feature/unity-foundation | Extended Arabic shaping/RTL formatter coverage to world map, shops, crafting and diagnostics; mirrored their key controls and fixed world-map panel sizing to use Screen.width; expanded automated coverage tests | Passed source CI in run #48708116897 | Not run in Unity | No APK |
+
+| 2026-12-11 | feature/unity-foundation | Added language-aware English display names for all eight special techniques and four transformations; bootstrapper backfills existing assets and HUD/ability/projectile presentation uses localized names without changing IDs or gameplay stats | Pending | Not run in Unity | No APK |

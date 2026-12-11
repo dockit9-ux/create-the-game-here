@@ -41,13 +41,13 @@ namespace EchoesOfTheRift.Editor
             EnsureFolder(TransformationFolder);
             AbilityDefinition[] abilities =
             {
-                EnsureAbility("Ability_RiftBlast.asset", "ability.rift_blast", "انفجار الصدع",
+                EnsureAbility("Ability_RiftBlast.asset", "ability.rift_blast", "انفجار الصدع", "Rift Blast",
                     22f, 5f, 2.5f, 2.1f, 34f),
-                EnsureAbility("Ability_Earthbreaker.asset", "ability.earthbreaker", "كاسر الأرض",
+                EnsureAbility("Ability_Earthbreaker.asset", "ability.earthbreaker", "كاسر الأرض", "Earthbreaker",
                     30f, 7f, 1.8f, 3.0f, 48f),
-                EnsureAbility("Ability_NovaBurst.asset", "ability.nova_burst", "انفجار نوفا",
+                EnsureAbility("Ability_NovaBurst.asset", "ability.nova_burst", "انفجار نوفا", "Nova Burst",
                     42f, 9f, 2.8f, 3.4f, 64f),
-                EnsureAbility("Ability_VoidImpact.asset", "ability.void_impact", "صدمة الفراغ",
+                EnsureAbility("Ability_VoidImpact.asset", "ability.void_impact", "صدمة الفراغ", "Void Impact",
                     55f, 12f, 3.2f, 3.8f, 82f)
             };
             abilities[0].ConfigureBehavior(AbilityBehavior.ForwardBlast, 12f, 0f, 4f, 1f, 0f, 0f, 0, new Color(0.05f, 0.9f, 0.8f));
@@ -58,16 +58,16 @@ namespace EchoesOfTheRift.Editor
             TransformationDefinition[] forms =
             {
                 EnsureTransformation("Transformation_RiftAwakening.asset",
-                    TransformationForm.RiftAwakening, "form.rift_awakening", "يقظة الصدع",
+                    TransformationForm.RiftAwakening, "form.rift_awakening", "يقظة الصدع", "Rift Awakening",
                     25f, 35f, 1.30f, 1.12f, 0.82f, new Color(0.05f, 0.90f, 0.78f)),
                 EnsureTransformation("Transformation_WildheartAscension.asset",
-                    TransformationForm.WildheartAscension, "form.wildheart_ascension", "ارتقاء القلب البري",
+                    TransformationForm.WildheartAscension, "form.wildheart_ascension", "ارتقاء القلب البري", "Wildheart Ascension",
                     22f, 40f, 1.55f, 1.05f, 0.70f, new Color(0.88f, 0.32f, 0.08f)),
                 EnsureTransformation("Transformation_AstralAscendant.asset",
-                    TransformationForm.AstralAscendant, "form.astral_ascendant", "السامي النجمي",
+                    TransformationForm.AstralAscendant, "form.astral_ascendant", "السامي النجمي", "Astral Ascendant",
                     20f, 48f, 1.42f, 1.18f, 0.76f, new Color(0.28f, 0.48f, 1.0f)),
                 EnsureTransformation("Transformation_RiftSovereign.asset",
-                    TransformationForm.RiftSovereign, "form.rift_sovereign", "سيّد الصدع",
+                    TransformationForm.RiftSovereign, "form.rift_sovereign", "سيّد الصدع", "Rift Sovereign",
                     18f, 60f, 1.85f, 1.22f, 0.62f, new Color(0.86f, 0.12f, 0.94f))
             };
 
@@ -84,36 +84,38 @@ namespace EchoesOfTheRift.Editor
         {
             TransformationDefinition[] forms = LoadAllTransformations();
             AbilityDefinition spiralCore = EnsureAbility("Ability_SpiralCore.asset",
-                "ability.spiral_core", "النواة الحلزونية", 18f, 4.5f, 0.6f, 0.4f, 26f);
+                "ability.spiral_core", "النواة الحلزونية", "Spiral Core", 18f, 4.5f, 0.6f, 0.4f, 26f);
             spiralCore.ConfigureBehavior(AbilityBehavior.Projectile, 13f, 0f, 2.5f, 1f, 0f, 0f, 1,
                 new Color(0.08f, 0.85f, 1f));
 
             AbilityDefinition shadowFlash = EnsureAbility("Ability_ShadowFlash.asset",
-                "ability.shadow_flash", "وميض الظل", 24f, 6f, 0.5f, 2.1f, 39f);
+                "ability.shadow_flash", "وميض الظل", "Shadow Flash", 24f, 6f, 0.5f, 2.1f, 39f);
             shadowFlash.ConfigureBehavior(AbilityBehavior.DashStrike, 14f, 6.2f, 5f, 1f, 0f, 0f, 0,
                 new Color(0.25f, 0.12f, 0.48f));
 
             AbilityDefinition astralEdge = EnsureAbility("Ability_AstralEdge.asset",
-                "ability.astral_edge", "النصل النجمي", 28f, 11f, 0f, 1f, 0f);
+                "ability.astral_edge", "النصل النجمي", "Astral Edge", 28f, 11f, 0f, 1f, 0f);
             astralEdge.ConfigureBehavior(AbilityBehavior.WeaponEnhancement, 14f, 0f, 0f, 1.65f, 9f, 0f, 0,
                 new Color(0.35f, 0.65f, 1f));
 
             AbilityDefinition celestialSpear = EnsureAbility("Ability_CelestialSpear.asset",
-                "ability.celestial_spear", "الرمح السماوي", 38f, 9f, 0.7f, 0.3f, 62f);
+                "ability.celestial_spear", "الرمح السماوي", "Celestial Spear", 38f, 9f, 0.7f, 0.3f, 62f);
             celestialSpear.ConfigureBehavior(AbilityBehavior.PiercingProjectile, 22f, 0f, 7f, 1f, 0f, 0f, 4,
                 new Color(0.9f, 0.85f, 0.45f));
 
-            return new[]
+            AbilityDefinition[] catalogue = new[]
             {
                 spiralCore,
-                EnsureAbility("Ability_RiftBlast.asset", "ability.rift_blast", "انفجار الصدع", 22f, 5f, 2.5f, 2.1f, 34f),
+                EnsureAbility("Ability_RiftBlast.asset", "ability.rift_blast", "انفجار الصدع", "Rift Blast", 22f, 5f, 2.5f, 2.1f, 34f),
                 shadowFlash,
-                EnsureAbility("Ability_Earthbreaker.asset", "ability.earthbreaker", "كاسر الأرض", 30f, 7f, 1.8f, 3f, 48f),
+                EnsureAbility("Ability_Earthbreaker.asset", "ability.earthbreaker", "كاسر الأرض", "Earthbreaker", 30f, 7f, 1.8f, 3f, 48f),
                 astralEdge,
-                EnsureAbility("Ability_NovaBurst.asset", "ability.nova_burst", "انفجار نوفا", 42f, 9f, 2.8f, 3.4f, 64f),
+                EnsureAbility("Ability_NovaBurst.asset", "ability.nova_burst", "انفجار نوفا", "Nova Burst", 42f, 9f, 2.8f, 3.4f, 64f),
                 celestialSpear,
-                EnsureAbility("Ability_VoidImpact.asset", "ability.void_impact", "صدمة الفراغ", 55f, 12f, 3.2f, 3.8f, 82f)
+                EnsureAbility("Ability_VoidImpact.asset", "ability.void_impact", "صدمة الفراغ", "Void Impact", 55f, 12f, 3.2f, 3.8f, 82f)
             };
+            AssetDatabase.SaveAssets();
+            return catalogue;
         }
 
         internal static NPCDefinition[] LoadStoryNPCs()
@@ -641,31 +643,38 @@ namespace EchoesOfTheRift.Editor
             return asset;
         }
 
-        private static AbilityDefinition EnsureAbility(string fileName, string id, string arabicName,
-            float cost, float cooldown, float offset, float radius, float damage)
+        private static AbilityDefinition EnsureAbility(string fileName, string id,
+            string arabicName, string englishName, float cost, float cooldown,
+            float offset, float radius, float damage)
         {
             EnsureFolder(AbilityFolder);
             string path = AbilityFolder + "/" + fileName;
             AbilityDefinition asset = AssetDatabase.LoadAssetAtPath<AbilityDefinition>(path);
-            if (asset != null) return asset;
-
-            asset = ScriptableObject.CreateInstance<AbilityDefinition>();
-            asset.Configure(id, arabicName, cost, cooldown, offset, radius, damage);
-            AssetDatabase.CreateAsset(asset, path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<AbilityDefinition>();
+                asset.Configure(id, arabicName, cost, cooldown, offset, radius, damage);
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            asset.SetEnglishName(englishName);
+            EditorUtility.SetDirty(asset);
             return asset;
         }
 
         private static TransformationDefinition EnsureTransformation(string fileName,
-            TransformationForm form, string id, string arabicName, float duration,
-            float cost, float damage, float movement, float defense, Color aura)
+            TransformationForm form, string id, string arabicName, string englishName,
+            float duration, float cost, float damage, float movement, float defense, Color aura)
         {
             string path = TransformationFolder + "/" + fileName;
             TransformationDefinition asset = AssetDatabase.LoadAssetAtPath<TransformationDefinition>(path);
-            if (asset != null) return asset;
-
-            asset = ScriptableObject.CreateInstance<TransformationDefinition>();
-            asset.Configure(form, id, arabicName, duration, cost, damage, movement, defense, aura);
-            AssetDatabase.CreateAsset(asset, path);
+            if (asset == null)
+            {
+                asset = ScriptableObject.CreateInstance<TransformationDefinition>();
+                asset.Configure(form, id, arabicName, duration, cost, damage, movement, defense, aura);
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            asset.SetEnglishName(englishName);
+            EditorUtility.SetDirty(asset);
             return asset;
         }
 

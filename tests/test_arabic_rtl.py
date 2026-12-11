@@ -130,6 +130,25 @@ class ArabicRtlLocalizationTests(unittest.TestCase):
         self.assertIn("GameLocale.ApplyTextAlignment(detailStyle", diagnostics)
         self.assertIn("GameLocale.IsRightToLeft ? panel.x + 12f", diagnostics)
 
+    def test_ability_and_transformation_names_are_bilingual_and_backfilled(self):
+        ability = (ROOT / "Assets/EchoesOfTheRift/Runtime/Abilities/AbilityDefinition.cs").read_text(encoding="utf-8")
+        form = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs").read_text(encoding="utf-8")
+        bootstrap = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
+        caster = (ROOT / "Assets/EchoesOfTheRift/Runtime/Abilities/PlayerAbilityCaster.cs").read_text(encoding="utf-8")
+        hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs").read_text(encoding="utf-8")
+        for current in (ability, form):
+            self.assertIn("displayNameEnglish", current)
+            self.assertIn("DisplayName => GameLocale.Text(displayNameArabic, displayNameEnglish)", current)
+            self.assertIn("SetEnglishName(string englishName)", current)
+        for name in ("Rift Blast", "Earthbreaker", "Nova Burst", "Void Impact", "Spiral Core",
+                     "Shadow Flash", "Astral Edge", "Celestial Spear", "Rift Awakening",
+                     "Wildheart Ascension", "Astral Ascendant", "Rift Sovereign"):
+            self.assertIn('"' + name + '"', bootstrap)
+        self.assertIn("asset.SetEnglishName(englishName)", bootstrap)
+        self.assertIn("secondaryAbility.DisplayName", caster)
+        self.assertIn('ability.DisplayName + " • Projectile"', caster)
+        self.assertIn("transformations.CurrentForm.DisplayName", hud)
+
     def test_inventory_and_journal_apply_rtl_alignment_and_mirror_actions(self):
         inventory = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")
         journal = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs").read_text(encoding="utf-8")

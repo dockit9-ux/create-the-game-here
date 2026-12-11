@@ -44,7 +44,7 @@ namespace EchoesOfTheRift.Abilities
         private AudioSource audioSource;
         private float nextPrimaryCastTime;
         private float nextSecondaryCastTime;
-        public string CurrentSecondaryAbilityName => secondaryAbility != null ? secondaryAbility.DisplayNameArabic : string.Empty;
+        public string CurrentSecondaryAbilityName => secondaryAbility != null ? secondaryAbility.DisplayName : string.Empty;
 
         private void Awake()
         {
@@ -257,7 +257,7 @@ namespace EchoesOfTheRift.Abilities
                 if (collider != null) collider.enabled = false;
             }
 
-            projectileObject.name = ability.DisplayNameArabic + " • Projectile";
+            projectileObject.name = ability.DisplayName + " • Projectile";
             projectileObject.layer = 2;
             RiftAbilityProjectile flight = projectileObject.GetComponent<RiftAbilityProjectile>();
             if (flight == null) flight = projectileObject.AddComponent<RiftAbilityProjectile>();
