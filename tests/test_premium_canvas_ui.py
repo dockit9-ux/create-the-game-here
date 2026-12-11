@@ -97,6 +97,36 @@ class PremiumCanvasUiTests(unittest.TestCase):
         self.assertIn("PremiumMainMenuCanvasView", main_builder)
         self.assertIn("PremiumGameplayCanvasView", validation_builder)
 
+    def test_inventory_and_journal_use_live_scrollable_canvas_panels(self):
+        view = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumInventoryJournalCanvasView.cs")
+        for contract in (
+            "ScrollRect",
+            "VerticalLayoutGroup",
+            "ContentSizeFitter",
+            "inventoryData.InventoryChanged",
+            "questLog.ProgressChanged",
+            "inventoryData.GetItemDefinition",
+            "inventoryOverlay.UseItemFromUI",
+            "questLog.GetJournalLines()",
+            "PremiumCanvasUIFactory.ApplySafeArea",
+            "inventoryOverlay.IsOpen",
+            "journalOverlay.IsOpen",
+        ):
+            self.assertIn(contract, view)
+
+        inventory = read("Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs")
+        journal = read("Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs")
+        self.assertIn("InventoryData => inventory", inventory)
+        self.assertIn("UseItemFromUI", inventory)
+        self.assertIn("JournalData => questLog", journal)
+        self.assertIn("if (PremiumInventoryJournalCanvasView.IsActive) return;", inventory)
+        self.assertIn("if (PremiumInventoryJournalCanvasView.IsActive) return;", journal)
+
+    def test_validation_scene_attaches_and_configures_premium_inventory_journal(self):
+        source = read("Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs")
+        self.assertIn("AddComponent<PremiumInventoryJournalCanvasView>()", source)
+        self.assertIn("Configure(inventory, inventoryOverlay, questLog, questJournal)", source)
+
     def test_legacy_hud_settings_and_touch_hints_are_suppressed_when_canvas_views_are_active(self):
         basic_hud = read("Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs")
         touch_hints = read("Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs")
