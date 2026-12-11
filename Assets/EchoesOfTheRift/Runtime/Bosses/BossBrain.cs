@@ -229,20 +229,31 @@ namespace EchoesOfTheRift.Bosses
             }
 
             float multiplier = phaseIndex == 2 ? 1.55f : phaseIndex == 1 ? 1.22f : 1f;
-            if (attack.Style == BossAttackStyle.MeleeSweep) ExecuteMelee(attack, multiplier);
-            else if (attack.Style == BossAttackStyle.GroundShockwave) ExecuteShockwave(attack, multiplier);
-            else ExecuteProjectile(attack, multiplier);
+            if (attack.Style == BossAttackStyle.MeleeSweep)
+                ExecuteMelee(attack, multiplier, targetPoint);
+            else if (attack.Style == BossAttackStyle.GroundShockwave)
+                ExecuteShockwave(attack, multiplier);
+            else
+                ExecuteProjectile(attack, multiplier, targetPoint);
 
             yield return new WaitForSeconds(attack.RecoverySeconds);
             attacking = false;
             attackRoutine = null;
         }
 
-        private void ExecuteMelee(BossAttackPatternDefinition attack, float multiplier)
+        private void ExecuteMelee(BossAttackPatternDefinition attack, float multiplier,
+            Vector3 telegraphedTargetPoint)
         {
+            Vector3 targetOffsetFromTelegraph = target.position - telegraphedTargetPoint;
+            targetOffsetFromTelegraph.y = 0f;
+            float telegraphRadius = attack.Radius + 0.5f;
+            if (targetOffsetFromTelegraph.sqrMagnitude > telegraphRadius * telegraphRadius)
+                return;
+
             Vector3 delta = target.position - transform.position;
             delta.y = 0f;
             if (delta.magnitude > attack.MaximumRange + 0.35f ||
+                delta.magnitude < Mathf.Max(0f, attack.MinimumRange - 0.35f) ||
                 Vector3.Dot(transform.forward, delta.normalized) < 0.15f)
                 return;
             CombatHealth targetHealth = target.GetComponentInParent<CombatHealth>();
@@ -273,11 +284,14 @@ namespace EchoesOfTheRift.Bosses
             for (int index = 0; index < count; index++) overlapBuffer[index] = null;
         }
 
-        private void ExecuteProjectile(BossAttackPatternDefinition attack, float multiplier)
+        private void ExecuteProjectile(BossAttackPatternDefinition attack, float multiplier,
+            Vector3 telegraphedTargetPoint)
         {
             Transform origin = attackOrigin != null ? attackOrigin : transform;
-            Vector3 direction = target != null
-                ? (target.position + Vector3.up - origin.position).normalized : origin.forward;
+            Vector3 aimPoint = telegraphedTargetPoint + Vector3.up;
+            Vector3 direction = aimPoint - origin.position;
+            direction = direction.sqrMagnitude > 0.001f
+                ? direction.normalized : origin.forward;
             Vector3 spawnPosition = origin.position + Vector3.up * 1.65f + direction * 1.35f;
             GameObject projectile = RuntimeObjectPool.SpawnPrimitive(
                 PrimitiveType.Sphere, spawnPosition, Quaternion.LookRotation(direction, Vector3.up),
