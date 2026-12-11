@@ -63,6 +63,7 @@ class ChargedAndContextualCombatTests(unittest.TestCase):
         self.assertIn("aerialAttackHeightOffset", combat)
         self.assertIn('SetIntegerAnimationParameter("AttackContext", attackContext)', combat)
         self.assertIn('SetFloatAnimationParameter("AttackCharge", chargeProgress)', combat)
+        self.assertIn("(Time.time - heavyChargeStartedAt - minimum) / (maximum - minimum)", combat)
 
     def test_cancelled_charge_never_fires_and_dodge_cancels_a_hold(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
@@ -70,6 +71,8 @@ class ChargedAndContextualCombatTests(unittest.TestCase):
         self.assertIn("if (IsHeavyCharging) CancelHeavyCharge();", source)
         self.assertIn("heavyAttackRequested = false", source)
         self.assertIn("Time.timeScale <= 0f", source)
+        self.assertIn("ClearBufferedAttacks();", source)
+        self.assertIn('SetFloatAnimationParameter("AttackCharge", 0f)', source)
 
     def test_hud_shows_charge_progress_and_touch_button_hints_hold(self):
         hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs").read_text(encoding="utf-8")

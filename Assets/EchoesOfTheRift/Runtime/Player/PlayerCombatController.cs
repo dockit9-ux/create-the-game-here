@@ -111,8 +111,9 @@ namespace EchoesOfTheRift.Player
             get
             {
                 if (!IsHeavyCharging) return 0f;
-                float maximum = Mathf.Max(minimumHeavyChargeSeconds + 0.01f, maximumHeavyChargeSeconds);
-                return Mathf.Clamp01((Time.time - heavyChargeStartedAt) / maximum);
+                float minimum = Mathf.Max(0.01f, minimumHeavyChargeSeconds);
+                float maximum = Mathf.Max(minimum + 0.01f, maximumHeavyChargeSeconds);
+                return Mathf.Clamp01((Time.time - heavyChargeStartedAt - minimum) / (maximum - minimum));
             }
         }
 
@@ -227,6 +228,7 @@ namespace EchoesOfTheRift.Player
             if (Time.timeScale <= 0f || ownHealth == null || !ownHealth.IsAlive)
             {
                 CancelHeavyCharge();
+                ClearBufferedAttacks();
                 if (mobileInput != null)
                 {
                     mobileInput.ConsumeHeavyPressed();
@@ -276,8 +278,15 @@ namespace EchoesOfTheRift.Player
 
             if (heavyPressed && !IsHeavyCharging)
                 heavyChargeStartedAt = Time.time;
-            if (heavyCancelled || (lightPressed && IsHeavyCharging))
+            if (heavyCancelled)
+            {
                 CancelHeavyCharge();
+                ClearBufferedAttacks();
+            }
+            else if (lightPressed && IsHeavyCharging)
+            {
+                CancelHeavyCharge();
+            }
 
             bool heavyAttackRequested = false;
             float heavyChargeProgress = 0f;
@@ -291,6 +300,7 @@ namespace EchoesOfTheRift.Player
             {
                 TryDodge();
                 if (IsHeavyCharging) CancelHeavyCharge();
+                ClearBufferedAttacks();
                 heavyAttackRequested = false;
             }
 
@@ -374,6 +384,8 @@ namespace EchoesOfTheRift.Player
             }
 
             if (recovery > 0f) yield return new WaitForSeconds(recovery);
+            SetFloatAnimationParameter("AttackCharge", 0f);
+            SetIntegerAnimationParameter("AttackContext", 0);
             attacking = false;
             attackRoutine = null;
             TryStartBufferedAttack();
@@ -697,12 +709,20 @@ namespace EchoesOfTheRift.Player
 
         private void OnApplicationFocus(bool hasFocus)
         {
-            if (!hasFocus) CancelHeavyCharge();
+            if (!hasFocus)
+            {
+                CancelHeavyCharge();
+                ClearBufferedAttacks();
+            }
         }
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused) CancelHeavyCharge();
+            if (paused)
+            {
+                CancelHeavyCharge();
+                ClearBufferedAttacks();
+            }
         }
 
         private void SetFloatAnimationParameter(string parameterName, float value)
