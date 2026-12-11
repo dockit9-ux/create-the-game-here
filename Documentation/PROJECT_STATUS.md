@@ -48,6 +48,8 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 ## Recent source-quality fixes
 
+- Added an Editor bootstrap that explicitly selects Input System Package (New) in global Player Settings and the active Build Profile override, where present. Both Android build entry points now verify this setting and stop if Unity must reload scripts. This is source-configured only; the first real UBA worker must confirm the Editor API path and package import.
+
 - Corrected the day/night daylight curve so the sun is below the horizon at night, crosses the horizon at dawn/dusk and peaks around noon; added source regression checks. Actual visual timing and lighting still require Unity scene/device testing.
 
 - Added two-finger pinch zoom in the mobile touch router and connected it to clamped orbit-camera distance. One-finger drag remains the orbit input; pinch values are consumed once per frame. Source checks pass; device gesture tuning remains pending.
