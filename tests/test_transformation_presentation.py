@@ -116,6 +116,30 @@ class TransformationPresentationTests(unittest.TestCase):
         self.assertIn("float.PositiveInfinity", play)
         self.assertIn("float.NaN", play)
 
+    def test_regional_boss_milestones_unlock_their_configured_transformation(self):
+        controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        definition = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs").read_text(encoding="utf-8")
+        boss_progression = (ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossProgression.cs").read_text(encoding="utf-8")
+        bootstrap = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
+
+        self.assertIn("public string UnlockBossId => unlockBossId ?? string.Empty", definition)
+        self.assertIn("public void SetUnlockBossId(string bossId)", definition)
+        self.assertIn("bossProgression.BossDefeated += HandleBossDefeated", controller)
+        self.assertIn("definition.UnlockBossId != bossId", controller)
+        self.assertIn("bossProgression.IsBossDefeated(definition.UnlockBossId)", controller)
+        self.assertIn("ResolveBossUnlocks();", controller)
+        self.assertIn("public bool IsFormUnlocked(TransformationForm form)", controller)
+        self.assertIn("BossDefeated?.Invoke(bossId)", boss_progression)
+        self.assertLess(boss_progression.index("BossDefeated?.Invoke(bossId)"),
+                        boss_progression.index("saveController.SaveNow(out string error)"))
+
+        for boss_id in ("boss.verdant_guardian", "boss.frost_warden", "boss.mire_oracle"):
+            self.assertIn('unlockBossId: "' + boss_id + '"', bootstrap)
+
+        editmode = (ROOT / "Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs").read_text(encoding="utf-8")
+        self.assertIn("BossVictory_UnlocksOnlyTheTransformationConfiguredForThatMilestone", editmode)
+        self.assertIn("Restore_ReconcilesBossMilestonesWithTransformationUnlocks", editmode)
+
     def test_existing_transformation_cost_and_stat_contract_remains(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
         self.assertIn("energy.TrySpend(definition.EnergyCost)", source)
