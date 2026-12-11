@@ -416,8 +416,10 @@ namespace EchoesOfTheRift.Editor
 
             string parent = Path.GetDirectoryName(path)?.Replace("\\", "/");
             string name = Path.GetFileName(path);
-            if (string.IsNullOrEmpty(parent) || !AssetDatabase.IsValidFolder(parent))
-                throw new DirectoryNotFoundException("Parent asset folder is missing: " + parent);
+            if (string.IsNullOrEmpty(parent))
+                throw new DirectoryNotFoundException("Could not resolve parent for asset folder: " + path);
+            if (!AssetDatabase.IsValidFolder(parent))
+                EnsureFolder(parent);
             AssetDatabase.CreateFolder(parent, name);
         }
     }
