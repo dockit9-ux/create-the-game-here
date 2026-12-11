@@ -13,6 +13,15 @@ namespace EchoesOfTheRift.Editor
 
         public static void BuildDevelopmentApk()
         {
+            bool inputSettingsChanged = MobileInputProjectSetup.EnsureConfigured();
+            if (inputSettingsChanged)
+            {
+                throw new InvalidOperationException(
+                    "Active Input Handling was normalized to Input System Package (New). " +
+                    "Allow Unity to finish its script reload, then rerun the Android build.");
+            }
+            MobileInputProjectSetup.ValidateActiveInputHandler();
+
             MainMenuSceneBuilder.EnsureGenerated();
             MobileUrpProjectSetup.ValidateActivePipeline();
             string[] scenes = EditorBuildSettings.scenes
