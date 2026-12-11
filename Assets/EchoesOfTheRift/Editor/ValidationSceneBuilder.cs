@@ -213,6 +213,10 @@ namespace EchoesOfTheRift.Editor
                 combat, targetLock, touchInput, settings, worldMap, inventoryOverlay, questJournal,
                 diagnostics, saveController, regionLoader);
 
+            PremiumInventoryJournalCanvasView premiumJournal =
+                cameraObject.AddComponent<PremiumInventoryJournalCanvasView>();
+            premiumJournal.Configure(inventory, inventoryOverlay, questLog, questJournal);
+
             CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
             CreateStoryNpc(new Vector3(-5.5f, 0f, 3.8f), storyNpcs[1]);
             CreateStoryNpc(new Vector3(5.2f, 0f, 3.6f), storyNpcs[2]);
