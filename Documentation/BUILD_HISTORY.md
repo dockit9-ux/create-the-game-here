@@ -1,5 +1,6 @@
 # Build history
 
+| 2026-12-11 | feature/unity-foundation | Added Unity Test Framework EditMode/PlayMode assemblies with initial combat-data, quest, save-guard and object-pool lifecycle tests | Passed GitHub Quality Gate run #468: 170 Python source/integrity tests and metadata validation (not Unity tests) | Unity import/compile and Unity test execution pending | No APK |
 | 2026-12-11 | feature/unity-foundation | Added bounded prefab and primitive-template pooling with lease-safe timed returns; integrated player/ability/enemy/boss projectiles, boss attack telegraphs and timed effects; added source regression coverage | Passed CI runs #457 (push) and #458 (PR): 166 Python source tests and metadata validator | Not run in Unity | No APK |
 | 2026-12-11 | feature/unity-foundation | Added adjustable URP render scale, texture mipmap detail, shadow controls, distant LOD detail and soft-particle settings; persisted preferences in save schema v8 with v7 migration and added source regression tests | Pending CI for this commit | Not run in Unity | No APK |
 | Date (UTC) | Branch | Change | Repository CI | Unity result | APK |
