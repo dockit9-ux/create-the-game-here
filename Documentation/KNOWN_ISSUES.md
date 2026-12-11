@@ -98,3 +98,10 @@ GitHub admin and push permissions were verified. Branch protection settings were
 - Replaced the opening sequence's runtime presentation source with a Canvas/RTLTextMeshPro view for timed bilingual captions, skip, loading and retryable scene-load errors. The original controller remains responsible for camera movement, elapsed time, touch/keyboard skip input and loading the gameplay scene.
 - The generated opening-scene builder attaches the Canvas, and legacy IMGUI drawing is suppressed while it is enabled. Quality Gate #633/#634 passed 194 Python/source-contract tests.
 - **Still unverified:** Unity scene generation/import/compilation, actual caption timing and safe areas, skip/retry interaction, Canvas/TMP rendering, Arabic licensed font/fallback, cinematic fade, Android playback. The cinematic art itself is still graybox and no final authored soundtrack/VFX/animation has been added. No Unity cloud build was run.
+
+
+## Cross-screen legacy IMGUI handoff audit — 2026-12-11
+
+- Added an automated contract covering the 11 known legacy IMGUI presentation screens paired with Canvas views. Each `OnGUI()` method must return immediately while its Canvas replacement is active; the repository validator and Python regression test enforce the exact guard.
+- Quality Gate #645 (push) and #646 (pull request) passed 195 Python/source-contract tests.
+- This does not prove rendered layout, actual Unity lifecycle or Android usability. Unity import/C# compile, scene generation, PlayMode, touch interaction, Arabic TMP fonts and device testing remain pending. No Unity cloud build was launched; the pinned Editor remains `6000.3.30f1`.
