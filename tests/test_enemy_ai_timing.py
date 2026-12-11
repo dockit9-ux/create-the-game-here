@@ -125,6 +125,26 @@ class EnemyAITimingTests(unittest.TestCase):
         self.assertIn("pendingAttackTarget = null", set_target)
         self.assertIn("pendingAttackPoint = Vector3.zero", set_target)
 
+    def test_obstacle_avoidance_uses_allocation_free_scored_spherecast_probes(self):
+        avoidance = method_body(self.source, "private Vector3 ApplyObstacleAvoidance(")
+        self.assertIn("Physics.SphereCast(", avoidance)
+        self.assertIn("obstacleProbeRadius", avoidance)
+        self.assertIn("obstacleLayers", avoidance)
+        self.assertIn("for (int index = 1; index < AvoidanceAngles.Length; index++)", avoidance)
+        self.assertIn("float forwardProgress = Vector3.Dot(candidate, direction)", avoidance)
+        self.assertIn("Vector3.Dot(candidate, lastAvoidanceDirection)", avoidance)
+        self.assertIn("bestClearScore", avoidance)
+        self.assertIn("bestFallbackClearance", avoidance)
+        self.assertIn("lastAvoidanceDirection", avoidance)
+        self.assertIn("avoidanceDirectionUntil = Time.time + 0.75f", avoidance)
+
+    def test_obstacle_filter_ignores_self_hierarchy_and_other_combatants(self):
+        blocker = method_body(self.source, "private bool IsBlockingObstacle(Collider candidate)")
+        self.assertIn("candidateTransform == transform", blocker)
+        self.assertIn("candidateTransform.IsChildOf(transform)", blocker)
+        self.assertIn("transform.IsChildOf(candidateTransform)", blocker)
+        self.assertIn("candidate.GetComponentInParent<CombatHealth>() == null", blocker)
+
     def test_think_cadence_scales_with_target_distance(self):
 
         think = method_body(self.source, "private void Think()")
