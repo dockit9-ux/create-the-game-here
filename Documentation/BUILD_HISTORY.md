@@ -66,3 +66,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-11 | feature/unity-foundation | Saved and verified Unity Cloud target Android SDK 37, package identifier and pre-export method while retaining the pinned branch/Editor and free-tier machine; no build queued | Passed source CI earlier | Not run in Unity | No APK |
 
 | 2026-12-11 | feature/unity-foundation | Added Bow-category moving projectile attacks with lock-on aim, swept SphereCast hit detection, optional production visual prefab, temporary placeholder arrow and per-hit energy reward; added source regression tests | Pending | Not run in Unity | No APK |
+
+| 2026-12-11 | feature/unity-foundation | Added ten source-level enemy archetypes, ranged/magical projectiles, flying/ambush/roaming/corrupted behaviours, heavy telegraphs, elite defense and validation-scene showcase variants | Pending | Not run in Unity | No APK |

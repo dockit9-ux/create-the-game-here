@@ -211,10 +211,17 @@ namespace EchoesOfTheRift.Editor
             CreateStoryNpc(new Vector3(4.4f, 0f, 7.8f), storyNpcs[3]);
             CreateValidationShrine(mapLocations[0], discovery);
             CreateMapDiscoveryMarker(mapLocations[1], discovery);
-            CreateEnemy(new Vector3(0f, 0f, 7.5f), player.transform);
-            CreateEnemy(new Vector3(-3.5f, 0f, 12f), player.transform);
-            CreateEnemy(new Vector3(4.8f, 0f, 12.8f), player.transform);
-            CreateEnemy(new Vector3(-6.7f, 0f, 13.5f), player.transform);
+            // Validation encounter: one instance from each enemy family in the master prompt.
+            CreateEnemy(new Vector3(0f, 0f, 7.5f), player.transform, EnemyArchetype.BasicMelee);
+            CreateEnemy(new Vector3(-3.5f, 0f, 12f), player.transform, EnemyArchetype.FastAttacker);
+            CreateEnemy(new Vector3(4.8f, 0f, 12.8f), player.transform, EnemyArchetype.Heavy);
+            CreateEnemy(new Vector3(-6.7f, 0f, 13.5f), player.transform, EnemyArchetype.Ranged);
+            CreateEnemy(new Vector3(7.5f, 0f, 19f), player.transform, EnemyArchetype.Flying);
+            CreateEnemy(new Vector3(-8.5f, 0f, 20.5f), player.transform, EnemyArchetype.Magical);
+            CreateEnemy(new Vector3(8.5f, 0f, 25f), player.transform, EnemyArchetype.Ambush);
+            CreateEnemy(new Vector3(-4.5f, 0f, 27f), player.transform, EnemyArchetype.Elite);
+            CreateEnemy(new Vector3(4.5f, 0f, 29f), player.transform, EnemyArchetype.RoamingCreature);
+            CreateEnemy(new Vector3(0f, 0f, 33f), player.transform, EnemyArchetype.RiftCorrupted);
 
             GameObject lightObject = new GameObject("Directional Light");
             Light light = lightObject.AddComponent<Light>();
@@ -470,20 +477,94 @@ namespace EchoesOfTheRift.Editor
             npc.AddComponent<NPCInteractable>().Configure(definition);
         }
 
-        private static void CreateEnemy(Vector3 position, Transform target)
+        private static void CreateEnemy(Vector3 position, Transform target, EnemyArchetype archetype)
         {
-            GameObject enemy = new GameObject("Rift Stalker - Graybox Enemy");
+            GameObject enemy = new GameObject(archetype + " - Graybox Enemy");
             enemy.transform.position = position;
+
             CharacterController controller = enemy.AddComponent<CharacterController>();
-            controller.height = 2.3f;
-            controller.radius = 0.43f;
-            controller.center = new Vector3(0f, 1.12f, 0f);
+            controller.height = archetype == EnemyArchetype.Flying ? 1.85f : 2.3f;
+            controller.radius = archetype == EnemyArchetype.Heavy || archetype == EnemyArchetype.Elite
+                ? 0.58f : 0.43f;
+            controller.center = new Vector3(0f, controller.height * 0.49f, 0f);
             controller.stepOffset = 0.25f;
 
             CombatHealth health = enemy.AddComponent<CombatHealth>();
+            if (archetype == EnemyArchetype.Heavy)
+                health.SetMaximumHealth(145f);
+            else if (archetype == EnemyArchetype.Elite)
+                health.SetMaximumHealth(125f);
+            else
+                health.SetMaximumHealth(80f);
+
+            Color shell;
+            Color glow;
+            Vector3 scale = Vector3.one;
+            bool flying = archetype == EnemyArchetype.Flying;
+            GetEnemyPalette(archetype, out shell, out glow, out scale);
+
             ProceduralRiftCreature creature = enemy.AddComponent<ProceduralRiftCreature>();
+            creature.ConfigureVariant(shell, glow, scale, flying);
+
             EnemyBrain brain = enemy.AddComponent<EnemyBrain>();
+            brain.ConfigureArchetype(archetype);
             brain.SetTarget(target);
+        }
+
+        private static void GetEnemyPalette(EnemyArchetype archetype,
+            out Color shell, out Color glow, out Vector3 scale)
+        {
+            scale = Vector3.one;
+            switch (archetype)
+            {
+                case EnemyArchetype.FastAttacker:
+                    shell = new Color(0.07f, 0.15f, 0.23f);
+                    glow = new Color(0.1f, 0.86f, 1f);
+                    scale = new Vector3(0.78f, 0.88f, 0.78f);
+                    break;
+                case EnemyArchetype.Heavy:
+                    shell = new Color(0.22f, 0.075f, 0.06f);
+                    glow = new Color(1f, 0.28f, 0.08f);
+                    scale = new Vector3(1.48f, 1.42f, 1.5f);
+                    break;
+                case EnemyArchetype.Ranged:
+                    shell = new Color(0.07f, 0.18f, 0.11f);
+                    glow = new Color(0.24f, 0.88f, 0.42f);
+                    scale = new Vector3(0.94f, 1.05f, 0.92f);
+                    break;
+                case EnemyArchetype.Flying:
+                    shell = new Color(0.12f, 0.18f, 0.28f);
+                    glow = new Color(0.38f, 0.82f, 1f);
+                    scale = new Vector3(0.9f, 0.78f, 0.9f);
+                    break;
+                case EnemyArchetype.Magical:
+                    shell = new Color(0.17f, 0.08f, 0.28f);
+                    glow = new Color(0.82f, 0.3f, 1f);
+                    break;
+                case EnemyArchetype.Ambush:
+                    shell = new Color(0.08f, 0.13f, 0.09f);
+                    glow = new Color(0.58f, 0.92f, 0.18f);
+                    scale = new Vector3(0.85f, 0.9f, 0.85f);
+                    break;
+                case EnemyArchetype.Elite:
+                    shell = new Color(0.22f, 0.12f, 0.045f);
+                    glow = new Color(1f, 0.72f, 0.12f);
+                    scale = new Vector3(1.16f, 1.2f, 1.16f);
+                    break;
+                case EnemyArchetype.RoamingCreature:
+                    shell = new Color(0.12f, 0.17f, 0.1f);
+                    glow = new Color(0.64f, 0.72f, 0.28f);
+                    break;
+                case EnemyArchetype.RiftCorrupted:
+                    shell = new Color(0.1f, 0.035f, 0.18f);
+                    glow = new Color(0.95f, 0.04f, 0.78f);
+                    scale = new Vector3(1.08f, 1.12f, 1.08f);
+                    break;
+                default:
+                    shell = new Color(0.1f, 0.065f, 0.15f);
+                    glow = new Color(0.38f, 0.025f, 0.72f);
+                    break;
+            }
         }
 
         private static void CreateTree(Vector3 position, float height)

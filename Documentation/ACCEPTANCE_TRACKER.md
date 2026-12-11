@@ -56,3 +56,5 @@ A feature is marked Tested only when actual Unity/device output has been retaine
 | 0 | Headless cloud scene and Android pre-export preparation | Partially implemented | Public Assets/Editor hook enforces Android Player settings and generates missing graybox scenes; source checks only, not Unity execution |
 
 | 2 | Functional bow projectile loop | Partially implemented | Bow attacks now spawn a moving SphereCast projectile, aim toward a locked target, apply weapon/transformation/progression/upgrade damage, and restore configured energy on valid hit; Unity PlayMode projectile tests and production arrow art/animation/effects are pending |
+
+| 2 | Ten distinct enemy archetype behaviours | Partially implemented | Source defines melee, fast, heavy, ranged, flying, magical, ambush, elite, roaming and Rift-corrupted profiles with varied combat/movement; validation scene contains one of each; no Unity PlayMode evidence, production models/rigs/animations or full NavMesh pathfinding yet |
