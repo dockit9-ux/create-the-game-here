@@ -540,8 +540,8 @@ def side_bone(sign):
 
 def make_terrain(material):
     vertices, faces = [], []
-    resolution = 34
-    extent = 22.0
+    resolution = 44
+    extent = 36.0
     for y in range(resolution + 1):
         for x in range(resolution + 1):
             px = (x / resolution - 0.5) * extent
@@ -610,7 +610,15 @@ def build_forest_kit(seed):
     grass = make_material("EOTR_Fern_Green", (0.17, 0.37, 0.12, 1), 0.0, 0.88)
     mushroom = make_material("EOTR_Mooncap", (0.73, 0.66, 0.49, 1), 0.0, 0.72)
 
-    objects = [make_terrain(terrain), make_water(water)]
+    terrain_source = make_terrain(terrain)
+    terrain_collision = terrain_source.copy()
+    terrain_collision.data = terrain_source.data.copy()
+    bpy.context.collection.objects.link(terrain_collision)
+    terrain_collision.name = "EOTR_VerdantReach_TerrainCollision"
+    terrain_collision.data.name = "EOTR_VerdantReach_TerrainCollision_Mesh"
+    terrain_collision.data.materials.clear()
+    terrain_collision["eotr_asset_role"] = "Walkable terrain-only MeshCollider source; no render materials"
+    objects = [terrain_source, make_water(water)]
 
     # A hand-composed riverbank route with landmark clusters, not a random empty plane.
     trees = [
@@ -618,6 +626,9 @@ def build_forest_kit(seed):
         (-6.4, 9.1, 1.15), (8.5, -8.3, 1.22), (8.8, -3.0, 0.92),
         (8.0, 4.9, 1.18), (7.3, 9.0, 0.95), (-10.0, 2.7, 0.78),
         (10.2, 1.2, 0.84), (-4.9, -9.6, 0.78), (4.9, 9.5, 0.82),
+        (-13.0, -13.8, 0.88), (13.3, -14.2, 0.94),
+        (-13.4, 13.0, 0.96), (13.0, 13.8, 0.92),
+        (-5.0, 16.0, 0.80), (5.0, 16.2, 0.84),
     ]
     for tree_index, (x, y, scale) in enumerate(trees):
         height = rng.uniform(4.1, 5.8) * scale
@@ -764,7 +775,7 @@ def build_forest_kit(seed):
                 activate(lod_obj)
                 bpy.ops.object.modifier_apply(modifier=decimate.name)
         outputs.append((lod_name, lod_obj))
-    return outputs
+    return outputs, terrain_collision
 
 
 def export_fbx(filepath, selected, include_animation):
@@ -823,7 +834,8 @@ def main():
     hero_dir = output / "Characters"
     environment_dir = output / "Environment"
     source_dir = (Path.cwd() / "Tools/Blender/Generated/Source").resolve()
-    for folder in (hero_dir, environment_dir, source_dir):
+    collision_dir = environment_dir / "Collision"
+    for folder in (hero_dir, environment_dir, collision_dir, source_dir):
         folder.mkdir(parents=True, exist_ok=True)
 
     bpy.ops.object.select_all(action="SELECT")
@@ -870,7 +882,7 @@ def main():
         })
 
     # Create a dense, authored first-region environment with three mobile geometry LODs.
-    forest_lods = build_forest_kit(args.seed)
+    forest_lods, terrain_collision = build_forest_kit(args.seed)
     for lod_name, lod_obj in forest_lods:
         filename = "EOTR_VerdantReach_Environment_" + lod_name + ".fbx"
         filepath = environment_dir / filename
@@ -886,9 +898,27 @@ def main():
             "sha256": sha256(filepath),
         })
 
-    # Save an editable master scene; it is the source of all exported game-ready meshes.
-    bpy.ops.wm.save_as_mainfile(filepath=str(source_dir / "EOTR_Art_Source.blend"))
+    collision_path = collision_dir / "EOTR_VerdantReach_TerrainCollision.fbx"
+    export_fbx(collision_path, [terrain_collision], include_animation=False)
+    manifest["assets"].append({
+        "name": "EOTR_VerdantReach_TerrainCollision",
+        "path": str(collision_path.relative_to(output)),
+        "type": "terrain-collider",
+        "vertices": len(terrain_collision.data.vertices),
+        "triangles": sum(len(poly.vertices) - 2 for poly in terrain_collision.data.polygons),
+        "sha256": sha256(collision_path),
+    })
+
+    # Avoid retaining Blender's editor backup next to the authoritative source scene.
+    if hasattr(bpy.context.preferences.filepaths, "save_version"):
+        bpy.context.preferences.filepaths.save_version = 0
     blend_path = source_dir / "EOTR_Art_Source.blend"
+    backup_blend_path = source_dir / "EOTR_Art_Source.blend1"
+    if backup_blend_path.exists():
+        backup_blend_path.unlink()
+
+    # Save an editable master scene; it is the source of all exported game-ready meshes.
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
     manifest["source_blend"] = {
         "path": str(blend_path.relative_to(Path.cwd().resolve())),
         "size_bytes": blend_path.stat().st_size,
@@ -901,12 +931,13 @@ def main():
     required = [hero_dir / (item[1] + ".fbx") for item in FORM_SPECS]
     required += [environment_dir / ("EOTR_VerdantReach_Environment_" + lod + ".fbx")
                  for lod in ("LOD0", "LOD1", "LOD2")]
+    required += [collision_path]
     required += [blend_path, manifest_path]
     missing = [str(path) for path in required if not path.is_file() or path.stat().st_size < 4096]
     if missing:
         raise RuntimeError("Generated art output validation failed: " + ", ".join(missing))
-    if len(manifest["assets"]) != 7:
-        raise RuntimeError("Expected four hero forms and three environment LOD exports.")
+    if len(manifest["assets"]) != 8:
+        raise RuntimeError("Expected four rigged hero forms, three environment LODs and one terrain collider.")
 
     print("EOTR_BLENDER_ASSET_PIPELINE_OK")
     print("Blender:", bpy.app.version_string)
