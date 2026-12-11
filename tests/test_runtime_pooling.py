@@ -72,6 +72,12 @@ class RuntimePoolingTests(unittest.TestCase):
         self.assertIn("RuntimeObjectPool.Release(activeTelegraph)", boss)
         self.assertIn("RuntimeObjectPool.Release(gameObject)", boss_projectile)
 
+    def test_boss_projectile_component_is_reused_on_a_pooled_primitive(self):
+        playmode = (ROOT / "Assets/EchoesOfTheRift/Tests/PlayMode/RuntimeObjectPoolPlayModeTests.cs").read_text(encoding="utf-8")
+        self.assertIn("ReusedPrimitive_ReusesItsBossProjectileComponent", playmode)
+        self.assertIn("Assert.AreSame(original, reused.GetComponent<BossRiftProjectile>())", playmode)
+        self.assertIn("Assert.AreEqual(1, reused.GetComponents<BossRiftProjectile>().Length)", playmode)
+
     def test_ability_primitive_fallback_uses_the_primitive_pool(self):
         caster = (ROOT / "Assets/EchoesOfTheRift/Runtime/Abilities/PlayerAbilityCaster.cs").read_text(encoding="utf-8")
         self.assertIn("RuntimeObjectPool.SpawnPrimitive(", caster)
