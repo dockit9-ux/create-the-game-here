@@ -66,6 +66,19 @@ class UnityTestAssemblyMetadataTests(unittest.TestCase):
         ):
             self.assertIn(contract, source)
 
+    def test_play_mode_suite_covers_real_transformation_model_switching(self):
+        source = (
+            TEST_ROOT / "PlayMode/TransformationVisualSetPlayModeTests.cs"
+        ).read_text(encoding="utf-8")
+        for contract in (
+            "Configure_UsesTheBaseHeroAndKeepsAllTransformationModelsHidden",
+            "ActivateForm_ShowsOnlyTheSelectedRigAndReturnsItsRenderers",
+            "SwitchingForms_HidesThePreviousRigWithoutDuplicatingVisibleCharacters",
+            "RestoreBaseVisual_HidesEveryFormAndRestoresTheOriginalHero",
+            "ActivateMissingForm_DoesNotHideTheCurrentCharacter",
+        ):
+            self.assertIn(contract, source)
+
     def test_play_mode_tests_cover_pool_reuse_and_stale_delayed_leases(self):
         source = (
             TEST_ROOT / "PlayMode/RuntimeObjectPoolPlayModeTests.cs"
