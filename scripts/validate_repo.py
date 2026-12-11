@@ -916,6 +916,23 @@ def main():
                      'unlockBossId: "boss.mire_oracle"'):
         if required not in bootstrap:
             fail("A regional transformation unlock milestone is missing from game data: " + required)
+    if ("public event System.Action<TransformationDefinition> FormUnlocked" not in transformation_controller or
+            "bool wasUnlocked = unlockedForms[formIndex]" not in transformation_controller or
+            "if (!wasUnlocked)" not in transformation_controller or
+            "FormUnlocked?.Invoke(forms[index])" not in transformation_controller):
+        fail("Transformation unlock notifications must be emitted only once for a newly unlocked form.")
+    for required in ("subscribedTransformations.FormUnlocked += HandleTransformationUnlocked",
+                     "subscribedTransformations.FormUnlocked -= HandleTransformationUnlocked",
+                     "BuildMilestoneToast()",
+                     '"Transformation Unlock Milestone Toast"',
+                     "NEW TRANSFORMATION UNLOCKED:",
+                     "definition.DisplayName",
+                     "milestoneToastUntil = Time.unscaledTime + 5.5f",
+                     "Time.unscaledTime >= milestoneToastUntil"):
+        if required not in premium_hud:
+            fail("Gameplay HUD transformation milestone toast is incomplete: " + required)
+    if "UnlockForm_EmitsOneMilestoneNotificationAndRestoreEmitsNone" not in transformation_editmode:
+        fail("Unity EditMode test for one-time transformation milestone notifications is missing.")
     for required in ("BossVictory_UnlocksOnlyTheTransformationConfiguredForThatMilestone",
                      "Restore_ReconcilesBossMilestonesWithTransformationUnlocks"):
         if required not in transformation_editmode:
