@@ -111,7 +111,7 @@ class TransformationPresentationTests(unittest.TestCase):
         ):
             self.assertIn(contract, definition)
 
-        play = read("Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs")
+        play = (ROOT / "Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs").read_text(encoding="utf-8")
         self.assertIn("TransformationDefinition_ClampsNonFiniteStatsAndAuraChannels", play)
         self.assertIn("float.PositiveInfinity", play)
         self.assertIn("float.NaN", play)
