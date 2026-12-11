@@ -20,6 +20,7 @@ namespace EchoesOfTheRift.Bosses
         [SerializeField, Min(0.05f)] private float decisionInterval = 0.18f;
 
         private CombatHealth health;
+        private CombatHealth targetHealth;
         private CharacterController controller;
         private BossProgression playerBossLedger;
         private Coroutine attackRoutine;
@@ -134,8 +135,25 @@ namespace EchoesOfTheRift.Bosses
         {
             if (target == null)
                 target = PlayerTargetResolver.Resolve();
-            if (target != null)
-                playerBossLedger = target.GetComponentInParent<BossProgression>();
+
+            if (target == null)
+            {
+                targetHealth = null;
+                return;
+            }
+
+            targetHealth = target.GetComponentInParent<CombatHealth>();
+            if (!target.gameObject.activeInHierarchy ||
+                targetHealth == null || !targetHealth.IsAlive)
+            {
+                Transform staleTarget = target;
+                target = null;
+                targetHealth = null;
+                PlayerTargetResolver.Invalidate(staleTarget);
+                return;
+            }
+
+            playerBossLedger = target.GetComponentInParent<BossProgression>();
         }
 
         private void Update()
@@ -143,8 +161,11 @@ namespace EchoesOfTheRift.Bosses
             if (definition == null || health == null || !health.IsAlive || IsDefeated)
                 return;
             if (Time.time < staggeredUntil) return;
-            if (target == null) ResolveTarget();
-            if (target == null || attacking || Time.time < nextDecisionTime) return;
+            if (target == null || targetHealth == null || !targetHealth.IsAlive ||
+                !target.gameObject.activeInHierarchy)
+                ResolveTarget();
+            if (target == null || targetHealth == null || !targetHealth.IsAlive ||
+                attacking || Time.time < nextDecisionTime) return;
 
             nextDecisionTime = Time.time + Mathf.Max(0.05f, decisionInterval);
             Vector3 toTarget = target.position - transform.position;
@@ -230,7 +251,8 @@ namespace EchoesOfTheRift.Bosses
             yield return new WaitForSeconds(attack.TelegraphSeconds);
             if (telegraph != null) RuntimeObjectPool.Release(telegraph);
             if (activeTelegraph == telegraph) activeTelegraph = null;
-            if (health == null || !health.IsAlive || target == null)
+            if (health == null || !health.IsAlive || target == null ||
+                targetHealth == null || !targetHealth.IsAlive)
             {
                 attacking = false;
                 attackRoutine = null;
@@ -265,7 +287,6 @@ namespace EchoesOfTheRift.Bosses
                 delta.magnitude < Mathf.Max(0f, attack.MinimumRange - 0.35f) ||
                 Vector3.Dot(transform.forward, delta.normalized) < 0.15f)
                 return;
-            CombatHealth targetHealth = target.GetComponentInParent<CombatHealth>();
             if (targetHealth == null || !targetHealth.IsAlive) return;
             Vector3 point = attackOrigin != null ? attackOrigin.position : transform.position;
             targetHealth.ReceiveDamage(new DamageInfo(
