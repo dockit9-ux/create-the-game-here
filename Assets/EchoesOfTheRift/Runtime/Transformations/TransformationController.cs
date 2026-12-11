@@ -13,6 +13,7 @@ namespace EchoesOfTheRift.Transformations
     public sealed class TransformationController : MonoBehaviour
     {
         private const string TransformActionName = "Gameplay/Transform";
+        private const int TransformationFormCount = 4;
 
         [Header("Forms")]
         [SerializeField] private TransformationDefinition[] forms;
@@ -58,9 +59,8 @@ namespace EchoesOfTheRift.Transformations
             if (energy == null) energy = GetComponent<EnergyResource>();
             if (health == null) health = GetComponent<CombatHealth>();
             propertyBlock = new MaterialPropertyBlock();
+            EnsureUnlockedFormStorage();
             ResolvePresentationReferences();
-            if (unlockedForms == null || unlockedForms.Length != 4)
-                unlockedForms = new[] { true, false, false, false };
         }
 
         private void OnEnable()
@@ -89,6 +89,7 @@ namespace EchoesOfTheRift.Transformations
             auraRenderers = renderers;
             inputActions = actions;
             mobileInput = touchInput;
+            EnsureUnlockedFormStorage();
             ResolvePresentationReferences();
 
             if (!isActiveAndEnabled) return;
@@ -113,45 +114,96 @@ namespace EchoesOfTheRift.Transformations
 
         public void Capture(GameSaveData data)
         {
-            if (data == null || forms == null) return;
+            if (data == null) return;
+            EnsureUnlockedFormStorage();
+
             var unlocked = new System.Collections.Generic.List<string>();
-            for (int index = 0; index < forms.Length; index++)
-                if (forms[index] != null && index < unlockedForms.Length && unlockedForms[index])
-                    unlocked.Add(forms[index].FormId);
+            if (forms != null)
+            {
+                for (int index = 0; index < forms.Length; index++)
+                {
+                    TransformationDefinition definition = forms[index];
+                    if (definition == null ||
+                        !TryGetFormIndex(definition.Form, out int formIndex) ||
+                        !unlockedForms[formIndex] ||
+                        string.IsNullOrWhiteSpace(definition.FormId) ||
+                        unlocked.Contains(definition.FormId))
+                        continue;
+
+                    unlocked.Add(definition.FormId);
+                }
+            }
+
             data.unlockedTransformationIds = unlocked.ToArray();
         }
 
         public void Restore(GameSaveData data)
         {
-            if (unlockedForms == null || unlockedForms.Length != 4)
-                unlockedForms = new[] { true, false, false, false };
-            for (int index = 0; index < unlockedForms.Length; index++) unlockedForms[index] = index == 0;
-            if (data == null || data.unlockedTransformationIds == null || forms == null) return;
+            EnsureUnlockedFormStorage();
+            for (int index = 0; index < unlockedForms.Length; index++)
+                unlockedForms[index] = index == 0;
+
+            if (data == null || data.unlockedTransformationIds == null || forms == null)
+                return;
+
             for (int index = 0; index < forms.Length; index++)
             {
-                if (forms[index] == null) continue;
+                TransformationDefinition definition = forms[index];
+                if (definition == null || !TryGetFormIndex(definition.Form, out int formIndex))
+                    continue;
+
                 for (int savedIndex = 0; savedIndex < data.unlockedTransformationIds.Length; savedIndex++)
-                    if (data.unlockedTransformationIds[savedIndex] == forms[index].FormId)
-                        unlockedForms[(int)forms[index].Form] = true;
+                {
+                    if (data.unlockedTransformationIds[savedIndex] != definition.FormId)
+                        continue;
+
+                    unlockedForms[formIndex] = true;
+                    break;
+                }
             }
         }
 
         public bool UnlockForm(TransformationForm form)
         {
-            if (forms == null) return false;
+            EnsureUnlockedFormStorage();
+            if (!TryGetFormIndex(form, out int formIndex) || forms == null)
+                return false;
+
             for (int index = 0; index < forms.Length; index++)
             {
-                if (forms[index] != null && forms[index].Form == form)
-                {
-                    unlockedForms[(int)form] = true;
-                    return true;
-                }
+                if (forms[index] == null || forms[index].Form != form)
+                    continue;
+
+                unlockedForms[formIndex] = true;
+                return true;
             }
             return false;
         }
 
+        private void EnsureUnlockedFormStorage()
+        {
+            if (unlockedForms == null || unlockedForms.Length != TransformationFormCount)
+            {
+                bool[] previous = unlockedForms;
+                unlockedForms = new bool[TransformationFormCount];
+                if (previous != null)
+                    System.Array.Copy(previous, unlockedForms,
+                        System.Math.Min(previous.Length, unlockedForms.Length));
+            }
+
+            // The introductory form is always available, including for migrated/corrupt saves.
+            unlockedForms[0] = true;
+        }
+
+        private static bool TryGetFormIndex(TransformationForm form, out int index)
+        {
+            index = (int)form;
+            return index >= 0 && index < TransformationFormCount;
+        }
+
         public bool TryActivateNext()
         {
+            EnsureUnlockedFormStorage();
             if (IsActive || forms == null || forms.Length == 0 || Time.time < nextActivationTime)
                 return false;
 
@@ -168,12 +220,19 @@ namespace EchoesOfTheRift.Transformations
 
         public bool Activate(TransformationForm form)
         {
+            EnsureUnlockedFormStorage();
+            if (!TryGetFormIndex(form, out int formIndex) || !unlockedForms[formIndex])
+                return false;
             return Activate(FindForm(form));
         }
 
         private bool Activate(TransformationDefinition definition)
         {
-            if (IsActive || definition == null || energy == null || Time.time < nextActivationTime)
+            EnsureUnlockedFormStorage();
+            if (definition == null ||
+                !TryGetFormIndex(definition.Form, out int formIndex) ||
+                !unlockedForms[formIndex] ||
+                IsActive || energy == null || Time.time < nextActivationTime)
                 return false;
             if (!energy.TrySpend(definition.EnergyCost))
                 return false;
