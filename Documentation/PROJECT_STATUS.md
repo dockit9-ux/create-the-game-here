@@ -71,7 +71,7 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 - Added buffered light/heavy follow-up input during an active attack, category-specific combo lengths (dual blades 4, greatsword 2, bow 1, other melee 3), and optional Animator integer parameters for weapon category/combo step. Source gate passes; animation-controller wiring and Unity PlayMode timing tests remain pending.
 
-- Added a shared stamina resource with delayed regeneration, sprint/jump/dodge/heavy-attack/guard costs, HUD display and schema-v6 persistence. Schema-v5 saves migrate with full initial stamina. Repository source checks cover the wiring; Unity gameplay and stamina-balance tests remain pending.
+- Added a shared stamina resource with delayed regeneration, sprint/jump/dodge/heavy-attack/guard costs, HUD display and schema-v7 persistence (introduced in schema 6 and retained through migration). Schema-v5 saves migrate with full initial stamina. Repository source checks cover the wiring; Unity gameplay and stamina-balance tests remain pending.
 
 - Corrected the enemy AI timing model: think cadence now scales by target distance; target/state decisions are throttled while pursuit movement, facing and CharacterController gravity update every frame. Lost-target lookup is also backed off. Added repository regression tests for this contract. This source change is CI-tested but still awaits Unity PlayMode verification.
 

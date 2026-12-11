@@ -45,6 +45,7 @@ class WorldPersistenceTests(unittest.TestCase):
         self.assertIn("MarkObjectDestroyed(persistentId)", rock)
         self.assertIn("IsObjectDestroyed(persistentId)", rock)
         self.assertIn("EnsurePendingDrop()", rock)
+        self.assertIn("dropSpawned", rock)
         self.assertIn("MarkWorldDropCollected(persistentId)", drop)
         self.assertIn("IsWorldDropCollected(persistentId)", drop)
 

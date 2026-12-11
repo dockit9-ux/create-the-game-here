@@ -16,6 +16,7 @@ namespace EchoesOfTheRift.World
         [SerializeField] private string persistentId;
         [SerializeField] private WorldPersistentState worldState;
         private bool restoreChecked;
+        private bool dropSpawned;
 
         private CombatHealth durability;
         private Renderer[] renderers;
@@ -64,11 +65,6 @@ namespace EchoesOfTheRift.World
             if (worldState == null && durability != null && durability.LastDamageInstigator != null)
                 worldState = durability.LastDamageInstigator.GetComponentInParent<WorldPersistentState>();
             worldState?.MarkObjectDestroyed(persistentId);
-            for (int index = 0; index < renderers.Length; index++)
-                if (renderers[index] != null) renderers[index].enabled = false;
-            for (int index = 0; index < colliders.Length; index++)
-                if (colliders[index] != null) colliders[index].enabled = false;
-
             EnsurePendingDrop();
             QuestSignalBus.Publish("world.object_destroyed", 1);
             PlayerSaveController save = worldState != null ? worldState.GetComponent<PlayerSaveController>() : null;
@@ -78,9 +74,13 @@ namespace EchoesOfTheRift.World
 
         private void EnsurePendingDrop()
         {
-            if (string.IsNullOrWhiteSpace(lootItemId)) return;
+            if (dropSpawned || string.IsNullOrWhiteSpace(lootItemId)) return;
             string dropId = string.IsNullOrWhiteSpace(persistentId) ? null : persistentId + ".drop";
-            if (worldState != null && worldState.IsWorldDropCollected(dropId)) return;
+            if (worldState != null && worldState.IsWorldDropCollected(dropId))
+            {
+                dropSpawned = true;
+                return;
+            }
 
             GameObject pickup = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             pickup.name = "Dropped Resource - " + lootNameEnglish;
@@ -89,6 +89,7 @@ namespace EchoesOfTheRift.World
             pickup.AddComponent<ResourceNodeInteractable>().Configure(
                 lootItemId, lootNameArabic, lootNameEnglish, lootQuantity,
                 150f, worldState, dropId);
+            dropSpawned = true;
         }
 
 
