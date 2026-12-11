@@ -1,3 +1,10 @@
+## Latest source checkpoint — 2026-12-11 (cross-screen Canvas handoff audit)
+
+- Latest verified code head: `42e75909e518e2c49f5cb675b632353bd1bb783d` on `feature/unity-foundation`.
+- Audited the 11 retained legacy IMGUI screens that correspond to premium Canvas views: opening cinematic, main menu, gameplay HUD, mobile touch hints, settings, inventory, quest journal, world map, crafting, merchants and diagnostics.
+- Added a global source-quality contract and regression test requiring each legacy `OnGUI()` method to return immediately when its corresponding Canvas is active. This prevents old drawing code from layering over the new Canvas screens during future edits.
+- Repository Quality Gate [#645 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48861010183) and [#646 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48861017004) both passed repository metadata validation and **195 Python/source-contract tests**.
+- **Verification boundary:** this audit proves the expected source guards exist and run in the repository checks; it does not prove visual correctness or that all UI is production-final. Unity Editor import/C# compilation, generated-scene playback, TMP Arabic font/glyph verification, EditMode/PlayMode execution, Android APK and Realme X2 Pro testing remain unverified. Unity `6000.3.30f1` remains pinned; no Unity build was launched.
 ## Latest source checkpoint — 2026-12-11 (opening cinematic Canvas presentation)
 
 - Latest verified code head: `833d2422b0536e195fbc815bcb50be530d9213e2` on `feature/unity-foundation`.
