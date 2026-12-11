@@ -25,7 +25,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 4 | Four transformation definitions and ability links | Partially implemented | Data/stats only; unique models/cinematics pending |
 | 4 | Eight special techniques | Partially implemented | Distinct code behaviours; VFX/audio/animation/test coverage pending |
 | 5 | XP, attributes, six skill categories and quests | Partially implemented | Source foundation; full tree/UI/balance pending |
-| 5 | Stamina resource and action costs | Partially implemented | Regeneration, sprint/jump/dodge/heavy-attack/guard costs, schema-v6 save/load migration and HUD meter added; Unity balance and PlayMode tests pending |
+| 5 | Stamina resource and action costs | Partially implemented | Regeneration, sprint/jump/dodge/heavy-attack/guard costs, schema-v7 save/load migration and HUD meter added; Unity balance and PlayMode tests pending |
 | 5 | Inventory, currency and consumables | Partially implemented | Stack inventory, currency, chest rewards, gatherable resources, capacity checks and save hooks |
 | 5 | Crafting station and recipes | Partially implemented | Three recipes, resource nodes, material consumption and saved output added; Unity PlayMode tests pending |
 | 5 | Inventory UI and consumable use | Partially implemented | Visible item/currency/slot panel and saved healing/energy use added; Unity device UI tests pending |
