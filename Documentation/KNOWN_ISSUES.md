@@ -113,3 +113,12 @@ GitHub admin and push permissions were verified. Branch protection settings were
 - The first validator attempt #664/#665 failed because its string slice treated the new resolver as part of `Think()`. The validator was corrected to isolate the two methods, and the final checkpoint passed. This was a repository-validator issue, not evidence of a C# compilation.
 - Full navigation around complex geometry, ledges, dynamic doors, narrow passages, multiple simultaneous enemies and region streaming still requires Unity PlayMode tests. Full NavMesh/pathfinding is not implemented/accepted yet.
 - The current execution environment has no Unity Editor, C# compiler or Blender executable and no connected UBA action; no Unity compile, APK or device profiling was performed.
+
+
+## Active melee hit windows and per-weapon timing — 2026-12-11
+
+- Melee attacks now use short per-weapon active windows that sample the existing NonAlloc hit shapes across frames; each `CombatHealth` is deduplicated for a complete swing, while dual blades reset between their two distinct strikes. Bow remains one projectile per input.
+- The overlap buffer is 64 colliders and logs once per player when full. This makes saturation visible but does not guarantee coverage beyond that capacity; dense encounters still require profiling and hit validation.
+- Six generated weapon categories now have different light/heavy wind-up, active and recovery timings. The editor bootstrapper updates timing fields on existing generated assets without overwriting their other tuning fields.
+- Four Unity PlayMode regression tests were authored for moving targets, duplicate colliders, separate swings and pause/resume. They have not been run. Quality Gate #707/#708 passed 207 Python/source-contract tests, which are not C# compile or PlayMode results.
+- Remaining: Unity compile and PlayMode results, animation-event/swing timing synchronization, effects/audio/hit-stop, crowd saturation tests and Android device acceptance.
