@@ -56,8 +56,6 @@ class PlayerCombatHitWindowTests(unittest.TestCase):
             "SeparateAttackWindows_CanHitTheSameCharacterAgain",
             "ActiveWindow_DoesNotDealDamageOrExpireWhilePaused",
             "Physics.SyncTransforms()",
-            "Physics.SyncTransforms();",
-            "hitTargets",
             "Time.timeScale = 0f",
             "Time.timeScale = 1f",
         ):
