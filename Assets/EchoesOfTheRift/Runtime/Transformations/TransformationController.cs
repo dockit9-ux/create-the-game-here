@@ -253,7 +253,10 @@ namespace EchoesOfTheRift.Transformations
                 if (forms[index] == null || forms[index].Form != form)
                     continue;
 
+                bool wasUnlocked = unlockedForms[formIndex];
                 unlockedForms[formIndex] = true;
+                if (!wasUnlocked)
+                    FormUnlocked?.Invoke(forms[index]);
                 return true;
             }
             return false;
