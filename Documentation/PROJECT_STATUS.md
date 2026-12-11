@@ -1,3 +1,11 @@
+## Latest source checkpoint — 2026-12-11 (shared enemy/boss targeting and pooled boss projectile lifecycle)
+
+- Latest verified code head: `2bf2d2edf8f42740fadb517c068b9067e40f5a8c` on `feature/unity-foundation`.
+- Added `PlayerTargetResolver`, a single session-reset static service used by `EnemyBrain` and `BossBrain`. It caches only an active Player-tagged transform and performs at most one global tag search per 0.75-second retry window when no valid player is cached. It resets static state at `SubsystemRegistration`.
+- Fixed the pooled boss projectile path: `BossBrain` now reuses an existing `BossRiftProjectile` component on a rented primitive and only adds one when absent. A PlayMode regression test checks that the same pooled sphere retains exactly one component.
+- Repository Quality Gate [#736 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48867374987) and [#737 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48867384015) both passed repository metadata validation and **208 Python/source-contract tests**.
+- Earlier runs #726–#735 failed because the new resolver was initially created on the default branch rather than the feature branch, followed by a missing Python test helper. The misplaced file was removed from `main`, restored to the feature branch, and the test helper was added before the green #736/#737 checkpoint.
+- **Verification boundary:** the Unity PlayMode regression is authored but not executed. Unity Editor import/C# compilation, boss projectile PlayMode, enemy crowd profiling, Android export and Realme X2 Pro runtime tests remain unperformed. Unity `6000.3.30f1`, URP `17.3.0`, Input System `1.20.2` remain pinned; no Unity build/APK was produced.
 ## Latest source checkpoint — 2026-12-11 (active combat hit windows and weapon-specific timing)
 
 - Latest verified code head: `a1743c2be56b5715cab60e86ad1175d64c37db3b` on `feature/unity-foundation`.
