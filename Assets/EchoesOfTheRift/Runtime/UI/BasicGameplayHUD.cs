@@ -101,7 +101,7 @@ namespace EchoesOfTheRift.UI
             DrawControl(new Rect(18f, 118f, 126f, 54f), GameLocale.Text("ركض", "Run"));
             DrawControl(new Rect(18f, height - 154f, 142f, 136f), GameLocale.Text("حركة", "Move"));
             DrawControl(new Rect(width - 318f, height - 124f, 300f, 106f),
-                "ضربة خفيفة   ضربة ثقيلة\nمراوغة   قفز   صد   تحوّل");
+                GameLocale.Text("ضربة خفيفة   ضربة ثقيلة\nمراوغة   قفز   صد   تحوّل", "Light attack   Heavy attack\nDodge   Jump   Guard   Transform"));
             GUI.Label(new Rect(width - 310f, height - 158f, 290f, 26f),
                 GameLocale.ForDisplay(GameLocale.Text("الكاميرا: أعلى اليمين • R: قدرة • Y: تبديل • F: تفاعل", "Camera: upper-right • R: Ability • Y: Cycle • F: Interact")), smallStyle);
             if (abilityCaster != null && !string.IsNullOrEmpty(abilityCaster.CurrentSecondaryAbilityName))
