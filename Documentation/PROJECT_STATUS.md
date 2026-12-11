@@ -1,10 +1,11 @@
-## Latest source checkpoint — 2026-12-11 (cross-screen Canvas handoff audit)
+## Latest source checkpoint — 2026-12-11 (scalable enemy navigation and shared target discovery)
 
-- Latest verified code head: `42e75909e518e2c49f5cb675b632353bd1bb783d` on `feature/unity-foundation`.
-- Audited the 11 retained legacy IMGUI screens that correspond to premium Canvas views: opening cinematic, main menu, gameplay HUD, mobile touch hints, settings, inventory, quest journal, world map, crafting, merchants and diagnostics.
-- Added a global source-quality contract and regression test requiring each legacy `OnGUI()` method to return immediately when its corresponding Canvas is active. This prevents old drawing code from layering over the new Canvas screens during future edits.
-- Repository Quality Gate [#645 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48861010183) and [#646 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48861017004) both passed repository metadata validation and **195 Python/source-contract tests**.
-- **Verification boundary:** this audit proves the expected source guards exist and run in the repository checks; it does not prove visual correctness or that all UI is production-final. Unity Editor import/C# compilation, generated-scene playback, TMP Arabic font/glyph verification, EditMode/PlayMode execution, Android APK and Realme X2 Pro testing remain unverified. Unity `6000.3.30f1` remains pinned; no Unity build was launched.
+- Latest verified code head: `4744610aeafeb7be6e12de2bfc4b97ec45302acc` on `feature/unity-foundation`.
+- Enemy obstacle avoidance now uses its own serialized obstacle layer mask and probe radius, a fixed multi-angle candidate table, scored forward progress, a short side-continuity window and a least-blocked fallback. It excludes the enemy's own colliders and character targets. Melee chase, patrol, ranged approach, retreat and strafing all use the avoidance path.
+- Unassigned enemies no longer perform a scene-wide Player-tag lookup independently. They share a static cached player transform and a 0.75-second global retry window when no active player is cached. Individual health, perception, decisions and movement remain per-enemy.
+- Repository Quality Gate [#666 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48862287608) and [#667 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48862295002) both passed repository metadata validation and **198 Python/source-contract tests**.
+- **Verification boundary:** these checks validate source contracts only. They do not prove runtime navigation quality, obstacle/edge cases, crowd pathfinding or C# compilation. Unity import, EditMode/PlayMode execution, NavMesh or equivalent pathfinding, generated-scene testing and Android profiling remain unverified. The project stays pinned to Unity `6000.3.30f1` / URP `17.3.0` / Input System `1.20.2`.
+- This execution environment has no Unity Editor, C# compiler, Blender executable or connected Unity Build Automation action. No Unity build was launched and no APK was produced in this checkpoint. Production character/creature models, rigs, authored animations and final environments remain outstanding; existing primitive models are Graybox only.
 ## Latest source checkpoint — 2026-12-11 (opening cinematic Canvas presentation)
 
 - Latest verified code head: `833d2422b0536e195fbc815bcb50be530d9213e2` on `feature/unity-foundation`.
