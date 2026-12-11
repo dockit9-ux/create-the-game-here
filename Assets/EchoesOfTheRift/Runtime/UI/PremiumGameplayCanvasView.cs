@@ -827,7 +827,7 @@ namespace EchoesOfTheRift.UI
             {
                 Image image = touchActionImages[i];
                 if (image == null) continue;
-                bool isPressed = pressed[i];
+                bool isPressed = touchPressed[i];
                 image.color = isPressed
                     ? new Color(0.42f, 0.29f, 0.68f, 0.86f)
                     : new Color(0.15f, 0.24f, 0.39f, 0.42f);
