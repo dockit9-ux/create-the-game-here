@@ -140,6 +140,35 @@ namespace EchoesOfTheRift.Editor
                     string.Join(", ", missing) + " (" + assetPath + ")", root);
         }
 
+        [InitializeOnLoadMethod]
+        private static void QueueGeneratedArtBuildAfterDomainReload()
+        {
+            if (buildQueued || isBuilding || HasCompleteGeneratedPrefabs())
+                return;
+            if (!AreAllGeneratedModelsImported())
+                return;
+
+            buildQueued = true;
+            EditorApplication.delayCall += BuildGeneratedAssetsSafely;
+        }
+
+        private static bool HasCompleteGeneratedPrefabs()
+        {
+            string[] forms =
+            {
+                "RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"
+            };
+            for (int index = 0; index < forms.Length; index++)
+            {
+                string path = PrefabRoot + "/EOTR_Hero_" + forms[index] + ".prefab";
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null)
+                    return false;
+            }
+
+            return AssetDatabase.LoadAssetAtPath<GameObject>(
+                PrefabRoot + "/EOTR_VerdantReach_Environment.prefab") != null;
+        }
+
         private static void OnPostprocessAllAssets(
             string[] importedAssets,
             string[] deletedAssets,
@@ -488,11 +517,17 @@ namespace EchoesOfTheRift.Editor
 
             string parent = Path.GetDirectoryName(path)?.Replace("\\", "/");
             string name = Path.GetFileName(path);
-            if (string.IsNullOrEmpty(parent))
-                throw new DirectoryNotFoundException("Could not resolve parent for asset folder: " + path);
+            if (string.IsNullOrEmpty(parent) || string.IsNullOrEmpty(name))
+                throw new DirectoryNotFoundException("Could not resolve asset folder: " + path);
             if (!AssetDatabase.IsValidFolder(parent))
                 EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, name);
+
+            if (!AssetDatabase.IsValidFolder(path))
+            {
+                string guid = AssetDatabase.CreateFolder(parent, name);
+                if (string.IsNullOrEmpty(guid) || !AssetDatabase.IsValidFolder(path))
+                    throw new IOException("Unity failed to create generated-art folder: " + path);
+            }
         }
     }
 }
