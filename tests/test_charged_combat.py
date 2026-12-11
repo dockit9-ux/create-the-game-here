@@ -67,9 +67,10 @@ class ChargedAndContextualCombatTests(unittest.TestCase):
 
     def test_cancelled_charge_never_fires_and_dodge_cancels_a_hold(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
-        self.assertIn("if (heavyCancelled || (lightPressed && IsHeavyCharging))", source)
+        self.assertIn("if (heavyCancelled)\\n            {\\n                CancelHeavyCharge();\\n                ClearBufferedAttacks();", source)
+        self.assertIn("else if (lightPressed && IsHeavyCharging)", source)
         self.assertIn("if (IsHeavyCharging) CancelHeavyCharge();", source)
-        self.assertIn("heavyAttackRequested = false", source)
+        self.assertIn("ClearBufferedAttacks();\\n                heavyAttackRequested = false;", source)
         self.assertIn("Time.timeScale <= 0f", source)
         self.assertIn("ClearBufferedAttacks();", source)
         self.assertIn('SetFloatAnimationParameter("AttackCharge", 0f)', source)
