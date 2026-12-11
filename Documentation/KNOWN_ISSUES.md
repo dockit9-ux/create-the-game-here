@@ -122,3 +122,10 @@ GitHub admin and push permissions were verified. Branch protection settings were
 - Six generated weapon categories now have different light/heavy wind-up, active and recovery timings. The editor bootstrapper updates timing fields on existing generated assets without overwriting their other tuning fields.
 - Four Unity PlayMode regression tests were authored for moving targets, duplicate colliders, separate swings and pause/resume. They have not been run. Quality Gate #707/#708 passed 207 Python/source-contract tests, which are not C# compile or PlayMode results.
 - Remaining: Unity compile and PlayMode results, animation-event/swing timing synchronization, effects/audio/hit-stop, crowd saturation tests and Android device acceptance.
+
+## Shared enemy/boss target discovery and pooled boss projectiles — 2026-12-11
+
+- Enemy and boss brains now use a single `PlayerTargetResolver` cache with a global 0.75-second retry interval and a SubsystemRegistration reset. Source tests verify both classes use the shared resolver and neither performs its own Player-tag search.
+- Boss projectile reuse now calls `GetComponent<BossRiftProjectile>()` before adding a component, preventing component accumulation on pooled primitive projectiles. A Unity PlayMode regression test checks same-instance reuse and exactly one boss-projectile component.
+- Quality Gate #736 push and #737 PR passed 208 Python/source-contract tests. The earlier #726–#735 failures came from the resolver file being created on the default branch rather than the feature branch and a missing Python test helper; both were corrected before the green checkpoint.
+- **Still unverified:** C# compilation, Unity PlayMode projectile lifecycle, actual enemy/boss startup with player discovery, multi-enemy/boss crowd profiling and Android runtime testing. No Unity build or APK was produced.
