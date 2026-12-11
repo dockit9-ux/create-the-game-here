@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using RTLTMPro;
 using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Quests;
+using EchoesOfTheRift.Localization;
 
 namespace EchoesOfTheRift.UI
 {
