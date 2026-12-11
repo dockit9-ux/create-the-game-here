@@ -6,6 +6,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_PATH = ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs"
 
 
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
 def method_body(source: str, signature: str) -> str:
     start = source.find(signature)
     if start < 0:
