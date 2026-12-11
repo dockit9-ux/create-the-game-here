@@ -70,6 +70,17 @@ class BossTelegraphAccuracyTests(unittest.TestCase):
         self.assertIn("Vector3 direction = aimPoint - origin.position", projectile)
         self.assertNotIn("target.position", projectile)
 
+    def test_boss_prefers_an_alternative_valid_attack_but_keeps_single_pattern_fallback(self):
+        choose = method_body(self.source, "private BossAttackPatternDefinition ChooseAttack(float distance)")
+        update = method_body(self.source, "private void Update()")
+        self.assertIn("BossAttackPatternDefinition repeatedFallback = null", choose)
+        self.assertIn("candidate.AttackId != lastAttackId", choose)
+        self.assertIn("if (repeatedFallback == null)", choose)
+        self.assertIn("return repeatedFallback", choose)
+        self.assertIn("lastAttackId = attack.AttackId", update)
+        self.assertLess(update.index("lastAttackId = attack.AttackId"),
+                        update.index("StartCoroutine(PerformAttack(attack))"))
+
     def test_shockwave_keeps_its_boss_centered_warning_and_damage_origin(self):
         perform = method_body(self.source, "private IEnumerator PerformAttack(")
         shockwave = method_body(
