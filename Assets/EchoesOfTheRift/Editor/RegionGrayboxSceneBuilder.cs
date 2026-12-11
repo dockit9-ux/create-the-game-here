@@ -537,7 +537,9 @@ namespace EchoesOfTheRift.Editor
             controller.slopeLimit = 45f;
 
             enemy.AddComponent<CombatHealth>();
-            ProceduralRiftCreature visual = enemy.AddComponent<ProceduralRiftCreature>();
+            GameObject visualRoot = new GameObject(enemyName + " Visual - Blockout");
+            visualRoot.transform.SetParent(enemy.transform, false);
+            ProceduralRiftCreature visual = visualRoot.AddComponent<ProceduralRiftCreature>();
             visual.ConfigureVariant(shell, glow, visualScale, flying);
             enemy.AddComponent<EnemyBrain>().ConfigureArchetype(archetype);
             enemy.SetActive(true);

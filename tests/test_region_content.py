@@ -54,6 +54,8 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("CreateRegionalEncounters(region)", builder)
         self.assertIn("ConfigureArchetype(archetype)", builder)
         self.assertIn("ConfigureVariant(shell, glow, visualScale, flying)", builder)
+        self.assertIn("visualRoot.transform.SetParent(enemy.transform, false)", builder)
+        self.assertIn("enemy.AddComponent<CharacterController>()", builder)
         for archetype in ("BasicMelee", "Ambush", "Heavy", "RiftCorrupted", "Ranged", "Flying", "RoamingCreature", "Magical", "Elite"):
             self.assertIn("EnemyArchetype." + archetype, builder)
         self.assertIn("CreateRegionalResources(region, items, accent, flora)", builder)
