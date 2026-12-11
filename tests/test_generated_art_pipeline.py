@@ -109,6 +109,9 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         for contract in (
             "OnPreprocessModel()",
+            "materialImportMode = isTerrainCollider",
+            "ModelImporterMaterialImportMode.None",
+            "ModelImporterMaterialImportMode.ImportStandard",
             "ModelImporterAnimationType.Generic",
             "ModelImporterAvatarSetup.CreateFromThisModel",
             "OnPostprocessModel(GameObject root)",
@@ -126,6 +129,7 @@ class GeneratedArtPipelineTests(unittest.TestCase):
             "terrainCollider",
         ):
             self.assertIn(contract, importer)
+        self.assertNotIn("importer.importMaterials", importer)
 
     def test_generated_character_prefabs_are_wired_to_live_transformation_switching(self):
         visual_set = (
