@@ -132,12 +132,44 @@ namespace EchoesOfTheRift.Abilities
         {
             AbilityDefinition ability = transformations != null && transformations.ActiveAbility != null
                 ? transformations.ActiveAbility : defaultAbility;
-            return Cast(ability, ref nextPrimaryCastTime);
+            if (!Cast(ability, ref nextPrimaryCastTime))
+                return false;
+
+            TriggerVisualAnimation(
+                transformations != null && transformations.CurrentForm != null
+                    ? "Signature" : "Cast");
+            return true;
         }
 
         public bool TryCastSecondary()
         {
-            return Cast(secondaryAbility, ref nextSecondaryCastTime);
+            if (!Cast(secondaryAbility, ref nextSecondaryCastTime))
+                return false;
+
+            TriggerVisualAnimation("Cast");
+            return true;
+        }
+
+        private void TriggerVisualAnimation(string parameterName)
+        {
+            TransformationVisualSet visualSet = transformations != null
+                ? transformations.GetComponent<TransformationVisualSet>()
+                : GetComponent<TransformationVisualSet>();
+            Animator targetAnimator = visualSet != null ? visualSet.ActiveAnimator : null;
+            if (targetAnimator == null)
+                return;
+
+            AnimatorControllerParameter[] parameters = targetAnimator.parameters;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                if (parameters[index].name != parameterName ||
+                    parameters[index].type != AnimatorControllerParameterType.Trigger)
+                    continue;
+
+                targetAnimator.ResetTrigger(parameterName);
+                targetAnimator.SetTrigger(parameterName);
+                return;
+            }
         }
 
         public bool CycleSecondaryAbility(int direction = 1)
