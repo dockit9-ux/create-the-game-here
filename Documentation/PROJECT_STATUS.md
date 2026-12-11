@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-11.
 
+## First Unity cloud compiler attempt — 2026-12-11
+
+- Unity Build Automation Build #1 checked out commit `5a08f1b9d010f8f54e144d738b3b0da1171e9dbe` from `feature/unity-foundation` using the pinned Editor `6000.3.30f1` and the free-tier-eligible Windows Micro worker. Checkout succeeded; the build phase failed during C# compilation with 21 compiler errors. No Android player export or APK artifact was produced. The worker used 4:36 of the included Windows build allowance; no payment method was configured and no paid plan/settings were enabled.
+- The compiler report identified duplicate public members in `PlayerEquipment.cs`, missing `EchoesOfTheRift.Diagnostics` imports in three runtime callers, and missing built-in Animation, Audio and Particle System module dependencies.
+- Source fixes are committed on this feature branch: duplicate members removed, the three namespace imports added, built-in modules pinned in `Packages/manifest.json`, and regression checks added. Repository Quality Gate run #321 passed 103 Python tests on commit `2803ceb58dc939f928a351e025eb5f5b9cc5a2e5`. A second Unity worker compile is still required to prove the fixes.
+
 ## Repository and workflow
 
 - [x] Master prompt coverage matrix added in `Documentation/PROMPT_COVERAGE_MATRIX.md`; each of the 31 prompt sections is mapped to current evidence, status and remaining acceptance work.
@@ -95,8 +101,8 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 ## Hard blockers
 
-1. Unity Dashboard Source Control and the `Default Android` target settings have been saved, but no UBA worker has run to prove repository checkout, import or compilation.
-2. No Unity Editor import or C# compilation has been run.
+1. Unity Dashboard Source Control and the `Default Android` target settings are saved. The first UBA worker successfully checked out the branch but failed at the C# compilation stage; the identified source/dependency defects have since been corrected and a second worker run is pending.
+2. The first pinned Unity Editor import/compile attempt ran and failed with 21 reported compiler errors. Repository fixes now address the reported duplicates, namespace references and missing built-in module dependencies; successful Unity compilation is not yet verified.
 3. URP 17.3.0 is pinned but no UniversalRenderPipelineAsset is assigned in GraphicsSettings/QualitySettings.
 4. Graybox scene generators have not been executed inside Unity.
 5. No Android ARM64 APK/AAB exists.
