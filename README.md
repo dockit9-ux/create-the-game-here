@@ -54,3 +54,7 @@ See `Documentation/` on `feature/unity-foundation` for:
 ## Delivery policy
 
 No final APK or release claim is made until the project has been imported and compiled by the pinned Unity Editor, the required Unity tests have passed, all five regions and core gameplay systems have met their acceptance criteria, Android ARM64 builds are verified, and device testing has been recorded. Cloud-build access and any paid usage must be explicitly authorized by the repository owner.
+
+## Unity Personal and no-cost cloud build constraint
+
+Unity Personal is free for eligible users, but a free license is not an unlimited hosted build service. A GitHub-hosted Unity CLI experiment installed the pinned Editor and Android modules but stopped at fresh-runner Personal authentication: Unity service-account tokens cannot activate Editor licenses, and Unity 6.3 manual .ulf activation excludes Personal. The experimental CLI workflow was removed rather than repeatedly asking the owner to sign in. The already-connected Unity Build Automation target remains the current phone-only route only while included free DevOps usage remains; it is limited. Never enable paid usage. See `Documentation/FREE_UNITY_CI.md`.
