@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Save;
