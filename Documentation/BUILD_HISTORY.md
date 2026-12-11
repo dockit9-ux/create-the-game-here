@@ -1,6 +1,6 @@
 # Build history
 
-| 2026-12-11 | feature/unity-foundation | Added persistent bounded prefab pooling with lease-safe timed returns; integrated ability/bow projectiles and ability effect prefabs; added source regression coverage | Pending CI for this commit | Not run in Unity | No APK |
+| 2026-12-11 | feature/unity-foundation | Added bounded prefab and primitive-template pooling with lease-safe timed returns; integrated player/ability/enemy/boss projectiles, boss attack telegraphs and timed effects; added source regression coverage | Pending CI for this commit | Not run in Unity | No APK |
 | 2026-12-11 | feature/unity-foundation | Added adjustable URP render scale, texture mipmap detail, shadow controls, distant LOD detail and soft-particle settings; persisted preferences in save schema v8 with v7 migration and added source regression tests | Pending CI for this commit | Not run in Unity | No APK |
 | Date (UTC) | Branch | Change | Repository CI | Unity result | APK |
 |---|---|---|---|---|---|

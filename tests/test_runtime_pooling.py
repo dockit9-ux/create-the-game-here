@@ -50,5 +50,29 @@ class RuntimePoolingTests(unittest.TestCase):
         self.assertIn("Destroy(item)", source)
 
 
+    def test_primitive_templates_are_cached_and_reused_by_type(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Pooling/RuntimeObjectPool.cs").read_text(encoding="utf-8")
+        self.assertIn("Dictionary<PrimitiveType, GameObject> primitiveTemplates", source)
+        self.assertIn("GetPrimitiveTemplate(PrimitiveType primitiveType)", source)
+        self.assertIn("GameObject.CreatePrimitive(primitiveType)", source)
+        self.assertIn("SpawnPrimitive(", source)
+        self.assertIn("instanceToSpawn.transform.localScale = localScale", source)
+
+    def test_enemy_and_boss_projectile_and_telegraph_paths_use_the_pool(self):
+        enemy = (ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs").read_text(encoding="utf-8")
+        boss = (ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs").read_text(encoding="utf-8")
+        boss_projectile = (ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossRiftProjectile.cs").read_text(encoding="utf-8")
+        self.assertIn("RuntimeObjectPool.Spawn(projectileVisualPrefab", enemy)
+        self.assertIn("RuntimeObjectPool.SpawnPrimitive(", enemy)
+        self.assertIn("RuntimeObjectPool.SpawnPrimitive(", boss)
+        self.assertIn("RuntimeObjectPool.Release(telegraph)", boss)
+        self.assertIn("RuntimeObjectPool.Release(activeTelegraph)", boss)
+        self.assertIn("RuntimeObjectPool.Release(gameObject)", boss_projectile)
+
+    def test_ability_primitive_fallback_uses_the_primitive_pool(self):
+        caster = (ROOT / "Assets/EchoesOfTheRift/Runtime/Abilities/PlayerAbilityCaster.cs").read_text(encoding="utf-8")
+        self.assertIn("RuntimeObjectPool.SpawnPrimitive(", caster)
+
+
 if __name__ == "__main__":
     unittest.main()

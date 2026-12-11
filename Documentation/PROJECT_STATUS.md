@@ -132,7 +132,7 @@ Final character art/rig/animation and four unique transformation appearances/cin
 ## Runtime pooling update — 2026-12-11
 
 - Added a persistent prefab-keyed runtime pool with a 16-instance retention cap per prefab, lease-safe timed returns, and particle/audio reset on release.
-- Integrated pooling for prefab-based ability projectiles, bow projectile visuals and short-lived ability presentation effects. Procedural fallback projectiles continue to use the non-pooled destruction path safely.
+- Integrated pooling for prefab-based ability/enemy/bow projectiles, boss projectile spheres, boss attack telegraphs, primitive placeholder projectiles and timed ability presentation effects. Primitive templates are cached by type, and the 16-item retention cap remains in force. This remains source-only until Unity lifecycle/performance testing.
 - This is an allocation-control foundation, not a measured FPS claim. Enemy, loot, general world-spawn and asset-streaming coverage plus Unity lifecycle/performance tests remain outstanding.
 
 ## Hard blockers
