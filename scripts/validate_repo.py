@@ -387,6 +387,20 @@ def main():
             "else if (category == WeaponCategory.Bow)" not in attack_sequence or
             "ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset)" not in attack_sequence):
         fail("Melee active windows must not turn a bow shot into repeated projectiles.")
+    if ("private const int MaxAttackOverlapColliders = 64" not in combat or
+            "new Collider[MaxAttackOverlapColliders]" not in combat or
+            "count >= overlapBuffer.Length && !overlapBufferSaturationReported" not in combat or
+            "overlapBufferSaturationReported = true" not in combat or
+            "Debug.LogWarning(" not in combat):
+        fail("Player melee overlap queries must use a bounded 64-collider buffer and report saturation.")
+    combat_playmode = (ROOT / "Assets/EchoesOfTheRift/Tests/PlayMode/PlayerCombatHitWindowPlayModeTests.cs").read_text(encoding="utf-8")
+    for required in ("ActiveWindow_DetectsTargetEnteringTheHitVolumeAfterWindup",
+                     "ActiveWindow_DeduplicatesMultipleCollidersForOneCharacter",
+                     "SeparateAttackWindows_CanHitTheSameCharacterAgain",
+                     "ActiveWindow_DoesNotDealDamageOrExpireWhilePaused",
+                     "Physics.SyncTransforms()", "Time.timeScale = 0f", "Time.timeScale = 1f"):
+        if required not in combat_playmode:
+            fail("Unity PlayMode active-hit-window coverage is missing: " + required)
 
     enemy = (ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs").read_text(encoding="utf-8")
     if "GetThinkInterval(distanceSquared)" not in enemy or "farThinkInterval" not in enemy:
