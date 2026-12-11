@@ -75,8 +75,22 @@ class WeaponSpecificCombatTests(unittest.TestCase):
 
     def test_bow_emits_one_projectile_instead_of_repeating_inside_melee_window(self):
         attack = self.source.split("private IEnumerator AttackSequence(", 1)[1].split("private IEnumerator ApplyAttackWindow(", 1)[0]
-        self.assertIn("else if (category == WeaponCategory.Bow)", attack)
-        bow_branch = attack.split("else if (category == WeaponCategory.Bow)", 1)[1].split("\\n            else\\n", 1)[0]
+        marker = "else if (category == WeaponCategory.Bow)"
+        self.assertIn(marker, attack)
+        branch_start = attack.index(marker)
+        opening = attack.index("{", branch_start)
+        depth = 0
+        branch_end = -1
+        for index in range(opening, len(attack)):
+            if attack[index] == "{":
+                depth += 1
+            elif attack[index] == "}":
+                depth -= 1
+                if depth == 0:
+                    branch_end = index
+                    break
+        self.assertGreaterEqual(branch_end, 0, "Bow branch braces must be balanced.")
+        bow_branch = attack[opening + 1:branch_end]
         self.assertIn("ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset)", bow_branch)
         self.assertEqual(bow_branch.count("ApplyAttackDamage("), 1)
         self.assertNotIn("ApplyAttackWindow(", bow_branch)
