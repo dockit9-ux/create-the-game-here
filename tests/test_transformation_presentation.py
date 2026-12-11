@@ -51,6 +51,52 @@ class TransformationPresentationTests(unittest.TestCase):
         self.assertIn("if (presentationRoutine != null) StopCoroutine(presentationRoutine)", source)
         self.assertIn("RestorePresentationCamera()", source)
 
+    def test_unlock_persistence_uses_enum_identity_not_catalogue_order(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        capture = source.split("public void Capture(GameSaveData data)", 1)[1].split(
+            "public void Restore(GameSaveData data)", 1
+        )[0]
+        restore = source.split("public void Restore(GameSaveData data)", 1)[1].split(
+            "public bool UnlockForm(TransformationForm form)", 1
+        )[0]
+        unlock = source.split("public bool UnlockForm(TransformationForm form)", 1)[1].split(
+            "private void EnsureUnlockedFormStorage()", 1
+        )[0]
+        self.assertIn("TryGetFormIndex(definition.Form, out int formIndex)", capture)
+        self.assertIn("unlockedForms[formIndex]", capture)
+        self.assertNotIn("unlockedForms[index]", capture)
+        self.assertIn("TryGetFormIndex(definition.Form, out int formIndex)", restore)
+        self.assertIn("unlockedForms[formIndex] = true", restore)
+        self.assertIn("TryGetFormIndex(form, out int formIndex)", unlock)
+        self.assertIn("unlockedForms[formIndex] = true", unlock)
+        self.assertIn("private const int TransformationFormCount = 4", source)
+        self.assertIn("index < TransformationFormCount", source)
+        self.assertIn("unlockedForms[0] = true", source)
+
+    def test_direct_transformation_activation_cannot_bypass_unlock_state(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        public_activate = source.split("public bool Activate(TransformationForm form)", 1)[1].split(
+            "private bool Activate(TransformationDefinition definition)", 1
+        )[0]
+        internal_activate = source.split("private bool Activate(TransformationDefinition definition)", 1)[1].split(
+            "private IEnumerator ExpireAfterDuration", 1
+        )[0]
+        self.assertIn("TryGetFormIndex(form, out int formIndex)", public_activate)
+        self.assertIn("!unlockedForms[formIndex]", public_activate)
+        self.assertIn("TryGetFormIndex(definition.Form, out int formIndex)", internal_activate)
+        self.assertIn("!unlockedForms[formIndex]", internal_activate)
+
+    def test_transformation_unlock_regressions_are_authored_in_unity_edit_mode(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs").read_text(encoding="utf-8")
+        for contract in (
+            "RestoreAndCapture_UseFormIdentityNotCatalogueArrayOrder",
+            "RestoreCaptureAndUnlock_InvalidEnumValuesAreIgnoredSafely",
+            "Restore_AlwaysKeepsTheIntroductoryFormUnlocked",
+            "CollectionAssert.AreEquivalent",
+            "CollectionAssert.AreEqual",
+        ):
+            self.assertIn(contract, source)
+
     def test_existing_transformation_cost_and_stat_contract_remains(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
         self.assertIn("energy.TrySpend(definition.EnergyCost)", source)
