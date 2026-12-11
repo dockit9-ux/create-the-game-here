@@ -1,0 +1,72 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class PlayerCombatHitWindowTests(unittest.TestCase):
+    def test_melee_hit_windows_are_timed_and_pause_aware(self):
+        source = read("Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs")
+        self.assertIn("lightAttackActiveWindowSeconds = 0.12f", source)
+        self.assertIn("heavyAttackActiveWindowSeconds = 0.17f", source)
+
+        window = source.split("private IEnumerator ApplyAttackWindow(", 1)[1].split(
+            "private void ApplyAttackDamage(", 1
+        )[0]
+        self.assertIn("while (elapsed < duration)", window)
+        self.assertIn("ApplyAttackDamage(heavy, step, damageScale,", window)
+        self.assertIn("if (Time.timeScale > 0f)", window)
+        self.assertIn("elapsed += Time.deltaTime", window)
+        self.assertIn("yield return null", window)
+        self.assertIn("if (ownHealth == null || !ownHealth.IsAlive)", window)
+
+    def test_deduplication_scope_is_one_entire_swing_not_one_physics_query(self):
+        source = read("Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs")
+        window = source.split("private IEnumerator ApplyAttackWindow(", 1)[1].split(
+            "private void ApplyAttackDamage(", 1
+        )[0]
+        damage = source.split("private void ApplyAttackDamage(", 1)[1].split(
+            "private int GetAttackStyleParameter()", 1
+        )[0]
+
+        self.assertIn("hitTargets.Clear()", window)
+        self.assertNotIn("hitTargets.Clear()", damage)
+        self.assertIn("hitTargets.Contains(target)", damage)
+        self.assertIn("hitTargets.Add(target)", damage)
+
+    def test_overlap_capacity_is_bounded_and_saturation_is_reported_once(self):
+        source = read("Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs")
+        self.assertIn("private const int MaxAttackOverlapColliders = 64", source)
+        self.assertIn("new Collider[MaxAttackOverlapColliders]", source)
+        self.assertIn("count >= overlapBuffer.Length && !overlapBufferSaturationReported", source)
+        self.assertIn("overlapBufferSaturationReported = true", source)
+        self.assertIn("Debug.LogWarning(", source)
+
+    def test_playmode_suite_covers_moving_targets_dedup_separate_swings_and_pause(self):
+        source = read(
+            "Assets/EchoesOfTheRift/Tests/PlayMode/PlayerCombatHitWindowPlayModeTests.cs"
+        )
+        for contract in (
+            "ActiveWindow_DetectsTargetEnteringTheHitVolumeAfterWindup",
+            "ActiveWindow_DeduplicatesMultipleCollidersForOneCharacter",
+            "SeparateAttackWindows_CanHitTheSameCharacterAgain",
+            "ActiveWindow_DoesNotDealDamageOrExpireWhilePaused",
+            "Physics.SyncTransforms()",
+            "Physics.SyncTransforms();",
+            "hitTargets",
+            "Time.timeScale = 0f",
+            "Time.timeScale = 1f",
+        ):
+            self.assertIn(contract, source)
+
+        asmdef = read("Assets/EchoesOfTheRift/Tests/PlayMode/EchoesOfTheRift.PlayModeTests.asmdef")
+        self.assertIn('"EchoesOfTheRift.Runtime"', asmdef)
+        self.assertIn('"TestAssemblies"', asmdef)
+
+
+if __name__ == "__main__":
+    unittest.main()
