@@ -124,7 +124,7 @@ class TransformationPresentationTests(unittest.TestCase):
 
         self.assertIn("public string UnlockBossId => unlockBossId ?? string.Empty", definition)
         self.assertIn("public void SetUnlockBossId(string bossId)", definition)
-        self.assertIn("bossProgression.BossDefeated += HandleBossDefeated", controller)
+        self.assertIn("subscribedBossProgression.BossDefeated += HandleBossDefeated", controller)
         self.assertIn("definition.UnlockBossId != bossId", controller)
         self.assertIn("bossProgression.IsBossDefeated(definition.UnlockBossId)", controller)
         self.assertIn("ResolveBossUnlocks();", controller)
