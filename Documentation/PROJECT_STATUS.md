@@ -2,6 +2,12 @@
 
 Last updated: 2026-12-11.
 
+## Latest repository validation — 2026-12-11
+
+- Latest code head before this documentation update: `1f489e99e0511033e53c2d8ce46ac7ba58e40253` on `feature/unity-foundation`.
+- GitHub Repository Quality Gate runs #457 (push) and #458 (pull request) both passed: 166 Python source/integrity tests and Unity metadata validation.
+- These workflows do not compile C# in Unity, execute EditMode/PlayMode tests, produce an APK, or measure device performance.
+
 ## First Unity cloud compiler attempt — 2026-12-11
 
 - Unity Build Automation Build #1 checked out commit `5a08f1b9d010f8f54e144d738b3b0da1171e9dbe` from `feature/unity-foundation` using the pinned Editor `6000.3.30f1` and the free-tier-eligible Windows Micro worker. Checkout succeeded; the build phase failed during C# compilation with 21 compiler errors. No Android player export or APK artifact was produced. The worker used 4:36 of the included Windows build allowance; no payment method was configured and no paid plan/settings were enabled.
