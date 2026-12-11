@@ -66,9 +66,9 @@ namespace EchoesOfTheRift.Shops
         public PlayerEquipment EquipmentData => equipment;
         public PlayerInventory InventoryData => inventory;
         public string[] StockItemIds => activeRole == ShopRole.Herbalist
-            ? new[] { "item.healing_herb", "item.greater_healing_herb", "item.rift_elixir" }
+            ? HerbalistStock
             : activeRole == ShopRole.Trader
-                ? new[] { "item.rift_shard", "item.iron_ore", "item.frost_essence", "item.ember_core" }
+                ? TraderStock
                 : System.Array.Empty<string>();
 
         public int GetStockPrice(string itemId)
