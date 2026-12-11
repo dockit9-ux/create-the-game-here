@@ -120,6 +120,7 @@ namespace EchoesOfTheRift.Editor
             Material deep = RegionMaterial(region.RegionId + "_Deep", new Color(0.035f, 0.025f, 0.045f));
             CreateRegionMapContent(region, mapLocations, storyNpcs, accent, stone, deep, flora);
             CreateRegionalEncounters(region);
+            CreateRegionalHazard(region, accent);
             CreateRegionalResources(region, items, accent, flora);
             CreateRegionalDeposit(region, items, stone);
             WorldRegionDefinition nextRegion = NextRegion(region, allRegions);
@@ -953,6 +954,74 @@ namespace EchoesOfTheRift.Editor
             Prop(PrimitiveType.Cube, label + " Window Right - Placeholder",
                 origin + new Vector3(0.92f, 1.35f, 1.31f),
                 new Vector3(0.42f, 0.45f, 0.12f), trim);
+        }
+
+
+        private static void CreateRegionalHazard(WorldRegionDefinition region, Material accent)
+        {
+            string name;
+            Vector3 position;
+            Vector3 size;
+            float damage;
+            float interval;
+
+            switch (region.Kind)
+            {
+                case RegionKind.EnchantedForest:
+                    name = "Verdant Spore Bloom Hazard - Graybox";
+                    position = new Vector3(0f, 0f, 11f);
+                    size = new Vector3(3.8f, 1.7f, 2.8f);
+                    damage = 4f;
+                    interval = 1.2f;
+                    break;
+                case RegionKind.VolcanicWastes:
+                    name = "Ember Lava Vent Hazard - Graybox";
+                    position = new Vector3(0f, 0f, 10f);
+                    size = new Vector3(3.2f, 1.7f, 3.2f);
+                    damage = 10f;
+                    interval = 0.85f;
+                    break;
+                case RegionKind.FrozenHighlands:
+                    name = "Frostveil Ice Fissure Hazard - Graybox";
+                    position = new Vector3(0f, 0f, 11f);
+                    size = new Vector3(4.2f, 1.7f, 2.1f);
+                    damage = 6f;
+                    interval = 1.05f;
+                    break;
+                case RegionKind.CursedSwamp:
+                    name = "Drowned Mire Toxic Pool Hazard - Graybox";
+                    position = new Vector3(0f, 0f, 10f);
+                    size = new Vector3(4.2f, 1.7f, 3.6f);
+                    damage = 7f;
+                    interval = 0.9f;
+                    break;
+                default:
+                    name = "Hollow Citadel Rift Pulse Hazard - Graybox";
+                    position = new Vector3(0f, 0f, 10f);
+                    size = new Vector3(3.1f, 1.7f, 3.1f);
+                    damage = 11f;
+                    interval = 1.05f;
+                    break;
+            }
+
+            GameObject hazard = new GameObject(name);
+            hazard.transform.position = position;
+            BoxCollider trigger = hazard.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.size = size;
+            trigger.center = Vector3.up * (size.y * 0.5f);
+
+            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            visual.name = name + " Visual";
+            visual.transform.SetParent(hazard.transform, false);
+            visual.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+            visual.transform.localScale = new Vector3(size.x, 0.1f, size.z);
+            Collider visualCollider = visual.GetComponent<Collider>();
+            if (visualCollider != null) visualCollider.enabled = false;
+            Renderer renderer = visual.GetComponent<Renderer>();
+            if (renderer != null && accent != null) renderer.sharedMaterial = accent;
+
+            hazard.AddComponent<EnvironmentalHazard>().Configure(damage, interval);
         }
 
 

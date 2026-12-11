@@ -223,7 +223,8 @@ def main():
         fail("Inventory items must expose both localized display names to content generators.")
     region_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs").read_text(encoding="utf-8")
     for required in ("CreateRegionalEncounters(region)", "CreateRegionalResources(region, items, accent, flora)",
-                     "CreateRegionalDeposit(region, items, stone)", "CreatePointOfInterest(location"):
+                     "CreateRegionalDeposit(region, items, stone)", "CreateRegionalHazard(region, accent)",
+                     "CreatePointOfInterest(location"):
         if required not in region_builder:
             fail("Regional scene content is missing: " + required)
     village_sites = ("loc.verdant.willowhaven", "loc.ember.ashfall_camp",
@@ -234,6 +235,9 @@ def main():
                     "CampfireRestInteractable", "CraftingStationInteractable", "ShopkeeperInteractable"):
         if service not in region_builder:
             fail("Regional village hub is missing an interaction service: " + service)
+    hazard_runtime = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/EnvironmentalHazard.cs").read_text(encoding="utf-8")
+    if "CompareTag(\"Player\")" not in hazard_runtime or "damageInterval = Mathf.Max(0.1f, interval)" not in hazard_runtime:
+        fail("Regional environmental hazards must be tuned and player-only.")
     if "GameObject.FindGameObjectWithTag(\"Player\")" not in (ROOT / "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs").read_text(encoding="utf-8"):
         fail("Region deposits cannot resolve the persistent player world-state service.")
     quest_catalogue = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")

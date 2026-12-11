@@ -14,6 +14,18 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("public string DisplayNameArabic => displayNameArabic", source)
         self.assertIn("public string DisplayNameEnglish => displayNameEnglish", source)
 
+    def test_each_region_has_a_distinct_damage_tuned_environmental_hazard(self):
+        builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
+        self.assertIn("CreateRegionalHazard(region, accent)", builder)
+        for hazard in ("Verdant Spore Bloom Hazard", "Ember Lava Vent Hazard",
+                       "Frostveil Ice Fissure Hazard", "Drowned Mire Toxic Pool Hazard",
+                       "Hollow Citadel Rift Pulse Hazard"):
+            self.assertIn(hazard, builder)
+        runtime = read("Assets/EchoesOfTheRift/Runtime/World/EnvironmentalHazard.cs")
+        self.assertIn("Configure(float damage, float interval)", runtime)
+        self.assertIn("trigger.isTrigger = true", runtime)
+        self.assertIn("health.CompareTag(\"Player\")", runtime)
+
     def test_village_sites_are_discoverable_in_all_five_regions(self):
         catalogue = read("Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs")
         for site in ("loc.verdant.willowhaven", "loc.ember.ashfall_camp",

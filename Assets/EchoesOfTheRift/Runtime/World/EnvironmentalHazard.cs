@@ -13,6 +13,14 @@ namespace EchoesOfTheRift.World
         private readonly Dictionary<CombatHealth, float> nextDamageTimes =
             new Dictionary<CombatHealth, float>();
 
+        public void Configure(float damage, float interval)
+        {
+            damagePerTick = Mathf.Max(0f, damage);
+            damageInterval = Mathf.Max(0.1f, interval);
+            Collider trigger = GetComponent<Collider>();
+            if (trigger != null) trigger.isTrigger = true;
+        }
+
         private void Reset()
         {
             Collider trigger = GetComponent<Collider>();
