@@ -1,4 +1,5 @@
 using UnityEngine;
+using EchoesOfTheRift.Quests;
 
 namespace EchoesOfTheRift.World
 {
