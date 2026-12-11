@@ -86,6 +86,16 @@ class TransformationPresentationTests(unittest.TestCase):
         self.assertIn("TryGetFormIndex(definition.Form, out int formIndex)", internal_activate)
         self.assertIn("!unlockedForms[formIndex]", internal_activate)
 
+    def test_form_unlock_event_is_emitted_only_for_a_newly_unlocked_definition(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        unlock = source.split("public bool UnlockForm(TransformationForm form)", 1)[1].split(
+            "private void EnsureUnlockedFormStorage()", 1
+        )[0]
+        self.assertIn("bool wasUnlocked = unlockedForms[formIndex]", unlock)
+        self.assertIn("if (!wasUnlocked)", unlock)
+        self.assertIn("FormUnlocked?.Invoke(forms[index])", unlock)
+        self.assertIn("public event System.Action<TransformationDefinition> FormUnlocked", source)
+
     def test_transformation_unlock_regressions_are_authored_in_unity_edit_mode(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs").read_text(encoding="utf-8")
         for contract in (
