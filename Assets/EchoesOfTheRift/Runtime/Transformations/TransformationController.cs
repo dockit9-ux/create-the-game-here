@@ -48,6 +48,7 @@ namespace EchoesOfTheRift.Transformations
         private float nextActivationTime;
         private MaterialPropertyBlock propertyBlock;
         private TransformationDefinition currentForm;
+        private BossProgression subscribedBossProgression;
         private int selectedIndex = -1;
 
         public TransformationDefinition CurrentForm => currentForm;
@@ -74,17 +75,14 @@ namespace EchoesOfTheRift.Transformations
 
         private void OnEnable()
         {
-            ResolveBossProgression();
-            if (bossProgression != null)
-                bossProgression.BossDefeated += HandleBossDefeated;
+            BindBossProgression();
             CacheAction();
             transformAction?.Enable();
         }
 
         private void OnDisable()
         {
-            if (bossProgression != null)
-                bossProgression.BossDefeated -= HandleBossDefeated;
+            UnbindBossProgression();
             transformAction?.Disable();
             if (activeRoutine != null) StopCoroutine(activeRoutine);
             if (presentationRoutine != null) StopCoroutine(presentationRoutine);
@@ -105,6 +103,8 @@ namespace EchoesOfTheRift.Transformations
             inputActions = actions;
             mobileInput = touchInput;
             EnsureUnlockedFormStorage();
+            BindBossProgression();
+            ResolveBossUnlocks();
             ResolvePresentationReferences();
 
             if (!isActiveAndEnabled) return;
@@ -185,6 +185,25 @@ namespace EchoesOfTheRift.Transformations
         {
             if (bossProgression == null)
                 bossProgression = GetComponent<BossProgression>();
+        }
+
+        private void BindBossProgression()
+        {
+            ResolveBossProgression();
+            if (subscribedBossProgression == bossProgression)
+                return;
+
+            UnbindBossProgression();
+            subscribedBossProgression = bossProgression;
+            if (isActiveAndEnabled && subscribedBossProgression != null)
+                subscribedBossProgression.BossDefeated += HandleBossDefeated;
+        }
+
+        private void UnbindBossProgression()
+        {
+            if (subscribedBossProgression != null)
+                subscribedBossProgression.BossDefeated -= HandleBossDefeated;
+            subscribedBossProgression = null;
         }
 
         private void HandleBossDefeated(string bossId)
