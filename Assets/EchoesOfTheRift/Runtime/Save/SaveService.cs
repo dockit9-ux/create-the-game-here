@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.Save
 {
     public static class SaveService
     {
-        public const int CurrentSchemaVersion = 7;
+        public const int CurrentSchemaVersion = 8;
         public const int SaveSlotCount = 3;
         private const string LegacySaveFileName = "echoes-save.json";
         private const string SaveSlotPrefix = "echoes-save-slot-";
@@ -227,6 +227,19 @@ namespace EchoesOfTheRift.Save
                     loaded.activatedMechanismIds = Array.Empty<string>();
                     loaded.destroyedObjectIds = Array.Empty<string>();
                     loaded.collectedWorldDropIds = Array.Empty<string>();
+                    loaded.schemaVersion = 7;
+                }
+
+                if (loaded.schemaVersion == 7)
+                {
+                    // Preserve all progression/world data while adding mobile graphics preferences.
+                    loaded.renderScale = 0.9f;
+                    loaded.textureMipmapLimit = 1;
+                    loaded.shadowsEnabled = true;
+                    loaded.shadowQuality = 1;
+                    loaded.shadowDistance = 38f;
+                    loaded.lodDetailScale = 1f;
+                    loaded.softParticles = true;
                     loaded.schemaVersion = CurrentSchemaVersion;
                 }
 

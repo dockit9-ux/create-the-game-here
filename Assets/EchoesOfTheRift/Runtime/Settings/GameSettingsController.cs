@@ -3,6 +3,8 @@ using EchoesOfTheRift.CameraSystem;
 using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Save;
 using EchoesOfTheRift.Localization;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace EchoesOfTheRift.Settings
 {
@@ -32,6 +34,13 @@ namespace EchoesOfTheRift.Settings
         [SerializeField, Range(0f, 1f)] private float musicLevel = 0.8f;
         [SerializeField, Range(0f, 1f)] private float effectsLevel = 1f;
         [SerializeField, Range(0f, 1f)] private float ambienceLevel = 0.8f;
+        [SerializeField, Range(0.65f, 1f)] private float renderScale = 0.9f;
+        [SerializeField, Range(0, 2)] private int textureMipmapLimit = 1;
+        [SerializeField] private bool shadowsEnabled = true;
+        [SerializeField, Range(0, 2)] private int shadowQuality = 1;
+        [SerializeField, Range(12f, 55f)] private float shadowDistance = 38f;
+        [SerializeField, Range(0.5f, 1.5f)] private float lodDetailScale = 1f;
+        [SerializeField] private bool softParticles = true;
 
         [Header("Runtime interface")]
         [SerializeField] private bool settingsOpen;
@@ -95,6 +104,13 @@ namespace EchoesOfTheRift.Settings
             data.musicVolume = musicLevel;
             data.soundEffectsVolume = effectsLevel;
             data.ambienceVolume = ambienceLevel;
+            data.renderScale = renderScale;
+            data.textureMipmapLimit = textureMipmapLimit;
+            data.shadowsEnabled = shadowsEnabled;
+            data.shadowQuality = shadowQuality;
+            data.shadowDistance = shadowDistance;
+            data.lodDetailScale = lodDetailScale;
+            data.softParticles = softParticles;
         }
 
         public void Restore(GameSaveData data)
@@ -110,12 +126,49 @@ namespace EchoesOfTheRift.Settings
             musicLevel = Mathf.Clamp01(data.musicVolume);
             effectsLevel = Mathf.Clamp01(data.soundEffectsVolume);
             ambienceLevel = Mathf.Clamp01(data.ambienceVolume);
+            renderScale = Mathf.Clamp(data.renderScale, 0.65f, 1f);
+            textureMipmapLimit = Mathf.Clamp(data.textureMipmapLimit, 0, 2);
+            shadowsEnabled = data.shadowsEnabled;
+            shadowQuality = Mathf.Clamp(data.shadowQuality, 0, 2);
+            shadowDistance = Mathf.Clamp(data.shadowDistance, 12f, 55f);
+            lodDetailScale = Mathf.Clamp(data.lodDetailScale, 0.5f, 1.5f);
+            softParticles = data.softParticles;
             ApplyAll();
         }
 
         public void SetQualityPreset(MobileQualityPreset value)
         {
-            qualityPreset = value;
+            qualityPreset = (MobileQualityPreset)Mathf.Clamp((int)value, 0, 2);
+            switch (qualityPreset)
+            {
+                case MobileQualityPreset.Performance:
+                    renderScale = 0.75f;
+                    textureMipmapLimit = 2;
+                    shadowsEnabled = true;
+                    shadowQuality = 0;
+                    shadowDistance = 22f;
+                    lodDetailScale = 0.7f;
+                    softParticles = false;
+                    break;
+                case MobileQualityPreset.High:
+                    renderScale = 1f;
+                    textureMipmapLimit = 0;
+                    shadowsEnabled = true;
+                    shadowQuality = 2;
+                    shadowDistance = 55f;
+                    lodDetailScale = 1.25f;
+                    softParticles = true;
+                    break;
+                default:
+                    renderScale = 0.9f;
+                    textureMipmapLimit = 1;
+                    shadowsEnabled = true;
+                    shadowQuality = 1;
+                    shadowDistance = 38f;
+                    lodDetailScale = 1f;
+                    softParticles = true;
+                    break;
+            }
             ApplyQuality();
         }
 
@@ -123,6 +176,48 @@ namespace EchoesOfTheRift.Settings
         {
             targetFrameRate = value >= 60 ? 60 : 30;
             Application.targetFrameRate = targetFrameRate;
+        }
+
+        public void SetRenderScale(float value)
+        {
+            renderScale = Mathf.Clamp(value, 0.65f, 1f);
+            ApplyQuality();
+        }
+
+        public void SetTextureMipmapLimit(int value)
+        {
+            textureMipmapLimit = Mathf.Clamp(value, 0, 2);
+            ApplyQuality();
+        }
+
+        public void SetShadowsEnabled(bool value)
+        {
+            shadowsEnabled = value;
+            ApplyQuality();
+        }
+
+        public void SetShadowQuality(int value)
+        {
+            shadowQuality = Mathf.Clamp(value, 0, 2);
+            ApplyQuality();
+        }
+
+        public void SetShadowDistance(float value)
+        {
+            shadowDistance = Mathf.Clamp(value, 12f, 55f);
+            ApplyQuality();
+        }
+
+        public void SetLodDetailScale(float value)
+        {
+            lodDetailScale = Mathf.Clamp(value, 0.5f, 1.5f);
+            ApplyQuality();
+        }
+
+        public void SetSoftParticles(bool value)
+        {
+            softParticles = value;
+            ApplyQuality();
         }
 
         public void SetCameraSensitivity(float value)
@@ -192,6 +287,13 @@ namespace EchoesOfTheRift.Settings
             PlayerPrefs.SetFloat("eotr.settings.music", musicLevel);
             PlayerPrefs.SetFloat("eotr.settings.effects", effectsLevel);
             PlayerPrefs.SetFloat("eotr.settings.ambience", ambienceLevel);
+            PlayerPrefs.SetFloat("eotr.settings.renderScale", renderScale);
+            PlayerPrefs.SetInt("eotr.settings.textureMipmapLimit", textureMipmapLimit);
+            PlayerPrefs.SetInt("eotr.settings.shadowsEnabled", shadowsEnabled ? 1 : 0);
+            PlayerPrefs.SetInt("eotr.settings.shadowQuality", shadowQuality);
+            PlayerPrefs.SetFloat("eotr.settings.shadowDistance", shadowDistance);
+            PlayerPrefs.SetFloat("eotr.settings.lodDetailScale", lodDetailScale);
+            PlayerPrefs.SetInt("eotr.settings.softParticles", softParticles ? 1 : 0);
             PlayerPrefs.Save();
 
             // In the main menu there is no player save controller. Update an existing
@@ -217,6 +319,13 @@ namespace EchoesOfTheRift.Settings
             musicLevel = Mathf.Clamp01(PlayerPrefs.GetFloat("eotr.settings.music", 0.8f));
             effectsLevel = Mathf.Clamp01(PlayerPrefs.GetFloat("eotr.settings.effects", 1f));
             ambienceLevel = Mathf.Clamp01(PlayerPrefs.GetFloat("eotr.settings.ambience", 0.8f));
+            renderScale = Mathf.Clamp(PlayerPrefs.GetFloat("eotr.settings.renderScale", 0.9f), 0.65f, 1f);
+            textureMipmapLimit = Mathf.Clamp(PlayerPrefs.GetInt("eotr.settings.textureMipmapLimit", 1), 0, 2);
+            shadowsEnabled = PlayerPrefs.GetInt("eotr.settings.shadowsEnabled", 1) != 0;
+            shadowQuality = Mathf.Clamp(PlayerPrefs.GetInt("eotr.settings.shadowQuality", 1), 0, 2);
+            shadowDistance = Mathf.Clamp(PlayerPrefs.GetFloat("eotr.settings.shadowDistance", 38f), 12f, 55f);
+            lodDetailScale = Mathf.Clamp(PlayerPrefs.GetFloat("eotr.settings.lodDetailScale", 1f), 0.5f, 1.5f);
+            softParticles = PlayerPrefs.GetInt("eotr.settings.softParticles", 1) != 0;
             ApplyAll();
         }
 
@@ -233,30 +342,39 @@ namespace EchoesOfTheRift.Settings
         {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = targetFrameRate;
+            QualitySettings.globalTextureMipmapLimit = textureMipmapLimit;
+            QualitySettings.softParticles = softParticles;
+
+            float presetLodBias;
             switch (qualityPreset)
             {
                 case MobileQualityPreset.Performance:
-                    QualitySettings.shadowDistance = 22f;
-                    QualitySettings.shadowResolution = ShadowResolution.Low;
+                    presetLodBias = 0.65f;
                     QualitySettings.antiAliasing = 0;
-                    QualitySettings.lodBias = 0.65f;
                     QualitySettings.maximumLODLevel = 1;
                     break;
                 case MobileQualityPreset.High:
-                    QualitySettings.shadowDistance = 55f;
-                    QualitySettings.shadowResolution = ShadowResolution.High;
+                    presetLodBias = 1.35f;
                     QualitySettings.antiAliasing = 4;
-                    QualitySettings.lodBias = 1.35f;
                     QualitySettings.maximumLODLevel = 0;
                     break;
                 default:
-                    QualitySettings.shadowDistance = 38f;
-                    QualitySettings.shadowResolution = ShadowResolution.Medium;
+                    presetLodBias = 1f;
                     QualitySettings.antiAliasing = 2;
-                    QualitySettings.lodBias = 1f;
                     QualitySettings.maximumLODLevel = 0;
                     break;
             }
+
+            QualitySettings.lodBias = presetLodBias * lodDetailScale;
+            QualitySettings.shadows = !shadowsEnabled ? ShadowQuality.Disable : ShadowQuality.All;
+            QualitySettings.shadowResolution = shadowQuality <= 0 ? ShadowResolution.Low
+                : shadowQuality == 1 ? ShadowResolution.Medium : ShadowResolution.High;
+            QualitySettings.shadowDistance = shadowsEnabled ? shadowDistance : 0f;
+
+            UniversalRenderPipelineAsset activeUrp =
+                GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (activeUrp != null)
+                activeUrp.renderScale = renderScale;
         }
 
         private void ApplyTouchPreferences()
@@ -307,7 +425,7 @@ namespace EchoesOfTheRift.Settings
                 GameLocale.ForDisplay(GameLocale.Text("إعدادات اللعبة", "Game Settings")), headingStyle);
 
             Rect view = new Rect(panel.x + 8f, panel.y + 48f, panel.width - 16f, panel.height - 104f);
-            Rect content = new Rect(0f, 0f, view.width - 22f, 470f);
+            Rect content = new Rect(0f, 0f, view.width - 22f, 720f);
             settingsScroll = GUI.BeginScrollView(view, settingsScroll, content);
             float y = 6f;
             DrawSectionLabel(content, ref y, GameLocale.Text("الرسوم والأداء", "Graphics & Performance"));
@@ -318,6 +436,15 @@ namespace EchoesOfTheRift.Settings
             DrawChoiceRow(content, ref y, GameLocale.Text("معدل الإطارات", "Frame rate"),
                 "30 FPS", "60 FPS", string.Empty, targetFrameRate == 60 ? 1 : 0,
                 index => SetTargetFrameRate(index == 0 ? 30 : 60));
+
+            DrawSectionLabel(content, ref y, GameLocale.Text("تفاصيل الرسوم", "Graphics Details"));
+            DrawSliderRow(content, ref y, GameLocale.Text("مقياس دقة الرسم", "Render scale"), renderScale, 0.65f, 1f, SetRenderScale, "0.00");
+            DrawChoiceRow(content, ref y, GameLocale.Text("دقة الخامات", "Texture mipmaps"), GameLocale.Text("كاملة", "Full"), GameLocale.Text("نصف", "Half"), GameLocale.Text("ربع", "Quarter"), textureMipmapLimit, SetTextureMipmapLimit);
+            DrawToggleRow(content, ref y, GameLocale.Text("الظلال", "Shadows"), shadowsEnabled, SetShadowsEnabled);
+            DrawChoiceRow(content, ref y, GameLocale.Text("جودة الظلال", "Shadow quality"), GameLocale.Text("منخفضة", "Low"), GameLocale.Text("متوسطة", "Medium"), GameLocale.Text("عالية", "High"), shadowQuality, SetShadowQuality);
+            DrawSliderRow(content, ref y, GameLocale.Text("مسافة الظلال", "Shadow distance"), shadowDistance, 12f, 55f, SetShadowDistance, "0");
+            DrawSliderRow(content, ref y, GameLocale.Text("تفاصيل النماذج البعيدة", "Distant LOD detail"), lodDetailScale, 0.5f, 1.5f, SetLodDetailScale, "0.00");
+            DrawToggleRow(content, ref y, GameLocale.Text("تنعيم الجسيمات", "Soft particles"), softParticles, SetSoftParticles);
 
             DrawSectionLabel(content, ref y, GameLocale.Text("التحكم والكاميرا", "Controls & Camera"));
             DrawSliderRow(content, ref y, GameLocale.Text("حساسية الكاميرا", "Camera sensitivity"),

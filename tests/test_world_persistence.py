@@ -9,14 +9,17 @@ def read(path: str) -> str:
 
 
 class WorldPersistenceTests(unittest.TestCase):
-    def test_v6_save_migrates_to_v7_without_skipping_older_migrations(self):
+    def test_v6_save_migrates_to_v8_without_skipping_older_migrations(self):
         data = read("Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs")
         service = read("Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs")
-        self.assertIn("schemaVersion = 7", data)
-        self.assertIn("CurrentSchemaVersion = 7", service)
+        self.assertIn("schemaVersion = 8", data)
+        self.assertIn("CurrentSchemaVersion = 8", service)
         self.assertIn("loaded.schemaVersion = 6", service)
         self.assertIn("if (loaded.schemaVersion == 6)", service)
         self.assertIn("loaded.openedCacheIds = Array.Empty<string>()", service)
+        self.assertIn("loaded.schemaVersion = 7", service)
+        self.assertIn("if (loaded.schemaVersion == 7)", service)
+        self.assertIn("loaded.schemaVersion = CurrentSchemaVersion", service)
 
     def test_world_state_roundtrips_four_interactable_categories(self):
         source = read("Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs")

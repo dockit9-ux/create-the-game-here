@@ -1,5 +1,6 @@
 # Build history
 
+| 2026-12-11 | feature/unity-foundation | Added adjustable URP render scale, texture mipmap detail, shadow controls, distant LOD detail and soft-particle settings; persisted preferences in save schema v8 with v7 migration and added source regression tests | Pending CI for this commit | Not run in Unity | No APK |
 | Date (UTC) | Branch | Change | Repository CI | Unity result | APK |
 |---|---|---|---|---|---|
 | 2026-12-10 | main | Initialized repository and project rules | Not run | Not run | None |

@@ -21,7 +21,7 @@ namespace EchoesOfTheRift.Save
     [Serializable]
     public sealed class GameSaveData
     {
-        public int schemaVersion = 7;
+        public int schemaVersion = 8;
         public string currentRegion = "VerdantReach";
         public Vector3 playerPosition;
         public Quaternion playerRotation;
@@ -68,5 +68,12 @@ namespace EchoesOfTheRift.Save
         public float musicVolume = 0.8f;
         public float soundEffectsVolume = 1f;
         public float ambienceVolume = 0.8f;
+        public float renderScale = 0.9f;
+        public int textureMipmapLimit = 1;
+        public bool shadowsEnabled = true;
+        public int shadowQuality = 1;
+        public float shadowDistance = 38f;
+        public float lodDetailScale = 1f;
+        public bool softParticles = true;
     }
 }

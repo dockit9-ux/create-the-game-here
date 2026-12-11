@@ -122,6 +122,13 @@ Final character art/rig/animation and four unique transformation appearances/cin
 - HUD boss health tracking listens for bosses loaded in additive region scenes.
 - The validation-scene builder passes chest/inventory references directly instead of searching for the Player by tag.
 
+## Mobile graphics controls update — 2026-12-11
+
+- Added user-selectable URP render scale (0.65–1.0), texture mipmap detail (full/half/quarter), shadows enable/quality/distance, distant LOD detail scale and soft-particle control to the bilingual, scrollable settings panel.
+- The three presets now choose starting values for these controls; users can fine-tune them afterwards. Values persist through campaign saves and the main-menu PlayerPrefs path.
+- Save schema is v8. The v7-to-v8 migration initializes only the new graphics fields and retains existing player/world progress. Repository validation and dedicated source regression tests enforce this contract.
+- These are source-level controls only: URP behaviour, texture compatibility/visual quality, frame-time, memory use and device thermals still require Unity and Realme X2 Pro testing. The distant LOD control changes LOD bias; it is not a camera far-clip or world-streaming distance control.
+
 ## Hard blockers
 
 1. Unity Dashboard Source Control and `Default Android` are saved. Cloud workers checked out the feature branch and resolved packages, but the latest detailed build failed during C# compilation before pre-export. All compiler findings identified in Builds #1, #2 and #4 have source fixes and regression coverage.

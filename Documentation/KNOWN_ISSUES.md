@@ -40,7 +40,9 @@ Last checked: 2026-12-11.
 - Boss completion is idempotent and shockwave hits are deduplicated in source; boss return/reward PlayMode testing is pending.
 - Map location discovery is saved and the map only offers fast travel to discovered shrine definitions. Additive scene streaming, shrine interaction and device UI still need PlayMode verification.
 - Target lock and perfect parry exist in source; target selection, camera framing and boss stagger timing require Unity PlayMode tuning.
-- Mobile settings apply Unity quality/frame-rate preferences, touch scaling/left-hand layout, haptics and camera shake reduction. Visible on-screen buttons and joystick now follow the same logical zones; touch hitbox precision, safe-area fit, pinch-zoom gesture tuning and device behaviour remain unverified. The repository metadata gate expects save schema v7.
+- Mobile settings apply Unity quality/frame-rate preferences, touch scaling/left-hand layout, haptics, camera shake, URP render scale, texture mipmap detail, shadow enable/quality/distance, LOD detail scale and soft particles. These graphics preferences persist in schema v8; the v7 migration preserves progression/world state and initializes only the new display fields. Touch hitbox precision, safe-area fit, pinch-zoom gesture tuning, URP visual correctness and device behaviour remain unverified.
+
+- The settings screen now exposes URP render scale, global texture mipmap detail, shadow enable/quality/distance, LOD detail scale and soft particles. They are source-wired and saved in v8; no performance benefit or visual quality has been measured on device.
 
 ## Device / performance
 

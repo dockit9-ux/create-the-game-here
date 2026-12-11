@@ -67,6 +67,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs",
     "Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs",
     "tests/test_world_persistence.py",
+    "tests/test_mobile_graphics_settings.py",
     "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs",
     "Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs",
     "Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs",
@@ -169,8 +170,19 @@ def main():
 
     save_data = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
     save_service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-    if "schemaVersion = 7" not in save_data or "CurrentSchemaVersion = 7" not in save_service:
+    if "schemaVersion = 8" not in save_data or "CurrentSchemaVersion = 8" not in save_service:
         fail("Save schema and migration paths are inconsistent.")
+    graphics_settings = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
+    for setting in (
+            "QualitySettings.globalTextureMipmapLimit",
+            "QualitySettings.softParticles",
+            "GraphicsSettings.currentRenderPipeline",
+            "activeUrp.renderScale = renderScale",
+            "SetShadowDistance",
+            "SetLodDetailScale",
+            "SetShadowsEnabled"):
+        if setting not in graphics_settings:
+            fail("Mobile graphics setting is not connected to runtime quality settings: " + setting)
     world_state = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs").read_text(encoding="utf-8")
     player_save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs").read_text(encoding="utf-8")
     if ("openedCacheIds" not in world_state or "activatedMechanismIds" not in world_state or
