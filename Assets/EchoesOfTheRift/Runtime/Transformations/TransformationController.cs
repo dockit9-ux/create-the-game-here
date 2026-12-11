@@ -382,10 +382,17 @@ namespace EchoesOfTheRift.Transformations
 
         private void ResolvePresentationReferences()
         {
-            if (visualSet != null && visualSet.ActiveAnimator != null)
+            if (visualSet != null)
+            {
+                // A null animator means the base procedural hero is active. Never fall back
+                // to a hidden transformation rig elsewhere under the player hierarchy.
                 presentationAnimator = visualSet.ActiveAnimator;
+            }
             else if (presentationAnimator == null)
+            {
                 presentationAnimator = GetComponentInChildren<Animator>(true);
+            }
+
             if (presentationCamera == null)
                 presentationCamera = Camera.main;
             if (cameraRig == null)
