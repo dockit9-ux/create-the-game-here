@@ -34,7 +34,7 @@ namespace EchoesOfTheRift.Transformations
         [SerializeField] private Camera presentationCamera;
         [SerializeField] private OrbitCameraRig cameraRig;
         [SerializeField] private AudioSource presentationAudioSource;
-        [SerializeField] private string activationTrigger = "TransformStart";
+        [SerializeField] private string activationTrigger = "Transform";
         [SerializeField] private string deactivationTrigger = "TransformEnd";
         [SerializeField, Range(0f, 18f)] private float cameraPulseFieldOfView = 8f;
         [SerializeField, Min(0.05f)] private float cameraPulseDuration = 0.72f;
