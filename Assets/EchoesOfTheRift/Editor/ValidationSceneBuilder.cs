@@ -221,6 +221,10 @@ namespace EchoesOfTheRift.Editor
                 cameraObject.AddComponent<PremiumWorldMapCanvasView>();
             premiumMap.Configure(worldMap);
 
+            PremiumCraftingShopCanvasView premiumCommerce =
+                cameraObject.AddComponent<PremiumCraftingShopCanvasView>();
+            premiumCommerce.Configure(crafting, shopController, inventory);
+
             CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
             CreateStoryNpc(new Vector3(-5.5f, 0f, 3.8f), storyNpcs[1]);
             CreateStoryNpc(new Vector3(5.2f, 0f, 3.6f), storyNpcs[2]);
