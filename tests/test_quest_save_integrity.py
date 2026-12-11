@@ -18,7 +18,7 @@ class QuestSaveIntegritySourceTests(unittest.TestCase):
     def test_edit_mode_regression_covers_duplicate_rewards_and_large_signal(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Tests/EditMode/QuestSaveIntegrityTests.cs").read_text(encoding="utf-8")
         self.assertIn("Restore_DeduplicatesActiveQuestRecordsAndSaturatesLargeProgressSignals", source)
-        self.assertIn("Assert.AreEqual(25, inventory.Currency)", source)
+        self.assertIn("Assert.AreEqual(25, inventory.Currency,", source)
         self.assertIn("QuestSignalBus.Publish(\"quest.test.signal\", int.MaxValue)", source)
 
 
