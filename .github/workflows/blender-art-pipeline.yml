@@ -8,6 +8,12 @@ on:
       - "Tools/Blender/**"
       - ".github/workflows/blender-art-pipeline.yml"
   workflow_dispatch:
+    inputs:
+      regenerate:
+        description: "Regenerate all Blender exports even when the committed asset batch is valid"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,7 +34,66 @@ jobs:
           ref: ${{ github.ref_name }}
           fetch-depth: 0
 
+      - name: Check for a complete, hash-verified committed asset batch
+        id: existing_assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("Assets/EchoesOfTheRift/Art/Generated")
+          manifest_path = root / "EOTR_Art_Manifest.json"
+          force = os.environ.get("REGENERATE_ASSETS", "false").lower() == "true"
+          valid = False
+          if not force and manifest_path.is_file():
+              try:
+                  manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                  valid = manifest.get("blender_version", "").startswith("5.2.5")
+                  valid = valid and len(manifest.get("assets", [])) == 7
+                  expected_forms = {
+                      "RiftAwakening", "WildheartAscension",
+                      "AstralAscendant", "RiftSovereign"
+                  }
+                  forms = {
+                      item.get("form") for item in manifest["assets"]
+                      if item.get("type") == "skinned-character"
+                  }
+                  lods = {
+                      item.get("lod") for item in manifest["assets"]
+                      if item.get("type") == "static-environment"
+                  }
+                  valid = valid and forms == expected_forms
+                  valid = valid and lods == {"LOD0", "LOD1", "LOD2"}
+                  for item in manifest["assets"]:
+                      file_path = root / item["path"]
+                      if not file_path.is_file():
+                          valid = False
+                          break
+                      digest = hashlib.sha256(file_path.read_bytes()).hexdigest()
+                      if digest != item["sha256"]:
+                          valid = False
+                          break
+                  source = root / manifest["source_blend"]["path"]
+                  source_hash = hashlib.sha256(source.read_bytes()).hexdigest() if source.is_file() else ""
+                  valid = valid and source_hash == manifest["source_blend"]["sha256"]
+              except (OSError, ValueError, KeyError, TypeError):
+                  valid = False
+
+          skip = valid and not force
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("skip=%s\n" % ("true" if skip else "false"))
+          print("Committed Blender output batch is complete and hash-verified; skipping Blender download."
+                if skip else "Blender generation is required.")
+          PY
+        env:
+          REGENERATE_ASSETS: ${{ github.event.inputs.regenerate || 'false' }}
+
       - name: Download and verify Blender 5.2.5 LTS
+        if: steps.existing_assets.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -52,6 +117,7 @@ jobs:
           echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
 
       - name: Generate Blender source project, four rigged forms and three environment LODs
+        if: steps.existing_assets.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -61,6 +127,7 @@ jobs:
             --output-dir Assets/EchoesOfTheRift/Art/Generated
 
       - name: Validate generated asset manifest and binary outputs
+        if: steps.existing_assets.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -100,6 +167,7 @@ jobs:
           python3 -m unittest discover -s tests -v
 
       - name: Commit generated original assets to the feature branch
+        if: steps.existing_assets.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
