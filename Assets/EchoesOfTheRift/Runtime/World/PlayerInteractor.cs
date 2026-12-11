@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.Input;
+using EchoesOfTheRift.Transformations;
 
 namespace EchoesOfTheRift.World
 {
@@ -84,9 +85,30 @@ namespace EchoesOfTheRift.World
                 return false;
 
             activeTarget.Interact(gameObject);
+            TriggerInteractionAnimation();
             Interacted?.Invoke();
             RefreshTarget();
             return true;
+        }
+
+        private void TriggerInteractionAnimation()
+        {
+            TransformationVisualSet visualSet = GetComponent<TransformationVisualSet>();
+            Animator targetAnimator = visualSet != null ? visualSet.ActiveAnimator : null;
+            if (targetAnimator == null)
+                return;
+
+            AnimatorControllerParameter[] parameters = targetAnimator.parameters;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                if (parameters[index].name != "Interact" ||
+                    parameters[index].type != AnimatorControllerParameterType.Trigger)
+                    continue;
+
+                targetAnimator.ResetTrigger("Interact");
+                targetAnimator.SetTrigger("Interact");
+                return;
+            }
         }
 
         private void RefreshTarget()
