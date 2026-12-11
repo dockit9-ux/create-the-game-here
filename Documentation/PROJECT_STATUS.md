@@ -1,7 +1,7 @@
 ## Latest source checkpoint — 2026-12-11 (quest-save integrity)
 
 - Latest source head: `b362b3d7f35ec3643d5a8692e7f5e445ed955972` on `feature/unity-foundation`.
-- GitHub Repository Quality Gate run #??? (push) and PR run (both linked below) passed: metadata validation and 177 Python repository/source tests.
+- GitHub Repository Quality Gate push run #514 and PR run #515 passed: metadata validation and 177 Python repository/source tests.
 - Quest restoration now discards duplicate or empty active-quest records, preventing duplicate objective processing and repeated reward grants from malformed save data. Objective progress uses a 64-bit intermediate before saturating at the objective requirement, preventing signed 32-bit overflow.
 - Added a Unity EditMode regression for duplicate active-quest save entries, single reward delivery, and a large progress signal; added three Python source-contract tests.
 - **Verification boundary:** the Python suite and metadata validator passed. Unity Editor import, C# compilation, EditMode/PlayMode execution, Android export and physical-device profiling remain unverified. The new Unity regression is authored but not run by Unity. No APK exists.
