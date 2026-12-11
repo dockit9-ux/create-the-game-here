@@ -5,6 +5,7 @@ using UnityEngine;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Pooling;
 using EchoesOfTheRift.Quests;
+using EchoesOfTheRift.Player;
 
 namespace EchoesOfTheRift.Bosses
 {
@@ -131,10 +132,7 @@ namespace EchoesOfTheRift.Bosses
         private void ResolveTarget()
         {
             if (target == null)
-            {
-                GameObject player = GameObject.FindGameObjectWithTag("Player");
-                if (player != null) target = player.transform;
-            }
+                target = PlayerTargetResolver.Resolve();
             if (target != null)
                 playerBossLedger = target.GetComponentInParent<BossProgression>();
         }
