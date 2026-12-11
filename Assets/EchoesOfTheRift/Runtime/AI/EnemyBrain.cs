@@ -4,6 +4,7 @@ using EchoesOfTheRift.Pooling;
 using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Quests;
+using EchoesOfTheRift.Player;
 
 namespace EchoesOfTheRift.AI
 {
@@ -114,10 +115,6 @@ namespace EchoesOfTheRift.AI
         private bool defensiveProfileApplied;
         private Vector3 lastAvoidanceDirection;
         private float avoidanceDirectionUntil;
-
-        private const float PlayerTargetLookupRetrySeconds = 0.75f;
-        private static Transform cachedPlayerTarget;
-        private static float nextPlayerTargetLookupTime;
 
         private static readonly float[] AvoidanceAngles =
             { 0f, 25f, -25f, 50f, -50f, 75f, -75f, 105f, -105f, 145f, -145f, 180f };
@@ -322,7 +319,7 @@ namespace EchoesOfTheRift.AI
             nextThinkTime = Time.time + nearInterval;
 
             if (target == null)
-                target = ResolveSharedPlayerTarget();
+                target = PlayerTargetResolver.Resolve();
 
             if (target == null)
             {
@@ -417,24 +414,6 @@ namespace EchoesOfTheRift.AI
                     DealMeleeDamage(targetHealth, direction);
                 }
             }
-        }
-
-        private Transform ResolveSharedPlayerTarget()
-        {
-            if (cachedPlayerTarget != null && cachedPlayerTarget.gameObject.activeInHierarchy)
-                return cachedPlayerTarget;
-
-            // All unassigned enemies share this retry window, so a crowd performs one tag search,
-            // not one scene-wide search per enemy decision.
-            if (Time.time < nextPlayerTargetLookupTime)
-                return null;
-
-            nextPlayerTargetLookupTime = Time.time + PlayerTargetLookupRetrySeconds;
-            GameObject player = GameObject.FindGameObjectWithTag("Player");
-            cachedPlayerTarget = player != null && player.activeInHierarchy
-                ? player.transform
-                : null;
-            return cachedPlayerTarget;
         }
 
         private void ThinkRanged(Vector3 direction, float distanceSquared)
