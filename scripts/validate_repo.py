@@ -230,6 +230,16 @@ def main():
     if "GraphicsSettings.defaultRenderPipeline = asset" not in urp_setup or "ValidateActivePipeline" not in android_build:
         fail("Android build does not enforce the URP render pipeline.")
 
+    boss_brain = (ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs").read_text(encoding="utf-8")
+    discovery_trigger = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs").read_text(encoding="utf-8")
+    treasure_cache = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs").read_text(encoding="utf-8")
+    if "UnityEngine.Random.Range(0, attacks.Length)" not in boss_brain:
+        fail("Boss attack random selection must explicitly use UnityEngine.Random.")
+    if "using EchoesOfTheRift.Quests;" not in discovery_trigger or "QuestSignalBus.Publish(" not in discovery_trigger:
+        fail("World discovery trigger must import the QuestSignalBus namespace.")
+    if "using EchoesOfTheRift.Localization;" not in treasure_cache or "GameLocale.Text(" not in treasure_cache:
+        fail("Treasure cache must import the GameLocale namespace.")
+
     mobile_touch_input = (ROOT / "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs").read_text(encoding="utf-8")
     if "using UnityEngine.InputSystem.Controls;" not in mobile_touch_input or "ProcessTouch(TouchControl touch)" not in mobile_touch_input:
         fail("Mobile touch routing must import TouchControl from UnityEngine.InputSystem.Controls.")
