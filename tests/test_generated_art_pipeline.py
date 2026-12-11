@@ -63,8 +63,11 @@ class GeneratedArtPipelineTests(unittest.TestCase):
 
         self.assertEqual(len(form_geometry), 4, "The four transformation forms must not share identical geometry.")
 
-        source = GENERATED / manifest["source_blend"]["path"]
+        source = ROOT / manifest["source_blend"]["path"]
         self.assertTrue(source.is_file())
+        self.assertTrue(
+            manifest["source_blend"]["path"].startswith("Tools/Blender/Generated/Source/")
+        )
         source_digest = hashlib.sha256(source.read_bytes()).hexdigest()
         self.assertEqual(source_digest, manifest["source_blend"]["sha256"])
 
