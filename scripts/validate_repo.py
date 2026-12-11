@@ -465,14 +465,22 @@ def main():
             "pendingAttackPoint = Vector3.zero" not in enemy):
         fail("Heavy/elite enemy attacks must snapshot their telegraph and miss after a successful dodge.")
     avoidance = enemy.split("private Vector3 ApplyObstacleAvoidance(", 1)[1].split("private bool IsBlockingObstacle(", 1)[0]
+    blocker_filter = enemy.split("private bool IsBlockingObstacle(", 1)[1].split(
+        "private void UpdateIdleBehaviour()", 1)[0]
     if ("obstacleLayers" not in avoidance or
             "obstacleProbeRadius" not in avoidance or
             "AvoidanceAngles" not in avoidance or
             "bestClearScore" not in avoidance or
             "bestFallbackClearance" not in avoidance or
             "lastAvoidanceDirection" not in avoidance or
-            "targetLayers" in avoidance):
-        fail("Enemy obstacle avoidance must use its own mask and scored multi-angle probes.")
+            "targetLayers" in avoidance or
+            "for (int index = 1; index < AvoidanceAngles.Length; index++)" not in avoidance or
+            "Vector3.Dot(candidate, direction)" not in avoidance or
+            "Vector3.Dot(candidate, lastAvoidanceDirection)" not in avoidance or
+            "candidateTransform.IsChildOf(transform)" not in blocker_filter or
+            "transform.IsChildOf(candidateTransform)" not in blocker_filter or
+            "candidate.GetComponentInParent<CombatHealth>() == null" not in blocker_filter):
+        fail("Enemy obstacle avoidance must use scored multi-angle probes and ignore self/character colliders.")
     blocker = enemy.split("private bool IsBlockingObstacle(", 1)[1].split("private void UpdateIdleBehaviour(", 1)[0]
     if ("candidateTransform.IsChildOf(transform)" not in blocker or
             "GetComponentInParent<CombatHealth>() == null" not in blocker):
