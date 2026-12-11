@@ -310,6 +310,33 @@ def main():
         if required not in premium_hud:
             fail("Premium gameplay HUD is missing live gameplay data binding: " + required)
 
+    # Every retained legacy IMGUI screen must hand off before doing any GUI work.
+    legacy_gui_guards = {
+            "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs": "if (PremiumOpeningCinematicCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs": "if (PremiumMainMenuCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs": "if (PremiumGameplayCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs": "if (PremiumGameplayCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs": "if (PremiumMainMenuCanvasView.IsActive || PremiumGameplayCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs": "if (PremiumInventoryJournalCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs": "if (PremiumInventoryJournalCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs": "if (PremiumWorldMapCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs": "if (PremiumCraftingShopCanvasView.IsActive || !isOpen) return;",
+            "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs": "if (PremiumCraftingShopCanvasView.IsActive || !isOpen) return;",
+            "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs": "if (PremiumDiagnosticsCanvasView.IsActive) return;"
+    }
+    for relative_path, expected_guard in legacy_gui_guards.items():
+        source = (ROOT / relative_path).read_text(encoding="utf-8")
+        on_gui_marker = "private void OnGUI()"
+        if on_gui_marker not in source:
+            fail("Expected legacy IMGUI hook is missing: " + relative_path)
+        on_gui_body = source.split(on_gui_marker, 1)[1]
+        opening_brace = on_gui_body.find("{")
+        if opening_brace < 0:
+            fail("Malformed OnGUI method: " + relative_path)
+        first_statement = on_gui_body[opening_brace + 1:].lstrip().splitlines()[0].strip()
+        if first_statement != expected_guard:
+            fail("Legacy IMGUI screen must immediately hand off to its Canvas view: " + relative_path)
+
         runtime_asmdef = json.loads((ROOT / "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef").read_text(encoding="utf-8"))
     if "Unity.RenderPipelines.Universal.Runtime" not in runtime_asmdef.get("references", []):
         fail("Runtime assembly must explicitly reference the pinned URP runtime assembly.")
