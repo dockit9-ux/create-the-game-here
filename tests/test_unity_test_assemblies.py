@@ -54,6 +54,18 @@ class UnityTestAssemblyMetadataTests(unittest.TestCase):
         ):
             self.assertIn(contract, source)
 
+    def test_edit_mode_suite_covers_boss_gated_transformation_unlocks(self):
+        source = (
+            TEST_ROOT / "EditMode/TransformationUnlockSaveTests.cs"
+        ).read_text(encoding="utf-8")
+        for contract in (
+            "BossVictory_UnlocksOnlyTheTransformationConfiguredForThatMilestone",
+            "Restore_ReconcilesBossMilestonesWithTransformationUnlocks",
+            "bossProgression.MarkBossDefeated",
+            "bossProgression.Restore",
+        ):
+            self.assertIn(contract, source)
+
     def test_play_mode_tests_cover_pool_reuse_and_stale_delayed_leases(self):
         source = (
             TEST_ROOT / "PlayMode/RuntimeObjectPoolPlayModeTests.cs"
