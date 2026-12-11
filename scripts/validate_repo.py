@@ -218,7 +218,7 @@ def main():
                      "diagnostics.AllocatedMemoryBytes", "diagnostics.ReservedMemoryBytes",
                      "diagnostics.ActiveEnemies", "diagnostics.ActiveBosses",
                      "diagnostics.ActiveParticleSystems", "diagnostics.IsRegionLoading",
-                     "diagnostics.SetVisible(false)"):
+                     "diagnostics?.SetVisible(false)"):
         if required not in premium_diagnostics:
             fail("Premium diagnostics Canvas is missing live metrics: " + required)
     if ("PremiumDiagnosticsCanvasView.IsActive" not in diagnostics_source or
