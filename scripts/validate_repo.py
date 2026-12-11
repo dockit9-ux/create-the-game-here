@@ -371,6 +371,23 @@ def main():
     if "stamina.SetCurrent(data.stamina)" not in save_controller or "التحمل" not in stamina_hud:
         fail("Stamina save/load or HUD integration is missing.")
 
+    combat = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
+    attack_window = combat.split("private IEnumerator ApplyAttackWindow(", 1)[1].split("private void ApplyAttackDamage(", 1)[0]
+    attack_query = combat.split("private void ApplyAttackDamage(", 1)[1].split("private int GetAttackStyleParameter()", 1)[0]
+    attack_sequence = combat.split("private IEnumerator AttackSequence(", 1)[1].split("private IEnumerator ApplyAttackWindow(", 1)[0]
+    if ("while (elapsed < duration)" not in attack_window or
+            "yield return null" not in attack_window or
+            "if (Time.timeScale > 0f)" not in attack_window or
+            "hitTargets.Clear()" not in attack_window or
+            "hitTargets.Clear()" in attack_query or
+            "hitTargets.Contains(target)" not in attack_query or
+            "hitTargets.Add(target)" not in attack_query):
+        fail("Melee hit windows must sample across active frames and deduplicate targets for the complete swing.")
+    if ("yield return ApplyAttackWindow(heavy, step, damageScale" not in attack_sequence or
+            "else if (category == WeaponCategory.Bow)" not in attack_sequence or
+            "ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset)" not in attack_sequence):
+        fail("Melee active windows must not turn a bow shot into repeated projectiles.")
+
     enemy = (ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs").read_text(encoding="utf-8")
     if "GetThinkInterval(distanceSquared)" not in enemy or "farThinkInterval" not in enemy:
         fail("Enemy AI does not scale its think cadence by target distance.")
