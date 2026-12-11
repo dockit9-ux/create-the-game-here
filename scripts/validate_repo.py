@@ -379,6 +379,23 @@ def main():
             "!HasClearLineOfSight(targetHealth)" not in enemy or
             "IsWithinMeleeArc(victim)" not in enemy):
         fail("Enemy attacks are not guarded by line-of-sight and melee-facing checks.")
+    avoidance = enemy.split("private Vector3 ApplyObstacleAvoidance(", 1)[1].split("private bool IsBlockingObstacle(", 1)[0]
+    if ("obstacleLayers" not in avoidance or
+            "obstacleProbeRadius" not in avoidance or
+            "AvoidanceAngles" not in avoidance or
+            "bestClearScore" not in avoidance or
+            "bestFallbackClearance" not in avoidance or
+            "lastAvoidanceDirection" not in avoidance or
+            "targetLayers" in avoidance):
+        fail("Enemy obstacle avoidance must use its own mask and scored multi-angle probes.")
+    blocker = enemy.split("private bool IsBlockingObstacle(", 1)[1].split("private void UpdateIdleBehaviour(", 1)[0]
+    if ("candidateTransform.IsChildOf(transform)" not in blocker or
+            "GetComponentInParent<CombatHealth>() == null" not in blocker):
+        fail("Enemy navigation must ignore its own colliders and character targets.")
+    ranged_ai = enemy.split("private void ThinkRanged(", 1)[1].split("private void ResolveTelegraphedAttack(", 1)[0]
+    if ("ApplyObstacleAvoidance(retreat.normalized)" not in ranged_ai or
+            "ApplyObstacleAvoidance(strafe.normalized)" not in ranged_ai):
+        fail("Ranged enemies must respect obstacles when retreating and strafing.")
 
     atmosphere = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs").read_text(encoding="utf-8")
     if "EvaluateDaylight(timeOfDay)" not in atmosphere or "2f * Mathf.PI" not in atmosphere:
