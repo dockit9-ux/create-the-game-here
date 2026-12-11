@@ -40,6 +40,7 @@ namespace EchoesOfTheRift.UI
         private GUIStyle lineStyle;
 
         public bool IsOpen => isOpen;
+        public QuestLog JournalData => questLog;
 
         public void Configure(QuestLog log, MobileTouchInput touch, GameSettingsController gameSettings,
             WorldMapController map, PerformanceDiagnosticsOverlay performance,
@@ -136,6 +137,7 @@ namespace EchoesOfTheRift.UI
 
         private void OnGUI()
         {
+            if (PremiumInventoryJournalCanvasView.IsActive) return;
             Rect screenSafe = Screen.safeArea;
             Rect safe = new Rect(screenSafe.x, Screen.height - screenSafe.yMax,
                 screenSafe.width, screenSafe.height);
