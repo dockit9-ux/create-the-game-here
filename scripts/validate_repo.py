@@ -341,6 +341,14 @@ def main():
     if "Unity.RenderPipelines.Universal.Runtime" not in runtime_asmdef.get("references", []):
         fail("Runtime assembly must explicitly reference the pinned URP runtime assembly.")
 
+    boss_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs").read_text(encoding="utf-8")
+    boss_projectile_tests = (ROOT / "Assets/EchoesOfTheRift/Tests/PlayMode/RuntimeObjectPoolPlayModeTests.cs").read_text(encoding="utf-8")
+    if ("projectile.GetComponent<BossRiftProjectile>()" not in boss_source or
+            "if (flight == null)" not in boss_source or
+            "projectile.AddComponent<BossRiftProjectile>().Configure" in boss_source or
+            "ReusedPrimitive_ReusesItsBossProjectileComponent" not in boss_projectile_tests):
+        fail("Pooled boss projectile must reuse its runtime component and have a PlayMode regression test.")
+
     pooling = (ROOT / "Assets/EchoesOfTheRift/Runtime/Pooling/RuntimeObjectPool.cs").read_text(encoding="utf-8")
     for requirement in (
             "MaximumRetainedPerPrefab = 16",
