@@ -41,7 +41,7 @@ namespace EchoesOfTheRift.Editor
             importer.useFileScale = true;
             importer.importCameras = false;
             importer.importLights = false;
-            importer.importMaterials = !isTerrainCollider;
+            // Unity 6000.3 removed ModelImporter.importMaterials; select the supported mode directly.
             importer.materialImportMode = isTerrainCollider
                 ? ModelImporterMaterialImportMode.None
                 : ModelImporterMaterialImportMode.ImportStandard;
