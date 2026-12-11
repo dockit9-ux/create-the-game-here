@@ -266,6 +266,29 @@ class PremiumCanvasUiTests(unittest.TestCase):
         self.assertIn("AddComponent<PremiumOpeningCinematicCanvasView>()", builder)
         self.assertIn(".Configure(cinematic)", builder)
 
+    def test_all_legacy_imgui_screens_are_suppressed_when_premium_canvas_is_active(self):
+        legacy_guards = {
+            "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs": "if (PremiumOpeningCinematicCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs": "if (PremiumMainMenuCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs": "if (PremiumGameplayCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs": "if (PremiumGameplayCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs": "if (PremiumMainMenuCanvasView.IsActive || PremiumGameplayCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs": "if (PremiumInventoryJournalCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs": "if (PremiumInventoryJournalCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs": "if (PremiumWorldMapCanvasView.IsActive) return;",
+            "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs": "if (PremiumCraftingShopCanvasView.IsActive || !isOpen) return;",
+            "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs": "if (PremiumCraftingShopCanvasView.IsActive || !isOpen) return;",
+            "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs": "if (PremiumDiagnosticsCanvasView.IsActive) return;"
+        }
+        for path, guard in legacy_guards.items():
+            source = read(path)
+            self.assertIn("private void OnGUI()", source, path)
+            on_gui = source.split("private void OnGUI()", 1)[1]
+            opening = on_gui.find("{")
+            self.assertGreaterEqual(opening, 0, path)
+            first_statement = on_gui[opening + 1:].lstrip().splitlines()[0].strip()
+            self.assertEqual(first_statement, guard, path)
+
     def test_legacy_hud_settings_and_touch_hints_are_suppressed_when_canvas_views_are_active(self):
         basic_hud = read("Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs")
         touch_hints = read("Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs")
