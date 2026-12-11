@@ -95,6 +95,27 @@ class MobileInputProjectSetupTests(unittest.TestCase):
         self.assertIn("using UnityEngine.InputSystem.Controls;", source)
         self.assertIn("private void ProcessTouch(TouchControl touch)", source)
 
+    def test_boss_attack_random_selection_uses_unity_engine_random(self):
+        source = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs"
+        ).read_text(encoding="utf-8")
+        self.assertIn("UnityEngine.Random.Range(0, attacks.Length)", source)
+        self.assertNotIn("int start = Random.Range(", source)
+
+    def test_world_discovery_imports_quest_signal_bus_namespace(self):
+        source = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs"
+        ).read_text(encoding="utf-8")
+        self.assertIn("using EchoesOfTheRift.Quests;", source)
+        self.assertIn("QuestSignalBus.Publish(", source)
+
+    def test_treasure_cache_imports_game_locale_namespace(self):
+        source = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs"
+        ).read_text(encoding="utf-8")
+        self.assertIn("using EchoesOfTheRift.Localization;", source)
+        self.assertIn("GameLocale.Text(", source)
+
     def test_runtime_code_does_not_use_legacy_input_manager_apis(self):
         runtime = ROOT / "Assets/EchoesOfTheRift/Runtime"
         offenders = []
