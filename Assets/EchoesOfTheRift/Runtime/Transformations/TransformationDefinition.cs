@@ -28,6 +28,10 @@ namespace EchoesOfTheRift.Transformations
         [SerializeField, Range(0f, 1f)] private float damageTakenMultiplier = 0.8f;
         [SerializeField] private Color auraColor = new Color(0.15f, 0.9f, 0.7f, 1f);
         [SerializeField] private AbilityDefinition uniqueAbility;
+        [Header("Transformation presentation")]
+        [SerializeField] private ParticleSystem transitionEffectPrefab;
+        [SerializeField] private AudioClip activationAudio;
+        [SerializeField] private AudioClip deactivationAudio;
 
         public TransformationForm Form => form;
         public string FormId => formId;
@@ -42,6 +46,9 @@ namespace EchoesOfTheRift.Transformations
         public float DamageTakenMultiplier => damageTakenMultiplier;
         public Color AuraColor => auraColor;
         public AbilityDefinition UniqueAbility => uniqueAbility;
+        public ParticleSystem TransitionEffectPrefab => transitionEffectPrefab;
+        public AudioClip ActivationAudio => activationAudio;
+        public AudioClip DeactivationAudio => deactivationAudio;
 
         public void SetEnglishName(string englishName)
         {

@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.Abilities;
+using EchoesOfTheRift.CameraSystem;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Save;
@@ -24,8 +25,23 @@ namespace EchoesOfTheRift.Transformations
         [SerializeField] private InputActionAsset inputActions;
         [SerializeField] private MobileTouchInput mobileInput;
 
+        [Header("Presentation")]
+        [SerializeField] private Animator presentationAnimator;
+        [SerializeField] private Camera presentationCamera;
+        [SerializeField] private OrbitCameraRig cameraRig;
+        [SerializeField] private AudioSource presentationAudioSource;
+        [SerializeField] private string activationTrigger = "TransformStart";
+        [SerializeField] private string deactivationTrigger = "TransformEnd";
+        [SerializeField, Range(0f, 18f)] private float cameraPulseFieldOfView = 8f;
+        [SerializeField, Min(0.05f)] private float cameraPulseDuration = 0.72f;
+        [SerializeField, Range(0f, 0.35f)] private float activationCameraShake = 0.11f;
+
         private InputAction transformAction;
         private Coroutine activeRoutine;
+        private Coroutine presentationRoutine;
+        private Camera cameraDuringPulse;
+        private float cameraBeforePulse;
+        private bool restoreCameraAfterPulse;
         private float nextActivationTime;
         private MaterialPropertyBlock propertyBlock;
         private TransformationDefinition currentForm;
@@ -42,6 +58,7 @@ namespace EchoesOfTheRift.Transformations
             if (energy == null) energy = GetComponent<EnergyResource>();
             if (health == null) health = GetComponent<CombatHealth>();
             propertyBlock = new MaterialPropertyBlock();
+            ResolvePresentationReferences();
             if (unlockedForms == null || unlockedForms.Length != 4)
                 unlockedForms = new[] { true, false, false, false };
         }
@@ -56,7 +73,10 @@ namespace EchoesOfTheRift.Transformations
         {
             transformAction?.Disable();
             if (activeRoutine != null) StopCoroutine(activeRoutine);
+            if (presentationRoutine != null) StopCoroutine(presentationRoutine);
             activeRoutine = null;
+            presentationRoutine = null;
+            RestorePresentationCamera();
             ClearActiveForm();
         }
 
@@ -69,6 +89,7 @@ namespace EchoesOfTheRift.Transformations
             auraRenderers = renderers;
             inputActions = actions;
             mobileInput = touchInput;
+            ResolvePresentationReferences();
 
             if (!isActiveAndEnabled) return;
             transformAction?.Disable();
@@ -163,6 +184,7 @@ namespace EchoesOfTheRift.Transformations
             if (health != null)
                 health.SetTransformationDamageMultiplier(definition.DamageTakenMultiplier);
             ApplyAura(definition.AuraColor);
+            PlayFormPresentation(definition, true);
             activeRoutine = StartCoroutine(ExpireAfterDuration(definition.DurationSeconds));
             return true;
         }
@@ -185,6 +207,110 @@ namespace EchoesOfTheRift.Transformations
             return null;
         }
 
+        private void ResolvePresentationReferences()
+        {
+            if (presentationAnimator == null)
+                presentationAnimator = GetComponentInChildren<Animator>(true);
+            if (presentationCamera == null)
+                presentationCamera = Camera.main;
+            if (cameraRig == null)
+                cameraRig = FindFirstObjectByType<OrbitCameraRig>();
+            if (presentationAudioSource == null)
+                presentationAudioSource = GetComponent<AudioSource>();
+        }
+
+        private void PlayFormPresentation(TransformationDefinition definition, bool activating)
+        {
+            if (definition == null || !isActiveAndEnabled) return;
+            ResolvePresentationReferences();
+
+            string trigger = activating ? activationTrigger : deactivationTrigger;
+            SetAnimatorTriggerIfPresent(presentationAnimator, trigger);
+
+            AudioClip clip = activating ? definition.ActivationAudio : definition.DeactivationAudio;
+            if (clip != null)
+            {
+                if (presentationAudioSource != null)
+                    presentationAudioSource.PlayOneShot(clip);
+                else
+                    AudioSource.PlayClipAtPoint(clip, transform.position, 0.85f);
+            }
+
+            if (!activating) return;
+
+            ParticleSystem prefab = definition.TransitionEffectPrefab;
+            if (prefab != null)
+            {
+                ParticleSystem effect = Instantiate(prefab, transform.position, Quaternion.identity);
+                ParticleSystem.MainModule main = effect.main;
+                main.startColor = definition.AuraColor;
+            }
+
+            if (cameraRig != null && activationCameraShake > 0f)
+                cameraRig.AddCameraShake(activationCameraShake, 0.28f);
+
+            if (presentationCamera != null && cameraPulseFieldOfView > 0f)
+            {
+                if (presentationRoutine != null)
+                    StopCoroutine(presentationRoutine);
+                RestorePresentationCamera();
+                presentationRoutine = StartCoroutine(PulsePresentationCamera());
+            }
+        }
+
+        private static void SetAnimatorTriggerIfPresent(Animator targetAnimator, string triggerName)
+        {
+            if (targetAnimator == null || string.IsNullOrWhiteSpace(triggerName)) return;
+            AnimatorControllerParameter[] parameters = targetAnimator.parameters;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                AnimatorControllerParameter parameter = parameters[index];
+                if (parameter.name != triggerName ||
+                    parameter.type != AnimatorControllerParameterType.Trigger)
+                    continue;
+
+                targetAnimator.ResetTrigger(triggerName);
+                targetAnimator.SetTrigger(triggerName);
+                return;
+            }
+        }
+
+        private IEnumerator PulsePresentationCamera()
+        {
+            Camera targetCamera = presentationCamera;
+            if (targetCamera == null)
+            {
+                presentationRoutine = null;
+                yield break;
+            }
+
+            cameraDuringPulse = targetCamera;
+            cameraBeforePulse = targetCamera.fieldOfView;
+            restoreCameraAfterPulse = true;
+            float elapsed = 0f;
+            float duration = Mathf.Max(0.05f, cameraPulseDuration);
+            while (elapsed < duration && targetCamera != null)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float normalized = Mathf.Clamp01(elapsed / duration);
+                float pulse = Mathf.Sin(normalized * Mathf.PI);
+                targetCamera.fieldOfView = Mathf.Clamp(
+                    cameraBeforePulse - cameraPulseFieldOfView * pulse, 25f, 100f);
+                yield return null;
+            }
+
+            RestorePresentationCamera();
+            presentationRoutine = null;
+        }
+
+        private void RestorePresentationCamera()
+        {
+            if (restoreCameraAfterPulse && cameraDuringPulse != null)
+                cameraDuringPulse.fieldOfView = cameraBeforePulse;
+            cameraDuringPulse = null;
+            restoreCameraAfterPulse = false;
+        }
+
         private void ApplyAura(Color color)
         {
             if (auraRenderers == null || auraRenderers.Length == 0)
@@ -203,9 +329,12 @@ namespace EchoesOfTheRift.Transformations
 
         private void ClearActiveForm()
         {
+            TransformationDefinition endedForm = currentForm;
             currentForm = null;
             if (health != null) health.SetTransformationDamageMultiplier(1f);
             ApplyAura(Color.black);
+            if (endedForm != null && isActiveAndEnabled)
+                PlayFormPresentation(endedForm, false);
         }
     }
 }

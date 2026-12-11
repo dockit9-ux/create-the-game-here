@@ -1,0 +1,64 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class TransformationPresentationTests(unittest.TestCase):
+    def test_each_form_definition_can_reference_its_own_vfx_and_audio(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs").read_text(encoding="utf-8")
+        self.assertIn("ParticleSystem transitionEffectPrefab", source)
+        self.assertIn("AudioClip activationAudio", source)
+        self.assertIn("AudioClip deactivationAudio", source)
+        self.assertIn("TransitionEffectPrefab => transitionEffectPrefab", source)
+        self.assertIn("ActivationAudio => activationAudio", source)
+        self.assertIn("DeactivationAudio => deactivationAudio", source)
+
+    def test_activation_and_deactivation_call_the_presentation_hook(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        self.assertIn("PlayFormPresentation(definition, true)", source)
+        self.assertIn("PlayFormPresentation(endedForm, false)", source)
+
+    def test_animator_triggers_are_optional_and_type_checked(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        self.assertIn("SetAnimatorTriggerIfPresent", source)
+        self.assertIn("parameter.type != AnimatorControllerParameterType.Trigger", source)
+        self.assertIn("targetAnimator.ResetTrigger(triggerName)", source)
+        self.assertIn("targetAnimator.SetTrigger(triggerName)", source)
+
+    def test_particle_effect_inherits_the_forms_aura_color(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        self.assertIn("definition.TransitionEffectPrefab", source)
+        self.assertIn("main.startColor = definition.AuraColor", source)
+
+    def test_activation_audio_works_with_or_without_audio_source_component(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        self.assertIn("presentationAudioSource.PlayOneShot(clip)", source)
+        self.assertIn("AudioSource.PlayClipAtPoint(clip, transform.position, 0.85f)", source)
+
+    def test_camera_pulse_uses_unscaled_time_and_restores_original_fov(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        self.assertIn("targetCamera.fieldOfView = Mathf.Clamp(", source)
+        self.assertIn("Mathf.Sin(normalized * Mathf.PI)", source)
+        self.assertIn("Time.unscaledDeltaTime", source)
+        self.assertIn("cameraBeforePulse = targetCamera.fieldOfView", source)
+        self.assertIn("cameraDuringPulse.fieldOfView = cameraBeforePulse", source)
+        self.assertIn("RestorePresentationCamera()", source)
+
+    def test_camera_shake_is_optional_and_coroutine_is_stopped_on_disable(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        self.assertIn("cameraRig.AddCameraShake(activationCameraShake, 0.28f)", source)
+        self.assertIn("if (presentationRoutine != null) StopCoroutine(presentationRoutine)", source)
+        self.assertIn("RestorePresentationCamera()", source)
+
+    def test_existing_transformation_cost_and_stat_contract_remains(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+        self.assertIn("energy.TrySpend(definition.EnergyCost)", source)
+        self.assertIn("health.SetTransformationDamageMultiplier(definition.DamageTakenMultiplier)", source)
+        self.assertIn("ExpireAfterDuration(definition.DurationSeconds)", source)
+        self.assertIn("public float MovementMultiplier => currentForm != null ? currentForm.MovementMultiplier : 1f", source)
+        self.assertIn("public float DamageMultiplier => currentForm != null ? currentForm.DamageMultiplier : 1f", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
