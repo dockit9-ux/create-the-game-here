@@ -21,7 +21,7 @@ class VillageAmbientLifeTests(unittest.TestCase):
             end = catalogue.index('),', start)
             definition = catalogue[start:end]
             self.assertIn("LocalizedLine", definition)
-            self.assertIn('}, "")', definition)
+            self.assertTrue(definition.rstrip().endswith('}, ""'))
 
     def test_each_village_spawns_its_resident_with_a_cyclic_route(self):
         builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
