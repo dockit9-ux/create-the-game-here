@@ -24,6 +24,25 @@ namespace EchoesOfTheRift.UI
         private GUIStyle captionStyle;
         private GUIStyle skipStyle;
 
+        public float SequenceElapsed => sequenceElapsed;
+        public bool IsCompleting => isCompleting;
+        public bool IsLoading => isLoading;
+        public bool HasLoadError => !string.IsNullOrWhiteSpace(loadError);
+        public string LoadError => loadError ?? string.Empty;
+
+        public void SkipIntro()
+        {
+            if (isCompleting || isLoading) return;
+            CompleteAndLoad();
+        }
+
+        public void RetryLoading()
+        {
+            if (isLoading || !HasLoadError) return;
+            loadError = null;
+            StartCoroutine(FadeAndLoadGameplay());
+        }
+
         public void Configure(Camera camera, Transform heroTarget,
             MainMenuBackdropController riftBackdrop, string nextScene)
         {
@@ -168,6 +187,7 @@ namespace EchoesOfTheRift.UI
 
         private void OnGUI()
         {
+            if (PremiumOpeningCinematicCanvasView.IsActive) return;
             EnsureStyles();
             Rect safeArea = Screen.safeArea;
             Rect safe = new Rect(safeArea.x, Screen.height - safeArea.yMax,
