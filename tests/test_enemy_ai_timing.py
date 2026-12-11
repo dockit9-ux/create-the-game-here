@@ -77,20 +77,30 @@ class EnemyAITimingTests(unittest.TestCase):
         self.assertIn("pendingTelegraphedAttack = false", stagger)
 
 
-    def test_enemies_share_a_rate_limited_player_tag_lookup(self):
+    def test_enemies_and_bosses_use_one_shared_rate_limited_player_resolver(self):
         think = method_body(self.source, "private void Think()")
-        resolver = method_body(self.source, "private Transform ResolveSharedPlayerTarget()")
-
-        self.assertIn("target = ResolveSharedPlayerTarget();", think)
+        self.assertIn("target = PlayerTargetResolver.Resolve();", think)
         self.assertNotIn("FindGameObjectWithTag", think)
-        self.assertIn("private static Transform cachedPlayerTarget;", self.source)
-        self.assertIn("private static float nextPlayerTargetLookupTime;", self.source)
-        self.assertIn("private const float PlayerTargetLookupRetrySeconds = 0.75f;", self.source)
-        self.assertIn("Time.time < nextPlayerTargetLookupTime", resolver)
-        self.assertIn("nextPlayerTargetLookupTime = Time.time + PlayerTargetLookupRetrySeconds", resolver)
+
+        boss = read("Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs")
+        resolve_boss = method_body(boss, "private void ResolveTarget()")
+        self.assertIn("target = PlayerTargetResolver.Resolve();", resolve_boss)
+        self.assertNotIn("FindGameObjectWithTag", resolve_boss)
+
+        resolver_source = read("Assets/EchoesOfTheRift/Runtime/Player/PlayerTargetResolver.cs")
+        resolver = method_body(resolver_source, "public static Transform Resolve()")
+        self.assertIn("private static Transform cachedPlayer;", resolver_source)
+        self.assertIn("private static float nextLookupTime;", resolver_source)
+        self.assertIn("LookupRetrySeconds = 0.75f", resolver_source)
+        self.assertIn("Time.time < nextLookupTime", resolver)
+        self.assertIn("nextLookupTime = Time.time + LookupRetrySeconds", resolver)
         self.assertIn('GameObject.FindGameObjectWithTag("Player")', resolver)
-        self.assertIn("cachedPlayerTarget.gameObject.activeInHierarchy", resolver)
+        self.assertIn("cachedPlayer.gameObject.activeInHierarchy", resolver)
         self.assertIn("player.activeInHierarchy", resolver)
+
+        self.assertIn("RuntimeInitializeLoadType.SubsystemRegistration", resolver_source)
+        self.assertIn("cachedPlayer = null;", resolver_source)
+        self.assertIn("nextLookupTime = 0f;", resolver_source)
 
     def test_think_cadence_scales_with_target_distance(self):
         think = method_body(self.source, "private void Think()")
