@@ -66,3 +66,11 @@ GitHub admin and push permissions were verified. Branch protection settings were
 - Scrollable inventory and quest journal Canvas panels are now connected to the live inventory and quest data in the generated validation scene. The previous IMGUI versions are hidden while the Canvas view is active.
 - Repository source validation and Python regression checks passed in push run #535 and pull-request run #536.
 - Unity import/compilation and visual/runtime testing remain pending: TextMeshPro Arabic font coverage, safe-area layout, list scrolling, consumable use, pause/resume, touch interaction and Android device rendering still need direct Unity/device evidence.
+
+
+## Premium discovered-only world map Canvas — 2026-12-11
+
+- Added a Canvas/RTLTextMeshPro world map view with a discovered-region list, discovered site list and shrine fast-travel buttons. It uses the existing `WorldDiscoveryState` and `WorldMapController` rules rather than exposing hidden map data or bypassing travel validation.
+- The new view is wired into the generated validation scene and suppresses the previous IMGUI map.
+- GitHub source Quality Gate #551 (push) and #552 (pull request) passed on the new source head.
+- Remaining acceptance: real Unity compilation/rendering, Arabic font coverage, responsive safe-area layout, touch scrolling, live discovery updates, additive region travel and Android device validation. The current panel is not yet the final illustrated cartographic map. No Unity build was run for this change.
