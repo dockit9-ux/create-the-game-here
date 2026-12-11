@@ -88,6 +88,13 @@ class MobileInputProjectSetupTests(unittest.TestCase):
         ):
             self.assertEqual(source.count(declaration), 1, declaration)
 
+    def test_mobile_touch_router_imports_touch_control_namespace(self):
+        source = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs"
+        ).read_text(encoding="utf-8")
+        self.assertIn("using UnityEngine.InputSystem.Controls;", source)
+        self.assertIn("private void ProcessTouch(TouchControl touch)", source)
+
     def test_runtime_code_does_not_use_legacy_input_manager_apis(self):
         runtime = ROOT / "Assets/EchoesOfTheRift/Runtime"
         offenders = []
