@@ -29,15 +29,19 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertTrue(manifest_path.is_file(), "Blender-generated asset manifest is missing.")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertTrue(manifest["blender_version"].startswith("5.2.5"))
-        self.assertEqual(len(manifest["assets"]), 7)
+        self.assertEqual(len(manifest["assets"]), 8)
 
         forms = [item for item in manifest["assets"] if item["type"] == "skinned-character"]
         environments = [item for item in manifest["assets"] if item["type"] == "static-environment"]
+        colliders = [item for item in manifest["assets"] if item["type"] == "terrain-collider"]
         self.assertEqual(
             {item["form"] for item in forms},
             {"RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"},
         )
         self.assertEqual({item["lod"] for item in environments}, {"LOD0", "LOD1", "LOD2"})
+        self.assertEqual(len(colliders), 1)
+        self.assertGreaterEqual(colliders[0]["vertices"], 1500)
+        self.assertGreaterEqual(colliders[0]["triangles"], 1500)
 
         form_geometry = set()
         for item in manifest["assets"]:
@@ -58,6 +62,9 @@ class GeneratedArtPipelineTests(unittest.TestCase):
                 self.assertIn("Transform", item["animation_clips"])
                 self.assertIn("Transform_End", item["animation_clips"])
                 form_geometry.add(item["vertices"])
+            elif item["type"] == "terrain-collider":
+                self.assertGreaterEqual(item["vertices"], 1500)
+                self.assertGreaterEqual(item["triangles"], 1500)
             else:
                 self.assertGreater(item["triangles"], 500)
 
@@ -95,6 +102,10 @@ class GeneratedArtPipelineTests(unittest.TestCase):
             "root.AddComponent<LODGroup>()",
             "group.SetLODs",
             "EOTR_VerdantReach_Environment.prefab",
+            '"/Collision/EOTR_VerdantReach_TerrainCollision.fbx"',
+            "importer.addCollider = true",
+            "MeshCollider",
+            "terrainCollider",
         ):
             self.assertIn(contract, importer)
 
@@ -125,6 +136,19 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertIn("EOTR_Hero_", scene)
         self.assertIn("visualSet.ActiveAnimator", combat)
         self.assertIn('activationTrigger = "Transform"', controller)
+
+    def test_verdant_reach_region_uses_the_generated_environment_when_it_is_available(self):
+        region_builder = (
+            ROOT / "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs"
+        ).read_text(encoding="utf-8")
+        for contract in (
+            "EOTR_VerdantReach_Environment.prefab",
+            "RegionKind.EnchantedForest",
+            "InstantiateGeneratedForestEnvironment",
+            "if (!hasGeneratedForest)",
+            "MeshCollider",
+        ):
+            self.assertIn(contract, region_builder)
 
     def test_transformation_model_switching_has_unity_play_mode_regressions(self):
         source = (
