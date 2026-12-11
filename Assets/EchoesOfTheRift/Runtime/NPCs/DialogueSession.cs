@@ -16,6 +16,7 @@ namespace EchoesOfTheRift.NPCs
         private QuestLog questLog;
         private int lineIndex;
         private bool offeringQuest;
+        private bool usingCompletedQuestDialogue;
         private string resultMessage;
 
         private float previousTimeScale = 1f;
@@ -41,11 +42,23 @@ namespace EchoesOfTheRift.NPCs
         {
             get
             {
-                if (currentNpc == null || currentNpc.DialogueLines == null ||
-                    lineIndex < 0 || lineIndex >= currentNpc.DialogueLines.Length)
+                LocalizedLine[] lines = ActiveDialogueLines;
+                if (lines == null || lineIndex < 0 || lineIndex >= lines.Length)
                     return string.Empty;
-                LocalizedLine line = currentNpc.DialogueLines[lineIndex];
+                LocalizedLine line = lines[lineIndex];
                 return line != null ? line.Resolve() : string.Empty;
+            }
+        }
+
+        private LocalizedLine[] ActiveDialogueLines
+        {
+            get
+            {
+                if (usingCompletedQuestDialogue && currentNpc != null &&
+                    currentNpc.CompletedQuestDialogueLines != null &&
+                    currentNpc.CompletedQuestDialogueLines.Length > 0)
+                    return currentNpc.CompletedQuestDialogueLines;
+                return currentNpc != null ? currentNpc.DialogueLines : null;
             }
         }
         public string ResultMessage => resultMessage;
@@ -63,6 +76,11 @@ namespace EchoesOfTheRift.NPCs
 
             currentNpc = npc;
             questLog = activeQuestLog;
+            usingCompletedQuestDialogue = activeQuestLog != null &&
+                !string.IsNullOrWhiteSpace(npc.QuestIdToOffer) &&
+                activeQuestLog.IsCompleted(npc.QuestIdToOffer) &&
+                npc.CompletedQuestDialogueLines != null &&
+                npc.CompletedQuestDialogueLines.Length > 0;
             lineIndex = 0;
             offeringQuest = false;
             resultMessage = string.Empty;
@@ -118,7 +136,8 @@ namespace EchoesOfTheRift.NPCs
         {
             if (currentNpc == null || offeringQuest) return;
             lineIndex++;
-            if (currentNpc.DialogueLines != null && lineIndex < currentNpc.DialogueLines.Length)
+            LocalizedLine[] lines = ActiveDialogueLines;
+            if (lines != null && lineIndex < lines.Length)
                 return;
 
             if (!string.IsNullOrWhiteSpace(currentNpc.QuestIdToOffer) &&
@@ -152,6 +171,7 @@ namespace EchoesOfTheRift.NPCs
             questLog = null;
             lineIndex = 0;
             offeringQuest = false;
+            usingCompletedQuestDialogue = false;
             resultMessage = string.Empty;
             ExitDialogueMode();
         }

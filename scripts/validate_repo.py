@@ -42,6 +42,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/NPCs/DialogueSession.cs",
     "Assets/EchoesOfTheRift/Runtime/NPCs/NPCInteractable.cs",
     "Assets/EchoesOfTheRift/Runtime/NPCs/AmbientVillagerWanderBehaviour.cs",
+    "tests/test_quest_completion_dialogue.py",
     "tests/test_village_ambient_life.py",
     "Assets/EchoesOfTheRift/Runtime/Bosses/BossDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs",
@@ -432,6 +433,12 @@ def main():
         fail("NPC dialogue must pause the world and block mobile controls.")
     if "ExitDialogueMode" not in dialogue or "Time.timeScale = previousTimeScale" not in dialogue:
         fail("NPC dialogue must restore the previous world state on close.")
+    npc_definition = (ROOT / "Assets/EchoesOfTheRift/Runtime/NPCs/NPCDefinition.cs").read_text(encoding="utf-8")
+    if ("completedQuestDialogueLines" not in npc_definition or
+            "BuildQuestCompletionDialogue(id)" not in quest_data or
+            "activeQuestLog.IsCompleted(npc.QuestIdToOffer)" not in dialogue or
+            "ActiveDialogueLines" not in dialogue):
+        fail("Completed quest givers must select authored post-completion dialogue.")
     ambient_villagers = (ROOT / "Assets/EchoesOfTheRift/Runtime/NPCs/AmbientVillagerWanderBehaviour.cs").read_text(encoding="utf-8")
     for resident_id in ("npc.verdant.alen", "npc.ember.baran", "npc.frost.helia", "npc.mire.sada", "npc.citadel.orin"):
         if resident_id not in quest_data:

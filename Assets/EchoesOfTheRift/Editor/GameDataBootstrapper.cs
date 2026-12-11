@@ -746,6 +746,74 @@ namespace EchoesOfTheRift.Editor
             return asset;
         }
 
+        private static LocalizedLine[] BuildQuestCompletionDialogue(string npcId)
+        {
+            LocalizedLine response = null;
+            switch (npcId)
+            {
+                case "npc.mira":
+                    response = new LocalizedLine
+                    {
+                        arabic = "لقد فعلتها. عادت همسات الغابة هادئة، وصار الطريق بين الأطلال أكثر أماناً.",
+                        english = "You did it. The forest whispers have quieted, and the path through the ruins is safer now."
+                    };
+                    break;
+                case "npc.rami":
+                    response = new LocalizedLine
+                    {
+                        arabic = "آثار المخلوقات بدأت تختفي. أحسنت الصيد، لكن لا تظن أن الصدع نسي أمرنا.",
+                        english = "The creature tracks are fading. Good hunting, but do not think the Rift has forgotten us."
+                    };
+                    break;
+                case "npc.sahar":
+                    response = new LocalizedLine
+                    {
+                        arabic = "هذه العينات ستساعدني على فهم الشظايا. لقد منحت البحث بداية لم تكن أملكها.",
+                        english = "These samples will help me understand the shards. You have given my research a start I did not have."
+                    };
+                    break;
+                case "npc.nabil":
+                    response = new LocalizedLine
+                    {
+                        arabic = "أضفت الجسر إلى خرائطي. ستعرف الأجيال القادمة أن الطريق لم يضع إلى الأبد.",
+                        english = "I have added the bridge to my maps. Future travellers will know the route was never lost forever."
+                    };
+                    break;
+                case "npc.ember.marek":
+                    response = new LocalizedLine
+                    {
+                        arabic = "عاد قلب المسبك ينبض. سيجد أهل المخيم الدفء والعمل من جديد؛ لك مني الامتنان.",
+                        english = "The forge heart beats again. The camp will have warmth and work once more; you have my thanks."
+                    };
+                    break;
+                case "npc.frost.eira":
+                    response = new LocalizedLine
+                    {
+                        arabic = "هدأت أصداء الكهف، وأصبح ممكناً سماع الريح بدلاً من أصوات الماضي. أحسنت.",
+                        english = "The cavern echoes have softened, and now we can hear the wind instead of the past. Well done."
+                    };
+                    break;
+                case "npc.mire.salim":
+                    response = new LocalizedLine
+                    {
+                        arabic = "عاد ضوء المعبد يظهر فوق الماء. سأرشد العابرين إلى طريق أكثر أماناً.",
+                        english = "The chapel light shines over the water again. I will guide travellers along a safer path."
+                    };
+                    break;
+                case "npc.citadel.veyra":
+                    response = new LocalizedLine
+                    {
+                        arabic = "استعاد الختم قوته، وتأجل انهيار القلعة. ما زال أمامنا طريق طويل، لكننا لم نعد وحدنا.",
+                        english = "The seal has regained its strength, and the citadel's fall is delayed. The road is long, but we are no longer alone."
+                    };
+                    break;
+            }
+
+            return response != null
+                ? new[] { response }
+                : new LocalizedLine[0];
+        }
+
         private static NPCDefinition EnsureStoryNPC(string fileName, string id,
             string nameArabic, string nameEnglish, LocalizedLine[] dialogue, string questId)
         {
@@ -753,7 +821,7 @@ namespace EchoesOfTheRift.Editor
             NPCDefinition asset = AssetDatabase.LoadAssetAtPath<NPCDefinition>(path);
             if (asset == null) asset = ScriptableObject.CreateInstance<NPCDefinition>();
             var name = new LocalizedLine { arabic = nameArabic, english = nameEnglish };
-            asset.Configure(id, name, dialogue, questId);
+            asset.Configure(id, name, dialogue, questId, BuildQuestCompletionDialogue(id));
             if (AssetDatabase.GetAssetPath(asset) == string.Empty) AssetDatabase.CreateAsset(asset, path);
             EditorUtility.SetDirty(asset);
             return asset;
