@@ -15,6 +15,7 @@
 | 2026-12-10 | feature/unity-foundation | Split AudioChannelSource into a Unity attachable component, added scrollable safe-area settings and moved pause/map controls clear of the health HUD | Pending for this commit | Not run | None |
 
 A passing repository validation workflow is not a Unity compile or Android build.
+| 2026-12-11 | feature/unity-foundation | Launched Unity Build Automation Build #5 on the fixed feature branch using the saved Default Android configuration (Unity 6000.3.30f1 / Windows Micro / SDK 37 / APK); free-tier eligibility and remaining quota verified, no paid settings changed | Source CI passed 107 tests | Queued at last check; terminal result pending | No APK confirmed |
 | 2026-12-11 | feature/unity-foundation | Unity Build Automation Build #4 checked out commit 62b21670dc8af08f9ed9cf1cf6e423fc74a084fe, resolved packages and failed C# compilation with five distinct errors (Random ambiguity, missing QuestSignalBus and GameLocale namespaces); no pre-export, tests, Android export or APK | Prior source CI passed | Unity compile failed | No APK |
 | 2026-12-11 | feature/unity-foundation | Fixed Build #4 findings by qualifying UnityEngine.Random and importing Quests/Localization namespaces; added three regression tests and validator gates | Passed Repository Quality Gate run #48730051386 (107 Python tests) | Further Unity compile pending | No APK |
 
