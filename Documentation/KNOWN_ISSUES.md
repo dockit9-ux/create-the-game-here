@@ -4,10 +4,14 @@ Last checked: 2026-12-11.
 
 ## Build blockers
 
+- Unity Dashboard is authenticated and the exact GitHub repository/Default Android target are connected. UBA Build #1 ran on the included free-tier Windows Micro worker: repository checkout succeeded, but the Unity 6000.3.30f1 build step failed during C# compilation with 21 reported compiler errors. The worker consumed 4:36 of the included Windows allowance; no payment method or paid plan is configured and no paid settings were changed. No APK was produced.
+
+- Build #1 findings have source fixes on `feature/unity-foundation`: four duplicate public members removed from `PlayerEquipment.cs`; missing `EchoesOfTheRift.Diagnostics` imports added to the three runtime callers; `com.unity.modules.animation`, `com.unity.modules.audio` and `com.unity.modules.particlesystem` pinned at `1.0.0` in the package manifest. Regression tests cover all three findings. These fixes have passed repository source CI (103 Python tests), but a second Unity Editor compile is still required.
+
 - Active Input Handling was not previously explicit in the repository. The Editor bootstrap now selects Input System Package (New) in global Player Settings and the active Build Profile override, and both Android build paths validate it. This is still source-level evidence; the first UBA worker must confirm the serialized setting, package import, and script reload.
 
-- No Unity Editor, C# compiler, Blender, Android SDK/NDK, Gradle or adb is available in this execution session.
-- Unity Dashboard / UBA is not authenticated or authorized for this project in the connected browser profile. The Android build entry point now attempts to generate the URP-validated main menu and validation scenes inside Unity before building.
+- No local Unity Editor, Blender, Android SDK/NDK, Gradle or adb is available in this execution session; the pinned Unity Editor can only be tested through the connected cloud worker.
+- The first cloud worker proved repository checkout but not a successful project compile. Do not describe UBA as unconfigured or unauthenticated; the current blocker is the pending second compile after source fixes. The cloud pre-export scene/URP preparation still needs an actual successful execution.
 - URP package is pinned. An Editor command now creates/assigns the URP asset and Android builds fail when the active pipeline is not URP; this command has not been executed in Unity, so GraphicsSettings/QualitySettings still need real Editor verification.
 - The UBA pre-export method can generate the main menu, opening cinematic, validation scene and five regional graybox scenes without an interactive dialog. It has not run in a real Unity worker; generated scenes are not yet committed or tested.
 - Android ARM64/IL2CPP Player settings are specified and source-checked by the cloud pre-export hook, but no UBA build has run. No APK exists.
