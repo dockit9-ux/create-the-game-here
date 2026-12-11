@@ -18,6 +18,7 @@ namespace EchoesOfTheRift.Transformations
 
         [Header("Forms")]
         [SerializeField] private TransformationDefinition[] forms;
+        [SerializeField] private TransformationVisualSet visualSet;
         [SerializeField] private bool[] unlockedForms = { true, false, false, false };
         [SerializeField] private Renderer[] auraRenderers;
         [SerializeField] private BossProgression bossProgression;
@@ -70,6 +71,7 @@ namespace EchoesOfTheRift.Transformations
             if (energy == null) energy = GetComponent<EnergyResource>();
             if (health == null) health = GetComponent<CombatHealth>();
             if (bossProgression == null) bossProgression = GetComponent<BossProgression>();
+            if (visualSet == null) visualSet = GetComponent<TransformationVisualSet>();
             propertyBlock = new MaterialPropertyBlock();
             EnsureUnlockedFormStorage();
             ResolvePresentationReferences();
@@ -99,6 +101,7 @@ namespace EchoesOfTheRift.Transformations
         {
             forms = definitions;
             ResolveBossProgression();
+            if (visualSet == null) visualSet = GetComponent<TransformationVisualSet>();
             energy = resource;
             health = actorHealth;
             auraRenderers = renderers;
@@ -107,6 +110,8 @@ namespace EchoesOfTheRift.Transformations
             EnsureUnlockedFormStorage();
             BindBossProgression();
             ResolveBossUnlocks();
+            if (visualSet != null)
+                auraRenderers = visualSet.RestoreBaseVisual();
             ResolvePresentationReferences();
 
             if (!isActiveAndEnabled) return;
@@ -314,7 +319,8 @@ namespace EchoesOfTheRift.Transformations
             if (definition == null ||
                 !TryGetFormIndex(definition.Form, out int formIndex) ||
                 !unlockedForms[formIndex] ||
-                IsActive || energy == null || Time.time < nextActivationTime)
+                IsActive || energy == null || Time.time < nextActivationTime ||
+                (visualSet != null && !visualSet.HasForm(definition.Form)))
                 return false;
             if (!energy.TrySpend(definition.EnergyCost))
                 return false;
@@ -322,6 +328,17 @@ namespace EchoesOfTheRift.Transformations
             currentForm = definition;
             selectedIndex = (int)definition.Form;
             nextActivationTime = Time.time + definition.CooldownSeconds;
+            if (visualSet != null)
+            {
+                auraRenderers = visualSet.ActivateForm(definition.Form);
+                if (auraRenderers == null || auraRenderers.Length == 0)
+                {
+                    currentForm = null;
+                    energy.Restore(definition.EnergyCost);
+                    return false;
+                }
+                ResolvePresentationReferences();
+            }
             if (health != null)
                 health.SetTransformationDamageMultiplier(definition.DamageTakenMultiplier);
             ApplyAura(definition.AuraColor);
@@ -350,7 +367,9 @@ namespace EchoesOfTheRift.Transformations
 
         private void ResolvePresentationReferences()
         {
-            if (presentationAnimator == null)
+            if (visualSet != null && visualSet.ActiveAnimator != null)
+                presentationAnimator = visualSet.ActiveAnimator;
+            else if (presentationAnimator == null)
                 presentationAnimator = GetComponentInChildren<Animator>(true);
             if (presentationCamera == null)
                 presentationCamera = Camera.main;
@@ -476,6 +495,8 @@ namespace EchoesOfTheRift.Transformations
             ApplyAura(Color.black);
             if (endedForm != null && isActiveAndEnabled)
                 PlayFormPresentation(endedForm, false);
+            if (visualSet != null)
+                auraRenderers = visualSet.RestoreBaseVisual();
         }
     }
 }
