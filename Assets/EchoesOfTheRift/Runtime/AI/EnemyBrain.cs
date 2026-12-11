@@ -41,6 +41,7 @@ namespace EchoesOfTheRift.AI
         [SerializeField] private EnemyArchetype archetype = EnemyArchetype.BasicMelee;
         [SerializeField] private LayerMask targetLayers = Physics.DefaultRaycastLayers;
         [SerializeField] private LayerMask lineOfSightLayers = Physics.DefaultRaycastLayers;
+        [SerializeField] private LayerMask obstacleLayers = Physics.DefaultRaycastLayers;
         [SerializeField] private GameObject projectileVisualPrefab;
 
         [Header("Target")]
@@ -54,6 +55,7 @@ namespace EchoesOfTheRift.AI
         [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
         [SerializeField] private float gravity = -24f;
         [SerializeField, Min(0f)] private float obstacleProbeDistance = 1.6f;
+        [SerializeField, Range(0.08f, 0.65f)] private float obstacleProbeRadius = 0.32f;
 
         [Header("Combat")]
         [SerializeField, Min(0f)] private float attackDamage = 9f;
@@ -110,6 +112,11 @@ namespace EchoesOfTheRift.AI
         private CombatHealth pendingAttackTarget;
         private bool pendingTelegraphedAttack;
         private bool defensiveProfileApplied;
+        private Vector3 lastAvoidanceDirection;
+        private float avoidanceDirectionUntil;
+
+        private static readonly float[] AvoidanceAngles =
+            { 0f, 25f, -25f, 50f, -50f, 75f, -75f, 105f, -105f, 145f, -145f, 180f };
 
         public EnemyState State { get; private set; } = EnemyState.Idle;
         public EnemyArchetype Archetype => archetype;
@@ -442,7 +449,8 @@ namespace EchoesOfTheRift.AI
                 Vector3 retreat = -direction;
                 retreat.y = 0f;
                 desiredMoveDirection = retreat.sqrMagnitude > 0.001f
-                    ? retreat.normalized : -transform.forward;
+                    ? ApplyObstacleAvoidance(retreat.normalized)
+                    : ApplyObstacleAvoidance(-transform.forward);
                 return;
             }
 
@@ -452,7 +460,9 @@ namespace EchoesOfTheRift.AI
             Vector3 strafe = horizontal.sqrMagnitude > 0.001f
                 ? Vector3.Cross(Vector3.up, horizontal.normalized) * Mathf.Sin(Time.time * 0.8f) * 0.22f
                 : Vector3.zero;
-            desiredMoveDirection = strafe;
+            desiredMoveDirection = strafe.sqrMagnitude > 0.001f
+                ? ApplyObstacleAvoidance(strafe.normalized) * strafe.magnitude
+                : Vector3.zero;
             if (Time.time >= nextAttackTime)
             {
                 nextAttackTime = Time.time + attackCooldown;
@@ -574,25 +584,79 @@ namespace EchoesOfTheRift.AI
             if (direction.sqrMagnitude < 0.001f || obstacleProbeDistance <= 0f)
                 return direction;
 
+            direction.Normalize();
             Vector3 origin = transform.position + Vector3.up * 0.9f;
-            if (!Physics.SphereCast(origin, 0.32f, direction, out RaycastHit hit,
-                    obstacleProbeDistance, targetLayers, QueryTriggerInteraction.Ignore))
+            if (!Physics.SphereCast(origin, obstacleProbeRadius, direction, out RaycastHit directHit,
+                    obstacleProbeDistance, obstacleLayers, QueryTriggerInteraction.Ignore) ||
+                !IsBlockingObstacle(directHit.collider))
+            {
+                lastAvoidanceDirection = Vector3.zero;
+                avoidanceDirectionUntil = 0f;
                 return direction;
+            }
 
-            if (hit.collider == null || hit.collider.GetComponentInParent<CombatHealth>() != null)
-                return direction;
+            Vector3 bestClearDirection = Vector3.zero;
+            float bestClearScore = float.NegativeInfinity;
+            Vector3 bestFallbackDirection = Vector3.zero;
+            float bestFallbackClearance = -1f;
+            bool keepPreviousSide = Time.time < avoidanceDirectionUntil &&
+                                    lastAvoidanceDirection.sqrMagnitude > 0.001f;
 
-            Vector3 right = Vector3.Cross(Vector3.up, direction).normalized;
-            Vector3 leftProbe = (direction - right * 0.72f).normalized;
-            Vector3 rightProbe = (direction + right * 0.72f).normalized;
-            bool leftBlocked = Physics.SphereCast(origin, 0.28f, leftProbe, out _,
-                obstacleProbeDistance, targetLayers, QueryTriggerInteraction.Ignore);
-            bool rightBlocked = Physics.SphereCast(origin, 0.28f, rightProbe, out _,
-                obstacleProbeDistance, targetLayers, QueryTriggerInteraction.Ignore);
+            // Probe a fixed set of yaw offsets. The static angle table avoids per-think allocations.
+            for (int index = 1; index < AvoidanceAngles.Length; index++)
+            {
+                Vector3 candidate = Quaternion.AngleAxis(AvoidanceAngles[index], Vector3.up) * direction;
+                bool blocked = Physics.SphereCast(origin, obstacleProbeRadius, candidate,
+                    out RaycastHit candidateHit, obstacleProbeDistance,
+                    obstacleLayers, QueryTriggerInteraction.Ignore) &&
+                    IsBlockingObstacle(candidateHit.collider);
 
-            if (leftBlocked && !rightBlocked) return rightProbe;
-            if (!leftBlocked && rightBlocked) return leftProbe;
-            return (direction + right * (archetype == EnemyArchetype.FastAttacker ? 0.8f : -0.8f)).normalized;
+                if (!blocked)
+                {
+                    float forwardProgress = Vector3.Dot(candidate, direction);
+                    float continuity = keepPreviousSide
+                        ? Vector3.Dot(candidate, lastAvoidanceDirection) * 0.35f
+                        : 0f;
+                    float score = forwardProgress * 2f + continuity;
+                    if (score > bestClearScore)
+                    {
+                        bestClearScore = score;
+                        bestClearDirection = candidate;
+                    }
+                    continue;
+                }
+
+                float clearance = Mathf.Clamp01(candidateHit.distance / obstacleProbeDistance);
+                if (clearance > bestFallbackClearance)
+                {
+                    bestFallbackClearance = clearance;
+                    bestFallbackDirection = candidate;
+                }
+            }
+
+            Vector3 selected = bestClearDirection.sqrMagnitude > 0.001f
+                ? bestClearDirection
+                : bestFallbackDirection.sqrMagnitude > 0.001f
+                    ? bestFallbackDirection
+                    : direction;
+
+            lastAvoidanceDirection = selected;
+            avoidanceDirectionUntil = Time.time + 0.75f;
+            return selected.normalized;
+        }
+
+        private bool IsBlockingObstacle(Collider candidate)
+        {
+            if (candidate == null) return false;
+
+            Transform candidateTransform = candidate.transform;
+            if (candidateTransform == transform ||
+                candidateTransform.IsChildOf(transform) ||
+                transform.IsChildOf(candidateTransform))
+                return false;
+
+            // Characters are targets, not static navigation obstacles.
+            return candidate.GetComponentInParent<CombatHealth>() == null;
         }
 
         private void UpdateIdleBehaviour()
