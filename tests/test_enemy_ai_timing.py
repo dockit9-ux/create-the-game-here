@@ -134,7 +134,7 @@ class EnemyAITimingTests(unittest.TestCase):
         self.assertIn("targetHealth == null || !targetHealth.IsAlive", update_boss)
         self.assertIn("targetHealth == null || !targetHealth.IsAlive", perform)
 
-    def test_heavy_enemy_telegraph_uses_a_snapshot_and_misses_after_a_dodge(selfelf):
+    def test_heavy_enemy_telegraph_uses_a_snapshot_and_misses_after_a_dodge(self):
 
         think = method_body(self.source, "private void Think()")
         resolve = method_body(self.source, "private void ResolveTelegraphedAttack()")
