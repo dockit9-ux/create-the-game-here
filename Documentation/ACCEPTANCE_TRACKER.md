@@ -55,7 +55,7 @@ A feature is marked Tested only when actual Unity/device output has been retaine
 | 5 | Quest journal UI | Partially implemented | Scrollable active/completed quest list with objective progress; Unity UI/layout tests pending |
 
 | 0 | Unity Build Automation source/target configuration | Worker attempted; compile failed | Source Control and Default Android target are saved; workers checked out `feature/unity-foundation` using Editor 6000.3.30f1 / SDK 37. Latest detailed Build #4 package resolution succeeded but C# compilation failed on five source errors now corrected. No APK exists |
-| 0 | Headless cloud scene and Android pre-export preparation | Partially implemented | Public Assets/Editor hook enforces Android Player settings and generates missing graybox scenes; source checks only, not Unity execution |
+| 0 | Headless cloud scene and Android pre-export preparation | Partially implemented | Public Assets/Editor hook enforces Android Player settings and version-checks generated region recipes while preserving unmarked hand-authored scenes; source checks only, not Unity execution |
 
 | 2 | Functional bow projectile loop | Partially implemented | Bow attacks now spawn a moving SphereCast projectile, aim toward a locked target, apply weapon/transformation/progression/upgrade damage, and restore configured energy on valid hit; Unity PlayMode projectile tests and production arrow art/animation/effects are pending |
 
