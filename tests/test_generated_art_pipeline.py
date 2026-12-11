@@ -154,6 +154,12 @@ class GeneratedArtPipelineTests(unittest.TestCase):
             self.assertIn(contract, visual_set)
         self.assertIn("visualSet.ActivateForm(definition.Form)", controller)
         self.assertIn("visualSet.RestoreBaseVisual()", controller)
+        presentation = controller.split(
+            "private void ResolvePresentationReferences()", 1
+        )[1].split("private void PlayFormPresentation(", 1)[0]
+        self.assertIn("if (visualSet != null)", presentation)
+        self.assertIn("presentationAnimator = visualSet.ActiveAnimator", presentation)
+        self.assertNotIn("GetComponentInChildren<Animator>(true)", presentation)
         self.assertIn("CreateGeneratedTransformationVisualSet(player, warrior, motor)", scene)
         self.assertIn("EOTR_Hero_", scene)
         self.assertIn("visualSet.ActiveAnimator", combat)
