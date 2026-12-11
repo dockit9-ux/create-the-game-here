@@ -20,7 +20,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 2 | Basic attacks, combo, guard, dodge and perfect parry | Partially implemented | Source includes parry/stagger, attack buffering, category-dependent combo lengths and distance-scaled enemy think cadence; unique weapon animation movesets and PlayMode combat tests pending |
 | 2 | Target lock and lock-aware camera | Partially implemented | Keyboard/gamepad/touch selection, health HUD and attack facing integrated; PlayMode tuning pending |
 | 2 | Regional bosses | Partially implemented | Five definitions, phases, telegraphs and AI source plus distinct per-region graybox arena layouts; no Unity-tested encounters or final boss art/animations |
-| 3 | Main quest and side-quest categories | Partially implemented | First Echoes, Rift Hunt, Shards for the Scholar and Old Cartographer's Trail plus four region-specific two-objective quest arcs; eight bilingual quest givers, scoped resource/location signals and autosave; Unity end-to-end tests pending |
+| 3 | Main quest and side-quest categories | Partially implemented | First Echoes, Rift Hunt, Shards for the Scholar and Old Cartographer's Trail plus four region-specific two-objective quest arcs; eight bilingual quest givers with personalized post-completion responses, scoped resource/location signals and autosave; Unity end-to-end tests pending |
 | 3 | First region production content | Not started | Region builder remains graybox |
 | 4 | Four transformation definitions and ability links | Partially implemented | Data/stats only; unique models/cinematics pending |
 | 4 | Eight special techniques | Partially implemented | Distinct code behaviours; VFX/audio/animation/test coverage pending |
