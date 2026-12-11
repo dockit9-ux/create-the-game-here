@@ -1,3 +1,14 @@
+## Latest source checkpoint — 2026-12-11 (premium inventory and quest journal Canvas)
+
+- Latest source head: `4298974dc9dbd64fdcc43865970aec876c86d3a2` on `feature/unity-foundation`.
+- Added `PremiumInventoryJournalCanvasView` as a responsive, safe-area-aware uGUI/RTLTextMeshPro layer with scrollable inventory and quest journal panels.
+- The inventory panel reads the actual `PlayerInventory` data, displays currency/slot counts and item quantities, and invokes the existing save-aware consumable-use path. The journal renders live `QuestLog.GetJournalLines()` output and refreshes from inventory/quest change events.
+- The validation scene now attaches and configures the Canvas view. Legacy IMGUI inventory/journal drawing is suppressed while the premium Canvas is active, avoiding duplicate overlays.
+- GitHub Repository Quality Gate runs [#535 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48856918741) and [#536 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48856931147) both passed on this source head.
+- **Verification boundary:** these runs execute repository metadata validation and Python source-contract tests only. Unity Editor import/C# compilation, Unity EditMode/PlayMode execution, visual RTL/font rendering, Android export and Realme X2 Pro testing remain unverified. No Unity cloud build was launched in this UI step.
+
+## Latest source checkpoint — 2026-12-11 (quest-save integrity)
+
 ## Latest source checkpoint — 2026-12-11 (quest-save integrity)
 
 - Latest source head: `b362b3d7f35ec3643d5a8692e7f5e445ed955972` on `feature/unity-foundation`.
