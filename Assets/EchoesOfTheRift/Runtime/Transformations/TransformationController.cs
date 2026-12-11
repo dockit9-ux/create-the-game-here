@@ -57,6 +57,8 @@ namespace EchoesOfTheRift.Transformations
         public float DamageMultiplier => currentForm != null ? currentForm.DamageMultiplier : 1f;
         public float MovementMultiplier => currentForm != null ? currentForm.MovementMultiplier : 1f;
 
+        public event System.Action<TransformationDefinition> FormUnlocked;
+
         public bool IsFormUnlocked(TransformationForm form)
         {
             EnsureUnlockedFormStorage();
