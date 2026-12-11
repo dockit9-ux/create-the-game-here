@@ -325,20 +325,23 @@ namespace EchoesOfTheRift.Transformations
             if (!energy.TrySpend(definition.EnergyCost))
                 return false;
 
+            if (visualSet != null)
+            {
+                Renderer[] nextRenderers = visualSet.ActivateForm(definition.Form);
+                if (nextRenderers == null || nextRenderers.Length == 0)
+                {
+                    visualSet.RestoreBaseVisual();
+                    energy.Restore(definition.EnergyCost);
+                    return false;
+                }
+                auraRenderers = nextRenderers;
+            }
+
             currentForm = definition;
             selectedIndex = (int)definition.Form;
             nextActivationTime = Time.time + definition.CooldownSeconds;
             if (visualSet != null)
-            {
-                auraRenderers = visualSet.ActivateForm(definition.Form);
-                if (auraRenderers == null || auraRenderers.Length == 0)
-                {
-                    currentForm = null;
-                    energy.Restore(definition.EnergyCost);
-                    return false;
-                }
                 ResolvePresentationReferences();
-            }
             if (health != null)
                 health.SetTransformationDamageMultiplier(definition.DamageTakenMultiplier);
             ApplyAura(definition.AuraColor);
