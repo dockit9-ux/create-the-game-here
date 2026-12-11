@@ -218,6 +218,21 @@ def main():
     validation_scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
     premium_world_map = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumWorldMapCanvasView.cs").read_text(encoding="utf-8")
     world_map_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")
+    premium_commerce = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumCraftingShopCanvasView.cs").read_text(encoding="utf-8")
+    crafting_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs").read_text(encoding="utf-8")
+    shop_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs").read_text(encoding="utf-8")
+    for required in ("crafting.Recipes", "crafting.CanCraft(recipe", "crafting.TryCraft(recipe)",
+                     "shop.StockItemIds", "shop.TryPurchaseStockItem(itemId, price)",
+                     "shop.TryPurchaseOrEquipWeapon(weapon.WeaponId)",
+                     "shop.TryPurchaseOrEquipArmour(armour.ArmourId)",
+                     "shop.TryUpgradeEquippedWeaponInShop()", "ScrollRect",
+                     "ContentSizeFitter"):
+        if required not in premium_commerce:
+            fail("Premium crafting/shop Canvas is missing required behaviour: " + required)
+    if ("PremiumCraftingShopCanvasView.IsActive" not in crafting_controller or
+            "PremiumCraftingShopCanvasView.IsActive" not in shop_controller or
+            "AddComponent<PremiumCraftingShopCanvasView>()" not in validation_scene):
+        fail("Premium crafting/shop Canvas is not wired or legacy IMGUI is not suppressed.")
     for required in ("worldMap.Discovery.IsDiscovered",
                      "worldMap.Discovery.IsLocationDiscovered",
                      "worldMap.TryFastTravel(locationId)",
