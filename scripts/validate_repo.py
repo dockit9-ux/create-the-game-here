@@ -226,6 +226,14 @@ def main():
                      "CreateRegionalDeposit(region, items, stone)", "CreatePointOfInterest(location"):
         if required not in region_builder:
             fail("Regional scene content is missing: " + required)
+    village_sites = ("loc.verdant.willowhaven", "loc.ember.ashfall_camp",
+        "loc.frost.frostholm_refuge", "loc.mire.reedwater_landing", "loc.citadel.last_vigil")
+    if any(site not in catalogue for site in village_sites):
+        fail("One or more regional village discovery sites are missing.")
+    for service in ("CreateVillageSettlement(location, stone, shrineMaterial, flora)",
+                    "CampfireRestInteractable", "CraftingStationInteractable", "ShopkeeperInteractable"):
+        if service not in region_builder:
+            fail("Regional village hub is missing an interaction service: " + service)
     if "GameObject.FindGameObjectWithTag(\"Player\")" not in (ROOT / "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs").read_text(encoding="utf-8"):
         fail("Region deposits cannot resolve the persistent player world-state service.")
     quest_catalogue = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")

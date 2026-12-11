@@ -8,47 +8,95 @@ def read(path: str) -> str:
     return (ROOT / path).read_text(encoding="utf-8")
 
 
-class RegionalQuestTests(unittest.TestCase):
-    def test_four_later_regions_have_unique_bilingual_quest_givers(self):
-        source = read("Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs")
-        for npc_id, quest_id in (
-            ("npc.ember.marek", "quest.ember.ashen_forge"),
-            ("npc.frost.eira", "quest.frost.blueglass_cavern"),
-            ("npc.mire.salim", "quest.mire.drowned_chapel"),
-            ("npc.citadel.veyra", "quest.citadel.void_vault"),
-        ):
-            self.assertIn(npc_id, source)
-            self.assertIn(quest_id, source)
-        builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
-        self.assertIn("CreateRegionalQuestGivers(region, storyNpcs)", builder)
-        for npc_id in ("npc.ember.marek", "npc.frost.eira",
-                       "npc.mire.salim", "npc.citadel.veyra"):
-            self.assertIn(npc_id, builder)
+class RegionContentTests(unittest.TestCase):
+    def test_item_definitions_expose_raw_arabic_and_english_names(self):
+        source = read("Assets/EchoesOfTheRift/Runtime/Inventory/InventoryItemDefinition.cs")
+        self.assertIn("public string DisplayNameArabic => displayNameArabic", source)
+        self.assertIn("public string DisplayNameEnglish => displayNameEnglish", source)
 
-    def test_regional_quests_require_both_region_resource_and_location_signals(self):
-        source = read("Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs")
-        pairs = (
-            ("world.resource_gathered.region.ember.item.ember_core", "world.location_discovered.loc.ember.ashen_forge"),
-            ("world.resource_gathered.region.frost.item.frost_essence", "world.location_discovered.loc.frost.blueglass_cavern"),
-            ("world.resource_gathered.region.mire.item.rift_shard", "world.location_discovered.loc.mire.drowned_chapel"),
-            ("world.resource_gathered.region.citadel.item.rift_shard", "world.location_discovered.loc.citadel.void_vault"),
+    def test_village_sites_are_discoverable_in_all_five_regions(self):
+        catalogue = read("Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs")
+        for site in ("loc.verdant.willowhaven", "loc.ember.ashfall_camp",
+                     "loc.frost.frostholm_refuge", "loc.mire.reedwater_landing",
+                     "loc.citadel.last_vigil"):
+            self.assertIn(site, catalogue)
+        definition = read("Assets/EchoesOfTheRift/Runtime/World/WorldMapLocationDefinition.cs")
+        controller = read("Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs")
+        self.assertIn("Village", definition)
+        self.assertIn("MapLocationKind.Village", controller)
+
+    def test_each_village_has_rest_crafting_and_merchant_interactions(self):
+        builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
+        self.assertIn("CreateVillageSettlement(location, stone, shrineMaterial, flora)", builder)
+        self.assertIn("CampfireRestInteractable", builder)
+        self.assertIn("CraftingStationInteractable", builder)
+        self.assertIn("ShopkeeperInteractable", builder)
+        self.assertIn("CreateHut(", builder)
+
+    def test_map_supports_caves_dungeons_and_secrets(self):
+        definitions = read("Assets/EchoesOfTheRift/Runtime/World/WorldMapLocationDefinition.cs")
+        controller = read("Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs")
+        for kind in ("Cave", "Dungeon", "Secret"):
+            self.assertIn(kind, definitions)
+            self.assertIn("MapLocationKind." + kind, controller)
+
+    def test_each_region_has_bilingual_discoverable_points_of_interest(self):
+        catalogue = read("Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs")
+        site_ids = (
+            "loc.verdant.rootbound_cavern", "loc.verdant.watchtower",
+            "loc.ember.obsidian_mine", "loc.ember.ashen_forge",
+            "loc.frost.blueglass_cavern", "loc.frost.windward_observatory",
+            "loc.mire.sunken_ferry", "loc.mire.drowned_chapel",
+            "loc.citadel.ashen_archive", "loc.citadel.void_vault",
         )
-        for resource_signal, location_signal in pairs:
-            self.assertIn(resource_signal, source)
-            self.assertIn(location_signal, source)
+        for site_id in site_ids:
+            self.assertIn(site_id, catalogue)
+        self.assertGreaterEqual(catalogue.count("MapLocationKind.Cave"), 3)
+        self.assertGreaterEqual(catalogue.count("MapLocationKind.Dungeon"), 3)
+        self.assertGreaterEqual(catalogue.count("MapLocationKind.Secret"), 3)
 
-    def test_resource_nodes_publish_optional_region_objective_signal(self):
-        resource = read("Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs")
+    def test_boss_arenas_have_distinct_regional_graybox_identity(self):
         builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
-        self.assertIn("additionalQuestSignalId", resource)
-        self.assertIn("QuestSignalBus.Publish(additionalQuestSignalId, quantity)", resource)
-        self.assertIn("objectiveSignalId: objectiveSignal", builder)
+        self.assertIn("CreateBossArena(region, stone, accent)", builder)
+        self.assertIn("CreateArenaRing(", builder)
+        for marker in ("Ember Arena Basalt Spike", "Frost Arena Ice Spire",
+                       "Mire Arena Shallow Pool", "Citadel Arena Rift Sigil"):
+            self.assertIn(marker, builder)
 
-    def test_active_quests_are_not_offered_again_by_npc_dialogue(self):
-        quest_log = read("Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs")
-        dialogue = read("Assets/EchoesOfTheRift/Runtime/NPCs/DialogueSession.cs")
-        self.assertIn("public bool IsActive(string questId)", quest_log)
-        self.assertIn("!questLog.IsActive(currentNpc.QuestIdToOffer)", dialogue)
+    def test_region_catalogue_keeps_all_five_regions(self):
+        catalogue = read("Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs")
+        for region in ("VerdantReach", "EmberScar", "Frostveil", "DrownedMire", "HollowCitadel"):
+            self.assertIn('"' + region + '"', catalogue)
+
+    def test_generated_scenes_place_the_new_cave_dungeon_and_secret_landmarks(self):
+        builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
+        self.assertIn("CreatePointOfInterest(location", builder)
+        self.assertIn("Cave Shadow - Placeholder", builder)
+        self.assertIn("Sealed Door - Placeholder", builder)
+        self.assertIn("Secret Obelisk - Placeholder", builder)
+        self.assertIn("CreateDiscoveryMarker(location)", builder)
+
+    def test_each_region_receives_distinct_enemy_archetypes_and_resources(self):
+        builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
+        self.assertIn("CreateRegionalEncounters(region)", builder)
+        self.assertIn("ConfigureArchetype(archetype)", builder)
+        self.assertIn("ConfigureVariant(shell, glow, visualScale, flying)", builder)
+        self.assertIn("visualRoot.transform.SetParent(enemy.transform, false)", builder)
+        self.assertIn("enemy.AddComponent<CharacterController>()", builder)
+        for archetype in ("BasicMelee", "Ambush", "Heavy", "RiftCorrupted", "Ranged", "Flying", "RoamingCreature", "Magical", "Elite"):
+            self.assertIn("EnemyArchetype." + archetype, builder)
+        self.assertIn("CreateRegionalResources(region, items, accent, flora)", builder)
+        self.assertIn("CreateRegionalDeposit(region, items, stone)", builder)
+        self.assertIn("verdant.rock.cave.iron", builder)
+        self.assertIn("ember.rock.crater.core", builder)
+        self.assertIn("frost.deposit.glacial.essence", builder)
+        self.assertIn("mire.deposit.ancient.shard", builder)
+        self.assertIn("citadel.deposit.void.shard", builder)
+
+    def test_region_deposits_find_the_player_persistent_state_before_restore(self):
+        destructible = read("Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs")
+        self.assertIn('GameObject.FindGameObjectWithTag("Player")', destructible)
+        self.assertIn("worldState.IsObjectDestroyed(persistentId)", destructible)
 
 
 if __name__ == "__main__":

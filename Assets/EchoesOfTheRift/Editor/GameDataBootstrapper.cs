@@ -494,7 +494,23 @@ namespace EchoesOfTheRift.Editor
                     new Vector3(-7f, 0.45f, 14f), new Vector3(-7f, 0.06f, 14f), false),
                 EnsureMapLocation("Map_Citadel_Vault.asset", "loc.citadel.void_vault", "HollowCitadel",
                     "قبو الفراغ", "Void Vault", MapLocationKind.Secret,
-                    new Vector3(7f, 0.45f, 14f), new Vector3(7f, 0.06f, 14f), false)
+                    new Vector3(7f, 0.45f, 14f), new Vector3(7f, 0.06f, 14f), false),
+
+                EnsureMapLocation("Map_Verdant_Village.asset", "loc.verdant.willowhaven", "VerdantReach",
+                    "قرية ويلوهيفن", "Willowhaven Village", MapLocationKind.Village,
+                    new Vector3(-3f, 0.45f, -0.5f), new Vector3(-3f, 0.06f, -0.5f), false),
+                EnsureMapLocation("Map_Ember_Camp.asset", "loc.ember.ashfall_camp", "EmberScar",
+                    "مخيم آشْفول", "Ashfall Camp", MapLocationKind.Village,
+                    new Vector3(-3f, 0.45f, -0.5f), new Vector3(-3f, 0.06f, -0.5f), false),
+                EnsureMapLocation("Map_Frost_Refuge.asset", "loc.frost.frostholm_refuge", "Frostveil",
+                    "ملاذ فروستهولم", "Frostholm Refuge", MapLocationKind.Village,
+                    new Vector3(-3f, 0.45f, -0.5f), new Vector3(-3f, 0.06f, -0.5f), false),
+                EnsureMapLocation("Map_Mire_Landing.asset", "loc.mire.reedwater_landing", "DrownedMire",
+                    "مرسى ريدووتر", "Reedwater Landing", MapLocationKind.Village,
+                    new Vector3(-3f, 0.45f, -0.5f), new Vector3(-3f, 0.06f, -0.5f), false),
+                EnsureMapLocation("Map_Citadel_Vigil.asset", "loc.citadel.last_vigil", "HollowCitadel",
+                    "مأوى الحراسة الأخيرة", "Last Vigil Refuge", MapLocationKind.Village,
+                    new Vector3(-3f, 0.45f, -0.5f), new Vector3(-3f, 0.06f, -0.5f), false)
             };
         }
 

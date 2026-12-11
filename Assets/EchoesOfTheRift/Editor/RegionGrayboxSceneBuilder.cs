@@ -11,6 +11,8 @@ using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.NPCs;
+using EchoesOfTheRift.Crafting;
+using EchoesOfTheRift.Shops;
 
 namespace EchoesOfTheRift.Editor
 {
@@ -207,6 +209,8 @@ namespace EchoesOfTheRift.Editor
                     CreateShrine(location, shrineMaterial);
                 else
                 {
+                    if (location.Kind == MapLocationKind.Village)
+                        CreateVillageSettlement(location, stone, shrineMaterial, flora);
                     if (location.Kind == MapLocationKind.Cave ||
                         location.Kind == MapLocationKind.Dungeon ||
                         location.Kind == MapLocationKind.Secret)
@@ -797,6 +801,145 @@ namespace EchoesOfTheRift.Editor
                 CreateStoryNpc(position, definition);
                 return;
             }
+        }
+
+
+        private static void CreateVillageSettlement(WorldMapLocationDefinition location,
+            Material stone, Material accent, Material flora)
+        {
+            Vector3 center = location.WorldPosition;
+            center.y = 0f;
+
+            Material wall = flora;
+            Material roof = stone;
+            Material trim = accent;
+            ShopRole role = ShopRole.Trader;
+            string merchantArabic = "تاجر";
+            string merchantEnglish = "Trader";
+
+            switch (location.RegionId)
+            {
+                case "VerdantReach":
+                    wall = flora;
+                    roof = stone;
+                    role = ShopRole.Herbalist;
+                    merchantArabic = "لينا";
+                    merchantEnglish = "Lina";
+                    break;
+                case "EmberScar":
+                    wall = stone;
+                    roof = accent;
+                    role = ShopRole.Blacksmith;
+                    merchantArabic = "طارق";
+                    merchantEnglish = "Tarek";
+                    break;
+                case "Frostveil":
+                    wall = accent;
+                    roof = stone;
+                    role = ShopRole.Trader;
+                    merchantArabic = "إيدا";
+                    merchantEnglish = "Edda";
+                    break;
+                case "DrownedMire":
+                    wall = flora;
+                    roof = accent;
+                    role = ShopRole.Herbalist;
+                    merchantArabic = "نور";
+                    merchantEnglish = "Nour";
+                    break;
+                case "HollowCitadel":
+                    wall = stone;
+                    roof = trim;
+                    role = ShopRole.Blacksmith;
+                    merchantArabic = "خال";
+                    merchantEnglish = "Khal";
+                    break;
+            }
+
+            Prop(PrimitiveType.Cylinder, location.DisplayNameEnglish + " Village Plaza - Placeholder",
+                center + new Vector3(0f, 0.045f, 0f),
+                new Vector3(4.3f, 0.09f, 4.3f), stone);
+            CreateHut(center + new Vector3(-2.8f, 0f, -1.8f),
+                location.DisplayNameEnglish + " Home A", wall, roof, trim);
+            CreateHut(center + new Vector3(1.8f, 0f, -2.4f),
+                location.DisplayNameEnglish + " Home B", wall, roof, trim);
+            CreateHut(center + new Vector3(-2.8f, 0f, 2.7f),
+                location.DisplayNameEnglish + " Storehouse", stone, roof, accent);
+
+            GameObject campfire = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            campfire.name = location.DisplayNameEnglish + " Rest Campfire - Graybox";
+            campfire.transform.position = center + new Vector3(1.2f, 0.22f, 1.8f);
+            campfire.transform.localScale = new Vector3(1.15f, 0.22f, 1.15f);
+            campfire.AddComponent<CampfireRestInteractable>();
+
+            GameObject flame = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            flame.name = location.DisplayNameEnglish + " Campfire Flame - Placeholder";
+            flame.transform.SetParent(campfire.transform, false);
+            flame.transform.localPosition = new Vector3(0f, 1.25f, 0f);
+            flame.transform.localScale = new Vector3(0.48f, 0.82f, 0.48f);
+            Collider flameCollider = flame.GetComponent<Collider>();
+            if (flameCollider != null) flameCollider.enabled = false;
+            Renderer flameRenderer = flame.GetComponent<Renderer>();
+            if (flameRenderer != null && accent != null) flameRenderer.sharedMaterial = accent;
+
+            GameObject craftingTable = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            craftingTable.name = location.DisplayNameEnglish + " Crafting Table - Graybox";
+            craftingTable.transform.position = center + new Vector3(4.1f, 0.58f, -2.3f);
+            craftingTable.transform.localScale = new Vector3(1.5f, 1.05f, 0.95f);
+            Renderer tableRenderer = craftingTable.GetComponent<Renderer>();
+            if (tableRenderer != null && stone != null) tableRenderer.sharedMaterial = stone;
+            craftingTable.AddComponent<CraftingStationInteractable>();
+
+            GameObject merchant = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            merchant.name = location.DisplayNameEnglish + " Merchant - Graybox";
+            merchant.transform.position = center + new Vector3(4.1f, 0.95f, 0.1f);
+            merchant.transform.localScale = new Vector3(0.66f, 0.95f, 0.66f);
+            merchant.AddComponent<ShopkeeperInteractable>().Configure(
+                role, merchantArabic, merchantEnglish);
+
+            GameObject sign = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            sign.name = location.DisplayNameEnglish + " Village Sign - Placeholder";
+            sign.transform.position = center + new Vector3(-5.1f, 1.15f, 4.6f);
+            sign.transform.localScale = new Vector3(0.18f, 2.3f, 0.18f);
+            Renderer signRenderer = sign.GetComponent<Renderer>();
+            if (signRenderer != null && trim != null) signRenderer.sharedMaterial = trim;
+            Prop(PrimitiveType.Cube, location.DisplayNameEnglish + " Sign Board - Placeholder",
+                center + new Vector3(-5.1f, 2.05f, 4.6f),
+                new Vector3(1.4f, 0.9f, 0.18f), stone);
+        }
+
+        private static void CreateHut(Vector3 origin, string label,
+            Material wall, Material roof, Material trim)
+        {
+            Prop(PrimitiveType.Cube, label + " Walls - Placeholder",
+                origin + new Vector3(0f, 1.0f, 0f),
+                new Vector3(2.8f, 2.0f, 2.55f), wall);
+
+            GameObject roofLeft = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            roofLeft.name = label + " Roof Left - Placeholder";
+            roofLeft.transform.position = origin + new Vector3(-0.72f, 2.2f, 0f);
+            roofLeft.transform.rotation = Quaternion.Euler(0f, 0f, 27f);
+            roofLeft.transform.localScale = new Vector3(1.65f, 0.28f, 2.9f);
+            Renderer leftRenderer = roofLeft.GetComponent<Renderer>();
+            if (leftRenderer != null && roof != null) leftRenderer.sharedMaterial = roof;
+
+            GameObject roofRight = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            roofRight.name = label + " Roof Right - Placeholder";
+            roofRight.transform.position = origin + new Vector3(0.72f, 2.2f, 0f);
+            roofRight.transform.rotation = Quaternion.Euler(0f, 0f, -27f);
+            roofRight.transform.localScale = new Vector3(1.65f, 0.28f, 2.9f);
+            Renderer rightRenderer = roofRight.GetComponent<Renderer>();
+            if (rightRenderer != null && roof != null) rightRenderer.sharedMaterial = roof;
+
+            Prop(PrimitiveType.Cube, label + " Door - Placeholder",
+                origin + new Vector3(0f, 0.78f, 1.31f),
+                new Vector3(0.72f, 1.55f, 0.12f), trim);
+            Prop(PrimitiveType.Cube, label + " Window Left - Placeholder",
+                origin + new Vector3(-0.92f, 1.35f, 1.31f),
+                new Vector3(0.42f, 0.45f, 0.12f), trim);
+            Prop(PrimitiveType.Cube, label + " Window Right - Placeholder",
+                origin + new Vector3(0.92f, 1.35f, 1.31f),
+                new Vector3(0.42f, 0.45f, 0.12f), trim);
         }
 
 

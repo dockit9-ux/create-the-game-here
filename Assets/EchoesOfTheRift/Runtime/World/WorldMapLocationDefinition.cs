@@ -12,7 +12,8 @@ namespace EchoesOfTheRift.World
         LockedArea,
         Cave,
         Dungeon,
-        Secret
+        Secret,
+        Village
     }
 
     [CreateAssetMenu(menuName = "Echoes of the Rift/World/Map Location", fileName = "MapLocation_")]
