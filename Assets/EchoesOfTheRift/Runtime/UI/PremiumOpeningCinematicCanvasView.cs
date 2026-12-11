@@ -21,6 +21,7 @@ namespace EchoesOfTheRift.UI
         private GameObject captionPanel;
         private GameObject loadingPanel;
         private GameObject errorPanel;
+        private Button skipButton;
         private RTLTextMeshPro captionText;
         private RTLTextMeshPro loadingText;
         private RTLTextMeshPro errorText;
@@ -96,7 +97,7 @@ namespace EchoesOfTheRift.UI
                 new Color(0.94f, 0.96f, 1f), TextAlignmentOptions.Center,
                 FontStyles.Bold);
 
-            PremiumCanvasUIFactory.CreateButton(overlay, "Skip Opening Cinematic",
+            skipButton = PremiumCanvasUIFactory.CreateButton(overlay, "Skip Opening Cinematic",
                 "تخطي المقدمة", "SKIP INTRO",
                 GameLocale.IsRightToLeft
                     ? new Vector2(0.035f, 0.91f) : new Vector2(0.80f, 0.91f),
@@ -152,7 +153,9 @@ namespace EchoesOfTheRift.UI
             bool completing = cinematic.IsCompleting;
 
             if (captionPanel != null)
-                captionPanel.SetActive(!loading && !error);
+                captionPanel.SetActive(!loading && !error && !completing);
+            if (skipButton != null)
+                skipButton.gameObject.SetActive(!loading && !error && !completing);
             if (loadingPanel != null)
                 loadingPanel.SetActive(loading && !error);
             if (errorPanel != null)
