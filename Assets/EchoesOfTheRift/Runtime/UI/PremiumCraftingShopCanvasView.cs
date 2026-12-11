@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using RTLTMPro;
+using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Crafting;
 using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Shops;
@@ -544,10 +545,6 @@ namespace EchoesOfTheRift.UI
         {
             shop?.CloseShop();
             if (shopPanelRoot != null) shopPanelRoot.SetActive(false);
-        }
-
-        private void WeaponName(WeaponCategory category)
-        {
         }
 
         private static string WeaponName(WeaponCategory category)
