@@ -56,7 +56,9 @@ namespace EchoesOfTheRift.Transformations
 
         public bool HasForm(TransformationForm form)
         {
-            return FindEntry(form) != null;
+            TransformationVisualEntry entry = FindEntry(form);
+            return entry != null &&
+                   entry.VisualRoot.GetComponentsInChildren<Renderer>(true).Length > 0;
         }
 
         public Renderer[] ActivateForm(TransformationForm form)
