@@ -288,7 +288,10 @@ namespace EchoesOfTheRift.Bosses
             Collider collider = projectile.GetComponent<Collider>();
             if (collider != null) collider.enabled = false;
             projectile.layer = 2;
-            projectile.AddComponent<BossRiftProjectile>().Configure(
+            BossRiftProjectile flight = projectile.GetComponent<BossRiftProjectile>();
+            if (flight == null)
+                flight = projectile.AddComponent<BossRiftProjectile>();
+            flight.Configure(
                 gameObject, direction, attack.ProjectileSpeed, attack.Damage * multiplier, 7f);
         }
 
