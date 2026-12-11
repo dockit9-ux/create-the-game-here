@@ -53,6 +53,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 
 | 8 | Premium discovered-only world map Canvas | Partially implemented | Canvas/RTLTextMeshPro panel lists only discovered regions and discovered sites, and routes shrine travel through the existing validation path. Source Quality Gate #551/#552 passed. Final illustrated cartographic map, Unity compilation/rendering, discovery refresh, scrolling/touch and additive travel/device acceptance remain pending. |
 
+| 8 | Premium crafting and merchant Canvas | Partially implemented | Scrollable Canvas/RTLTextMeshPro views are wired to live recipes, material/currency checks, existing craft transactions, weapon/armour purchase/equip/upgrade and herbalist/trader stock transactions. Source Quality Gate #578/#579 passed; Unity compilation, visual RTL/font rendering, touch, save lifecycle and Android acceptance remain pending. |
+
 A feature is marked Tested only when actual Unity/device output has been retained and reviewed.
 
 | 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; schema-v7 persistence now restores opened caches/doors and activated bridges; campfire restores health/energy/stamina; Unity PlayMode validation pending |
