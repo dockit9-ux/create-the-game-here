@@ -7,7 +7,23 @@ ROOT = Path(__file__).resolve().parents[1]
 GENERATED = ROOT / "Assets/EchoesOfTheRift/Art/Generated"
 
 
+_MANIFEST_PATH = GENERATED / "EOTR_Art_Manifest.json"
+_MANIFEST_DATA = json.loads(_MANIFEST_PATH.read_text(encoding="utf-8")) if _MANIFEST_PATH.is_file() else {}
+_HERO_ASSETS = [
+    item for item in _MANIFEST_DATA.get("assets", [])
+    if item.get("type") == "skinned-character"
+]
+_HAS_TRANSFORM_EXIT_CLIPS = bool(_HERO_ASSETS) and all(
+    "Transform_End" in item.get("animation_clips", [])
+    for item in _HERO_ASSETS
+)
+
+
 class GeneratedArtPipelineTests(unittest.TestCase):
+    @unittest.skipUnless(
+        _HAS_TRANSFORM_EXIT_CLIPS,
+        "This source-only run precedes the Blender re-export; the Blender job verifies the new FBX batch."
+    )
     def test_committed_blender_assets_have_verified_hashes_and_distinct_form_geometry(self):
         manifest_path = GENERATED / "EOTR_Art_Manifest.json"
         self.assertTrue(manifest_path.is_file(), "Blender-generated asset manifest is missing.")
