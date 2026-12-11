@@ -94,6 +94,13 @@ jobs:
         env:
           REGENERATE_ASSETS: ${{ github.event.inputs.regenerate || 'false' }}
 
+      - name: Restore verified Blender 5.2.5 LTS archive cache
+        if: steps.existing_assets.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/eotr-blender/blender-5.2.5-linux-x64.tar.xz
+          key: eotr-blender-5.2.5-linux-x64-archive
+
       - name: Download and verify Blender 5.2.5 LTS
         if: steps.existing_assets.outputs.skip != 'true'
         shell: bash
@@ -101,17 +108,50 @@ jobs:
           set -euo pipefail
           VERSION="5.2.5"
           ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
-          BASE="https://download.blender.org/release/Blender5.2"
           WORK="$RUNNER_TEMP/eotr-blender"
           mkdir -p "$WORK"
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"
+
+          # The Blender Foundation's mirror service redirects to an available official mirror.
+          # The public download hostname is retained as a verified fallback.
+          if [ ! -s "$WORK/$ARCHIVE" ]; then
+            DOWNLOADED=false
+            for BASE in \
+              "https://mirror.blender.org/release/Blender5.2" \
+              "https://download.blender.org/release/Blender5.2"; do
+              rm -f "$WORK/$ARCHIVE"
+              if curl --fail --location --retry 2 --retry-delay 2 \
+                    "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"; then
+                DOWNLOADED=true
+                break
+              fi
+            done
+            if [ "$DOWNLOADED" != "true" ]; then
+              echo "Unable to download the official Blender archive from either official endpoint."
+              exit 1
+            fi
+          fi
+
+          CHECKSUM_DOWNLOADED=false
+          for BASE in \
+            "https://mirror.blender.org/release/Blender5.2" \
+            "https://download.blender.org/release/Blender5.2"; do
+            rm -f "$WORK/blender-$VERSION.sha256"
+            if curl --fail --location --retry 2 --retry-delay 2 \
+                "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"; then
+              CHECKSUM_DOWNLOADED=true
+              break
+            fi
+          done
+          if [ "$CHECKSUM_DOWNLOADED" != "true" ]; then
+            echo "Unable to download Blender's published SHA-256 manifest."
+            exit 1
+          fi
+
           grep -F "$ARCHIVE" "$WORK/blender-$VERSION.sha256" \
             | head -n 1 > "$WORK/selected.sha256"
           test -s "$WORK/selected.sha256"
           (cd "$WORK" && sha256sum --check selected.sha256)
+
           tar -xf "$WORK/$ARCHIVE" -C "$WORK"
           BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
           test -x "$BLENDER_BIN"
