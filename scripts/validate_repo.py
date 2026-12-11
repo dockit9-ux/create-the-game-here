@@ -240,7 +240,7 @@ def main():
         "loc.frost.frostholm_refuge", "loc.mire.reedwater_landing", "loc.citadel.last_vigil")
     if any(site not in catalogue for site in village_sites):
         fail("One or more regional village discovery sites are missing.")
-    for service in ("CreateVillageSettlement(location, stone, shrineMaterial, flora)",
+    for service in ("CreateVillageSettlement(location, stone, shrineMaterial, flora, storyNpcs)",
                     "CampfireRestInteractable", "CraftingStationInteractable", "ShopkeeperInteractable"):
         if service not in region_builder:
             fail("Regional village hub is missing an interaction service: " + service)

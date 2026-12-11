@@ -39,7 +39,7 @@ class RegionContentTests(unittest.TestCase):
 
     def test_each_village_has_rest_crafting_and_merchant_interactions(self):
         builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
-        self.assertIn("CreateVillageSettlement(location, stone, shrineMaterial, flora)", builder)
+        self.assertIn("CreateVillageSettlement(location, stone, shrineMaterial, flora, storyNpcs)", builder)
         self.assertIn("CampfireRestInteractable", builder)
         self.assertIn("CraftingStationInteractable", builder)
         self.assertIn("ShopkeeperInteractable", builder)
