@@ -1,5 +1,6 @@
 using UnityEngine;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Pooling;
 
 namespace EchoesOfTheRift.Bosses
 {
@@ -13,6 +14,16 @@ namespace EchoesOfTheRift.Bosses
         private float damage;
         private float lifetime;
         private bool initialized;
+
+        private void OnDisable()
+        {
+            initialized = false;
+            source = null;
+            direction = Vector3.zero;
+            speed = 0f;
+            damage = 0f;
+            lifetime = 0f;
+        }
 
         public void Configure(GameObject owner, Vector3 forward, float velocity,
             float damageAmount, float lifeSeconds)
@@ -36,12 +47,12 @@ namespace EchoesOfTheRift.Bosses
                 CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
                 if (target != null && source != null && target.gameObject != source)
                     target.ReceiveDamage(new DamageInfo(damage, hit.point, direction, source));
-                Destroy(gameObject);
+                RuntimeObjectPool.Release(gameObject);
                 return;
             }
             transform.position += direction * step;
             lifetime -= Time.deltaTime;
-            if (lifetime <= 0f) Destroy(gameObject);
+            if (lifetime <= 0f) RuntimeObjectPool.Release(gameObject);
         }
     }
 }

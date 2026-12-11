@@ -7,6 +7,7 @@ using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Player;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Transformations;
+using EchoesOfTheRift.Pooling;
 
 namespace EchoesOfTheRift.Abilities
 {
@@ -226,8 +227,8 @@ namespace EchoesOfTheRift.Abilities
         {
             if (ability.EffectPrefab != null)
             {
-                GameObject effect = Instantiate(ability.EffectPrefab, position, rotation);
-                Destroy(effect, ability.EffectLifetime);
+                GameObject effect = RuntimeObjectPool.Spawn(ability.EffectPrefab, position, rotation);
+                RuntimeObjectPool.ReleaseAfter(effect, ability.EffectLifetime);
             }
 
             if (ability.CastAudio != null)
@@ -242,7 +243,7 @@ namespace EchoesOfTheRift.Abilities
             GameObject projectileObject;
             if (ability.EffectPrefab != null)
             {
-                projectileObject = Instantiate(ability.EffectPrefab,
+                projectileObject = RuntimeObjectPool.Spawn(ability.EffectPrefab,
                     origin.position + origin.forward * 0.7f, origin.rotation);
             }
             else

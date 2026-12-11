@@ -8,6 +8,7 @@ using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.CameraSystem;
+using EchoesOfTheRift.Pooling;
 
 namespace EchoesOfTheRift.Player
 {
@@ -531,7 +532,7 @@ namespace EchoesOfTheRift.Player
 
             Quaternion rotation = Quaternion.LookRotation(direction, Vector3.up);
             GameObject projectileObject = bowProjectileVisualPrefab != null
-                ? Instantiate(bowProjectileVisualPrefab, spawnPosition, rotation)
+                ? RuntimeObjectPool.Spawn(bowProjectileVisualPrefab, spawnPosition, rotation)
                 : CreateBowArrowPlaceholder(spawnPosition, rotation);
 
             projectileObject.name = "Bow Arrow Projectile";

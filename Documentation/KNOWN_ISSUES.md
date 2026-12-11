@@ -44,6 +44,8 @@ Last checked: 2026-12-11.
 
 - The settings screen now exposes URP render scale, global texture mipmap detail, shadow enable/quality/distance, LOD detail scale and soft particles. They are source-wired and saved in v8; no performance benefit or visual quality has been measured on device.
 
+- A persistent runtime pool now reuses prefab-based ability/bow projectiles and timed ability effects, with bounded retention and lease-safe returns. It does not yet cover every transient world object, and its GC/frame-time effect has not been measured.
+
 ## Device / performance
 
 No APK installation or target-device FPS, frame-time, crash, memory, CPU/GPU, temperature, thermal or battery test has been performed. Source now includes a diagnostics overlay, but no runtime measurements have been collected. 60 FPS remains a target only. Realme X2 Pro device acceptance is pending.

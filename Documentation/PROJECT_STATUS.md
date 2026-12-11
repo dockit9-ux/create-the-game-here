@@ -129,6 +129,12 @@ Final character art/rig/animation and four unique transformation appearances/cin
 - Save schema is v8. The v7-to-v8 migration initializes only the new graphics fields and retains existing player/world progress. Repository validation and dedicated source regression tests enforce this contract.
 - These are source-level controls only: URP behaviour, texture compatibility/visual quality, frame-time, memory use and device thermals still require Unity and Realme X2 Pro testing. The distant LOD control changes LOD bias; it is not a camera far-clip or world-streaming distance control.
 
+## Runtime pooling update — 2026-12-11
+
+- Added a persistent prefab-keyed runtime pool with a 16-instance retention cap per prefab, lease-safe timed returns, and particle/audio reset on release.
+- Integrated pooling for prefab-based ability projectiles, bow projectile visuals and short-lived ability presentation effects. Procedural fallback projectiles continue to use the non-pooled destruction path safely.
+- This is an allocation-control foundation, not a measured FPS claim. Enemy, loot, general world-spawn and asset-streaming coverage plus Unity lifecycle/performance tests remain outstanding.
+
 ## Hard blockers
 
 1. Unity Dashboard Source Control and `Default Android` are saved. Cloud workers checked out the feature branch and resolved packages, but the latest detailed build failed during C# compilation before pre-export. All compiler findings identified in Builds #1, #2 and #4 have source fixes and regression coverage.

@@ -30,6 +30,8 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Combat/EnergyResource.cs",
     "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs",
+    "Assets/EchoesOfTheRift/Runtime/Pooling/RuntimeObjectPool.cs",
+    "tests/test_runtime_pooling.py",
     "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs",
     "tests/test_enemy_line_of_sight.py",
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs",
@@ -186,6 +188,16 @@ def main():
     runtime_asmdef = json.loads((ROOT / "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef").read_text(encoding="utf-8"))
     if "Unity.RenderPipelines.Universal.Runtime" not in runtime_asmdef.get("references", []):
         fail("Runtime assembly must explicitly reference the pinned URP runtime assembly.")
+
+    pooling = (ROOT / "Assets/EchoesOfTheRift/Runtime/Pooling/RuntimeObjectPool.cs").read_text(encoding="utf-8")
+    for requirement in (
+            "MaximumRetainedPerPrefab = 16",
+            "DontDestroyOnLoad(root)",
+            "ParticleSystemStopBehavior.StopEmittingAndClear",
+            "audioSources[index].Stop()",
+            "GetLeaseId(item) == lease"):
+        if requirement not in pooling:
+            fail("Runtime pooling contract is missing: " + requirement)
     world_state = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs").read_text(encoding="utf-8")
     player_save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs").read_text(encoding="utf-8")
     if ("openedCacheIds" not in world_state or "activatedMechanismIds" not in world_state or

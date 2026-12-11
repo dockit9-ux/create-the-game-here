@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Pooling;
 
 namespace EchoesOfTheRift.Abilities
 {
@@ -11,6 +12,7 @@ namespace EchoesOfTheRift.Abilities
         [SerializeField, Min(0.01f)] private float collisionRadius = 0.16f;
 
         private readonly HashSet<CombatHealth> hitTargets = new HashSet<CombatHealth>();
+        private float prefabCollisionRadius;
         private CombatHealth ownerHealth;
         private GameObject owner;
         private Vector3 direction;
@@ -26,12 +28,30 @@ namespace EchoesOfTheRift.Abilities
         private float energyRewardOnHit;
         private bool initialized;
 
+        private void Awake()
+        {
+            prefabCollisionRadius = collisionRadius;
+        }
+
+        private void OnDisable()
+        {
+            initialized = false;
+            hitTargets.Clear();
+            ownerHealth = null;
+            owner = null;
+            hitRewardResource = null;
+            energyRewardOnHit = 0f;
+            remainingPierces = 0;
+        }
+
         public void Initialize(GameObject source, CombatHealth sourceHealth, Vector3 travelDirection,
             float travelSpeed, float damageAmount, float impactForce, float lifetime,
             int pierceCount, LayerMask layers, EnergyResource rewardResource = null,
             float energyReward = 0f, float collisionRadiusOverride = 0f,
             float gravity = 0f)
         {
+            hitTargets.Clear();
+            collisionRadius = prefabCollisionRadius;
             owner = source;
             ownerHealth = sourceHealth;
             direction = travelDirection.sqrMagnitude > 0.001f
@@ -70,7 +90,7 @@ namespace EchoesOfTheRift.Abilities
                 CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
                 if (target == null || target == ownerHealth)
                 {
-                    Destroy(gameObject);
+                    RuntimeObjectPool.Release(gameObject);
                     return;
                 }
 
@@ -88,7 +108,7 @@ namespace EchoesOfTheRift.Abilities
 
                     if (remainingPierces <= 0)
                     {
-                        Destroy(gameObject);
+                        RuntimeObjectPool.Release(gameObject);
                         return;
                     }
                     remainingPierces--;
@@ -109,7 +129,7 @@ namespace EchoesOfTheRift.Abilities
 
             transform.Rotate(Vector3.forward, 300f * deltaTime, Space.Self);
             remainingLife -= deltaTime;
-            if (remainingLife <= 0f) Destroy(gameObject);
+            if (remainingLife <= 0f) RuntimeObjectPool.Release(gameObject);
         }
     }
 }

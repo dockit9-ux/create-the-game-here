@@ -43,6 +43,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 8 | Configurable mobile graphics, controls, haptics and saved audio levels | Partially implemented | Three presets, 30/60 FPS, URP render scale, texture mipmap limit, shadow toggle/quality/distance, LOD detail scale, soft particles, touch settings and per-channel volume are source-wired; schema v8 migrates v7 saves. URP/device visual and performance acceptance pending |
 | 7 | Day/night lighting and regional weather | Partially implemented | Day cycle, sun/ambient/fog variation and generated ash/snow/rift ParticleSystem bindings are integrated with WorldAtmosphereController; Unity scene timing, visual quality, sky/surface effects and audio remain unverified |
 | 8 | Runtime diagnostics overlay | Partially implemented | FPS/frame time, memory, active AI/effects and streaming status added; runtime/device readings pending |
+| 25 | Projectile/effect object pooling | Partially implemented | Persistent prefab-keyed pool now serves ability/bow projectile prefabs and timed ability effects; pooled particles/audio are reset and retention is capped. Extend to other high-churn actors and verify in Unity/device profiling |
 | 8 | Final art/audio, Arabic RTL and performance profiling | Not started | No release art/audio or device profiling |
 | 9 | APK/AAB and device QA | Blocked | No build or physical-device test |
 
