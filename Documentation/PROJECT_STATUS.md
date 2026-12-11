@@ -1,3 +1,14 @@
+## Latest source checkpoint — 2026-12-11 (premium crafting and merchant Canvas)
+
+- Latest source head: `dd0e7a1507317b806c2bb47b18813373ed71e8a2` on `feature/unity-foundation`.
+- Added `PremiumCraftingShopCanvasView`, a scrollable RTLTextMeshPro Canvas for crafting stations and the Blacksmith, Herbalist and Trader shop roles.
+- Crafting rows read the live recipe catalogue, ingredient counts and currency, disable unavailable recipes, and call the existing transactional `PlayerCraftingController.TryCraft` path.
+- Merchant rows read the existing weapon/armour catalogues and stock definitions. Buying, equipping, upgrading and resource purchases call the existing equipment/inventory controllers and save flow; unaffordable purchases/upgrades are disabled. Failed stock additions refund the currency.
+- Replaced the old crafting/shop IMGUI screens while the Canvas view is enabled. Mobile gameplay touch controls are hidden while crafting/shop modals are open.
+- Added event-safe transaction refresh: inventory/equipment change events do not rebuild a list mid-transaction. Lists refresh on actual state changes and after each action rather than on a recurring timer. Merchant stock catalogues are cached.
+- Repository Quality Gate [#578 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48858629250) and [#579 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48858635345) both passed.
+- **Verification boundary:** these are repository metadata and Python/source-contract checks only. Unity compilation, actual Canvas rendering, Arabic font fallback, transaction/PlayMode behaviour, Android export and Realme X2 Pro tests remain unverified. No Unity cloud build was launched.
+
 ## Latest source checkpoint — 2026-12-11 (premium world map Canvas)
 
 - Latest source head: `1421b62f18f5cae6082a915eb65fe8b5ae46caa7` on `feature/unity-foundation`.
