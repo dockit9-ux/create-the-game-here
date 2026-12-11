@@ -214,6 +214,7 @@ def main():
     premium_hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs").read_text(encoding="utf-8")
     premium_diagnostics = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumDiagnosticsCanvasView.cs").read_text(encoding="utf-8")
     diagnostics_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")
+    validation_scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
     for required in ("diagnostics.DisplayedFps", "diagnostics.DisplayedFrameMilliseconds",
                      "diagnostics.AllocatedMemoryBytes", "diagnostics.ReservedMemoryBytes",
                      "diagnostics.ActiveEnemies", "diagnostics.ActiveBosses",
@@ -236,7 +237,6 @@ def main():
     premium_inventory_journal = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumInventoryJournalCanvasView.cs").read_text(encoding="utf-8")
     inventory_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")
     journal_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs").read_text(encoding="utf-8")
-    validation_scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
     premium_world_map = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumWorldMapCanvasView.cs").read_text(encoding="utf-8")
     world_map_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")
     premium_commerce = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumCraftingShopCanvasView.cs").read_text(encoding="utf-8")
