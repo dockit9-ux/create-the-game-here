@@ -1,62 +1,41 @@
-# Free Unity Editor CI
+# Unity licensing and zero-cost build route
 
-Last updated: 2026-12-11.
+Last verified: 2026-12-11.
 
-## Purpose
+## What is free, and what is not
 
-This is the project's no-payment Unity validation route. It runs the real Unity Editor on a standard GitHub-hosted Linux runner for this public repository, rather than consuming Unity Build Automation (UBA) Windows Micro minutes.
+Unity Editor itself is free under Unity Personal for eligible users. This does not provide an unlimited hosted build machine. Unity Build Automation (UBA) is a separate DevOps service with included monthly usage limits. The owner forbids any payment, card, pay-as-you-go setting, upgrade, paid asset or overage.
 
-The owner has prohibited cards, paid plans, pay-as-you-go, paid machines, paid assets and all other spending. This route must stop if any step asks for payment or an upgrade.
+## Why the GitHub-hosted Unity CLI attempt is not a solution
 
-## Pinned software
+The experiment in `.github/workflows/unity-editor-ci.yml` successfully installed Unity CLI 1.3.0 and Unity 6000.3.30f1 with Android modules on a standard GitHub Actions runner. The job then remained at `Sign in to the owner's Unity Personal account`; it never reached project import, C# compilation, Unity tests or APK export.
 
-- Unity Editor: 6000.3.30f1 (Unity 6.3 LTS), unchanged.
-- Unity CLI: 1.3.0.
-- Android Editor module plus child SDK/NDK modules installed with `unity install 6000.3.30f1 -m android --cm --accept-eula`.
-- Android output: APK, ARM64, IL2CPP, min API 30, package ID `com.dockit9.echoesofthe.rift`.
+This is an architectural licensing block, not a project C# error:
 
-The Unity CLI is the official standalone CLI. It can install Editors on headless Linux runners, run EditMode and PlayMode tests, and invoke Unity Editor methods in batch mode. The editor version stays pinned to the same version used by the Unity project and the former UBA target.
+- Every GitHub-hosted runner is a fresh machine. A previous login to Unity Dashboard or UBA does not authenticate a new runner's Unity CLI.
+- The Unity CLI's unattended service-account authentication does not activate Unity Editor licenses. Unity's licensing backend rejects service-account tokens for license activation, including Personal.
+- Unity 6.3's official manual `.alf/.ulf` activation flow explicitly does not support Unity Personal; it is limited to specified Enterprise/Industry assigned seats and legacy serial-based Pro licenses.
+- The supported Personal activation path requires an interactive Unity Hub / personal-account sign-in on the machine running the Editor. The CLI OAuth attempt in an ephemeral GitHub runner therefore requires a new, machine-local sign-in and cannot be made unattended by switching to a service-account secret.
 
-## Workflow
+Official Unity references:
+- CLI account and license commands: https://docs.unity.com/en-us/unity-cli/reference/accounts-licenses-cloud-commands
+- Unity Technologies CLI authentication/licensing reference (service accounts cannot activate licenses): https://github.com/Unity-Technologies/skills/blob/main/skills/unity-cli/references/auth-license-cloud.md
+- Unity 6.3 manual activation explicitly excludes Personal: https://docs.unity.com/en-us/engine/6000.3/manual/get-started/install-and-upgrade/licenses-and-activation/manual-license-activation/manual-activation-cmd-mac
 
-Workflow file: `.github/workflows/unity-editor-ci.yml`
+The GitHub-hosted CLI workflow has therefore been removed. Do not restore an interactive login step, request another OAuth click, or claim a Unity build from source-only CI.
 
-It runs on changes to Assets, Packages, ProjectSettings or the workflow itself on `feature/unity-foundation`, and also supports manual `workflow_dispatch`.
+## Supported options while preserving the chosen Unity engine
 
-The pipeline:
-1. Installs Unity CLI 1.3.0.
-2. Installs the pinned Unity Editor and Android build dependencies.
-3. Signs in to the owner's eligible Unity Personal account and activates Personal using the Unity CLI.
-4. Runs `CloudBuildPreExport.PreExport` to normalize Android settings and generate missing scenes.
-5. Runs the complete EditMode test suite.
-6. Runs the complete PlayMode test suite.
-7. Runs `UnityAndroidBuild.BuildDevelopmentApk`.
-8. Checks the APK ZIP structure and requires both `lib/arm64-v8a/libil2cpp.so` and `lib/arm64-v8a/libunity.so`.
-9. Uploads the APK, Editor logs, and NUnit/JUnit test reports for 14 days.
+1. **Use the already-connected Unity Build Automation target** (`Default Android`) on Windows Micro only while the Unity organization dashboard confirms remaining included free minutes/storage/egress. This avoids a fresh per-run GitHub CLI login because the UBA project/source configuration is already saved. Unity DevOps limits still apply; it is not unlimited.
+2. If the included UBA allowance is exhausted, stop. Do not add a card or enable pay-as-you-go. Wait for the next included allowance only if Unity's live dashboard confirms it has reset.
+3. A persistent machine with a valid Unity Personal activation would avoid repeated machine-local logins, but this project owner has no desktop computer and no verified free, persistent x86-64 cloud machine is available. Do not invent or select a paid VM.
+4. An engine with no proprietary editor license requirement could remove the Unity licensing constraint, but switching away from Unity (for example, to Godot) contradicts the owner's master prompt and would require explicit approval and a project migration. It is not silently selected.
 
-The workflow does not store Unity passwords, Personal license files, or CLI sign-in state in the repository or cache. The CLI uses insecure credential storage only on the ephemeral hosted runner; the download cache contains Unity installer files only. Do not upload the runner's home directory or Unity credential store.
+## Current project acceptance state
 
-## Authentication
-
-The runner is a fresh machine. Unity CLI uses a browser-based OAuth sign-in and prints a temporary sign-in URL for headless use. Complete it only on Unity's official identity website and use the Unity account that owns this project. Do not enter a Unity password, one-time code, or personal token into GitHub files, issue comments, commit messages, or chat.
-
-This repository is public, so GitHub Actions logs are public. Treat the temporary OAuth URL as a one-time authorization link, not as a public reusable credential. Do not share it outside the owner. If the owner does not complete sign-in or the account is not eligible for Unity Personal, the job stops before Unity import/compile.
-
-## Zero-cost rules
-
-- Standard GitHub-hosted runners for public repositories are free under GitHub's current Actions policy.
-- Unity Personal is free only for accounts that meet Unity's eligibility terms.
-- This workflow does not use UBA build minutes and does not enable Unity DevOps pay-as-you-go.
-- No paid GitHub runner, Unity subscription, service account, extra license, spending limit, or paid action may be enabled.
-- Retain only Unity installer download cache data; never cache the Editor's credential directory.
-- If a paid prompt appears, stop immediately. Do not approve it.
-
-"Free runner" does not mean Unity Personal eligibility is automatic. A real successful authentication and license activation must be visible in the workflow log before the project can be considered compiled.
-
-## Acceptance status
-
-The workflow was added to the feature branch at commit `58c03425d1bef0c66fff881ad354c5d64e17a703`. Its first run exposed a missing Android module EULA flag; the install command was corrected to pass `--accept-eula`.
-
-The corrected run is `48832069937` on commit `9200c6f55a584e1cb5cfe01547dc679dbb105c2a`. At the latest check, the Unity Editor plus Android module installation was still running. No Unity C# compile, Unity test result, or APK is claimed yet. The first failed setup run did not reach Unity authentication or compilation.
-
-A run is accepted only when the actual Editor version, Personal license, C# compilation, both Unity test modes, Android export and APK integrity all pass. Python repository tests are not a substitute for these gates.
+- Unity Editor 6000.3.30f1 remains pinned.
+- Existing UBA target configuration remains documented and must not be changed to a paid plan.
+- Source-only GitHub Python checks are not Unity compilation.
+- No Unity EditMode/PlayMode test pass is established.
+- No verified Android APK exists in the current evidence.
+- PR #1 remains draft and unmerged.
