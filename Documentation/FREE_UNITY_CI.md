@@ -39,3 +39,12 @@ The GitHub-hosted CLI workflow has therefore been removed. Do not restore an int
 - No Unity EditMode/PlayMode test pass is established.
 - No verified Android APK exists in the current evidence.
 - PR #1 remains draft and unmerged.
+
+## Unity Pipeline Automation beta was checked too
+
+Unity Pipeline Automation currently lists compute resources and fast disks as free during beta, but its jobs still consume the organization's shared DevOps free allowance and stop when that allowance is reached. Unity's architecture documentation lists Pipeline Automation as an orchestrator and Build Automation as the separate service that builds/deploys Unity projects. Its public documentation does not establish an unattended Unity Personal Editor-license bypass for a GitHub-hosted runner. Therefore it is not recorded as a replacement for the saved UBA target or a way to obtain unlimited free Unity builds.
+
+References:
+- https://docs.unity.com/en-us/cloud/automation/pricing-and-usage
+- https://docs.unity.com/en-us/unity-production-pipeline/overview
+- https://docs.unity.com/en-us/build-automation/pricing-and-usage
