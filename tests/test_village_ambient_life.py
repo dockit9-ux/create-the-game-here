@@ -33,6 +33,9 @@ class VillageAmbientLifeTests(unittest.TestCase):
             self.assertIn(resident_id, builder)
         self.assertIn("AmbientVillagerWanderBehaviour", builder)
         self.assertIn("wanderer.Configure(new[]", builder)
+        self.assertIn("Vector3 residentGroundPosition", builder)
+        self.assertIn("Vector3 residentPosition = villager.transform.position", builder)
+        self.assertIn("position.y += 0.95f", builder)
 
     def test_ambient_wanderer_copies_route_and_cycles_with_pauses(self):
         source = read("Assets/EchoesOfTheRift/Runtime/NPCs/AmbientVillagerWanderBehaviour.cs")

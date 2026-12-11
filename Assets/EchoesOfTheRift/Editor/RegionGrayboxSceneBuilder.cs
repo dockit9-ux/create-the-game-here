@@ -23,7 +23,7 @@ namespace EchoesOfTheRift.Editor
         private const string MaterialFolder = "Assets/EchoesOfTheRift/Data/Materials";
         private const string GeneratedMarkerPrefix = "__EOTR_REGION_RECIPE__:";
         // Bump this value whenever the authored graybox recipe changes.
-        private const string GeneratedRecipeVersion = "2026.12.11.3";
+        private const string GeneratedRecipeVersion = "2026.12.11.4";
 
         /// <summary>
         /// Generates missing regional placeholder scenes without UI prompts for Unity Build Automation.
@@ -304,6 +304,7 @@ namespace EchoesOfTheRift.Editor
         {
             GameObject npc = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             npc.name = definition.DisplayName;
+            position.y += 0.95f;
             npc.transform.position = position;
             npc.transform.localScale = new Vector3(0.78f, 0.95f, 0.78f);
             npc.AddComponent<NPCInteractable>().Configure(definition);
@@ -994,8 +995,9 @@ namespace EchoesOfTheRift.Editor
             }
             if (resident == null) return;
 
-            Vector3 residentPosition = center + new Vector3(-0.85f, 0.95f, 0.45f);
-            GameObject villager = CreateStoryNpc(residentPosition, resident);
+            Vector3 residentGroundPosition = center + new Vector3(-0.85f, 0f, 0.45f);
+            GameObject villager = CreateStoryNpc(residentGroundPosition, resident);
+            Vector3 residentPosition = villager.transform.position;
             AmbientVillagerWanderBehaviour wanderer =
                 villager.AddComponent<AmbientVillagerWanderBehaviour>();
             wanderer.Configure(new[]
