@@ -61,9 +61,15 @@ class EnemyAITimingTests(unittest.TestCase):
         update = method_body(self.source, "private void Update()")
         think = method_body(self.source, "private void Think()")
         self.assertIn("desiredMoveDirection = Vector3.zero", update)
-        self.assertIn("if (distanceSquared > disengageRangeSquared)", think)
+        self.assertIn("float disengageSquared = disengageRange * disengageRange;", think)
+        self.assertIn("if (distanceSquared > disengageSquared)", think)
         self.assertIn("StopPursuit();", think)
+        self.assertIn("if (IsRoaming) UpdateRoaming();", think)
         self.assertIn("desiredMoveDirection = Vector3.zero", think)
+
+        stagger = method_body(self.source, "public void ApplyStagger(float duration)")
+        self.assertIn("desiredMoveDirection = Vector3.zero", stagger)
+        self.assertIn("pendingTelegraphedAttack = false", stagger)
 
 
     def test_think_cadence_scales_with_target_distance(self):
