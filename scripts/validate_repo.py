@@ -898,6 +898,29 @@ def main():
         if required not in transformation_editmode:
             fail("Unity EditMode transformation save regression is missing: " + required)
 
+    boss_progression = (ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossProgression.cs").read_text(encoding="utf-8")
+    bootstrap = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
+    if ("bossProgression.BossDefeated += HandleBossDefeated" not in transformation_controller or
+            "definition.UnlockBossId != bossId" not in transformation_controller or
+            "bossProgression.IsBossDefeated(definition.UnlockBossId)" not in transformation_controller or
+            "ResolveBossUnlocks();" not in transformation_restore or
+            "public bool IsFormUnlocked(TransformationForm form)" not in transformation_controller):
+        fail("Transformation milestone unlocks are not connected to boss events and restored boss progression.")
+    if ("BossDefeated?.Invoke(bossId)" not in boss_progression or
+            "saveController.SaveNow(out string error)" not in boss_progression or
+            boss_progression.find("BossDefeated?.Invoke(bossId)") >
+            boss_progression.find("saveController.SaveNow(out string error)")):
+        fail("Boss completion must publish its transformation unlock before saving the milestone.")
+    for required in ('unlockBossId: "boss.verdant_guardian"',
+                     'unlockBossId: "boss.frost_warden"',
+                     'unlockBossId: "boss.mire_oracle"'):
+        if required not in bootstrap:
+            fail("A regional transformation unlock milestone is missing from game data: " + required)
+    for required in ("BossVictory_UnlocksOnlyTheTransformationConfiguredForThatMilestone",
+                     "Restore_ReconcilesBossMilestonesWithTransformationUnlocks"):
+        if required not in transformation_editmode:
+            fail("Unity EditMode boss transformation unlock regression is missing: " + required)
+
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
 
