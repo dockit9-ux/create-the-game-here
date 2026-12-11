@@ -6,12 +6,14 @@ using RTLTMPro;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Bosses;
+using EchoesOfTheRift.Crafting;
 using EchoesOfTheRift.Input;
 using EchoesOfTheRift.NPCs;
 using EchoesOfTheRift.Player;
 using EchoesOfTheRift.Quests;
 using EchoesOfTheRift.Save;
 using EchoesOfTheRift.Settings;
+using EchoesOfTheRift.Shops;
 using EchoesOfTheRift.Transformations;
 using EchoesOfTheRift.World;
 using EchoesOfTheRift.Diagnostics;
@@ -42,6 +44,8 @@ namespace EchoesOfTheRift.UI
         [SerializeField] private PerformanceDiagnosticsOverlay diagnostics;
         [SerializeField] private PlayerSaveController saveController;
         [SerializeField] private WorldRegionLoader regionLoader;
+        [SerializeField] private PlayerCraftingController crafting;
+        [SerializeField] private PlayerEquipmentShopController shop;
         [SerializeField] private BossBrain trackedBoss;
 
         private CanvasGroup canvasGroup;
@@ -152,6 +156,8 @@ namespace EchoesOfTheRift.UI
             if (diagnostics == null) diagnostics = FindFirstObjectByType<PerformanceDiagnosticsOverlay>();
             if (saveController == null) saveController = FindFirstObjectByType<PlayerSaveController>();
             if (regionLoader == null) regionLoader = FindFirstObjectByType<WorldRegionLoader>();
+            if (crafting == null) crafting = FindFirstObjectByType<PlayerCraftingController>();
+            if (shop == null) shop = FindFirstObjectByType<PlayerEquipmentShopController>();
         }
 
         private void BuildInterface()
@@ -836,7 +842,9 @@ namespace EchoesOfTheRift.UI
                    (inventory != null && inventory.IsOpen) ||
                    (journal != null && journal.IsOpen) ||
                    (diagnostics != null && diagnostics.IsVisible) ||
-                   (dialogue != null && dialogue.IsActive);
+                   (dialogue != null && dialogue.IsActive) ||
+                   (crafting != null && crafting.IsOpen) ||
+                   (shop != null && shop.IsOpen);
         }
 
         private static Sprite roundedPanelSprite;
