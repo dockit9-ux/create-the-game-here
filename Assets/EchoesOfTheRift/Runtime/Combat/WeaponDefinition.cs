@@ -60,5 +60,24 @@ namespace EchoesOfTheRift.Combat
             unlockCost = Mathf.Max(0, unlockPrice);
             upgradeCostBase = Mathf.Max(1, upgradePriceBase);
         }
+
+        public void ConfigureAttackTiming(float lightWindupSeconds, float heavyWindupSeconds,
+            float lightActiveDuration, float heavyActiveDuration,
+            float lightRecoverySeconds, float heavyRecoverySeconds)
+        {
+            lightWindup = ClampFinite(lightWindupSeconds, 0.12f, 0f, 2f);
+            heavyWindup = ClampFinite(heavyWindupSeconds, 0.28f, 0f, 2f);
+            lightActiveSeconds = ClampFinite(lightActiveDuration, 0.13f, 0.02f, 0.75f);
+            heavyActiveSeconds = ClampFinite(heavyActiveDuration, 0.18f, 0.02f, 0.75f);
+            lightRecovery = ClampFinite(lightRecoverySeconds, 0.34f, 0f, 5f);
+            heavyRecovery = ClampFinite(heavyRecoverySeconds, 0.62f, 0f, 5f);
+        }
+
+        private static float ClampFinite(float value, float fallback, float minimum, float maximum)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value))
+                value = fallback;
+            return Mathf.Clamp(value, minimum, maximum);
+        }
     }
 }
