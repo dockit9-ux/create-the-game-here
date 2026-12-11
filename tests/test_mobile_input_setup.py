@@ -47,6 +47,14 @@ class MobileInputProjectSetupTests(unittest.TestCase):
             self.assertIn("MobileInputProjectSetup.EnsureConfigured()", source)
             self.assertIn("MobileInputProjectSetup.ValidateActiveInputHandler()", source)
 
+    def test_performance_overlay_uses_new_input_system_for_editor_toggle(self):
+        source = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs"
+        ).read_text(encoding="utf-8")
+        self.assertIn("using UnityEngine.InputSystem;", source)
+        self.assertIn("Keyboard.current.f3Key.wasPressedThisFrame", source)
+        self.assertNotIn("Input.GetKeyDown", source)
+
     def test_runtime_code_does_not_use_legacy_input_manager_apis(self):
         runtime = ROOT / "Assets/EchoesOfTheRift/Runtime"
         offenders = []
