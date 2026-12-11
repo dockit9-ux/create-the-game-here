@@ -64,7 +64,7 @@ class EnemyAITimingTests(unittest.TestCase):
         self.assertIn("float disengageSquared = disengageRange * disengageRange;", think)
         self.assertIn("if (distanceSquared > disengageSquared)", think)
         self.assertIn("UpdateIdleBehaviour();", think)
-        idle = method_body(source, "private void UpdateIdleBehaviour()")
+        idle = method_body(self.source, "private void UpdateIdleBehaviour()")
         self.assertIn("StopPursuit();", idle)
         self.assertIn("if (IsRoaming) UpdateRoaming();", think)
         self.assertIn("desiredMoveDirection = Vector3.zero", think)
