@@ -217,6 +217,10 @@ namespace EchoesOfTheRift.Editor
                 cameraObject.AddComponent<PremiumInventoryJournalCanvasView>();
             premiumJournal.Configure(inventory, inventoryOverlay, questLog, questJournal);
 
+            PremiumWorldMapCanvasView premiumMap =
+                cameraObject.AddComponent<PremiumWorldMapCanvasView>();
+            premiumMap.Configure(worldMap);
+
             CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
             CreateStoryNpc(new Vector3(-5.5f, 0f, 3.8f), storyNpcs[1]);
             CreateStoryNpc(new Vector3(5.2f, 0f, 3.6f), storyNpcs[2]);
