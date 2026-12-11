@@ -10,6 +10,7 @@ namespace EchoesOfTheRift.Bosses
     public sealed class BossProgression : MonoBehaviour
     {
         [SerializeField] private PlayerProgression progression;
+        [SerializeField] private PlayerSaveController saveController;
         [SerializeField] private List<string> completedBossIds = new List<string>();
         public event Action<string> BossDefeated;
         public IReadOnlyList<string> CompletedBossIds => completedBossIds;
@@ -17,6 +18,7 @@ namespace EchoesOfTheRift.Bosses
         private void Awake()
         {
             if (progression == null) progression = GetComponent<PlayerProgression>();
+            if (saveController == null) saveController = GetComponent<PlayerSaveController>();
             if (completedBossIds == null) completedBossIds = new List<string>();
         }
 
@@ -29,6 +31,13 @@ namespace EchoesOfTheRift.Bosses
             completedBossIds.Add(bossId);
             progression?.AddExperience(Mathf.Max(0, experienceReward));
             BossDefeated?.Invoke(bossId);
+
+            // The event unlocks milestone transformations before the save snapshot is captured.
+            if (saveController == null)
+                saveController = GetComponent<PlayerSaveController>();
+            if (saveController != null && !saveController.SaveNow(out string error))
+                Debug.LogWarning("Boss milestone checkpoint failed for " + bossId + ": " + error, this);
+
             return true;
         }
 
