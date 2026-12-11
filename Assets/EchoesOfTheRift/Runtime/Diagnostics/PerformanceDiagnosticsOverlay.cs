@@ -98,26 +98,28 @@ namespace EchoesOfTheRift.Diagnostics
         {
             Rect safe = Screen.safeArea;
             float top = Screen.height - safe.yMax;
-            Rect toggle = new Rect(safe.xMax - 132f, top + 60f, 120f, 34f);
-            if (GUI.Button(toggle, GameLocale.Text("تشخيص الأداء", "Performance")))
+            Rect toggle = new Rect(GameLocale.IsRightToLeft ? safe.x + 12f : safe.xMax - 132f, top + 60f, 120f, 34f);
+            if (GUI.Button(toggle, GameLocale.ForDisplay(GameLocale.Text("تشخيص الأداء", "Performance"))))
                 SetVisible(!visible);
             if (!visible) return;
 
             EnsureStyles();
+            GameLocale.ApplyTextAlignment(headingStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
+            GameLocale.ApplyTextAlignment(detailStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             float width = Mathf.Min(350f, safe.width - 24f);
-            Rect panel = new Rect(safe.xMax - width - 12f, top + 102f, width,
+            Rect panel = new Rect(GameLocale.IsRightToLeft ? safe.x + 12f : safe.xMax - width - 12f, top + 102f, width,
                 Mathf.Min(254f, safe.height - 114f));
             GUI.Box(panel, GUIContent.none);
             GUI.Label(new Rect(panel.x + 12f, panel.y + 8f, panel.width - 24f, 26f),
-                GameLocale.Text("قياس الأداء المباشر", "Live Performance Diagnostics"), headingStyle);
+                GameLocale.ForDisplay(GameLocale.Text("قياس الأداء المباشر", "Live Performance Diagnostics")), headingStyle);
 
             Color performanceColor = displayedFps >= 58f ? new Color(0.3f, 0.9f, 0.45f)
                 : displayedFps >= 30f ? new Color(1f, 0.78f, 0.25f)
                 : new Color(1f, 0.38f, 0.32f);
             GUI.color = performanceColor;
             GUI.Label(new Rect(panel.x + 12f, panel.y + 38f, panel.width - 24f, 28f),
-                "FPS: " + displayedFps.ToString("F1") + "   •   " +
-                displayedFrameMilliseconds.ToString("F2") + " ms/frame", headingStyle);
+                GameLocale.ForDisplay("FPS: " + displayedFps.ToString("F1") + "   •   " +
+                displayedFrameMilliseconds.ToString("F2") + " ms/frame"), headingStyle);
             GUI.color = Color.white;
 
             float y = panel.y + 72f;
@@ -138,8 +140,8 @@ namespace EchoesOfTheRift.Diagnostics
                     : GameLocale.Text("مستقر", "Idle"));
 
             GUI.Label(new Rect(panel.x + 12f, panel.yMax - 23f, panel.width - 24f, 18f),
-                GameLocale.Text("قراءات وقت التشغيل؛ ليست اختباراً للهاتف المستهدف.",
-                    "Runtime readings; not a target-device acceptance test."), detailStyle);
+                GameLocale.ForDisplay(GameLocale.Text("قراءات وقت التشغيل؛ ليست اختباراً للهاتف المستهدف.",
+                    "Runtime readings; not a target-device acceptance test.")), detailStyle);
         }
 
         private void EnsureStyles()
@@ -160,8 +162,8 @@ namespace EchoesOfTheRift.Diagnostics
 
         private void DrawMetric(Rect panel, ref float y, float rowHeight, string label, string value)
         {
-            GUI.Label(new Rect(panel.x + 12f, y, panel.width - 138f, rowHeight), label, detailStyle);
-            GUI.Label(new Rect(panel.xMax - 122f, y, 110f, rowHeight), value, detailStyle);
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.x + 122f : panel.x + 12f, y, panel.width - 138f, rowHeight), GameLocale.ForDisplay(label), detailStyle);
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.x + 12f : panel.xMax - 122f, y, 110f, rowHeight), GameLocale.ForDisplay(value), detailStyle);
             y += rowHeight;
         }
 

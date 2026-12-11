@@ -207,6 +207,8 @@ namespace EchoesOfTheRift.Shops
         {
             if (!isOpen) return;
             EnsureStyles();
+            GameLocale.ApplyTextAlignment(headingStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
+            GameLocale.ApplyTextAlignment(detailStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             Rect screenSafe = Screen.safeArea;
             Rect safe = new Rect(screenSafe.x, Screen.height - screenSafe.yMax,
                 screenSafe.width, screenSafe.height);
@@ -219,17 +221,17 @@ namespace EchoesOfTheRift.Shops
             Rect panel = new Rect(safe.center.x - width * 0.5f,
                 safe.center.y - height * 0.5f, width, height);
             GUI.Box(panel, GUIContent.none);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 12f, width - 120f, 34f),
-                shopkeeperName, headingStyle);
-            if (GUI.Button(new Rect(panel.xMax - 94f, panel.y + 12f, 76f, 32f),
-                GameLocale.Text("إغلاق", "Close")))
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.x + 102f : panel.x + 18f, panel.y + 12f, width - 120f, 34f),
+                GameLocale.ForDisplay(shopkeeperName), headingStyle);
+            if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? panel.x + 18f : panel.xMax - 94f, panel.y + 12f, 76f, 32f),
+                GameLocale.ForDisplay(GameLocale.Text("إغلاق", "Close"))))
             {
                 CloseShop();
                 return;
             }
 
             GUI.Label(new Rect(panel.x + 18f, panel.y + 48f, width - 36f, 28f),
-                GameLocale.Text("عملاتك: ", "Your currency: ") + inventory.Currency, detailStyle);
+                GameLocale.ForDisplay(GameLocale.Text("عملاتك: ", "Your currency: ") + inventory.Currency), detailStyle);
 
             Rect view = new Rect(panel.x + 10f, panel.y + 80f, width - 20f, height - 138f);
             Rect content = new Rect(0f, 0f, view.width - 22f, 1000f);
@@ -296,7 +298,7 @@ namespace EchoesOfTheRift.Shops
             GUI.EndScrollView();
             if (!string.IsNullOrEmpty(statusMessage))
                 GUI.Label(new Rect(panel.x + 16f, panel.yMax - 48f, width - 32f, 34f),
-                    statusMessage, detailStyle);
+                    GameLocale.ForDisplay(statusMessage), detailStyle);
         }
 
         private void HandleWeapon(WeaponDefinition weapon, bool alreadyUnlocked)
@@ -365,7 +367,7 @@ namespace EchoesOfTheRift.Shops
 
         private void DrawSection(Rect content, ref float y, string text)
         {
-            GUI.Label(new Rect(10f, y, content.width - 20f, 28f), text, headingStyle);
+            GUI.Label(new Rect(10f, y, content.width - 20f, 28f), GameLocale.ForDisplay(text), headingStyle);
             y += 32f;
         }
 
@@ -373,10 +375,10 @@ namespace EchoesOfTheRift.Shops
             bool actionAvailable, string actionLabel, System.Action action)
         {
             GUI.Box(new Rect(4f, y, content.width - 8f, 58f), GUIContent.none);
-            GUI.Label(new Rect(14f, y + 5f, content.width - 176f, 24f), name, detailStyle);
-            GUI.Label(new Rect(14f, y + 29f, content.width - 176f, 22f), details, detailStyle);
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? 150f : 14f, y + 5f, content.width - 176f, 24f), GameLocale.ForDisplay(name), detailStyle);
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? 150f : 14f, y + 29f, content.width - 176f, 22f), GameLocale.ForDisplay(details), detailStyle);
             GUI.enabled = actionAvailable;
-            if (GUI.Button(new Rect(content.width - 154f, y + 11f, 136f, 36f), actionLabel))
+            if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? 18f : content.width - 154f, y + 11f, 136f, 36f), GameLocale.ForDisplay(actionLabel)))
                 action();
             GUI.enabled = true;
             y += 64f;

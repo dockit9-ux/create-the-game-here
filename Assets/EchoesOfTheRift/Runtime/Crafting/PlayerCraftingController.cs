@@ -224,6 +224,8 @@ namespace EchoesOfTheRift.Crafting
         {
             if (!isOpen) return;
             EnsureStyles();
+            GameLocale.ApplyTextAlignment(headingStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
+            GameLocale.ApplyTextAlignment(detailStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             Rect screenSafe = Screen.safeArea;
             Rect safe = new Rect(screenSafe.x, Screen.height - screenSafe.yMax,
                 screenSafe.width, screenSafe.height);
@@ -236,17 +238,17 @@ namespace EchoesOfTheRift.Crafting
             Rect panel = new Rect(safe.center.x - width * 0.5f, safe.center.y - height * 0.5f,
                 width, height);
             GUI.Box(panel, GUIContent.none);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 12f, width - 120f, 34f),
-                GameLocale.Text("طاولة الصنع", "Crafting Table"), headingStyle);
-            if (GUI.Button(new Rect(panel.xMax - 94f, panel.y + 12f, 76f, 32f),
-                GameLocale.Text("إغلاق", "Close")))
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.x + 102f : panel.x + 18f, panel.y + 12f, width - 120f, 34f),
+                GameLocale.ForDisplay(GameLocale.Text("طاولة الصنع", "Crafting Table")), headingStyle);
+            if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? panel.x + 18f : panel.xMax - 94f, panel.y + 12f, 76f, 32f),
+                GameLocale.ForDisplay(GameLocale.Text("إغلاق", "Close"))))
             {
                 CloseStation();
                 return;
             }
 
             GUI.Label(new Rect(panel.x + 18f, panel.y + 50f, width - 36f, 30f),
-                GameLocale.Text("العملات: ", "Currency: ") + inventory.Currency, detailStyle);
+                GameLocale.ForDisplay(GameLocale.Text("العملات: ", "Currency: ") + inventory.Currency), detailStyle);
 
             Rect view = new Rect(panel.x + 10f, panel.y + 82f, width - 20f, height - 138f);
             Rect content = new Rect(0f, 0f, view.width - 24f, Mathf.Max(320f, recipes.Length * 112f));
@@ -257,28 +259,28 @@ namespace EchoesOfTheRift.Crafting
                 CraftingRecipeDefinition recipe = recipes[index];
                 if (recipe == null) continue;
                 GUI.Box(new Rect(4f, y, content.width - 8f, 102f), GUIContent.none);
-                GUI.Label(new Rect(16f, y + 8f, content.width - 32f, 26f),
-                    recipe.DisplayName + "  →  " + OutputName(recipe), headingStyle);
-                GUI.Label(new Rect(16f, y + 38f, content.width - 32f, 24f),
-                    IngredientSummary(recipe), detailStyle);
-                GUI.Label(new Rect(16f, y + 64f, content.width - 190f, 24f),
-                    GameLocale.Text("تكلفة: ", "Cost: ") + recipe.CurrencyCost, detailStyle);
+                GUI.Label(new Rect(GameLocale.IsRightToLeft ? 150f : 16f, y + 8f, content.width - 168f, 26f),
+                    GameLocale.ForDisplay(recipe.DisplayName + "  →  " + OutputName(recipe)), headingStyle);
+                GUI.Label(new Rect(GameLocale.IsRightToLeft ? 150f : 16f, y + 38f, content.width - 168f, 24f),
+                    GameLocale.ForDisplay(IngredientSummary(recipe)), detailStyle);
+                GUI.Label(new Rect(GameLocale.IsRightToLeft ? 150f : 16f, y + 64f, content.width - 190f, 24f),
+                    GameLocale.ForDisplay(GameLocale.Text("تكلفة: ", "Cost: ") + recipe.CurrencyCost), detailStyle);
 
                 bool canCraft = CanCraft(recipe, out string reason);
                 GUI.enabled = canCraft;
-                if (GUI.Button(new Rect(content.width - 158f, y + 62f, 140f, 30f),
-                    GameLocale.Text("اصنع", "Craft")))
+                if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? 8f : content.width - 158f, y + 62f, 140f, 30f),
+                    GameLocale.ForDisplay(GameLocale.Text("اصنع", "Craft"))))
                     TryCraft(recipe);
                 GUI.enabled = true;
                 if (!canCraft)
-                    GUI.Label(new Rect(16f, y + 82f, content.width - 32f, 18f), reason, detailStyle);
+                    GUI.Label(new Rect(GameLocale.IsRightToLeft ? 150f : 16f, y + 82f, content.width - 168f, 18f), GameLocale.ForDisplay(reason), detailStyle);
                 y += 110f;
             }
             GUI.EndScrollView();
 
             if (!string.IsNullOrEmpty(statusMessage))
                 GUI.Label(new Rect(panel.x + 16f, panel.yMax - 48f, width - 32f, 34f),
-                    statusMessage, detailStyle);
+                    GameLocale.ForDisplay(statusMessage), detailStyle);
         }
 
         private string IngredientSummary(CraftingRecipeDefinition recipe)

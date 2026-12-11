@@ -83,6 +83,10 @@ class ArabicRtlLocalizationTests(unittest.TestCase):
             "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
             "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs",
             "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
+            "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
+            "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs",
+            "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs",
+            "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
         )
         total_calls = 0
         for relative_path in relative_paths:
@@ -110,6 +114,21 @@ class ArabicRtlLocalizationTests(unittest.TestCase):
         self.assertIn("GameLocale.IsRightToLeft ? safe.x + 12f", settings)
         self.assertIn("GameLocale.IsRightToLeft ? panel.x + 18f", settings)
         self.assertIn("GameLocale.ApplyTextAlignment(rowStyle", settings)
+
+    def test_map_shop_crafting_and_diagnostics_are_formatted_and_directional(self):
+        mapping = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")
+        shop = (ROOT / "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs").read_text(encoding="utf-8")
+        crafting = (ROOT / "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs").read_text(encoding="utf-8")
+        diagnostics = (ROOT / "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")
+        self.assertIn("float screenWidth = Screen.width", mapping)
+        self.assertIn("GameLocale.ApplyTextAlignment(bodyStyle", mapping)
+        self.assertIn("GameLocale.IsRightToLeft ? 8f", mapping)
+        self.assertIn("GameLocale.ApplyTextAlignment(detailStyle", shop)
+        self.assertIn("GameLocale.IsRightToLeft ? 18f", shop)
+        self.assertIn("GameLocale.ApplyTextAlignment(detailStyle", crafting)
+        self.assertIn("GameLocale.IsRightToLeft ? 8f", crafting)
+        self.assertIn("GameLocale.ApplyTextAlignment(detailStyle", diagnostics)
+        self.assertIn("GameLocale.IsRightToLeft ? panel.x + 12f", diagnostics)
 
     def test_inventory_and_journal_apply_rtl_alignment_and_mirror_actions(self):
         inventory = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")

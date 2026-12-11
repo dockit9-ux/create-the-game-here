@@ -87,21 +87,25 @@ namespace EchoesOfTheRift.World
         private void OnGUI()
         {
             EnsureStyles();
+            GameLocale.ApplyTextAlignment(headerStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
+            GameLocale.ApplyTextAlignment(bodyStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             Rect safe = Screen.safeArea;
             float guiTop = Screen.height - safe.yMax;
-            Rect mapButton = new Rect(Mathf.Max(safe.x + 12f, safe.xMax - 270f), guiTop + 12f, 120f, 40f);
+            float mapButtonX = GameLocale.IsRightToLeft ? safe.x + 12f : Mathf.Max(safe.x + 12f, safe.xMax - 270f);
+            Rect mapButton = new Rect(mapButtonX, guiTop + 12f, 120f, 40f);
             string toggleLabel = GameLocale.Text("الخريطة", "World Map");
-            if (GUI.Button(mapButton, toggleLabel)) isOpen = !isOpen;
+            if (GUI.Button(mapButton, GameLocale.ForDisplay(toggleLabel))) isOpen = !isOpen;
             if (!isOpen) return;
 
-            float panelWidth = Mathf.Min(560f, width - 20f);
+            float screenWidth = Screen.width;
+            float panelWidth = Mathf.Min(560f, screenWidth - 20f);
             float panelHeight = Mathf.Min(620f, Screen.height - 24f);
-            Rect panel = new Rect((width - panelWidth) * 0.5f, 12f, panelWidth, panelHeight);
+            Rect panel = new Rect((screenWidth - panelWidth) * 0.5f, 12f, panelWidth, panelHeight);
             GUI.Box(panel, GUIContent.none);
-            GUI.Label(new Rect(panel.x + 16f, panel.y + 8f, panel.width - 120f, 30f),
-                GameLocale.Text("خريطة أثيريا", "Aetheria World Map"), headerStyle);
-            if (GUI.Button(new Rect(panel.xMax - 58f, panel.y + 8f, 44f, 30f),
-                GameLocale.Text("إغلاق", "Close")))
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.x + 104f : panel.x + 16f, panel.y + 8f, panel.width - 120f, 30f),
+                GameLocale.ForDisplay(GameLocale.Text("خريطة أثيريا", "Aetheria World Map")), headerStyle);
+            if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? panel.x + 14f : panel.xMax - 58f, panel.y + 8f, 44f, 30f),
+                GameLocale.ForDisplay(GameLocale.Text("إغلاق", "Close"))))
             {
                 isOpen = false;
                 return;
@@ -119,12 +123,12 @@ namespace EchoesOfTheRift.World
                 ? FindRegion(currentRegion).DisplayName
                 : GameLocale.Text("غير معروف", "Unknown");
             GUI.Label(new Rect(8f, y, content.width - 16f, 30f),
-                GameLocale.Text("موقعك الحالي: ", "Current location: ") + currentName,
+                GameLocale.ForDisplay(GameLocale.Text("موقعك الحالي: ", "Current location: ") + currentName),
                 bodyStyle);
             y += 34f;
 
             GUI.Label(new Rect(8f, y, content.width - 16f, 26f),
-                GameLocale.Text("المناطق الخمس", "Five regions"), headerStyle);
+                GameLocale.ForDisplay(GameLocale.Text("المناطق الخمس", "Five regions")), headerStyle);
             y += 30f;
 
             if (regions != null)
@@ -144,7 +148,7 @@ namespace EchoesOfTheRift.World
                     string prefix = region.RegionId == currentRegion ? "◆ " : "◇ ";
                     GUI.enabled = discovered;
                     if (GUI.Button(new Rect(8f, y, content.width - 16f, 28f),
-                        prefix + region.DisplayName + "  —  " + stateLabel))
+                        GameLocale.ForDisplay(prefix + region.DisplayName + "  —  " + stateLabel)))
                         selectedRegionId = region.RegionId;
                     GUI.enabled = true;
                     y += 32f;
@@ -153,8 +157,8 @@ namespace EchoesOfTheRift.World
 
             WorldRegionDefinition selected = FindRegion(selectedRegionId);
             GUI.Label(new Rect(8f, y, content.width - 16f, 28f),
-                selected != null ? GameLocale.Text("المواقع المكتشفة في: ", "Discovered sites in: ") + selected.DisplayName
-                    : GameLocale.Text("اكتشف منطقة لعرض مواقعها", "Discover a region to reveal its sites"),
+                GameLocale.ForDisplay(selected != null ? GameLocale.Text("المواقع المكتشفة في: ", "Discovered sites in: ") + selected.DisplayName
+                    : GameLocale.Text("اكتشف منطقة لعرض مواقعها", "Discover a region to reveal its sites")),
                 headerStyle);
             y += 30f;
 
@@ -169,13 +173,13 @@ namespace EchoesOfTheRift.World
                         continue;
 
                     string typeLabel = KindLabel(location.Kind);
-                    GUI.Label(new Rect(8f, y, content.width - 170f, 28f),
-                        typeLabel + " • " + location.DisplayName, bodyStyle);
+                    GUI.Label(new Rect(GameLocale.IsRightToLeft ? 150f : 8f, y, content.width - 170f, 28f),
+                        GameLocale.ForDisplay(typeLabel + " • " + location.DisplayName), bodyStyle);
                     if (location.IsFastTravelPoint)
                     {
                         GUI.enabled = regionLoader != null && !regionLoader.IsLoading;
-                        if (GUI.Button(new Rect(content.width - 150f, y, 140f, 28f),
-                            GameLocale.Text("سفر سريع", "Fast Travel")))
+                        if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? 8f : content.width - 150f, y, 140f, 28f),
+                            GameLocale.ForDisplay(GameLocale.Text("سفر سريع", "Fast Travel"))))
                             TryFastTravel(location.LocationId);
                         GUI.enabled = true;
                     }
@@ -187,8 +191,8 @@ namespace EchoesOfTheRift.World
             if (shown == 0)
             {
                 GUI.Label(new Rect(8f, y, content.width - 16f, 42f),
-                    GameLocale.Text("لا توجد مواقع مكتشفة هنا بعد. ابحث عن المزارات والمعالم.", 
-                        "No discovered locations here yet. Explore to reveal shrines and landmarks."),
+                    GameLocale.ForDisplay(GameLocale.Text("لا توجد مواقع مكتشفة هنا بعد. ابحث عن المزارات والمعالم.", 
+                        "No discovered locations here yet. Explore to reveal shrines and landmarks.")),
                     bodyStyle);
                 y += 44f;
             }
