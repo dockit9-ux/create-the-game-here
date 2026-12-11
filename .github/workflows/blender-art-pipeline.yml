@@ -111,4 +111,8 @@ jobs:
             exit 0
           fi
           git commit -m "art: generate original rigged hero forms and Verdant Reach LOD kit [skip ci]"
+          # Other source changes may land while Blender is generating assets.
+          # Rebase this generated-art commit on the live branch; never force-push.
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
