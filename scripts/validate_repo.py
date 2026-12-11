@@ -869,7 +869,19 @@ def main():
         "public bool UnlockForm(TransformationForm form)", 1)[0]
     transformation_activate = transformation_controller.split("public bool Activate(TransformationForm form)", 1)[1].split(
         "private IEnumerator ExpireAfterDuration", 1)[0]
+    transformation_definition = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs").read_text(encoding="utf-8")
     transformation_editmode = (ROOT / "Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs").read_text(encoding="utf-8")
+    for required in ("ClampFinite(duration, 25f, 1f, 600f)",
+                     "ClampFinite(cost, 35f, 0f, 1000f)",
+                     "ClampFinite(damage, 1f, 1f, 10f)",
+                     "ClampFinite(movement, 1f, 1f, 5f)",
+                     "ClampFinite(defense, 1f, 0f, 1f)",
+                     "SanitizeAuraColor(aura)", "private void OnValidate()",
+                     "float.IsNaN(value) || float.IsInfinity(value)"):
+        if required not in transformation_definition:
+            fail("Transformation ScriptableObject contains no finite-safe bound for: " + required)
+    if "TransformationDefinition_ClampsNonFiniteStatsAndAuraChannels" not in transformation_editmode:
+        fail("Transformation numeric-safety EditMode test is missing.")
     if ("TryGetFormIndex(definition.Form, out int formIndex)" not in transformation_capture or
             "unlockedForms[formIndex]" not in transformation_capture or
             "unlockedForms[index]" in transformation_capture or
