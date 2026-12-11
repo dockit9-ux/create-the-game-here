@@ -56,6 +56,10 @@ namespace EchoesOfTheRift.UI
         private RTLTextMeshPro dialogueSpeakerText, dialogueBodyText, dialogueChoiceText;
         private GameObject dialoguePanel;
         private GameObject pauseOverlay, settingsOverlay;
+        private GameObject milestoneToastRoot;
+        private RTLTextMeshPro milestoneToastText;
+        private TransformationController subscribedTransformations;
+        private float milestoneToastUntil;
         private RectTransform joystickRoot, joystickKnob;
         private Image joystickBaseImage;
         private Image[] touchActionImages = new Image[11];
@@ -88,11 +92,13 @@ namespace EchoesOfTheRift.UI
         private void OnEnable()
         {
             IsActive = true;
+            BindTransformationEvents();
         }
 
         private void OnDisable()
         {
             IsActive = false;
+            UnbindTransformationEvents();
             if (mobileInput != null) mobileInput.SetInputBlocked(false);
         }
 
@@ -136,6 +142,34 @@ namespace EchoesOfTheRift.UI
             diagnostics = performance;
             saveController = save;
             regionLoader = loader;
+            BindTransformationEvents();
+        }
+
+        private void BindTransformationEvents()
+        {
+            if (subscribedTransformations == transformations) return;
+            UnbindTransformationEvents();
+            subscribedTransformations = transformations;
+            if (isActiveAndEnabled && subscribedTransformations != null)
+                subscribedTransformations.FormUnlocked += HandleTransformationUnlocked;
+        }
+
+        private void UnbindTransformationEvents()
+        {
+            if (subscribedTransformations != null)
+                subscribedTransformations.FormUnlocked -= HandleTransformationUnlocked;
+            subscribedTransformations = null;
+        }
+
+        private void HandleTransformationUnlocked(TransformationDefinition definition)
+        {
+            if (definition == null || milestoneToastText == null || milestoneToastRoot == null)
+                return;
+
+            milestoneToastText.text = PremiumCanvasUIFactory.Localized(
+                "تم فتح تحول جديد: ", "NEW TRANSFORMATION UNLOCKED: ") + definition.DisplayName;
+            milestoneToastUntil = Time.unscaledTime + 5.5f;
+            milestoneToastRoot.SetActive(true);
         }
 
         private void ResolveReferences()
@@ -205,6 +239,7 @@ namespace EchoesOfTheRift.UI
                 Vector2.zero, Vector2.zero, 18f,
                 Color.white, TextAlignmentOptions.Center);
 
+            BuildMilestoneToast();
             BuildUtilityButtons();
             BuildBossAndTargetBars();
             BuildInteractionAndChargePanels();
@@ -238,6 +273,24 @@ namespace EchoesOfTheRift.UI
             fill.color = color;
             fill.raycastTarget = false;
             return fill;
+        }
+
+        private void BuildMilestoneToast()
+        {
+            Image panel = PremiumCanvasUIFactory.CreatePanel(safeArea,
+                "Transformation Unlock Milestone Toast",
+                new Vector2(0.29f, 0.785f), new Vector2(0.71f, 0.865f),
+                Vector2.zero, Vector2.zero,
+                new Color(0.075f, 0.045f, 0.13f, 0.96f), true, true);
+            milestoneToastRoot = panel.gameObject;
+            milestoneToastText = PremiumCanvasUIFactory.CreateText(panel.transform,
+                "Transformation Unlock Milestone Message",
+                "تم فتح تحول جديد", "NEW TRANSFORMATION UNLOCKED",
+                new Vector2(0.04f, 0.08f), new Vector2(0.96f, 0.92f),
+                Vector2.zero, Vector2.zero, 19f,
+                new Color(0.96f, 0.88f, 1f), TextAlignmentOptions.Center,
+                FontStyles.Bold);
+            milestoneToastRoot.SetActive(false);
         }
 
         private void BuildUtilityButtons()
@@ -595,6 +648,10 @@ namespace EchoesOfTheRift.UI
                 pauseOverlay.SetActive(paused);
             if (settingsOverlay != null)
                 settingsOverlay.SetActive(settingsPanelOpen);
+
+            if (milestoneToastRoot != null && milestoneToastRoot.activeSelf &&
+                Time.unscaledTime >= milestoneToastUntil)
+                milestoneToastRoot.SetActive(false);
 
             if (Time.unscaledTime >= refreshAt)
             {
