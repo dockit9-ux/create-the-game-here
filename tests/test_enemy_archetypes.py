@@ -24,6 +24,14 @@ class EnemyArchetypeTests(unittest.TestCase):
         self.assertIn("flyingAltitude", source)
         self.assertIn("corruptedRegenerationPerSecond", source)
 
+    def test_ambush_enemies_use_their_configured_reveal_burst(self):
+        source = (ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs").read_text(encoding="utf-8")
+        self.assertIn("ambushActivatedAt = Time.time", source)
+        self.assertIn("private bool UsesAmbushBurst", source)
+        self.assertIn("Time.time - ambushActivatedAt < ambushBurstSeconds", source)
+        self.assertIn("float currentMoveSpeed = UsesAmbushBurst", source)
+        self.assertIn("Mathf.Max(moveSpeed, ambushBurstSpeed)", source)
+
     def test_ranged_and_magical_enemies_use_projectiles_not_melee_only(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs").read_text(encoding="utf-8")
         self.assertIn("LaunchRangedProjectile", source)
