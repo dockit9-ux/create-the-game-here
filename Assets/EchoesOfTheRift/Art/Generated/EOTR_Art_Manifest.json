@@ -25,7 +25,7 @@
         "Transform_End",
         "Walk"
       ],
-      "sha256": "0d352bf139ff12c6fea255ab806e9b399a78104f87975ad6446b9004874bcaa8"
+      "sha256": "3d073d7725501858b585537c731760bb118a9ed3cfc71826af59d2cf3182fd52"
     },
     {
       "name": "EOTR_Hero_WildheartAscension",
@@ -47,7 +47,7 @@
         "Transform_End",
         "Walk"
       ],
-      "sha256": "e977e54cf0da5e135b3777b2c2b60fea99695cc98c15daa78e9daaafe177ae03"
+      "sha256": "7692bed45b5bf563b1373d177d0c6a6fdf484ef816e187545d27a79ed9ad64c4"
     },
     {
       "name": "EOTR_Hero_AstralAscendant",
@@ -69,7 +69,7 @@
         "Transform_End",
         "Walk"
       ],
-      "sha256": "51200b843b3b3295b2abf698ddb13cfeec80ce49baefa136ac397a28cd4c1a1a"
+      "sha256": "c87bb73765d0660f1f9d1b38276ced83e89b2774221d7d6b3fbe1ba698777185"
     },
     {
       "name": "EOTR_Hero_RiftSovereign",
@@ -91,15 +91,15 @@
         "Ultimate_VoidImpact",
         "Walk"
       ],
-      "sha256": "a37d164c151d8338dfd1b8221cb6d13d75e6e24750c3aab4ddb5084f69650627"
+      "sha256": "edfb24a5782c80dc79c6bd36f4f1fc8e5111c5ddaa47610471175386ca31ab7a"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD0",
       "path": "Environment/EOTR_VerdantReach_Environment_LOD0.fbx",
       "type": "static-environment",
       "lod": "LOD0",
-      "vertices": 9945,
-      "triangles": 18576,
+      "vertices": 12461,
+      "triangles": 23336,
       "materials": [
         "EOTR_Ancient_Bark",
         "EOTR_Ancient_Bronze",
@@ -113,15 +113,15 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "a50e14eaca5e7e68aec916d1cec54e1edbbc357b131bfa943e874316adf1c3e3"
+      "sha256": "a0217c19d8541aa44a22663980487d8a44dbed03c4696500e06123fcf4242c95"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD1",
       "path": "Environment/EOTR_VerdantReach_Environment_LOD1.fbx",
       "type": "static-environment",
       "lod": "LOD1",
-      "vertices": 5986,
-      "triangles": 10774,
+      "vertices": 7489,
+      "triangles": 13533,
       "materials": [
         "EOTR_Ancient_Bark",
         "EOTR_Ancient_Bronze",
@@ -135,15 +135,15 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "d23e5ee063eb9944c4a2fe83a2899f9d491258936bd4d76d4b47e112489049d6"
+      "sha256": "7f2116dfc2fc770d04b4808b3b60c472c4dc74045240748e247dea5d34d37135"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD2",
       "path": "Environment/EOTR_VerdantReach_Environment_LOD2.fbx",
       "type": "static-environment",
       "lod": "LOD2",
-      "vertices": 3168,
-      "triangles": 5197,
+      "vertices": 3954,
+      "triangles": 6529,
       "materials": [
         "EOTR_Ancient_Bark",
         "EOTR_Ancient_Bronze",
@@ -157,12 +157,20 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "fe0975aaf5a88b4d48c736fbfabe9e6fd72a6b2d76b208885f179d1691b3bfe1"
+      "sha256": "ad3c29a4991170ed51503d220e8a6b44ea028a48d642aad592b0af6c816f64a2"
+    },
+    {
+      "name": "EOTR_VerdantReach_TerrainCollision",
+      "path": "Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx",
+      "type": "terrain-collider",
+      "vertices": 2025,
+      "triangles": 3872,
+      "sha256": "6174fa68c56cdd8e9011b3a697ac6cc52af9a53847abdba705eceadaee055319"
     }
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Art_Source.blend",
-    "size_bytes": 1573835,
-    "sha256": "dce0cd09e9822e4863e4d7a338b7368099f3bf71a71a881a3f08a2aeef6ca58a"
+    "size_bytes": 1807416,
+    "sha256": "3982b8e993d950e5bc1defc2b18418666eb007d270010341ea216073f5fb31f3"
   }
 }
