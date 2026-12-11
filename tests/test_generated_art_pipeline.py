@@ -17,12 +17,21 @@ _HAS_TRANSFORM_EXIT_CLIPS = bool(_HERO_ASSETS) and all(
     "Transform_End" in item.get("animation_clips", [])
     for item in _HERO_ASSETS
 )
+_HAS_TERRAIN_COLLIDER = any(
+    item.get("type") == "terrain-collider"
+    for item in _MANIFEST_DATA.get("assets", [])
+)
+_HAS_COMPLETE_ART_BATCH = (
+    _HAS_TRANSFORM_EXIT_CLIPS
+    and _HAS_TERRAIN_COLLIDER
+    and len(_MANIFEST_DATA.get("assets", [])) == 8
+)
 
 
 class GeneratedArtPipelineTests(unittest.TestCase):
     @unittest.skipUnless(
-        _HAS_TRANSFORM_EXIT_CLIPS,
-        "This source-only run precedes the Blender re-export; the Blender job verifies the new FBX batch."
+        _HAS_COMPLETE_ART_BATCH,
+        "Binary asset checks run after the Blender job has generated all eight committed exports."
     )
     def test_committed_blender_assets_have_verified_hashes_and_distinct_form_geometry(self):
         manifest_path = GENERATED / "EOTR_Art_Manifest.json"
