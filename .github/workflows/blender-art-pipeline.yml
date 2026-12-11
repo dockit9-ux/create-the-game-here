@@ -3,7 +3,7 @@ name: Blender Original Art Asset Pipeline
 on:
   push:
     branches:
-      - ${{ github.ref_name }}
+      - feature/unity-foundation
     paths:
       - "Tools/Blender/**"
       - ".github/workflows/blender-art-pipeline.yml"
