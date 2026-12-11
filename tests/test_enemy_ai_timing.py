@@ -77,6 +77,21 @@ class EnemyAITimingTests(unittest.TestCase):
         self.assertIn("pendingTelegraphedAttack = false", stagger)
 
 
+    def test_enemies_share_a_rate_limited_player_tag_lookup(self):
+        think = method_body(self.source, "private void Think()")
+        resolver = method_body(self.source, "private Transform ResolveSharedPlayerTarget()")
+
+        self.assertIn("target = ResolveSharedPlayerTarget();", think)
+        self.assertNotIn("FindGameObjectWithTag", think)
+        self.assertIn("private static Transform cachedPlayerTarget;", self.source)
+        self.assertIn("private static float nextPlayerTargetLookupTime;", self.source)
+        self.assertIn("private const float PlayerTargetLookupRetrySeconds = 0.75f;", self.source)
+        self.assertIn("Time.time < nextPlayerTargetLookupTime", resolver)
+        self.assertIn("nextPlayerTargetLookupTime = Time.time + PlayerTargetLookupRetrySeconds", resolver)
+        self.assertIn('GameObject.FindGameObjectWithTag("Player")', resolver)
+        self.assertIn("cachedPlayerTarget.gameObject.activeInHierarchy", resolver)
+        self.assertIn("player.activeInHierarchy", resolver)
+
     def test_think_cadence_scales_with_target_distance(self):
         think = method_body(self.source, "private void Think()")
         cadence = method_body(self.source, "private float GetThinkInterval(float distanceSquared)")
