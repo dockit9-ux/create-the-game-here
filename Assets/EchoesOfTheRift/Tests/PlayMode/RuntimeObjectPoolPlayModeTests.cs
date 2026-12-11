@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using EchoesOfTheRift.Pooling;
+using EchoesOfTheRift.Bosses;
 
 namespace EchoesOfTheRift.Tests.PlayMode
 {
@@ -37,6 +38,29 @@ namespace EchoesOfTheRift.Tests.PlayMode
             Assert.AreEqual(expectedScale, second.transform.localScale);
 
             RuntimeObjectPool.Release(second);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator ReusedPrimitive_ReusesItsBossProjectileComponent()
+        {
+            GameObject first = RuntimeObjectPool.SpawnPrimitive(
+                PrimitiveType.Sphere, Vector3.zero, Quaternion.identity, Vector3.one * 0.55f);
+            BossRiftProjectile original = first.GetComponent<BossRiftProjectile>();
+            if (original == null)
+                original = first.AddComponent<BossRiftProjectile>();
+
+            RuntimeObjectPool.Release(first);
+            yield return null;
+
+            GameObject reused = RuntimeObjectPool.SpawnPrimitive(
+                PrimitiveType.Sphere, Vector3.forward * 4f, Quaternion.identity, Vector3.one * 0.55f);
+
+            Assert.AreSame(first, reused);
+            Assert.AreSame(original, reused.GetComponent<BossRiftProjectile>());
+            Assert.AreEqual(1, reused.GetComponents<BossRiftProjectile>().Length);
+
+            RuntimeObjectPool.Release(reused);
             yield return null;
         }
 
