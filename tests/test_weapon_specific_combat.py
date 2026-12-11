@@ -13,9 +13,10 @@ class WeaponSpecificCombatTests(unittest.TestCase):
     def test_dual_blades_perform_two_separate_timed_light_strikes(self):
         source = self.source
         self.assertIn("category == WeaponCategory.DualBlades && !heavy", source)
-        self.assertIn("ApplyAttackDamage(false, step, dualBladeStrikeDamageMultiplier, -dualBladeLateralOffset)", source)
+        self.assertIn("ApplyAttackDamage(false, step, damageScale * dualBladeStrikeDamageMultiplier,", source)
+        self.assertIn("-dualBladeLateralOffset, reachMultiplier, heightOffset)", source)
         self.assertIn("WaitForSeconds(dualBladeSecondStrikeDelay)", source)
-        self.assertIn("ApplyAttackDamage(false, step, dualBladeStrikeDamageMultiplier, dualBladeLateralOffset)", source)
+        self.assertIn("damageScale * dualBladeStrikeDamageMultiplier,\n                        dualBladeLateralOffset, reachMultiplier, heightOffset)", source)
         self.assertIn("hitTargets.Clear()", source)
 
     def test_greatsword_uses_a_wider_frontal_cleave(self):
@@ -38,7 +39,7 @@ class WeaponSpecificCombatTests(unittest.TestCase):
         self.assertIn("energyPulseRadiusMultiplier", source)
         self.assertIn("if (!radialEnergyPulse)", source)
         self.assertIn("center = radialEnergyPulse", source)
-        self.assertIn("transform.position + Vector3.up * energyPulseCenterHeight", source)
+        self.assertIn("transform.position + Vector3.up * (energyPulseCenterHeight + heightOffset)", source)
 
     def test_bow_remains_a_ballistic_projectile_not_a_melee_hitbox(self):
         source = self.source
