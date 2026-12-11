@@ -1,3 +1,4 @@
+| 2026-12-11 | feature/unity-foundation | Removed the attempted GitHub-hosted Unity CLI job after confirming that Personal licensing cannot be unattended via service-account auth or manual ULF activation; new ephemeral runner stalled at interactive sign-in | GitHub source Quality Gate remains separate and passed 170 Python tests | No Unity compile/tests from CLI route; use existing UBA target only while included free allowance remains | No verified APK |
 # Build history
 
 | 2026-12-11 | feature/unity-foundation | Recorded strict free-only Unity policy: Personal eligibility, DevOps monthly included usage, and mandatory stop when a free allowance is exhausted | Official Unity pricing documentation reviewed; GitHub Quality Gate #475 passed 170 Python tests separately | UBA Build #5 terminal state still unverified | No verified APK |
