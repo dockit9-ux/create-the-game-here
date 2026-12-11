@@ -57,7 +57,9 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 ## Recent source-quality fixes
 
-- Added schema-v7 world-interaction persistence for opened caches, opened ancient doors, activated bridge mechanisms and destroyed deposits. Stable region-qualified IDs are assigned in the validation scene; the save controller captures/restores the state, and destroyed deposits restore hidden without duplicating their reward. Existing v6 saves migrate by initializing only the new arrays. Repository regression tests cover the source wiring; Unity PlayMode save/reload checks remain pending.
+- One-time resource drops now have separate collected-state IDs: leaving a region after breaking a deposit preserves the pending pickup, and collecting it updates inventory and world save state so it cannot respawn as a duplicate. This is covered by repository regression checks; region unload/reload and Android persistence still require Unity PlayMode validation.
+
+- Added schema-v7 world-interaction persistence for opened caches, opened ancient doors, activated bridge mechanisms, destroyed deposits and collected world drops. Stable region-qualified IDs are assigned in the validation scene; destroyed deposits restore with an uncollected pending drop, while a collected drop is not recreated. Existing v6 saves migrate by initializing the new arrays. Repository regression tests cover the source wiring; Unity PlayMode save/reload checks remain pending.
 
 - Enemy melee attacks now require a clear physics line-of-sight check and a forward-facing attack arc. Ranged enemies reposition with the existing obstacle-avoidance probes when a wall blocks their target, and projectile creation rechecks visibility. A dedicated repository regression test and source validator cover this contract; Unity PlayMode testing and full NavMesh pathfinding remain pending.
 

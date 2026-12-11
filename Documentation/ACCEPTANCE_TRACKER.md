@@ -49,7 +49,7 @@ A feature is marked Tested only when actual Unity/device output has been retaine
 
 | 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; schema-v7 persistence now restores opened caches/doors and activated bridges; campfire restores health/energy/stamina; Unity PlayMode validation pending |
 
-| 6 | Environmental hazards and destructible objects | Partially implemented | Trigger hazard deals periodic player damage; broken resource deposits now persist by stable ID and do not re-drop resources after reload; Unity combat/device tests pending |
+| 6 | Environmental hazards and destructible objects | Partially implemented | Trigger hazard deals periodic player damage; broken deposits persist, pending drops return after reload, and collected drops do not respawn; Unity combat/device tests pending |
 
 | 5 | Quest journal UI | Partially implemented | Scrollable active/completed quest list with objective progress; Unity UI/layout tests pending |
 
