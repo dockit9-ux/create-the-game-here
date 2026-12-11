@@ -264,6 +264,7 @@ namespace EchoesOfTheRift.Editor
             controller.AddParameter("AttackHeavy", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Dodge", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Transform", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("TransformEnd", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("Signature", AnimatorControllerParameterType.Trigger);
 
             AnimatorStateMachine machine = controller.layers[0].stateMachine;
@@ -287,6 +288,7 @@ namespace EchoesOfTheRift.Editor
             AddTriggeredState(machine, locomotionState, clips, "Attack_Heavy", "AttackHeavy");
             AddTriggeredState(machine, locomotionState, clips, "Dodge", "Dodge");
             AddTriggeredState(machine, locomotionState, clips, "Transform", "Transform");
+            AddTriggeredState(machine, locomotionState, clips, "Transform_End", "TransformEnd");
 
             string signatureName = form switch
             {
