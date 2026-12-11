@@ -149,6 +149,15 @@ class ArabicRtlLocalizationTests(unittest.TestCase):
         self.assertIn('ability.DisplayName + " • Projectile"', caster)
         self.assertIn("transformations.CurrentForm.DisplayName", hud)
 
+    def test_all_five_world_regions_have_explicit_english_display_names(self):
+        region = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldRegionDefinition.cs").read_text(encoding="utf-8")
+        bootstrap = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
+        self.assertIn("displayNameEnglish", region)
+        self.assertIn("DisplayName => GameLocale.Text(displayNameArabic, displayNameEnglish)", region)
+        for name in ("Verdant Reach", "Ember Scar", "Frostveil", "Drowned Mire", "Hollow Citadel"):
+            self.assertIn('"' + name + '"', bootstrap)
+        self.assertIn("asset.Configure(id, arabicName, englishName, sceneName", bootstrap)
+
     def test_inventory_and_journal_apply_rtl_alignment_and_mirror_actions(self):
         inventory = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")
         journal = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs").read_text(encoding="utf-8")

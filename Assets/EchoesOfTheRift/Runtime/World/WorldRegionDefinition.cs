@@ -11,6 +11,7 @@ namespace EchoesOfTheRift.World
     {
         [SerializeField] private string regionId = "VerdantReach";
         [SerializeField] private string displayNameArabic = "فيردانت ريتش";
+        [SerializeField] private string displayNameEnglish = "Verdant Reach";
         [SerializeField] private string sceneName = "VerdantReach";
         [SerializeField] private RegionKind kind;
         [SerializeField, Min(1)] private int unlockLevel = 1;
@@ -21,7 +22,8 @@ namespace EchoesOfTheRift.World
 
         public string RegionId => regionId;
         public string DisplayNameArabic => displayNameArabic;
-        public string DisplayName => GameLocale.Text(displayNameArabic, regionId);
+        public string DisplayNameEnglish => displayNameEnglish;
+        public string DisplayName => GameLocale.Text(displayNameArabic, displayNameEnglish);
         public string SceneName => sceneName;
         public RegionKind Kind => kind;
         public int UnlockLevel => unlockLevel;
@@ -30,11 +32,12 @@ namespace EchoesOfTheRift.World
         public WorldWeather DefaultWeather => defaultWeather;
         public float FogDensity => fogDensity;
 
-        public void Configure(string id, string arabicName, string scene, RegionKind regionKind,
+        public void Configure(string id, string arabicName, string englishName, string scene, RegionKind regionKind,
             int requiredLevel, Color fog, Color ambient, WorldWeather weather, float density)
         {
             regionId = id;
             displayNameArabic = arabicName;
+            displayNameEnglish = string.IsNullOrWhiteSpace(englishName) ? id : englishName.Trim();
             sceneName = scene;
             kind = regionKind;
             unlockLevel = Mathf.Max(1, requiredLevel);

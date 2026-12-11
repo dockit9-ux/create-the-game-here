@@ -334,19 +334,19 @@ namespace EchoesOfTheRift.Editor
             EnsureFolder(RegionFolder);
             return new[]
             {
-                EnsureRegion("Region_VerdantReach.asset", "VerdantReach", "فيردانت ريتش", "VerdantReach",
+                EnsureRegion("Region_VerdantReach.asset", "VerdantReach", "فيردانت ريتش", "Verdant Reach", "VerdantReach",
                     RegionKind.EnchantedForest, 1, new Color(0.20f, 0.40f, 0.28f),
                     new Color(0.34f, 0.42f, 0.38f), WorldWeather.Clear, 0.006f),
-                EnsureRegion("Region_EmberScar.asset", "EmberScar", "ندبة الجمر", "EmberScar",
+                EnsureRegion("Region_EmberScar.asset", "EmberScar", "ندبة الجمر", "Ember Scar", "EmberScar",
                     RegionKind.VolcanicWastes, 3, new Color(0.34f, 0.12f, 0.08f),
                     new Color(0.28f, 0.17f, 0.14f), WorldWeather.VolcanicAsh, 0.018f),
-                EnsureRegion("Region_Frostveil.asset", "Frostveil", "ستار الصقيع", "Frostveil",
+                EnsureRegion("Region_Frostveil.asset", "Frostveil", "ستار الصقيع", "Frostveil", "Frostveil",
                     RegionKind.FrozenHighlands, 6, new Color(0.42f, 0.60f, 0.72f),
                     new Color(0.40f, 0.48f, 0.57f), WorldWeather.Snow, 0.012f),
-                EnsureRegion("Region_DrownedMire.asset", "DrownedMire", "المستنقع الغارق", "DrownedMire",
+                EnsureRegion("Region_DrownedMire.asset", "DrownedMire", "المستنقع الغارق", "Drowned Mire", "DrownedMire",
                     RegionKind.CursedSwamp, 9, new Color(0.18f, 0.28f, 0.20f),
                     new Color(0.22f, 0.28f, 0.23f), WorldWeather.Fog, 0.025f),
-                EnsureRegion("Region_HollowCitadel.asset", "HollowCitadel", "القلعة الجوفاء", "HollowCitadel",
+                EnsureRegion("Region_HollowCitadel.asset", "HollowCitadel", "القلعة الجوفاء", "Hollow Citadel", "HollowCitadel",
                     RegionKind.RiftCitadel, 12, new Color(0.20f, 0.12f, 0.30f),
                     new Color(0.18f, 0.14f, 0.23f), WorldWeather.RiftStorm, 0.028f)
             };
@@ -446,7 +446,7 @@ namespace EchoesOfTheRift.Editor
         }
 
         private static WorldRegionDefinition EnsureRegion(string fileName, string id, string arabicName,
-            string sceneName, RegionKind kind, int unlockLevel, Color fogColor, Color ambientColor,
+            string englishName, string sceneName, RegionKind kind, int unlockLevel, Color fogColor, Color ambientColor,
             WorldWeather weather, float fogDensity)
         {
             string path = RegionFolder + "/" + fileName;
@@ -456,7 +456,7 @@ namespace EchoesOfTheRift.Editor
                 asset = ScriptableObject.CreateInstance<WorldRegionDefinition>();
                 AssetDatabase.CreateAsset(asset, path);
             }
-            asset.Configure(id, arabicName, sceneName, kind, unlockLevel,
+            asset.Configure(id, arabicName, englishName, sceneName, kind, unlockLevel,
                 fogColor, ambientColor, weather, fogDensity);
             EditorUtility.SetDirty(asset);
             return asset;
