@@ -1,3 +1,13 @@
+## Latest source checkpoint — 2026-12-11 (active combat hit windows and weapon-specific timing)
+
+- Latest verified code head: `a1743c2be56b5715cab60e86ad1175d64c37db3b` on `feature/unity-foundation`.
+- Melee attacks now sample non-allocating sphere/capsule hit queries over a weapon-defined active window instead of resolving only one instant after wind-up. Each `CombatHealth` can be hit once per swing despite multiple colliders or several sampled frames; the two dual-blade strikes have separate windows, while a bow input still launches exactly one ballistic projectile.
+- Attack overlap capacity is now 64 colliders; saturation emits one warning per player-combat component instead of silently hiding the full-buffer condition.
+- `WeaponDefinition` owns light/heavy active duration data. The generated catalogue gives Single Sword, Dual Blades, Greatsword, Spear, Bow and Energy Weapon different wind-up, active and recovery timings. Existing generated assets have only timing refreshed, preserving manually tuned damage/radius/reach/economy values.
+- Added Unity PlayMode test source for moving targets, multiple colliders, independent swings and pause/resume. These tests are authored but **not executed in Unity**.
+- Repository Quality Gate [#707 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48865031245) and [#708 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48865044052) both passed metadata validation and **207 Python/source-contract tests**.
+- **Verification boundary:** this does not prove C# compilation or actual hitbox timing/feel. Unity import/compile, EditMode/PlayMode execution, animation synchronization, dense-crowd hit testing, Android input and Realme X2 Pro profiling remain pending. Pinned Unity `6000.3.30f1` / URP `17.3.0` / Input System `1.20.2` unchanged; no Unity build or APK was produced.
+
 ## Latest source checkpoint — 2026-12-11 (scalable enemy navigation and shared target discovery)
 
 - Latest verified code head: `4744610aeafeb7be6e12de2bfc4b97ec45302acc` on `feature/unity-foundation`.
