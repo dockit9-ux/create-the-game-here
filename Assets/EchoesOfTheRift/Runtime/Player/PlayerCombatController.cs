@@ -45,6 +45,16 @@ namespace EchoesOfTheRift.Player
         [SerializeField, Min(0.1f)] private float bowProjectileMuzzleOffset = 0.65f;
         [SerializeField, Min(0f)] private float bowAimHeightOffset = 0.65f;
 
+        [Header("Weapon-specific combat")]
+        [SerializeField, Min(0.02f)] private float dualBladeSecondStrikeDelay = 0.12f;
+        [SerializeField, Range(0.1f, 0.9f)] private float dualBladeStrikeDamageMultiplier = 0.52f;
+        [SerializeField, Min(0f)] private float dualBladeLateralOffset = 0.18f;
+        [SerializeField, Min(1f)] private float greatswordSweepRadiusMultiplier = 1.45f;
+        [SerializeField, Min(0f)] private float spearThrustReachBonus = 1.35f;
+        [SerializeField, Range(0.1f, 1f)] private float spearThrustRadiusMultiplier = 0.58f;
+        [SerializeField, Min(1f)] private float energyPulseRadiusMultiplier = 1.65f;
+        [SerializeField, Min(0f)] private float energyPulseCenterHeight = 0.9f;
+
         [Header("Timing")]
         [SerializeField, Min(0.05f)] private float dodgeDuration = 0.2f;
         [SerializeField, Min(0.05f)] private float dodgeCooldown = 0.7f;
@@ -261,14 +271,29 @@ namespace EchoesOfTheRift.Player
             {
                 SetIntegerAnimationParameter("WeaponCategory", (int)equippedWeapon.Category);
                 SetIntegerAnimationParameter("ComboStep", step);
+                SetIntegerAnimationParameter("AttackStyle", GetAttackStyleParameter());
+                SetIntegerAnimationParameter("AttackHeavy", heavy ? 1 : 0);
             }
             TriggerAnimation(heavy ? heavyAttackTrigger : lightAttackTrigger);
 
+            WeaponCategory category = equippedWeapon.Category;
             float windup = heavy ? equippedWeapon.HeavyWindup : equippedWeapon.LightWindup;
             float recovery = heavy ? equippedWeapon.HeavyRecovery : equippedWeapon.LightRecovery;
             if (windup > 0f) yield return new WaitForSeconds(windup);
 
-            ApplyAttackDamage(heavy, step);
+            // Dual blades are two independently hittable, fast slashes rather than one generic sphere.
+            if (category == WeaponCategory.DualBlades && !heavy)
+            {
+                ApplyAttackDamage(false, step, dualBladeStrikeDamageMultiplier, -dualBladeLateralOffset);
+                if (dualBladeSecondStrikeDelay > 0f)
+                    yield return new WaitForSeconds(dualBladeSecondStrikeDelay);
+                if (ownHealth == null || ownHealth.IsAlive)
+                    ApplyAttackDamage(false, step, dualBladeStrikeDamageMultiplier, dualBladeLateralOffset);
+            }
+            else
+            {
+                ApplyAttackDamage(heavy, step);
+            }
 
             if (recovery > 0f) yield return new WaitForSeconds(recovery);
             attacking = false;
@@ -276,20 +301,23 @@ namespace EchoesOfTheRift.Player
             TryStartBufferedAttack();
         }
 
-        private void ApplyAttackDamage(bool heavy, int step)
+        private void ApplyAttackDamage(bool heavy, int step, float damageScale = 1f,
+            float lateralOffset = 0f)
         {
             if (equippedWeapon == null) return;
 
             Transform origin = attackOrigin != null ? attackOrigin : transform;
+            WeaponCategory category = equippedWeapon.Category;
             float comboMultiplier = heavy ? 1.35f : GetLightComboMultiplier(step);
             float damage = (heavy ? equippedWeapon.HeavyDamage : equippedWeapon.LightDamage) * comboMultiplier;
             if (transformations != null) damage *= transformations.DamageMultiplier;
             if (progression != null) damage *= progression.DamageMultiplier;
             damage *= weaponUpgradeMultiplier;
             damage *= temporaryDamageMultiplier;
+            damage *= Mathf.Max(0f, damageScale);
 
-            // A bow launches a moving projectile. It must not use the close-range overlap hitbox.
-            if (equippedWeapon.Category == WeaponCategory.Bow)
+            // Bow attacks resolve through a separate ballistic projectile and never a melee query.
+            if (category == WeaponCategory.Bow)
             {
                 Vector3 aimDirection = origin.forward;
                 if (lockedTarget != null)
@@ -320,9 +348,42 @@ namespace EchoesOfTheRift.Player
                     attackDirection = direction.normalized;
             }
 
-            Vector3 center = origin.position + attackDirection * equippedWeapon.AttackReach;
-            int count = Physics.OverlapSphereNonAlloc(center, equippedWeapon.AttackRadius,
-                overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
+            Vector3 lateral = Vector3.Cross(Vector3.up, attackDirection).normalized;
+            Vector3 shiftedOrigin = origin.position + lateral * lateralOffset;
+            bool wideGreatswordSweep = category == WeaponCategory.Greatsword;
+            bool radialEnergyPulse = category == WeaponCategory.EnergyWeapon && heavy;
+            bool spearThrust = category == WeaponCategory.Spear;
+
+            Vector3 center;
+            int count;
+            if (spearThrust)
+            {
+                // A spear is a long, narrow thrust capsule, not a short circular melee hitbox.
+                Vector3 point0 = shiftedOrigin + attackDirection * 0.2f;
+                Vector3 point1 = shiftedOrigin +
+                    attackDirection * (equippedWeapon.AttackReach + spearThrustReachBonus);
+                float thrustRadius = equippedWeapon.AttackRadius * spearThrustRadiusMultiplier;
+                center = (point0 + point1) * 0.5f;
+                count = Physics.OverlapCapsuleNonAlloc(point0, point1, thrustRadius,
+                    overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
+            }
+            else
+            {
+                float reach = equippedWeapon.AttackReach;
+                float radius = equippedWeapon.AttackRadius;
+                if (wideGreatswordSweep)
+                    radius *= greatswordSweepRadiusMultiplier;
+                else if (radialEnergyPulse)
+                    radius *= energyPulseRadiusMultiplier;
+
+                center = radialEnergyPulse
+                    ? transform.position + Vector3.up * energyPulseCenterHeight
+                    : shiftedOrigin + attackDirection * reach;
+
+                // Greatswords cover a broad frontal arc; energy heavy attacks pulse around the player.
+                count = Physics.OverlapSphereNonAlloc(center, radius,
+                    overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
+            }
 
             hitTargets.Clear();
             for (int index = 0; index < count; index++)
@@ -334,19 +395,42 @@ namespace EchoesOfTheRift.Player
                 if (target == null || target == ownHealth || !target.IsAlive || hitTargets.Contains(target))
                     continue;
 
-                Vector3 direction = target.transform.position - transform.position;
-                if (direction.sqrMagnitude > 0.001f &&
-                    Vector3.Dot(transform.forward, direction.normalized) < -0.15f)
-                    continue;
+                Vector3 toTarget = target.transform.position - transform.position;
+                float forwardDot = toTarget.sqrMagnitude > 0.001f
+                    ? Vector3.Dot(attackDirection, toTarget.normalized)
+                    : 1f;
+
+                if (!radialEnergyPulse)
+                {
+                    float minimumForwardDot = wideGreatswordSweep ? -0.18f :
+                        spearThrust ? 0.28f : -0.08f;
+                    if (forwardDot < minimumForwardDot)
+                        continue;
+                }
 
                 hitTargets.Add(target);
-                target.ReceiveDamage(new DamageInfo(damage, center, attackDirection, gameObject));
+                Vector3 impactPoint = targetCollider.ClosestPoint(center);
+                target.ReceiveDamage(new DamageInfo(damage, impactPoint, attackDirection, gameObject));
                 feedbackCamera?.AddCameraShake(0.045f, 0.075f);
                 if (energy != null) energy.Restore(equippedWeapon.EnergyPerHit);
             }
 
             for (int index = 0; index < count; index++)
                 overlapBuffer[index] = null;
+        }
+
+        private int GetAttackStyleParameter()
+        {
+            if (equippedWeapon == null) return 0;
+            switch (equippedWeapon.Category)
+            {
+                case WeaponCategory.DualBlades: return 1;
+                case WeaponCategory.Greatsword: return 2;
+                case WeaponCategory.Spear: return 3;
+                case WeaponCategory.Bow: return 4;
+                case WeaponCategory.EnergyWeapon: return 5;
+                default: return 0;
+            }
         }
 
         private void LaunchBowProjectile(Vector3 spawnPosition, Vector3 direction, float damage)

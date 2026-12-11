@@ -78,3 +78,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-11 | feature/unity-foundation | Added language-aware English display names for all eight special techniques and four transformations; bootstrapper backfills existing assets and HUD/ability/projectile presentation uses localized names without changing IDs or gameplay stats | Pending | Not run in Unity | No APK |
 
 | 2026-12-11 | feature/unity-foundation | Added explicit English display names for all five world regions and updated the editor bootstrapper to refresh existing region assets without changing region IDs, scene names or world tuning | Pending | Not run in Unity | No APK |
+
+| 2026-12-11 | feature/unity-foundation | Implemented distinct source hit behaviour for all six weapon categories, dual-blade double-hit timing, wide greatsword cleave, extended spear thrust, energy heavy radial pulse and Animator attack-style metadata; added regression tests | Pending CI | Not run in Unity | No APK |
