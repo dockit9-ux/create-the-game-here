@@ -9,6 +9,11 @@ def read(path: str) -> str:
 
 
 class RegionContentTests(unittest.TestCase):
+    def test_item_definitions_expose_raw_arabic_and_english_names(self):
+        source = read("Assets/EchoesOfTheRift/Runtime/Inventory/InventoryItemDefinition.cs")
+        self.assertIn("public string DisplayNameArabic => displayNameArabic", source)
+        self.assertIn("public string DisplayNameEnglish => displayNameEnglish", source)
+
     def test_map_supports_caves_dungeons_and_secrets(self):
         definitions = read("Assets/EchoesOfTheRift/Runtime/World/WorldMapLocationDefinition.cs")
         controller = read("Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs")

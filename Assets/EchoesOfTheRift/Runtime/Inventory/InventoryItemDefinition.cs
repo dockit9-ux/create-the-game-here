@@ -18,6 +18,8 @@ namespace EchoesOfTheRift.Inventory
 
         public string ItemId => itemId;
         public string DisplayName => GameLocale.Text(displayNameArabic, displayNameEnglish);
+        public string DisplayNameArabic => displayNameArabic;
+        public string DisplayNameEnglish => displayNameEnglish;
         public InventoryItemKind Kind => kind;
         public int MaximumStack => maximumStack;
         public float HealthRestoration => healthRestoration;

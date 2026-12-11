@@ -217,6 +217,9 @@ def main():
         "loc.frost.blueglass_cavern", "loc.mire.drowned_chapel", "loc.citadel.ashen_archive")
     if any(site not in catalogue for site in required_sites):
         fail("One or more regional cave/dungeon landmarks are missing.")
+    item_definition = (ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/InventoryItemDefinition.cs").read_text(encoding="utf-8")
+    if "DisplayNameArabic" not in item_definition or "DisplayNameEnglish" not in item_definition:
+        fail("Inventory items must expose both localized display names to content generators.")
     region_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs").read_text(encoding="utf-8")
     for required in ("CreateRegionalEncounters(region)", "CreateRegionalResources(region, items, accent, flora)",
                      "CreateRegionalDeposit(region, items, stone)", "CreatePointOfInterest(location"):
