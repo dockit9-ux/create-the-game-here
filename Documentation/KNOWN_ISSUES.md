@@ -1,3 +1,7 @@
+## Confirmed no-cost Unity headless licensing limitation — 2026-12-11
+
+The added GitHub Actions Unity CLI experiment installed Unity CLI 1.3.0 and Unity 6000.3.30f1 with Android modules, but the run stayed at interactive Personal sign-in. It did not reach Unity Editor project import or C# compilation. This is not a newly discovered code error: Unity's official CLI guidance says service-account authentication cannot activate an Editor license, and Unity 6.3's manual .alf/.ulf activation method does not support Unity Personal. A login previously completed in Dashboard/UBA is not a license session on a fresh ephemeral GitHub runner. The experiment's workflow has been removed; do not repeat the same OAuth flow as a supposed fix. The existing saved UBA target is the only current phone-only Unity Editor path, and is limited to the account's included monthly DevOps allowance. No paid fallback is permitted. See `Documentation/FREE_UNITY_CI.md`.
+
 # Known issues and blockers
 
 Last checked: 2026-12-11.
