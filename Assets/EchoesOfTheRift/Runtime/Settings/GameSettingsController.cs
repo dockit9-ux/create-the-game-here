@@ -409,7 +409,7 @@ namespace EchoesOfTheRift.Settings
             float sliderWidth = panel.width - 242f;
             float next = GUI.HorizontalSlider(new Rect(sliderX, y + 9f, sliderWidth, 20f),
                 value, minimum, maximum);
-            GUI.Label(new Rect(panel.xMax - 68f, y, 54f, 28f),
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.x + 16f : panel.xMax - 68f, y, 54f, 28f),
                 GameLocale.ForDisplay(format == "0%" ? Mathf.RoundToInt(next * 100f).ToString() + "%" : next.ToString(format)),
                 rowStyle);
             if (!Mathf.Approximately(next, value)) change(next);
@@ -419,7 +419,7 @@ namespace EchoesOfTheRift.Settings
         private void DrawToggleRow(Rect panel, ref float y, string label, bool value,
             System.Action<bool> change)
         {
-            GUI.Label(new Rect(panel.x + 16f, y, panel.width - 138f, 28f), GameLocale.ForDisplay(label), rowStyle);
+            GUI.Label(new Rect(GameLocale.IsRightToLeft ? panel.x + 122f : panel.x + 16f, y, panel.width - 138f, 28f), GameLocale.ForDisplay(label), rowStyle);
             if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? panel.x + 16f : panel.xMax - 112f, y, 96f, 28f),
                 GameLocale.ForDisplay(value ? GameLocale.Text("مفعّل", "On") : GameLocale.Text("متوقف", "Off"))))
                 change(!value);

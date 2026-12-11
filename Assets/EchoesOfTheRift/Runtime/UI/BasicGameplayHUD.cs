@@ -106,7 +106,7 @@ namespace EchoesOfTheRift.UI
                 GameLocale.ForDisplay(GameLocale.Text("الكاميرا: أعلى اليمين • R: قدرة • Y: تبديل • F: تفاعل", "Camera: upper-right • R: Ability • Y: Cycle • F: Interact")), smallStyle);
             if (abilityCaster != null && !string.IsNullOrEmpty(abilityCaster.CurrentSecondaryAbilityName))
                 GUI.Label(new Rect(width - 310f, height - 184f, 290f, 24f),
-                    GameLocale.ForDisplay("القدرة الثانوية: " + abilityCaster.CurrentSecondaryAbilityName), smallStyle);
+                    GameLocale.ForDisplay(GameLocale.Text("القدرة الثانوية: ", "Secondary ability: ") + abilityCaster.CurrentSecondaryAbilityName), smallStyle);
 
             if (questLog != null && !string.IsNullOrEmpty(questLog.CurrentObjectiveLine))
             {

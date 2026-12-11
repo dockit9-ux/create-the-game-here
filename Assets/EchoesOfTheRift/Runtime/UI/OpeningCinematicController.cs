@@ -188,7 +188,7 @@ namespace EchoesOfTheRift.UI
             {
                 GUI.Label(new Rect(safe.x + 24f, safe.yMax - 88f, safe.width - 48f, 56f),
                     GameLocale.ForDisplay(caption), captionStyle);
-                if (GUI.Button(new Rect(safe.xMax - 156f, safe.y + 18f, 140f, 42f),
+                if (GUI.Button(new Rect(GameLocale.IsRightToLeft ? safe.x + 16f : safe.xMax - 156f, safe.y + 18f, 140f, 42f),
                     GameLocale.ForDisplay(GameLocale.Text("تخطي المقدمة", "Skip Intro")), skipStyle))
                     CompleteAndLoad();
             }

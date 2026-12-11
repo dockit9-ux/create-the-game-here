@@ -33,13 +33,15 @@ The owner requirement is Android 11 or newer. Target SDK is not hard-coded until
 
 - Keep URP 17.3 aligned with Editor 6000.3; do not independently upgrade core rendering packages.
 - Input System 1.20.2 is pinned in Packages/manifest.json.
-- Cinemachine, Addressables, AI Navigation, TextMesh Pro, and other packages are not added until a feature requires them and their versions are checked.
+- RTL Text Mesh Pro 4.0.0 is pinned through its Unity-6-compatible Git UPM package to provide Arabic/Persian/Hebrew shaping. It relies on TextMeshPro from the uGUI core package shipped with the pinned Editor; do not override that core package independently.
+- Cinemachine, Addressables, AI Navigation, and other packages are not added until a feature requires them and their versions are checked.
 - Do not upgrade the Editor or packages again without a clean import, package resolution, compile and test pass.
 
 ## Still to validate
 
 - UBA project access and repository authorization in Unity Dashboard.
-- Actual worker package resolution and Unity project import using 6000.3.30f1.
+- Actual worker package resolution (including RTLTMPro) and Unity project import using 6000.3.30f1.
+- Create/assign a properly licensed Arabic TextMeshPro font asset and fallback chain; validate shaping, punctuation, Arabic/Latin numerals and glyph coverage on Android.
 - Active URP asset creation and assignment in the real Editor.
 - Unity C# compilation and Unity EditMode/PlayMode tests.
 - Android ARM64 IL2CPP build and APK archive integrity.
