@@ -57,6 +57,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 
 | 8 | Premium runtime diagnostics Canvas and HUD efficiency | Partially implemented | Canvas/RTLTextMeshPro shows the existing FPS, frame-time, memory, AI, particle and streaming metrics; HUD toggle and legacy GUI suppression are wired. HUD boss scans are throttled and touch feedback reuses a fixed array. Quality Gate #614/#615 passed 193 Python/source-contract tests. Actual Unity rendering, measured performance and Realme X2 Pro acceptance remain pending. |
 
+| 8 | Premium opening cinematic Canvas | Partially implemented | RTLTextMeshPro captions, skip, loading and retryable load-error panels are connected to the existing opening controller and generated scene. Quality Gate #633/#634 passed 194 Python/source-contract tests. Cinematic scene playback, Unity compilation, Arabic font coverage, fades and Android input behaviour remain pending. |
+
 A feature is marked Tested only when actual Unity/device output has been retained and reviewed.
 
 | 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; schema-v7 persistence now restores opened caches/doors and activated bridges; campfire restores health/energy/stamina; Unity PlayMode validation pending |
