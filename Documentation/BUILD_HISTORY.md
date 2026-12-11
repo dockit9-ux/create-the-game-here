@@ -1,3 +1,4 @@
+| 2026-12-11 | feature/unity-foundation | Added scrollable premium Canvas/RTLTextMeshPro inventory and quest journal views backed by live inventory/quest state; connected save-aware consumable use, change-event refresh, validation-scene wiring and IMGUI suppression | Repository Quality Gate #535 push and #536 PR passed metadata validation and Python source-contract tests | Unity import/compile and UI runtime/device testing pending; no Unity build launched | No APK |
 | 2026-12-11 | feature/unity-foundation | Removed the attempted GitHub-hosted Unity CLI job after confirming that Personal licensing cannot be unattended via service-account auth or manual ULF activation; new ephemeral runner stalled at interactive sign-in | GitHub source Quality Gate remains separate and passed 170 Python tests | No Unity compile/tests from CLI route; use existing UBA target only while included free allowance remains | No verified APK |
 # Build history
 
