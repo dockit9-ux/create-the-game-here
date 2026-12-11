@@ -95,6 +95,29 @@ class WeaponSpecificCombatTests(unittest.TestCase):
         self.assertEqual(bow_branch.count("ApplyAttackDamage("), 1)
         self.assertNotIn("ApplyAttackWindow(", bow_branch)
 
+    def test_every_weapon_category_reads_its_own_authored_timing_data(self):
+        controller = self.source
+        definition = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs"
+        ).read_text(encoding="utf-8")
+        bootstrap = (
+            ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("equippedWeapon.HeavyActiveSeconds", controller)
+        self.assertIn("equippedWeapon.LightActiveSeconds", controller)
+        for member in (
+            "LightWindup", "HeavyWindup", "LightActiveSeconds", "HeavyActiveSeconds",
+            "LightRecovery", "HeavyRecovery", "ConfigureAttackTiming",
+        ):
+            self.assertIn(member, definition)
+        for category in (
+            "Weapon_SingleSword.asset", "Weapon_DualBlades.asset",
+            "Weapon_Greatsword.asset", "Weapon_Spear.asset",
+            "Weapon_Bow.asset", "Weapon_Energy.asset",
+        ):
+            self.assertIn(category, bootstrap)
+
     def test_attack_style_metadata_is_optional_and_category_specific(self):
         source = self.source
         self.assertIn('SetIntegerAnimationParameter("WeaponCategory"', source)
