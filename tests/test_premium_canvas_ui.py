@@ -204,6 +204,34 @@ class PremiumCanvasUiTests(unittest.TestCase):
         self.assertIn("crafting != null && crafting.IsOpen", hud)
         self.assertIn("shop != null && shop.IsOpen", hud)
 
+    def test_diagnostics_canvas_uses_live_measurements_and_replaces_legacy_gui(self):
+        view = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumDiagnosticsCanvasView.cs")
+        for contract in (
+            "diagnostics.DisplayedFps",
+            "diagnostics.DisplayedFrameMilliseconds",
+            "diagnostics.AllocatedMemoryBytes",
+            "diagnostics.ReservedMemoryBytes",
+            "diagnostics.ActiveEnemies",
+            "diagnostics.ActiveBosses",
+            "diagnostics.ActiveParticleSystems",
+            "diagnostics.IsRegionLoading",
+            "diagnostics.SetVisible(false)",
+        ):
+            self.assertIn(contract, view)
+
+        source = read("Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs")
+        self.assertIn("PremiumDiagnosticsCanvasView.IsActive", source)
+        self.assertIn("public long AllocatedMemoryBytes", source)
+        self.assertIn("public bool IsRegionLoading", source)
+
+        builder = read("Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs")
+        self.assertIn("AddComponent<PremiumDiagnosticsCanvasView>()", builder)
+        self.assertIn("premiumDiagnostics.Configure(diagnostics)", builder)
+
+        hud = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs")
+        self.assertIn('"Open Diagnostics"', hud)
+        self.assertIn("diagnostics.SetVisible(!diagnostics.IsVisible)", hud)
+
     def test_legacy_hud_settings_and_touch_hints_are_suppressed_when_canvas_views_are_active(self):
         basic_hud = read("Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs")
         touch_hints = read("Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs")
