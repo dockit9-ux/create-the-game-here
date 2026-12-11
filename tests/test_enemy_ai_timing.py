@@ -45,7 +45,9 @@ class EnemyAITimingTests(unittest.TestCase):
 
     def test_planar_motion_uses_frame_delta_time(self):
         movement = method_body(self.source, "private void ApplyMovement()")
-        self.assertIn("desiredMoveDirection * moveSpeed", movement)
+        self.assertIn("float currentMoveSpeed = UsesAmbushBurst", movement)
+        self.assertIn("desiredMoveDirection * currentMoveSpeed", movement)
+        self.assertIn("Mathf.Max(moveSpeed, ambushBurstSpeed)", movement)
         self.assertIn("controller.Move(velocity * Time.deltaTime)", movement)
         self.assertIn("transform.position += planarVelocity * Time.deltaTime", movement)
 
