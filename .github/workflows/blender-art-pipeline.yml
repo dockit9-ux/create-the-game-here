@@ -1,0 +1,114 @@
+name: Blender Original Art Asset Pipeline
+
+on:
+  push:
+    branches:
+      - ${{ github.ref_name }}
+    paths:
+      - "Tools/Blender/**"
+      - ".github/workflows/blender-art-pipeline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blender-art-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-original-art:
+    name: Generate rigged heroes and Verdant Reach LOD kit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Download and verify Blender 5.2.5 LTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="5.2.5"
+          ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
+          BASE="https://download.blender.org/release/Blender5.2"
+          WORK="$RUNNER_TEMP/eotr-blender"
+          mkdir -p "$WORK"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"
+          grep -F "$ARCHIVE" "$WORK/blender-$VERSION.sha256" \
+            | head -n 1 > "$WORK/selected.sha256"
+          test -s "$WORK/selected.sha256"
+          (cd "$WORK" && sha256sum --check selected.sha256)
+          tar -xf "$WORK/$ARCHIVE" -C "$WORK"
+          BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
+          test -x "$BLENDER_BIN"
+          "$BLENDER_BIN" --version | head -n 1 | grep -F "Blender $VERSION"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+
+      - name: Generate Blender source project, four rigged forms and three environment LODs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/generate_eotr_assets.py
+          "$BLENDER_BIN" --background --factory-startup --python-exit-code 1 \
+            --python Tools/Blender/generate_eotr_assets.py -- \
+            --output-dir Assets/EchoesOfTheRift/Art/Generated
+
+      - name: Validate generated asset manifest and binary outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("Assets/EchoesOfTheRift/Art/Generated")
+          manifest = json.loads((root / "EOTR_Art_Manifest.json").read_text(encoding="utf-8"))
+          assert manifest["blender_version"].startswith("5.2.5"), manifest["blender_version"]
+          assert len(manifest["assets"]) == 7, len(manifest["assets"])
+          forms = {item.get("form") for item in manifest["assets"] if item["type"] == "skinned-character"}
+          assert forms == {"RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"}, forms
+          environment = [item for item in manifest["assets"] if item["type"] == "static-environment"]
+          assert {item["lod"] for item in environment} == {"LOD0", "LOD1", "LOD2"}
+          for asset in manifest["assets"]:
+              output = root / asset["path"]
+              assert output.is_file() and output.stat().st_size > 4096, output
+              if asset["type"] == "skinned-character":
+                  assert asset["bones"] >= 18, asset
+                  assert asset["deforming_bones"] >= 17, asset
+                  assert len(asset["animation_clips"]) >= 7, asset
+                  assert asset["vertices"] >= 500, asset
+              else:
+                  assert asset["vertices"] >= 1000, asset
+                  assert asset["triangles"] > 500, asset
+          source = root / manifest["source_blend"]["path"]
+          assert source.is_file() and source.stat().st_size > 4096
+          print("Validated 4 skinned forms, 3 environment LOD exports and editable .blend source.")
+          PY
+
+      - name: Run repository source and regression quality gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_repo.py
+          python3 -m unittest discover -s tests -v
+
+      - name: Commit generated original assets to the feature branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/EchoesOfTheRift/Art/Generated
+          if git diff --cached --quiet; then
+            echo "Generated asset outputs are already current."
+            exit 0
+          fi
+          git commit -m "art: generate original rigged hero forms and Verdant Reach LOD kit [skip ci]"
+          git push origin "HEAD:$GITHUB_REF_NAME"
