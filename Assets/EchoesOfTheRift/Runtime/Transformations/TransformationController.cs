@@ -39,10 +39,13 @@ namespace EchoesOfTheRift.Transformations
         [SerializeField, Range(0f, 18f)] private float cameraPulseFieldOfView = 8f;
         [SerializeField, Min(0.05f)] private float cameraPulseDuration = 0.72f;
         [SerializeField, Range(0f, 0.35f)] private float activationCameraShake = 0.11f;
+        [SerializeField, Min(0.1f)] private float fallbackExitAnimationDuration = 0.5f;
 
         private InputAction transformAction;
         private Coroutine activeRoutine;
         private Coroutine presentationRoutine;
+        private Coroutine exitRoutine;
+        private bool isExiting;
         private Camera cameraDuringPulse;
         private float cameraBeforePulse;
         private bool restoreCameraAfterPulse;
@@ -54,7 +57,7 @@ namespace EchoesOfTheRift.Transformations
 
         public TransformationDefinition CurrentForm => currentForm;
         public AbilityDefinition ActiveAbility => currentForm != null ? currentForm.UniqueAbility : null;
-        public bool IsActive => currentForm != null;
+        public bool IsActive => currentForm != null || isExiting;
         public float DamageMultiplier => currentForm != null ? currentForm.DamageMultiplier : 1f;
         public float MovementMultiplier => currentForm != null ? currentForm.MovementMultiplier : 1f;
 
@@ -90,8 +93,11 @@ namespace EchoesOfTheRift.Transformations
             transformAction?.Disable();
             if (activeRoutine != null) StopCoroutine(activeRoutine);
             if (presentationRoutine != null) StopCoroutine(presentationRoutine);
+            if (exitRoutine != null) StopCoroutine(exitRoutine);
             activeRoutine = null;
             presentationRoutine = null;
+            exitRoutine = null;
+            isExiting = false;
             RestorePresentationCamera();
             ClearActiveForm();
         }
@@ -494,12 +500,61 @@ namespace EchoesOfTheRift.Transformations
         {
             TransformationDefinition endedForm = currentForm;
             currentForm = null;
-            if (health != null) health.SetTransformationDamageMultiplier(1f);
+            if (health != null)
+                health.SetTransformationDamageMultiplier(1f);
             ApplyAura(Color.black);
+
             if (endedForm != null && isActiveAndEnabled)
+            {
                 PlayFormPresentation(endedForm, false);
+                if (visualSet != null)
+                {
+                    if (exitRoutine != null)
+                        StopCoroutine(exitRoutine);
+                    float duration = GetExitAnimationDuration();
+                    isExiting = true;
+                    exitRoutine = StartCoroutine(RestoreBaseAfterExit(duration));
+                    return;
+                }
+            }
+
             if (visualSet != null)
                 auraRenderers = visualSet.RestoreBaseVisual();
+            isExiting = false;
+            exitRoutine = null;
+        }
+
+        private float GetExitAnimationDuration()
+        {
+            RuntimeAnimatorController controller = presentationAnimator != null
+                ? presentationAnimator.runtimeAnimatorController
+                : null;
+            AnimationClip[] clips = controller != null ? controller.animationClips : null;
+            if (clips != null)
+            {
+                for (int index = 0; index < clips.Length; index++)
+                {
+                    AnimationClip clip = clips[index];
+                    if (clip == null ||
+                        !(clip.name.EndsWith("Transform_End", System.StringComparison.OrdinalIgnoreCase) ||
+                          clip.name.EndsWith("|Transform_End", System.StringComparison.OrdinalIgnoreCase)))
+                        continue;
+
+                    return Mathf.Max(0.1f, clip.length + 0.08f);
+                }
+            }
+
+            return Mathf.Max(0.1f, fallbackExitAnimationDuration);
+        }
+
+        private IEnumerator RestoreBaseAfterExit(float duration)
+        {
+            yield return new WaitForSeconds(duration);
+            if (visualSet != null)
+                auraRenderers = visualSet.RestoreBaseVisual();
+            isExiting = false;
+            exitRoutine = null;
+            presentationAnimator = null;
         }
     }
 }
