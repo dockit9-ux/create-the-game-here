@@ -19,6 +19,12 @@ class CloudBuildPreExportTests(unittest.TestCase):
         self.assertIn("EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android", source)
         self.assertIn("MobileUrpProjectSetup.ValidateActivePipeline()", source)
 
+    def test_preexport_configures_and_validates_the_new_input_system(self):
+        source = (ROOT / "Assets/Editor/CloudBuildPreExport.cs").read_text(encoding="utf-8")
+        self.assertIn("MobileInputProjectSetup.EnsureConfigured()", source)
+        self.assertIn("MobileInputProjectSetup.ValidateActiveInputHandler()", source)
+        self.assertIn("Input System (New)", source)
+
     def test_android_player_settings_match_master_prompt(self):
         source = (ROOT / "Assets/Editor/CloudBuildPreExport.cs").read_text(encoding="utf-8")
         for setting in (
