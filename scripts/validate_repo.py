@@ -225,8 +225,14 @@ def main():
                      "shop.StockItemIds", "shop.TryPurchaseStockItem(itemId, price)",
                      "shop.TryPurchaseOrEquipWeapon(weapon.WeaponId)",
                      "shop.TryPurchaseOrEquipArmour(armour.ArmourId)",
-                     "shop.TryUpgradeEquippedWeaponInShop()", "ScrollRect",
+                     "shop.TryUpgradeEquippedWeaponInShop()", "transactionInProgress",
+                     "RunTransaction", "shop.InventoryData.Currency >= weapon.UnlockCost",
+                     "shop.InventoryData.Currency >= armour.UnlockCost", "ScrollRect",
                      "ContentSizeFitter"):
+        if required not in premium_commerce:
+            fail("Premium crafting/shop Canvas is missing required behaviour: " + required)
+    if "Time.unscaledTime + 0.4f" in premium_commerce:
+        fail("Premium commerce Canvas must not rebuild its scroll lists on a recurring timer.")
         if required not in premium_commerce:
             fail("Premium crafting/shop Canvas is missing required behaviour: " + required)
     if ("PremiumCraftingShopCanvasView.IsActive" not in crafting_controller or
