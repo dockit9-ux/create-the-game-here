@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Crafting;
+using EchoesOfTheRift.Diagnostics;
 using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Localization;
