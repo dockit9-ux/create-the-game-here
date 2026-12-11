@@ -76,8 +76,10 @@ class WeaponSpecificCombatTests(unittest.TestCase):
     def test_bow_emits_one_projectile_instead_of_repeating_inside_melee_window(self):
         attack = self.source.split("private IEnumerator AttackSequence(", 1)[1].split("private IEnumerator ApplyAttackWindow(", 1)[0]
         self.assertIn("else if (category == WeaponCategory.Bow)", attack)
-        self.assertIn("ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset)", attack)
-        self.assertNotIn("ApplyAttackWindow(heavy, step", attack)
+        bow_branch = attack.split("else if (category == WeaponCategory.Bow)", 1)[1].split("\\n            else\\n", 1)[0]
+        self.assertIn("ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset)", bow_branch)
+        self.assertEqual(bow_branch.count("ApplyAttackDamage("), 1)
+        self.assertNotIn("ApplyAttackWindow(", bow_branch)
 
     def test_attack_style_metadata_is_optional_and_category_specific(self):
         source = self.source
