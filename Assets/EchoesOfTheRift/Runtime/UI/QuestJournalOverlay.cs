@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Crafting;
+using EchoesOfTheRift.Diagnostics;
 using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.NPCs;
