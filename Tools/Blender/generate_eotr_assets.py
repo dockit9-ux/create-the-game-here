@@ -822,7 +822,7 @@ def main():
     output = Path(args.output_dir).resolve()
     hero_dir = output / "Characters"
     environment_dir = output / "Environment"
-    source_dir = output / "Source"
+    source_dir = (Path.cwd() / "Tools/Blender/Generated/Source").resolve()
     for folder in (hero_dir, environment_dir, source_dir):
         folder.mkdir(parents=True, exist_ok=True)
 
@@ -890,7 +890,7 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=str(source_dir / "EOTR_Art_Source.blend"))
     blend_path = source_dir / "EOTR_Art_Source.blend"
     manifest["source_blend"] = {
-        "path": str(blend_path.relative_to(output)),
+        "path": str(blend_path.relative_to(Path.cwd().resolve())),
         "size_bytes": blend_path.stat().st_size,
         "sha256": sha256(blend_path),
     }
