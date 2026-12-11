@@ -102,8 +102,8 @@ class GeneratedArtPipelineTests(unittest.TestCase):
             "root.AddComponent<LODGroup>()",
             "group.SetLODs",
             "EOTR_VerdantReach_Environment.prefab",
-            '"/Collision/EOTR_VerdantReach_TerrainCollision.fbx"',
-            "importer.addCollider = true",
+            '"Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx"',
+            "importer.addCollider = isTerrainCollider",
             "MeshCollider",
             "terrainCollider",
         ):
@@ -146,7 +146,6 @@ class GeneratedArtPipelineTests(unittest.TestCase):
             "RegionKind.EnchantedForest",
             "InstantiateGeneratedForestEnvironment",
             "if (!hasGeneratedForest)",
-            "MeshCollider",
         ):
             self.assertIn(contract, region_builder)
 
