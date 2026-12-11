@@ -108,7 +108,34 @@ class EnemyAITimingTests(unittest.TestCase):
         self.assertIn("cachedPlayer = null;", resolver_source)
         self.assertIn("nextLookupTime = 0f;", resolver_source)
 
-    def test_heavy_enemy_telegraph_uses_a_snapshot_and_misses_after_a_dodge(self):
+    def test_dead_or_despawned_player_targets_are_invalidated_for_shared_reacquisition(self):
+        think = method_body(self.source, "private void Think()")
+        self.assertIn("!target.gameObject.activeInHierarchy", think)
+        self.assertIn("target = null", think)
+        self.assertIn("PlayerTargetResolver.Invalidate(staleTarget)", think)
+        self.assertIn("!targetHealth.IsAlive", think)
+
+        resolver_source = read("Assets/EchoesOfTheRift/Runtime/Player/PlayerTargetResolver.cs")
+        resolve = method_body(resolver_source, "public static Transform Resolve()")
+        invalidate = method_body(resolver_source, "public static void Invalidate(Transform stalePlayer)")
+        self.assertIn("cachedHealth != null && cachedHealth.IsAlive", resolve)
+        self.assertIn("playerHealth != null && playerHealth.IsAlive", resolve)
+        self.assertIn("cachedPlayer != stalePlayer", invalidate)
+        self.assertIn("cachedPlayer = null", invalidate)
+        self.assertIn("nextLookupTime = Time.time + LookupRetrySeconds", invalidate)
+
+        boss = read("Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs")
+        resolve_boss = method_body(boss, "private void ResolveTarget()")
+        update_boss = method_body(boss, "private void Update()")
+        perform = method_body(boss, "private IEnumerator PerformAttack(")
+        self.assertIn("targetHealth = target.GetComponentInParent<CombatHealth>()", resolve_boss)
+        self.assertIn("!targetHealth.IsAlive", resolve_boss)
+        self.assertIn("PlayerTargetResolver.Invalidate(staleTarget)", resolve_boss)
+        self.assertIn("targetHealth == null || !targetHealth.IsAlive", update_boss)
+        self.assertIn("targetHealth == null || !targetHealth.IsAlive", perform)
+
+    def test_heavy_enemy_telegraph_uses_a_snapshot_and_misses_after_a_dodge(selfelf):
+
         think = method_body(self.source, "private void Think()")
         resolve = method_body(self.source, "private void ResolveTelegraphedAttack()")
         self.assertIn("pendingAttackPoint = targetHealth.transform.position;", think)
