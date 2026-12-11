@@ -36,6 +36,14 @@ class RegionContentTests(unittest.TestCase):
         self.assertGreaterEqual(catalogue.count("MapLocationKind.Dungeon"), 3)
         self.assertGreaterEqual(catalogue.count("MapLocationKind.Secret"), 3)
 
+    def test_boss_arenas_have_distinct_regional_graybox_identity(self):
+        builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
+        self.assertIn("CreateBossArena(region, stone, accent)", builder)
+        self.assertIn("CreateArenaRing(", builder)
+        for marker in ("Ember Arena Basalt Spike", "Frost Arena Ice Spire",
+                       "Mire Arena Shallow Pool", "Citadel Arena Rift Sigil"):
+            self.assertIn(marker, builder)
+
     def test_region_catalogue_keeps_all_five_regions(self):
         catalogue = read("Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs")
         for region in ("VerdantReach", "EmberScar", "Frostveil", "DrownedMire", "HollowCitadel"):

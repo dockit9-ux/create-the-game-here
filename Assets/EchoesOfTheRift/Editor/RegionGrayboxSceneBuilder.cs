@@ -123,7 +123,11 @@ namespace EchoesOfTheRift.Editor
             WorldRegionDefinition nextRegion = NextRegion(region, allRegions);
             if (nextRegion != null) CreateGate(nextRegion);
             BossDefinition regionalBoss = FindBoss(region.RegionId, bosses);
-            if (regionalBoss != null) CreateBoss(regionalBoss);
+            if (regionalBoss != null)
+            {
+                CreateBossArena(region, stone, accent);
+                CreateBoss(regionalBoss);
+            }
 
             var spawn = new GameObject("Region Spawn Point");
             spawn.transform.position = new Vector3(0f, 0.15f, -4f);
@@ -650,6 +654,106 @@ namespace EchoesOfTheRift.Editor
             deposit.AddComponent<DestructibleWorldObject>().Configure(
                 item.ItemId, item.DisplayNameArabic, item.DisplayNameEnglish, 2,
                 null, depositId);
+        }
+
+        private static void CreateBossArena(WorldRegionDefinition region, Material stone, Material accent)
+        {
+            Vector3 center = new Vector3(7f, 0f, 7f);
+            float radius = 4.8f;
+            float pillarHeight = 2f;
+            int pillarCount = 6;
+            Material pillarMaterial = stone;
+            Material floorMaterial = accent;
+
+            switch (region.Kind)
+            {
+                case RegionKind.EnchantedForest:
+                    radius = 4.5f;
+                    pillarHeight = 1.7f;
+                    pillarCount = 6;
+                    floorMaterial = stone;
+                    break;
+                case RegionKind.VolcanicWastes:
+                    radius = 4.7f;
+                    pillarHeight = 2.4f;
+                    pillarCount = 8;
+                    floorMaterial = accent;
+                    break;
+                case RegionKind.FrozenHighlands:
+                    radius = 4.8f;
+                    pillarHeight = 3.1f;
+                    pillarCount = 7;
+                    pillarMaterial = accent;
+                    floorMaterial = stone;
+                    break;
+                case RegionKind.CursedSwamp:
+                    radius = 4.6f;
+                    pillarHeight = 1.8f;
+                    pillarCount = 6;
+                    floorMaterial = accent;
+                    break;
+                case RegionKind.RiftCitadel:
+                    radius = 5.2f;
+                    pillarHeight = 3.5f;
+                    pillarCount = 8;
+                    pillarMaterial = accent;
+                    floorMaterial = stone;
+                    break;
+            }
+
+            Prop(PrimitiveType.Cylinder, region.DisplayNameEnglish + " Boss Arena Floor - Placeholder",
+                center + Vector3.up * 0.06f,
+                new Vector3(radius * 1.55f, 0.12f, radius * 1.55f), floorMaterial);
+            CreateArenaRing(region.DisplayNameEnglish + " Arena Pylon", center,
+                radius, pillarCount, pillarHeight, pillarMaterial);
+
+            switch (region.Kind)
+            {
+                case RegionKind.EnchantedForest:
+                    Tree(center + new Vector3(-3.2f, 0f, -3.2f), 2.5f, stone, accent);
+                    Tree(center + new Vector3(3.2f, 0f, 3.2f), 2.8f, stone, accent);
+                    break;
+                case RegionKind.VolcanicWastes:
+                    for (int index = 0; index < 4; index++)
+                    {
+                        float angle = index * (Mathf.PI * 0.5f) + 0.35f;
+                        Vector3 spike = center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 2.9f;
+                        Prop(PrimitiveType.Cylinder, "Ember Arena Basalt Spike - Placeholder",
+                            spike + Vector3.up * 1.1f, new Vector3(0.55f, 1.1f, 0.55f), stone);
+                    }
+                    break;
+                case RegionKind.FrozenHighlands:
+                    for (int index = 0; index < 4; index++)
+                    {
+                        float angle = index * (Mathf.PI * 0.5f);
+                        Vector3 spire = center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 2.8f;
+                        Prop(PrimitiveType.Cylinder, "Frost Arena Ice Spire - Placeholder",
+                            spire + Vector3.up * 1.25f, new Vector3(0.35f, 1.25f, 0.35f), accent);
+                    }
+                    break;
+                case RegionKind.CursedSwamp:
+                    Prop(PrimitiveType.Cube, "Mire Arena Shallow Pool - Placeholder",
+                        center + new Vector3(0f, 0.09f, 0f), new Vector3(4.8f, 0.08f, 4.8f), accent);
+                    break;
+                case RegionKind.RiftCitadel:
+                    Prop(PrimitiveType.Sphere, "Citadel Arena Rift Sigil - Placeholder",
+                        center + new Vector3(0f, 0.42f, 0f), Vector3.one * 1.25f, accent);
+                    break;
+            }
+        }
+
+        private static void CreateArenaRing(string label, Vector3 center,
+            float radius, int count, float height, Material material)
+        {
+            int safeCount = Mathf.Clamp(count, 4, 12);
+            for (int index = 0; index < safeCount; index++)
+            {
+                float angle = index * (Mathf.PI * 2f / safeCount);
+                Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
+                Prop(PrimitiveType.Cylinder, label + " - Placeholder",
+                    center + offset + Vector3.up * (height * 0.5f),
+                    new Vector3(0.72f, height * 0.5f, 0.72f), material);
+            }
         }
 
 

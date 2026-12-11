@@ -227,6 +227,8 @@ def main():
             fail("Regional scene content is missing: " + required)
     if "GameObject.FindGameObjectWithTag(\"Player\")" not in (ROOT / "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs").read_text(encoding="utf-8"):
         fail("Region deposits cannot resolve the persistent player world-state service.")
+    if "CreateBossArena(region, stone, accent)" not in region_builder or "CreateArenaRing(" not in region_builder:
+        fail("Regional bosses are missing their dedicated graybox arena generation.")
 
     lock_on = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs").read_text(encoding="utf-8")
     combat_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
