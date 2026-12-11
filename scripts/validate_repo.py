@@ -36,7 +36,13 @@ REQUIRED_FILES = (
     "tests/test_enemy_line_of_sight.py",
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs",
+    "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationVisualSet.cs",
+    "Assets/EchoesOfTheRift/Editor/GeneratedArtAssetPostprocessor.cs",
     "Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs",
+    "Assets/EchoesOfTheRift/Tests/PlayMode/TransformationVisualSetPlayModeTests.cs",
+    "Tools/Blender/generate_eotr_assets.py",
+    "tests/test_generated_art_pipeline.py",
+    ".github/workflows/blender-art-pipeline.yml",
     "Assets/EchoesOfTheRift/Runtime/Abilities/AbilityDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Abilities/PlayerAbilityCaster.cs",
     "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
@@ -933,6 +939,38 @@ def main():
             fail("Gameplay HUD transformation milestone toast is incomplete: " + required)
     if "UnlockForm_EmitsOneMilestoneNotificationAndRestoreEmitsNone" not in transformation_editmode:
         fail("Unity EditMode test for one-time transformation milestone notifications is missing.")
+    visual_set = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationVisualSet.cs").read_text(encoding="utf-8")
+    generated_importer = (ROOT / "Assets/EchoesOfTheRift/Editor/GeneratedArtAssetPostprocessor.cs").read_text(encoding="utf-8")
+    generated_scene_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+    combat_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")
+    visual_playmode = (ROOT / "Assets/EchoesOfTheRift/Tests/PlayMode/TransformationVisualSetPlayModeTests.cs").read_text(encoding="utf-8")
+    art_tests = (ROOT / "tests/test_generated_art_pipeline.py").read_text(encoding="utf-8")
+    if ("public Renderer[] ActivateForm(TransformationForm form)" not in visual_set or
+            "public Renderer[] RestoreBaseVisual()" not in visual_set or
+            "activeAnimator = activeEntry.VisualRoot.GetComponentInChildren<Animator>(true)" not in visual_set or
+            'activeAnimator.SetFloat("MoveSpeed"' not in visual_set or
+            "visualSet.ActivateForm(definition.Form)" not in transformation_controller or
+            "visualSet.RestoreBaseVisual()" not in transformation_controller or
+            'activationTrigger = "Transform"' not in transformation_controller or
+            "CreateGeneratedTransformationVisualSet(player, warrior, motor)" not in generated_scene_builder or
+            "ModelImporterAnimationType.Generic" not in generated_importer or
+            "ModelImporterAvatarSetup.CreateFromThisModel" not in generated_importer or
+            "BlendTreeType.Simple1D" not in generated_importer or
+            '"Transform_End", "TransformEnd"' not in generated_importer or
+            "new LODGroup()" not in generated_importer or
+            "visualSet.ActiveAnimator" not in combat_controller):
+        fail("Blender-imported rigged transformation visuals are not fully connected to the Unity player/Animator/LOD path.")
+    for required in ("ActivateForm_ShowsOnlyTheSelectedRigAndReturnsItsRenderers",
+                     "SwitchingForms_HidesThePreviousRigWithoutDuplicatingVisibleCharacters",
+                     "RestoreBaseVisual_HidesEveryFormAndRestoresTheOriginalHero",
+                     "ActivateMissingForm_DoesNotHideTheCurrentCharacter"):
+        if required not in visual_playmode:
+            fail("Unity PlayMode transformation visual regression is missing: " + required)
+    for required in ("test_committed_blender_assets_have_verified_hashes_and_distinct_form_geometry",
+                     "test_unity_importer_builds_rigged_prefabs_animators_and_environment_lod_group",
+                     "test_generated_character_prefabs_are_wired_to_live_transformation_switching"):
+        if required not in art_tests:
+            fail("Generated art pipeline source regression is missing: " + required)
     for required in ("BossVictory_UnlocksOnlyTheTransformationConfiguredForThatMilestone",
                      "Restore_ReconcilesBossMilestonesWithTransformationUnlocks"):
         if required not in transformation_editmode:
