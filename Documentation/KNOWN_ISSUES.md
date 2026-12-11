@@ -129,3 +129,10 @@ GitHub admin and push permissions were verified. Branch protection settings were
 - Boss projectile reuse now calls `GetComponent<BossRiftProjectile>()` before adding a component, preventing component accumulation on pooled primitive projectiles. A Unity PlayMode regression test checks same-instance reuse and exactly one boss-projectile component.
 - Quality Gate #736 push and #737 PR passed 208 Python/source-contract tests. The earlier #726–#735 failures came from the resolver file being created on the default branch rather than the feature branch and a missing Python test helper; both were corrected before the green checkpoint.
 - **Still unverified:** C# compilation, Unity PlayMode projectile lifecycle, actual enemy/boss startup with player discovery, multi-enemy/boss crowd profiling and Android runtime testing. No Unity build or APK was produced.
+
+
+## Dodgeable heavy/elite and boss telegraphs — 2026-12-11
+
+- Heavy/Elite wind-ups capture a position snapshot and miss when the player leaves the warned radius before the strike resolves. The strike also rechecks range, melee facing and line of sight. Pending attacks are cancelled on Stagger, target reassignment and disable.
+- Boss melee and projectile attacks now resolve against the position used by their telegraph rather than silently tracking the live player during the warning window. Quality Gate #764/#765 passed 215 Python/source-contract tests.
+- **Still unverified:** actual Unity compilation, PlayMode dodge timing, warning rendering/animation readability, boss projectile flight, crowd/path navigation, and Android device combat feel. Existing enemies/bosses remain blockout/source foundations until original models, rigs, animation clips, VFX and audio are authored and validated. No Unity cloud build or APK was produced.
