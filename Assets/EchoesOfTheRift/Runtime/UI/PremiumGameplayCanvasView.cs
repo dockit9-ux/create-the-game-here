@@ -254,6 +254,13 @@ namespace EchoesOfTheRift.UI
             PremiumCanvasUIFactory.CreateButton(safeArea, "Pause Game",
                 "إيقاف", "PAUSE", new Vector2(0.905f, 0.91f), new Vector2(0.985f, 0.98f),
                 Vector2.zero, Vector2.zero, OpenPause);
+            PremiumCanvasUIFactory.CreateButton(safeArea, "Open Diagnostics",
+                "الأداء", "PERF", new Vector2(0.02f, 0.705f), new Vector2(0.125f, 0.77f),
+                Vector2.zero, Vector2.zero,
+                () =>
+                {
+                    if (diagnostics != null) diagnostics.SetVisible(!diagnostics.IsVisible);
+                });
         }
 
         private void BuildBossAndTargetBars()
