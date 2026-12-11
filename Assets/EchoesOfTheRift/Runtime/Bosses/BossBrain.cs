@@ -27,6 +27,7 @@ namespace EchoesOfTheRift.Bosses
         private float nextAttackTime;
         private bool attacking;
         private int phaseIndex;
+        private string lastAttackId;
         private readonly Collider[] overlapBuffer = new Collider[48];
         private readonly HashSet<CombatHealth> shockwaveTargets = new HashSet<CombatHealth>();
         private readonly MaterialPropertyBlock telegraphPropertyBlock = new MaterialPropertyBlock();
@@ -160,6 +161,7 @@ namespace EchoesOfTheRift.Bosses
             BossAttackPatternDefinition attack = ChooseAttack(distance);
             if (attack != null && Time.time >= nextAttackTime)
             {
+                lastAttackId = attack.AttackId;
                 attackRoutine = StartCoroutine(PerformAttack(attack));
                 return;
             }
@@ -172,6 +174,7 @@ namespace EchoesOfTheRift.Bosses
             BossAttackPatternDefinition[] attacks = definition.Attacks;
             if (attacks == null || attacks.Length == 0) return null;
             int start = UnityEngine.Random.Range(0, attacks.Length);
+            BossAttackPatternDefinition repeatedFallback = null;
             for (int offset = 0; offset < attacks.Length; offset++)
             {
                 BossAttackPatternDefinition candidate = attacks[(start + offset) % attacks.Length];
@@ -181,9 +184,15 @@ namespace EchoesOfTheRift.Bosses
                 if (phaseIndex == 0 && candidate.Style == BossAttackStyle.RiftProjectile &&
                     distance < definition.AttackRange)
                     continue;
-                return candidate;
+
+                if (candidate.AttackId != lastAttackId)
+                    return candidate;
+
+                // If only one pattern is valid at this distance, allow it rather than idling.
+                if (repeatedFallback == null)
+                    repeatedFallback = candidate;
             }
-            return null;
+            return repeatedFallback;
         }
 
         private IEnumerator PerformAttack(BossAttackPatternDefinition attack)
