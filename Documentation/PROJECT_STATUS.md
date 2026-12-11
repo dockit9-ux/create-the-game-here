@@ -4,9 +4,16 @@ Last updated: 2026-12-11.
 
 ## Latest repository validation — 2026-12-11
 
-- Latest code head before this documentation update: `1f489e99e0511033e53c2d8ce46ac7ba58e40253` on `feature/unity-foundation`.
-- GitHub Repository Quality Gate runs #457 (push) and #458 (pull request) both passed: 166 Python source/integrity tests and Unity metadata validation.
-- These workflows do not compile C# in Unity, execute EditMode/PlayMode tests, produce an APK, or measure device performance.
+- Latest verified source-test head: `0324ac937f81c784192bace72042e84f3232db44` on `feature/unity-foundation`.
+- GitHub Repository Quality Gate run #468 passed: Unity project metadata validation and 170 Python source/integrity tests.
+- Run #468 checks the presence/metadata of the newly added Unity test assemblies; it does not compile C# in Unity, execute EditMode/PlayMode tests, produce an APK, or measure device performance.
+
+## Unity Test Framework scaffolding — 2026-12-11
+
+- Added separate `EchoesOfTheRift.EditModeTests` and `EchoesOfTheRift.PlayModeTests` assemblies under `Assets/EchoesOfTheRift/Tests/`, referencing the runtime assembly and Unity Test Framework test assemblies.
+- Initial EditMode coverage checks damage-data invariants, weapon configuration clamps, null quest objectives/reward clamps, save schema defaults and invalid-slot guards.
+- Initial PlayMode coverage checks object-pool instance reuse and protects a reused object from an earlier delayed-release lease.
+- These are authored Unity tests, not test results: they have not yet been imported, compiled or executed by Unity 6000.3.30f1. A real cloud Unity test/build run is still required.
 
 ## First Unity cloud compiler attempt — 2026-12-11
 
