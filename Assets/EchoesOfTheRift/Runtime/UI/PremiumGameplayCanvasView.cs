@@ -60,6 +60,7 @@ namespace EchoesOfTheRift.UI
         private Image joystickBaseImage;
         private Image[] touchActionImages = new Image[11];
         private RTLTextMeshPro[] touchActionLabels = new RTLTextMeshPro[11];
+        private readonly bool[] touchPressed = new bool[11];
         private readonly string[] actionArabic =
         {
             "هجوم", "ثقيل", "قفز", "تفادٍ", "صد", "تحوّل",
@@ -81,6 +82,7 @@ namespace EchoesOfTheRift.UI
         };
         private float introTime;
         private float refreshAt;
+        private float nextBossSearchAt;
         private bool settingsPanelOpen;
 
         private void OnEnable()
@@ -665,8 +667,12 @@ namespace EchoesOfTheRift.UI
                 targetText.transform.parent.gameObject.SetActive(false);
             }
 
-            if (trackedBoss == null || trackedBoss.IsDefeated)
+            if (trackedBoss != null && trackedBoss.IsDefeated)
+                trackedBoss = null;
+
+            if (trackedBoss == null && Time.unscaledTime >= nextBossSearchAt)
             {
+                nextBossSearchAt = Time.unscaledTime + 1.5f;
                 BossBrain[] bosses = FindObjectsByType<BossBrain>(FindObjectsSortMode.None);
                 for (int i = 0; i < bosses.Length; i++)
                 {
@@ -757,7 +763,6 @@ namespace EchoesOfTheRift.UI
                     abilityText.text = PremiumCanvasUIFactory.Localized("القدرة: ", "ABILITY: ") + secondary;
             }
 
-            UpdateTouchActionColors();
         }
 
         private void UpdateTouchVisuals()
@@ -799,14 +804,17 @@ namespace EchoesOfTheRift.UI
         private void UpdateTouchActionColors()
         {
             if (touchActionImages == null || mobileInput == null) return;
-            bool[] pressed =
-            {
-                mobileInput.IsLightHeld, mobileInput.IsHeavyHeld, mobileInput.IsJumpHeld,
-                mobileInput.IsDodgeHeld, mobileInput.IsBlockHeld, mobileInput.IsTransformHeld,
-                mobileInput.IsLockOnHeld, mobileInput.IsCycleAbilityHeld,
-                mobileInput.IsSecondaryAbilityHeld, mobileInput.IsAbilityHeld,
-                mobileInput.IsInteractHeld
-            };
+            touchPressed[0] = mobileInput.IsLightHeld;
+            touchPressed[1] = mobileInput.IsHeavyHeld;
+            touchPressed[2] = mobileInput.IsJumpHeld;
+            touchPressed[3] = mobileInput.IsDodgeHeld;
+            touchPressed[4] = mobileInput.IsBlockHeld;
+            touchPressed[5] = mobileInput.IsTransformHeld;
+            touchPressed[6] = mobileInput.IsLockOnHeld;
+            touchPressed[7] = mobileInput.IsCycleAbilityHeld;
+            touchPressed[8] = mobileInput.IsSecondaryAbilityHeld;
+            touchPressed[9] = mobileInput.IsAbilityHeld;
+            touchPressed[10] = mobileInput.IsInteractHeld;
 
             for (int i = 0; i < touchActionImages.Length; i++)
             {
