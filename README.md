@@ -45,6 +45,12 @@ See `Documentation/` on `feature/unity-foundation` for:
 - `CLOUD_BUILD_SETUP.md` — the remaining Unity Build Automation authorization and configuration steps.
 - `ASSET_LICENSES.md` — asset provenance and licensing policy.
 
+## Free-only build policy
+
+- Use Unity Personal where eligible; no subscription, payment card, pay-as-you-go plan, or paid asset is authorized.
+- Use only Unity DevOps' included free monthly usage. Official 2026 allowances list 200 Windows Micro minutes, 100 Mac Standard minutes, 100 Linux Micro minutes, 25 GB shared cloud storage, and 100 GB egress. Verify the account's remaining allowance before every cloud build.
+- Stop cloud builds immediately when a free allowance is exhausted. Never upgrade the machine, add a payment method, enable pay-as-you-go, raise spending limits, or continue using billable overages.
+
 ## Delivery policy
 
 No final APK or release claim is made until the project has been imported and compiled by the pinned Unity Editor, the required Unity tests have passed, all five regions and core gameplay systems have met their acceptance criteria, Android ARM64 builds are verified, and device testing has been recorded. Cloud-build access and any paid usage must be explicitly authorized by the repository owner.
