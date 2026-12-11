@@ -32,7 +32,6 @@ namespace EchoesOfTheRift.UI
         private RTLTextMeshPro craftingStatus;
         private RTLTextMeshPro shopSummary;
         private RTLTextMeshPro shopStatus;
-        private float refreshAt;
 
         private void Awake()
         {
@@ -99,13 +98,16 @@ namespace EchoesOfTheRift.UI
 
         private void HandleInventoryChanged()
         {
-            RefreshCrafting();
-            RefreshShop();
+            if (craftingPanelRoot != null && craftingPanelRoot.activeInHierarchy)
+                RefreshCrafting();
+            if (shopPanelRoot != null && shopPanelRoot.activeInHierarchy)
+                RefreshShop();
         }
 
         private void HandleEquipmentChanged()
         {
-            RefreshShop();
+            if (shopPanelRoot != null && shopPanelRoot.activeInHierarchy)
+                RefreshShop();
         }
 
         private void Update()
@@ -126,12 +128,7 @@ namespace EchoesOfTheRift.UI
                 if (shopOpen) RefreshShop();
             }
 
-            if ((craftingOpen || shopOpen) && Time.unscaledTime >= refreshAt)
-            {
-                refreshAt = Time.unscaledTime + 0.4f;
-                if (craftingOpen) RefreshCrafting();
-                if (shopOpen) RefreshShop();
-            }
+
         }
 
         private void BuildCraftingPanel()
@@ -239,7 +236,7 @@ namespace EchoesOfTheRift.UI
 
         private void RefreshCrafting()
         {
-            if (craftingContent == null) return;
+            if (craftingContent == null || (craftingPanelRoot != null && !craftingPanelRoot.activeInHierarchy)) return;
             ClearRows(craftingContent);
 
             if (crafting == null || inventory == null)
@@ -339,7 +336,7 @@ namespace EchoesOfTheRift.UI
 
         private void RefreshShop()
         {
-            if (shopContent == null) return;
+            if (shopContent == null || (shopPanelRoot != null && !shopPanelRoot.activeInHierarchy)) return;
             ClearRows(shopContent);
 
             if (shop == null || shop.InventoryData == null || shop.EquipmentData == null)
@@ -384,6 +381,9 @@ namespace EchoesOfTheRift.UI
                 if (weapon == null) continue;
                 bool unlocked = equipment.IsWeaponUnlocked(weapon.WeaponId);
                 bool equipped = equipment.EquippedWeaponId == weapon.WeaponId;
+                bool canAct = unlocked
+                    ? !equipped
+                    : shop.InventoryData.Currency >= weapon.UnlockCost;
                 string details = unlocked
                     ? PremiumCanvasUIFactory.Localized(equipped ? "مجهّز" : "مفتوح",
                         equipped ? "EQUIPPED" : "UNLOCKED")
@@ -393,7 +393,7 @@ namespace EchoesOfTheRift.UI
                     WeaponName(weapon.Category), details,
                     !unlocked ? PremiumCanvasUIFactory.Localized("شراء", "BUY") :
                         PremiumCanvasUIFactory.Localized("تجهيز", "EQUIP"),
-                    !equipped, () =>
+                    canAct, () =>
                     {
                         shop.TryPurchaseOrEquipWeapon(weapon.WeaponId);
                         RefreshShop();
@@ -414,6 +414,9 @@ namespace EchoesOfTheRift.UI
                 if (armour == null) continue;
                 bool unlocked = equipment.IsArmourUnlocked(armour.ArmourId);
                 bool equipped = equipment.EquippedArmourId == armour.ArmourId;
+                bool canAct = unlocked
+                    ? !equipped
+                    : shop.InventoryData.Currency >= armour.UnlockCost;
                 string details = unlocked
                     ? PremiumCanvasUIFactory.Localized(equipped ? "مجهّز" : "مفتوح",
                         equipped ? "EQUIPPED" : "UNLOCKED")
@@ -423,7 +426,7 @@ namespace EchoesOfTheRift.UI
                     armour.DisplayName, details,
                     !unlocked ? PremiumCanvasUIFactory.Localized("شراء", "BUY") :
                         PremiumCanvasUIFactory.Localized("تجهيز", "EQUIP"),
-                    !equipped, () =>
+                    canAct, () =>
                     {
                         shop.TryPurchaseOrEquipArmour(armour.ArmourId);
                         RefreshShop();
@@ -447,7 +450,7 @@ namespace EchoesOfTheRift.UI
                     PremiumCanvasUIFactory.Localized("المستوى ", "LEVEL ") +
                         level + "/5  •  " + PremiumCanvasUIFactory.Localized("السعر ", "PRICE ") + price,
                     PremiumCanvasUIFactory.Localized("ترقية", "UPGRADE"),
-                    level < 5, () =>
+                    level < 5 && shop.InventoryData.Currency >= price, () =>
                     {
                         shop.TryUpgradeEquippedWeaponInShop();
                         RefreshShop();
@@ -465,7 +468,7 @@ namespace EchoesOfTheRift.UI
                         level + "/" + armour.MaximumUpgradeLevel + "  •  " +
                         PremiumCanvasUIFactory.Localized("السعر ", "PRICE ") + price,
                     PremiumCanvasUIFactory.Localized("ترقية", "UPGRADE"),
-                    level < armour.MaximumUpgradeLevel, () =>
+                    level < armour.MaximumUpgradeLevel && shop.InventoryData.Currency >= price, () =>
                     {
                         shop.TryUpgradeEquippedArmourInShop();
                         RefreshShop();
@@ -504,21 +507,23 @@ namespace EchoesOfTheRift.UI
         {
             RectTransform row = CreateRow(parent, "Merchant Item " + id, 112f,
                 new Color(0.075f, 0.105f, 0.18f, 0.96f));
-            float textMax = GameLocale.IsRightToLeft ? 0.68f : 0.68f;
+            float textMin = GameLocale.IsRightToLeft ? 0.32f : 0.035f;
+            float textMax = GameLocale.IsRightToLeft ? 0.965f : 0.68f;
             PremiumCanvasUIFactory.CreateText(row, "Merchant Item Name",
                 name, name,
-                new Vector2(0.035f, 0.55f), new Vector2(textMax, 0.95f),
+                new Vector2(textMin, 0.55f), new Vector2(textMax, 0.95f),
                 Vector2.zero, Vector2.zero, 18f, Color.white,
                 TextAlignmentOptions.Center, FontStyles.Bold);
             PremiumCanvasUIFactory.CreateText(row, "Merchant Item Details",
                 details, details,
-                new Vector2(0.035f, 0.08f), new Vector2(textMax, 0.55f),
+                new Vector2(textMin, 0.08f), new Vector2(textMax, 0.55f),
                 Vector2.zero, Vector2.zero, 15f,
                 new Color(0.76f, 0.83f, 0.94f), TextAlignmentOptions.Center);
             Button actionButton = PremiumCanvasUIFactory.CreateButton(row,
                 "Merchant Action " + id,
                 buttonLabel, buttonLabel,
-                new Vector2(0.72f, 0.18f), new Vector2(0.97f, 0.82f),
+                GameLocale.IsRightToLeft ? new Vector2(0.03f, 0.18f) : new Vector2(0.72f, 0.18f),
+                GameLocale.IsRightToLeft ? new Vector2(0.28f, 0.82f) : new Vector2(0.97f, 0.82f),
                 Vector2.zero, Vector2.zero, action, true);
             actionButton.interactable = canAct;
         }
