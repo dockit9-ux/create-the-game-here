@@ -7,6 +7,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 0 | New repo, branches and draft PR | Implemented | Repository exists; PR #1 remains draft |
 | 0 | Complete 31-section master prompt audit | Implemented | PROMPT_COVERAGE_MATRIX.md maps every section to current source, graybox, blockers and required acceptance evidence; the game itself remains incomplete |
 | 0 | Unity toolchain pin | Implemented | 6000.3.30f1 / URP 17.3.0 / Input System 1.20.2 |
+| 0 | Active Input Handling uses Input System Package (New) | Partially implemented | Editor bootstrap configures and verifies global Player Settings plus active Build Profile override; first UBA import and Android touch test pending |
 | 0 | Unity import and C# compilation | Blocked | Unity Dashboard Source Control and Default Android target settings are saved, but no UBA worker has run checkout/import/compile yet |
 | 0 | Active URP asset and mobile settings | Partially implemented | Cloud pre-export configures the URP asset, validates the active pipeline, applies Android 11+/ARM64/IL2CPP, landscape/fullscreen and APK settings; actual worker execution pending |
 | 0 | Source repository CI | Tested | Python metadata/integrity workflow passed |
