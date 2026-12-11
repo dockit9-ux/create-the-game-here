@@ -48,6 +48,13 @@ namespace EchoesOfTheRift.UI
         private GUIStyle detailStyle;
 
         public bool IsOpen => isOpen;
+        public PlayerInventory InventoryData => inventory;
+        public string StatusMessage => statusMessage ?? string.Empty;
+
+        public void UseItemFromUI(string itemId)
+        {
+            UseItem(itemId);
+        }
 
         public void Configure(PlayerInventory playerInventory, PlayerSaveController save,
             MobileTouchInput touch, GameSettingsController gameSettings, WorldMapController map,
@@ -137,6 +144,7 @@ namespace EchoesOfTheRift.UI
 
         private void OnGUI()
         {
+            if (PremiumInventoryJournalCanvasView.IsActive) return;
             if (inventory == null) return;
             Rect screenSafe = Screen.safeArea;
             Rect safe = new Rect(screenSafe.x, Screen.height - screenSafe.yMax,
