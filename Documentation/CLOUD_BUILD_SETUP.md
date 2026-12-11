@@ -66,3 +66,9 @@ A saved Dashboard setting, green source-validation workflow or pre-export source
 ## Billing safety
 
 Build Automation is part of Unity DevOps. Its free allowance is shared across DevOps services; build minutes, concurrency and artifact storage affect usage. Do not enable paid usage, upgrade a machine, raise spending limits or activate paid services without the account owner's explicit choice.
+
+## First Unity worker result — 2026-12-11
+
+The first manual technical validation build was launched on the saved `Default Android` target with no settings or billing changes. Unity Build Automation successfully checked out `feature/unity-foundation` at commit `5a08f1b9d010f8f54e144d738b3b0da1171e9dbe` using the pinned Editor `6000.3.30f1` and free-tier Windows Micro worker. The build phase failed during C# compilation (21 reported compiler errors); Android player export and publish did not complete, and no APK artifact exists. The failed run consumed 4:36 of the included Windows allowance.
+
+The report's actionable source defects have been corrected on the feature branch: duplicate members in `PlayerEquipment.cs` were removed; the three `PerformanceDiagnosticsOverlay` callers now import `EchoesOfTheRift.Diagnostics`; and the manifest now pins Unity's built-in Animation, Audio and Particle System modules (`1.0.0`). Three new regression tests guard these fixes. Repository Quality Gate run [#48723491948](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48723491948) passed 103 Python tests. This CI result does not prove that Unity now compiles; a second cloud worker run is the next validation gate.
