@@ -212,6 +212,20 @@ def main():
 
     premium_menu = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumMainMenuCanvasView.cs").read_text(encoding="utf-8")
     premium_hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs").read_text(encoding="utf-8")
+    premium_diagnostics = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumDiagnosticsCanvasView.cs").read_text(encoding="utf-8")
+    diagnostics_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")
+    for required in ("diagnostics.DisplayedFps", "diagnostics.DisplayedFrameMilliseconds",
+                     "diagnostics.AllocatedMemoryBytes", "diagnostics.ReservedMemoryBytes",
+                     "diagnostics.ActiveEnemies", "diagnostics.ActiveBosses",
+                     "diagnostics.ActiveParticleSystems", "diagnostics.IsRegionLoading",
+                     "diagnostics.SetVisible(false)"):
+        if required not in premium_diagnostics:
+            fail("Premium diagnostics Canvas is missing live metrics: " + required)
+    if ("PremiumDiagnosticsCanvasView.IsActive" not in diagnostics_source or
+            "AddComponent<PremiumDiagnosticsCanvasView>()" not in validation_scene or
+            "premiumDiagnostics.Configure(diagnostics)" not in validation_scene or
+            '"Open Diagnostics"' not in premium_hud):
+        fail("Premium diagnostics Canvas is not wired or legacy IMGUI is not suppressed.")
     for required in ("nextBossSearchAt = Time.unscaledTime + 1.5f",
                      "private readonly bool[] touchPressed = new bool[11]",
                      "touchPressed[10] = mobileInput.IsInteractHeld"):
