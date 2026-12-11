@@ -172,7 +172,20 @@ namespace EchoesOfTheRift.Editor
             sun.type = LightType.Directional;
             sun.intensity = 1.1f;
             sunObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
-            sunObject.AddComponent<WorldAtmosphereController>().Configure(sun, region);
+            WorldAtmosphereController atmosphere = sunObject.AddComponent<WorldAtmosphereController>();
+            atmosphere.Configure(sun, region);
+            ParticleSystem weatherParticles = CreateRegionalWeatherParticles(region);
+            if (weatherParticles != null)
+            {
+                atmosphere.ConfigureWeatherParticles(new[]
+                {
+                    new WeatherParticleBinding
+                    {
+                        weather = region.DefaultWeather,
+                        particles = weatherParticles
+                    }
+                });
+            }
 
             if (!EditorSceneManager.SaveScene(scene, scenePath))
                 throw new System.InvalidOperationException("Could not save region scene: " + scenePath);
@@ -1053,6 +1066,70 @@ namespace EchoesOfTheRift.Editor
             if (renderer != null && accent != null) renderer.sharedMaterial = accent;
 
             hazard.AddComponent<EnvironmentalHazard>().Configure(damage, interval);
+        }
+
+
+        private static ParticleSystem CreateRegionalWeatherParticles(WorldRegionDefinition region)
+        {
+            if (region == null) return null;
+            WorldWeather weather = region.DefaultWeather;
+            if (weather != WorldWeather.VolcanicAsh &&
+                weather != WorldWeather.Snow &&
+                weather != WorldWeather.Blizzard &&
+                weather != WorldWeather.RiftStorm)
+                return null;
+
+            GameObject weatherObject = new GameObject(region.DisplayNameEnglish + " Weather Particles");
+            weatherObject.transform.position = new Vector3(0f, 7.5f, 0f);
+            ParticleSystem particles = weatherObject.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = particles.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 180;
+            main.startLifetime = weather == WorldWeather.Snow
+                ? new ParticleSystem.MinMaxCurve(4.5f, 7.5f)
+                : weather == WorldWeather.VolcanicAsh
+                    ? new ParticleSystem.MinMaxCurve(3.5f, 6f)
+                    : new ParticleSystem.MinMaxCurve(2.5f, 4.5f);
+            main.startSpeed = weather == WorldWeather.Snow
+                ? new ParticleSystem.MinMaxCurve(0.25f, 0.85f)
+                : weather == WorldWeather.VolcanicAsh
+                    ? new ParticleSystem.MinMaxCurve(0.45f, 1.35f)
+                    : new ParticleSystem.MinMaxCurve(0.8f, 1.8f);
+            main.startSize = weather == WorldWeather.RiftStorm
+                ? new ParticleSystem.MinMaxCurve(0.08f, 0.22f)
+                : new ParticleSystem.MinMaxCurve(0.045f, 0.12f);
+            main.startColor = weather == WorldWeather.Snow
+                ? new Color(0.82f, 0.93f, 1f, 0.78f)
+                : weather == WorldWeather.VolcanicAsh
+                    ? new Color(0.48f, 0.36f, 0.27f, 0.62f)
+                    : new Color(0.66f, 0.34f, 0.95f, 0.72f);
+            main.gravityModifier = weather == WorldWeather.Snow ? 0.08f :
+                weather == WorldWeather.VolcanicAsh ? 0.16f : -0.025f;
+
+            ParticleSystem.EmissionModule emission = particles.emission;
+            emission.rateOverTime = weather == WorldWeather.Snow ? 26f :
+                weather == WorldWeather.VolcanicAsh ? 14f : 18f;
+
+            ParticleSystem.ShapeModule shape = particles.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(26f, 4.5f, 26f);
+
+            ParticleSystem.VelocityOverLifetimeModule drift = particles.velocityOverLifetime;
+            if (weather == WorldWeather.RiftStorm)
+            {
+                drift.enabled = true;
+                drift.space = ParticleSystemSimulationSpace.Local;
+                drift.x = new ParticleSystem.MinMaxCurve(-0.65f, 0.65f);
+                drift.z = new ParticleSystem.MinMaxCurve(-0.65f, 0.65f);
+                drift.y = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+            }
+
+            ParticleSystemRenderer renderer = particles.GetComponent<ParticleSystemRenderer>();
+            if (renderer != null) renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            return particles;
         }
 
 

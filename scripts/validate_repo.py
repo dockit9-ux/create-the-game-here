@@ -93,6 +93,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
     "tests/test_region_scene_versioning.py",
+    "tests/test_region_weather.py",
     "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs",
@@ -255,6 +256,14 @@ def main():
         fail("Regional resource nodes cannot publish scoped quest signals.")
     if "public bool IsActive(string questId)" not in (ROOT / "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs").read_text(encoding="utf-8"):
         fail("Quest dialogue must distinguish active and completed quests.")
+    atmosphere_runtime = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs").read_text(encoding="utf-8")
+    if ("ConfigureWeatherParticles" not in atmosphere_runtime or
+            "ConfigureWeatherParticles(new[]" not in region_builder or
+            "CreateRegionalWeatherParticles(region)" not in region_builder):
+        fail("Regional weather particle systems are not bound to the atmosphere controller.")
+    for weather in ("WorldWeather.VolcanicAsh", "WorldWeather.Snow", "WorldWeather.RiftStorm"):
+        if weather not in region_builder:
+            fail("A regional weather particle profile is missing: " + weather)
     if "CreateBossArena(region, stone, accent)" not in region_builder or "CreateArenaRing(" not in region_builder:
         fail("Regional bosses are missing their dedicated graybox arena generation.")
 

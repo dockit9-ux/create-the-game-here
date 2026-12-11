@@ -67,6 +67,12 @@ namespace EchoesOfTheRift.World
             UpdateLighting();
         }
 
+        public void ConfigureWeatherParticles(WeatherParticleBinding[] bindings)
+        {
+            weatherParticles = bindings;
+            if (Application.isPlaying) ApplyWeather(currentWeather);
+        }
+
         public void SetWeather(WorldWeather weather)
         {
             currentWeather = weather;
