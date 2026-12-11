@@ -1,3 +1,12 @@
+## Latest source checkpoint — 2026-12-11 (diagnostics Canvas and HUD mobile-efficiency pass)
+
+- Latest verified code head: `8c59e336f516b0ecb7f309e75f4f4acff8ad4453` on `feature/unity-foundation`.
+- Added `PremiumDiagnosticsCanvasView` to present the existing live diagnostics source through Canvas/RTLTextMeshPro: FPS, frame time, allocated/reserved memory, active enemies/bosses/particle systems and region-loading state. The HUD now has a diagnostics toggle, and the legacy diagnostics IMGUI panel is suppressed while the Canvas view is enabled.
+- Reduced source-side HUD work: boss discovery is throttled to a 1.5-second retry interval when there is no valid tracked boss; touch feedback reuses a fixed 11-entry boolean array instead of allocating a new array each update. The stale array read found in manual review was fixed and is now regression-guarded.
+- Repository Quality Gate [#614 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48859855911) and [#615 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48859866348) both passed: repository metadata validation and **193 Python/source-contract tests**.
+- Earlier source-gate failures #604–#608 were caused by the newly written validator checking a non-matching null-safe call and referencing the validation-scene variable before initialization; those validator defects were fixed. A separate stale HUD variable found in source review was fixed before the green #614/#615 checkpoint.
+- **Verification boundary:** diagnostics are now presented by a Canvas view but have not been observed running in Unity. The displayed figures are not Realme X2 Pro measurements. Unity Editor import/C# compilation, EditMode/PlayMode execution, TMP Arabic glyph rendering, actual FPS/frame-time profiling, Android export and device acceptance remain unverified. No Unity Build Automation build was launched; the pinned Unity 6000.3.30f1 toolchain was not changed.
+
 ## Latest source checkpoint — 2026-12-11 (premium crafting and merchant Canvas)
 
 - Latest source head: `dd0e7a1507317b806c2bb47b18813373ed71e8a2` on `feature/unity-foundation`.
