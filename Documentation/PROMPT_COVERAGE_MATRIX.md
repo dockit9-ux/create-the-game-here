@@ -1,6 +1,6 @@
 # Master Prompt Coverage Matrix
 
-Last audited: 2026-12-11  
+Last audited: 2026-12-12  
 Source of requirements: the owner's uploaded `ECHOES_OF_THE_RIFT.txt` master development prompt (sections 1–31 and final creative vision).
 
 ## Status definitions
@@ -47,7 +47,7 @@ Source of requirements: the owner's uploaded `ECHOES_OF_THE_RIFT.txt` master dev
 | 28 | Nine-phase roadmap and acceptance gates | Acceptance tracker and build/status documentation exist; multiple source systems have been added. | Phase 0 not accepted; later phases partial | Complete each phase in sequence with retained Unity/device evidence; do not call source presence acceptance. |
 | 29 | Full QA checklist and bug tracking | Repository integrity regression tests and known-issues record exist. | Source QA only | Add and run Unity EditMode/PlayMode tests, fresh import, scene validation, gameplay regression, Arabic rendering, mobile interruption and real-device performance/crash tests. |
 | 30 | Non-negotiable rules: no invented APIs, no false claims, no unsafe promotion | Toolchain choice and status wording are documented; feature work remains isolated; PR #1 is draft. | Process in place | Maintain exact verification evidence, protect secrets, keep paid actions owner-authorized, and do not merge until Unity acceptance is real. |
-| 31 | Start project, connect GitHub/UBA, validate and build | GitHub repository, Unity Dashboard Source Control, and `Default Android` settings including SDK 37, Bundle ID and pre-export method are saved; source CI passes. | Partially completed; first cloud worker run pending | Verify UBA checkout, Unity import/compile, package resolution, generated scenes, URP assignment and Unity tests before any player build. |
+| 31 | Start project, connect GitHub/UBA, validate and build | GitHub repository, Unity Dashboard Source Control and `Default Android` settings including SDK 37, Bundle ID and pre-export method are saved. UBA Builds #1/#2/#4 reached checkout/package or compiler stages but did not create an APK; Build #5 terminal status has not been confirmed. Blender's independent GitHub cloud pipeline now generates and commits the original art batch. | Partially completed; Unity cloud compile/build still unverified | Reconcile the Unity compile findings against the latest feature head and run a fresh pinned Unity 6000.3.30f1 import/compile/test only within the existing included free quota. Verify the URP asset, generated scenes, APK archive and Android 11+ runtime before acceptance. |
 
 ## Current verified checkpoint
 
