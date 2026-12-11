@@ -371,6 +371,80 @@ def create_hero_actions(rig, form_name):
         (7, {"Hips": (2, 0, 0), "Spine": (-5, 0, 0),
              "LeftUpperArm": (8, 0, -15), "RightUpperArm": (8, 0, 15)}),
         (14, neutral)])
+
+    block_pose = {
+        "Hips": (-7, 0, 0), "Spine": (-8, 0, 0),
+        "LeftUpperArm": (-42, 0, -38), "LeftLowerArm": (-58, 0, -15),
+        "RightUpperArm": (-42, 0, 38), "RightLowerArm": (-58, 0, 15),
+    }
+    add_action(rig, "Block", [(1, block_pose), (16, block_pose)], cyclic=True)
+    add_action(rig, "Parry", [
+        (1, {"Spine": (-7, -8, 0), "RightUpperArm": (-42, -18, -30),
+             "RightLowerArm": (-48, 0, -10), "LeftUpperArm": (-20, 0, -24)}),
+        (5, {"Spine": (5, 20, 0), "RightUpperArm": (-10, 18, -76),
+             "RightLowerArm": (-25, 0, -32), "LeftUpperArm": (-28, 0, -12)}),
+        (11, neutral)])
+    add_action(rig, "HitReact", [
+        (1, {"Hips": (4, 0, 0), "Spine": (-20, 0, 0),
+             "Chest": (-12, 0, 0), "LeftUpperArm": (12, 0, -55),
+             "RightUpperArm": (12, 0, 55)}),
+        (6, {"Hips": (0, 0, 0), "Spine": (-10, 0, 0),
+             "Chest": (-6, 0, 0), "LeftUpperArm": (5, 0, -28),
+             "RightUpperArm": (5, 0, 28)}),
+        (12, neutral)])
+    add_action(rig, "Jump", [
+        (1, {"Spine": (-4, 0, 0), "LeftUpperArm": (-18, 0, -24),
+             "RightUpperArm": (-18, 0, 24)}),
+        (5, {"Hips": (-14, 0, 0), "Spine": (8, 0, 0),
+             "LeftUpperArm": (-55, 0, -40), "RightUpperArm": (-55, 0, 40),
+             "LeftUpperLeg": (28, 0, -6), "RightUpperLeg": (28, 0, 6),
+             "LeftLowerLeg": (-38, 0, 0), "RightLowerLeg": (-38, 0, 0)}),
+        (12, {"Hips": (-8, 0, 0), "Spine": (4, 0, 0),
+              "LeftUpperArm": (-32, 0, -32), "RightUpperArm": (-32, 0, 32),
+              "LeftUpperLeg": (16, 0, -4), "RightUpperLeg": (16, 0, 4)})])
+    add_action(rig, "Fall", [
+        (1, {"Spine": (18, 0, 0), "LeftUpperArm": (-22, 0, -48),
+             "RightUpperArm": (-22, 0, 48), "LeftUpperLeg": (10, 0, -10),
+             "RightUpperLeg": (10, 0, 10)}),
+        (8, {"Spine": (22, 0, 0), "LeftUpperArm": (-30, 0, -54),
+             "RightUpperArm": (-30, 0, 54), "LeftUpperLeg": (16, 0, -12),
+             "RightUpperLeg": (16, 0, 12)})], cyclic=True)
+    add_action(rig, "Land", [
+        (1, {"Hips": (-22, 0, 0), "Spine": (16, 0, 0),
+             "LeftUpperArm": (-22, 0, -28), "RightUpperArm": (-22, 0, 28),
+             "LeftUpperLeg": (32, 0, -6), "RightUpperLeg": (32, 0, 6),
+             "LeftLowerLeg": (-52, 0, 0), "RightLowerLeg": (-52, 0, 0)}),
+        (7, {"Hips": (-8, 0, 0), "Spine": (5, 0, 0)}),
+        (13, neutral)])
+    add_action(rig, "Interact", [
+        (1, {"Spine": (8, 0, 0), "RightUpperArm": (-28, 0, -30),
+             "RightLowerArm": (-35, 0, 5)}),
+        (7, {"Spine": (20, 0, 0), "RightUpperArm": (-52, 0, -22),
+             "RightLowerArm": (-22, 0, 8)}),
+        (15, neutral)])
+    add_action(rig, "Cast", [
+        (1, {"Spine": (-7, 0, 0), "LeftUpperArm": (-34, 0, -46),
+             "RightUpperArm": (-34, 0, 46)}),
+        (7, {"Spine": (4, 0, 0), "LeftUpperArm": (-72, 0, -24),
+             "RightUpperArm": (-72, 0, 24), "LeftLowerArm": (-24, 0, -10),
+             "RightLowerArm": (-24, 0, 10)}),
+        (15, neutral)])
+    add_action(rig, "Victory", [
+        (1, {"Spine": (-5, 0, 0), "LeftUpperArm": (-28, 0, -52),
+             "RightUpperArm": (-28, 0, 52)}),
+        (7, {"Spine": (-12, 0, 0), "LeftUpperArm": (-82, 0, -22),
+             "RightUpperArm": (-82, 0, 22)}),
+        (20, {"Spine": (-8, 0, 0), "LeftUpperArm": (-75, 0, -20),
+              "RightUpperArm": (-75, 0, 20)})])
+    add_action(rig, "Defeat", [
+        (1, {"Hips": (-8, 0, 0), "Spine": (12, 0, 0),
+             "LeftUpperArm": (18, 0, -16), "RightUpperArm": (18, 0, 16)}),
+        (9, {"Hips": (38, 0, 0), "Spine": (30, 0, 0),
+             "LeftUpperArm": (44, 0, -18), "RightUpperArm": (44, 0, 18),
+             "LeftUpperLeg": (58, 0, -12), "RightUpperLeg": (58, 0, 12)}),
+        (18, {"Hips": (62, 0, 0), "Spine": (40, 0, 0),
+              "LeftUpperArm": (66, 0, -18), "RightUpperArm": (66, 0, 18)})])
+
     finisher_name = {
         "WildheartAscension": "Finisher_Wildheart",
         "AstralAscendant": "Technique_CelestialSpear",
