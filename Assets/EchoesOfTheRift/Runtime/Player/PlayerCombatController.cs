@@ -641,6 +641,7 @@ namespace EchoesOfTheRift.Player
                 : transform.forward;
 
             if (ownHealth != null) ownHealth.SetInvulnerableFor(dodgeDuration);
+            TriggerAnimation("Dodge");
             if (dodgeRoutine != null) StopCoroutine(dodgeRoutine);
             dodgeRoutine = StartCoroutine(DodgeSequence(direction));
         }
