@@ -61,6 +61,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 
 | 8 | Cross-screen legacy IMGUI-to-Canvas handoff | Partially implemented | Eleven legacy presentation screens are guarded to return immediately while their matching Canvas view is active; repository validator and regression suite enforce the guards. Quality Gate #645/#646 passed 195 Python/source-contract tests. Visual overlap, runtime lifecycle and Unity/device behaviour still need Unity/Android evidence. |
 
+| 2 | Dodgeable heavy/elite and boss telegraphs | Partially implemented | Heavy/Elite enemies now snapshot the warned player position and miss when the player dodges outside the marked radius; boss melee/projectile attacks execute against their warned position. Quality Gate #764/#765 passed 215 Python/source-contract tests. Warning readability, animation synchronization and Unity PlayMode/device acceptance remain pending. |
+
 A feature is marked Tested only when actual Unity/device output has been retained and reviewed.
 
 | 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; schema-v7 persistence now restores opened caches/doors and activated bridges; campfire restores health/energy/stamina; Unity PlayMode validation pending |
