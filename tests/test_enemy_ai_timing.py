@@ -106,7 +106,23 @@ class EnemyAITimingTests(unittest.TestCase):
         self.assertIn("cachedPlayer = null;", resolver_source)
         self.assertIn("nextLookupTime = 0f;", resolver_source)
 
+    def test_heavy_enemy_telegraph_uses_a_snapshot_and_misses_after_a_dodge(self):
+        think = method_body(self.source, "private void Think()")
+        resolve = method_body(self.source, "private void ResolveTelegraphedAttack()")
+        self.assertIn("pendingAttackPoint = targetHealth.transform.position;", think)
+        self.assertIn("Vector3 telegraphedPoint = pendingAttackPoint;", resolve)
+        self.assertIn("victim.transform.position - telegraphedPoint", resolve)
+        self.assertIn("float warnedAreaRadius = Mathf.Max(0.75f, attackRange * 0.55f)", resolve)
+        self.assertIn("warnedAreaOffset.sqrMagnitude > warnedAreaRadius * warnedAreaRadius", resolve)
+        self.assertLess(
+            resolve.index("warnedAreaOffset.sqrMagnitude > warnedAreaRadius * warnedAreaRadius"),
+            resolve.index("DealMeleeDamage(victim")
+        )
+        stagger = method_body(self.source, "public void ApplyStagger(float duration)")
+        self.assertIn("pendingAttackPoint = Vector3.zero", stagger)
+
     def test_think_cadence_scales_with_target_distance(self):
+
         think = method_body(self.source, "private void Think()")
         cadence = method_body(self.source, "private float GetThinkInterval(float distanceSquared)")
         self.assertIn("GetThinkInterval(distanceSquared)", think)
