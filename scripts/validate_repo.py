@@ -212,6 +212,13 @@ def main():
 
     premium_menu = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumMainMenuCanvasView.cs").read_text(encoding="utf-8")
     premium_hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs").read_text(encoding="utf-8")
+    for required in ("nextBossSearchAt = Time.unscaledTime + 1.5f",
+                     "private readonly bool[] touchPressed = new bool[11]",
+                     "touchPressed[10] = mobileInput.IsInteractHeld"):
+        if required not in premium_hud:
+            fail("Premium gameplay HUD is missing mobile-performance contract: " + required)
+    if "bool[] pressed =" in premium_hud:
+        fail("Premium gameplay HUD must reuse touch state instead of allocating a new array per update.")
     premium_inventory_journal = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumInventoryJournalCanvasView.cs").read_text(encoding="utf-8")
     inventory_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")
     journal_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs").read_text(encoding="utf-8")
