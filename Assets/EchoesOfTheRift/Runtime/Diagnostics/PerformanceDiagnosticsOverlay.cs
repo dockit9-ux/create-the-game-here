@@ -5,6 +5,7 @@ using EchoesOfTheRift.AI;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.World;
+using EchoesOfTheRift.UI;
 
 namespace EchoesOfTheRift.Diagnostics
 {
@@ -37,6 +38,9 @@ namespace EchoesOfTheRift.Diagnostics
         public int ActiveEnemies => activeEnemies;
         public int ActiveBosses => activeBosses;
         public int ActiveParticleSystems => activeParticleSystems;
+        public long AllocatedMemoryBytes => allocatedMemoryBytes;
+        public long ReservedMemoryBytes => reservedMemoryBytes;
+        public bool IsRegionLoading => regionLoader != null && regionLoader.IsLoading;
 
         public void Configure(WorldRegionLoader loader) { regionLoader = loader; }
 
@@ -97,6 +101,7 @@ namespace EchoesOfTheRift.Diagnostics
 
         private void OnGUI()
         {
+            if (PremiumDiagnosticsCanvasView.IsActive) return;
             Rect safe = Screen.safeArea;
             float top = Screen.height - safe.yMax;
             Rect toggle = new Rect(GameLocale.IsRightToLeft ? safe.x + 12f : safe.xMax - 132f, top + 60f, 120f, 34f);
