@@ -23,6 +23,8 @@ namespace EchoesOfTheRift.Combat
         [SerializeField, Min(0.1f)] private float attackReach = 1.45f;
         [SerializeField, Min(0f)] private float lightWindup = 0.12f;
         [SerializeField, Min(0f)] private float heavyWindup = 0.28f;
+        [SerializeField, Min(0.02f)] private float lightActiveSeconds = 0.13f;
+        [SerializeField, Min(0.02f)] private float heavyActiveSeconds = 0.18f;
         [SerializeField, Min(0f)] private float lightRecovery = 0.34f;
         [SerializeField, Min(0f)] private float heavyRecovery = 0.62f;
         [SerializeField, Min(0f)] private float energyPerHit = 6f;
@@ -37,6 +39,8 @@ namespace EchoesOfTheRift.Combat
         public float AttackReach => attackReach;
         public float LightWindup => lightWindup;
         public float HeavyWindup => heavyWindup;
+        public float LightActiveSeconds => lightActiveSeconds;
+        public float HeavyActiveSeconds => heavyActiveSeconds;
         public float LightRecovery => lightRecovery;
         public float HeavyRecovery => heavyRecovery;
         public float EnergyPerHit => energyPerHit;
