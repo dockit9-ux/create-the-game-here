@@ -155,6 +155,60 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertIn("visualSet.ActiveAnimator", combat)
         self.assertIn('activationTrigger = "Transform"', controller)
 
+    def test_generated_animation_library_is_driven_by_real_combat_and_traversal_events(self):
+        importer = (
+            ROOT / "Assets/EchoesOfTheRift/Editor/GeneratedArtAssetPostprocessor.cs"
+        ).read_text(encoding="utf-8")
+        combat = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs"
+        ).read_text(encoding="utf-8")
+        motor = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Player/ThirdPersonPlayerMotor.cs"
+        ).read_text(encoding="utf-8")
+        abilities = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Abilities/PlayerAbilityCaster.cs"
+        ).read_text(encoding="utf-8")
+        interaction = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/World/PlayerInteractor.cs"
+        ).read_text(encoding="utf-8")
+        boss_progression = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs"
+        ).read_text(encoding="utf-8")
+
+        for parameter in (
+            '"Block", AnimatorControllerParameterType.Bool',
+            '"Falling", AnimatorControllerParameterType.Bool',
+            '"Parry", AnimatorControllerParameterType.Trigger',
+            '"HitReact", AnimatorControllerParameterType.Trigger',
+            '"Jump", AnimatorControllerParameterType.Trigger',
+            '"Land", AnimatorControllerParameterType.Trigger',
+            '"Interact", AnimatorControllerParameterType.Trigger',
+            '"Cast", AnimatorControllerParameterType.Trigger',
+            '"Victory", AnimatorControllerParameterType.Trigger',
+            '"Defeat", AnimatorControllerParameterType.Trigger',
+        ):
+            self.assertIn(parameter, importer)
+        self.assertIn('AddBooleanState(machine, locomotionState, clips, "Block", "Block")', importer)
+        self.assertIn('AddBooleanState(machine, locomotionState, clips, "Fall", "Falling")', importer)
+
+        for contract in (
+            "ownHealth.Damaged += HandlePlayerDamaged",
+            "ownHealth.Died += HandlePlayerDied",
+            'TriggerAnimation("Parry")',
+            'TriggerAnimation("HitReact")',
+            'TriggerAnimation("Defeat")',
+            'SetBooleanAnimationParameter("Block", blocking)',
+        ):
+            self.assertIn(contract, combat)
+        self.assertIn('TriggerAnimation("Jump")', motor)
+        self.assertIn('TriggerAnimation("Land")', motor)
+        self.assertIn('SetAnimationBool("Falling", falling)', motor)
+        self.assertIn('"Signature" : "Signature"', abilities) if False else self.assertIn(
+            ' ? "Signature" : "Cast"', abilities
+        )
+        self.assertIn('targetAnimator.SetTrigger("Interact")', interaction)
+        self.assertIn('SetAnimatorTriggerIfPresent(presentationAnimator, "Victory")', boss_progression)
+
     def test_verdant_reach_region_uses_the_generated_environment_when_it_is_available(self):
         region_builder = (
             ROOT / "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs"
