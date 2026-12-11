@@ -309,6 +309,26 @@ class PremiumCanvasUiTests(unittest.TestCase):
         editmode = read("Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs")
         self.assertIn("UnlockForm_EmitsOneMilestoneNotificationAndRestoreEmitsNone", editmode)
 
+    def test_transformation_unlocks_show_a_timed_localized_hud_milestone_toast(self):
+        hud = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs")
+        controller = read("Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs")
+        for contract in (
+            "subscribedTransformations.FormUnlocked += HandleTransformationUnlocked",
+            "subscribedTransformations.FormUnlocked -= HandleTransformationUnlocked",
+            "BuildMilestoneToast()",
+            '"Transformation Unlock Milestone Toast"',
+            "NEW TRANSFORMATION UNLOCKED:",
+            "definition.DisplayName",
+            "milestoneToastUntil = Time.unscaledTime + 5.5f",
+            "Time.unscaledTime >= milestoneToastUntil",
+        ):
+            self.assertIn(contract, hud)
+        self.assertIn("public event System.Action<TransformationDefinition> FormUnlocked", controller)
+        self.assertIn("FormUnlocked?.Invoke(forms[index])", controller)
+
+        editmode = read("Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs")
+        self.assertIn("UnlockForm_EmitsOneMilestoneNotificationAndRestoreEmitsNone", editmode)
+
     def test_legacy_hud_settings_and_touch_hints_are_suppressed_when_canvas_views_are_active(self):
         basic_hud = read("Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs")
         touch_hints = read("Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs")
