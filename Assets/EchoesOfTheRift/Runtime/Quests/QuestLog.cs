@@ -126,6 +126,11 @@ namespace EchoesOfTheRift.Quests
             return completedQuestIds.Contains(questId);
         }
 
+        public bool IsActive(string questId)
+        {
+            return FindActiveState(questId) != null;
+        }
+
         public void Capture(GameSaveData data)
         {
             if (data == null) return;

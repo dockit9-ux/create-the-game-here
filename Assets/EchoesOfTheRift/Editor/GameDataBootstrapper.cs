@@ -160,7 +160,43 @@ namespace EchoesOfTheRift.Editor
                             english = "There is an ancient stone bridge to the north, but it has vanished from the newer maps." },
                         new LocalizedLine { arabic = "اعثر عليه وأعد لي وصفاً للطريق. أحتاج إلى تحديث خريطتي.",
                             english = "Find it and bring me a description of the route. I need to update my map." }
-                    }, "quest.old_bridge")
+                    }, "quest.old_bridge"),
+                EnsureStoryNPC("NPC_Marek.asset", "npc.ember.marek",
+                    "مَرْكِن حارس المسبك", "Marek, Keeper of the Forge",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "المسبك القديم ابتلعه الرماد، لكن قلبه ما زال ينبض تحت الصخور.",
+                            english = "Ash swallowed the old forge, but its heart still beats beneath the rock." },
+                        new LocalizedLine { arabic = "اجمع قلبين من الجمر واكشف مدخل المسبك لأعيد إشعال أفرانه.",
+                            english = "Gather two Ember Cores and find the forge entrance so I can relight its furnaces." }
+                    }, "quest.ember.ashen_forge"),
+                EnsureStoryNPC("NPC_Eira.asset", "npc.frost.eira",
+                    "إيرا حارسة الصقيع", "Eira, Frost Watcher",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "تحت الجليد الأزرق تتردد أصوات الحراس الذين لم يعودوا.",
+                            english = "Beneath the blue ice echo the voices of watchers who never returned." },
+                        new LocalizedLine { arabic = "اجمع جوهرين من الصقيع واكتشف الكهف الزجاجي.",
+                            english = "Gather two Frost Essences and discover the Blueglass Cavern." }
+                    }, "quest.frost.blueglass_cavern"),
+                EnsureStoryNPC("NPC_Salim.asset", "npc.mire.salim",
+                    "سليم دليل المستنقع", "Salim, Mire Ferryman",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "ابتلع الماء الطريق إلى المعبد، ولم يبقَ سوى ضوء خافت يدل عليه.",
+                            english = "The water swallowed the path to the chapel; only a dim light still points toward it." },
+                        new LocalizedLine { arabic = "اجمع شظيتين من الصدع واعثر على معبد الماء الغارق.",
+                            english = "Gather two Rift Shards and locate the Drowned Chapel." }
+                    }, "quest.mire.drowned_chapel"),
+                EnsureStoryNPC("NPC_Veyra.asset", "npc.citadel.veyra",
+                    "فيرا حارسة الختم", "Veyra, Keeper of the Seal",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "القلعة تتداعى، والختم الأخير يخفت مع كل نبضة للصدع.",
+                            english = "The citadel is collapsing, and the final seal dims with every pulse of the Rift." },
+                        new LocalizedLine { arabic = "أحضِر شظية واحدة واكتشف قبو الفراغ قبل أن ينكسر الختم.",
+                            english = "Bring one Rift Shard and discover the Void Vault before the seal breaks." }
+                    }, "quest.citadel.void_vault")
             };
         }
 
@@ -531,7 +567,39 @@ namespace EchoesOfTheRift.Editor
                 EnsureFirstEchoesQuest(),
                 EnsureRiftHuntQuest(),
                 EnsureShardCollectionQuest(),
-                EnsureLandmarkExplorationQuest()
+                EnsureLandmarkExplorationQuest(),
+                EnsureRegionalExplorationQuest(
+                    "Quest_EmberAshenForge.asset", "quest.ember.ashen_forge",
+                    "قلب المسبك", "Heart of the Forge",
+                    "أعد الحياة إلى المسبك القديم في ندبة الجمر.", "Restore the ancient forge in Ember Scar.",
+                    "ember.collect_cores", "world.resource_gathered.region.ember.item.ember_core",
+                    "اجمع قلبين من الجمر في ندبة الجمر", "Gather two Ember Cores in Ember Scar", 2,
+                    "ember.find_forge", "world.location_discovered.loc.ember.ashen_forge",
+                    "اكتشف مسبك الرماد", "Discover the Ashen Forge", 1, 120, 100),
+                EnsureRegionalExplorationQuest(
+                    "Quest_FrostBlueglass.asset", "quest.frost.blueglass_cavern",
+                    "أصداء تحت الجليد", "Echoes Beneath the Ice",
+                    "اقتفِ أثر الحراس المفقودين في فروستفيل.", "Follow the lost watchers' trail in Frostveil.",
+                    "frost.collect_essence", "world.resource_gathered.region.frost.item.frost_essence",
+                    "اجمع جوهرين من الصقيع في فروستفيل", "Gather two Frost Essences in Frostveil", 2,
+                    "frost.find_cavern", "world.location_discovered.loc.frost.blueglass_cavern",
+                    "اكتشف كهف الزجاج الأزرق", "Discover the Blueglass Cavern", 1, 145, 120),
+                EnsureRegionalExplorationQuest(
+                    "Quest_MireDrownedChapel.asset", "quest.mire.drowned_chapel",
+                    "أنوار المستنقع", "Lanterns in the Mire",
+                    "أعد الشظايا إلى دليل العبّارة واكشف سر المعبد.", "Return the shards to the ferryman and uncover the chapel's secret.",
+                    "mire.collect_shards", "world.resource_gathered.region.mire.item.rift_shard",
+                    "اجمع شظيتين من الصدع في المستنقع", "Gather two Rift Shards in the Mire", 2,
+                    "mire.find_chapel", "world.location_discovered.loc.mire.drowned_chapel",
+                    "اكتشف معبد الماء الغارق", "Discover the Drowned Chapel", 1, 170, 140),
+                EnsureRegionalExplorationQuest(
+                    "Quest_CitadelVoidVault.asset", "quest.citadel.void_vault",
+                    "ختم الفراغ الأخير", "The Final Void Seal",
+                    "أكمل طقس الختم داخل القلعة الجوفاء.", "Complete the sealing rite inside the Hollow Citadel.",
+                    "citadel.collect_shard", "world.resource_gathered.region.citadel.item.rift_shard",
+                    "اجمع شظية صدع واحدة من القلعة", "Gather one Rift Shard in the Citadel", 1,
+                    "citadel.find_vault", "world.location_discovered.loc.citadel.void_vault",
+                    "اكتشف قبو الفراغ", "Discover the Void Vault", 1, 220, 180)
             };
         }
 
@@ -586,6 +654,33 @@ namespace EchoesOfTheRift.Editor
                 objectives, 55, 40, "The Old Cartographer's Trail",
                 "The maps say an old bridge connects the forest ruins to a distant pass.");
             if (AssetDatabase.GetAssetPath(asset) == string.Empty) AssetDatabase.CreateAsset(asset, path);
+            EditorUtility.SetDirty(asset);
+            return asset;
+        }
+
+        private static QuestDefinition EnsureRegionalExplorationQuest(
+            string fileName, string id, string titleArabic, string titleEnglish,
+            string descriptionArabic, string descriptionEnglish,
+            string firstObjectiveId, string firstSignalId,
+            string firstDescriptionArabic, string firstDescriptionEnglish, int firstCount,
+            string secondObjectiveId, string secondSignalId,
+            string secondDescriptionArabic, string secondDescriptionEnglish, int secondCount,
+            int experienceReward, int currencyReward)
+        {
+            string path = QuestFolder + "/" + fileName;
+            QuestDefinition asset = AssetDatabase.LoadAssetAtPath<QuestDefinition>(path);
+            if (asset == null) asset = ScriptableObject.CreateInstance<QuestDefinition>();
+
+            var objectives = new[] { new QuestObjectiveDefinition(), new QuestObjectiveDefinition() };
+            objectives[0].Configure(firstObjectiveId, firstSignalId,
+                firstDescriptionArabic, firstCount, firstDescriptionEnglish);
+            objectives[1].Configure(secondObjectiveId, secondSignalId,
+                secondDescriptionArabic, secondCount, secondDescriptionEnglish);
+            asset.Configure(id, titleArabic, descriptionArabic, objectives,
+                experienceReward, currencyReward, titleEnglish, descriptionEnglish);
+
+            if (AssetDatabase.GetAssetPath(asset) == string.Empty)
+                AssetDatabase.CreateAsset(asset, path);
             EditorUtility.SetDirty(asset);
             return asset;
         }

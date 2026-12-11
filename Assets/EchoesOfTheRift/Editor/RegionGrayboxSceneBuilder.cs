@@ -215,8 +215,7 @@ namespace EchoesOfTheRift.Editor
                 }
             }
 
-            if (region.RegionId == "VerdantReach" && storyNpcs != null && storyNpcs.Length > 0)
-                CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
+            CreateRegionalQuestGivers(region, storyNpcs);
         }
 
         private static void CreateShrine(WorldMapLocationDefinition location, Material material)
@@ -565,26 +564,30 @@ namespace EchoesOfTheRift.Editor
                     CreateResourceNode(new Vector3(-6f, 0.5f, 5f), PrimitiveType.Cube,
                         items[2], 2, flora);
                     CreateResourceNode(new Vector3(6f, 0.5f, 4f), PrimitiveType.Sphere,
-                        items[4], 1, accent);
+                        items[4], 1, accent,
+                        "world.resource_gathered.region.ember.item.ember_core");
                     break;
 
                 case RegionKind.FrozenHighlands:
                     CreateResourceNode(new Vector3(-7.5f, 0.5f, 8f), PrimitiveType.Cube,
                         items[2], 2, flora);
                     CreateResourceNode(new Vector3(7f, 0.5f, 7f), PrimitiveType.Sphere,
-                        items[3], 1, accent);
+                        items[3], 1, accent,
+                        "world.resource_gathered.region.frost.item.frost_essence");
                     break;
 
                 case RegionKind.CursedSwamp:
                     CreateResourceNode(new Vector3(-7f, 0.45f, 7f), PrimitiveType.Sphere,
                         items[0], 2, flora);
                     CreateResourceNode(new Vector3(7f, 0.5f, 5f), PrimitiveType.Cube,
-                        items[1], 1, accent);
+                        items[1], 1, accent,
+                        "world.resource_gathered.region.mire.item.rift_shard");
                     break;
 
                 case RegionKind.RiftCitadel:
                     CreateResourceNode(new Vector3(-7f, 0.5f, 6f), PrimitiveType.Sphere,
-                        items[1], 1, accent);
+                        items[1], 1, accent,
+                        "world.resource_gathered.region.citadel.item.rift_shard");
                     CreateResourceNode(new Vector3(7f, 0.5f, 10f), PrimitiveType.Cube,
                         items[4], 1, flora);
                     break;
@@ -592,7 +595,8 @@ namespace EchoesOfTheRift.Editor
         }
 
         private static void CreateResourceNode(Vector3 position, PrimitiveType primitive,
-            InventoryItemDefinition item, int quantity, Material material)
+            InventoryItemDefinition item, int quantity, Material material,
+            string objectiveSignal = null)
         {
             if (item == null) return;
             GameObject node = GameObject.CreatePrimitive(primitive);
@@ -604,7 +608,8 @@ namespace EchoesOfTheRift.Editor
             Renderer renderer = node.GetComponent<Renderer>();
             if (renderer != null && material != null) renderer.sharedMaterial = material;
             node.AddComponent<ResourceNodeInteractable>().Configure(
-                item.ItemId, item.DisplayNameArabic, item.DisplayNameEnglish, quantity);
+                item.ItemId, item.DisplayNameArabic, item.DisplayNameEnglish, quantity,
+                objectiveSignalId: objectiveSignal);
         }
 
         private static void CreateRegionalDeposit(WorldRegionDefinition region,
@@ -753,6 +758,44 @@ namespace EchoesOfTheRift.Editor
                 Prop(PrimitiveType.Cylinder, label + " - Placeholder",
                     center + offset + Vector3.up * (height * 0.5f),
                     new Vector3(0.72f, height * 0.5f, 0.72f), material);
+            }
+        }
+
+
+        private static void CreateRegionalQuestGivers(WorldRegionDefinition region, NPCDefinition[] storyNpcs)
+        {
+            switch (region.Kind)
+            {
+                case RegionKind.EnchantedForest:
+                    CreateStoryNpcAt(new Vector3(-1.65f, 0f, 1.75f), "npc.mira", storyNpcs);
+                    CreateStoryNpcAt(new Vector3(3.6f, 0f, 2.8f), "npc.rami", storyNpcs);
+                    CreateStoryNpcAt(new Vector3(-5f, 0f, 5f), "npc.sahar", storyNpcs);
+                    CreateStoryNpcAt(new Vector3(5.5f, 0f, 9f), "npc.nabil", storyNpcs);
+                    break;
+                case RegionKind.VolcanicWastes:
+                    CreateStoryNpcAt(new Vector3(2.2f, 0f, 2.2f), "npc.ember.marek", storyNpcs);
+                    break;
+                case RegionKind.FrozenHighlands:
+                    CreateStoryNpcAt(new Vector3(3.2f, 0f, 2.2f), "npc.frost.eira", storyNpcs);
+                    break;
+                case RegionKind.CursedSwamp:
+                    CreateStoryNpcAt(new Vector3(2.6f, 0f, 2.2f), "npc.mire.salim", storyNpcs);
+                    break;
+                case RegionKind.RiftCitadel:
+                    CreateStoryNpcAt(new Vector3(-3.3f, 0f, 4f), "npc.citadel.veyra", storyNpcs);
+                    break;
+            }
+        }
+
+        private static void CreateStoryNpcAt(Vector3 position, string npcId, NPCDefinition[] storyNpcs)
+        {
+            if (storyNpcs == null) return;
+            for (int index = 0; index < storyNpcs.Length; index++)
+            {
+                NPCDefinition definition = storyNpcs[index];
+                if (definition == null || definition.NpcId != npcId) continue;
+                CreateStoryNpc(position, definition);
+                return;
             }
         }
 

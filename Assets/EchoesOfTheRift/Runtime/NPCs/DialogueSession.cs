@@ -122,7 +122,8 @@ namespace EchoesOfTheRift.NPCs
                 return;
 
             if (!string.IsNullOrWhiteSpace(currentNpc.QuestIdToOffer) &&
-                questLog != null && !questLog.IsCompleted(currentNpc.QuestIdToOffer))
+                questLog != null && !questLog.IsCompleted(currentNpc.QuestIdToOffer) &&
+                !questLog.IsActive(currentNpc.QuestIdToOffer))
             {
                 offeringQuest = true;
                 return;

@@ -16,6 +16,7 @@ namespace EchoesOfTheRift.World
         [SerializeField, Min(1f)] private float respawnSeconds = 150f;
         [SerializeField] private string persistentId;
         [SerializeField] private WorldPersistentState worldState;
+        [SerializeField] private string additionalQuestSignalId;
         private bool isPersistentDrop;
 
         private Renderer[] renderers;
@@ -25,7 +26,8 @@ namespace EchoesOfTheRift.World
 
         public void Configure(string resourceItemId, string arabicName,
             string englishName, int amount, float respawnDelay = 150f,
-            WorldPersistentState persistence = null, string stableId = null)
+            WorldPersistentState persistence = null, string stableId = null,
+            string objectiveSignalId = null)
         {
             itemId = resourceItemId;
             displayNameArabic = arabicName;
@@ -35,6 +37,8 @@ namespace EchoesOfTheRift.World
             worldState = persistence;
             if (!string.IsNullOrWhiteSpace(stableId)) persistentId = stableId.Trim();
             isPersistentDrop = worldState != null && !string.IsNullOrWhiteSpace(persistentId);
+            if (!string.IsNullOrWhiteSpace(objectiveSignalId))
+                additionalQuestSignalId = objectiveSignalId.Trim();
         }
 
         private void Awake()
@@ -87,6 +91,8 @@ namespace EchoesOfTheRift.World
             }
             QuestSignalBus.Publish("world.resource_gathered", quantity);
             QuestSignalBus.Publish("world.resource_gathered." + itemId, quantity);
+            if (!string.IsNullOrWhiteSpace(additionalQuestSignalId))
+                QuestSignalBus.Publish(additionalQuestSignalId, quantity);
         }
 
         private void Update()
