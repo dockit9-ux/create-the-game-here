@@ -41,6 +41,8 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/NPCs/NPCDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/NPCs/DialogueSession.cs",
     "Assets/EchoesOfTheRift/Runtime/NPCs/NPCInteractable.cs",
+    "Assets/EchoesOfTheRift/Runtime/NPCs/AmbientVillagerWanderBehaviour.cs",
+    "tests/test_village_ambient_life.py",
     "Assets/EchoesOfTheRift/Runtime/Bosses/BossDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs",
     "Assets/EchoesOfTheRift/Runtime/Bosses/BossRiftProjectile.cs",
@@ -430,6 +432,13 @@ def main():
         fail("NPC dialogue must pause the world and block mobile controls.")
     if "ExitDialogueMode" not in dialogue or "Time.timeScale = previousTimeScale" not in dialogue:
         fail("NPC dialogue must restore the previous world state on close.")
+    ambient_villagers = (ROOT / "Assets/EchoesOfTheRift/Runtime/NPCs/AmbientVillagerWanderBehaviour.cs").read_text(encoding="utf-8")
+    for resident_id in ("npc.verdant.alen", "npc.ember.baran", "npc.frost.helia", "npc.mire.sada", "npc.citadel.orin"):
+        if resident_id not in quest_data:
+            fail("A bilingual village resident definition is missing: " + resident_id)
+    if ("Configure(new[]" not in region_builder or "CreateVillageResident(location, center, storyNpcs)" not in region_builder or
+            "Update()" not in ambient_villagers or "waypointIndex = (waypointIndex + 1) % waypoints.Length" not in ambient_villagers):
+        fail("Village residents are not wired to cyclic ambient wander routes.")
 
     locked_door = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs").read_text(encoding="utf-8")
     lever = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs").read_text(encoding="utf-8")

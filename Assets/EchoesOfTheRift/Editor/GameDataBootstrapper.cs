@@ -196,7 +196,52 @@ namespace EchoesOfTheRift.Editor
                             english = "The citadel is collapsing, and the final seal dims with every pulse of the Rift." },
                         new LocalizedLine { arabic = "أحضِر شظية واحدة واكتشف قبو الفراغ قبل أن ينكسر الختم.",
                             english = "Bring one Rift Shard and discover the Void Vault before the seal breaks." }
-                    }, "quest.citadel.void_vault")
+                    }, "quest.citadel.void_vault"),
+                EnsureStoryNPC("NPC_Alen.asset", "npc.verdant.alen",
+                    "ألين جامع الأعشاب", "Alen, Herb Gatherer",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "أجمع أوراقاً طازجة قبل أن يلامسها ضوء الغروب. رائحتها تذكرني بأيام هادئة.",
+                            english = "I gather fresh leaves before sunset touches them. Their scent reminds me of quieter days." },
+                        new LocalizedLine { arabic = "إذا سمعت الأشجار تهمس، فابقَ قرب النار حتى يهدأ الهواء.",
+                            english = "When you hear the trees whisper, stay near the fire until the air settles." }
+                    }, ""),
+                EnsureStoryNPC("NPC_Baran.asset", "npc.ember.baran",
+                    "باران صانع الفخار", "Baran, Potter",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "الرماد يلوّن كل شيء هنا، لكنه يمنح الفخار لمعاناً لا أجده في مكان آخر.",
+                            english = "Ash stains everything here, but it gives pottery a glow I find nowhere else." },
+                        new LocalizedLine { arabic = "أحلم بيوم أفتح فيه نافذتي ولا أرى السماء حمراء.",
+                            english = "I dream of opening my window one day and seeing a sky that is not red." }
+                    }, ""),
+                EnsureStoryNPC("NPC_Helia.asset", "npc.frost.helia",
+                    "هيليا ناسجة الصوف", "Helia, Wool Weaver",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "أنسج الصوف قرب المدفأة؛ فالثلج لا ينتظر حتى أنتهي من عملي.",
+                            english = "I weave wool beside the hearth; the snow never waits for me to finish." },
+                        new LocalizedLine { arabic = "كلما صفا الجليد، ظهرت تحته أضواء زرقاء بعيدة.",
+                            english = "Whenever the ice clears, distant blue lights appear beneath it." }
+                    }, ""),
+                EnsureStoryNPC("NPC_Sada.asset", "npc.mire.sada",
+                    "سَدى حارسة الفوانيس", "Sada, Lantern Keeper",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "أبدّل زيت الفوانيس كل مساء. الضباب يبتلع الطريق إذا انطفأ واحد منها.",
+                            english = "I replace the lantern oil every evening. The fog swallows the path when even one goes dark." },
+                        new LocalizedLine { arabic = "اتبع الضوء الأخضر إن ضللت طريقك، ولا تتبع الأصوات فوق الماء.",
+                            english = "Follow the green light if you lose your way, and never follow voices above the water." }
+                    }, ""),
+                EnsureStoryNPC("NPC_Orin.asset", "npc.citadel.orin",
+                    "أورين ناسخ السجلات", "Orin, Keeper of Records",
+                    new[]
+                    {
+                        new LocalizedLine { arabic = "أنسخ أسماء الذين مرّوا من هنا. بعض الصفحات تُمحى وحدها عند منتصف الليل.",
+                            english = "I copy the names of those who passed here. Some pages erase themselves at midnight." },
+                        new LocalizedLine { arabic = "إن سمعت الجرس، فلا تبحث عن مصدره؛ فليس له برج في هذه القلعة.",
+                            english = "When you hear the bell, do not seek its source; this citadel has no bell tower." }
+                    }, "")
             };
         }
 

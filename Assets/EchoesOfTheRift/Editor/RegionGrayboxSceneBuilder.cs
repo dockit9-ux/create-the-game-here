@@ -23,7 +23,7 @@ namespace EchoesOfTheRift.Editor
         private const string MaterialFolder = "Assets/EchoesOfTheRift/Data/Materials";
         private const string GeneratedMarkerPrefix = "__EOTR_REGION_RECIPE__:";
         // Bump this value whenever the authored graybox recipe changes.
-        private const string GeneratedRecipeVersion = "2026.12.11.2";
+        private const string GeneratedRecipeVersion = "2026.12.11.3";
 
         /// <summary>
         /// Generates missing regional placeholder scenes without UI prompts for Unity Build Automation.
@@ -255,7 +255,7 @@ namespace EchoesOfTheRift.Editor
                 else
                 {
                     if (location.Kind == MapLocationKind.Village)
-                        CreateVillageSettlement(location, stone, shrineMaterial, flora);
+                        CreateVillageSettlement(location, stone, shrineMaterial, flora, storyNpcs);
                     if (location.Kind == MapLocationKind.Cave ||
                         location.Kind == MapLocationKind.Dungeon ||
                         location.Kind == MapLocationKind.Secret)
@@ -300,13 +300,14 @@ namespace EchoesOfTheRift.Editor
             marker.AddComponent<WorldMapDiscoveryTrigger>().Configure(location, null);
         }
 
-        private static void CreateStoryNpc(Vector3 position, NPCDefinition definition)
+        private static GameObject CreateStoryNpc(Vector3 position, NPCDefinition definition)
         {
             GameObject npc = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             npc.name = definition.DisplayName;
             npc.transform.position = position;
             npc.transform.localScale = new Vector3(0.78f, 0.95f, 0.78f);
             npc.AddComponent<NPCInteractable>().Configure(definition);
+            return npc;
         }
 
         private static BossDefinition FindBoss(string regionId, BossDefinition[] bosses)
@@ -863,7 +864,7 @@ namespace EchoesOfTheRift.Editor
 
 
         private static void CreateVillageSettlement(WorldMapLocationDefinition location,
-            Material stone, Material accent, Material flora)
+            Material stone, Material accent, Material flora, NPCDefinition[] storyNpcs)
         {
             Vector3 center = location.WorldPosition;
             center.y = 0f;
@@ -964,6 +965,46 @@ namespace EchoesOfTheRift.Editor
             Prop(PrimitiveType.Cube, location.DisplayNameEnglish + " Sign Board - Placeholder",
                 center + new Vector3(-5.1f, 2.05f, 4.6f),
                 new Vector3(1.4f, 0.9f, 0.18f), stone);
+
+            CreateVillageResident(location, center, storyNpcs);
+        }
+
+        private static void CreateVillageResident(
+            WorldMapLocationDefinition location, Vector3 center, NPCDefinition[] storyNpcs)
+        {
+            string residentId;
+            switch (location.RegionId)
+            {
+                case "VerdantReach": residentId = "npc.verdant.alen"; break;
+                case "EmberScar": residentId = "npc.ember.baran"; break;
+                case "Frostveil": residentId = "npc.frost.helia"; break;
+                case "DrownedMire": residentId = "npc.mire.sada"; break;
+                default: residentId = "npc.citadel.orin"; break;
+            }
+
+            if (storyNpcs == null) return;
+            NPCDefinition resident = null;
+            for (int index = 0; index < storyNpcs.Length; index++)
+            {
+                if (storyNpcs[index] != null && storyNpcs[index].NpcId == residentId)
+                {
+                    resident = storyNpcs[index];
+                    break;
+                }
+            }
+            if (resident == null) return;
+
+            Vector3 residentPosition = center + new Vector3(-0.85f, 0.95f, 0.45f);
+            GameObject villager = CreateStoryNpc(residentPosition, resident);
+            AmbientVillagerWanderBehaviour wanderer =
+                villager.AddComponent<AmbientVillagerWanderBehaviour>();
+            wanderer.Configure(new[]
+            {
+                residentPosition + new Vector3(-1.2f, 0f, -0.8f),
+                residentPosition + new Vector3(0.5f, 0f, -1.25f),
+                residentPosition + new Vector3(1.3f, 0f, 0.45f),
+                residentPosition + new Vector3(-0.55f, 0f, 1.0f)
+            }, 0.72f, 320f, 1.3f);
         }
 
         private static void CreateHut(Vector3 origin, string label,
