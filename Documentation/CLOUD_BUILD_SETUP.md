@@ -84,3 +84,24 @@ Build #4 checked out `feature/unity-foundation` at commit `62b21670dc8af08f9ed9c
 ## Fifth Unity worker attempt — 2026-12-11
 
 After correcting the compiler findings reported by Builds #1, #2 and #4, Build #5 was launched through the saved `Default Android` target. Before launch, the Dashboard showed the Free tier, Windows Micro free eligibility and remaining included quota; Editor `6000.3.30f1`, Windows 11 24H2 / Windows Micro, SDK 37, bundle ID `com.dockit9.echoesofthe.rift`, APK output (`App bundles (.aab) = No`) and `EchoesOfTheRift.CloudBuild.CloudBuildPreExport.PreExport` were verified unchanged. No paid service, payment method or spending setting was enabled. Build #5 was reported as Queued at the latest check. Its worker checkout, C# compilation, pre-export, Unity tests, Android export and artifact result remain unverified.
+
+
+## Owner's free-only policy — 2026-12-11
+
+The owner has explicitly prohibited spending, payment cards, paid subscriptions, pay-as-you-go, machine upgrades, and paid usage. This is a hard release constraint.
+
+Unity's official 2026 pricing update lists the monthly included DevOps allowance as 200 Windows Minutes (Micro), 100 Mac Minutes (Standard), 100 Linux Minutes (Micro), 25 GB shared public-cloud storage, and 100 GB egress. These are organization-level allowances shared across DevOps services where specified; do not assume a fresh quota for each build or project. Check the live **Manage organization → Usage allowance** before every cloud build.
+
+Operational rules:
+
+1. Keep the existing Windows Micro worker only while the account shows remaining included free minutes.
+2. Check shared storage and egress allowance before exporting or downloading artifacts.
+3. Never enable pay-as-you-go, add a payment method, upgrade the worker/plan, or raise a spending limit.
+4. If a free allowance is exhausted or the dashboard indicates any billable action is required, stop. Do not proceed until a genuinely free path is verified.
+5. Unity Personal is free for eligible users and does not require a credit card; this does not make every cloud service or overage unlimited/free.
+
+Official references:
+- https://unity.com/products/pricing-updates
+- https://unity.com/products/unity-personal
+- https://docs.unity.com/en-us/devops/pricing/free-plan
+- https://docs.unity.com/en-us/build-automation/pricing-and-usage
