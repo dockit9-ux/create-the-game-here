@@ -40,6 +40,7 @@ namespace EchoesOfTheRift.Player
         private bool wasGrounded;
         private bool hasFallingAnimationState;
         private bool lastFallingAnimationState;
+        private Animator cachedVisualAnimator;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
         public bool IsSprinting { get; private set; }
@@ -169,15 +170,24 @@ namespace EchoesOfTheRift.Player
         {
             if (transformations == null)
                 transformations = GetComponent<TransformationController>();
-            if (transformations == null)
-                return null;
-
-            TransformationVisualSet visualSet = transformations.GetComponent<TransformationVisualSet>();
-            return visualSet != null ? visualSet.ActiveAnimator : null;
+            TransformationVisualSet visualSet = transformations != null
+                ? transformations.GetComponent<TransformationVisualSet>()
+                : GetComponent<TransformationVisualSet>();
+            Animator activeAnimator = visualSet != null ? visualSet.ActiveAnimator : null;
+            if (cachedVisualAnimator != activeAnimator)
+            {
+                cachedVisualAnimator = activeAnimator;
+                hasFallingAnimationState = false;
+            }
+            return activeAnimator;
         }
 
         private void SetAnimationBool(string parameterName, bool value)
         {
+            Animator animator = GetActiveVisualAnimator();
+            if (animator == null)
+                return;
+
             if (parameterName == "Falling")
             {
                 if (hasFallingAnimationState && lastFallingAnimationState == value)
@@ -185,10 +195,6 @@ namespace EchoesOfTheRift.Player
                 hasFallingAnimationState = true;
                 lastFallingAnimationState = value;
             }
-
-            Animator animator = GetActiveVisualAnimator();
-            if (animator == null)
-                return;
 
             AnimatorControllerParameter[] parameters = animator.parameters;
             for (int index = 0; index < parameters.Length; index++)
