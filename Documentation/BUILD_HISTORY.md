@@ -72,3 +72,5 @@ A passing repository validation workflow is not a Unity compile or Android build
 | 2026-12-11 | feature/unity-foundation | Updated enemy AI timing regression assertions for the renamed disengage threshold and roaming state; added stagger cancellation checks | Pending re-run | Not run in Unity | No APK |
 
 | 2026-12-11 | feature/unity-foundation | Added pinned RTLTMPro 4.0.0 Git UPM dependency, cached Arabic shaping/bidi formatter, formatter routing across current IMGUI labels/buttons, English HUD labels and RTL-mirrored menu/inventory/journal/settings layouts | Pending | Not run in Unity | No APK |
+
+| 2026-12-11 | feature/unity-foundation | Extended Arabic shaping/RTL formatter coverage to world map, shops, crafting and diagnostics; mirrored their key controls and fixed world-map panel sizing to use Screen.width; expanded automated coverage tests | Passed source CI in run #48708116897 | Not run in Unity | No APK |
