@@ -434,6 +434,10 @@ def main():
     enemy = (ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs").read_text(encoding="utf-8")
     if "GetThinkInterval(distanceSquared)" not in enemy or "farThinkInterval" not in enemy:
         fail("Enemy AI does not scale its think cadence by target distance.")
+    if ("ambushActivatedAt = Time.time" not in enemy or
+            "Time.time - ambushActivatedAt < ambushBurstSeconds" not in enemy or
+            "Mathf.Max(moveSpeed, ambushBurstSpeed)" not in enemy):
+        fail("Ambush archetype must execute its configured reveal burst rather than behave like a generic chaser.")
     player_target_resolver = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerTargetResolver.cs").read_text(encoding="utf-8")
     enemy_think = enemy.split("private void Think()", 1)[1].split("private void ThinkRanged(", 1)[0]
     boss_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs").read_text(encoding="utf-8")
