@@ -9,6 +9,7 @@ using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.Player;
 using EchoesOfTheRift.Save;
 using EchoesOfTheRift.World;
+using EchoesOfTheRift.UI;
 
 namespace EchoesOfTheRift.Crafting
 {
@@ -40,6 +41,8 @@ namespace EchoesOfTheRift.Crafting
         private GUIStyle detailStyle;
 
         public bool IsOpen => isOpen;
+        public CraftingRecipeDefinition[] Recipes => recipes ?? System.Array.Empty<CraftingRecipeDefinition>();
+        public string StatusMessage => statusMessage ?? string.Empty;
 
         public void Configure(PlayerInventory playerInventory, CraftingRecipeDefinition[] recipeCatalogue,
             PlayerSaveController save, MobileTouchInput touch, ThirdPersonPlayerMotor playerMotor,
@@ -222,7 +225,7 @@ namespace EchoesOfTheRift.Crafting
 
         private void OnGUI()
         {
-            if (!isOpen) return;
+            if (PremiumCraftingShopCanvasView.IsActive || !isOpen) return;
             EnsureStyles();
             GameLocale.ApplyTextAlignment(headingStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             GameLocale.ApplyTextAlignment(detailStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
