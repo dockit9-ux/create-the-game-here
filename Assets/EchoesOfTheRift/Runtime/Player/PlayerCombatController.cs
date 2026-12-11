@@ -86,8 +86,10 @@ namespace EchoesOfTheRift.Player
         private InputAction heavyAction;
         private InputAction dodgeAction;
         private InputAction blockAction;
-        private readonly Collider[] overlapBuffer = new Collider[32];
+        private const int MaxAttackOverlapColliders = 64;
+        private readonly Collider[] overlapBuffer = new Collider[MaxAttackOverlapColliders];
         private readonly HashSet<CombatHealth> hitTargets = new HashSet<CombatHealth>();
+        private bool overlapBufferSaturationReported;
         private bool attacking;
         private float nextDodgeTime;
         private float lastAttackTime;
@@ -516,6 +518,14 @@ namespace EchoesOfTheRift.Player
                 // Greatswords cover a broad frontal arc; energy heavy attacks pulse around the player.
                 count = Physics.OverlapSphereNonAlloc(center, radius,
                     overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
+            }
+
+            if (count >= overlapBuffer.Length && !overlapBufferSaturationReported)
+            {
+                overlapBufferSaturationReported = true;
+                Debug.LogWarning(
+                    "Player attack overlap buffer reached capacity; increase the buffer or review target collider density.",
+                    this);
             }
 
             for (int index = 0; index < count; index++)
