@@ -20,6 +20,7 @@ namespace EchoesOfTheRift.Pooling
             new Dictionary<GameObject, GameObject>();
         private readonly HashSet<GameObject> storedInstances = new HashSet<GameObject>();
         private readonly Dictionary<GameObject, int> leaseIds = new Dictionary<GameObject, int>();
+        private readonly Dictionary<PrimitiveType, GameObject> primitiveTemplates = new Dictionary<PrimitiveType, GameObject>();
 
         private Transform storageRoot;
         private int nextLeaseId;
@@ -34,6 +35,16 @@ namespace EchoesOfTheRift.Pooling
         {
             if (prefab == null) return null;
             return GetOrCreate().Rent(prefab, position, rotation);
+        }
+
+        public static GameObject SpawnPrimitive(
+            PrimitiveType primitiveType, Vector3 position, Quaternion rotation, Vector3 localScale)
+        {
+            RuntimeObjectPool pool = GetOrCreate();
+            GameObject template = pool.GetPrimitiveTemplate(primitiveType);
+            GameObject instanceToSpawn = pool.Rent(template, position, rotation);
+            instanceToSpawn.transform.localScale = localScale;
+            return instanceToSpawn;
         }
 
         public static void Release(GameObject instanceToReturn)
@@ -74,6 +85,19 @@ namespace EchoesOfTheRift.Pooling
             GameObject storage = new GameObject("Inactive Pooled Objects");
             storage.transform.SetParent(transform, false);
             storageRoot = storage.transform;
+        }
+
+        private GameObject GetPrimitiveTemplate(PrimitiveType primitiveType)
+        {
+            if (primitiveTemplates.TryGetValue(primitiveType, out GameObject template) && template != null)
+                return template;
+
+            template = GameObject.CreatePrimitive(primitiveType);
+            template.name = "[EOTR Pool Template] " + primitiveType;
+            template.transform.SetParent(storageRoot, false);
+            template.SetActive(false);
+            primitiveTemplates[primitiveType] = template;
+            return template;
         }
 
         private GameObject Rent(GameObject prefab, Vector3 position, Quaternion rotation)
