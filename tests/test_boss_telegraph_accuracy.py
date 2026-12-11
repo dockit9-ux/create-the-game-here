@@ -40,11 +40,15 @@ class BossTelegraphAccuracyTests(unittest.TestCase):
         self.assertIn("ExecuteProjectile(attack, multiplier, targetPoint)", perform)
 
     def test_melee_sweep_misses_if_player_leaves_the_warned_area(self):
+        melee_signature = (
+            "private void ExecuteMelee(BossAttackPatternDefinition attack, float multiplier,\n"
+            "            Vector3 telegraphedTargetPoint)"
+        )
+        self.assertIn(melee_signature, self.source)
         melee = method_body(
             self.source,
             "private void ExecuteMelee(BossAttackPatternDefinition attack, float multiplier,"
         )
-        self.assertIn("Vector3 telegraphedTargetPoint", melee)
         self.assertIn("target.position - telegraphedTargetPoint", melee)
         self.assertIn("float telegraphRadius = attack.Radius + 0.5f", melee)
         self.assertIn("targetOffsetFromTelegraph.sqrMagnitude > telegraphRadius * telegraphRadius", melee)
@@ -53,11 +57,15 @@ class BossTelegraphAccuracyTests(unittest.TestCase):
         self.assertIn("Vector3.Dot(transform.forward, delta.normalized)", melee)
 
     def test_boss_projectile_aims_at_the_warned_point_not_a_moving_live_target(self):
+        projectile_signature = (
+            "private void ExecuteProjectile(BossAttackPatternDefinition attack, float multiplier,\n"
+            "            Vector3 telegraphedTargetPoint)"
+        )
+        self.assertIn(projectile_signature, self.source)
         projectile = method_body(
             self.source,
             "private void ExecuteProjectile(BossAttackPatternDefinition attack, float multiplier,"
         )
-        self.assertIn("Vector3 telegraphedTargetPoint", projectile)
         self.assertIn("Vector3 aimPoint = telegraphedTargetPoint + Vector3.up", projectile)
         self.assertIn("Vector3 direction = aimPoint - origin.position", projectile)
         self.assertNotIn("target.position", projectile)
