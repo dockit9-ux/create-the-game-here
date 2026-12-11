@@ -11,6 +11,9 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertEqual(manifest["dependencies"]["com.unity.render-pipelines.universal"], "17.3.0")
         self.assertEqual(manifest["dependencies"]["com.unity.inputsystem"], "1.20.2")
         self.assertEqual(manifest["dependencies"]["com.unity.ugui"], "2.0.0")
+        runtime_assembly = json.loads((ROOT / "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef").read_text(encoding="utf-8"))
+        self.assertIn("UnityEngine.UI", runtime_assembly["references"])
+        self.assertIn("Unity.TextMeshPro", runtime_assembly["references"])
 
     def test_editor_assembly_is_editor_only(self):
         asmdef = json.loads(

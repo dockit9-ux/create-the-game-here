@@ -20,6 +20,8 @@ namespace EchoesOfTheRift.CloudBuild
         // EchoesOfTheRift.CloudBuild.CloudBuildPreExport.PreExport
         public static void PreExport()
         {
+            PremiumUiProjectSetup.EnsureTextMeshProResources();
+
             if (!string.Equals(Application.unityVersion, RequiredUnityVersion, StringComparison.Ordinal))
                 throw new BuildFailedException("Required Unity Editor " + RequiredUnityVersion +
                     " but worker started " + Application.unityVersion + ".");

@@ -191,9 +191,17 @@ def main():
     ui_assembly = json.loads((ROOT / "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef").read_text(encoding="utf-8"))
     if "UnityEngine.UI" not in ui_assembly.get("references", []):
         fail("Premium Canvas UI requires the Unity UI assembly reference.")
+    if "Unity.TextMeshPro" not in ui_assembly.get("references", []):
+        fail("Premium Canvas UI requires the direct Unity TextMeshPro assembly reference.")
     ui_manifest = json.loads((ROOT / "Packages/manifest.json").read_text(encoding="utf-8"))
     if ui_manifest.get("dependencies", {}).get("com.unity.ugui") != "2.0.0":
         fail("Unity uGUI package must be pinned to 2.0.0 for the premium Canvas UI.")
+
+    tmp_setup = (ROOT / "Assets/EchoesOfTheRift/Editor/PremiumUiProjectSetup.cs").read_text(encoding="utf-8")
+    if ("TMP Essential Resources.unitypackage" not in tmp_setup or
+            "AssetDatabase.ImportPackage" not in tmp_setup or
+            "EnsureTextMeshProResources" not in tmp_setup):
+        fail("Unity Editor scene generation must import TMP Essential Resources before building Canvas scenes.")
 
     ui_factory = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumCanvasUIFactory.cs").read_text(encoding="utf-8")
     if ("RenderMode.ScreenSpaceOverlay" not in ui_factory or

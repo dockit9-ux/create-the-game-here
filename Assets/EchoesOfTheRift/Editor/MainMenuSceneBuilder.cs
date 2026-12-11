@@ -29,6 +29,7 @@ namespace EchoesOfTheRift.Editor
 
         public static void EnsureGenerated()
         {
+            PremiumUiProjectSetup.EnsureTextMeshProResources();
             MobileUrpProjectSetup.EnsureConfigured();
             EnsureFolder(SceneFolder);
 

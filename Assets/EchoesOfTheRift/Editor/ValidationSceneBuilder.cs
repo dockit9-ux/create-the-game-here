@@ -36,6 +36,7 @@ namespace EchoesOfTheRift.Editor
         [MenuItem("Echoes of the Rift/Generate Graybox Validation Scene")]
         internal static void Generate()
         {
+            PremiumUiProjectSetup.EnsureTextMeshProResources();
             MobileUrpProjectSetup.EnsureConfigured();
             InputActionAsset controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputAssetPath);
             if (controls == null)

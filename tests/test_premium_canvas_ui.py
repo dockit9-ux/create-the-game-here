@@ -15,6 +15,11 @@ class PremiumCanvasUiTests(unittest.TestCase):
         self.assertEqual(manifest["dependencies"]["com.unity.ugui"], "2.0.0")
         assembly = json.loads(read("Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef"))
         self.assertIn("UnityEngine.UI", assembly["references"])
+        self.assertIn("Unity.TextMeshPro", assembly["references"])
+        setup = read("Assets/EchoesOfTheRift/Editor/PremiumUiProjectSetup.cs")
+        self.assertIn("TMP Essential Resources.unitypackage", setup)
+        self.assertIn("AssetDatabase.ImportPackage", setup)
+        self.assertIn("EnsureTextMeshProResources", read("Assets/Editor/CloudBuildPreExport.cs"))
 
     def test_canvas_factory_uses_scaler_event_system_and_mobile_safe_area(self):
         source = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumCanvasUIFactory.cs")
