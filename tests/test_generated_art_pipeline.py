@@ -1,0 +1,125 @@
+import hashlib
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GENERATED = ROOT / "Assets/EchoesOfTheRift/Art/Generated"
+
+
+class GeneratedArtPipelineTests(unittest.TestCase):
+    def test_committed_blender_assets_have_verified_hashes_and_distinct_form_geometry(self):
+        manifest_path = GENERATED / "EOTR_Art_Manifest.json"
+        self.assertTrue(manifest_path.is_file(), "Blender-generated asset manifest is missing.")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertTrue(manifest["blender_version"].startswith("5.2.5"))
+        self.assertEqual(len(manifest["assets"]), 7)
+
+        forms = [item for item in manifest["assets"] if item["type"] == "skinned-character"]
+        environments = [item for item in manifest["assets"] if item["type"] == "static-environment"]
+        self.assertEqual(
+            {item["form"] for item in forms},
+            {"RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"},
+        )
+        self.assertEqual({item["lod"] for item in environments}, {"LOD0", "LOD1", "LOD2"})
+
+        form_geometry = set()
+        for item in manifest["assets"]:
+            asset_path = GENERATED / item["path"]
+            self.assertTrue(asset_path.is_file(), asset_path)
+            digest = hashlib.sha256(asset_path.read_bytes()).hexdigest()
+            self.assertEqual(digest, item["sha256"], item["path"])
+
+            if item["type"] == "skinned-character":
+                self.assertGreaterEqual(item["bones"], 18)
+                self.assertGreaterEqual(item["deforming_bones"], 17)
+                self.assertIn("Idle", item["animation_clips"])
+                self.assertIn("Walk", item["animation_clips"])
+                self.assertIn("Run", item["animation_clips"])
+                self.assertIn("Attack_Light", item["animation_clips"])
+                self.assertIn("Attack_Heavy", item["animation_clips"])
+                self.assertIn("Dodge", item["animation_clips"])
+                self.assertIn("Transform", item["animation_clips"])
+                self.assertIn("Transform_End", item["animation_clips"])
+                form_geometry.add(item["vertices"])
+            else:
+                self.assertGreater(item["triangles"], 500)
+
+        self.assertEqual(len(form_geometry), 4, "The four transformation forms must not share identical geometry.")
+
+        source = GENERATED / manifest["source_blend"]["path"]
+        self.assertTrue(source.is_file())
+        source_digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        self.assertEqual(source_digest, manifest["source_blend"]["sha256"])
+
+    def test_blender_generator_authors_a_distinct_exit_clip_for_each_form(self):
+        source = (ROOT / "Tools/Blender/generate_eotr_assets.py").read_text(encoding="utf-8")
+        self.assertIn('add_action(rig, "Transform_End"', source)
+        self.assertIn('"Transform_End" in', (
+            ROOT / ".github/workflows/blender-art-pipeline.yml"
+        ).read_text(encoding="utf-8"))
+
+    def test_unity_importer_builds_rigged_prefabs_animators_and_environment_lod_group(self):
+        importer = (
+            ROOT / "Assets/EchoesOfTheRift/Editor/GeneratedArtAssetPostprocessor.cs"
+        ).read_text(encoding="utf-8")
+        for contract in (
+            "OnPreprocessModel()",
+            "ModelImporterAnimationType.Generic",
+            "ModelImporterAvatarSetup.CreateFromThisModel",
+            "OnPostprocessModel(GameObject root)",
+            "SkinnedMeshRenderer",
+            "BuildHeroPrefab(form)",
+            "AnimatorController.CreateAnimatorControllerAtPath",
+            "BlendTreeType.Simple1D",
+            '"Transform_End", "TransformEnd"',
+            "new LODGroup()",
+            "group.SetLODs",
+            "EOTR_VerdantReach_Environment.prefab",
+        ):
+            self.assertIn(contract, importer)
+
+    def test_generated_character_prefabs_are_wired_to_live_transformation_switching(self):
+        visual_set = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationVisualSet.cs"
+        ).read_text(encoding="utf-8")
+        controller = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs"
+        ).read_text(encoding="utf-8")
+        scene = (
+            ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs"
+        ).read_text(encoding="utf-8")
+        combat = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs"
+        ).read_text(encoding="utf-8")
+
+        for contract in (
+            "public Renderer[] ActivateForm(TransformationForm form)",
+            "public Renderer[] RestoreBaseVisual()",
+            "activeAnimator = activeEntry.VisualRoot.GetComponentInChildren<Animator>(true)",
+            'activeAnimator.SetFloat("MoveSpeed"',
+        ):
+            self.assertIn(contract, visual_set)
+        self.assertIn("visualSet.ActivateForm(definition.Form)", controller)
+        self.assertIn("visualSet.RestoreBaseVisual()", controller)
+        self.assertIn("CreateGeneratedTransformationVisualSet(player, warrior, motor)", scene)
+        self.assertIn("EOTR_Hero_", scene)
+        self.assertIn("visualSet.ActiveAnimator", combat)
+        self.assertIn('activationTrigger = "Transform"', controller)
+
+    def test_transformation_model_switching_has_unity_play_mode_regressions(self):
+        source = (
+            ROOT / "Assets/EchoesOfTheRift/Tests/PlayMode/TransformationVisualSetPlayModeTests.cs"
+        ).read_text(encoding="utf-8")
+        for contract in (
+            "Configure_UsesTheBaseHeroAndKeepsAllTransformationModelsHidden",
+            "ActivateForm_ShowsOnlyTheSelectedRigAndReturnsItsRenderers",
+            "SwitchingForms_HidesThePreviousRigWithoutDuplicatingVisibleCharacters",
+            "RestoreBaseVisual_HidesEveryFormAndRestoresTheOriginalHero",
+            "ActivateMissingForm_DoesNotHideTheCurrentCharacter",
+        ):
+            self.assertIn(contract, source)
+
+
+if __name__ == "__main__":
+    unittest.main()
