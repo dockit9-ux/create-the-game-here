@@ -149,7 +149,7 @@ namespace EchoesOfTheRift.Editor
 
             PlayerInteractor interactor = player.AddComponent<PlayerInteractor>();
             interactor.Configure(controls, touchInput, player.transform);
-            CreateTreasureChest(new Vector3(1.8f, 0.55f, 2.0f), inventory, items[0], items[8]);
+            CreateTreasureChest(new Vector3(1.8f, 0.55f, 2.0f), inventory, items[0], items[8], "verdant.cache.intro");
 
             QuestLog questLog = player.AddComponent<QuestLog>();
             questLog.Configure(storyQuests, progression, inventory);
@@ -157,6 +157,7 @@ namespace EchoesOfTheRift.Editor
             WorldDiscoveryState discovery = player.AddComponent<WorldDiscoveryState>();
             discovery.Configure(regions, mapLocations);
             discovery.MarkDiscovered("VerdantReach");
+            WorldPersistentState worldPersistentState = player.AddComponent<WorldPersistentState>();
             PlayerSaveController saveController = player.AddComponent<PlayerSaveController>();
             GameSettingsController settings = player.AddComponent<GameSettingsController>();
             settings.Configure(cameraRig, touchInput, saveController);
@@ -175,12 +176,12 @@ namespace EchoesOfTheRift.Editor
                 "ليان", "Layan");
             CreateShopkeeper(new Vector3(1.5f, 0f, 9.5f), ShopRole.Trader,
                 "نديم", "Nadeem");
-            CreateLockedDoor(new Vector3(0f, 0f, 16.8f));
+            CreateLockedDoor(new Vector3(0f, 0f, 16.8f), worldPersistentState, "verdant.door.ruins.main");
             Transform bridge = CreateMovingBridge(new Vector3(0f, -1.1f, 20.5f));
-            CreateAncientLever(new Vector3(-6.2f, 0f, 17.4f), bridge);
+            CreateAncientLever(new Vector3(-6.2f, 0f, 17.4f), bridge, worldPersistentState, "verdant.mechanism.bridge.north");
             CreateCampfire(new Vector3(-6.3f, 0f, 2.4f));
             CreateRiftHazard(new Vector3(-7.0f, 0.08f, 10.2f));
-            CreateDestructibleRock(new Vector3(6.8f, 0.75f, 12.4f), items[2]);
+            CreateDestructibleRock(new Vector3(6.8f, 0.75f, 12.4f), items[2], worldPersistentState, "verdant.rock.iron.deposit");
             CreateResourceNode(new Vector3(-3.8f, 0.5f, 2.5f), PrimitiveType.Sphere,
                 "item.rift_shard", "شظية الصدع", "Rift Shard", 2);
             CreateResourceNode(new Vector3(4.0f, 0.45f, 5.0f), PrimitiveType.Cube,
@@ -259,17 +260,17 @@ namespace EchoesOfTheRift.Editor
         }
 
         private static void CreateTreasureChest(Vector3 position, PlayerInventory inventory,
-            InventoryItemDefinition herb, InventoryItemDefinition ancientKey)
+            InventoryItemDefinition herb, InventoryItemDefinition ancientKey, string persistentId)
         {
             GameObject chest = GameObject.CreatePrimitive(PrimitiveType.Cube);
             chest.name = "Ancient Treasure Cache - Graybox";
             chest.transform.position = position;
             chest.transform.localScale = new Vector3(0.9f, 0.65f, 0.65f);
             TreasureCache cache = chest.AddComponent<TreasureCache>();
-            cache.Configure(inventory, herb, 2, 25, ancientKey, 1);
+            cache.Configure(inventory, herb, 2, 25, ancientKey, 1, persistentId);
         }
 
-        private static void CreateLockedDoor(Vector3 position)
+        private static void CreateLockedDoor(Vector3 position, WorldPersistentState state, string persistentId)
         {
             GameObject hinge = new GameObject("Ancient Ruins Locked Door");
             hinge.transform.position = position + Vector3.up * 2f;
@@ -279,7 +280,7 @@ namespace EchoesOfTheRift.Editor
             slab.transform.SetParent(hinge.transform, false);
             slab.transform.localPosition = new Vector3(1.35f, 0f, 0f);
             slab.transform.localScale = new Vector3(2.7f, 4f, 0.55f);
-            hinge.AddComponent<AncientLockedDoorInteractable>();
+            hinge.AddComponent<AncientLockedDoorInteractable>().ConfigurePersistentState(state, persistentId);
         }
 
         private static Transform CreateMovingBridge(Vector3 position)
@@ -291,7 +292,7 @@ namespace EchoesOfTheRift.Editor
             return bridge.transform;
         }
 
-        private static void CreateAncientLever(Vector3 position, Transform bridge)
+        private static void CreateAncientLever(Vector3 position, Transform bridge, WorldPersistentState state, string persistentId)
         {
             GameObject leverRoot = new GameObject("Ancient Bridge Lever");
             leverRoot.transform.position = position;
@@ -314,7 +315,7 @@ namespace EchoesOfTheRift.Editor
             if (handleCollider != null) handleCollider.enabled = false;
 
             leverRoot.AddComponent<AncientLeverInteractable>()
-                .Configure(bridge, new Vector3(0f, 1.45f, 0f));
+                .Configure(bridge, new Vector3(0f, 1.45f, 0f), state, persistentId);
             SphereCollider trigger = leverRoot.AddComponent<SphereCollider>();
             trigger.isTrigger = true;
             trigger.radius = 1.5f;
@@ -381,7 +382,7 @@ namespace EchoesOfTheRift.Editor
             if (emberCollider != null) emberCollider.enabled = false;
         }
 
-        private static void CreateDestructibleRock(Vector3 position, InventoryItemDefinition dropItem)
+        private static void CreateDestructibleRock(Vector3 position, InventoryItemDefinition dropItem, WorldPersistentState state, string persistentId)
         {
             GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             rock.name = "Destructible Riftstone Deposit";
@@ -391,7 +392,7 @@ namespace EchoesOfTheRift.Editor
             durability.SetCurrentHealth(55f);
             rock.AddComponent<DestructibleWorldObject>().Configure(
                 dropItem != null ? dropItem.ItemId : "item.iron_ore",
-                "خام حديد", "Iron Ore", 2);
+                "خام حديد", "Iron Ore", 2, state, persistentId);
         }
 
         private static void CreateMapDiscoveryMarker(WorldMapLocationDefinition location,

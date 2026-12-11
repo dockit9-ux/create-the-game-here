@@ -13,13 +13,29 @@ namespace EchoesOfTheRift.World
         [SerializeField] private string keyItemId = "item.ancient_key";
         [SerializeField, Min(30f)] private float swingAngle = 94f;
         [SerializeField, Min(0.1f)] private float openDuration = 1.1f;
+        [SerializeField] private string persistentId;
+        [SerializeField] private WorldPersistentState worldState;
+        private bool restoreChecked;
         private Collider[] doorColliders;
         private bool isOpen;
         private bool isOpening;
 
+        public void ConfigurePersistentState(WorldPersistentState persistence, string stableId)
+        {
+            worldState = persistence;
+            if (!string.IsNullOrWhiteSpace(stableId)) persistentId = stableId.Trim();
+        }
+
         private void Awake()
         {
             doorColliders = GetComponentsInChildren<Collider>(true);
+        }
+
+        private void Update()
+        {
+            if (restoreChecked || worldState == null) return;
+            restoreChecked = true;
+            if (worldState.IsDoorOpened(persistentId)) ApplyOpenState();
         }
 
         public bool CanInteract(GameObject interactor)
@@ -66,10 +82,23 @@ namespace EchoesOfTheRift.World
 
             isOpen = true;
             isOpening = false;
+            worldState?.MarkDoorOpened(persistentId);
             QuestSignalBus.Publish("world.ancient_door_opened", 1);
             PlayerSaveController save = interactor.GetComponentInParent<PlayerSaveController>();
             if (save != null && !save.SaveNow(out string error))
                 Debug.LogWarning("Ancient door checkpoint failed: " + error, this);
         }
+        private void ApplyOpenState()
+        {
+            if (isOpen) return;
+            isOpen = true;
+            isOpening = false;
+            transform.localRotation *= Quaternion.Euler(0f, swingAngle, 0f);
+            if (doorColliders == null) doorColliders = GetComponentsInChildren<Collider>(true);
+            for (int index = 0; index < doorColliders.Length; index++)
+                if (doorColliders[index] != null && !doorColliders[index].isTrigger)
+                    doorColliders[index].enabled = false;
+        }
+
     }
 }

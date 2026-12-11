@@ -373,8 +373,9 @@ class ProjectIntegrityTests(unittest.TestCase):
     def test_save_schema_supports_migration_and_rpg_state(self):
         save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
         service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-        self.assertIn("schemaVersion = 6", save)
+        self.assertIn("schemaVersion = 7", save)
         self.assertIn("loaded.schemaVersion == 5", service)
+        self.assertIn("loaded.schemaVersion == 6", service)
         self.assertIn("loaded.schemaVersion == 3", service)
         self.assertIn("loaded.schemaVersion == 2", service)
         self.assertIn("loaded.schemaVersion == 1", service)

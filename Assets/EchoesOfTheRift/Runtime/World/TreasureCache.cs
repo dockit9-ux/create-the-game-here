@@ -16,6 +16,7 @@ namespace EchoesOfTheRift.World
         [SerializeField, Min(0f)] private float energyReward = 15f;
         [SerializeField, Min(0f)] private float healingReward = 10f;
         [SerializeField] private bool startsOpened;
+        [SerializeField] private string persistentId;
         [SerializeField, Min(0)] private int currencyReward = 18;
         [SerializeField] private InventoryItemDefinition rewardItem;
         [SerializeField, Min(0)] private int rewardItemCount = 1;
@@ -29,7 +30,7 @@ namespace EchoesOfTheRift.World
 
         public void Configure(PlayerInventory playerInventory, InventoryItemDefinition item,
             int itemCount, int currencyAmount, InventoryItemDefinition bonusItem = null,
-            int bonusItemCount = 0)
+            int bonusItemCount = 0, string stableId = null)
         {
             inventory = playerInventory;
             rewardItem = item;
@@ -37,6 +38,7 @@ namespace EchoesOfTheRift.World
             currencyReward = Mathf.Max(0, currencyAmount);
             bonusRewardItem = bonusItem;
             bonusRewardItemCount = Mathf.Max(0, bonusItemCount);
+            if (!string.IsNullOrWhiteSpace(stableId)) persistentId = stableId.Trim();
         }
 
         private void Awake()
@@ -46,6 +48,7 @@ namespace EchoesOfTheRift.World
 
         public bool CanInteract(GameObject interactor)
         {
+            RefreshPersistentState(interactor);
             if (opened || interactor == null) return false;
             PlayerInventory currentInventory = inventory != null
                 ? inventory : interactor.GetComponentInParent<PlayerInventory>();
@@ -54,6 +57,7 @@ namespace EchoesOfTheRift.World
 
         public string GetPrompt(GameObject interactor)
         {
+            RefreshPersistentState(interactor);
             if (opened) return string.Empty;
             PlayerInventory currentInventory = inventory != null
                 ? inventory : interactor != null
@@ -96,6 +100,8 @@ namespace EchoesOfTheRift.World
 
             // Commit the cache only after every item has been added successfully.
             opened = true;
+            WorldPersistentState worldState = interactor.GetComponentInParent<WorldPersistentState>();
+            worldState?.MarkCacheOpened(persistentId);
             CombatHealth health = interactor.GetComponentInParent<CombatHealth>();
             EnergyResource resource = interactor.GetComponentInParent<EnergyResource>();
             if (health != null) health.Restore(healingReward);
@@ -105,5 +111,13 @@ namespace EchoesOfTheRift.World
             QuestSignalBus.Publish("world.treasure_opened", 1);
             onOpened?.Invoke();
         }
+        private void RefreshPersistentState(GameObject interactor)
+        {
+            if (opened || string.IsNullOrWhiteSpace(persistentId) || interactor == null) return;
+            WorldPersistentState worldState = interactor.GetComponentInParent<WorldPersistentState>();
+            if (worldState != null && worldState.IsCacheOpened(persistentId))
+                opened = true;
+        }
+
     }
 }

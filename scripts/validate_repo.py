@@ -62,6 +62,8 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/World/WorldRegionLoader.cs",
     "Assets/EchoesOfTheRift/Runtime/World/WorldRegionGate.cs",
     "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs",
+    "Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs",
+    "tests/test_world_persistence.py",
     "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs",
     "Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs",
     "Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs",
@@ -160,8 +162,13 @@ def main():
 
     save_data = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
     save_service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-    if "schemaVersion = 6" not in save_data or "loaded.schemaVersion == 5" not in save_service:
+    if "schemaVersion = 7" not in save_data or "CurrentSchemaVersion = 7" not in save_service:
         fail("Save schema and migration paths are inconsistent.")
+    world_state = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs").read_text(encoding="utf-8")
+    player_save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs").read_text(encoding="utf-8")
+    if ("openedCacheIds" not in world_state or "activatedMechanismIds" not in world_state or
+            "destroyedObjectIds" not in world_state or "worldPersistentState?.Capture(data)" not in player_save):
+        fail("Persistent world interactions are not connected to player saves.")
 
     stamina = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/StaminaResource.cs").read_text(encoding="utf-8")
     player_motor = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/ThirdPersonPlayerMotor.cs").read_text(encoding="utf-8")
@@ -385,6 +392,14 @@ def main():
         fail("Treasure chest reward delivery must be transactional.")
     if "opened = true;" not in treasure_cache or treasure_cache.index("opened = true;") < treasure_cache.index("bool bonusGranted"):
         fail("Treasure chest opens before all reward items are delivered.")
+    if "MarkCacheOpened(persistentId)" not in treasure_cache or "IsCacheOpened(persistentId)" not in treasure_cache:
+        fail("Treasure cache open state is not persistent.")
+    if "MarkDoorOpened(persistentId)" not in locked_door or "IsDoorOpened(persistentId)" not in locked_door:
+        fail("Ancient door open state is not persistent.")
+    if "MarkMechanismActivated(persistentId)" not in lever or "IsMechanismActivated(persistentId)" not in lever:
+        fail("Ancient bridge state is not persistent.")
+    if "MarkObjectDestroyed(persistentId)" not in destructible or "IsObjectDestroyed(persistentId)" not in destructible:
+        fail("Destroyed world state is not persistent.")
     if "promptEnglish" not in treasure_cache or "Inventory full" not in treasure_cache:
         fail("Treasure chest prompts must support Arabic and English.")
 
