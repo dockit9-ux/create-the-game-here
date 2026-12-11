@@ -104,6 +104,9 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs",
+    "Assets/EchoesOfTheRift/Runtime/UI/PremiumCanvasUIFactory.cs",
+    "Assets/EchoesOfTheRift/Runtime/UI/PremiumMainMenuCanvasView.cs",
+    "Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs",
     "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs",
     "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs",
     "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs",
@@ -185,7 +188,32 @@ def main():
             "SetShadowsEnabled"):
         if setting not in graphics_settings:
             fail("Mobile graphics setting is not connected to runtime quality settings: " + setting)
-    runtime_asmdef = json.loads((ROOT / "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef").read_text(encoding="utf-8"))
+    ui_assembly = json.loads((ROOT / "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef").read_text(encoding="utf-8"))
+    if "UnityEngine.UI" not in ui_assembly.get("references", []):
+        fail("Premium Canvas UI requires the Unity UI assembly reference.")
+    ui_manifest = json.loads((ROOT / "Packages/manifest.json").read_text(encoding="utf-8"))
+    if ui_manifest.get("dependencies", {}).get("com.unity.ugui") != "2.0.0":
+        fail("Unity uGUI package must be pinned to 2.0.0 for the premium Canvas UI.")
+
+    ui_factory = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumCanvasUIFactory.cs").read_text(encoding="utf-8")
+    if ("RenderMode.ScreenSpaceOverlay" not in ui_factory or
+            "CanvasScaler.ScaleMode.ScaleWithScreenSize" not in ui_factory or
+            "InputSystemUIInputModule" not in ui_factory or
+            "RTLTextMeshPro" not in ui_factory or "Screen.safeArea" not in ui_factory):
+        fail("Premium Canvas factory is missing a required responsive, RTL, or Input System UI contract.")
+
+    premium_menu = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumMainMenuCanvasView.cs").read_text(encoding="utf-8")
+    premium_hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs").read_text(encoding="utf-8")
+    if ("UiRequestNewGame" not in premium_menu or "UiRequestContinue" not in premium_menu or
+            "HasValidSaveInSlot" not in premium_menu):
+        fail("Premium main menu is not wired to the save-slot game flows.")
+    for required in ("health.CurrentHealth", "energy.Current", "stamina.Current",
+                     "questLog.CurrentObjectiveLine", "dialogue.AcceptQuest()",
+                     "trackedBoss.HealthFraction", "interactor.CurrentPrompt"):
+        if required not in premium_hud:
+            fail("Premium gameplay HUD is missing live gameplay data binding: " + required)
+
+        runtime_asmdef = json.loads((ROOT / "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef").read_text(encoding="utf-8"))
     if "Unity.RenderPipelines.Universal.Runtime" not in runtime_asmdef.get("references", []):
         fail("Runtime assembly must explicitly reference the pinned URP runtime assembly.")
 

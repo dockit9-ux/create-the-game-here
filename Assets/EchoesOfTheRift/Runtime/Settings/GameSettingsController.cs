@@ -3,6 +3,7 @@ using EchoesOfTheRift.CameraSystem;
 using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Save;
 using EchoesOfTheRift.Localization;
+using EchoesOfTheRift.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -54,6 +55,15 @@ namespace EchoesOfTheRift.Settings
         public int TargetFrameRate => targetFrameRate;
         public bool IsPaused => isPaused;
         public bool IsSettingsOpen => settingsOpen;
+        public float ControlScale => controlScale;
+        public float CameraSensitivity => cameraSensitivity;
+        public bool IsLeftHandedLayout => leftHandedLayout;
+        public bool VibrationEnabled => vibrationEnabled;
+        public bool ReducedCameraShake => reducedCameraShake;
+        public float RenderScale => renderScale;
+        public float MusicLevel => musicLevel;
+        public float EffectsLevel => effectsLevel;
+        public float AmbienceLevel => ambienceLevel;
         public static event System.Action AudioLevelsChanged;
 
         private void Awake()
@@ -402,6 +412,7 @@ namespace EchoesOfTheRift.Settings
 
         private void OnGUI()
         {
+            if (PremiumMainMenuCanvasView.IsActive || PremiumGameplayCanvasView.IsActive) return;
             EnsureStyles();
             GameLocale.ApplyTextAlignment(headingStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             GameLocale.ApplyTextAlignment(rowStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
@@ -475,9 +486,32 @@ namespace EchoesOfTheRift.Settings
             }
         }
 
+        public void PauseGame()
+        {
+            if (!isPaused) TogglePause();
+        }
+
+        public void ResumeGame()
+        {
+            if (isPaused) TogglePause();
+        }
+
+        public void OpenSettings()
+        {
+            settingsOpen = true;
+        }
+
+        public void CloseSettings()
+        {
+            if (!settingsOpen) return;
+            settingsOpen = false;
+            SaveSettings();
+        }
+
         private void TogglePause()
         {
             isPaused = !isPaused;
+            touchInput?.SetInputBlocked(isPaused);
             Time.timeScale = isPaused ? 0f : 1f;
             AudioListener.pause = isPaused;
             if (isPaused) SaveSettings();

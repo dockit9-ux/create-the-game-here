@@ -79,6 +79,7 @@ namespace EchoesOfTheRift.UI
 
         private void OnGUI()
         {
+            if (PremiumGameplayCanvasView.IsActive) return;
             EnsureStyles();
             GameLocale.ApplyTextAlignment(labelStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             GameLocale.ApplyTextAlignment(smallStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);

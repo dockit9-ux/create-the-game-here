@@ -119,7 +119,9 @@ namespace EchoesOfTheRift.Editor
             GameObject menuRoot = new GameObject("EOTR Main Menu");
             GameSettingsController settings = menuRoot.AddComponent<GameSettingsController>();
             settings.Configure(null, null, null, false);
-            menuRoot.AddComponent<MainMenuController>().Configure(settings, GameplaySceneName);
+            MainMenuController menuController = menuRoot.AddComponent<MainMenuController>();
+            menuController.Configure(settings, GameplaySceneName);
+            menuRoot.AddComponent<PremiumMainMenuCanvasView>().Configure(menuController, settings);
 
             if (!EditorSceneManager.SaveScene(scene, MenuScenePath))
                 throw new InvalidOperationException("Unity could not save the main menu scene.");

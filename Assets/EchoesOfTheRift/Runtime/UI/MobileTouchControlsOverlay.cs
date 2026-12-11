@@ -91,6 +91,7 @@ namespace EchoesOfTheRift.UI
 
         private void OnGUI()
         {
+            if (PremiumGameplayCanvasView.IsActive) return;
             if (touchInput == null || !Application.isMobilePlatform || settings == null)
                 return;
             if (settings.IsPaused || settings.IsSettingsOpen ||

@@ -30,6 +30,18 @@ namespace EchoesOfTheRift.UI
         private GUIStyle panelStyle;
 
         public bool ContinueAvailable => continueAvailable;
+        public int SelectedSaveSlot => selectedSaveSlot;
+        public bool IsOverwriteConfirmationOpen => overwriteConfirmationOpen;
+        public bool IsCreditsOpen => creditsOpen;
+        public bool IsLoading => isLoading;
+        public string StatusMessage => statusMessage ?? string.Empty;
+
+        public void UiSelectSaveSlot(int slot) => SelectSaveSlot(slot);
+        public void UiRequestNewGame() => StartNewGame();
+        public void UiConfirmOverwrite() => BeginNewGame();
+        public void UiCancelOverwrite() => overwriteConfirmationOpen = false;
+        public void UiRequestContinue() => ContinueGame();
+        public void UiSetCreditsOpen(bool value) => creditsOpen = value;
 
         public void Configure(GameSettingsController gameSettings, string firstPlayableScene)
         {
@@ -74,6 +86,7 @@ namespace EchoesOfTheRift.UI
 
         private void OnGUI()
         {
+            if (PremiumMainMenuCanvasView.IsActive) return;
             EnsureStyles();
             Rect screenSafeArea = Screen.safeArea;
             Rect safe = new Rect(screenSafeArea.x, Screen.height - screenSafeArea.yMax,

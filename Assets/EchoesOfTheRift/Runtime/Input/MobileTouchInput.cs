@@ -21,6 +21,7 @@ namespace EchoesOfTheRift.Input
         [SerializeField] private bool vibrationEnabled = true;
         [SerializeField, Range(0.3f, 0.8f)] private float cameraZoneStartX = 0.43f;
         [SerializeField, Range(0.3f, 0.9f)] private float cameraZoneStartY = 0.40f;
+        [SerializeField, Range(0.04f, 0.18f)] private float uiReservedTopBand = 0.11f;
 
         private int movementFinger = NoFinger;
         private int cameraFinger = NoFinger;
@@ -180,8 +181,13 @@ namespace EchoesOfTheRift.Input
 
         private void BeginTouch(int id, Vector2 position)
         {
+            float rawY = Screen.height > 0 ? position.y / Screen.height : 0f;
+            // Keep the top safe-area band exclusively for Canvas HUD buttons.
+            // These touches are handled by the EventSystem and must not also start camera or sprint input.
+            if (rawY >= 1f - uiReservedTopBand) return;
+
             float x = Screen.width > 0 ? position.x / Screen.width : 0f;
-            float y = Screen.height > 0 ? position.y / Screen.height : 0f;
+            float y = rawY;
             if (leftHandedLayout) x = 1f - x;
             x = Mathf.Clamp01(0.5f + (x - 0.5f) * controlScale);
             y = Mathf.Clamp01(0.5f + (y - 0.5f) * controlScale);

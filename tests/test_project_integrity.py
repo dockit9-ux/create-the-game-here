@@ -10,6 +10,7 @@ class ProjectIntegrityTests(unittest.TestCase):
         manifest = json.loads((ROOT / "Packages/manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["dependencies"]["com.unity.render-pipelines.universal"], "17.3.0")
         self.assertEqual(manifest["dependencies"]["com.unity.inputsystem"], "1.20.2")
+        self.assertEqual(manifest["dependencies"]["com.unity.ugui"], "2.0.0")
 
     def test_editor_assembly_is_editor_only(self):
         asmdef = json.loads(

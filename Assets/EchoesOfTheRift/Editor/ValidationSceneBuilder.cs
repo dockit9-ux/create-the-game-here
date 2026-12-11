@@ -206,6 +206,12 @@ namespace EchoesOfTheRift.Editor
             hud.Configure(playerHealth, playerEnergy, transformationController, interactor,
                 questLog, abilityCaster, dialogueSession, lockTarget: targetLock);
 
+            PremiumGameplayCanvasView premiumHud = cameraObject.AddComponent<PremiumGameplayCanvasView>();
+            premiumHud.Configure(playerHealth, playerEnergy, player.GetComponent<StaminaResource>(),
+                transformationController, interactor, questLog, abilityCaster, dialogueSession,
+                combat, targetLock, touchInput, settings, worldMap, inventoryOverlay, questJournal,
+                diagnostics, saveController, regionLoader);
+
             CreateStoryNpc(new Vector3(-1.65f, 0f, 1.75f), storyNpcs[0]);
             CreateStoryNpc(new Vector3(-5.5f, 0f, 3.8f), storyNpcs[1]);
             CreateStoryNpc(new Vector3(5.2f, 0f, 3.6f), storyNpcs[2]);

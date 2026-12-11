@@ -1,0 +1,106 @@
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class PremiumCanvasUiTests(unittest.TestCase):
+    def test_ugui_package_and_runtime_assembly_reference_are_pinned(self):
+        manifest = json.loads(read("Packages/manifest.json"))
+        self.assertEqual(manifest["dependencies"]["com.unity.ugui"], "2.0.0")
+        assembly = json.loads(read("Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef"))
+        self.assertIn("UnityEngine.UI", assembly["references"])
+
+    def test_canvas_factory_uses_scaler_event_system_and_mobile_safe_area(self):
+        source = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumCanvasUIFactory.cs")
+        for contract in (
+            "RenderMode.ScreenSpaceOverlay",
+            "CanvasScaler.ScaleMode.ScaleWithScreenSize",
+            "GraphicRaycaster",
+            "InputSystemUIInputModule",
+            "Screen.safeArea",
+            "CreateButton(",
+            "CreateSlider(",
+        ):
+            self.assertIn(contract, source)
+
+    def test_canvas_text_is_rtl_text_mesh_pro_and_requests_arabic_font_fallback(self):
+        source = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumCanvasUIFactory.cs")
+        self.assertIn("RTLTextMeshPro text", source)
+        self.assertIn("text.PreserveNumbers = true", source)
+        self.assertIn("text.Farsi = false", source)
+        self.assertIn("text.FixTags = true", source)
+        self.assertIn("Font.GetOSInstalledFontNames()", source)
+        self.assertIn("TMP_FontAsset.CreateFontAsset", source)
+
+    def test_main_menu_canvas_is_connected_to_real_save_flows_and_localization(self):
+        view = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumMainMenuCanvasView.cs")
+        controller = read("Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs")
+        for contract in (
+            "SaveService.HasValidSaveInSlot(slot)",
+            "UiSelectSaveSlot",
+            "UiRequestNewGame",
+            "UiConfirmOverwrite",
+            "UiRequestContinue",
+            "ToggleLanguage",
+            "IsOverwriteConfirmationOpen",
+            "IsCreditsOpen",
+        ):
+            self.assertIn(contract, view + controller)
+        self.assertIn("PremiumMainMenuCanvasView.IsActive", controller)
+
+    def test_gameplay_canvas_is_bound_to_live_gameplay_state(self):
+        source = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs")
+        for contract in (
+            "health.CurrentHealth",
+            "energy.Current",
+            "stamina.Current",
+            "transformations.CurrentForm",
+            "questLog.CurrentObjectiveLine",
+            "trackedBoss.HealthFraction",
+            "targetLock.LockedHealth",
+            "interactor.CurrentPrompt",
+            "dialogue.AcceptQuest()",
+            "dialogue.Advance()",
+            "dialogue.Close()",
+            "combat.HeavyChargeProgress",
+            "worldMap?.OpenMap()",
+            "inventory?.OpenInventory()",
+            "journal?.OpenJournal()",
+            "settings?.PauseGame()",
+        ):
+            self.assertIn(contract, source)
+
+    def test_gameplay_canvas_has_modal_aware_touch_visuals_and_safe_area_layout(self):
+        source = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs")
+        self.assertIn("ToSafeAreaAnchor", source)
+        self.assertIn("mobileInput.IsLeftHandedLayout", source)
+        self.assertIn("image.raycastTarget = false", source)
+        self.assertIn("!IsAnyModalOpen()", source)
+        router = read("Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs")
+        self.assertIn("uiReservedTopBand", router)
+        self.assertIn("rawY >= 1f - uiReservedTopBand", router)
+
+    def test_generated_scenes_attach_the_new_canvas_views(self):
+        main_builder = read("Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs")
+        validation_builder = read("Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs")
+        self.assertIn("PremiumMainMenuCanvasView", main_builder)
+        self.assertIn("PremiumGameplayCanvasView", validation_builder)
+
+    def test_legacy_hud_settings_and_touch_hints_are_suppressed_when_canvas_views_are_active(self):
+        basic_hud = read("Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs")
+        touch_hints = read("Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs")
+        settings = read("Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs")
+        self.assertIn("if (PremiumGameplayCanvasView.IsActive) return;", basic_hud)
+        self.assertIn("if (PremiumGameplayCanvasView.IsActive) return;", touch_hints)
+        self.assertIn("PremiumGameplayCanvasView.IsActive", settings)
+        self.assertIn("PremiumMainMenuCanvasView.IsActive", settings)
+
+
+if __name__ == "__main__":
+    unittest.main()
