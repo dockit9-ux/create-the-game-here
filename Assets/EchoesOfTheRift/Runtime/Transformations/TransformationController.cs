@@ -6,6 +6,7 @@ using EchoesOfTheRift.CameraSystem;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Input;
 using EchoesOfTheRift.Save;
+using EchoesOfTheRift.Bosses;
 
 namespace EchoesOfTheRift.Transformations
 {
@@ -19,6 +20,7 @@ namespace EchoesOfTheRift.Transformations
         [SerializeField] private TransformationDefinition[] forms;
         [SerializeField] private bool[] unlockedForms = { true, false, false, false };
         [SerializeField] private Renderer[] auraRenderers;
+        [SerializeField] private BossProgression bossProgression;
 
         [Header("Resources and input")]
         [SerializeField] private EnergyResource energy;
@@ -54,10 +56,17 @@ namespace EchoesOfTheRift.Transformations
         public float DamageMultiplier => currentForm != null ? currentForm.DamageMultiplier : 1f;
         public float MovementMultiplier => currentForm != null ? currentForm.MovementMultiplier : 1f;
 
+        public bool IsFormUnlocked(TransformationForm form)
+        {
+            EnsureUnlockedFormStorage();
+            return TryGetFormIndex(form, out int formIndex) && unlockedForms[formIndex];
+        }
+
         private void Awake()
         {
             if (energy == null) energy = GetComponent<EnergyResource>();
             if (health == null) health = GetComponent<CombatHealth>();
+            if (bossProgression == null) bossProgression = GetComponent<BossProgression>();
             propertyBlock = new MaterialPropertyBlock();
             EnsureUnlockedFormStorage();
             ResolvePresentationReferences();
@@ -65,12 +74,17 @@ namespace EchoesOfTheRift.Transformations
 
         private void OnEnable()
         {
+            ResolveBossProgression();
+            if (bossProgression != null)
+                bossProgression.BossDefeated += HandleBossDefeated;
             CacheAction();
             transformAction?.Enable();
         }
 
         private void OnDisable()
         {
+            if (bossProgression != null)
+                bossProgression.BossDefeated -= HandleBossDefeated;
             transformAction?.Disable();
             if (activeRoutine != null) StopCoroutine(activeRoutine);
             if (presentationRoutine != null) StopCoroutine(presentationRoutine);
@@ -84,6 +98,7 @@ namespace EchoesOfTheRift.Transformations
             CombatHealth actorHealth, Renderer[] renderers, InputActionAsset actions, MobileTouchInput touchInput)
         {
             forms = definitions;
+            ResolveBossProgression();
             energy = resource;
             health = actorHealth;
             auraRenderers = renderers;
@@ -143,23 +158,66 @@ namespace EchoesOfTheRift.Transformations
             for (int index = 0; index < unlockedForms.Length; index++)
                 unlockedForms[index] = index == 0;
 
-            if (data == null || data.unlockedTransformationIds == null || forms == null)
+            if (data != null && data.unlockedTransformationIds != null && forms != null)
+            {
+                for (int index = 0; index < forms.Length; index++)
+                {
+                    TransformationDefinition definition = forms[index];
+                    if (definition == null || !TryGetFormIndex(definition.Form, out int formIndex))
+                        continue;
+
+                    for (int savedIndex = 0; savedIndex < data.unlockedTransformationIds.Length; savedIndex++)
+                    {
+                        if (data.unlockedTransformationIds[savedIndex] != definition.FormId)
+                            continue;
+
+                        unlockedForms[formIndex] = true;
+                        break;
+                    }
+                }
+            }
+
+            // Boss completion is authoritative too, so older saves can safely reconcile unlocks.
+            ResolveBossUnlocks();
+        }
+
+        private void ResolveBossProgression()
+        {
+            if (bossProgression == null)
+                bossProgression = GetComponent<BossProgression>();
+        }
+
+        private void HandleBossDefeated(string bossId)
+        {
+            if (string.IsNullOrWhiteSpace(bossId) || forms == null)
                 return;
 
             for (int index = 0; index < forms.Length; index++)
             {
                 TransformationDefinition definition = forms[index];
-                if (definition == null || !TryGetFormIndex(definition.Form, out int formIndex))
+                if (definition == null || definition.UnlockBossId != bossId ||
+                    !TryGetFormIndex(definition.Form, out _))
                     continue;
 
-                for (int savedIndex = 0; savedIndex < data.unlockedTransformationIds.Length; savedIndex++)
-                {
-                    if (data.unlockedTransformationIds[savedIndex] != definition.FormId)
-                        continue;
+                UnlockForm(definition.Form);
+            }
+        }
 
+        private void ResolveBossUnlocks()
+        {
+            ResolveBossProgression();
+            if (bossProgression == null || forms == null)
+                return;
+
+            for (int index = 0; index < forms.Length; index++)
+            {
+                TransformationDefinition definition = forms[index];
+                if (definition == null || string.IsNullOrWhiteSpace(definition.UnlockBossId) ||
+                    !bossProgression.IsBossDefeated(definition.UnlockBossId))
+                    continue;
+
+                if (TryGetFormIndex(definition.Form, out int formIndex))
                     unlockedForms[formIndex] = true;
-                    break;
-                }
             }
         }
 
