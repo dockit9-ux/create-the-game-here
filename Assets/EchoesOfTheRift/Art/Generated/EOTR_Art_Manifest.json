@@ -25,7 +25,7 @@
         "Transform_End",
         "Walk"
       ],
-      "sha256": "04f2589d4c3046cdf48eacacf86fb12084b6fa546e890570185bfb0fcfc360d7"
+      "sha256": "0d352bf139ff12c6fea255ab806e9b399a78104f87975ad6446b9004874bcaa8"
     },
     {
       "name": "EOTR_Hero_WildheartAscension",
@@ -47,7 +47,7 @@
         "Transform_End",
         "Walk"
       ],
-      "sha256": "86537015064a3e3564331375423a24d9b85558ee0410e9baafaf9361d65ba38d"
+      "sha256": "e977e54cf0da5e135b3777b2c2b60fea99695cc98c15daa78e9daaafe177ae03"
     },
     {
       "name": "EOTR_Hero_AstralAscendant",
@@ -69,7 +69,7 @@
         "Transform_End",
         "Walk"
       ],
-      "sha256": "bdfdc0af0d625a0831b570ada4bfa71c6f5636874f443bd8a9b670e1b02960aa"
+      "sha256": "51200b843b3b3295b2abf698ddb13cfeec80ce49baefa136ac397a28cd4c1a1a"
     },
     {
       "name": "EOTR_Hero_RiftSovereign",
@@ -91,7 +91,7 @@
         "Ultimate_VoidImpact",
         "Walk"
       ],
-      "sha256": "8bff2a4f8ae19ace52593778ef180269fa01619adc6528d9e32ac24ef9121faf"
+      "sha256": "a37d164c151d8338dfd1b8221cb6d13d75e6e24750c3aab4ddb5084f69650627"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD0",
@@ -113,7 +113,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "4ca2793b4d85fa4e9a73cb00530a93a446f07d64e71402586902bb55c8942bb3"
+      "sha256": "a50e14eaca5e7e68aec916d1cec54e1edbbc357b131bfa943e874316adf1c3e3"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD1",
@@ -135,7 +135,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "a1ff7fa1a4f10141d705ff58b84b106811b89264003f50d9e34a04c9851d8de2"
+      "sha256": "d23e5ee063eb9944c4a2fe83a2899f9d491258936bd4d76d4b47e112489049d6"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD2",
@@ -157,12 +157,12 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "eafecfe1ec45a4bbc3c9f4ae5bb7d375ed435796f466f1cd7a274ce736eb0ec7"
+      "sha256": "fe0975aaf5a88b4d48c736fbfabe9e6fd72a6b2d76b208885f179d1691b3bfe1"
     }
   ],
   "source_blend": {
-    "path": "Source/EOTR_Art_Source.blend",
-    "size_bytes": 1568412,
-    "sha256": "50649d1d510253abff8f5b712b10c4c36b7452bae5f476ff2ba0719b69efc8b6"
+    "path": "Tools/Blender/Generated/Source/EOTR_Art_Source.blend",
+    "size_bytes": 1573835,
+    "sha256": "dce0cd09e9822e4863e4d7a338b7368099f3bf71a71a881a3f08a2aeef6ca58a"
   }
 }
