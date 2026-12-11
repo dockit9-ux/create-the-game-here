@@ -59,6 +59,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 
 | 8 | Premium opening cinematic Canvas | Partially implemented | RTLTextMeshPro captions, skip, loading and retryable load-error panels are connected to the existing opening controller and generated scene. Quality Gate #633/#634 passed 194 Python/source-contract tests. Cinematic scene playback, Unity compilation, Arabic font coverage, fades and Android input behaviour remain pending. |
 
+| 8 | Cross-screen legacy IMGUI-to-Canvas handoff | Partially implemented | Eleven legacy presentation screens are guarded to return immediately while their matching Canvas view is active; repository validator and regression suite enforce the guards. Quality Gate #645/#646 passed 195 Python/source-contract tests. Visual overlap, runtime lifecycle and Unity/device behaviour still need Unity/Android evidence. |
+
 A feature is marked Tested only when actual Unity/device output has been retained and reviewed.
 
 | 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; schema-v7 persistence now restores opened caches/doors and activated bridges; campfire restores health/energy/stamina; Unity PlayMode validation pending |
