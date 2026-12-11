@@ -365,6 +365,12 @@ def create_hero_actions(rig, form_name):
               "LeftUpperArm": (-4, 0, -40), "RightUpperArm": (-4, 0, 40)}),
         (24, neutral)]
     add_action(rig, "Transform", transform_keys)
+    add_action(rig, "Transform_End", [
+        (1, {"Hips": (-3, 0, 0), "Spine": (14, 0, 0),
+             "LeftUpperArm": (-18, 0, -36), "RightUpperArm": (-18, 0, 36)}),
+        (7, {"Hips": (2, 0, 0), "Spine": (-5, 0, 0),
+             "LeftUpperArm": (8, 0, -15), "RightUpperArm": (8, 0, 15)}),
+        (14, neutral)])
     finisher_name = {
         "WildheartAscension": "Finisher_Wildheart",
         "AstralAscendant": "Technique_CelestialSpear",
