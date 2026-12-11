@@ -22,6 +22,9 @@ namespace EchoesOfTheRift.Editor
         private static bool buildQueued;
         private static bool isBuilding;
 
+        // Increment whenever this importer changes generated FBX output.
+        public override uint GetVersion() => 3;
+
         private void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(GeneratedRoot, StringComparison.Ordinal))
@@ -35,6 +38,7 @@ namespace EchoesOfTheRift.Editor
             importer.importCameras = false;
             importer.importLights = false;
             importer.importMaterials = true;
+            importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             importer.isReadable = false;
             importer.importNormals = ModelImporterNormals.Import;
             importer.importTangents = ModelImporterTangents.CalculateMikk;
@@ -55,6 +59,53 @@ namespace EchoesOfTheRift.Editor
                 importer.animationType = ModelImporterAnimationType.None;
                 importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
             }
+        }
+
+        private void OnPostprocessMaterial(Material material)
+        {
+            if (material == null ||
+                !assetPath.StartsWith(GeneratedRoot, StringComparison.Ordinal))
+                return;
+
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit == null)
+            {
+                Debug.LogError("EOTR generated FBX import requires URP/Lit to be available.");
+                return;
+            }
+
+            Color baseColor = material.HasProperty("_BaseColor")
+                ? material.GetColor("_BaseColor")
+                : material.HasProperty("_Color") ? material.GetColor("_Color") : Color.white;
+            float metallic = material.HasProperty("_Metallic")
+                ? Mathf.Clamp01(material.GetFloat("_Metallic")) : 0f;
+            float smoothness = material.HasProperty("_Glossiness")
+                ? Mathf.Clamp01(material.GetFloat("_Glossiness"))
+                : material.HasProperty("_Roughness")
+                    ? 1f - Mathf.Clamp01(material.GetFloat("_Roughness")) : 0.42f;
+            Color emission = material.HasProperty("_EmissionColor")
+                ? material.GetColor("_EmissionColor") : Color.black;
+            bool hasEmission = material.IsKeywordEnabled("_EMISSION") ||
+                               emission.maxColorComponent > 0.001f;
+            Texture baseTexture = material.HasProperty("_BaseMap")
+                ? material.GetTexture("_BaseMap")
+                : material.HasProperty("_MainTex") ? material.GetTexture("_MainTex") : null;
+
+            material.shader = urpLit;
+            if (material.HasProperty("_BaseColor"))
+                material.SetColor("_BaseColor", baseColor);
+            if (material.HasProperty("_BaseMap") && baseTexture != null)
+                material.SetTexture("_BaseMap", baseTexture);
+            if (material.HasProperty("_Metallic"))
+                material.SetFloat("_Metallic", metallic);
+            if (material.HasProperty("_Smoothness"))
+                material.SetFloat("_Smoothness", smoothness);
+            if (material.HasProperty("_EmissionColor") && hasEmission)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", emission);
+            }
+            material.enableInstancing = true;
         }
 
         private void OnPostprocessModel(GameObject root)
@@ -194,6 +245,15 @@ namespace EchoesOfTheRift.Editor
             if (renderers.Length == 0)
                 throw new InvalidDataException("Hero FBX has no skinned renderers: " + modelPath);
 
+            foreach (SkinnedMeshRenderer renderer in renderers)
+            {
+                if (renderer.sharedMesh == null || renderer.rootBone == null ||
+                    renderer.bones == null || renderer.bones.Length < 18)
+                    throw new InvalidDataException(
+                        "Hero FBX has an invalid skin/root bone binding: " + modelPath +
+                        " (" + renderer.name + ")");
+            }
+
             AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
                 .OfType<AnimationClip>()
                 .Where(clip => clip != null && clip.length > 0.01f &&
@@ -207,9 +267,8 @@ namespace EchoesOfTheRift.Editor
                 .OfType<Avatar>()
                 .FirstOrDefault(candidate => candidate != null && candidate.isValid);
             if (avatar == null)
-                Debug.LogWarning(
-                    "EOTR Generic Avatar sub-asset was not found; Animator will keep its imported Avatar if present. " +
-                    modelPath);
+                throw new InvalidDataException(
+                    "Hero FBX did not produce a valid Generic Avatar: " + modelPath);
 
             GameObject root = new GameObject("EOTR_Hero_" + form);
             try
@@ -244,15 +303,30 @@ namespace EchoesOfTheRift.Editor
         private static AnimatorController BuildAnimatorController(
             string form, string controllerPath, AnimationClip[] clips)
         {
+            string signatureName = form switch
+            {
+                "WildheartAscension" => "Finisher_Wildheart",
+                "AstralAscendant" => "Technique_CelestialSpear",
+                "RiftSovereign" => "Ultimate_VoidImpact",
+                _ => "Technique_RiftBlast"
+            };
+            string[] requiredClips =
+            {
+                "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
+                "Dodge", "Transform", "Transform_End", signatureName
+            };
+            List<string> missingClips = requiredClips
+                .Where(name => FindClip(clips, name) == null)
+                .ToList();
+            if (missingClips.Count > 0)
+                throw new InvalidDataException(
+                    "Blender FBX is missing required clips for " + form + ": " +
+                    string.Join(", ", missingClips) + ". Imported: " +
+                    string.Join(", ", clips.Select(clip => clip.name)));
+
             AnimationClip idleClip = FindClip(clips, "Idle");
             AnimationClip walkClip = FindClip(clips, "Walk");
             AnimationClip runClip = FindClip(clips, "Run");
-            if (idleClip == null || walkClip == null || runClip == null)
-            {
-                throw new InvalidDataException(
-                    "Blender FBX needs Idle, Walk and Run clips before AnimatorController creation: " +
-                    form + ". Found: " + string.Join(", ", clips.Select(clip => clip.name)));
-            }
 
             if (AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath) != null)
                 AssetDatabase.DeleteAsset(controllerPath);
@@ -312,10 +386,8 @@ namespace EchoesOfTheRift.Editor
         {
             AnimationClip clip = FindClip(clips, clipName);
             if (clip == null)
-            {
-                Debug.LogWarning("EOTR Blender FBX is missing animation clip: " + clipName);
-                return;
-            }
+                throw new InvalidDataException(
+                    "EOTR Blender FBX is missing required animation clip: " + clipName);
 
             AnimatorState state = machine.AddState(clipName);
             state.motion = clip;
