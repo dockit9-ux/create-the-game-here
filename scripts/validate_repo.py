@@ -212,6 +212,22 @@ def main():
 
     premium_menu = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumMainMenuCanvasView.cs").read_text(encoding="utf-8")
     premium_hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs").read_text(encoding="utf-8")
+    premium_opening = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumOpeningCinematicCanvasView.cs").read_text(encoding="utf-8")
+    opening_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs").read_text(encoding="utf-8")
+    menu_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs").read_text(encoding="utf-8")
+    for required in ("cinematic.SequenceElapsed", "cinematic.HasLoadError",
+                     "cinematic.IsLoading", "cinematic.LoadError", "SkipIntro",
+                     "RetryLoading", "ApplySafeArea",
+                     "captionPanel.SetActive(!loading && !error && !completing)",
+                     "skipButton.gameObject.SetActive(!loading && !error && !completing)",
+                     "loadingPanel.SetActive(loading && !error)",
+                     "errorPanel.SetActive(error && !loading)"):
+        if required not in premium_opening:
+            fail("Premium opening cinematic Canvas is missing required behaviour: " + required)
+    if ("PremiumOpeningCinematicCanvasView.IsActive" not in opening_controller or
+            "AddComponent<PremiumOpeningCinematicCanvasView>()" not in menu_builder or
+            ".Configure(cinematic)" not in menu_builder):
+        fail("Opening cinematic still uses legacy GUI or is not wired to the Canvas.")
     premium_diagnostics = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumDiagnosticsCanvasView.cs").read_text(encoding="utf-8")
     diagnostics_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")
     validation_scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
