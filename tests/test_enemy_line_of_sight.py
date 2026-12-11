@@ -1,0 +1,62 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_PATH = ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs"
+
+
+def method_body(source: str, signature: str) -> str:
+    start = source.find(signature)
+    if start < 0:
+        raise AssertionError(f"Missing method: {signature}")
+    opening = source.find("{", start)
+    if opening < 0:
+        raise AssertionError(f"Missing method body: {signature}")
+
+    depth = 0
+    for index in range(opening, len(source)):
+        if source[index] == "{":
+            depth += 1
+        elif source[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[opening + 1:index]
+    raise AssertionError(f"Unbalanced method body: {signature}")
+
+
+class EnemyLineOfSightTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = SOURCE_PATH.read_text(encoding="utf-8")
+
+    def test_melee_damage_requires_forward_arc_and_clear_visibility(self):
+        attack = method_body(self.source, "private void DealMeleeDamage(")
+        self.assertIn("IsWithinMeleeArc(victim)", attack)
+        self.assertIn("HasClearLineOfSight(victim)", attack)
+
+    def test_melee_enemy_approaches_when_obstacle_blocks_target(self):
+        think = method_body(self.source, "private void Think()")
+        self.assertIn("!HasClearLineOfSight(targetHealth)", think)
+        self.assertIn("ApplyObstacleAvoidance(moveDirection)", think)
+
+    def test_ranged_enemy_repositions_instead_of_firing_through_obstacles(self):
+        ranged = method_body(self.source, "private void ThinkRanged(")
+        self.assertIn("!HasClearLineOfSight(targetHealth)", ranged)
+        self.assertIn("ApplyObstacleAvoidance(seekDirection.normalized)", ranged)
+
+    def test_visibility_ray_requires_the_first_hit_to_belong_to_target(self):
+        visibility = method_body(self.source, "private bool HasClearLineOfSight(")
+        self.assertIn("Physics.Raycast(", visibility)
+        self.assertIn("lineOfSightLayers", visibility)
+        self.assertIn("QueryTriggerInteraction.Ignore", visibility)
+        self.assertIn("GetComponentInParent<CombatHealth>() == victim", visibility)
+
+    def test_projectile_spawn_rechecks_visibility(self):
+        projectile = method_body(self.source, "private void LaunchRangedProjectile(")
+        self.assertIn("!HasClearLineOfSight(victim)", projectile)
+        self.assertLess(projectile.find("HasClearLineOfSight(victim)"),
+                        projectile.find("Instantiate("))
+
+
+if __name__ == "__main__":
+    unittest.main()

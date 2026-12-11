@@ -39,6 +39,7 @@ namespace EchoesOfTheRift.AI
         [Header("Archetype")]
         [SerializeField] private EnemyArchetype archetype = EnemyArchetype.BasicMelee;
         [SerializeField] private LayerMask targetLayers = Physics.DefaultRaycastLayers;
+        [SerializeField] private LayerMask lineOfSightLayers = Physics.DefaultRaycastLayers;
         [SerializeField] private GameObject projectileVisualPrefab;
 
         [Header("Target")]
@@ -55,6 +56,7 @@ namespace EchoesOfTheRift.AI
 
         [Header("Combat")]
         [SerializeField, Min(0f)] private float attackDamage = 9f;
+        [SerializeField, Range(30f, 180f)] private float meleeAttackArcDegrees = 150f;
         [SerializeField, Min(0.1f)] private float attackCooldown = 1.6f;
         [SerializeField, Min(0.01f)] private float thinkInterval = 0.2f;
         [SerializeField, Min(0f)] private float mediumThinkDistance = 24f;
@@ -363,7 +365,7 @@ namespace EchoesOfTheRift.AI
             }
 
             float attackSquared = attackRange * attackRange;
-            if (distanceSquared > attackSquared)
+            if (distanceSquared > attackSquared || !HasClearLineOfSight(targetHealth))
             {
                 State = EnemyState.Chasing;
                 Vector3 moveDirection = direction;
@@ -402,6 +404,17 @@ namespace EchoesOfTheRift.AI
                 Vector3 moveDirection = direction;
                 moveDirection.y = 0f;
                 desiredMoveDirection = ApplyObstacleAvoidance(moveDirection.normalized);
+                return;
+            }
+
+            if (!HasClearLineOfSight(targetHealth))
+            {
+                State = EnemyState.Chasing;
+                Vector3 seekDirection = direction;
+                seekDirection.y = 0f;
+                desiredMoveDirection = seekDirection.sqrMagnitude > 0.001f
+                    ? ApplyObstacleAvoidance(seekDirection.normalized)
+                    : Vector3.zero;
                 return;
             }
 
@@ -447,20 +460,61 @@ namespace EchoesOfTheRift.AI
                 ? toVictim.normalized : transform.forward);
         }
 
+        private Vector3 GetAttackOriginPosition()
+        {
+            return attackOrigin != null
+                ? attackOrigin.position
+                : transform.position + Vector3.up * 1.1f;
+        }
+
+        private bool HasClearLineOfSight(CombatHealth victim)
+        {
+            if (victim == null || !victim.IsAlive) return false;
+
+            Vector3 origin = GetAttackOriginPosition();
+            Vector3 aimPoint = victim.transform.position + Vector3.up * 0.55f;
+            Vector3 toTarget = aimPoint - origin;
+            float distance = toTarget.magnitude;
+            if (distance <= 0.05f) return true;
+
+            if (!Physics.Raycast(origin, toTarget / distance, out RaycastHit hit,
+                    distance + 0.1f, lineOfSightLayers, QueryTriggerInteraction.Ignore))
+                return false;
+
+            return hit.collider != null &&
+                   hit.collider.GetComponentInParent<CombatHealth>() == victim;
+        }
+
+        private bool IsWithinMeleeArc(CombatHealth victim)
+        {
+            if (victim == null) return false;
+
+            Vector3 toVictim = victim.transform.position - transform.position;
+            toVictim.y = 0f;
+            Vector3 facing = transform.forward;
+            facing.y = 0f;
+
+            if (toVictim.sqrMagnitude <= 0.0025f || facing.sqrMagnitude <= 0.0025f)
+                return true;
+
+            return Vector3.Angle(facing, toVictim) <= meleeAttackArcDegrees * 0.5f;
+        }
+
         private void DealMeleeDamage(CombatHealth victim, Vector3 direction)
         {
-            if (victim == null || !victim.IsAlive) return;
-            Vector3 point = attackOrigin != null ? attackOrigin.position : transform.position;
+            if (victim == null || !victim.IsAlive ||
+                !IsWithinMeleeArc(victim) || !HasClearLineOfSight(victim))
+                return;
+
+            Vector3 point = GetAttackOriginPosition();
             victim.ReceiveDamage(new DamageInfo(attackDamage, point, direction, gameObject));
         }
 
         private void LaunchRangedProjectile(CombatHealth victim)
         {
-            if (victim == null || !victim.IsAlive) return;
+            if (victim == null || !victim.IsAlive || !HasClearLineOfSight(victim)) return;
 
-            Vector3 origin = attackOrigin != null
-                ? attackOrigin.position
-                : transform.position + Vector3.up * 1.1f;
+            Vector3 origin = GetAttackOriginPosition();
             Vector3 aimPoint = victim.transform.position + Vector3.up * 0.55f;
             Vector3 direction = aimPoint - origin;
             if (direction.sqrMagnitude < 0.001f) direction = transform.forward;

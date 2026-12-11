@@ -31,6 +31,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs",
     "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs",
+    "tests/test_enemy_line_of_sight.py",
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs",
     "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs",
     "Assets/EchoesOfTheRift/Runtime/Abilities/AbilityDefinition.cs",
@@ -179,6 +180,11 @@ def main():
     enemy = (ROOT / "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs").read_text(encoding="utf-8")
     if "GetThinkInterval(distanceSquared)" not in enemy or "farThinkInterval" not in enemy:
         fail("Enemy AI does not scale its think cadence by target distance.")
+    if ("lineOfSightLayers" not in enemy or
+            "HasClearLineOfSight(victim)" not in enemy or
+            "!HasClearLineOfSight(targetHealth)" not in enemy or
+            "IsWithinMeleeArc(victim)" not in enemy):
+        fail("Enemy attacks are not guarded by line-of-sight and melee-facing checks.")
 
     atmosphere = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs").read_text(encoding="utf-8")
     if "EvaluateDaylight(timeOfDay)" not in atmosphere or "2f * Mathf.PI" not in atmosphere:

@@ -59,6 +59,7 @@ A feature is marked Tested only when actual Unity/device output has been retaine
 | 2 | Functional bow projectile loop | Partially implemented | Bow attacks now spawn a moving SphereCast projectile, aim toward a locked target, apply weapon/transformation/progression/upgrade damage, and restore configured energy on valid hit; Unity PlayMode projectile tests and production arrow art/animation/effects are pending |
 
 | 2 | Ten distinct enemy archetype behaviours | Partially implemented | Source defines melee, fast, heavy, ranged, flying, magical, ambush, elite, roaming and Rift-corrupted profiles with varied combat/movement; validation scene contains one of each; no Unity PlayMode evidence, production models/rigs/animations or full NavMesh pathfinding yet |
+| 2 | Enemy melee/ranged line-of-sight and melee facing | Partially implemented | Raycast visibility, forward attack arc and obstruction-aware repositioning have repository regression coverage; Unity PlayMode checks and full NavMesh pathfinding remain pending |
 
 | 8 | Arabic shaping and right-to-left UI integration | Partially implemented | RTLTMPro 4.0.0 pinned; GameLocale applies Arabic shaping/bidirectional ordering to all current IMGUI label/button calls across HUD/menu/inventory/journal/mobile controls/cinematic/settings/map/shops/crafting/diagnostics, with key panels and action rows mirrored. Source regression checks pass. Unity package resolution/compilation, licensed Arabic TMP font/fallback chain, final Canvas conversion and Android glyph/layout tests remain pending |
 
