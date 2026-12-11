@@ -7,6 +7,7 @@ Last updated: 2026-12-11.
 - Unity Build Automation Build #1 checked out commit `5a08f1b9d010f8f54e144d738b3b0da1171e9dbe` from `feature/unity-foundation` using the pinned Editor `6000.3.30f1` and the free-tier-eligible Windows Micro worker. Checkout succeeded; the build phase failed during C# compilation with 21 compiler errors. No Android player export or APK artifact was produced. The worker used 4:36 of the included Windows build allowance; no payment method was configured and no paid plan/settings were enabled.
 - The compiler report identified duplicate public members in `PlayerEquipment.cs`, missing `EchoesOfTheRift.Diagnostics` imports in three runtime callers, and missing built-in Animation, Audio and Particle System module dependencies.
 - Source fixes are committed on this feature branch: duplicate members removed, the three namespace imports added, built-in modules pinned in `Packages/manifest.json`, and regression checks added. Repository Quality Gate run #321 passed 103 Python tests on commit `2803ceb58dc939f928a351e025eb5f5b9cc5a2e5`. A second Unity worker compile is still required to prove the fixes.
+- Unity Build Automation Build #2 checked out the updated branch successfully but found one remaining C# error: `CS0246` for `TouchControl` at `MobileTouchInput.cs(112,35)`. Unity's Input System API places this type in `UnityEngine.InputSystem.Controls`; the import is now committed and guarded by a regression test. Repository Quality Gate run #333 passed 104 tests on commit `004948c1db39ac1ce777749c2228f5387ddd5c3c`. Build #2 did not reach pre-export, URP/scene generation, Unity tests or Android export. A third cloud compile is required; no APK exists.
 
 ## Repository and workflow
 
@@ -101,8 +102,8 @@ Final character art/rig/animation and four unique transformation appearances/cin
 
 ## Hard blockers
 
-1. Unity Dashboard Source Control and the `Default Android` target settings are saved. The first UBA worker successfully checked out the branch but failed at the C# compilation stage; the identified source/dependency defects have since been corrected and a second worker run is pending.
-2. The first pinned Unity Editor import/compile attempt ran and failed with 21 reported compiler errors. Repository fixes now address the reported duplicates, namespace references and missing built-in module dependencies; successful Unity compilation is not yet verified.
+1. Unity Dashboard Source Control and the `Default Android` target settings are saved. Two UBA workers successfully checked out the feature branch, but both failed in Unity C# compilation before pre-export/player export. The Build #1 findings are fixed; Build #2 exposed the missing `TouchControl` namespace import, which is now fixed and source-CI tested. A third worker validation is pending.
+2. Unity `6000.3.30f1` has performed two real compile attempts. Build #1 reported 21 compiler errors; Build #2 isolated `CS0246 TouchControl` at `MobileTouchInput.cs(112,35)`. The required Controls namespace is now imported, with regression and validator coverage. Successful Unity compilation remains unverified until Build #3.
 3. URP 17.3.0 is pinned but no UniversalRenderPipelineAsset is assigned in GraphicsSettings/QualitySettings.
 4. Graybox scene generators have not been executed inside Unity.
 5. No Android ARM64 APK/AAB exists.
