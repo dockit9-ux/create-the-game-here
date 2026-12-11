@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Profiling;
+using UnityEngine.InputSystem;
 using EchoesOfTheRift.AI;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Localization;
@@ -67,7 +68,7 @@ namespace EchoesOfTheRift.Diagnostics
             }
 
 #if UNITY_EDITOR
-            if (Input.GetKeyDown(KeyCode.F3))
+            if (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame)
                 SetVisible(!visible);
 #endif
         }
