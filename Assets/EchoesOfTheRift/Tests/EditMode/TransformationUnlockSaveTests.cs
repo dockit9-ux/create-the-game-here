@@ -186,6 +186,42 @@ namespace EchoesOfTheRift.Tests.EditMode
         }
 
         [Test]
+        public void UnlockForm_EmitsOneMilestoneNotificationAndRestoreEmitsNone()
+        {
+            definitions = new[]
+            {
+                CreateDefinition(TransformationForm.RiftAwakening, "form.rift_awakening"),
+                CreateDefinition(TransformationForm.WildheartAscension, "form.wildheart_ascension")
+            };
+            controller.Configure(definitions, null, null, null, null, null);
+
+            int notificationCount = 0;
+            TransformationDefinition notifiedDefinition = null;
+            controller.FormUnlocked += definition =>
+            {
+                notificationCount++;
+                notifiedDefinition = definition;
+            };
+
+            Assert.IsTrue(controller.UnlockForm(TransformationForm.WildheartAscension));
+            Assert.AreEqual(1, notificationCount);
+            Assert.AreSame(definitions[1], notifiedDefinition);
+
+            Assert.IsTrue(controller.UnlockForm(TransformationForm.WildheartAscension));
+            Assert.AreEqual(1, notificationCount);
+
+            controller.Restore(new GameSaveData
+            {
+                unlockedTransformationIds = new[]
+                {
+                    "form.rift_awakening",
+                    "form.wildheart_ascension"
+                }
+            });
+            Assert.AreEqual(1, notificationCount);
+        }
+
+        [Test]
         public void Restore_ReconcilesBossMilestonesWithTransformationUnlocks()
         {
             TransformationDefinition wildheart =
