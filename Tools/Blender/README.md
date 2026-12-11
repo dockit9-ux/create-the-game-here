@@ -10,7 +10,7 @@ This folder contains the original procedural Blender source used to create the f
 
 ## Generated asset batch
 
-The pipeline creates and validates:
+The pipeline creates and validates eight exported FBX assets (four skinned characters, three environment LODs and one terrain-collision mesh), plus the editable Blender source scene and manifest:
 
 | Output | Contents |
 |---|---|
@@ -37,7 +37,7 @@ blender --background --factory-startup --python Tools/Blender/generate_eotr_asse
   --output-dir Assets/EchoesOfTheRift/Art/Generated
 ```
 
-The owner does not need to install Blender. The workflow `.github/workflows/blender-art-pipeline.yml` runs this in GitHub's cloud runner when the Blender source or pipeline changes, validates all seven FBX assets and the editable `.blend` file, runs the repository source test gate, and commits FBX/manifest output under `Assets/` plus the editable source under `Tools/Blender/Generated/Source/`. The `.blend` master is intentionally outside Unity's asset-import tree, so Unity can consume the FBX files without requiring Blender on the Unity machine.
+The owner does not need to install Blender. The workflow `.github/workflows/blender-art-pipeline.yml` runs this in GitHub's cloud runner when the Blender source or pipeline changes, validates all eight generated assets and their hashes, checks the four 19-clip hero libraries and editable `.blend` file, runs the repository source test gate, and commits FBX/manifest output under `Assets/` plus the editable source under `Tools/Blender/Generated/Source/`. The `.blend` master is intentionally outside Unity's asset-import tree, so Unity can consume the FBX files without requiring Blender on the Unity machine.
 
 ## Unity import boundary
 
