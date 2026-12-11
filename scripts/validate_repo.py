@@ -398,7 +398,8 @@ def main():
         fail("Ancient door open state is not persistent.")
     if "MarkMechanismActivated(persistentId)" not in lever or "IsMechanismActivated(persistentId)" not in lever:
         fail("Ancient bridge state is not persistent.")
-    if "MarkObjectDestroyed(persistentId)" not in destructible or "IsObjectDestroyed(persistentId)" not in destructible:
+    destructible_persistence = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs").read_text(encoding="utf-8")
+    if "MarkObjectDestroyed(persistentId)" not in destructible_persistence or "IsObjectDestroyed(persistentId)" not in destructible_persistence:
         fail("Destroyed world state is not persistent.")
     if "promptEnglish" not in treasure_cache or "Inventory full" not in treasure_cache:
         fail("Treasure chest prompts must support Arabic and English.")
