@@ -27,6 +27,15 @@ namespace EchoesOfTheRift.CloudBuild
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 throw new BuildFailedException("The Unity Build Automation target must be Android.");
 
+            bool inputSettingsChanged = MobileInputProjectSetup.EnsureConfigured();
+            if (inputSettingsChanged)
+            {
+                throw new BuildFailedException(
+                    "Active Input Handling was normalized to Input System Package (New). " +
+                    "Allow Unity to finish its script reload, then rerun the Android validation build.");
+            }
+            MobileInputProjectSetup.ValidateActiveInputHandler();
+
             MobileUrpProjectSetup.EnsureConfigured();
             MainMenuSceneBuilder.EnsureGenerated();
             RegionGrayboxSceneBuilder.EnsureGeneratedForCloudBuild();
@@ -51,7 +60,7 @@ namespace EchoesOfTheRift.CloudBuild
             AssetDatabase.Refresh();
 
             Debug.Log("[ECHOES CLOUD PRE-EXPORT] Verified " + Application.unityVersion +
-                ", Android / IL2CPP / ARM64 / min API 30 / target SDK Auto / landscape / fullscreen / APK, " +
+                ", Android / IL2CPP / ARM64 / Input System (New) / min API 30 / target SDK Auto / landscape / fullscreen / APK, " +
                 "URP and eight enabled startup/validation/region graybox scenes. Preparation is not a build or gameplay test.");
         }
 
