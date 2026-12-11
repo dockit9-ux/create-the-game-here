@@ -20,6 +20,7 @@ namespace EchoesOfTheRift.Transformations
 
         [SerializeField] private TransformationForm form;
         [SerializeField] private string formId = "form.rift_awakening";
+        [SerializeField] private string unlockBossId = string.Empty;
         [SerializeField] private string displayNameArabic = "يقظة الصدع";
         [SerializeField] private string displayNameEnglish = "Rift Awakening";
         [SerializeField, Min(1f)] private float durationSeconds = 25f;
@@ -37,6 +38,7 @@ namespace EchoesOfTheRift.Transformations
 
         public TransformationForm Form => form;
         public string FormId => formId;
+        public string UnlockBossId => unlockBossId ?? string.Empty;
         public string DisplayNameArabic => displayNameArabic;
         public string DisplayNameEnglish => displayNameEnglish;
         public string DisplayName => GameLocale.Text(displayNameArabic, displayNameEnglish);
@@ -60,6 +62,11 @@ namespace EchoesOfTheRift.Transformations
         public void SetUniqueAbility(AbilityDefinition ability)
         {
             uniqueAbility = ability;
+        }
+
+        public void SetUnlockBossId(string bossId)
+        {
+            unlockBossId = string.IsNullOrWhiteSpace(bossId) ? string.Empty : bossId.Trim();
         }
 
         public void Configure(TransformationForm transformation, string id, string arabicName,
