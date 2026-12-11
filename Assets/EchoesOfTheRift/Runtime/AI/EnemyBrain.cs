@@ -111,6 +111,7 @@ namespace EchoesOfTheRift.AI
         private float nextCorruptedRegenerationTime;
         private float pendingAttackTime;
         private CombatHealth pendingAttackTarget;
+        private Vector3 pendingAttackPoint;
         private bool pendingTelegraphedAttack;
         private bool defensiveProfileApplied;
         private Vector3 lastAvoidanceDirection;
@@ -163,6 +164,7 @@ namespace EchoesOfTheRift.AI
             desiredMoveDirection = Vector3.zero;
             pendingTelegraphedAttack = false;
             pendingAttackTarget = null;
+            pendingAttackPoint = Vector3.zero;
         }
 
         /// <summary>Assigns a complete gameplay identity; call from scene/data bootstrapping before play.</summary>
@@ -408,6 +410,7 @@ namespace EchoesOfTheRift.AI
                     pendingTelegraphedAttack = true;
                     pendingAttackTime = Time.time + attackTelegraphSeconds;
                     pendingAttackTarget = targetHealth;
+                    pendingAttackPoint = targetHealth.transform.position;
                 }
                 else
                 {
@@ -473,9 +476,17 @@ namespace EchoesOfTheRift.AI
             if (!pendingTelegraphedAttack || Time.time < pendingAttackTime) return;
 
             CombatHealth victim = pendingAttackTarget;
+            Vector3 telegraphedPoint = pendingAttackPoint;
             pendingTelegraphedAttack = false;
             pendingAttackTarget = null;
-            if (victim == null || !victim.IsAlive || target == null) return;
+            pendingAttackPoint = Vector3.zero;
+            if (victim == null || !victim.IsAlive) return;
+
+            Vector3 warnedAreaOffset = victim.transform.position - telegraphedPoint;
+            warnedAreaOffset.y = 0f;
+            float warnedAreaRadius = Mathf.Max(0.75f, attackRange * 0.55f);
+            if (warnedAreaOffset.sqrMagnitude > warnedAreaRadius * warnedAreaRadius)
+                return;
 
             Vector3 toVictim = victim.transform.position - transform.position;
             if (!IsFlying) toVictim.y = 0f;
@@ -806,6 +817,7 @@ namespace EchoesOfTheRift.AI
             desiredMoveDirection = Vector3.zero;
             pendingTelegraphedAttack = false;
             pendingAttackTarget = null;
+            pendingAttackPoint = Vector3.zero;
         }
 
         public void SetTarget(Transform newTarget)
