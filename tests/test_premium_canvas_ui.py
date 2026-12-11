@@ -215,7 +215,7 @@ class PremiumCanvasUiTests(unittest.TestCase):
             "diagnostics.ActiveBosses",
             "diagnostics.ActiveParticleSystems",
             "diagnostics.IsRegionLoading",
-            "diagnostics.SetVisible(false)",
+            "diagnostics?.SetVisible(false)",
         ):
             self.assertIn(contract, view)
 
