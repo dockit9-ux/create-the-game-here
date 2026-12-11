@@ -55,6 +55,135 @@ namespace EchoesOfTheRift.Shops
         private GUIStyle detailStyle;
 
         public bool IsOpen => isOpen;
+        public ShopRole ActiveRole => activeRole;
+        public string ShopkeeperName => shopkeeperName ?? string.Empty;
+        public string StatusMessage => statusMessage ?? string.Empty;
+        public PlayerEquipment EquipmentData => equipment;
+        public PlayerInventory InventoryData => inventory;
+        public string[] StockItemIds => activeRole == ShopRole.Herbalist
+            ? new[] { "item.healing_herb", "item.greater_healing_herb", "item.rift_elixir" }
+            : activeRole == ShopRole.Trader
+                ? new[] { "item.rift_shard", "item.iron_ore", "item.frost_essence", "item.ember_core" }
+                : System.Array.Empty<string>();
+
+        public int GetStockPrice(string itemId)
+        {
+            if (activeRole == ShopRole.Herbalist)
+            {
+                if (itemId == "item.healing_herb") return 18;
+                if (itemId == "item.greater_healing_herb") return 42;
+                if (itemId == "item.rift_elixir") return 58;
+            }
+            else if (activeRole == ShopRole.Trader)
+            {
+                if (itemId == "item.rift_shard") return 20;
+                if (itemId == "item.iron_ore") return 12;
+                if (itemId == "item.frost_essence") return 26;
+                if (itemId == "item.ember_core") return 30;
+            }
+            return -1;
+        }
+
+        public bool CanPurchaseStockItem(string itemId, int price, out string reason)
+        {
+            reason = null;
+            if (!isOpen || inventory == null || price < 0 || GetStockPrice(itemId) != price ||
+                inventory.GetItemDefinition(itemId) == null)
+            {
+                reason = GameLocale.Text("العنصر غير متاح.", "Item unavailable.");
+                return false;
+            }
+            if (!inventory.CanAddItem(itemId, 1))
+            {
+                reason = GameLocale.Text("الحقيبة ممتلئة.", "Inventory is full.");
+                return false;
+            }
+            if (inventory.Currency < price)
+            {
+                reason = GameLocale.Text("عملاتك غير كافية.", "Not enough currency.");
+                return false;
+            }
+            return true;
+        }
+
+        public bool TryPurchaseStockItem(string itemId, int price)
+        {
+            if (!CanPurchaseStockItem(itemId, price, out string reason))
+            {
+                statusMessage = reason;
+                return false;
+            }
+            if (!inventory.TrySpendCurrency(price))
+            {
+                statusMessage = GameLocale.Text("تعذر خصم العملات.", "Currency transaction failed.");
+                return false;
+            }
+            if (!inventory.TryAddItem(itemId, 1))
+            {
+                inventory.AddCurrency(price);
+                statusMessage = GameLocale.Text("تعذرت إضافة العنصر؛ أُعيدت العملات.",
+                    "Could not add item; currency was refunded.");
+                return false;
+            }
+            InventoryItemDefinition item = inventory.GetItemDefinition(itemId);
+            SaveAfterPurchase(GameLocale.Text("اشتريت: ", "Purchased: ") +
+                (item != null ? item.DisplayName : itemId));
+            return true;
+        }
+
+        public bool TryPurchaseOrEquipWeapon(string weaponId)
+        {
+            if (!isOpen || activeRole != ShopRole.Blacksmith || equipment == null) return false;
+            WeaponDefinition weapon = equipment.GetWeaponDefinition(weaponId);
+            if (weapon == null) return false;
+            bool unlocked = equipment.IsWeaponUnlocked(weaponId);
+            bool success = unlocked
+                ? equipment.TryEquipWeapon(weaponId)
+                : equipment.TryUnlockWeapon(weaponId);
+            SaveAfterPurchase(success
+                ? GameLocale.Text(unlocked ? "تم تجهيز السلاح." : "تم شراء السلاح.",
+                    unlocked ? "Weapon equipped." : "Weapon purchased.")
+                : GameLocale.Text("تعذرت العملية. تحقق من العملات أو حالة القتال.",
+                    "Action failed. Check currency or combat state."));
+            return success;
+        }
+
+        public bool TryPurchaseOrEquipArmour(string armourId)
+        {
+            if (!isOpen || activeRole != ShopRole.Blacksmith || equipment == null) return false;
+            ArmourDefinition armour = equipment.GetArmourDefinition(armourId);
+            if (armour == null) return false;
+            bool unlocked = equipment.IsArmourUnlocked(armourId);
+            bool success = unlocked
+                ? equipment.TryEquipArmour(armourId)
+                : equipment.TryUnlockArmour(armourId);
+            SaveAfterPurchase(success
+                ? GameLocale.Text(unlocked ? "تم تجهيز الدرع." : "تم شراء الدرع.",
+                    unlocked ? "Armour equipped." : "Armour purchased.")
+                : GameLocale.Text("تعذرت العملية. تحقق من العملات.",
+                    "Action failed. Check your currency."));
+            return success;
+        }
+
+        public bool TryUpgradeEquippedWeaponInShop()
+        {
+            if (!isOpen || activeRole != ShopRole.Blacksmith || equipment == null) return false;
+            bool success = equipment.TryUpgradeEquippedWeapon();
+            SaveAfterPurchase(success
+                ? GameLocale.Text("تمت ترقية السلاح.", "Weapon upgraded.")
+                : GameLocale.Text("تعذرت ترقية السلاح.", "Weapon upgrade failed."));
+            return success;
+        }
+
+        public bool TryUpgradeEquippedArmourInShop()
+        {
+            if (!isOpen || activeRole != ShopRole.Blacksmith || equipment == null) return false;
+            bool success = equipment.TryUpgradeEquippedArmour();
+            SaveAfterPurchase(success
+                ? GameLocale.Text("تمت ترقية الدرع.", "Armour upgraded.")
+                : GameLocale.Text("تعذرت ترقية الدرع.", "Armour upgrade failed."));
+            return success;
+        }
 
         public void Configure(PlayerEquipment playerEquipment, PlayerInventory playerInventory,
             PlayerSaveController save, MobileTouchInput touch, GameSettingsController gameSettings,
@@ -183,30 +312,13 @@ namespace EchoesOfTheRift.Shops
 
         private void BuyItem(string itemId, int price)
         {
-            if (!inventory.CanAddItem(itemId, 1))
-            {
-                statusMessage = GameLocale.Text("الحقيبة ممتلئة.", "Inventory is full.");
-                return;
-            }
-            if (!inventory.TrySpendCurrency(price))
-            {
-                statusMessage = GameLocale.Text("عملاتك غير كافية.", "Not enough currency.");
-                return;
-            }
-            if (!inventory.TryAddItem(itemId, 1))
-            {
-                inventory.AddCurrency(price);
-                statusMessage = GameLocale.Text("تعذرت إضافة العنصر؛ أُعيدت العملات.", "Could not add item; currency was refunded.");
-                return;
-            }
-            InventoryItemDefinition item = inventory.GetItemDefinition(itemId);
-            SaveAfterPurchase(GameLocale.Text("اشتريت: ", "Purchased: ") +
-                (item != null ? item.DisplayName : itemId));
+            TryPurchaseStockItem(itemId, price);
         }
+
 
         private void OnGUI()
         {
-            if (!isOpen) return;
+            if (PremiumCraftingShopCanvasView.IsActive || !isOpen) return;
             EnsureStyles();
             GameLocale.ApplyTextAlignment(headingStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             GameLocale.ApplyTextAlignment(detailStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
