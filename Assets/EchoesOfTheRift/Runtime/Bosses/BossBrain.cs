@@ -172,7 +172,7 @@ namespace EchoesOfTheRift.Bosses
         {
             BossAttackPatternDefinition[] attacks = definition.Attacks;
             if (attacks == null || attacks.Length == 0) return null;
-            int start = Random.Range(0, attacks.Length);
+            int start = UnityEngine.Random.Range(0, attacks.Length);
             for (int offset = 0; offset < attacks.Length; offset++)
             {
                 BossAttackPatternDefinition candidate = attacks[(start + offset) % attacks.Length];
