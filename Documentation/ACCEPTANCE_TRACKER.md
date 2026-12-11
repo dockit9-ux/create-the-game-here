@@ -8,10 +8,10 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 0 | Complete 31-section master prompt audit | Implemented | PROMPT_COVERAGE_MATRIX.md maps every section to current source, graybox, blockers and required acceptance evidence; the game itself remains incomplete |
 | 0 | Unity toolchain pin | Implemented | 6000.3.30f1 / URP 17.3.0 / Input System 1.20.2 |
 | 0 | Active Input Handling uses Input System Package (New) | Partially implemented | Editor bootstrap configures and verifies global Player Settings plus active Build Profile override; first UBA import and Android touch test pending |
-| 0 | Unity import and C# compilation | Blocked | Unity Dashboard Source Control and Default Android target settings are saved, but no UBA worker has run checkout/import/compile yet |
+| 0 | Unity import and C# compilation | Blocked | First pinned UBA worker checked out successfully but failed C# compilation (21 reported errors). Duplicate PlayerEquipment members, missing Diagnostics imports and built-in Animation/Audio/Particle System dependencies were corrected in the feature branch; a second Unity worker compile is pending |
 | 0 | Active URP asset and mobile settings | Partially implemented | Cloud pre-export configures the URP asset, validates the active pipeline, applies Android 11+/ARM64/IL2CPP, landscape/fullscreen and APK settings; actual worker execution pending |
 | 0 | Source repository CI | Tested | Python metadata/integrity workflow passed |
-| 0 | Android ARM64 debug APK | Blocked | Dashboard target is configured, but the UBA pre-export hook has not run and no Unity player build or APK artifact exists |
+| 0 | Android ARM64 debug APK | Blocked | UBA Build #1 failed during C# compilation before Android player export; no APK artifact exists. Retry after source fixes is pending |
 | 1 | Movement, orbit camera, touch routing and visible mobile HUD | Partially implemented | Multi-touch input, visible floating joystick/action buttons, left-hand mirroring and bounded two-finger camera pinch zoom; Unity PlayMode/phone gesture tests pending |
 | 1 | Arabic-first main menu and game-entry flows | Partially implemented | Scene generator, new game/continue/language/credits, procedural 3D hero/Rift backdrop and animated transition added; Unity generation/runtime verification pending |
 | 1 | Skippable opening cinematic | Partially implemented | Generated scene, camera choreography, Arabic/English captions and touch/keyboard skip added; Unity playback test pending |
@@ -53,7 +53,7 @@ A feature is marked Tested only when actual Unity/device output has been retaine
 
 | 5 | Quest journal UI | Partially implemented | Scrollable active/completed quest list with objective progress; Unity UI/layout tests pending |
 
-| 0 | Unity Build Automation source/target configuration | Configured; worker execution unverified | Source Control saved for the exact repository; Default Android uses feature/unity-foundation, Editor 6000.3.30f1, SDK 37, Bundle ID com.dockit9.echoesofthe.rift and the verified Pre-Export Method; no worker run yet |
+| 0 | Unity Build Automation source/target configuration | Worker attempted; compile failed | Source Control and Default Android target are saved for the exact repository; Build #1 checked out feature/unity-foundation with Editor 6000.3.30f1 / SDK 37, then failed during C# compilation. No APK exists |
 | 0 | Headless cloud scene and Android pre-export preparation | Partially implemented | Public Assets/Editor hook enforces Android Player settings and generates missing graybox scenes; source checks only, not Unity execution |
 
 | 2 | Functional bow projectile loop | Partially implemented | Bow attacks now spawn a moving SphereCast projectile, aim toward a locked target, apply weapon/transformation/progression/upgrade damage, and restore configured energy on valid hit; Unity PlayMode projectile tests and production arrow art/animation/effects are pending |
