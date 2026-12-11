@@ -112,6 +112,8 @@ namespace EchoesOfTheRift.Editor
             TransformationController transformationController = player.AddComponent<TransformationController>();
             ThirdPersonPlayerMotor motor = player.AddComponent<ThirdPersonPlayerMotor>();
             ProceduralStickWarrior warrior = player.AddComponent<ProceduralStickWarrior>();
+            TransformationVisualSet generatedVisuals =
+                CreateGeneratedTransformationVisualSet(player, warrior, motor);
             SetLayerRecursively(player.transform, PlayerLayer);
 
             GameObject cameraObject = new GameObject("Main Camera");
@@ -129,7 +131,9 @@ namespace EchoesOfTheRift.Editor
 
             motor.Configure(controls, cameraObject.transform, touchInput, transformationController);
 
-            Renderer[] warriorRenderers = warrior.GetComponentsInChildren<Renderer>(true);
+            Renderer[] warriorRenderers = generatedVisuals != null
+                ? generatedVisuals.ActiveRenderers
+                : warrior.GetComponentsInChildren<Renderer>(true);
             transformationController.Configure(forms, playerEnergy, playerHealth,
                 warriorRenderers, controls, touchInput);
 
@@ -623,6 +627,77 @@ namespace EchoesOfTheRift.Editor
             pillar.name = "Ancient Ruin Pillar - Placeholder";
             pillar.transform.position = position + new Vector3(0f, 1.2f, 0f);
             pillar.transform.localScale = new Vector3(0.85f, 2.4f, 0.85f);
+        }
+
+        private static TransformationVisualSet CreateGeneratedTransformationVisualSet(
+            GameObject player, ProceduralStickWarrior fallbackWarrior, ThirdPersonPlayerMotor motor)
+        {
+            const string prefabFolder = "Assets/EchoesOfTheRift/Prefabs/Generated/";
+            string[] formNames =
+            {
+                "RiftAwakening",
+                "WildheartAscension",
+                "AstralAscendant",
+                "RiftSovereign"
+            };
+            TransformationForm[] forms =
+            {
+                TransformationForm.RiftAwakening,
+                TransformationForm.WildheartAscension,
+                TransformationForm.AstralAscendant,
+                TransformationForm.RiftSovereign
+            };
+
+            GameObject[] prefabs = new GameObject[formNames.Length];
+            for (int index = 0; index < formNames.Length; index++)
+            {
+                string path = prefabFolder + "EOTR_Hero_" + formNames[index] + ".prefab";
+                prefabs[index] = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefabs[index] == null)
+                {
+                    Debug.LogWarning(
+                        "Generated Blender hero prefab is not available yet: " + path +
+                        ". The validation scene will retain its procedural graybox fallback.");
+                    return null;
+                }
+            }
+
+            TransformationVisualEntry[] entries = new TransformationVisualEntry[formNames.Length];
+            for (int index = 0; index < formNames.Length; index++)
+            {
+                GameObject visualRoot = UnityEngine.Object.Instantiate(
+                    prefabs[index], player.transform, false);
+                visualRoot.name = "TransformationVisual_" + formNames[index];
+                visualRoot.transform.localPosition = Vector3.zero;
+                visualRoot.transform.localRotation = Quaternion.identity;
+                // The Blender source is authored at full metre scale; fit the skinned model
+                // to the existing 1.9 m mobile CharacterController without scaling gameplay.
+                visualRoot.transform.localScale = Vector3.one * 0.78f;
+                SetLayerRecursively(visualRoot.transform, PlayerLayer);
+                visualRoot.SetActive(false);
+
+                entries[index] = new TransformationVisualEntry
+                {
+                    Form = forms[index],
+                    VisualRoot = visualRoot
+                };
+            }
+
+            Transform fallbackRoot = fallbackWarrior != null
+                ? fallbackWarrior.transform.Find("Procedural Warrior Blockout Rig")
+                : null;
+            if (fallbackRoot == null)
+            {
+                Debug.LogWarning(
+                    "Procedural hero fallback root was not found. Generated transformation models will not be wired.");
+                for (int index = 0; index < entries.Length; index++)
+                    UnityEngine.Object.DestroyImmediate(entries[index].VisualRoot);
+                return null;
+            }
+
+            TransformationVisualSet visualSet = player.AddComponent<TransformationVisualSet>();
+            visualSet.Configure(fallbackRoot.gameObject, entries, motor);
+            return visualSet;
         }
 
         private static void SetLayerRecursively(Transform root, int layer)
