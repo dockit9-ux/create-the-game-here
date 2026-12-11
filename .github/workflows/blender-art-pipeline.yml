@@ -194,8 +194,19 @@ jobs:
               if asset["type"] == "skinned-character":
                   assert asset["bones"] >= 18, asset
                   assert asset["deforming_bones"] >= 17, asset
-                  assert len(asset["animation_clips"]) >= 9, asset
-                  assert "Transform_End" in asset["animation_clips"], asset
+                  required_clips = {
+                      "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
+                      "Transform", "Transform_End", "Block", "Parry", "HitReact",
+                      "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"
+                  }
+                  assert required_clips.issubset(set(asset["animation_clips"])), asset
+                  signature_clips = {
+                      "RiftAwakening": "Technique_RiftBlast",
+                      "WildheartAscension": "Finisher_Wildheart",
+                      "AstralAscendant": "Technique_CelestialSpear",
+                      "RiftSovereign": "Ultimate_VoidImpact"
+                  }
+                  assert signature_clips[asset["form"]] in asset["animation_clips"], asset
                   assert asset["vertices"] >= 500, asset
               elif asset["type"] == "terrain-collider":
                   assert asset["vertices"] >= 1500, asset
