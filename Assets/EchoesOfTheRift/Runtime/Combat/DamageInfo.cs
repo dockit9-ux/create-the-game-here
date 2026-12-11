@@ -12,11 +12,23 @@ namespace EchoesOfTheRift.Combat
 
         public DamageInfo(float amount, Vector3 point, Vector3 direction, GameObject source, bool isCritical = false)
         {
-            Amount = Mathf.Max(0f, amount);
-            Point = point;
-            Direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.zero;
+            Amount = IsFinite(amount) ? Mathf.Max(0f, amount) : 0f;
+            Point = IsFinite(point) ? point : Vector3.zero;
+            Direction = IsFinite(direction) && direction.sqrMagnitude > 0.0001f
+                ? direction.normalized
+                : Vector3.zero;
             Source = source;
             IsCritical = isCritical;
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        private static bool IsFinite(Vector3 value)
+        {
+            return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
         }
     }
 

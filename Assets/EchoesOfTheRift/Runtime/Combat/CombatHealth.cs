@@ -31,8 +31,12 @@ namespace EchoesOfTheRift.Combat
 
         private void Awake()
         {
-            maximumHealth = Mathf.Max(1f, maximumHealth);
+            maximumHealth = IsFinite(maximumHealth) ? Mathf.Max(1f, maximumHealth) : 100f;
             baseMaximumHealth = maximumHealth;
+            startingHealth = IsFinite(startingHealth) ? startingHealth : maximumHealth;
+            perfectParryWindow = IsFinite(perfectParryWindow)
+                ? Mathf.Max(0.05f, perfectParryWindow)
+                : 0.22f;
             CurrentHealth = Mathf.Clamp(startingHealth, 0f, maximumHealth);
         }
 
@@ -44,10 +48,11 @@ namespace EchoesOfTheRift.Combat
                 PerfectParried?.Invoke(damage.Source);
                 return;
             }
+
             float previous = CurrentHealth;
             float appliedDamage = damage.Amount * guardDamageMultiplier *
                 transformationDamageMultiplier * equipmentDamageMultiplier;
-            if (appliedDamage <= 0f) return;
+            if (!IsFinite(appliedDamage) || appliedDamage <= 0f) return;
 
             LastDamageInstigator = damage.Source;
             CurrentHealth = Mathf.Max(0f, CurrentHealth - appliedDamage);
@@ -58,13 +63,15 @@ namespace EchoesOfTheRift.Combat
 
         public void Restore(float amount)
         {
-            if (!IsAlive || amount <= 0f) return;
+            if (!IsAlive || !IsFinite(amount) || amount <= 0f) return;
             CurrentHealth = Mathf.Min(maximumHealth, CurrentHealth + amount);
             HealthChanged?.Invoke(CurrentHealth, maximumHealth);
         }
 
         public void SetCurrentHealth(float value)
         {
+            if (!IsFinite(value)) return;
+
             float previous = CurrentHealth;
             CurrentHealth = Mathf.Clamp(value, 0f, maximumHealth);
             HealthChanged?.Invoke(CurrentHealth, maximumHealth);
@@ -73,6 +80,8 @@ namespace EchoesOfTheRift.Combat
 
         public void SetMaximumHealth(float value)
         {
+            if (!IsFinite(value)) return;
+
             float ratio = maximumHealth > 0f ? CurrentHealth / maximumHealth : 1f;
             baseMaximumHealth = Mathf.Max(1f, value);
             RecalculateMaximumHealth(ratio);
@@ -80,6 +89,8 @@ namespace EchoesOfTheRift.Combat
 
         public void SetEquipmentHealthBonus(float bonus)
         {
+            if (!IsFinite(bonus)) return;
+
             float ratio = maximumHealth > 0f ? CurrentHealth / maximumHealth : 1f;
             equipmentHealthBonus = Mathf.Max(0f, bonus);
             RecalculateMaximumHealth(ratio);
@@ -87,20 +98,23 @@ namespace EchoesOfTheRift.Combat
 
         public void SetEquipmentDamageMultiplier(float multiplier)
         {
+            if (!IsFinite(multiplier)) return;
             equipmentDamageMultiplier = Mathf.Clamp(multiplier, 0.2f, 1f);
         }
 
         private void RecalculateMaximumHealth(float preservedHealthRatio)
         {
-            maximumHealth = Mathf.Max(1f, baseMaximumHealth + equipmentHealthBonus);
+            double combinedMaximum = (double)baseMaximumHealth + equipmentHealthBonus;
+            maximumHealth = (float)Math.Min(float.MaxValue, Math.Max(1d, combinedMaximum));
             CurrentHealth = Mathf.Clamp(preservedHealthRatio * maximumHealth, 0f, maximumHealth);
             HealthChanged?.Invoke(CurrentHealth, maximumHealth);
         }
 
         public void SetInvulnerableFor(float seconds)
         {
-            if (seconds > 0f)
-                invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
+            if (!IsFinite(seconds) || seconds <= 0f) return;
+            float safeDuration = Mathf.Min(seconds, 3600f);
+            invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + safeDuration);
         }
 
         public void SetGuarding(bool value)
@@ -112,7 +126,13 @@ namespace EchoesOfTheRift.Combat
 
         public void SetTransformationDamageMultiplier(float multiplier)
         {
+            if (!IsFinite(multiplier)) return;
             transformationDamageMultiplier = Mathf.Clamp(multiplier, 0f, 1f);
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }
