@@ -20,6 +20,7 @@ namespace EchoesOfTheRift.Save
         [SerializeField] private PlayerProgression progression;
         [SerializeField] private QuestLog questLog;
         [SerializeField] private WorldDiscoveryState discoveryState;
+        [SerializeField] private WorldPersistentState worldPersistentState;
         [SerializeField] private PlayerInventory inventory;
         [SerializeField] private PlayerEquipment equipment;
         [SerializeField] private GameSettingsController settings;
@@ -40,6 +41,7 @@ namespace EchoesOfTheRift.Save
             if (progression == null) progression = GetComponent<PlayerProgression>();
             if (questLog == null) questLog = GetComponent<QuestLog>();
             if (discoveryState == null) discoveryState = GetComponent<WorldDiscoveryState>();
+            if (worldPersistentState == null) worldPersistentState = GetComponent<WorldPersistentState>();
             if (inventory == null) inventory = GetComponent<PlayerInventory>();
             if (equipment == null) equipment = GetComponent<PlayerEquipment>();
             if (settings == null) settings = GetComponent<GameSettingsController>();
@@ -103,6 +105,7 @@ namespace EchoesOfTheRift.Save
             progression?.Capture(data);
             questLog?.Capture(data);
             discoveryState?.Capture(data);
+            worldPersistentState?.Capture(data);
             inventory?.Capture(data);
             equipment?.Capture(data);
             settings?.Capture(data);
@@ -144,6 +147,7 @@ namespace EchoesOfTheRift.Save
                 progression?.Restore(data);
                 questLog?.Restore(data);
                 discoveryState?.Restore(data);
+                worldPersistentState?.Restore(data);
                 inventory?.Restore(data);
                 equipment?.Restore(data);
                 settings?.Restore(data);

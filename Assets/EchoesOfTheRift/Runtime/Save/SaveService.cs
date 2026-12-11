@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.Save
 {
     public static class SaveService
     {
-        public const int CurrentSchemaVersion = 6;
+        public const int CurrentSchemaVersion = 7;
         public const int SaveSlotCount = 3;
         private const string LegacySaveFileName = "echoes-save.json";
         private const string SaveSlotPrefix = "echoes-save-slot-";
@@ -217,6 +217,15 @@ namespace EchoesOfTheRift.Save
                 if (loaded.schemaVersion == 5)
                 {
                     loaded.stamina = 100f;
+                    loaded.schemaVersion = 6;
+                }
+
+                if (loaded.schemaVersion == 6)
+                {
+                    loaded.openedCacheIds = Array.Empty<string>();
+                    loaded.openedDoorIds = Array.Empty<string>();
+                    loaded.activatedMechanismIds = Array.Empty<string>();
+                    loaded.destroyedObjectIds = Array.Empty<string>();
                     loaded.schemaVersion = CurrentSchemaVersion;
                 }
 
@@ -240,6 +249,10 @@ namespace EchoesOfTheRift.Save
                     loaded.discoveredRegionIds = new[] { "VerdantReach" };
                 if (loaded.discoveredLocationIds == null)
                     loaded.discoveredLocationIds = Array.Empty<string>();
+                if (loaded.openedCacheIds == null) loaded.openedCacheIds = Array.Empty<string>();
+                if (loaded.openedDoorIds == null) loaded.openedDoorIds = Array.Empty<string>();
+                if (loaded.activatedMechanismIds == null) loaded.activatedMechanismIds = Array.Empty<string>();
+                if (loaded.destroyedObjectIds == null) loaded.destroyedObjectIds = Array.Empty<string>();
 
                 data = loaded;
                 return true;

@@ -21,7 +21,7 @@ namespace EchoesOfTheRift.Save
     [Serializable]
     public sealed class GameSaveData
     {
-        public int schemaVersion = 6;
+        public int schemaVersion = 7;
         public string currentRegion = "VerdantReach";
         public Vector3 playerPosition;
         public Quaternion playerRotation;
@@ -53,6 +53,10 @@ namespace EchoesOfTheRift.Save
         public string[] completedBossIds = Array.Empty<string>();
         public string[] discoveredRegionIds = { "VerdantReach" };
         public string[] discoveredLocationIds = Array.Empty<string>();
+        public string[] openedCacheIds = Array.Empty<string>();
+        public string[] openedDoorIds = Array.Empty<string>();
+        public string[] activatedMechanismIds = Array.Empty<string>();
+        public string[] destroyedObjectIds = Array.Empty<string>();
         public int qualityPreset = 1;
         public int targetFrameRate = 60;
         public float cameraSensitivity = 0.09f;
