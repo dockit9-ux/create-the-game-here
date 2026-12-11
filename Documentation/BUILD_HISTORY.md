@@ -16,6 +16,9 @@
 
 A passing repository validation workflow is not a Unity compile or Android build.
 
+| 2026-12-11 | feature/unity-foundation | Unity Build Automation Build #1 on commit 5a08f1b9d010f8f54e144d738b3b0da1171e9dbe (Unity 6000.3.30f1 / Windows Micro): checkout succeeded; build failed during C# compilation with 21 reported errors; Android export and publish skipped; 4:36 included Windows compute consumed | Source CI at that commit passed earlier | Unity compile failed | No APK |
+| 2026-12-11 | feature/unity-foundation | Corrected Build #1 findings: removed duplicate PlayerEquipment catalogue/upgrade declarations, imported the Diagnostics namespace in three callers, pinned Unity Animation/Audio/Particle System built-in modules, and added three regression tests plus metadata enforcement | Passed in Repository Quality Gate run #48723491948 (103 Python tests) | Second Unity compile pending | No APK |
+
 | 2026-12-10 | feature/unity-foundation | Updated repository validator to require save schema v5 and the v4-to-v5 migration path | Passed on that commit | Not run | None |
 | 2026-12-10 | feature/unity-foundation | Added touch/keyboard/gamepad target lock with camera/HUD integration and perfect-parry stagger/energy rewards | Passed on that commit | Not run | None |
 | 2026-12-10 | feature/unity-foundation | Added Unity Editor URP asset creation/assignment command and enforced URP active-pipeline validation before Android builds | Passed | Unity run pending | No APK |
