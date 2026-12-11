@@ -34,6 +34,7 @@ class EnemyPatrolTests(unittest.TestCase):
         think_end = source.index("private void ThinkRanged(")
         think = source[think_start:think_end]
         self.assertIn("UpdateIdleBehaviour()", think)
+        self.assertIn("UpdateIdleBehaviour();", think)
 
     def test_regional_enemies_get_routes_but_ambush_profiles_stay_hidden(self):
         builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")

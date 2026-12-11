@@ -364,13 +364,7 @@ namespace EchoesOfTheRift.AI
             if (distanceSquared > aggroSquared && State != EnemyState.Chasing &&
                 State != EnemyState.Attacking)
             {
-                if (IsRoaming) UpdateRoaming();
-                else
-                {
-                    desiredMoveDirection = Vector3.zero;
-                    desiredFacingDirection = Vector3.zero;
-                    State = EnemyState.Idle;
-                }
+                UpdateIdleBehaviour();
                 return;
             }
 
