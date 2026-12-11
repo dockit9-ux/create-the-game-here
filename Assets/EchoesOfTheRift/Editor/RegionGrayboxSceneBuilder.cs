@@ -21,6 +21,8 @@ namespace EchoesOfTheRift.Editor
     {
         private const string SceneFolder = "Assets/EchoesOfTheRift/Scenes/Regions";
         private const string MaterialFolder = "Assets/EchoesOfTheRift/Data/Materials";
+        private const string GeneratedForestPrefabPath =
+            "Assets/EchoesOfTheRift/Prefabs/Generated/EOTR_VerdantReach_Environment.prefab";
         private const string GeneratedMarkerPrefix = "__EOTR_REGION_RECIPE__:";
         // Bump this value whenever the authored graybox recipe changes.
         private const string GeneratedRecipeVersion = "2026.12.11.4";
@@ -145,9 +147,13 @@ namespace EchoesOfTheRift.Editor
             Material accent = RegionMaterial(region.RegionId + "_Accent", AccentColor(region.Kind));
             Material flora = RegionMaterial(region.RegionId + "_Flora", FloraColor(region.Kind));
 
-            Prop(PrimitiveType.Plane, "Region Ground - Placeholder", Vector3.zero,
-                new Vector3(18f, 1f, 18f), ground);
-            BuildLandmarks(region, stone, accent, flora);
+            bool hasGeneratedForest = InstantiateGeneratedForestEnvironment(region);
+            if (!hasGeneratedForest)
+            {
+                Prop(PrimitiveType.Plane, "Region Ground - Placeholder", Vector3.zero,
+                    new Vector3(18f, 1f, 18f), ground);
+                BuildLandmarks(region, stone, accent, flora);
+            }
             Material deep = RegionMaterial(region.RegionId + "_Deep", new Color(0.035f, 0.025f, 0.045f));
             CreateRegionMapContent(region, mapLocations, storyNpcs, accent, stone, deep, flora);
             CreateRegionalEncounters(region);
@@ -189,6 +195,33 @@ namespace EchoesOfTheRift.Editor
 
             if (!EditorSceneManager.SaveScene(scene, scenePath))
                 throw new System.InvalidOperationException("Could not save region scene: " + scenePath);
+        }
+
+        private static bool InstantiateGeneratedForestEnvironment(WorldRegionDefinition region)
+        {
+            if (region == null || region.Kind != RegionKind.EnchantedForest)
+                return false;
+
+            GameObject prefab =
+                AssetDatabase.LoadAssetAtPath<GameObject>(GeneratedForestPrefabPath);
+            if (prefab == null)
+            {
+                Debug.LogWarning(
+                    "Generated Verdant Reach environment prefab is not available yet. " +
+                    "Keeping the labeled graybox forest until Blender FBX import completes.");
+                return false;
+            }
+
+            GameObject instance = PrefabUtility.InstantiatePrefab(prefab) as GameObject;
+            if (instance == null)
+                throw new InvalidOperationException(
+                    "Unity could not instantiate the generated Verdant Reach environment prefab.");
+
+            instance.name = "Verdant Reach - Generated Blender Environment";
+            instance.transform.position = Vector3.zero;
+            instance.transform.rotation = Quaternion.identity;
+            instance.transform.localScale = Vector3.one;
+            return true;
         }
 
         private static void BuildLandmarks(WorldRegionDefinition region, Material stone, Material accent, Material flora)
