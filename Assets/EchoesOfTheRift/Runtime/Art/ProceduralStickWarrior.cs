@@ -147,7 +147,7 @@ namespace EchoesOfTheRift.Art
 
         private void Update()
         {
-            if (visualRoot == null) return;
+            if (visualRoot == null || !visualRoot.gameObject.activeInHierarchy) return;
             Vector3 movement = motor != null ? motor.DesiredMoveDirection : Vector3.zero;
             movementBlend = Mathf.MoveTowards(movementBlend, movement.sqrMagnitude > 0.02f ? 1f : 0f,
                 Time.deltaTime * 5f);
