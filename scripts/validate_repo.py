@@ -862,6 +862,30 @@ def main():
     if "QuestJournalOverlay" not in scene or "questJournal.Configure" not in scene:
         fail("Validation scene does not wire the quest journal.")
 
+    transformation_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
+    transformation_capture = transformation_controller.split("public void Capture(GameSaveData data)", 1)[1].split(
+        "public void Restore(GameSaveData data)", 1)[0]
+    transformation_restore = transformation_controller.split("public void Restore(GameSaveData data)", 1)[1].split(
+        "public bool UnlockForm(TransformationForm form)", 1)[0]
+    transformation_activate = transformation_controller.split("public bool Activate(TransformationForm form)", 1)[1].split(
+        "private IEnumerator ExpireAfterDuration", 1)[0]
+    transformation_editmode = (ROOT / "Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs").read_text(encoding="utf-8")
+    if ("TryGetFormIndex(definition.Form, out int formIndex)" not in transformation_capture or
+            "unlockedForms[formIndex]" not in transformation_capture or
+            "unlockedForms[index]" in transformation_capture or
+            "TryGetFormIndex(definition.Form, out int formIndex)" not in transformation_restore or
+            "unlockedForms[formIndex] = true" not in transformation_restore or
+            "TryGetFormIndex(form, out int formIndex)" not in transformation_activate or
+            "!unlockedForms[formIndex]" not in transformation_activate or
+            "private static bool TryGetFormIndex" not in transformation_controller or
+            "unlockedForms[0] = true" not in transformation_controller):
+        fail("Transformation unlock/save state must use validated TransformationForm identity, not catalogue array order.")
+    for required in ("RestoreAndCapture_UseFormIdentityNotCatalogueArrayOrder",
+                     "RestoreCaptureAndUnlock_InvalidEnumValuesAreIgnoredSafely",
+                     "Restore_AlwaysKeepsTheIntroductoryFormUnlocked"):
+        if required not in transformation_editmode:
+            fail("Unity EditMode transformation save regression is missing: " + required)
+
     if any(ROOT.rglob("*.gd")):
         fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
 
