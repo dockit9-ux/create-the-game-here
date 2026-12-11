@@ -317,7 +317,7 @@ namespace EchoesOfTheRift.Player
             damage *= Mathf.Max(0f, damageScale);
 
             // Bow attacks resolve through a separate ballistic projectile and never a melee query.
-            if (category == WeaponCategory.Bow)
+            if (equippedWeapon.Category == WeaponCategory.Bow)
             {
                 Vector3 aimDirection = origin.forward;
                 if (lockedTarget != null)

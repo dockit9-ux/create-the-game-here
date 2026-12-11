@@ -42,7 +42,7 @@ class WeaponSpecificCombatTests(unittest.TestCase):
 
     def test_bow_remains_a_ballistic_projectile_not_a_melee_hitbox(self):
         source = self.source
-        bow = source.index("if (category == WeaponCategory.Bow)")
+        bow = source.index("if (equippedWeapon.Category == WeaponCategory.Bow)")
         launch = source.index("LaunchBowProjectile(", bow)
         spear_or_sphere = source.index("Physics.OverlapCapsuleNonAlloc(", bow)
         self.assertLess(launch, spear_or_sphere)
