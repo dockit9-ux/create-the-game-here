@@ -103,6 +103,8 @@ namespace EchoesOfTheRift.Player
         private float weaponUpgradeMultiplier = 1f;
         private float temporaryDamageUntil;
         private Transform lockedTarget;
+        private bool hasBlockingVisualState;
+        private bool lastBlockingVisualState;
         [SerializeField] private OrbitCameraRig feedbackCamera;
 
         public bool IsAttacking => attacking;
@@ -135,7 +137,7 @@ namespace EchoesOfTheRift.Player
         private void OnEnable()
         {
             CacheActions();
-            if (ownHealth != null) ownHealth.PerfectParried += HandlePerfectParry;
+            BindHealthEvents();
             lightAction?.Enable();
             heavyAction?.Enable();
             dodgeAction?.Enable();
@@ -157,10 +159,9 @@ namespace EchoesOfTheRift.Player
             ClearBufferedAttacks();
             CancelHeavyCharge();
             if (ownHealth != null)
-            {
                 ownHealth.SetGuarding(false);
-                ownHealth.PerfectParried -= HandlePerfectParry;
-            }
+            UnbindHealthEvents();
+            hasBlockingVisualState = false;
         }
 
         public void Configure(InputActionAsset actions, WeaponDefinition weapon,
@@ -178,7 +179,7 @@ namespace EchoesOfTheRift.Player
 
             OnDisable();
             CacheActions();
-            if (ownHealth != null) ownHealth.PerfectParried += HandlePerfectParry;
+            BindHealthEvents();
             lightAction?.Enable();
             heavyAction?.Enable();
             dodgeAction?.Enable();
@@ -187,8 +188,42 @@ namespace EchoesOfTheRift.Player
 
         public void SetLockedTarget(Transform value) { lockedTarget = value; }
 
+        private void BindHealthEvents()
+        {
+            if (ownHealth == null)
+                return;
+
+            UnbindHealthEvents();
+            ownHealth.PerfectParried += HandlePerfectParry;
+            ownHealth.Damaged += HandlePlayerDamaged;
+            ownHealth.Died += HandlePlayerDied;
+        }
+
+        private void UnbindHealthEvents()
+        {
+            if (ownHealth == null)
+                return;
+
+            ownHealth.PerfectParried -= HandlePerfectParry;
+            ownHealth.Damaged -= HandlePlayerDamaged;
+            ownHealth.Died -= HandlePlayerDied;
+        }
+
+        private void HandlePlayerDamaged(DamageInfo damage)
+        {
+            if (ownHealth != null && ownHealth.IsAlive)
+                TriggerAnimation("HitReact");
+        }
+
+        private void HandlePlayerDied()
+        {
+            SetBooleanAnimationParameter("Block", false);
+            TriggerAnimation("Defeat");
+        }
+
         private void HandlePerfectParry(GameObject attacker)
         {
+            TriggerAnimation("Parry");
             if (attacker != null)
             {
                 attacker.GetComponentInParent<EchoesOfTheRift.AI.EnemyBrain>()?.ApplyStagger(0.9f);
@@ -247,6 +282,7 @@ namespace EchoesOfTheRift.Player
                 !stamina.TrySpend(blockStaminaPerSecond * Time.deltaTime))
                 blocking = false;
             ownHealth.SetGuarding(blocking);
+            SetBooleanAnimationParameter("Block", blocking);
             if (lockedTarget != null)
             {
                 CombatHealth targetHealth = lockedTarget.GetComponentInParent<CombatHealth>();
@@ -774,6 +810,30 @@ namespace EchoesOfTheRift.Player
             {
                 CancelHeavyCharge();
                 ClearBufferedAttacks();
+            }
+        }
+
+        private void SetBooleanAnimationParameter(string parameterName, bool value)
+        {
+            if (parameterName == "Block")
+            {
+                if (hasBlockingVisualState && lastBlockingVisualState == value)
+                    return;
+                hasBlockingVisualState = true;
+                lastBlockingVisualState = value;
+            }
+
+            ResolveAnimator();
+            if (animator == null || string.IsNullOrEmpty(parameterName)) return;
+            AnimatorControllerParameter[] parameters = animator.parameters;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                if (parameters[index].name == parameterName &&
+                    parameters[index].type == AnimatorControllerParameterType.Bool)
+                {
+                    animator.SetBool(parameterName, value);
+                    return;
+                }
             }
         }
 
