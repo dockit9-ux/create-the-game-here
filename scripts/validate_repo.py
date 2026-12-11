@@ -457,6 +457,13 @@ def main():
             "!HasClearLineOfSight(targetHealth)" not in enemy or
             "IsWithinMeleeArc(victim)" not in enemy):
         fail("Enemy attacks are not guarded by line-of-sight and melee-facing checks.")
+    enemy_telegraph = enemy.split("private void ResolveTelegraphedAttack()", 1)[1].split(
+        "private Vector3 GetAttackOriginPosition()", 1)[0]
+    if ("pendingAttackPoint = targetHealth.transform.position" not in enemy or
+            "victim.transform.position - telegraphedPoint" not in enemy_telegraph or
+            "warnedAreaOffset.sqrMagnitude > warnedAreaRadius * warnedAreaRadius" not in enemy_telegraph or
+            "pendingAttackPoint = Vector3.zero" not in enemy):
+        fail("Heavy/elite enemy attacks must snapshot their telegraph and miss after a successful dodge.")
     avoidance = enemy.split("private Vector3 ApplyObstacleAvoidance(", 1)[1].split("private bool IsBlockingObstacle(", 1)[0]
     if ("obstacleLayers" not in avoidance or
             "obstacleProbeRadius" not in avoidance or
