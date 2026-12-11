@@ -8,11 +8,12 @@ The active development work lives on `feature/unity-foundation` and is reviewed 
 
 The development branch currently contains a broad **source foundation** for third-person movement and camera, mobile touch input, combat, enemy and boss logic, abilities, transformations, progression, quests and dialogue, inventory/crafting/shops, equipment, save slots, region streaming and discovery, shrine fast travel, world interactions, settings, a generated main menu, and a skippable opening sequence. Premium Canvas/RTLTextMeshPro source views now cover the main menu, opening-cinematic captions/skip/loading, gameplay HUD, inventory, quest journal, discovered-content map, crafting, merchant and performance-diagnostics screens. The repository quality gate also checks that legacy IMGUI views immediately stand down whenever their Canvas replacements are active. These are implementation foundations, not a claim that the complete game is finished.
 
-The current character and enemy visuals are procedural graybox blockouts. Production character rigs, animation, original region art, detailed environments, final boss models, authored effects, audio, complete Arabic RTL/shaping, weapon-specific movesets, and the remaining world content are still required.
+A first original art-production batch now exists: four distinct Blender-generated, skinned transformation hero forms (20-bone humanoid rigs, 19 animation clips per form), plus a Verdant Reach forest/river/ruins/shrine environment at three LODs and a separate terrain collision mesh. The editable Blender source, per-file SHA-256 manifest, Blender cloud workflow and Unity FBX import/prefab-generation source are committed. Verdant Reach scene generation is wired to use the environment prefab after Unity import. These are stylized production foundations, not final high-resolution sculpted/UV-textured AAA assets; the base hero fallback, enemies and bosses, the other four regions, interiors, water/shaders, final weapon-specific movesets, bespoke cinematics, VFX, music and sound remain in production.
 
 ## Verification status
 
-- Repository source validation and Python integrity tests: **passing on the current development head**.
+- Repository source validation and Python integrity tests: **235 tests passing on Quality Gate #972/#973**.
+- Blender 5.2.5 LTS cloud art pipeline: **run #17 succeeded**, generating four hero forms with 19 clips each, three Verdant Reach LODs, a separate terrain collider and editable Blender source.
 - Unity project import and package resolution: **not yet verified**.
 - C# compilation in the pinned Unity Editor: **not yet verified**.
 - Unity EditMode / PlayMode tests: **not yet run**.
