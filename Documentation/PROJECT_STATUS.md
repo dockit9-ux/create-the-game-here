@@ -1,3 +1,11 @@
+## Corrected headless Unity licensing blocker — 2026-12-11
+
+- GitHub-hosted Unity CLI experiment installed Unity CLI 1.3.0 and Unity 6000.3.30f1 + Android modules, then stopped at the Personal account sign-in step. No Unity Editor import, C# compile, EditMode/PlayMode run, or APK export was reached.
+- The login to Unity Dashboard/UBA does not transfer to a fresh GitHub-hosted runner. Unity documents that service-account tokens cannot activate Editor licenses, and Unity 6.3's manual .alf/.ulf activation procedure excludes Personal. Repeating browser sign-in on each fresh runner is not an unattended solution.
+- Removed the CLI workflow; do not ask the owner to repeat OAuth and do not treat source CI as Unity validation.
+- Preserve Unity 6000.3.30f1. The only currently configured phone-only Unity Editor build path is the already-connected Unity Build Automation Default Android target, subject to its included free monthly DevOps allowance. If the included allowance is exhausted, stop without payment.
+- No Unity compile, Unity test result, or APK is claimed by this experiment.
+
 # Project status
 
 Last updated: 2026-12-11.
