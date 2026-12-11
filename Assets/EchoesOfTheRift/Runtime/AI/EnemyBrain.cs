@@ -824,6 +824,9 @@ namespace EchoesOfTheRift.AI
         {
             target = newTarget;
             targetHealth = target != null ? target.GetComponentInParent<CombatHealth>() : null;
+            pendingTelegraphedAttack = false;
+            pendingAttackTarget = null;
+            pendingAttackPoint = Vector3.zero;
             State = EnemyState.Idle;
             desiredMoveDirection = Vector3.zero;
             desiredFacingDirection = Vector3.zero;
