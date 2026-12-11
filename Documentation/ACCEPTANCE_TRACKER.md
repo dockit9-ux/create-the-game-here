@@ -34,7 +34,7 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 5 | Blacksmith, herbalist and trader interactions | Partially implemented | Weapon/armour purchase/equip/upgrade, remedies and materials purchasing; Unity PlayMode and pricing balance pending |
 | 5 | Versioned saves and three save slots | Partially implemented | Schema v7 with v1/v2/v3/v4/v5/v6 migration, independent slot files/backups and legacy slot-1 migration; restart/lifecycle testing pending |
 | 5 | Saved position and boss reward idempotence | Partially implemented | Source regression checks added; Unity PlayMode save/return tests pending |
-| 6 | Five connected regional scenes | Partially implemented | Separate graybox generator and gates; ten cave/dungeon/secret sites, five discoverable settlement hubs with rest/crafting/merchant services, two archetype-specific encounters and gatherable/destructible resources per region are authored in the generator; scenes not generated/tested |
+| 6 | Five connected regional scenes | Partially implemented | Separate graybox generator and gates; ten cave/dungeon/secret sites, five discoverable settlement hubs with rest/crafting/merchant services, patrol/ambush encounters, regional hazards and gatherable/destructible resources per region are authored in the generator; scenes not generated/tested |
 | 6 | Discovered-only map markers and persistent shrine discovery | Partially implemented | Map catalog, discovery triggers and save fields added; Unity UI/trigger tests pending |
 | 6 | Shrine-gated fast travel | Partially implemented | Destination scene/position loading added; additive PlayMode tests pending |
 | 6 | Regional exploration density and encounter placement | Partially implemented | Ten bilingual cave/dungeon/secret POIs, five bilingual settlement hubs, visible graybox landmarks, two different enemy archetypes with patrol/ambush behaviours and resource/deposit placements per region, distinct boss arenas and four regional quest arcs; production interiors/art, ambient village NPC life and Unity PlayMode tests remain |
@@ -50,7 +50,7 @@ A feature is marked Tested only when actual Unity/device output has been retaine
 
 | 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; schema-v7 persistence now restores opened caches/doors and activated bridges; campfire restores health/energy/stamina; Unity PlayMode validation pending |
 
-| 6 | Environmental hazards and destructible objects | Partially implemented | Trigger hazard deals periodic player damage; broken deposits persist, pending drops return after reload, and collected drops do not respawn; Unity combat/device tests pending |
+| 6 | Environmental hazards and destructible objects | Partially implemented | Five region-specific trigger hazards (spores, lava, ice fissure, toxic pool, rift pulse) apply tuned periodic player-only damage; broken deposits persist, pending drops return after reload, and collected drops do not respawn; Unity combat/device tests pending |
 
 | 5 | Quest journal UI | Partially implemented | Scrollable active/completed quest list with objective progress; Unity UI/layout tests pending |
 
