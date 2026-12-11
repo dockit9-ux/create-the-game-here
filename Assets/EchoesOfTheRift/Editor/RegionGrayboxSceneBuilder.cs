@@ -548,7 +548,20 @@ namespace EchoesOfTheRift.Editor
             visualRoot.transform.SetParent(enemy.transform, false);
             ProceduralRiftCreature visual = visualRoot.AddComponent<ProceduralRiftCreature>();
             visual.ConfigureVariant(shell, glow, visualScale, flying);
-            enemy.AddComponent<EnemyBrain>().ConfigureArchetype(archetype);
+            EnemyBrain brain = enemy.AddComponent<EnemyBrain>();
+            brain.ConfigureArchetype(archetype);
+            if (archetype != EnemyArchetype.Ambush)
+            {
+                Vector3 side = Vector3.right * 1.8f;
+                Vector3 forward = Vector3.forward * 1.8f;
+                brain.ConfigurePatrol(new[]
+                {
+                    position - side - forward,
+                    position + side - forward,
+                    position + side + forward,
+                    position - side + forward
+                });
+            }
             enemy.SetActive(true);
         }
 

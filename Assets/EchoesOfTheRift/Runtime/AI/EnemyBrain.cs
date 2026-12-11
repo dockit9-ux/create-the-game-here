@@ -83,6 +83,7 @@ namespace EchoesOfTheRift.AI
         [SerializeField, Min(0f)] private float ambushBurstSeconds = 1.35f;
         [SerializeField, Min(0f)] private float ambushBurstSpeed = 6.1f;
         [SerializeField, Min(0f)] private float roamRadius = 8f;
+        [SerializeField, Min(0f)] private float patrolPauseSeconds = 1.4f;
         [SerializeField, Min(0.1f)] private float roamPauseSeconds = 1.8f;
         [SerializeField, Min(0f)] private float corruptedRegenerationPerSecond = 2.2f;
 
@@ -98,6 +99,9 @@ namespace EchoesOfTheRift.AI
         private Vector3 desiredFacingDirection;
         private Vector3 homePosition;
         private Vector3 roamDestination;
+        private Vector3[] patrolWaypoints = new Vector3[0];
+        private int patrolWaypointIndex;
+        private float nextPatrolMoveTime;
         private float nextRoamTime;
         private float ambushActivatedAt = float.NegativeInfinity;
         private float nextCorruptedRegenerationTime;
@@ -109,6 +113,7 @@ namespace EchoesOfTheRift.AI
         public EnemyState State { get; private set; } = EnemyState.Idle;
         public EnemyArchetype Archetype => archetype;
         public bool IsFlying => archetype == EnemyArchetype.Flying;
+        public bool HasPatrolRoute => patrolWaypoints != null && patrolWaypoints.Length >= 2;
 
         private bool IsRanged => archetype == EnemyArchetype.Ranged ||
                                  archetype == EnemyArchetype.Magical;
@@ -213,6 +218,26 @@ namespace EchoesOfTheRift.AI
                 ApplyDefensiveProfile();
         }
 
+        /// <summary>Assigns a cyclic patrol route in world space. Call before enabling the enemy.</summary>
+        public void ConfigurePatrol(Vector3[] route)
+        {
+            if (route == null || route.Length < 2)
+            {
+                patrolWaypoints = new Vector3[0];
+                patrolWaypointIndex = 0;
+                nextPatrolMoveTime = 0f;
+                return;
+            }
+
+            patrolWaypoints = new Vector3[route.Length];
+            for (int index = 0; index < route.Length; index++)
+                patrolWaypoints[index] = route[index];
+
+            patrolWaypointIndex = 0;
+            nextPatrolMoveTime = 0f;
+            homePosition = transform.position;
+        }
+
         private void SetProfile(float speed, float range, float damage,
             float cooldown, float aggro, float disengage)
         {
@@ -293,8 +318,7 @@ namespace EchoesOfTheRift.AI
             if (target == null)
             {
                 targetHealth = null;
-                if (IsRoaming) UpdateRoaming();
-                else StopPursuit();
+                UpdateIdleBehaviour();
                 nextThinkTime = Time.time + Mathf.Max(nearInterval, lostTargetRetryInterval);
                 return;
             }
@@ -305,7 +329,7 @@ namespace EchoesOfTheRift.AI
             if (targetHealth == null || !targetHealth.IsAlive)
             {
                 targetHealth = null;
-                StopPursuit();
+                UpdateIdleBehaviour();
                 nextThinkTime = Time.time + Mathf.Max(nearInterval, lostTargetRetryInterval);
                 return;
             }
@@ -333,8 +357,7 @@ namespace EchoesOfTheRift.AI
             float aggroSquared = aggroRange * aggroRange;
             if (distanceSquared > disengageSquared)
             {
-                if (IsRoaming) UpdateRoaming();
-                else StopPursuit();
+                UpdateIdleBehaviour();
                 return;
             }
 
@@ -576,6 +599,56 @@ namespace EchoesOfTheRift.AI
             if (leftBlocked && !rightBlocked) return rightProbe;
             if (!leftBlocked && rightBlocked) return leftProbe;
             return (direction + right * (archetype == EnemyArchetype.FastAttacker ? 0.8f : -0.8f)).normalized;
+        }
+
+        private void UpdateIdleBehaviour()
+        {
+            if (HasPatrolRoute)
+            {
+                UpdatePatrol();
+                return;
+            }
+
+            if (IsRoaming)
+            {
+                UpdateRoaming();
+                return;
+            }
+
+            StopPursuit();
+        }
+
+        private void UpdatePatrol()
+        {
+            if (!HasPatrolRoute)
+            {
+                StopPursuit();
+                return;
+            }
+
+            if (Time.time < nextPatrolMoveTime)
+            {
+                desiredMoveDirection = Vector3.zero;
+                State = EnemyState.Idle;
+                return;
+            }
+
+            Vector3 destination = patrolWaypoints[patrolWaypointIndex];
+            Vector3 direction = destination - transform.position;
+            direction.y = 0f;
+
+            if (direction.sqrMagnitude <= 0.8f * 0.8f)
+            {
+                patrolWaypointIndex = (patrolWaypointIndex + 1) % patrolWaypoints.Length;
+                nextPatrolMoveTime = Time.time + patrolPauseSeconds;
+                desiredMoveDirection = Vector3.zero;
+                State = EnemyState.Idle;
+                return;
+            }
+
+            desiredMoveDirection = ApplyObstacleAvoidance(direction.normalized);
+            desiredFacingDirection = desiredMoveDirection;
+            State = EnemyState.Roaming;
         }
 
         private void UpdateRoaming()
