@@ -55,6 +55,8 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 
 | 8 | Premium crafting and merchant Canvas | Partially implemented | Scrollable Canvas/RTLTextMeshPro views are wired to live recipes, material/currency checks, existing craft transactions, weapon/armour purchase/equip/upgrade and herbalist/trader stock transactions. Source Quality Gate #578/#579 passed; Unity compilation, visual RTL/font rendering, touch, save lifecycle and Android acceptance remain pending. |
 
+| 8 | Premium runtime diagnostics Canvas and HUD efficiency | Partially implemented | Canvas/RTLTextMeshPro shows the existing FPS, frame-time, memory, AI, particle and streaming metrics; HUD toggle and legacy GUI suppression are wired. HUD boss scans are throttled and touch feedback reuses a fixed array. Quality Gate #614/#615 passed 193 Python/source-contract tests. Actual Unity rendering, measured performance and Realme X2 Pro acceptance remain pending. |
+
 A feature is marked Tested only when actual Unity/device output has been retained and reviewed.
 
 | 6 | Keys, locked doors, levers, moving bridges and campfires | Partially implemented | Chest grants an ancient key; door validates it; lever raises a bridge; schema-v7 persistence now restores opened caches/doors and activated bridges; campfire restores health/energy/stamina; Unity PlayMode validation pending |
