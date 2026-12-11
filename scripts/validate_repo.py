@@ -212,6 +212,21 @@ def main():
 
     premium_menu = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumMainMenuCanvasView.cs").read_text(encoding="utf-8")
     premium_hud = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs").read_text(encoding="utf-8")
+    premium_inventory_journal = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumInventoryJournalCanvasView.cs").read_text(encoding="utf-8")
+    inventory_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")
+    journal_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs").read_text(encoding="utf-8")
+    validation_scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+    for required in ("ScrollRect", "VerticalLayoutGroup", "ContentSizeFitter",
+                     "InventoryChanged", "ProgressChanged", "UseItemFromUI",
+                     "GetJournalLines()", "ApplySafeArea"):
+        if required not in premium_inventory_journal:
+            fail("Premium inventory/journal Canvas is missing required behaviour: " + required)
+    if ("PremiumInventoryJournalCanvasView.IsActive" not in inventory_overlay or
+            "PremiumInventoryJournalCanvasView.IsActive" not in journal_overlay):
+        fail("Legacy inventory/journal IMGUI must be suppressed when the premium Canvas is active.")
+    if ("AddComponent<PremiumInventoryJournalCanvasView>()" not in validation_scene or
+            "Configure(inventory, inventoryOverlay, questLog, questJournal)" not in validation_scene):
+        fail("Validation scene does not wire the premium inventory and journal Canvas.")
     if ("UiRequestNewGame" not in premium_menu or "UiRequestContinue" not in premium_menu or
             "HasValidSaveInSlot" not in premium_menu):
         fail("Premium main menu is not wired to the save-slot game flows.")
