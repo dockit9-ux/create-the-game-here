@@ -234,6 +234,38 @@ class PremiumCanvasUiTests(unittest.TestCase):
         self.assertIn('"Open Diagnostics"', hud)
         self.assertIn("diagnostics.SetVisible(!diagnostics.IsVisible)", hud)
 
+    def test_opening_cinematic_uses_premium_canvas_for_captions_skip_and_retry(self):
+        view = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumOpeningCinematicCanvasView.cs")
+        for contract in (
+            "cinematic.SequenceElapsed",
+            "cinematic.HasLoadError",
+            "cinematic.IsLoading",
+            "cinematic.LoadError",
+            "SkipIntro",
+            "RetryLoading",
+            "PremiumCanvasUIFactory.ApplySafeArea",
+            "captionPanel.SetActive(!loading && !error && !completing)",
+            "skipButton.gameObject.SetActive(!loading && !error && !completing)",
+            "loadingPanel.SetActive(loading && !error)",
+            "errorPanel.SetActive(error && !loading)",
+        ):
+            self.assertIn(contract, view)
+
+        controller = read("Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs")
+        for contract in (
+            "public float SequenceElapsed",
+            "public bool HasLoadError",
+            "public string LoadError",
+            "public void SkipIntro()",
+            "public void RetryLoading()",
+            "if (PremiumOpeningCinematicCanvasView.IsActive) return;",
+        ):
+            self.assertIn(contract, controller)
+
+        builder = read("Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs")
+        self.assertIn("AddComponent<PremiumOpeningCinematicCanvasView>()", builder)
+        self.assertIn(".Configure(cinematic)", builder)
+
     def test_legacy_hud_settings_and_touch_hints_are_suppressed_when_canvas_views_are_active(self):
         basic_hud = read("Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs")
         touch_hints = read("Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs")
