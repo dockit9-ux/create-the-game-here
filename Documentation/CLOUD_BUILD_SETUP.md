@@ -29,6 +29,8 @@ The Source Branch and exact Editor version were changed in the Default Android t
 
 The repository includes `Assets/Editor/CloudBuildPreExport.cs`. Unity Build Automation calls its public static `PreExport()` method after Unity script compilation and before project export.
 
+Before the scene and Android setup, the Editor bootstrap configures Active Input Handling as Input System Package (New) for global Player Settings and the active Build Profile override, if present. The pre-export method verifies the value and stops if Unity needs to reload scripts before the build can continue.
+
 The method:
 1. Fails if the Editor is not exactly Unity 6000.3.30f1 or the active build target is not Android.
 2. Creates/assigns the pinned URP asset and verifies the active pipeline.
