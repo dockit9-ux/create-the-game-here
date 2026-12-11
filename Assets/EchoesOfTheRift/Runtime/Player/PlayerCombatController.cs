@@ -106,6 +106,7 @@ namespace EchoesOfTheRift.Player
         private bool hasBlockingVisualState;
         private bool lastBlockingVisualState;
         private Animator animationStateAnimator;
+        private CombatHealth subscribedHealth;
         [SerializeField] private OrbitCameraRig feedbackCamera;
 
         public bool IsAttacking => attacking;
@@ -191,23 +192,28 @@ namespace EchoesOfTheRift.Player
 
         private void BindHealthEvents()
         {
-            if (ownHealth == null)
+            if (subscribedHealth == ownHealth)
                 return;
 
             UnbindHealthEvents();
-            ownHealth.PerfectParried += HandlePerfectParry;
-            ownHealth.Damaged += HandlePlayerDamaged;
-            ownHealth.Died += HandlePlayerDied;
+            subscribedHealth = ownHealth;
+            if (subscribedHealth == null)
+                return;
+
+            subscribedHealth.PerfectParried += HandlePerfectParry;
+            subscribedHealth.Damaged += HandlePlayerDamaged;
+            subscribedHealth.Died += HandlePlayerDied;
         }
 
         private void UnbindHealthEvents()
         {
-            if (ownHealth == null)
+            if (subscribedHealth == null)
                 return;
 
-            ownHealth.PerfectParried -= HandlePerfectParry;
-            ownHealth.Damaged -= HandlePlayerDamaged;
-            ownHealth.Died -= HandlePlayerDied;
+            subscribedHealth.PerfectParried -= HandlePerfectParry;
+            subscribedHealth.Damaged -= HandlePlayerDamaged;
+            subscribedHealth.Died -= HandlePlayerDied;
+            subscribedHealth = null;
         }
 
         private void HandlePlayerDamaged(DamageInfo damage)
