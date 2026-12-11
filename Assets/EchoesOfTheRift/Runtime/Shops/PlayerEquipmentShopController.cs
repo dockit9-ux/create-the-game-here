@@ -54,6 +54,11 @@ namespace EchoesOfTheRift.Shops
         private GUIStyle headingStyle;
         private GUIStyle detailStyle;
 
+        private static readonly string[] HerbalistStock =
+            { "item.healing_herb", "item.greater_healing_herb", "item.rift_elixir" };
+        private static readonly string[] TraderStock =
+            { "item.rift_shard", "item.iron_ore", "item.frost_essence", "item.ember_core" };
+
         public bool IsOpen => isOpen;
         public ShopRole ActiveRole => activeRole;
         public string ShopkeeperName => shopkeeperName ?? string.Empty;
