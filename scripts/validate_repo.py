@@ -183,6 +183,9 @@ def main():
             "SetShadowsEnabled"):
         if setting not in graphics_settings:
             fail("Mobile graphics setting is not connected to runtime quality settings: " + setting)
+    runtime_asmdef = json.loads((ROOT / "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef").read_text(encoding="utf-8"))
+    if "Unity.RenderPipelines.Universal.Runtime" not in runtime_asmdef.get("references", []):
+        fail("Runtime assembly must explicitly reference the pinned URP runtime assembly.")
     world_state = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs").read_text(encoding="utf-8")
     player_save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs").read_text(encoding="utf-8")
     if ("openedCacheIds" not in world_state or "activatedMechanismIds" not in world_state or

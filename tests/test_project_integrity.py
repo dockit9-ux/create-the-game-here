@@ -373,7 +373,7 @@ class ProjectIntegrityTests(unittest.TestCase):
     def test_save_schema_supports_migration_and_rpg_state(self):
         save = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs").read_text(encoding="utf-8")
         service = (ROOT / "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs").read_text(encoding="utf-8")
-        self.assertIn("schemaVersion = 7", save)
+        self.assertIn("schemaVersion = 8", save)
         self.assertIn("loaded.schemaVersion == 5", service)
         self.assertIn("loaded.schemaVersion == 6", service)
         self.assertIn("loaded.schemaVersion == 3", service)
@@ -390,7 +390,17 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("musicVolume", save)
         self.assertIn("targetFrameRate", save)
         self.assertIn("leftHandedLayout", save)
+        self.assertIn("renderScale", save)
+        self.assertIn("textureMipmapLimit", save)
+        self.assertIn("shadowDistance", save)
+        self.assertIn("lodDetailScale", save)
+        self.assertIn("softParticles", save)
 
+
+    def test_runtime_assembly_declares_the_urp_runtime_reference(self):
+        import json
+        asmdef = json.loads((ROOT / "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef").read_text(encoding="utf-8"))
+        self.assertIn("Unity.RenderPipelines.Universal.Runtime", asmdef["references"])
 
     def test_stamina_resource_supports_costs_delayed_regeneration_and_clamping(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/StaminaResource.cs").read_text(encoding="utf-8")

@@ -3,7 +3,8 @@
   "rootNamespace": "EchoesOfTheRift",
   "references": [
     "RTLTMPro",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Universal.Runtime"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
