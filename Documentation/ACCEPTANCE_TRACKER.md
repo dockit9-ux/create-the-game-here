@@ -8,9 +8,11 @@ Statuses: Implemented, Tested, Partially implemented, Unverified, Blocked, Not s
 | 0 | Complete 31-section master prompt audit | Implemented | PROMPT_COVERAGE_MATRIX.md maps every section to current source, graybox, blockers and required acceptance evidence; the game itself remains incomplete |
 | 0 | Unity toolchain pin | Implemented | 6000.3.30f1 / URP 17.3.0 / Input System 1.20.2 |
 | 0 | Active Input Handling uses Input System Package (New) | Partially implemented | Editor bootstrap configures and verifies global Player Settings plus active Build Profile override; first UBA import and Android touch test pending |
-| 0 | Unity import and C# compilation | Blocked | Findings from Builds #1, #2 and #4 have source fixes and regression coverage. GitHub source CI passed 107 tests; Unity Build #5 has been launched and was Queued at last check. Its actual compile result is pending |
+| 0 | Unity import and C# compilation | Blocked | Findings from Builds #1, #2 and #4 have source fixes and regression coverage. Latest GitHub Quality Gate #468 passed 170 Python source/integrity tests; this is not a Unity C# compile. Unity Build #5's terminal result remains unconfirmed; a fresh real Unity compile is required |
 | 0 | Active URP asset and mobile settings | Partially implemented | Cloud pre-export configures the URP asset, validates the active pipeline, applies Android 11+/ARM64/IL2CPP, landscape/fullscreen and APK settings; actual worker execution pending |
-| 0 | Source repository CI | Tested | Python metadata/integrity workflow passed |
+| 0 | Unity Test Framework EditMode/PlayMode suites | Implemented as test source; not run | Added Editor data-contract/save-guard tests and PlayMode pool-reuse/lease-safety tests. They still need import, compilation and execution in Unity 6000.3.30f1 |
+| 0 | Source repository CI | Tested | Quality Gate #468 passed project metadata validation and 170 Python source/integrity tests; does not run Unity Test Framework |
+
 | 0 | Android ARM64 debug APK | Blocked | Builds #1, #2 and #4 did not produce an APK. Build #5 is queued on the same validated target after source fixes; Android export and APK artifact are not yet confirmed |
 | 1 | Movement, orbit camera, touch routing and visible mobile HUD | Partially implemented | Multi-touch input, visible floating joystick/action buttons, left-hand mirroring and bounded two-finger camera pinch zoom; Unity PlayMode/phone gesture tests pending |
 | 1 | Arabic-first main menu and game-entry flows | Partially implemented | Scene generator, new game/continue/language/credits, procedural 3D hero/Rift backdrop and animated transition added; Unity generation/runtime verification pending |
