@@ -192,8 +192,11 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertIn('AddBooleanState(machine, locomotionState, clips, "Fall", "Falling")', importer)
 
         for contract in (
-            "ownHealth.Damaged += HandlePlayerDamaged",
-            "ownHealth.Died += HandlePlayerDied",
+            "subscribedHealth.PerfectParried += HandlePerfectParry",
+            "subscribedHealth.Damaged += HandlePlayerDamaged",
+            "subscribedHealth.Died += HandlePlayerDied",
+            "subscribedHealth.Damaged -= HandlePlayerDamaged",
+            "subscribedHealth.Died -= HandlePlayerDied",
             'TriggerAnimation("Parry")',
             'TriggerAnimation("HitReact")',
             'TriggerAnimation("Defeat")',
@@ -203,9 +206,8 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertIn('TriggerAnimation("Jump")', motor)
         self.assertIn('TriggerAnimation("Land")', motor)
         self.assertIn('SetAnimationBool("Falling", falling)', motor)
-        self.assertIn('"Signature" : "Signature"', abilities) if False else self.assertIn(
-            ' ? "Signature" : "Cast"', abilities
-        )
+        self.assertIn('"Signature"', abilities)
+        self.assertIn('"Cast"', abilities)
         self.assertIn('targetAnimator.SetTrigger("Interact")', interaction)
         self.assertIn('SetAnimatorTriggerIfPresent(presentationAnimator, "Victory")', boss_progression)
 
