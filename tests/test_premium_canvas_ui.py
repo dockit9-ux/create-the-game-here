@@ -127,6 +127,36 @@ class PremiumCanvasUiTests(unittest.TestCase):
         self.assertIn("AddComponent<PremiumInventoryJournalCanvasView>()", source)
         self.assertIn("Configure(inventory, inventoryOverlay, questLog, questJournal)", source)
 
+    def test_world_map_canvas_uses_discovered_regions_and_real_fast_travel(self):
+        view = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumWorldMapCanvasView.cs")
+        for contract in (
+            "worldMap.Discovery.IsDiscovered",
+            "worldMap.Discovery.IsLocationDiscovered",
+            "worldMap.TryFastTravel(locationId)",
+            "worldMap.OpenMapForRegion(regionId)",
+            "worldMap.IsLoading",
+            "ScrollRect",
+            "VerticalLayoutGroup",
+            "ContentSizeFitter",
+            "PremiumCanvasUIFactory.ApplySafeArea",
+        ):
+            self.assertIn(contract, view)
+
+        controller = read("Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs")
+        for contract in (
+            "public WorldDiscoveryState Discovery",
+            "public WorldRegionDefinition[] Regions",
+            "public WorldMapLocationDefinition[] Locations",
+            "public string CurrentRegionId",
+            "if (PremiumWorldMapCanvasView.IsActive) return;",
+        ):
+            self.assertIn(contract, controller)
+
+    def test_validation_scene_attaches_and_configures_premium_world_map(self):
+        source = read("Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs")
+        self.assertIn("AddComponent<PremiumWorldMapCanvasView>()", source)
+        self.assertIn("premiumMap.Configure(worldMap)", source)
+
     def test_legacy_hud_settings_and_touch_hints_are_suppressed_when_canvas_views_are_active(self):
         basic_hud = read("Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs")
         touch_hints = read("Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs")
