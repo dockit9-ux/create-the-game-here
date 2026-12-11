@@ -11,6 +11,9 @@ EXPECTED_EDITOR = "6000.3.30f1"
 EXPECTED_PACKAGES = {
     "com.unity.inputsystem": "1.20.2",
     "com.unity.render-pipelines.universal": "17.3.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.particlesystem": "1.0.0",
 }
 REQUIRED_FILES = (
     "README.md", ".gitignore", ".gitattributes",
