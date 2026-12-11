@@ -69,6 +69,8 @@ jobs:
                   valid = valid and forms == expected_forms
                   valid = valid and lods == {"LOD0", "LOD1", "LOD2"}
                   for item in manifest["assets"]:
+                      if item.get("type") == "skinned-character" and "Transform_End" not in item.get("animation_clips", []):
+                          valid = False
                       file_path = root / item["path"]
                       if not file_path.is_file():
                           valid = False
@@ -149,7 +151,8 @@ jobs:
               if asset["type"] == "skinned-character":
                   assert asset["bones"] >= 18, asset
                   assert asset["deforming_bones"] >= 17, asset
-                  assert len(asset["animation_clips"]) >= 7, asset
+                  assert len(asset["animation_clips"]) >= 9, asset
+                  assert "Transform_End" in asset["animation_clips"], asset
                   assert asset["vertices"] >= 500, asset
               else:
                   assert asset["vertices"] >= 1000, asset
