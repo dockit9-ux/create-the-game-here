@@ -13,8 +13,13 @@ _HERO_ASSETS = [
     item for item in _MANIFEST_DATA.get("assets", [])
     if item.get("type") == "skinned-character"
 ]
+_REQUIRED_HERO_CLIPS = {
+    "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
+    "Transform", "Transform_End", "Block", "Parry", "HitReact",
+    "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
+}
 _HAS_TRANSFORM_EXIT_CLIPS = bool(_HERO_ASSETS) and all(
-    "Transform_End" in item.get("animation_clips", [])
+    _REQUIRED_HERO_CLIPS.issubset(set(item.get("animation_clips", [])))
     for item in _HERO_ASSETS
 )
 _HAS_TERRAIN_COLLIDER = any(
@@ -68,8 +73,8 @@ class GeneratedArtPipelineTests(unittest.TestCase):
                 self.assertIn("Attack_Light", item["animation_clips"])
                 self.assertIn("Attack_Heavy", item["animation_clips"])
                 self.assertIn("Dodge", item["animation_clips"])
-                self.assertIn("Transform", item["animation_clips"])
-                self.assertIn("Transform_End", item["animation_clips"])
+                for clip_name in _REQUIRED_HERO_CLIPS:
+                    self.assertIn(clip_name, item["animation_clips"])
                 form_geometry.add(item["vertices"])
             elif item["type"] == "terrain-collider":
                 self.assertGreaterEqual(item["vertices"], 1500)
@@ -89,8 +94,12 @@ class GeneratedArtPipelineTests(unittest.TestCase):
 
     def test_blender_generator_authors_a_distinct_exit_clip_for_each_form(self):
         source = (ROOT / "Tools/Blender/generate_eotr_assets.py").read_text(encoding="utf-8")
-        self.assertIn('add_action(rig, "Transform_End"', source)
-        self.assertIn('"Transform_End" in', (
+        for action_name in (
+            "Transform_End", "Block", "Parry", "HitReact", "Jump",
+            "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
+        ):
+            self.assertIn('add_action(rig, "' + action_name + '"', source)
+        self.assertIn('"Block", "Parry", "HitReact"', (
             ROOT / ".github/workflows/blender-art-pipeline.yml"
         ).read_text(encoding="utf-8"))
 
