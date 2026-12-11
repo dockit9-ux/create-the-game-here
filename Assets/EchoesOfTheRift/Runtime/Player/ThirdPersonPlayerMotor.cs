@@ -37,6 +37,9 @@ namespace EchoesOfTheRift.Player
         private InputAction jumpAction;
         private InputAction sprintAction;
         private Vector3 verticalVelocity;
+        private bool wasGrounded;
+        private bool hasFallingAnimationState;
+        private bool lastFallingAnimationState;
 
         public bool IsGrounded => controller != null && controller.isGrounded;
         public bool IsSprinting { get; private set; }
@@ -49,6 +52,8 @@ namespace EchoesOfTheRift.Player
             if (transformations == null) transformations = GetComponent<TransformationController>();
             if (progression == null) progression = GetComponent<PlayerProgression>();
             stamina = GetComponent<StaminaResource>();
+            if (controller != null)
+                wasGrounded = controller.isGrounded;
             if (controller == null)
             {
                 Debug.LogError("ThirdPersonPlayerMotor requires a CharacterController.", this);
@@ -71,6 +76,8 @@ namespace EchoesOfTheRift.Player
             sprintAction?.Disable();
             DesiredMoveDirection = Vector3.zero;
             IsSprinting = false;
+            SetAnimationBool("Falling", false);
+            hasFallingAnimationState = false;
         }
 
         public void Configure(InputActionAsset actions, Transform cameraReference,
@@ -119,9 +126,13 @@ namespace EchoesOfTheRift.Player
             bool jumpPressed = jumpAction != null && jumpAction.WasPressedThisFrame();
             if (mobileInput != null) jumpPressed |= mobileInput.ConsumeJumpPressed();
 
-            if (controller.isGrounded && jumpPressed &&
-                (stamina == null || stamina.TrySpend(jumpStaminaCost)))
+            bool jumpStarted = controller.isGrounded && jumpPressed &&
+                (stamina == null || stamina.TrySpend(jumpStaminaCost));
+            if (jumpStarted)
+            {
                 verticalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                TriggerAnimation("Jump");
+            }
 
             verticalVelocity.y += gravity * Time.deltaTime;
 
@@ -139,11 +150,74 @@ namespace EchoesOfTheRift.Player
 
             controller.Move((DesiredMoveDirection * speed + verticalVelocity) * Time.deltaTime);
 
+            bool groundedAfterMove = controller.isGrounded;
+            bool falling = !groundedAfterMove && verticalVelocity.y < -0.55f;
+            SetAnimationBool("Falling", falling);
+            if (groundedAfterMove && !wasGrounded)
+                TriggerAnimation("Land");
+            wasGrounded = groundedAfterMove;
+
             if (DesiredMoveDirection.sqrMagnitude > 0.001f)
             {
                 Quaternion desiredRotation = Quaternion.LookRotation(DesiredMoveDirection, Vector3.up);
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, desiredRotation,
                     rotationDegreesPerSecond * Time.deltaTime);
+            }
+        }
+
+        private Animator GetActiveVisualAnimator()
+        {
+            if (transformations == null)
+                transformations = GetComponent<TransformationController>();
+            if (transformations == null)
+                return null;
+
+            TransformationVisualSet visualSet = transformations.GetComponent<TransformationVisualSet>();
+            return visualSet != null ? visualSet.ActiveAnimator : null;
+        }
+
+        private void SetAnimationBool(string parameterName, bool value)
+        {
+            if (parameterName == "Falling")
+            {
+                if (hasFallingAnimationState && lastFallingAnimationState == value)
+                    return;
+                hasFallingAnimationState = true;
+                lastFallingAnimationState = value;
+            }
+
+            Animator animator = GetActiveVisualAnimator();
+            if (animator == null)
+                return;
+
+            AnimatorControllerParameter[] parameters = animator.parameters;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                if (parameters[index].name == parameterName &&
+                    parameters[index].type == AnimatorControllerParameterType.Bool)
+                {
+                    animator.SetBool(parameterName, value);
+                    return;
+                }
+            }
+        }
+
+        private void TriggerAnimation(string parameterName)
+        {
+            Animator animator = GetActiveVisualAnimator();
+            if (animator == null)
+                return;
+
+            AnimatorControllerParameter[] parameters = animator.parameters;
+            for (int index = 0; index < parameters.Length; index++)
+            {
+                if (parameters[index].name == parameterName &&
+                    parameters[index].type == AnimatorControllerParameterType.Trigger)
+                {
+                    animator.ResetTrigger(parameterName);
+                    animator.SetTrigger(parameterName);
+                    return;
+                }
             }
         }
     }
