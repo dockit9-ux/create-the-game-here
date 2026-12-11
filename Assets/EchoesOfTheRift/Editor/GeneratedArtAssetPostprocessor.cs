@@ -18,6 +18,8 @@ namespace EchoesOfTheRift.Editor
         private const string GeneratedRoot = "Assets/EchoesOfTheRift/Art/Generated/";
         private const string PrefabRoot = "Assets/EchoesOfTheRift/Prefabs/Generated";
         private const string ControllerRoot = "Assets/EchoesOfTheRift/Animation/Generated";
+        private const string TerrainCollisionModelPath =
+            GeneratedRoot + "Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx";
 
         private static bool buildQueued;
         private static bool isBuilding;
@@ -32,19 +34,33 @@ namespace EchoesOfTheRift.Editor
 
             ModelImporter importer = (ModelImporter)assetImporter;
             bool isCharacter = assetPath.Contains("/Characters/EOTR_Hero_");
+            bool isTerrainCollider = string.Equals(
+                assetPath, TerrainCollisionModelPath, StringComparison.Ordinal);
 
             importer.globalScale = 1f;
             importer.useFileScale = true;
             importer.importCameras = false;
             importer.importLights = false;
-            importer.importMaterials = true;
-            importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+            importer.importMaterials = !isTerrainCollider;
+            importer.materialImportMode = isTerrainCollider
+                ? ModelImporterMaterialImportMode.None
+                : ModelImporterMaterialImportMode.ImportStandard;
+            importer.addCollider = isTerrainCollider;
             importer.isReadable = false;
             importer.importNormals = ModelImporterNormals.Import;
             importer.importTangents = ModelImporterTangents.CalculateMikk;
             importer.meshCompression = isCharacter
                 ? ModelImporterMeshCompression.Low
                 : ModelImporterMeshCompression.Medium;
+
+            if (isTerrainCollider)
+            {
+                importer.importAnimation = false;
+                importer.animationType = ModelImporterAnimationType.None;
+                importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+                importer.meshCompression = ModelImporterMeshCompression.Off;
+                return;
+            }
 
             if (isCharacter)
             {
@@ -259,6 +275,9 @@ namespace EchoesOfTheRift.Editor
                     return false;
             }
 
+            if (LoadModel(TerrainCollisionModelPath) == null)
+                return false;
+
             return true;
         }
 
@@ -453,6 +472,11 @@ namespace EchoesOfTheRift.Editor
                         "Missing Verdant Reach LOD FBX: " + EnvironmentModelPath(index));
             }
 
+            GameObject terrainCollisionAsset = LoadModel(TerrainCollisionModelPath);
+            if (terrainCollisionAsset == null)
+                throw new FileNotFoundException(
+                    "Missing dedicated Verdant Reach terrain collider: " + TerrainCollisionModelPath);
+
             GameObject root = new GameObject("EOTR_VerdantReach_Environment_LOD");
             try
             {
@@ -477,6 +501,24 @@ namespace EchoesOfTheRift.Editor
                     new LOD(0.22f, lodRenderers[1]),
                     new LOD(0.02f, lodRenderers[2])
                 });
+                GameObject collisionModel = UnityEngine.Object.Instantiate(terrainCollisionAsset);
+                collisionModel.name = "TerrainCollision_Only";
+                collisionModel.transform.SetParent(root.transform, false);
+                Renderer[] collisionRenderers = collisionModel.GetComponentsInChildren<Renderer>(true);
+                for (int index = 0; index < collisionRenderers.Length; index++)
+                    collisionRenderers[index].enabled = false;
+
+                MeshCollider[] terrainColliders =
+                    collisionModel.GetComponentsInChildren<MeshCollider>(true);
+                if (terrainColliders.Length == 0)
+                    throw new InvalidDataException(
+                        "Terrain collision FBX did not import a MeshCollider: " + TerrainCollisionModelPath);
+                for (int index = 0; index < terrainColliders.Length; index++)
+                {
+                    terrainColliders[index].convex = false;
+                    terrainColliders[index].enabled = true;
+                }
+
                 group.RecalculateBounds();
                 group.enabled = true;
 
