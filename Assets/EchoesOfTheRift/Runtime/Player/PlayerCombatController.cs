@@ -813,8 +813,10 @@ namespace EchoesOfTheRift.Player
             if (transformations != null)
             {
                 TransformationVisualSet visualSet = transformations.GetComponent<TransformationVisualSet>();
-                if (visualSet != null && visualSet.ActiveAnimator != null)
+                if (visualSet != null)
                 {
+                    // A null Animator means the procedural base hero is active; do not accidentally
+                    // drive one of the four intentionally hidden transformation rigs.
                     animator = visualSet.ActiveAnimator;
                     return;
                 }
