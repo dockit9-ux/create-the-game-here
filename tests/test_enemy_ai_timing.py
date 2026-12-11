@@ -66,7 +66,9 @@ class EnemyAITimingTests(unittest.TestCase):
         self.assertIn("UpdateIdleBehaviour();", think)
         idle = method_body(self.source, "private void UpdateIdleBehaviour()")
         self.assertIn("StopPursuit();", idle)
-        self.assertIn("if (IsRoaming) UpdateRoaming();", think)
+        self.assertIn("UpdateIdleBehaviour();", think)
+        idle = method_body(self.source, "private void UpdateIdleBehaviour()")
+        self.assertIn("if (IsRoaming) UpdateRoaming();", idle)
         self.assertIn("desiredMoveDirection = Vector3.zero", think)
 
         stagger = method_body(self.source, "public void ApplyStagger(float duration)")
