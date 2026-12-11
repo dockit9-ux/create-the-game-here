@@ -221,7 +221,13 @@ namespace EchoesOfTheRift.Transformations
 
         private void HandleBossDefeated(string bossId)
         {
-            if (string.IsNullOrWhiteSpace(bossId) || forms == null)
+            if (string.IsNullOrWhiteSpace(bossId))
+                return;
+
+            ResolvePresentationReferences();
+            SetAnimatorTriggerIfPresent(presentationAnimator, "Victory");
+
+            if (forms == null)
                 return;
 
             for (int index = 0; index < forms.Length; index++)
