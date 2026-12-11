@@ -74,3 +74,11 @@ GitHub admin and push permissions were verified. Branch protection settings were
 - The new view is wired into the generated validation scene and suppresses the previous IMGUI map.
 - GitHub source Quality Gate #551 (push) and #552 (pull request) passed on the new source head.
 - Remaining acceptance: real Unity compilation/rendering, Arabic font coverage, responsive safe-area layout, touch scrolling, live discovery updates, additive region travel and Android device validation. The current panel is not yet the final illustrated cartographic map. No Unity build was run for this change.
+
+
+## Premium crafting and merchant Canvas — 2026-12-11
+
+- Added scrollable RTLTextMeshPro Canvas panels for recipe crafting and three merchant roles (Blacksmith, Herbalist and Trader). Actions call the existing game controllers and save path; the previous IMGUI windows are suppressed while the Canvas view is active.
+- Crafting and purchase checks show material, slot and currency constraints; unavailable actions are disabled. Inventory/equipment events are ignored during an in-flight UI transaction to prevent destroying list controls during their own callback. Lists rebuild on state changes/actions, not on a recurring timer.
+- Gameplay touch controls are suppressed while commerce modals are open.
+- Source Quality Gate #578 (push) and #579 (pull request) passed. Unity import/compilation, Canvas/TMP rendering, Arabic fallback font, device touch, save lifecycle and Android acceptance remain pending. No Unity cloud build was run.
