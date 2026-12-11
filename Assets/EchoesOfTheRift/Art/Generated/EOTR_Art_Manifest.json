@@ -17,15 +17,25 @@
       "animation_clips": [
         "Attack_Heavy",
         "Attack_Light",
+        "Block",
+        "Cast",
+        "Defeat",
         "Dodge",
+        "Fall",
+        "HitReact",
         "Idle",
+        "Interact",
+        "Jump",
+        "Land",
+        "Parry",
         "Run",
         "Technique_RiftBlast",
         "Transform",
         "Transform_End",
+        "Victory",
         "Walk"
       ],
-      "sha256": "3d073d7725501858b585537c731760bb118a9ed3cfc71826af59d2cf3182fd52"
+      "sha256": "589046e0c45e631fbbf29362b5789f50ef5708303403f5fd041c6912042367f4"
     },
     {
       "name": "EOTR_Hero_WildheartAscension",
@@ -39,15 +49,25 @@
       "animation_clips": [
         "Attack_Heavy",
         "Attack_Light",
+        "Block",
+        "Cast",
+        "Defeat",
         "Dodge",
+        "Fall",
         "Finisher_Wildheart",
+        "HitReact",
         "Idle",
+        "Interact",
+        "Jump",
+        "Land",
+        "Parry",
         "Run",
         "Transform",
         "Transform_End",
+        "Victory",
         "Walk"
       ],
-      "sha256": "7692bed45b5bf563b1373d177d0c6a6fdf484ef816e187545d27a79ed9ad64c4"
+      "sha256": "47b8f0aa1c4b29f6293f286687a47658f6b503ffa7b27564451786b8b00ecfb9"
     },
     {
       "name": "EOTR_Hero_AstralAscendant",
@@ -61,15 +81,25 @@
       "animation_clips": [
         "Attack_Heavy",
         "Attack_Light",
+        "Block",
+        "Cast",
+        "Defeat",
         "Dodge",
+        "Fall",
+        "HitReact",
         "Idle",
+        "Interact",
+        "Jump",
+        "Land",
+        "Parry",
         "Run",
         "Technique_CelestialSpear",
         "Transform",
         "Transform_End",
+        "Victory",
         "Walk"
       ],
-      "sha256": "c87bb73765d0660f1f9d1b38276ced83e89b2774221d7d6b3fbe1ba698777185"
+      "sha256": "14bfbde98edf90ac9b838ec36a18d6152ce8f70e017cbc5af1aebb2fad320234"
     },
     {
       "name": "EOTR_Hero_RiftSovereign",
@@ -83,15 +113,25 @@
       "animation_clips": [
         "Attack_Heavy",
         "Attack_Light",
+        "Block",
+        "Cast",
+        "Defeat",
         "Dodge",
+        "Fall",
+        "HitReact",
         "Idle",
+        "Interact",
+        "Jump",
+        "Land",
+        "Parry",
         "Run",
         "Transform",
         "Transform_End",
         "Ultimate_VoidImpact",
+        "Victory",
         "Walk"
       ],
-      "sha256": "edfb24a5782c80dc79c6bd36f4f1fc8e5111c5ddaa47610471175386ca31ab7a"
+      "sha256": "502af29e550de7b10fe45e4f2ee4d44c6f7151d4ce9974f029edc1774d1c6dbb"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD0",
@@ -113,7 +153,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "a0217c19d8541aa44a22663980487d8a44dbed03c4696500e06123fcf4242c95"
+      "sha256": "3b42356c163cf2321b5488bd83c6ccee6c2c1574173b043d5aeeb7796ec866b8"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD1",
@@ -135,7 +175,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "7f2116dfc2fc770d04b4808b3b60c472c4dc74045240748e247dea5d34d37135"
+      "sha256": "c86ddc851ff9cce671ecd2c5dd818f850b46ed54423ce6d19d28a354fc98592c"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD2",
@@ -157,7 +197,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "ad3c29a4991170ed51503d220e8a6b44ea028a48d642aad592b0af6c816f64a2"
+      "sha256": "70a7041329f092b9031cb8727a74904d41eee7fa814282d8140b69c1d645b202"
     },
     {
       "name": "EOTR_VerdantReach_TerrainCollision",
@@ -165,12 +205,12 @@
       "type": "terrain-collider",
       "vertices": 2025,
       "triangles": 3872,
-      "sha256": "6174fa68c56cdd8e9011b3a697ac6cc52af9a53847abdba705eceadaee055319"
+      "sha256": "f79929b8ea119f101b2cf36b8b9f46b6ed78a8e122b5fc42cc70ce9778ceebfb"
     }
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Art_Source.blend",
-    "size_bytes": 1807416,
-    "sha256": "3982b8e993d950e5bc1defc2b18418666eb007d270010341ea216073f5fb31f3"
+    "size_bytes": 1889293,
+    "sha256": "2fd50e31a5a095a1005d0c1174108d6b0eba5fa85b8461618c60e1de6cd95558"
   }
 }
