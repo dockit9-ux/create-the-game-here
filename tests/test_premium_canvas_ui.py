@@ -157,6 +157,40 @@ class PremiumCanvasUiTests(unittest.TestCase):
         self.assertIn("AddComponent<PremiumWorldMapCanvasView>()", source)
         self.assertIn("premiumMap.Configure(worldMap)", source)
 
+    def test_crafting_and_shop_canvas_use_existing_transactions_and_catalogues(self):
+        view = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumCraftingShopCanvasView.cs")
+        for contract in (
+            "crafting.Recipes",
+            "crafting.CanCraft(recipe",
+            "crafting.TryCraft(recipe)",
+            "shop.StockItemIds",
+            "shop.GetStockPrice(itemId)",
+            "shop.CanPurchaseStockItem(itemId, price",
+            "shop.TryPurchaseStockItem(itemId, price)",
+            "shop.TryPurchaseOrEquipWeapon(weapon.WeaponId)",
+            "shop.TryPurchaseOrEquipArmour(armour.ArmourId)",
+            "shop.TryUpgradeEquippedWeaponInShop()",
+            "shop.TryUpgradeEquippedArmourInShop()",
+            "ScrollRect",
+            "ContentSizeFitter",
+        ):
+            self.assertIn(contract, view)
+
+        crafting = read("Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs")
+        shop = read("Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs")
+        self.assertIn("PremiumCraftingShopCanvasView.IsActive", crafting)
+        self.assertIn("PremiumCraftingShopCanvasView.IsActive", shop)
+        self.assertIn("Recipes =>", crafting)
+        self.assertIn("TryPurchaseStockItem", shop)
+
+    def test_crafting_shop_canvas_is_connected_and_mobile_controls_respect_modals(self):
+        builder = read("Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs")
+        self.assertIn("AddComponent<PremiumCraftingShopCanvasView>()", builder)
+        self.assertIn("premiumCommerce.Configure(crafting, shopController, inventory)", builder)
+        hud = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs")
+        self.assertIn("crafting != null && crafting.IsOpen", hud)
+        self.assertIn("shop != null && shop.IsOpen", hud)
+
     def test_legacy_hud_settings_and_touch_hints_are_suppressed_when_canvas_views_are_active(self):
         basic_hud = read("Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs")
         touch_hints = read("Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs")
