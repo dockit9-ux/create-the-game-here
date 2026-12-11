@@ -26,7 +26,6 @@ jobs:
     env:
       UNITY_INSECURE_STORAGE: "1"
       UNITY_NO_CONSENT_PROMPT: "1"
-      UNITY_DOWNLOAD_CACHE: ${{ runner.temp }}/unity-downloads
 
     steps:
       - name: Check out the exact source revision
@@ -50,6 +49,8 @@ jobs:
 
       - name: Install the pinned Unity Editor and Android build modules
         shell: bash
+        env:
+          UNITY_DOWNLOAD_CACHE: ${{ runner.temp }}/unity-downloads
         run: |
           set -euo pipefail
           unity install 6000.3.30f1 -m android --cm
