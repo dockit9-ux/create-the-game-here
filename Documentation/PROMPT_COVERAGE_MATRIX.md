@@ -54,7 +54,7 @@ Source of requirements: the owner's uploaded `ECHOES_OF_THE_RIFT.txt` master dev
 - Active branch: `feature/unity-foundation`.
 - Review path: draft PR #1 into `develop`; it is not merged.
 - Pinned Editor/package decision: Unity 6000.3.30f1 / URP 17.3.0 / Input System 1.20.2.
-- Latest verified code head: `833d2422b0536e195fbc815bcb50be530d9213e2`. Repository Quality Gate passed on push [run #48860460524](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48860460524) and pull request [run #48860467205](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48860467205), including 194 Python/source-contract tests. These do not compile or run the cinematic in Unity.
+- Latest verified code head: `42e75909e518e2c49f5cb675b632353bd1bb783d`. Repository Quality Gate passed on push [run #48861010183](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48861010183) and pull request [run #48861017004](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48861017004), including 195 Python/source-contract tests and the cross-screen legacy IMGUI handoff audit. These checks do not compile or run Unity.
 - Unity import, C# compilation, Unity EditMode/PlayMode tests, execution of the UBA pre-export method, URP assignment on a worker, generated scene execution, Android APK/AAB build and physical-device profiling: **not performed / not verified**.
 
 ## Release gate
