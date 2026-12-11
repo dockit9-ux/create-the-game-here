@@ -62,8 +62,6 @@ namespace EchoesOfTheRift.Player
         [SerializeField, Min(0f)] private float dodgeSpeed = 8f;
         [SerializeField, Min(0f)] private float comboResetSeconds = 1.1f;
         [SerializeField, Min(0.05f)] private float comboBufferSeconds = 0.95f;
-        [SerializeField, Min(0.02f)] private float lightAttackActiveWindowSeconds = 0.12f;
-        [SerializeField, Min(0.02f)] private float heavyAttackActiveWindowSeconds = 0.17f;
 
         [Header("Charged, sprint and aerial attacks")]
         [SerializeField, Min(0.05f)] private float minimumHeavyChargeSeconds = 0.22f;
@@ -373,9 +371,8 @@ namespace EchoesOfTheRift.Player
             if (windup > 0f) yield return new WaitForSeconds(windup);
 
             // Dual blades are two independently hittable, fast slashes rather than one generic sphere.
-            float activeWindow = heavy
-                ? Mathf.Max(0.02f, heavyAttackActiveWindowSeconds)
-                : Mathf.Max(0.02f, lightAttackActiveWindowSeconds);
+            float activeWindow = Mathf.Max(0.02f,
+                heavy ? equippedWeapon.HeavyActiveSeconds : equippedWeapon.LightActiveSeconds);
 
             if (category == WeaponCategory.DualBlades && !heavy)
             {
