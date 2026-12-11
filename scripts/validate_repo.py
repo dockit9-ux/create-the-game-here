@@ -900,7 +900,7 @@ def main():
 
     boss_progression = (ROOT / "Assets/EchoesOfTheRift/Runtime/Bosses/BossProgression.cs").read_text(encoding="utf-8")
     bootstrap = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
-    if ("bossProgression.BossDefeated += HandleBossDefeated" not in transformation_controller or
+    if ("subscribedBossProgression.BossDefeated += HandleBossDefeated" not in transformation_controller or
             "definition.UnlockBossId != bossId" not in transformation_controller or
             "bossProgression.IsBossDefeated(definition.UnlockBossId)" not in transformation_controller or
             "ResolveBossUnlocks();" not in transformation_restore or
