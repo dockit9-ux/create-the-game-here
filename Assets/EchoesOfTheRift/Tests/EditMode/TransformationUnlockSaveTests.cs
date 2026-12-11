@@ -111,6 +111,40 @@ namespace EchoesOfTheRift.Tests.EditMode
                 captured.unlockedTransformationIds);
         }
 
+        [Test]
+        public void TransformationDefinition_ClampsNonFiniteStatsAndAuraChannels()
+        {
+            TransformationDefinition definition =
+                ScriptableObject.CreateInstance<TransformationDefinition>();
+            try
+            {
+                definition.Configure(
+                    TransformationForm.RiftAwakening,
+                    "form.test",
+                    "تحول",
+                    float.NaN,
+                    float.PositiveInfinity,
+                    float.NaN,
+                    float.NegativeInfinity,
+                    float.NaN,
+                    new Color(float.NaN, float.PositiveInfinity, -0.5f, float.NegativeInfinity));
+
+                Assert.AreEqual(25f, definition.DurationSeconds);
+                Assert.AreEqual(35f, definition.EnergyCost);
+                Assert.AreEqual(1f, definition.DamageMultiplier);
+                Assert.AreEqual(1f, definition.MovementMultiplier);
+                Assert.AreEqual(1f, definition.DamageTakenMultiplier);
+                Assert.AreEqual(0.15f, definition.AuraColor.r);
+                Assert.AreEqual(0.9f, definition.AuraColor.g);
+                Assert.AreEqual(0f, definition.AuraColor.b);
+                Assert.AreEqual(1f, definition.AuraColor.a);
+            }
+            finally
+            {
+                Object.DestroyImmediate(definition);
+            }
+        }
+
         private static TransformationDefinition CreateDefinition(
             TransformationForm form, string id)
         {
