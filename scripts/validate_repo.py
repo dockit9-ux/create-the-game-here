@@ -216,6 +216,20 @@ def main():
     inventory_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs").read_text(encoding="utf-8")
     journal_overlay = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs").read_text(encoding="utf-8")
     validation_scene = (ROOT / "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs").read_text(encoding="utf-8")
+    premium_world_map = (ROOT / "Assets/EchoesOfTheRift/Runtime/UI/PremiumWorldMapCanvasView.cs").read_text(encoding="utf-8")
+    world_map_controller = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs").read_text(encoding="utf-8")
+    for required in ("worldMap.Discovery.IsDiscovered",
+                     "worldMap.Discovery.IsLocationDiscovered",
+                     "worldMap.TryFastTravel(locationId)",
+                     "worldMap.OpenMapForRegion(regionId)",
+                     "ScrollRect", "VerticalLayoutGroup", "ContentSizeFitter",
+                     "ApplySafeArea"):
+        if required not in premium_world_map:
+            fail("Premium world map Canvas is missing required behaviour: " + required)
+    if ("PremiumWorldMapCanvasView.IsActive" not in world_map_controller or
+            "AddComponent<PremiumWorldMapCanvasView>()" not in validation_scene or
+            "premiumMap.Configure(worldMap)" not in validation_scene):
+        fail("Premium world map Canvas is not connected or legacy IMGUI is not suppressed.")
     for required in ("ScrollRect", "VerticalLayoutGroup", "ContentSizeFitter",
                      "InventoryChanged", "ProgressChanged", "UseItemFromUI",
                      "GetJournalLines()", "ApplySafeArea"):
