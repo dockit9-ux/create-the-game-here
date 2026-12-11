@@ -3,6 +3,7 @@ using UnityEngine;
 using EchoesOfTheRift.Localization;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Save;
+using EchoesOfTheRift.UI;
 
 namespace EchoesOfTheRift.World
 {
@@ -24,6 +25,12 @@ namespace EchoesOfTheRift.World
 
         public bool IsOpen => isOpen;
         public string SelectedRegionId => selectedRegionId;
+        public WorldDiscoveryState Discovery => discoveryState;
+        public WorldRegionDefinition[] Regions => regions ?? System.Array.Empty<WorldRegionDefinition>();
+        public WorldMapLocationDefinition[] Locations => locations ?? System.Array.Empty<WorldMapLocationDefinition>();
+        public string CurrentRegionId => saveController != null ? saveController.CurrentRegion : selectedRegionId;
+        public int CurrentLevel => progression != null ? progression.Level : 1;
+        public bool IsLoading => regionLoader != null && regionLoader.IsLoading;
 
         private void Awake()
         {
@@ -86,6 +93,7 @@ namespace EchoesOfTheRift.World
 
         private void OnGUI()
         {
+            if (PremiumWorldMapCanvasView.IsActive) return;
             EnsureStyles();
             GameLocale.ApplyTextAlignment(headerStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
             GameLocale.ApplyTextAlignment(bodyStyle, TextAnchor.MiddleLeft, TextAnchor.MiddleRight);
