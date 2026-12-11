@@ -4,9 +4,9 @@ Last updated: 2026-12-11.
 
 ## Latest repository validation — 2026-12-11
 
-- Latest verified source-test head: `0324ac937f81c784192bace72042e84f3232db44` on `feature/unity-foundation`.
-- GitHub Repository Quality Gate run #468 passed: Unity project metadata validation and 170 Python source/integrity tests.
-- Run #468 checks the presence/metadata of the newly added Unity test assemblies; it does not compile C# in Unity, execute EditMode/PlayMode tests, produce an APK, or measure device performance.
+- Latest verified source/documentation head: `ec2f326e0126efe7e8ecd7a205378b9feeb5a6bf` on `feature/unity-foundation`.
+- GitHub Repository Quality Gate run #475 passed: Unity project metadata validation and 170 Python source/integrity tests.
+- Run #475 checks the presence/metadata of the newly added Unity test assemblies; it does not compile C# in Unity, execute EditMode/PlayMode tests, produce an APK, or measure device performance.
 
 ## Unity Test Framework scaffolding — 2026-12-11
 
@@ -15,12 +15,18 @@ Last updated: 2026-12-11.
 - Initial PlayMode coverage checks object-pool instance reuse and protects a reused object from an earlier delayed-release lease.
 - These are authored Unity tests, not test results: they have not yet been imported, compiled or executed by Unity 6000.3.30f1. A real cloud Unity test/build run is still required.
 
+## Free-only delivery constraint — 2026-12-11
+
+- Owner explicitly requires the entire workflow to remain free: no payment card, paid subscription, pay-as-you-go, spending-limit increase, worker upgrade, or paid asset/service.
+- Unity Personal is free for eligible users. Unity's published 2026 DevOps free usage includes 200 Windows Micro minutes, 100 Mac Standard minutes, 100 Linux Micro minutes, 25 GB shared cloud storage and 100 GB egress per organization/month. Check the live account allowance before every build; stop if any applicable free limit is reached. Do not continue via a paid plan.
+- Official references: https://unity.com/products/pricing-updates ; https://unity.com/products/unity-personal ; https://docs.unity.com/en-us/devops/pricing/free-plan .
+
 ## First Unity cloud compiler attempt — 2026-12-11
 
 - Unity Build Automation Build #1 checked out commit `5a08f1b9d010f8f54e144d738b3b0da1171e9dbe` from `feature/unity-foundation` using the pinned Editor `6000.3.30f1` and the free-tier-eligible Windows Micro worker. Checkout succeeded; the build phase failed during C# compilation with 21 compiler errors. No Android player export or APK artifact was produced. The worker used 4:36 of the included Windows build allowance; no payment method was configured and no paid plan/settings were enabled.
 - The compiler report identified duplicate public members in `PlayerEquipment.cs`, missing `EchoesOfTheRift.Diagnostics` imports in three runtime callers, and missing built-in Animation, Audio and Particle System module dependencies.
 - Source fixes are committed on this feature branch: duplicate members removed, Diagnostics imports added, built-in modules pinned, and regression checks added. Build #2 then exposed `CS0246 TouchControl`; the Controls namespace is now imported and tested. Build #4 resolved packages but exposed five distinct C# errors: ambiguous `Random` in `BossBrain.cs`, missing `QuestSignalBus` in `WorldMapDiscoveryTrigger.cs`, and missing `GameLocale` in `TreasureCache.cs`. These were fixed by qualifying `UnityEngine.Random` and importing the existing Quests and Localization namespaces. Latest source HEAD `02b1a5f2a635f933e62c770fd5813f96498b6dd5` passed Repository Quality Gate run #350 with 107 tests. A new Unity compile is still required; Build #4 did not reach pre-export, URP/scene generation, Unity tests or Android export. No APK exists.
-- Unity Build Automation Build #5 was launched after the Build #4 source fixes on the saved `Default Android` target. Pre-launch checks confirmed Editor `6000.3.30f1`, Windows Micro free-tier eligibility, SDK 37, APK output and the existing pre-export method; included Windows Micro quota remained available, with no billing settings changed. Build #5 was reported as Queued at the latest observed check. Its terminal result has not been independently confirmed; no APK artifact is verified.
+- Unity Build Automation Build #5 was launched after the Build #4 source fixes on the saved `Default Android` target. Pre-launch checks confirmed Editor `6000.3.30f1`, Windows Micro free-tier eligibility, SDK 37, APK output and the existing pre-export method; included Windows Micro quota remained available, with no billing settings changed. Build #5 was reported as Queued at the last verified dashboard observation. Its terminal result has not been independently confirmed; no APK artifact is verified. Re-check its terminal result before starting another build.
 - Unity Build Automation Build #2 checked out the updated branch successfully but found one remaining C# error: `CS0246` for `TouchControl` at `MobileTouchInput.cs(112,35)`. Unity's Input System API places this type in `UnityEngine.InputSystem.Controls`; the import is now committed and guarded by a regression test. Repository Quality Gate run #333 passed 104 tests on commit `004948c1db39ac1ce777749c2228f5387ddd5c3c`. Build #2 did not reach pre-export, URP/scene generation, Unity tests or Android export. A third cloud compile is required; no APK exists.
 
 ## Repository and workflow
