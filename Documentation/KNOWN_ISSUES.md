@@ -59,3 +59,10 @@ No APK installation or target-device FPS, frame-time, crash, memory, CPU/GPU, te
 GitHub admin and push permissions were verified. Branch protection settings were not independently verified. No paid service, purchased asset, signing key or external spending action was created.
 
 - Heavy attacks now charge through keyboard/action or held mobile input; normal release fires, while touch cancellation, focus loss, application pause, in-game pause, light attack or dodge cancels the hold. Charge scales damage up to a configured cap and adds stamina cost. Sprint and airborne contexts add damage/reach/height and optional Animator metadata. A temporary IMGUI charge meter is present; timing, animation, input order and balance still require Unity PlayMode/device validation.
+
+
+## Premium inventory and quest journal Canvas — 2026-12-11
+
+- Scrollable inventory and quest journal Canvas panels are now connected to the live inventory and quest data in the generated validation scene. The previous IMGUI versions are hidden while the Canvas view is active.
+- Repository source validation and Python regression checks passed in push run #535 and pull-request run #536.
+- Unity import/compilation and visual/runtime testing remain pending: TextMeshPro Arabic font coverage, safe-area layout, list scrolling, consumable use, pause/resume, touch interaction and Android device rendering still need direct Unity/device evidence.
