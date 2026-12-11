@@ -32,6 +32,7 @@ namespace EchoesOfTheRift.UI
         private RTLTextMeshPro craftingStatus;
         private RTLTextMeshPro shopSummary;
         private RTLTextMeshPro shopStatus;
+        private bool transactionInProgress;
 
         private void Awake()
         {
@@ -98,6 +99,7 @@ namespace EchoesOfTheRift.UI
 
         private void HandleInventoryChanged()
         {
+            if (transactionInProgress) return;
             if (craftingPanelRoot != null && craftingPanelRoot.activeInHierarchy)
                 RefreshCrafting();
             if (shopPanelRoot != null && shopPanelRoot.activeInHierarchy)
@@ -106,6 +108,7 @@ namespace EchoesOfTheRift.UI
 
         private void HandleEquipmentChanged()
         {
+            if (transactionInProgress) return;
             if (shopPanelRoot != null && shopPanelRoot.activeInHierarchy)
                 RefreshShop();
         }
@@ -292,11 +295,8 @@ namespace EchoesOfTheRift.UI
                 Button craftButton = PremiumCanvasUIFactory.CreateButton(row, "Craft Recipe",
                     "اصنع • " + recipe.CurrencyCost, "CRAFT • " + recipe.CurrencyCost,
                     new Vector2(0.27f, 0.025f), new Vector2(0.73f, 0.19f),
-                    Vector2.zero, Vector2.zero, () =>
-                    {
-                        crafting.TryCraft(recipe);
-                        RefreshCrafting();
-                    }, true);
+                    Vector2.zero, Vector2.zero,
+                    () => RunTransaction(() => { crafting.TryCraft(recipe); }, RefreshCrafting), true);
                 craftButton.interactable = canCraft;
 
                 if (!canCraft && craftingStatus != null && !string.IsNullOrEmpty(reason))
@@ -393,11 +393,8 @@ namespace EchoesOfTheRift.UI
                     WeaponName(weapon.Category), details,
                     !unlocked ? PremiumCanvasUIFactory.Localized("شراء", "BUY") :
                         PremiumCanvasUIFactory.Localized("تجهيز", "EQUIP"),
-                    canAct, () =>
-                    {
-                        shop.TryPurchaseOrEquipWeapon(weapon.WeaponId);
-                        RefreshShop();
-                    });
+                    canAct, () => RunTransaction(
+                        () => { shop.TryPurchaseOrEquipWeapon(weapon.WeaponId); }, RefreshShop));
             }
         }
 
@@ -426,11 +423,8 @@ namespace EchoesOfTheRift.UI
                     armour.DisplayName, details,
                     !unlocked ? PremiumCanvasUIFactory.Localized("شراء", "BUY") :
                         PremiumCanvasUIFactory.Localized("تجهيز", "EQUIP"),
-                    canAct, () =>
-                    {
-                        shop.TryPurchaseOrEquipArmour(armour.ArmourId);
-                        RefreshShop();
-                    });
+                    canAct, () => RunTransaction(
+                        () => { shop.TryPurchaseOrEquipArmour(armour.ArmourId); }, RefreshShop));
             }
         }
 
@@ -450,11 +444,9 @@ namespace EchoesOfTheRift.UI
                     PremiumCanvasUIFactory.Localized("المستوى ", "LEVEL ") +
                         level + "/5  •  " + PremiumCanvasUIFactory.Localized("السعر ", "PRICE ") + price,
                     PremiumCanvasUIFactory.Localized("ترقية", "UPGRADE"),
-                    level < 5 && shop.InventoryData.Currency >= price, () =>
-                    {
-                        shop.TryUpgradeEquippedWeaponInShop();
-                        RefreshShop();
-                    });
+                    level < 5 && shop.InventoryData.Currency >= price,
+                    () => RunTransaction(
+                        () => { shop.TryUpgradeEquippedWeaponInShop(); }, RefreshShop));
             }
 
             ArmourDefinition armour = equipment.EquippedArmour;
@@ -468,11 +460,9 @@ namespace EchoesOfTheRift.UI
                         level + "/" + armour.MaximumUpgradeLevel + "  •  " +
                         PremiumCanvasUIFactory.Localized("السعر ", "PRICE ") + price,
                     PremiumCanvasUIFactory.Localized("ترقية", "UPGRADE"),
-                    level < armour.MaximumUpgradeLevel && shop.InventoryData.Currency >= price, () =>
-                    {
-                        shop.TryUpgradeEquippedArmourInShop();
-                        RefreshShop();
-                    });
+                    level < armour.MaximumUpgradeLevel && shop.InventoryData.Currency >= price,
+                    () => RunTransaction(
+                        () => { shop.TryUpgradeEquippedArmourInShop(); }, RefreshShop));
             }
         }
 
@@ -494,11 +484,8 @@ namespace EchoesOfTheRift.UI
                     item.DisplayName, PremiumCanvasUIFactory.Localized("السعر: ", "PRICE: ") + price +
                         (available ? string.Empty : "  •  " + reason),
                     PremiumCanvasUIFactory.Localized("شراء", "BUY"),
-                    available, () =>
-                    {
-                        shop.TryPurchaseStockItem(itemId, price);
-                        RefreshShop();
-                    });
+                    available, () => RunTransaction(
+                        () => { shop.TryPurchaseStockItem(itemId, price); }, RefreshShop));
             }
         }
 
@@ -538,6 +525,21 @@ namespace EchoesOfTheRift.UI
                 Vector2.zero, Vector2.zero, 20f,
                 new Color(0.84f, 0.75f, 1f), TextAlignmentOptions.Center,
                 FontStyles.Bold);
+        }
+
+        private void RunTransaction(System.Action action, System.Action refresh)
+        {
+            if (action == null || transactionInProgress) return;
+            transactionInProgress = true;
+            try
+            {
+                action();
+            }
+            finally
+            {
+                transactionInProgress = false;
+                refresh?.Invoke();
+            }
         }
 
         private void CloseCrafting()
