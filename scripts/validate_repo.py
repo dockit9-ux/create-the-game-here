@@ -387,6 +387,27 @@ def main():
             "else if (category == WeaponCategory.Bow)" not in attack_sequence or
             "ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset)" not in attack_sequence):
         fail("Melee active windows must not turn a bow shot into repeated projectiles.")
+    weapon_definition = (ROOT / "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs").read_text(encoding="utf-8")
+    weapon_bootstrap = (ROOT / "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs").read_text(encoding="utf-8")
+    for required in ("LightActiveSeconds", "HeavyActiveSeconds", "ConfigureAttackTiming",
+                     "ClampFinite(lightActiveDuration", "ClampFinite(heavyActiveDuration"):
+        if required not in weapon_definition:
+            fail("Weapon-specific attack timing data is missing: " + required)
+    weapon_catalogue = weapon_bootstrap.split("internal static WeaponDefinition[] EnsureAllWeapons()", 1)[1].split(
+        "private static WeaponDefinition EnsureWeapon(", 1
+    )[0]
+    for required in ("Weapon_SingleSword.asset", "Weapon_DualBlades.asset",
+                     "Weapon_Greatsword.asset", "Weapon_Spear.asset",
+                     "Weapon_Bow.asset", "Weapon_Energy.asset",
+                     "lightActiveDuration:", "heavyActiveDuration:"):
+        if required not in weapon_catalogue:
+            fail("Weapon catalogue is missing a tuned attack timing profile: " + required)
+    weapon_factory = weapon_bootstrap.split("private static WeaponDefinition EnsureWeapon(", 1)[1].split(
+        "private static AbilityDefinition EnsureAbility(", 1
+    )[0]
+    if ("asset.ConfigureAttackTiming(" not in weapon_factory or
+            "if (asset != null) return asset" in weapon_factory):
+        fail("Weapon regeneration must refresh attack timing without overwriting existing weapon balance data.")
     if ("private const int MaxAttackOverlapColliders = 64" not in combat or
             "new Collider[MaxAttackOverlapColliders]" not in combat or
             "count >= overlapBuffer.Length && !overlapBufferSaturationReported" not in combat or
