@@ -92,6 +92,7 @@ REQUIRED_FILES = (
     "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
     "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
     "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
+    "tests/test_region_scene_versioning.py",
     "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
     "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs",
@@ -222,6 +223,11 @@ def main():
     if "DisplayNameArabic" not in item_definition or "DisplayNameEnglish" not in item_definition:
         fail("Inventory items must expose both localized display names to content generators.")
     region_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs").read_text(encoding="utf-8")
+    if ("GeneratedRecipeVersion" not in region_builder or
+            "NeedsRegionSceneBuild(path)" not in region_builder or
+            "hasOurMarker && !hasCurrentVersion" not in region_builder or
+            "Never replace a hand-authored scene" not in region_builder):
+        fail("Region scene generation must be versioned and preserve manually authored scenes.")
     for required in ("CreateRegionalEncounters(region)", "CreateRegionalResources(region, items, accent, flora)",
                      "CreateRegionalDeposit(region, items, stone)", "CreateRegionalHazard(region, accent)",
                      "CreatePointOfInterest(location"):

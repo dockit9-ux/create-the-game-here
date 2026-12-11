@@ -4,6 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using EchoesOfTheRift.World;
 using EchoesOfTheRift.AI;
 using EchoesOfTheRift.Art;
@@ -20,6 +21,9 @@ namespace EchoesOfTheRift.Editor
     {
         private const string SceneFolder = "Assets/EchoesOfTheRift/Scenes/Regions";
         private const string MaterialFolder = "Assets/EchoesOfTheRift/Data/Materials";
+        private const string GeneratedMarkerPrefix = "__EOTR_REGION_RECIPE__:";
+        // Bump this value whenever the authored graybox recipe changes.
+        private const string GeneratedRecipeVersion = "2026.12.11.2";
 
         /// <summary>
         /// Generates missing regional placeholder scenes without UI prompts for Unity Build Automation.
@@ -63,7 +67,7 @@ namespace EchoesOfTheRift.Editor
                     throw new InvalidOperationException("A configured world region is missing its scene name.");
 
                 string path = SceneFolder + "/" + region.SceneName + ".unity";
-                if (!File.Exists(path))
+                if (NeedsRegionSceneBuild(path))
                     BuildRegion(region, path, regions, bosses, mapLocations, storyNpcs, items);
 
                 if (!File.Exists(path))
@@ -98,12 +102,39 @@ namespace EchoesOfTheRift.Editor
             Debug.Log("Created or verified five separate region graybox scenes. Replace placeholder geometry with production content before release.");
         }
 
+        private static bool NeedsRegionSceneBuild(string scenePath)
+        {
+            if (!File.Exists(scenePath)) return true;
+
+            Scene existingScene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            bool hasOurMarker = false;
+            bool hasCurrentVersion = false;
+            GameObject[] roots = existingScene.GetRootGameObjects();
+            for (int index = 0; index < roots.Length; index++)
+            {
+                string rootName = roots[index] != null ? roots[index].name : string.Empty;
+                if (!rootName.StartsWith(GeneratedMarkerPrefix, StringComparison.Ordinal))
+                    continue;
+
+                hasOurMarker = true;
+                if (string.Equals(rootName,
+                    GeneratedMarkerPrefix + GeneratedRecipeVersion, StringComparison.Ordinal))
+                    hasCurrentVersion = true;
+            }
+
+            EditorSceneManager.CloseScene(existingScene, true);
+            // Never replace a hand-authored scene. Only scenes carrying our marker are eligible
+            // for automatic regeneration when their recipe version changes.
+            return hasOurMarker && !hasCurrentVersion;
+        }
+
         private static void BuildRegion(WorldRegionDefinition region, string scenePath,
             WorldRegionDefinition[] allRegions, BossDefinition[] bosses,
             WorldMapLocationDefinition[] mapLocations, NPCDefinition[] storyNpcs,
             InventoryItemDefinition[] items)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            new GameObject(GeneratedMarkerPrefix + GeneratedRecipeVersion);
             RenderSettings.fog = true;
             RenderSettings.fogColor = region.FogColor;
             RenderSettings.fogDensity = region.FogDensity;
