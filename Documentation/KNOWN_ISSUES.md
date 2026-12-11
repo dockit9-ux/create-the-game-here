@@ -82,3 +82,12 @@ GitHub admin and push permissions were verified. Branch protection settings were
 - Crafting and purchase checks show material, slot and currency constraints; unavailable actions are disabled. Inventory/equipment events are ignored during an in-flight UI transaction to prevent destroying list controls during their own callback. Lists rebuild on state changes/actions, not on a recurring timer.
 - Gameplay touch controls are suppressed while commerce modals are open.
 - Source Quality Gate #578 (push) and #579 (pull request) passed. Unity import/compilation, Canvas/TMP rendering, Arabic fallback font, device touch, save lifecycle and Android acceptance remain pending. No Unity cloud build was run.
+
+
+## Premium diagnostics Canvas and HUD efficiency — 2026-12-11
+
+- Added a Canvas/RTLTextMeshPro presentation for the existing diagnostics source, plus a HUD toggle and suppression of the legacy IMGUI diagnostics panel while the Canvas is active.
+- HUD source now retries boss discovery at most every 1.5 seconds when no valid boss is tracked, and reuses a fixed touch-state array. A stale identifier found during review was corrected and guarded by regression checks.
+- GitHub Quality Gate #614 (push) and #615 (pull request) passed repository metadata validation and 193 Python/source-contract tests. The earlier source-gate failures #604–#608 were validator defects, not Unity or C# compile results; they were corrected before the passing checkpoint.
+- **Still unverified:** Unity import/C# compilation, Canvas runtime rendering, Arabic TMP font coverage, actual diagnostics values in a running player, Unity Profiler results, Android APK, Realme X2 Pro FPS/frame-time/thermal/memory/battery/crash measurements. The diagnostics overlay is a measurement interface, not evidence that the target device meets 60 FPS.
+- The Unity Editor remains pinned at 6000.3.30f1. No Unity cloud build was run for this source/UI checkpoint.
