@@ -196,7 +196,11 @@ namespace EchoesOfTheRift.Quests
                 for (int index = 0; index < data.activeQuestProgress.Length; index++)
                 {
                     QuestProgressSaveData saved = data.activeQuestProgress[index];
-                    if (saved == null || completedQuestIds.Contains(saved.questId)) continue;
+                    if (saved == null || string.IsNullOrWhiteSpace(saved.questId) ||
+                        completedQuestIds.Contains(saved.questId) ||
+                        FindActiveState(saved.questId) != null)
+                        continue;
+
                     QuestDefinition definition = FindDefinition(saved.questId);
                     if (definition == null || definition.Objectives == null) continue;
 
@@ -254,9 +258,11 @@ namespace EchoesOfTheRift.Quests
                     state.objectiveProgress.Length != definition.Objectives.Length)
                     state.objectiveProgress = new int[definition.Objectives.Length];
 
-                int previous = state.objectiveProgress[index];
-                state.objectiveProgress[index] = Mathf.Min(objective.RequiredCount, previous + amount);
-                if (state.objectiveProgress[index] == previous) return false;
+                int previous = Mathf.Clamp(state.objectiveProgress[index], 0, objective.RequiredCount);
+                long accumulatedProgress = (long)previous + amount;
+                int updatedProgress = (int)Math.Min((long)objective.RequiredCount, accumulatedProgress);
+                state.objectiveProgress[index] = updatedProgress;
+                if (updatedProgress == previous) return false;
 
                 TryCompleteQuest(definition, state);
                 RefreshObjectiveLine();
