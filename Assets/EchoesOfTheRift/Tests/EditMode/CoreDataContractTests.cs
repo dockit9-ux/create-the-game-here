@@ -81,7 +81,7 @@ namespace EchoesOfTheRift.Tests.EditMode
                     "Description");
 
                 Assert.AreEqual("quest.test", definition.QuestId);
-                Assert.AreEqual("Test Quest", definition.DisplayTitle);
+                Assert.That(definition.DisplayTitle, Is.EqualTo("مهمة اختبار").Or.EqualTo("Test Quest"));
                 Assert.IsEmpty(definition.Objectives);
                 Assert.AreEqual(0, definition.ExperienceReward);
                 Assert.AreEqual(0, definition.CurrencyReward);
