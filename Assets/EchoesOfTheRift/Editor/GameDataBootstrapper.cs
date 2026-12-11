@@ -62,13 +62,16 @@ namespace EchoesOfTheRift.Editor
                     25f, 35f, 1.30f, 1.12f, 0.82f, new Color(0.05f, 0.90f, 0.78f)),
                 EnsureTransformation("Transformation_WildheartAscension.asset",
                     TransformationForm.WildheartAscension, "form.wildheart_ascension", "ارتقاء القلب البري", "Wildheart Ascension",
-                    22f, 40f, 1.55f, 1.05f, 0.70f, new Color(0.88f, 0.32f, 0.08f)),
+                    22f, 40f, 1.55f, 1.05f, 0.70f, new Color(0.88f, 0.32f, 0.08f),
+                    unlockBossId: "boss.verdant_guardian"),
                 EnsureTransformation("Transformation_AstralAscendant.asset",
                     TransformationForm.AstralAscendant, "form.astral_ascendant", "السامي النجمي", "Astral Ascendant",
-                    20f, 48f, 1.42f, 1.18f, 0.76f, new Color(0.28f, 0.48f, 1.0f)),
+                    20f, 48f, 1.42f, 1.18f, 0.76f, new Color(0.28f, 0.48f, 1.0f),
+                    unlockBossId: "boss.frost_warden"),
                 EnsureTransformation("Transformation_RiftSovereign.asset",
                     TransformationForm.RiftSovereign, "form.rift_sovereign", "سيّد الصدع", "Rift Sovereign",
-                    18f, 60f, 1.85f, 1.22f, 0.62f, new Color(0.86f, 0.12f, 0.94f))
+                    18f, 60f, 1.85f, 1.22f, 0.62f, new Color(0.86f, 0.12f, 0.94f),
+                    unlockBossId: "boss.mire_oracle")
             };
 
             for (int index = 0; index < forms.Length; index++)
@@ -952,7 +955,8 @@ namespace EchoesOfTheRift.Editor
 
         private static TransformationDefinition EnsureTransformation(string fileName,
             TransformationForm form, string id, string arabicName, string englishName,
-            float duration, float cost, float damage, float movement, float defense, Color aura)
+            float duration, float cost, float damage, float movement, float defense, Color aura,
+            string unlockBossId = "")
         {
             string path = TransformationFolder + "/" + fileName;
             TransformationDefinition asset = AssetDatabase.LoadAssetAtPath<TransformationDefinition>(path);
@@ -963,6 +967,7 @@ namespace EchoesOfTheRift.Editor
                 AssetDatabase.CreateAsset(asset, path);
             }
             asset.SetEnglishName(englishName);
+            asset.SetUnlockBossId(unlockBossId);
             EditorUtility.SetDirty(asset);
             return asset;
         }
