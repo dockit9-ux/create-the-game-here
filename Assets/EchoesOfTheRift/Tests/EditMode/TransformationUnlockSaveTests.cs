@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 using EchoesOfTheRift.Save;
+using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Transformations;
 
 namespace EchoesOfTheRift.Tests.EditMode
@@ -10,11 +11,13 @@ namespace EchoesOfTheRift.Tests.EditMode
         private GameObject owner;
         private TransformationController controller;
         private TransformationDefinition[] definitions;
+        private BossProgression bossProgression;
 
         [SetUp]
         public void SetUp()
         {
             owner = new GameObject("Transformation unlock save test");
+            bossProgression = owner.AddComponent<BossProgression>();
             controller = owner.AddComponent<TransformationController>();
         }
 
@@ -143,6 +146,73 @@ namespace EchoesOfTheRift.Tests.EditMode
             {
                 Object.DestroyImmediate(definition);
             }
+        }
+
+        [Test]
+        public void BossVictory_UnlocksOnlyTheTransformationConfiguredForThatMilestone()
+        {
+            TransformationDefinition wildheart =
+                CreateDefinition(TransformationForm.WildheartAscension, "form.wildheart_ascension");
+            wildheart.SetUnlockBossId("boss.verdant_guardian");
+            TransformationDefinition astral =
+                CreateDefinition(TransformationForm.AstralAscendant, "form.astral_ascendant");
+            astral.SetUnlockBossId("boss.frost_warden");
+            TransformationDefinition sovereign =
+                CreateDefinition(TransformationForm.RiftSovereign, "form.rift_sovereign");
+            sovereign.SetUnlockBossId("boss.mire_oracle");
+
+            definitions = new[]
+            {
+                CreateDefinition(TransformationForm.RiftAwakening, "form.rift_awakening"),
+                wildheart,
+                astral,
+                sovereign
+            };
+            controller.Configure(definitions, null, null, null, null, null);
+
+            Assert.IsFalse(controller.IsFormUnlocked(TransformationForm.WildheartAscension));
+            Assert.IsFalse(controller.IsFormUnlocked(TransformationForm.AstralAscendant));
+            Assert.IsFalse(controller.IsFormUnlocked(TransformationForm.RiftSovereign));
+
+            Assert.IsTrue(bossProgression.MarkBossDefeated("boss.verdant_guardian", 0));
+            Assert.IsTrue(controller.IsFormUnlocked(TransformationForm.WildheartAscension));
+            Assert.IsFalse(controller.IsFormUnlocked(TransformationForm.AstralAscendant));
+            Assert.IsFalse(controller.IsFormUnlocked(TransformationForm.RiftSovereign));
+
+            Assert.IsTrue(bossProgression.MarkBossDefeated("boss.frost_warden", 0));
+            Assert.IsTrue(controller.IsFormUnlocked(TransformationForm.AstralAscendant));
+            Assert.IsTrue(bossProgression.MarkBossDefeated("boss.mire_oracle", 0));
+            Assert.IsTrue(controller.IsFormUnlocked(TransformationForm.RiftSovereign));
+        }
+
+        [Test]
+        public void Restore_ReconcilesBossMilestonesWithTransformationUnlocks()
+        {
+            TransformationDefinition wildheart =
+                CreateDefinition(TransformationForm.WildheartAscension, "form.wildheart_ascension");
+            wildheart.SetUnlockBossId("boss.verdant_guardian");
+            definitions = new[]
+            {
+                CreateDefinition(TransformationForm.RiftAwakening, "form.rift_awakening"),
+                wildheart
+            };
+            controller.Configure(definitions, null, null, null, null, null);
+
+            bossProgression.Restore(new GameSaveData
+            {
+                completedBossIds = new[] { "boss.verdant_guardian" }
+            });
+            controller.Restore(new GameSaveData
+            {
+                unlockedTransformationIds = new[] { "form.rift_awakening" }
+            });
+
+            Assert.IsTrue(controller.IsFormUnlocked(TransformationForm.WildheartAscension));
+            var captured = new GameSaveData();
+            controller.Capture(captured);
+            CollectionAssert.AreEquivalent(
+                new[] { "form.rift_awakening", "form.wildheart_ascension" },
+                captured.unlockedTransformationIds);
         }
 
         private static TransformationDefinition CreateDefinition(
