@@ -15,7 +15,7 @@
 
 The owner supplied a screenshot showing a green check beside the saved Personal Access Token field and the success toast, “Your project's source control settings have been successfully configured.” The exact repository remained selected. Treat the saved Source Control configuration as complete; do not ask the owner to recreate or send the token.
 
-The Source Branch and exact Editor version were changed in the Default Android target, saved, and verified by reopening the form. The SDK, method and package identifier were saved and verified by reopening the configuration details. No build has been started.
+The Source Branch and exact Editor version were changed in the Default Android target, saved, and verified by reopening the form. The SDK, method and package identifier were saved and verified by reopening the configuration details. Unity Build Automation Builds #1 and #2 have now been launched; both checked out the branch but failed during C# compilation before Android export.
 
 ## Target settings saved and verified
 
@@ -72,3 +72,7 @@ Build Automation is part of Unity DevOps. Its free allowance is shared across De
 The first manual technical validation build was launched on the saved `Default Android` target with no settings or billing changes. Unity Build Automation successfully checked out `feature/unity-foundation` at commit `5a08f1b9d010f8f54e144d738b3b0da1171e9dbe` using the pinned Editor `6000.3.30f1` and free-tier Windows Micro worker. The build phase failed during C# compilation (21 reported compiler errors); Android player export and publish did not complete, and no APK artifact exists. The failed run consumed 4:36 of the included Windows allowance.
 
 The report's actionable source defects have been corrected on the feature branch: duplicate members in `PlayerEquipment.cs` were removed; the three `PerformanceDiagnosticsOverlay` callers now import `EchoesOfTheRift.Diagnostics`; and the manifest now pins Unity's built-in Animation, Audio and Particle System modules (`1.0.0`). Three new regression tests guard these fixes. Repository Quality Gate run [#48723491948](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48723491948) passed 103 Python tests. This CI result does not prove that Unity now compiles; a second cloud worker run is the next validation gate.
+
+## Second Unity worker result — 2026-12-11
+
+Build #2 checked out the updated branch, but Unity compilation failed with `CS0246`: `TouchControl` could not be resolved at `Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs(112,35)`. The Input System API defines `TouchControl` in `UnityEngine.InputSystem.Controls`, not the root namespace. That namespace import is now committed, with a regression test and validator check; [Repository Quality Gate run #48727048715](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48727048715) passed 104 Python tests. Build #2 did not execute the pre-export method, URP/scene generation, Unity tests or Android player export. No APK was generated. A third Unity worker compile is required.
