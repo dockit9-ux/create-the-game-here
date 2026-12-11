@@ -460,6 +460,23 @@ def main():
             "cachedPlayer = null" not in player_target_resolver or
             "nextLookupTime = 0f" not in player_target_resolver):
         fail("Enemies and bosses must share a globally rate-limited, session-reset Player target resolver.")
+    boss_update = boss_source.split("private void Update()", 1)[1].split(
+        "private BossAttackPatternDefinition ChooseAttack(float distance)", 1)[0]
+    boss_perform = boss_source.split("private IEnumerator PerformAttack(", 1)[1].split(
+        "private void ExecuteMelee(", 1)[0]
+    if ("public static void Invalidate(Transform stalePlayer)" not in player_target_resolver or
+            "cachedPlayer != stalePlayer" not in player_target_resolver or
+            "cachedHealth != null && cachedHealth.IsAlive" not in player_resolve or
+            "playerHealth != null && playerHealth.IsAlive" not in player_resolve or
+            "!target.gameObject.activeInHierarchy" not in enemy_think or
+            "PlayerTargetResolver.Invalidate(staleTarget)" not in enemy_think or
+            "target = null" not in enemy_think or
+            "private CombatHealth targetHealth;" not in boss_source or
+            "targetHealth = target.GetComponentInParent<CombatHealth>()" not in boss_resolve or
+            "PlayerTargetResolver.Invalidate(staleTarget)" not in boss_resolve or
+            "targetHealth == null || !targetHealth.IsAlive" not in boss_update or
+            "targetHealth == null || !targetHealth.IsAlive" not in boss_perform):
+        fail("Enemy and boss AI must discard dead/despawned Player references and share rate-limited respawn reacquisition.")
     if ("lineOfSightLayers" not in enemy or
             "HasClearLineOfSight(victim)" not in enemy or
             "!HasClearLineOfSight(targetHealth)" not in enemy or
