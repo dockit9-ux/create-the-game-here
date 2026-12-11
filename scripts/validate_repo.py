@@ -230,6 +230,10 @@ def main():
     if "GraphicsSettings.defaultRenderPipeline = asset" not in urp_setup or "ValidateActivePipeline" not in android_build:
         fail("Android build does not enforce the URP render pipeline.")
 
+    mobile_touch_input = (ROOT / "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs").read_text(encoding="utf-8")
+    if "using UnityEngine.InputSystem.Controls;" not in mobile_touch_input or "ProcessTouch(TouchControl touch)" not in mobile_touch_input:
+        fail("Mobile touch routing must import TouchControl from UnityEngine.InputSystem.Controls.")
+
     mobile_input_setup = (ROOT / "Assets/EchoesOfTheRift/Editor/MobileInputProjectSetup.cs").read_text(encoding="utf-8")
     cloud_preexport = (ROOT / "Assets/Editor/CloudBuildPreExport.cs").read_text(encoding="utf-8")
     if 'ActiveInputHandlerProperty = "activeInputHandler"' not in mobile_input_setup or "InputSystemOnly = 1" not in mobile_input_setup:
