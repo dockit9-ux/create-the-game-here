@@ -323,6 +323,14 @@ namespace EchoesOfTheRift.AI
             float nearInterval = Mathf.Max(0.05f, thinkInterval);
             nextThinkTime = Time.time + nearInterval;
 
+            if (target != null && !target.gameObject.activeInHierarchy)
+            {
+                Transform staleTarget = target;
+                target = null;
+                targetHealth = null;
+                PlayerTargetResolver.Invalidate(staleTarget);
+            }
+
             if (target == null)
                 target = PlayerTargetResolver.Resolve();
 
@@ -339,7 +347,10 @@ namespace EchoesOfTheRift.AI
 
             if (targetHealth == null || !targetHealth.IsAlive)
             {
+                Transform staleTarget = target;
+                target = null;
                 targetHealth = null;
+                PlayerTargetResolver.Invalidate(staleTarget);
                 UpdateIdleBehaviour();
                 nextThinkTime = Time.time + Mathf.Max(nearInterval, lostTargetRetryInterval);
                 return;
