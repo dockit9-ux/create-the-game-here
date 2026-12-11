@@ -120,6 +120,10 @@ class EnemyAITimingTests(unittest.TestCase):
         )
         stagger = method_body(self.source, "public void ApplyStagger(float duration)")
         self.assertIn("pendingAttackPoint = Vector3.zero", stagger)
+        set_target = method_body(self.source, "public void SetTarget(Transform newTarget)")
+        self.assertIn("pendingTelegraphedAttack = false", set_target)
+        self.assertIn("pendingAttackTarget = null", set_target)
+        self.assertIn("pendingAttackPoint = Vector3.zero", set_target)
 
     def test_think_cadence_scales_with_target_distance(self):
 
