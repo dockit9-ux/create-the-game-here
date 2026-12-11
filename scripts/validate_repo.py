@@ -375,7 +375,7 @@ def main():
     if "GetThinkInterval(distanceSquared)" not in enemy or "farThinkInterval" not in enemy:
         fail("Enemy AI does not scale its think cadence by target distance.")
     target_resolution = enemy.split("private Transform ResolveSharedPlayerTarget()", 1)[1].split("private void ThinkRanged(", 1)[0]
-    think_method = enemy.split("private void Think()", 1)[1].split("private void ThinkRanged(", 1)[0]
+    think_method = enemy.split("private void Think()", 1)[1].split("private Transform ResolveSharedPlayerTarget()", 1)[0]
     if ("private static Transform cachedPlayerTarget" not in enemy or
             "private static float nextPlayerTargetLookupTime" not in enemy or
             "PlayerTargetLookupRetrySeconds = 0.75f" not in enemy or
