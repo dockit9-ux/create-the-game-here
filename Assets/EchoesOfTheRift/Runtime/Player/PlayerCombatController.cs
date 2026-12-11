@@ -62,6 +62,8 @@ namespace EchoesOfTheRift.Player
         [SerializeField, Min(0f)] private float dodgeSpeed = 8f;
         [SerializeField, Min(0f)] private float comboResetSeconds = 1.1f;
         [SerializeField, Min(0.05f)] private float comboBufferSeconds = 0.95f;
+        [SerializeField, Min(0.02f)] private float lightAttackActiveWindowSeconds = 0.12f;
+        [SerializeField, Min(0.02f)] private float heavyAttackActiveWindowSeconds = 0.17f;
 
         [Header("Charged, sprint and aerial attacks")]
         [SerializeField, Min(0.05f)] private float minimumHeavyChargeSeconds = 0.22f;
@@ -369,19 +371,34 @@ namespace EchoesOfTheRift.Player
             if (windup > 0f) yield return new WaitForSeconds(windup);
 
             // Dual blades are two independently hittable, fast slashes rather than one generic sphere.
+            float activeWindow = heavy
+                ? Mathf.Max(0.02f, heavyAttackActiveWindowSeconds)
+                : Mathf.Max(0.02f, lightAttackActiveWindowSeconds);
+
             if (category == WeaponCategory.DualBlades && !heavy)
             {
-                ApplyAttackDamage(false, step, damageScale * dualBladeStrikeDamageMultiplier,
-                    -dualBladeLateralOffset, reachMultiplier, heightOffset);
+                float strikeWindow = activeWindow * 0.5f;
+                yield return ApplyAttackWindow(false, step,
+                    damageScale * dualBladeStrikeDamageMultiplier,
+                    -dualBladeLateralOffset, reachMultiplier, heightOffset, strikeWindow);
+
                 if (dualBladeSecondStrikeDelay > 0f)
                     yield return new WaitForSeconds(dualBladeSecondStrikeDelay);
-                if (ownHealth == null || ownHealth.IsAlive)
-                    ApplyAttackDamage(false, step, damageScale * dualBladeStrikeDamageMultiplier,
-                        dualBladeLateralOffset, reachMultiplier, heightOffset);
+
+                if (ownHealth != null && ownHealth.IsAlive)
+                    yield return ApplyAttackWindow(false, step,
+                        damageScale * dualBladeStrikeDamageMultiplier,
+                        dualBladeLateralOffset, reachMultiplier, heightOffset, strikeWindow);
+            }
+            else if (category == WeaponCategory.Bow)
+            {
+                // A bow input creates exactly one projectile; it must never repeat per active frame.
+                ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset);
             }
             else
             {
-                ApplyAttackDamage(heavy, step, damageScale, 0f, reachMultiplier, heightOffset);
+                yield return ApplyAttackWindow(heavy, step, damageScale,
+                    0f, reachMultiplier, heightOffset, activeWindow);
             }
 
             if (recovery > 0f) yield return new WaitForSeconds(recovery);
@@ -390,6 +407,31 @@ namespace EchoesOfTheRift.Player
             attacking = false;
             attackRoutine = null;
             TryStartBufferedAttack();
+        }
+
+        private IEnumerator ApplyAttackWindow(bool heavy, int step, float damageScale,
+            float lateralOffset, float reachMultiplier, float heightOffset, float activeSeconds)
+        {
+            // Deduplicate by CombatHealth for the entire swing, not just one frame/query.
+            hitTargets.Clear();
+            float duration = Mathf.Max(0.02f, activeSeconds);
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                if (ownHealth == null || !ownHealth.IsAlive)
+                    yield break;
+
+                if (Time.timeScale > 0f)
+                {
+                    ApplyAttackDamage(heavy, step, damageScale,
+                        lateralOffset, reachMultiplier, heightOffset);
+                    elapsed += Time.deltaTime;
+                }
+
+                // While paused, neither apply hits nor consume the active window.
+                yield return null;
+            }
         }
 
         private void ApplyAttackDamage(bool heavy, int step, float damageScale = 1f,
@@ -476,7 +518,6 @@ namespace EchoesOfTheRift.Player
                     overlapBuffer, targetLayers, QueryTriggerInteraction.Ignore);
             }
 
-            hitTargets.Clear();
             for (int index = 0; index < count; index++)
             {
                 Collider targetCollider = overlapBuffer[index];
