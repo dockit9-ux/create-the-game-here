@@ -585,6 +585,24 @@ def main():
     treasure_cache = (ROOT / "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs").read_text(encoding="utf-8")
     if "UnityEngine.Random.Range(0, attacks.Length)" not in boss_brain:
         fail("Boss attack random selection must explicitly use UnityEngine.Random.")
+    boss_attack = boss_brain.split("private IEnumerator PerformAttack(", 1)[1].split(
+        "private void ExecuteShockwave(", 1
+    )[0]
+    boss_melee = boss_brain.split(
+        "private void ExecuteMelee(BossAttackPatternDefinition attack, float multiplier,", 1
+    )[1].split("private void ExecuteShockwave(", 1)[0]
+    boss_projectile_attack = boss_brain.split(
+        "private void ExecuteProjectile(BossAttackPatternDefinition attack, float multiplier,", 1
+    )[1].split("private void MoveTowards(", 1)[0]
+    boss_telegraph_tests = (ROOT / "tests/test_boss_telegraph_accuracy.py").read_text(encoding="utf-8")
+    if ("ExecuteMelee(attack, multiplier, targetPoint)" not in boss_attack or
+            "ExecuteProjectile(attack, multiplier, targetPoint)" not in boss_attack or
+            "target.position - telegraphedTargetPoint" not in boss_melee or
+            "targetOffsetFromTelegraph.sqrMagnitude > telegraphRadius * telegraphRadius" not in boss_melee or
+            "Vector3 aimPoint = telegraphedTargetPoint + Vector3.up" not in boss_projectile_attack or
+            "target.position" in boss_projectile_attack or
+            "BossTelegraphAccuracyTests" not in boss_telegraph_tests):
+        fail("Boss melee and projectile damage must use the telegraphed target snapshot.")
     if "using EchoesOfTheRift.Quests;" not in discovery_trigger or "QuestSignalBus.Publish(" not in discovery_trigger:
         fail("World discovery trigger must import the QuestSignalBus namespace.")
     if "using EchoesOfTheRift.Localization;" not in treasure_cache or "GameLocale.Text(" not in treasure_cache:
