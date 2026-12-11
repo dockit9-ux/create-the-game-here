@@ -22,9 +22,10 @@
         "Run",
         "Technique_RiftBlast",
         "Transform",
+        "Transform_End",
         "Walk"
       ],
-      "sha256": "90d174b0f9a329a73599f26c94559bb8b7d61f10591749e4e957e541dce497f1"
+      "sha256": "04f2589d4c3046cdf48eacacf86fb12084b6fa546e890570185bfb0fcfc360d7"
     },
     {
       "name": "EOTR_Hero_WildheartAscension",
@@ -43,9 +44,10 @@
         "Idle",
         "Run",
         "Transform",
+        "Transform_End",
         "Walk"
       ],
-      "sha256": "eaa7d38df3fc8fe93620bc0b442e0ca78929fdb16c644952c36675b8575cffba"
+      "sha256": "86537015064a3e3564331375423a24d9b85558ee0410e9baafaf9361d65ba38d"
     },
     {
       "name": "EOTR_Hero_AstralAscendant",
@@ -64,9 +66,10 @@
         "Run",
         "Technique_CelestialSpear",
         "Transform",
+        "Transform_End",
         "Walk"
       ],
-      "sha256": "4b9bd83ffacfab140709256a88db93bfa9ffdee237d0cb985b2a8b89399c9bd1"
+      "sha256": "bdfdc0af0d625a0831b570ada4bfa71c6f5636874f443bd8a9b670e1b02960aa"
     },
     {
       "name": "EOTR_Hero_RiftSovereign",
@@ -84,10 +87,11 @@
         "Idle",
         "Run",
         "Transform",
+        "Transform_End",
         "Ultimate_VoidImpact",
         "Walk"
       ],
-      "sha256": "a3d4d5715f6c2c1eeece707b21f5f54652cd1bc7dbd539468184d11536a4b229"
+      "sha256": "8bff2a4f8ae19ace52593778ef180269fa01619adc6528d9e32ac24ef9121faf"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD0",
@@ -109,7 +113,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "8924e0b83a12735bc9bad98a61f9836627fb603cb6a2697741c2ddee12ed4b8d"
+      "sha256": "4ca2793b4d85fa4e9a73cb00530a93a446f07d64e71402586902bb55c8942bb3"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD1",
@@ -131,7 +135,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "cf6bc123da6f993ff712ed439308aef726bc665a4ac19b28c119261f70696ef4"
+      "sha256": "a1ff7fa1a4f10141d705ff58b84b106811b89264003f50d9e34a04c9851d8de2"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD2",
@@ -153,12 +157,12 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "e4e51e4c1c3e3c361a012217891fe41b98b7ef6d98efcf87255f9a072458a0ae"
+      "sha256": "eafecfe1ec45a4bbc3c9f4ae5bb7d375ed435796f466f1cd7a274ce736eb0ec7"
     }
   ],
   "source_blend": {
     "path": "Source/EOTR_Art_Source.blend",
-    "size_bytes": 1567473,
-    "sha256": "1edecf108276e6a1f4f3efe7849ca57589d3a091501d89e39e52b09528c97a6f"
+    "size_bytes": 1568412,
+    "sha256": "50649d1d510253abff8f5b712b10c4c36b7452bae5f476ff2ba0719b69efc8b6"
   }
 }
