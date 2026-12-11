@@ -423,7 +423,42 @@ namespace EchoesOfTheRift.Editor
                     new Vector3(7f, 0.7f, 7f), new Vector3(7f, 0.06f, 7f), false),
                 EnsureMapLocation("Map_Citadel_Final.asset", "loc.citadel.final", "HollowCitadel",
                     "البوابة النهائية", "Final Rift Gate", MapLocationKind.LockedArea,
-                    new Vector3(0f, 2.8f, 18f), new Vector3(0f, 0.06f, 18f), false)
+                    new Vector3(0f, 2.8f, 18f), new Vector3(0f, 0.06f, 18f), false),
+
+                EnsureMapLocation("Map_Verdant_Cavern.asset", "loc.verdant.rootbound_cavern", "VerdantReach",
+                    "كهف الجذور", "Rootbound Cavern", MapLocationKind.Cave,
+                    new Vector3(-8f, 0.45f, 16f), new Vector3(-8f, 0.06f, 16f), false),
+                EnsureMapLocation("Map_Verdant_Watchtower.asset", "loc.verdant.watchtower", "VerdantReach",
+                    "برج المراقبة المنهار", "Fallen Watchtower", MapLocationKind.Secret,
+                    new Vector3(8f, 0.45f, 16f), new Vector3(8f, 0.06f, 16f), false),
+
+                EnsureMapLocation("Map_Ember_Mine.asset", "loc.ember.obsidian_mine", "EmberScar",
+                    "منجم الأوبسيديان", "Obsidian Mine", MapLocationKind.Cave,
+                    new Vector3(-8f, 0.45f, 3f), new Vector3(-8f, 0.06f, 3f), false),
+                EnsureMapLocation("Map_Ember_Forge.asset", "loc.ember.ashen_forge", "EmberScar",
+                    "مسبك الرماد", "Ashen Forge", MapLocationKind.Dungeon,
+                    new Vector3(6f, 0.45f, 3f), new Vector3(6f, 0.06f, 3f), false),
+
+                EnsureMapLocation("Map_Frost_Cavern.asset", "loc.frost.blueglass_cavern", "Frostveil",
+                    "كهف الزجاج الأزرق", "Blueglass Cavern", MapLocationKind.Cave,
+                    new Vector3(-8f, 0.45f, 15f), new Vector3(-8f, 0.06f, 15f), false),
+                EnsureMapLocation("Map_Frost_Observatory.asset", "loc.frost.windward_observatory", "Frostveil",
+                    "مرصد الرياح", "Windward Observatory", MapLocationKind.Secret,
+                    new Vector3(8f, 0.45f, 4f), new Vector3(8f, 0.06f, 4f), false),
+
+                EnsureMapLocation("Map_Mire_Ferry.asset", "loc.mire.sunken_ferry", "DrownedMire",
+                    "عبّارة الغارقين", "Sunken Ferry", MapLocationKind.Secret,
+                    new Vector3(-8f, 0.45f, 14f), new Vector3(-8f, 0.06f, 14f), false),
+                EnsureMapLocation("Map_Mire_Chapel.asset", "loc.mire.drowned_chapel", "DrownedMire",
+                    "معبد الماء الغارق", "Drowned Chapel", MapLocationKind.Dungeon,
+                    new Vector3(8f, 0.45f, 16f), new Vector3(8f, 0.06f, 16f), false),
+
+                EnsureMapLocation("Map_Citadel_Archive.asset", "loc.citadel.ashen_archive", "HollowCitadel",
+                    "أرشيف الرماد", "Ashen Archive", MapLocationKind.Dungeon,
+                    new Vector3(-7f, 0.45f, 14f), new Vector3(-7f, 0.06f, 14f), false),
+                EnsureMapLocation("Map_Citadel_Vault.asset", "loc.citadel.void_vault", "HollowCitadel",
+                    "قبو الفراغ", "Void Vault", MapLocationKind.Secret,
+                    new Vector3(7f, 0.45f, 14f), new Vector3(7f, 0.06f, 14f), false)
             };
         }
 

@@ -225,6 +225,9 @@ namespace EchoesOfTheRift.World
                 case MapLocationKind.Quest: return GameLocale.Text("مهمة", "Quest");
                 case MapLocationKind.Boss: return GameLocale.Text("زعيم", "Boss");
                 case MapLocationKind.LockedArea: return GameLocale.Text("منطقة مقفلة", "Locked area");
+                case MapLocationKind.Cave: return GameLocale.Text("كهف", "Cave");
+                case MapLocationKind.Dungeon: return GameLocale.Text("دَهْلِيز", "Dungeon");
+                case MapLocationKind.Secret: return GameLocale.Text("سرّ", "Secret");
                 default: return GameLocale.Text("مَعْلَم", "Landmark");
             }
         }

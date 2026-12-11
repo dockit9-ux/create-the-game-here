@@ -9,7 +9,10 @@ namespace EchoesOfTheRift.World
         Shrine,
         Quest,
         Boss,
-        LockedArea
+        LockedArea,
+        Cave,
+        Dungeon,
+        Secret
     }
 
     [CreateAssetMenu(menuName = "Echoes of the Rift/World/Map Location", fileName = "MapLocation_")]
