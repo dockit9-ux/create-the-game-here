@@ -1,3 +1,12 @@
+## Latest source checkpoint — 2026-12-11 (enemy/boss telegraph fairness and navigation regression coverage)
+
+- Latest verified code head: `242474025dfe820f407bc12d35d6bb4f7878467d` on `feature/unity-foundation`.
+- Heavy and Elite enemy attacks now capture the player's position when their wind-up begins. Damage is rejected if the player moves outside the warned ground radius before the wind-up expires; the hit still has to pass the existing range, facing-arc and line-of-sight checks.
+- Pending telegraphs are cleared on Stagger, target reassignment, resolution and component disable, so an old attack cannot transfer to a newly assigned target.
+- Added Python/source regressions for snapshot capture, dodge miss, cancellation on target change, multi-angle SphereCast avoidance scoring, side continuity and filtering of self/character colliders. The repository validator enforces the heavy-attack snapshot and obstacle-avoidance contracts.
+- Repository Quality Gate [#764 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48869258702) and [#765 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48869268732) both passed metadata validation and **215 Python/source-contract tests**.
+- Runs #752/#753 failed two telegraph tests because the test helper extracts only method bodies while the test searched the body for a parameter declared in the method signature. The tests were corrected to assert the complete signatures separately; the gameplay code was not weakened. The green #754/#755 checkpoint passed all 212 tests before further AI work.
+- **Verification boundary:** Unity import/C# compilation, enemy/boss PlayMode behaviour, visual telegraph readability, animation synchronization, obstacle-rich scene navigation, crowd profiling, Android build and Realme X2 Pro acceptance remain unverified. Unity `6000.3.30f1`, URP `17.3.0` and Input System `1.20.2` remain pinned; no Unity build/APK was launched.
 ## Latest source checkpoint — 2026-12-11 (shared enemy/boss targeting and pooled boss projectile lifecycle)
 
 - Latest verified code head: `2bf2d2edf8f42740fadb517c068b9067e40f5a8c` on `feature/unity-foundation`.
