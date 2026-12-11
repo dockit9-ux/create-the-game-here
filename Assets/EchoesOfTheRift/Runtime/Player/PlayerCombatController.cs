@@ -105,6 +105,7 @@ namespace EchoesOfTheRift.Player
         private Transform lockedTarget;
         private bool hasBlockingVisualState;
         private bool lastBlockingVisualState;
+        private Animator animationStateAnimator;
         [SerializeField] private OrbitCameraRig feedbackCamera;
 
         public bool IsAttacking => attacking;
@@ -815,6 +816,14 @@ namespace EchoesOfTheRift.Player
 
         private void SetBooleanAnimationParameter(string parameterName, bool value)
         {
+            ResolveAnimator();
+            if (animator == null || string.IsNullOrEmpty(parameterName)) return;
+            if (animationStateAnimator != animator)
+            {
+                animationStateAnimator = animator;
+                hasBlockingVisualState = false;
+            }
+
             if (parameterName == "Block")
             {
                 if (hasBlockingVisualState && lastBlockingVisualState == value)
@@ -822,9 +831,6 @@ namespace EchoesOfTheRift.Player
                 hasBlockingVisualState = true;
                 lastBlockingVisualState = value;
             }
-
-            ResolveAnimator();
-            if (animator == null || string.IsNullOrEmpty(parameterName)) return;
             AnimatorControllerParameter[] parameters = animator.parameters;
             for (int index = 0; index < parameters.Length; index++)
             {
