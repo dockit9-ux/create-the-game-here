@@ -51,6 +51,27 @@ class EnemyLineOfSightTests(unittest.TestCase):
         self.assertIn("QueryTriggerInteraction.Ignore", visibility)
         self.assertIn("GetComponentInParent<CombatHealth>() == victim", visibility)
 
+    def test_obstacle_avoidance_uses_its_own_mask_and_scored_candidates(self):
+        avoidance = method_body(self.source, "private Vector3 ApplyObstacleAvoidance(")
+        self.assertIn("obstacleLayers", avoidance)
+        self.assertIn("obstacleProbeRadius", avoidance)
+        self.assertIn("AvoidanceAngles", avoidance)
+        self.assertIn("bestClearScore", avoidance)
+        self.assertIn("bestFallbackClearance", avoidance)
+        self.assertIn("lastAvoidanceDirection", avoidance)
+        self.assertIn("IsBlockingObstacle(candidateHit.collider)", avoidance)
+        self.assertNotIn("targetLayers", avoidance)
+
+        blocker = method_body(self.source, "private bool IsBlockingObstacle(")
+        self.assertIn("candidateTransform.IsChildOf(transform)", blocker)
+        self.assertIn("GetComponentInParent<CombatHealth>() == null", blocker)
+
+    def test_ranged_retreat_and_strafing_respect_obstacles(self):
+        ranged = method_body(self.source, "private void ThinkRanged(")
+        self.assertIn("ApplyObstacleAvoidance(retreat.normalized)", ranged)
+        self.assertIn("ApplyObstacleAvoidance(-transform.forward)", ranged)
+        self.assertIn("ApplyObstacleAvoidance(strafe.normalized)", ranged)
+
     def test_projectile_spawn_rechecks_visibility(self):
         projectile = method_body(self.source, "private void LaunchRangedProjectile(")
         self.assertIn("!HasClearLineOfSight(victim)", projectile)
