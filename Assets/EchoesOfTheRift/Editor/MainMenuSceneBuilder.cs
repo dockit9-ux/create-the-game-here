@@ -80,8 +80,11 @@ namespace EchoesOfTheRift.Editor
             directional.color = new Color(0.72f, 0.82f, 1f);
             directionalObject.transform.rotation = Quaternion.Euler(38f, -24f, 0f);
 
-            cameraObject.AddComponent<OpeningCinematicController>()
-                .Configure(camera, hero.transform, backdrop, GameplaySceneName);
+            OpeningCinematicController cinematic =
+                cameraObject.AddComponent<OpeningCinematicController>();
+            cinematic.Configure(camera, hero.transform, backdrop, GameplaySceneName);
+            cameraObject.AddComponent<PremiumOpeningCinematicCanvasView>()
+                .Configure(cinematic);
 
             if (!EditorSceneManager.SaveScene(scene, OpeningScenePath))
                 throw new InvalidOperationException("Unity could not save the opening cinematic scene.");
