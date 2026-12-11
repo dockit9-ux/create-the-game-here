@@ -89,7 +89,7 @@ class GeneratedArtPipelineTests(unittest.TestCase):
             "AnimatorController.CreateAnimatorControllerAtPath",
             "BlendTreeType.Simple1D",
             '"Transform_End", "TransformEnd"',
-            "new LODGroup()",
+            "root.AddComponent<LODGroup>()",
             "group.SetLODs",
             "EOTR_VerdantReach_Environment.prefab",
         ):
