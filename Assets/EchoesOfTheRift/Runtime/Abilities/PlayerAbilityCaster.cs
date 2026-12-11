@@ -248,10 +248,9 @@ namespace EchoesOfTheRift.Abilities
             }
             else
             {
-                projectileObject = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                projectileObject.transform.position = origin.position + origin.forward * 0.7f;
-                projectileObject.transform.rotation = origin.rotation;
-                projectileObject.transform.localScale = Vector3.one * 0.38f;
+                projectileObject = RuntimeObjectPool.SpawnPrimitive(
+                    PrimitiveType.Sphere, origin.position + origin.forward * 0.7f,
+                    origin.rotation, Vector3.one * 0.38f);
                 Renderer renderer = projectileObject.GetComponent<Renderer>();
                 if (renderer != null) renderer.material.color = ability.EffectColor;
                 Collider collider = projectileObject.GetComponent<Collider>();

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Pooling;
 using EchoesOfTheRift.Quests;
 
 namespace EchoesOfTheRift.Bosses
@@ -95,7 +96,7 @@ namespace EchoesOfTheRift.Bosses
             }
             if (attackRoutine != null) StopCoroutine(attackRoutine);
             attackRoutine = null;
-            if (activeTelegraph != null) Destroy(activeTelegraph);
+            if (activeTelegraph != null) RuntimeObjectPool.Release(activeTelegraph);
             activeTelegraph = null;
             attacking = false;
         }
@@ -106,7 +107,7 @@ namespace EchoesOfTheRift.Bosses
             staggeredUntil = Mathf.Max(staggeredUntil, Time.time + duration);
             if (activeTelegraph != null)
             {
-                Destroy(activeTelegraph);
+                RuntimeObjectPool.Release(activeTelegraph);
                 activeTelegraph = null;
             }
             if (attackRoutine != null)
@@ -196,14 +197,15 @@ namespace EchoesOfTheRift.Bosses
             Vector3 targetPoint = target != null ? target.position : transform.position + transform.forward * 3f;
             Vector3 telegraphPosition = attack.Style == BossAttackStyle.GroundShockwave
                 ? transform.position : targetPoint;
-            GameObject telegraph = GameObject.CreatePrimitive(
-                attack.Style == BossAttackStyle.RiftProjectile ? PrimitiveType.Sphere : PrimitiveType.Cylinder);
-            telegraph.name = "Boss Attack Telegraph - " + attack.AttackId;
-            activeTelegraph = telegraph;
-            telegraph.transform.position = telegraphPosition + Vector3.up * 0.04f;
-            telegraph.transform.localScale = attack.Style == BossAttackStyle.RiftProjectile
+            PrimitiveType telegraphType = attack.Style == BossAttackStyle.RiftProjectile
+                ? PrimitiveType.Sphere : PrimitiveType.Cylinder;
+            Vector3 telegraphScale = attack.Style == BossAttackStyle.RiftProjectile
                 ? Vector3.one * 0.65f
                 : new Vector3(attack.Radius * 2f, 0.025f, attack.Radius * 2f);
+            GameObject telegraph = RuntimeObjectPool.SpawnPrimitive(
+                telegraphType, telegraphPosition + Vector3.up * 0.04f, Quaternion.identity, telegraphScale);
+            telegraph.name = "Boss Attack Telegraph - " + attack.AttackId;
+            activeTelegraph = telegraph;
             Collider warningCollider = telegraph.GetComponent<Collider>();
             if (warningCollider != null) warningCollider.enabled = false;
             Renderer warningRenderer = telegraph.GetComponent<Renderer>();
@@ -219,7 +221,7 @@ namespace EchoesOfTheRift.Bosses
             }
 
             yield return new WaitForSeconds(attack.TelegraphSeconds);
-            if (telegraph != null) Destroy(telegraph);
+            if (telegraph != null) RuntimeObjectPool.Release(telegraph);
             if (activeTelegraph == telegraph) activeTelegraph = null;
             if (health == null || !health.IsAlive || target == null)
             {
@@ -278,10 +280,11 @@ namespace EchoesOfTheRift.Bosses
             Transform origin = attackOrigin != null ? attackOrigin : transform;
             Vector3 direction = target != null
                 ? (target.position + Vector3.up - origin.position).normalized : origin.forward;
-            GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Vector3 spawnPosition = origin.position + Vector3.up * 1.65f + direction * 1.35f;
+            GameObject projectile = RuntimeObjectPool.SpawnPrimitive(
+                PrimitiveType.Sphere, spawnPosition, Quaternion.LookRotation(direction, Vector3.up),
+                Vector3.one * 0.55f);
             projectile.name = "Rift Boss Projectile";
-            projectile.transform.position = origin.position + Vector3.up * 1.65f + direction * 1.35f;
-            projectile.transform.localScale = Vector3.one * 0.55f;
             Collider collider = projectile.GetComponent<Collider>();
             if (collider != null) collider.enabled = false;
             projectile.layer = 2;

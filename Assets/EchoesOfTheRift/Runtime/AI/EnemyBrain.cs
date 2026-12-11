@@ -1,5 +1,6 @@
 using UnityEngine;
 using EchoesOfTheRift.Combat;
+using EchoesOfTheRift.Pooling;
 using EchoesOfTheRift.Abilities;
 using EchoesOfTheRift.Progression;
 using EchoesOfTheRift.Quests;
@@ -539,7 +540,7 @@ namespace EchoesOfTheRift.AI
 
             Quaternion rotation = Quaternion.LookRotation(direction, Vector3.up);
             GameObject projectile = projectileVisualPrefab != null
-                ? Instantiate(projectileVisualPrefab, origin + direction * 0.55f, rotation)
+                ? RuntimeObjectPool.Spawn(projectileVisualPrefab, origin + direction * 0.55f, rotation)
                 : CreateProjectilePlaceholder(origin + direction * 0.55f, rotation);
             projectile.name = archetype == EnemyArchetype.Magical
                 ? "Enemy Rift Spell - Placeholder"
@@ -559,9 +560,8 @@ namespace EchoesOfTheRift.AI
 
         private GameObject CreateProjectilePlaceholder(Vector3 position, Quaternion rotation)
         {
-            GameObject projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            projectile.transform.SetPositionAndRotation(position, rotation);
-            projectile.transform.localScale = Vector3.one * projectileRadius * 2f;
+            GameObject projectile = RuntimeObjectPool.SpawnPrimitive(
+                PrimitiveType.Sphere, position, rotation, Vector3.one * projectileRadius * 2f);
             Renderer renderer = projectile.GetComponent<Renderer>();
             if (renderer != null) renderer.material.color = projectileColor;
             Collider collider = projectile.GetComponent<Collider>();
