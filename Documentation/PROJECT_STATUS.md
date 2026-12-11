@@ -1,3 +1,14 @@
+## Latest source checkpoint — 2026-12-11 (premium world map Canvas)
+
+- Latest source head: `1421b62f18f5cae6082a915eb65fe8b5ae46caa7` on `feature/unity-foundation`.
+- Added `PremiumWorldMapCanvasView`: a responsive, safe-area-aware Canvas/RTLTextMeshPro map panel with separate scrollable region and discovered-site lists.
+- Region visibility and site visibility are driven by the existing `WorldDiscoveryState`; locked/undiscovered regions are not selectable. Fast travel delegates to the existing `WorldMapController.TryFastTravel` path, which enforces discovered shrine requirements and region loading.
+- The validation scene attaches/configures the Canvas view; the legacy IMGUI world map is suppressed while this view is active.
+- Repository Quality Gate runs [#551 push](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48857481853) and [#552 pull request](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48857492716) both passed.
+- **Verification boundary:** the checks validate repository metadata and Python source contracts only. The map is a functional discovered-content list foundation, not the final illustrated cartographic map. Unity import/compile, rendering, RTL glyph fallback, scrolling/touch, additive scene travel and Android device QA remain unverified. No Unity cloud build was launched.
+
+## Latest source checkpoint — 2026-12-11 (premium inventory and quest journal Canvas)
+
 ## Latest source checkpoint — 2026-12-11 (premium inventory and quest journal Canvas)
 
 - Latest source head: `4298974dc9dbd64fdcc43865970aec876c86d3a2` on `feature/unity-foundation`.
