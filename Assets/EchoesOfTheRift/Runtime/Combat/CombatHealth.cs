@@ -63,7 +63,8 @@ namespace EchoesOfTheRift.Combat
 
         public void Restore(float amount)
         {
-            if (!IsAlive || !IsFinite(amount) || amount <= 0f) return;
+            if (!IsFinite(amount) || amount <= 0f) return;
+            if (!IsAlive) return;
             CurrentHealth = Mathf.Min(maximumHealth, CurrentHealth + amount);
             HealthChanged?.Invoke(CurrentHealth, maximumHealth);
         }

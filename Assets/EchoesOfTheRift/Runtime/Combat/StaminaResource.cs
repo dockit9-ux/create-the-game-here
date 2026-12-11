@@ -44,11 +44,10 @@ namespace EchoesOfTheRift.Combat
                 Time.time - lastSpendTime < regenerationDelaySeconds)
                 return;
 
-            float deltaTime = Time.deltaTime;
-            if (!IsFinite(deltaTime) || deltaTime <= 0f) return;
+            if (!IsFinite(Time.deltaTime) || Time.deltaTime <= 0f) return;
 
             float previous = Current;
-            Current = Mathf.Min(maximumStamina, Current + regenerationPerSecond * deltaTime);
+            Current = Mathf.Min(maximumStamina, Current + regenerationPerSecond * Time.deltaTime);
             if (!Mathf.Approximately(previous, Current))
                 ValueChanged?.Invoke(Current, maximumStamina);
         }
