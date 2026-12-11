@@ -55,6 +55,39 @@ class MobileInputProjectSetupTests(unittest.TestCase):
         self.assertIn("Keyboard.current.f3Key.wasPressedThisFrame", source)
         self.assertNotIn("Input.GetKeyDown", source)
 
+    def test_builtin_engine_modules_used_by_gameplay_are_pinned(self):
+        manifest = json.loads((ROOT / "Packages/manifest.json").read_text(encoding="utf-8"))
+        dependencies = manifest["dependencies"]
+        for package in (
+            "com.unity.modules.animation",
+            "com.unity.modules.audio",
+            "com.unity.modules.particlesystem",
+        ):
+            self.assertEqual(dependencies.get(package), "1.0.0", package)
+
+    def test_diagnostics_namespace_is_imported_by_all_overlay_callers(self):
+        callers = (
+            "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs",
+            "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs",
+            "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs",
+        )
+        for relative_path in callers:
+            source = (ROOT / relative_path).read_text(encoding="utf-8")
+            self.assertIn("using EchoesOfTheRift.Diagnostics;", source, relative_path)
+            self.assertIn("PerformanceDiagnosticsOverlay", source, relative_path)
+
+    def test_player_equipment_public_catalogue_members_are_unique(self):
+        source = (
+            ROOT / "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerEquipment.cs"
+        ).read_text(encoding="utf-8")
+        for declaration in (
+            "public WeaponDefinition[] WeaponCatalogue",
+            "public ArmourDefinition[] ArmourCatalogue",
+            "public int GetWeaponUpgradeLevelFor(string id)",
+            "public int GetArmourUpgradeLevelFor(string id)",
+        ):
+            self.assertEqual(source.count(declaration), 1, declaration)
+
     def test_runtime_code_does_not_use_legacy_input_manager_apis(self):
         runtime = ROOT / "Assets/EchoesOfTheRift/Runtime"
         offenders = []
