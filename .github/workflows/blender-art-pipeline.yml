@@ -79,7 +79,8 @@ jobs:
                       if digest != item["sha256"]:
                           valid = False
                           break
-                  source = root / manifest["source_blend"]["path"]
+                  source = Path(manifest["source_blend"]["path"])
+                  valid = valid and source.as_posix().startswith("Tools/Blender/Generated/Source/")
                   source_hash = hashlib.sha256(source.read_bytes()).hexdigest() if source.is_file() else ""
                   valid = valid and source_hash == manifest["source_blend"]["sha256"]
               except (OSError, ValueError, KeyError, TypeError):
@@ -197,7 +198,8 @@ jobs:
               else:
                   assert asset["vertices"] >= 1000, asset
                   assert asset["triangles"] > 500, asset
-          source = root / manifest["source_blend"]["path"]
+          source = Path(manifest["source_blend"]["path"])
+          assert source.as_posix().startswith("Tools/Blender/Generated/Source/")
           assert source.is_file() and source.stat().st_size > 4096
           print("Validated 4 skinned forms, 3 environment LOD exports and editable .blend source.")
           PY
@@ -216,7 +218,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/EchoesOfTheRift/Art/Generated
+          git add Assets/EchoesOfTheRift/Art/Generated Tools/Blender/Generated/Source/EOTR_Art_Source.blend
           if git diff --cached --quiet; then
             echo "Generated asset outputs are already current."
             exit 0
