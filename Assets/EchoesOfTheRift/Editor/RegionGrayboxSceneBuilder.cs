@@ -5,6 +5,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using EchoesOfTheRift.World;
+using EchoesOfTheRift.AI;
+using EchoesOfTheRift.Art;
+using EchoesOfTheRift.Inventory;
 using EchoesOfTheRift.Bosses;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.NPCs;
@@ -29,11 +32,14 @@ namespace EchoesOfTheRift.Editor
             BossDefinition[] bosses = GameDataBootstrapper.LoadAllBosses();
             WorldMapLocationDefinition[] mapLocations = GameDataBootstrapper.LoadMapLocations();
             NPCDefinition[] storyNpcs = GameDataBootstrapper.LoadStoryNPCs();
+            InventoryItemDefinition[] items = GameDataBootstrapper.LoadStarterItems();
 
             if (regions == null || regions.Length != 5)
                 throw new InvalidOperationException("Cloud preparation expected exactly five configured world regions.");
             if (bosses == null || bosses.Length < 5)
                 throw new InvalidOperationException("Cloud preparation expected at least five regional boss definitions.");
+            if (items == null || items.Length < 9)
+                throw new InvalidOperationException("Cloud preparation expected the complete regional resource catalogue.");
 
             var buildScenes = new List<EditorBuildSettingsScene>();
             var seenPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -56,7 +62,7 @@ namespace EchoesOfTheRift.Editor
 
                 string path = SceneFolder + "/" + region.SceneName + ".unity";
                 if (!File.Exists(path))
-                    BuildRegion(region, path, regions, bosses, mapLocations, storyNpcs);
+                    BuildRegion(region, path, regions, bosses, mapLocations, storyNpcs, items);
 
                 if (!File.Exists(path))
                     throw new InvalidOperationException("Unity did not create the expected regional scene: " + path);
@@ -92,7 +98,8 @@ namespace EchoesOfTheRift.Editor
 
         private static void BuildRegion(WorldRegionDefinition region, string scenePath,
             WorldRegionDefinition[] allRegions, BossDefinition[] bosses,
-            WorldMapLocationDefinition[] mapLocations, NPCDefinition[] storyNpcs)
+            WorldMapLocationDefinition[] mapLocations, NPCDefinition[] storyNpcs,
+            InventoryItemDefinition[] items)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             RenderSettings.fog = true;
@@ -108,7 +115,11 @@ namespace EchoesOfTheRift.Editor
             Prop(PrimitiveType.Plane, "Region Ground - Placeholder", Vector3.zero,
                 new Vector3(18f, 1f, 18f), ground);
             BuildLandmarks(region, stone, accent, flora);
-            CreateRegionMapContent(region, mapLocations, storyNpcs, accent);
+            Material deep = RegionMaterial(region.RegionId + "_Deep", new Color(0.035f, 0.025f, 0.045f));
+            CreateRegionMapContent(region, mapLocations, storyNpcs, accent, stone, deep, flora);
+            CreateRegionalEncounters(region);
+            CreateRegionalResources(region, items, accent, flora);
+            CreateRegionalDeposit(region, items, stone);
             WorldRegionDefinition nextRegion = NextRegion(region, allRegions);
             if (nextRegion != null) CreateGate(nextRegion);
             BossDefinition regionalBoss = FindBoss(region.RegionId, bosses);
@@ -180,7 +191,8 @@ namespace EchoesOfTheRift.Editor
         }
 
         private static void CreateRegionMapContent(WorldRegionDefinition region,
-            WorldMapLocationDefinition[] locations, NPCDefinition[] storyNpcs, Material shrineMaterial)
+            WorldMapLocationDefinition[] locations, NPCDefinition[] storyNpcs,
+            Material shrineMaterial, Material stone, Material deep, Material flora)
         {
             if (locations == null) return;
             for (int index = 0; index < locations.Length; index++)
@@ -190,7 +202,13 @@ namespace EchoesOfTheRift.Editor
                 if (location.Kind == MapLocationKind.Shrine)
                     CreateShrine(location, shrineMaterial);
                 else
+                {
+                    if (location.Kind == MapLocationKind.Cave ||
+                        location.Kind == MapLocationKind.Dungeon ||
+                        location.Kind == MapLocationKind.Secret)
+                        CreatePointOfInterest(location, stone, shrineMaterial, deep, flora);
                     CreateDiscoveryMarker(location);
+                }
             }
 
             if (region.RegionId == "VerdantReach" && storyNpcs != null && storyNpcs.Length > 0)
@@ -397,5 +415,241 @@ namespace EchoesOfTheRift.Editor
                 current = next;
             }
         }
+        private static void CreatePointOfInterest(WorldMapLocationDefinition location,
+            Material stone, Material accent, Material deep, Material flora)
+        {
+            Vector3 ground = new Vector3(location.WorldPosition.x, 0f, location.WorldPosition.z);
+            string label = location.DisplayNameEnglish;
+
+            switch (location.Kind)
+            {
+                case MapLocationKind.Cave:
+                    Prop(PrimitiveType.Cube, label + " Cave Left Rock - Placeholder",
+                        ground + new Vector3(-1.35f, 1.15f, 0f),
+                        new Vector3(0.7f, 2.3f, 1.5f), stone);
+                    Prop(PrimitiveType.Cube, label + " Cave Right Rock - Placeholder",
+                        ground + new Vector3(1.35f, 1.15f, 0f),
+                        new Vector3(0.7f, 2.3f, 1.5f), stone);
+                    Prop(PrimitiveType.Cube, label + " Cave Lintel - Placeholder",
+                        ground + new Vector3(0f, 2.25f, 0f),
+                        new Vector3(2.9f, 0.55f, 1.5f), stone);
+                    Prop(PrimitiveType.Cube, label + " Cave Shadow - Placeholder",
+                        ground + new Vector3(0f, 1.05f, 0.48f),
+                        new Vector3(1.8f, 1.9f, 0.12f), deep);
+                    Prop(PrimitiveType.Sphere, label + " Cave Rift Crystal - Placeholder",
+                        ground + new Vector3(0f, 0.85f, 0.9f),
+                        Vector3.one * 0.42f, accent);
+                    break;
+
+                case MapLocationKind.Dungeon:
+                    Pillars(ground + new Vector3(-2.6f, 0f, -0.3f), 3f, stone);
+                    Prop(PrimitiveType.Cube, label + " Sealed Door - Placeholder",
+                        ground + new Vector3(1.2f, 1.35f, 0.55f),
+                        new Vector3(2.2f, 2.7f, 0.32f), deep);
+                    Prop(PrimitiveType.Cube, label + " Entrance Header - Placeholder",
+                        ground + new Vector3(0f, 2.85f, 0.55f),
+                        new Vector3(6.2f, 0.5f, 1f), stone);
+                    Prop(PrimitiveType.Sphere, label + " Rift Seal - Placeholder",
+                        ground + new Vector3(1.2f, 1.45f, 0.35f),
+                        Vector3.one * 0.55f, accent);
+                    break;
+
+                case MapLocationKind.Secret:
+                    Pillars(ground + new Vector3(-2.2f, 0f, -0.8f), 2.3f, stone);
+                    Prop(PrimitiveType.Cylinder, label + " Secret Obelisk - Placeholder",
+                        ground + new Vector3(0f, 1.2f, 0f),
+                        new Vector3(0.55f, 1.2f, 0.55f), stone);
+                    Prop(PrimitiveType.Sphere, label + " Secret Core - Placeholder",
+                        ground + new Vector3(0f, 2.55f, 0f),
+                        Vector3.one * 0.62f, accent);
+                    Prop(PrimitiveType.Cube, label + " Secret Pedestal - Placeholder",
+                        ground + new Vector3(0f, 0.35f, 0f),
+                        new Vector3(2.1f, 0.7f, 2.1f), flora);
+                    break;
+            }
+        }
+
+        private static void CreateRegionalEncounters(WorldRegionDefinition region)
+        {
+            Color shell = new Color(0.09f, 0.065f, 0.12f);
+            Color glow = new Color(0.45f, 0.12f, 0.78f);
+            switch (region.Kind)
+            {
+                case RegionKind.EnchantedForest:
+                    shell = new Color(0.07f, 0.14f, 0.09f);
+                    glow = new Color(0.22f, 0.9f, 0.42f);
+                    CreateEnemy(new Vector3(-6f, 0f, 8f), "Verdant Rift Stalker - Graybox",
+                        EnemyArchetype.BasicMelee, shell, glow, Vector3.one, false);
+                    CreateEnemy(new Vector3(-8f, 0f, 13f), "Rootbound Ambusher - Graybox",
+                        EnemyArchetype.Ambush, shell, glow, new Vector3(0.92f, 1.05f, 0.9f), false);
+                    break;
+
+                case RegionKind.VolcanicWastes:
+                    shell = new Color(0.19f, 0.055f, 0.035f);
+                    glow = new Color(1f, 0.24f, 0.045f);
+                    CreateEnemy(new Vector3(5f, 0f, 8f), "Ember Heavy - Graybox",
+                        EnemyArchetype.Heavy, shell, glow, new Vector3(1.22f, 1.18f, 1.15f), false);
+                    CreateEnemy(new Vector3(-8f, 0f, 5f), "Ash Rift Corruptor - Graybox",
+                        EnemyArchetype.RiftCorrupted, shell, glow, Vector3.one, false);
+                    break;
+
+                case RegionKind.FrozenHighlands:
+                    shell = new Color(0.055f, 0.12f, 0.2f);
+                    glow = new Color(0.35f, 0.82f, 1f);
+                    CreateEnemy(new Vector3(-8f, 0f, 11f), "Frost Spitter - Graybox",
+                        EnemyArchetype.Ranged, shell, glow, Vector3.one, false);
+                    CreateEnemy(new Vector3(8f, 0f, 5f), "Glacial Winged Horror - Graybox",
+                        EnemyArchetype.Flying, shell, glow, new Vector3(0.95f, 1.08f, 0.95f), true);
+                    break;
+
+                case RegionKind.CursedSwamp:
+                    shell = new Color(0.09f, 0.13f, 0.07f);
+                    glow = new Color(0.48f, 0.82f, 0.12f);
+                    CreateEnemy(new Vector3(-8f, 0f, 12f), "Mire Roamer - Graybox",
+                        EnemyArchetype.RoamingCreature, shell, glow, new Vector3(1.05f, 0.92f, 1.05f), false);
+                    CreateEnemy(new Vector3(8f, 0f, 14f), "Mire Spellbinder - Graybox",
+                        EnemyArchetype.Magical, shell, glow, Vector3.one, false);
+                    break;
+
+                case RegionKind.RiftCitadel:
+                    shell = new Color(0.12f, 0.055f, 0.18f);
+                    glow = new Color(0.88f, 0.2f, 1f);
+                    CreateEnemy(new Vector3(-7f, 0f, 11f), "Citadel Elite - Graybox",
+                        EnemyArchetype.Elite, shell, glow, new Vector3(1.15f, 1.2f, 1.15f), false);
+                    CreateEnemy(new Vector3(7f, 0f, 14f), "Void Regenerator - Graybox",
+                        EnemyArchetype.RiftCorrupted, shell, glow, Vector3.one, false);
+                    break;
+            }
+        }
+
+        private static void CreateEnemy(Vector3 position, string enemyName, EnemyArchetype archetype,
+            Color shell, Color glow, Vector3 visualScale, bool flying)
+        {
+            GameObject enemy = new GameObject(enemyName);
+            enemy.SetActive(false);
+            enemy.transform.position = position;
+
+            CharacterController controller = enemy.AddComponent<CharacterController>();
+            controller.height = 2f;
+            controller.radius = 0.42f;
+            controller.center = new Vector3(0f, 1f, 0f);
+            controller.stepOffset = 0.25f;
+            controller.slopeLimit = 45f;
+
+            enemy.AddComponent<CombatHealth>();
+            ProceduralRiftCreature visual = enemy.AddComponent<ProceduralRiftCreature>();
+            visual.ConfigureVariant(shell, glow, visualScale, flying);
+            enemy.AddComponent<EnemyBrain>().ConfigureArchetype(archetype);
+            enemy.SetActive(true);
+        }
+
+        private static void CreateRegionalResources(WorldRegionDefinition region,
+            InventoryItemDefinition[] items, Material accent, Material flora)
+        {
+            switch (region.Kind)
+            {
+                case RegionKind.EnchantedForest:
+                    CreateResourceNode(new Vector3(-3.8f, 0.45f, 2.8f), PrimitiveType.Sphere,
+                        items[0], 2, flora);
+                    CreateResourceNode(new Vector3(7f, 0.5f, 2f), PrimitiveType.Cube,
+                        items[1], 1, accent);
+                    break;
+
+                case RegionKind.VolcanicWastes:
+                    CreateResourceNode(new Vector3(-6f, 0.5f, 5f), PrimitiveType.Cube,
+                        items[2], 2, flora);
+                    CreateResourceNode(new Vector3(6f, 0.5f, 4f), PrimitiveType.Sphere,
+                        items[4], 1, accent);
+                    break;
+
+                case RegionKind.FrozenHighlands:
+                    CreateResourceNode(new Vector3(-7.5f, 0.5f, 8f), PrimitiveType.Cube,
+                        items[2], 2, flora);
+                    CreateResourceNode(new Vector3(7f, 0.5f, 7f), PrimitiveType.Sphere,
+                        items[3], 1, accent);
+                    break;
+
+                case RegionKind.CursedSwamp:
+                    CreateResourceNode(new Vector3(-7f, 0.45f, 7f), PrimitiveType.Sphere,
+                        items[0], 2, flora);
+                    CreateResourceNode(new Vector3(7f, 0.5f, 5f), PrimitiveType.Cube,
+                        items[1], 1, accent);
+                    break;
+
+                case RegionKind.RiftCitadel:
+                    CreateResourceNode(new Vector3(-7f, 0.5f, 6f), PrimitiveType.Sphere,
+                        items[1], 1, accent);
+                    CreateResourceNode(new Vector3(7f, 0.5f, 10f), PrimitiveType.Cube,
+                        items[4], 1, flora);
+                    break;
+            }
+        }
+
+        private static void CreateResourceNode(Vector3 position, PrimitiveType primitive,
+            InventoryItemDefinition item, int quantity, Material material)
+        {
+            if (item == null) return;
+            GameObject node = GameObject.CreatePrimitive(primitive);
+            node.name = "Gatherable Resource - " + item.DisplayNameEnglish + " - Graybox";
+            node.transform.position = position;
+            node.transform.localScale = primitive == PrimitiveType.Sphere
+                ? Vector3.one * 0.62f
+                : new Vector3(0.6f, 0.75f, 0.6f);
+            Renderer renderer = node.GetComponent<Renderer>();
+            if (renderer != null && material != null) renderer.sharedMaterial = material;
+            node.AddComponent<ResourceNodeInteractable>().Configure(
+                item.ItemId, item.DisplayNameArabic, item.DisplayNameEnglish, quantity);
+        }
+
+        private static void CreateRegionalDeposit(WorldRegionDefinition region,
+            InventoryItemDefinition[] items, Material stone)
+        {
+            int itemIndex;
+            Vector3 position;
+            string depositId;
+            switch (region.Kind)
+            {
+                case RegionKind.EnchantedForest:
+                    itemIndex = 2;
+                    position = new Vector3(-8f, 0.7f, 10f);
+                    depositId = "verdant.rock.cave.iron";
+                    break;
+                case RegionKind.VolcanicWastes:
+                    itemIndex = 4;
+                    position = new Vector3(8f, 0.75f, 12f);
+                    depositId = "ember.rock.crater.core";
+                    break;
+                case RegionKind.FrozenHighlands:
+                    itemIndex = 3;
+                    position = new Vector3(8f, 0.65f, 12f);
+                    depositId = "frost.deposit.glacial.essence";
+                    break;
+                case RegionKind.CursedSwamp:
+                    itemIndex = 1;
+                    position = new Vector3(-8f, 0.65f, 14f);
+                    depositId = "mire.deposit.ancient.shard";
+                    break;
+                default:
+                    itemIndex = 1;
+                    position = new Vector3(-7f, 0.65f, 14f);
+                    depositId = "citadel.deposit.void.shard";
+                    break;
+            }
+
+            InventoryItemDefinition item = items != null && itemIndex < items.Length ? items[itemIndex] : null;
+            if (item == null) return;
+            GameObject deposit = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            deposit.name = "Breakable Regional Deposit - " + item.DisplayNameEnglish + " - Graybox";
+            deposit.transform.position = position;
+            deposit.transform.localScale = new Vector3(1.2f, 1.0f, 1.2f);
+            Renderer renderer = deposit.GetComponent<Renderer>();
+            if (renderer != null && stone != null) renderer.sharedMaterial = stone;
+            deposit.AddComponent<CombatHealth>();
+            deposit.AddComponent<DestructibleWorldObject>().Configure(
+                item.ItemId, item.DisplayNameArabic, item.DisplayNameEnglish, 2,
+                null, depositId);
+        }
+
+
     }
 }

@@ -43,7 +43,13 @@ namespace EchoesOfTheRift.World
 
         private void Update()
         {
-            if (restoreChecked || worldState == null) return;
+            if (restoreChecked) return;
+            if (worldState == null && !string.IsNullOrWhiteSpace(persistentId))
+            {
+                GameObject player = GameObject.FindGameObjectWithTag("Player");
+                if (player != null) worldState = player.GetComponent<WorldPersistentState>();
+            }
+            if (worldState == null) return;
             restoreChecked = true;
             if (worldState.IsObjectDestroyed(persistentId))
             {

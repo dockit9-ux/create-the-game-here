@@ -217,6 +217,13 @@ def main():
         "loc.frost.blueglass_cavern", "loc.mire.drowned_chapel", "loc.citadel.ashen_archive")
     if any(site not in catalogue for site in required_sites):
         fail("One or more regional cave/dungeon landmarks are missing.")
+    region_builder = (ROOT / "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs").read_text(encoding="utf-8")
+    for required in ("CreateRegionalEncounters(region)", "CreateRegionalResources(region, items, accent, flora)",
+                     "CreateRegionalDeposit(region, items, stone)", "CreatePointOfInterest(location"):
+        if required not in region_builder:
+            fail("Regional scene content is missing: " + required)
+    if "GameObject.FindGameObjectWithTag(\"Player\")" not in (ROOT / "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs").read_text(encoding="utf-8"):
+        fail("Region deposits cannot resolve the persistent player world-state service.")
 
     lock_on = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs").read_text(encoding="utf-8")
     combat_source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs").read_text(encoding="utf-8")

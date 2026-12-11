@@ -36,6 +36,34 @@ class RegionContentTests(unittest.TestCase):
         for region in ("VerdantReach", "EmberScar", "Frostveil", "DrownedMire", "HollowCitadel"):
             self.assertIn('"' + region + '"', catalogue)
 
+    def test_generated_scenes_place_the_new_cave_dungeon_and_secret_landmarks(self):
+        builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
+        self.assertIn("CreatePointOfInterest(location", builder)
+        self.assertIn("Cave Shadow - Placeholder", builder)
+        self.assertIn("Sealed Door - Placeholder", builder)
+        self.assertIn("Secret Obelisk - Placeholder", builder)
+        self.assertIn("CreateDiscoveryMarker(location)", builder)
+
+    def test_each_region_receives_distinct_enemy_archetypes_and_resources(self):
+        builder = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
+        self.assertIn("CreateRegionalEncounters(region)", builder)
+        self.assertIn("ConfigureArchetype(archetype)", builder)
+        self.assertIn("ConfigureVariant(shell, glow, visualScale, flying)", builder)
+        for archetype in ("BasicMelee", "Ambush", "Heavy", "RiftCorrupted", "Ranged", "Flying", "RoamingCreature", "Magical", "Elite"):
+            self.assertIn("EnemyArchetype." + archetype, builder)
+        self.assertIn("CreateRegionalResources(region, items, accent, flora)", builder)
+        self.assertIn("CreateRegionalDeposit(region, items, stone)", builder)
+        self.assertIn("verdant.rock.cave.iron", builder)
+        self.assertIn("ember.rock.crater.core", builder)
+        self.assertIn("frost.deposit.glacial.essence", builder)
+        self.assertIn("mire.deposit.ancient.shard", builder)
+        self.assertIn("citadel.deposit.void.shard", builder)
+
+    def test_region_deposits_find_the_player_persistent_state_before_restore(self):
+        destructible = read("Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs")
+        self.assertIn('GameObject.FindGameObjectWithTag("Player")', destructible)
+        self.assertIn("worldState.IsObjectDestroyed(persistentId)", destructible)
+
 
 if __name__ == "__main__":
     unittest.main()
