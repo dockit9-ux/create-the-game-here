@@ -11,11 +11,11 @@ The active engine port lives in `godot/` on branch `migration/godot-4.8-csharp`.
 - **Reference device:** Realme X2 Pro / Android 11; not yet installed or tested.
 - **Build toolchain:** checksum-pinned official Mono editor/templates, .NET 10, JDK 17, Android platform 36, Build Tools 36.1.0, NDK 29.0.14206865 and CMake 3.22.1.
 
-Godot 4.8 C# Android export is documented as experimental. The build workflow imports the Godot project, compiles C#, runs C# smoke tests, exports an ARM64 APK and verifies the archive. The pipeline is an acceptance gate, not proof of compatibility in advance.
+Godot 4.8 C# Android export is documented as experimental. The project enables ETC2/ASTC mobile texture import compression as required by Godot's Android exporter. The source-only Blender directory is excluded from Godot resource import through .gdignore, while all files remain tracked byte-for-byte in Git. The build workflow imports the Godot project, compiles C#, runs C# smoke tests, exports an ARM64 APK and verifies the archive. The pipeline is an acceptance gate, not proof of compatibility in advance.
 
 ## Original art preservation — no generation
 
-The existing four original skinned hero FBX forms, Verdant Reach environment LOD0/1/2 and separate terrain-collision FBX are copied byte-for-byte into `godot/art/`. Original Blender source, generator source and art manifest are preserved. The Blender generator is not executed.
+The existing four original skinned hero FBX forms, Verdant Reach environment LOD0/1/2 and separate terrain-collision FBX are copied byte-for-byte into `godot/art/`. Original Blender source, generator source and art manifest are preserved in Git. An empty .gdignore keeps that source-only folder out of Godot's runtime import/export scan; it does not delete or modify any original source file. The Blender generator is not executed.
 
 The checked original art tree currently contains no production enemy/boss/NPC models or environment batches for Ember Scar, Frostveil, Drowned Mire and Hollow Citadel. The Godot runtime does not create substitute art or spawn placeholder characters; missing content stays gated until matching original assets are added.
 
