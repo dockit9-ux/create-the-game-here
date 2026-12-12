@@ -45,7 +45,7 @@ public partial class EnergyProjectile : Area3D
         });
         projectile.AddChild(new CollisionShape3D { Shape = new SphereShape3D { Radius = radius } });
         projectile.CollisionLayer = 0;
-        projectile.CollisionMask = hostile ? 1u : 4u;
+        projectile.CollisionMask = hostile ? 1u : 5u;
         projectile.BodyEntered += projectile.OnBodyEntered;
         projectile.AreaEntered += projectile.OnAreaEntered;
     }
@@ -78,6 +78,11 @@ public partial class EnergyProjectile : Area3D
         else if (!_hostile && body is WorldDestructible destructible)
         {
             destructible.ApplyDamage(_damage);
+            _resolved = true;
+            QueueFree();
+        }
+        else if (body is StaticBody3D)
+        {
             _resolved = true;
             QueueFree();
         }

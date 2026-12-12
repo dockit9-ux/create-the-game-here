@@ -1,6 +1,6 @@
 # ECHOES OF THE RIFT — Godot 4.8 .NET port
 
-The active engine port lives in `godot/` on branch `migration/godot-4.8-csharp`. The original Unity C# project/source remains intact at the repository root as the migration reference. No duplicate repository is created.
+The active engine port lives in `godot/` on branch `migration/godot-4.8-csharp`. The original Unity C# project/source remains intact at the repository root as a migration reference. No duplicate repository is created.
 
 ## Engine and language
 
@@ -8,52 +8,37 @@ The active engine port lives in `godot/` on branch `migration/godot-4.8-csharp`.
 - **Gameplay language:** C# / .NET 10. GDScript is not used as the game runtime core.
 - **Native layer:** Godot's C++ engine runtime; C++ GDExtension only if profiling proves a hot path requires it.
 - **Rendering:** Godot Mobile renderer; landscape Android ARM64.
-- **Android target:** Realme X2 Pro / Android 11 reference device; not yet installed/tested.
-- **Build:** checksum-pinned official Mono editor and matching Mono export templates, JDK 17, Android SDK platform 36, Build Tools 36.1.0, NDK 29.0.14206865 and CMake 3.22.1.
+- **Reference device:** Realme X2 Pro / Android 11; not yet installed or tested.
+- **Build toolchain:** checksum-pinned official Mono editor/templates, .NET 10, JDK 17, Android platform 36, Build Tools 36.1.0, NDK 29.0.14206865 and CMake 3.22.1.
 
-Godot 4.8 C# Android export is documented as experimental. CI explicitly imports the Godot project, compiles C#, runs a C# test scene, exports ARM64 APK and verifies the archive instead of assuming Android compatibility.
+Godot 4.8 C# Android export is documented as experimental. The build workflow imports the Godot project, compiles C#, runs C# smoke tests, exports an ARM64 APK and verifies the archive. The pipeline is an acceptance gate, not proof of compatibility in advance.
 
 ## Original art preservation — no generation
 
-The existing four original skinned hero FBX forms, Verdant Reach environment LOD0/1/2 and its separately authored terrain-collision FBX are copied byte-for-byte into `godot/art/`. The original Blender source scene, generator source and art manifest are preserved beside them. The original Unity source remains untouched.
+The existing four original skinned hero FBX forms, Verdant Reach environment LOD0/1/2 and separate terrain-collision FBX are copied byte-for-byte into `godot/art/`. Original Blender source, generator source and art manifest are preserved. The Blender generator is not executed.
 
-The checked original art tree currently contains no production enemy/boss/NPC models and no finished environment batches for the other four regions. No generated art or primitive replacement geometry is used to pretend those missing contents exist. The game keeps those encounters/regions gated until original assets are added.
+The checked original art tree currently contains no production enemy/boss/NPC models or environment batches for Ember Scar, Frostveil, Drowned Mire and Hollow Citadel. The Godot runtime does not create substitute art or spawn placeholder characters; missing content stays gated until matching original assets are added.
 
-## Current C# systems
+## Current C# implementation
 
-The current source foundation includes data-driven catalogues for five regions, six weapon categories, five armour sets, eight techniques, four forms, ten enemy archetypes, five boss records, six original starter skills, quests, thirteen NPC dialogue entries and regional map-location records.
+The source foundation includes:
+- Catalogues for five regions, six weapon types, five armour sets, eight techniques, four forms, ten enemy archetypes, five boss records, six original starter skills, multi-objective quests, thirteen NPC dialogue records and regional map-location metadata.
+- C# services for player resources/attributes, progression, inventory/crafting, equipment/upgrades, quest journal/rewards, discovery, persistent world flags, audio buses, three-slot saves and a Unity schema-v1–v8 import path.
+- C# components for third-person movement/camera, touch controls and two-finger zoom, target lock, timed/charged/queued combat, guard/perfect parry, projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, world interactions, hazards, destructibles, and map/journal/inventory/equipment/skills/menu UI.
+- Runtime Android quality controls for 3D resolution scale, frame cap, shadow mode/distance and environment LOD scale.
 
-C# services cover player state, progression, inventory/crafting, equipment/upgrades, quests, exploration/discovery, world-persistent flags, audio buses, three save slots and a Unity schema-v1–v8 save import path.
+This is an in-progress engine migration, not an accepted complete AAA game. Production enemies/bosses/NPCs and four regional environments are blocked by missing original assets in the checked repository art tree. Imported-rig animation QA, unique weapon/form movesets, populated quest/NPC scenes, full audio, final Arabic typography and device profiling remain outstanding.
 
-C# gameplay components cover third-person movement/camera, mobile touch controls (joystick, camera, pinch zoom, sprint, lock-on, left-handed mode), timed combat, charged/queued attacks, guard/perfect parry, abilities/projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, interactables, hazards, destructibles, map/journal/inventory/equipment/skills UI and the main menu/opening flow.
-
-This is an in-progress engine migration and source foundation, not an accepted complete AAA game. Full production content, imported-rig animation validation, weapon-specific movesets, populated NPCs, boss/enemy art, all five original worlds, complete audio, final Arabic typography, profiler tuning and phone acceptance are outstanding.
-
-## Build and verify
+## Build and verification
 
 GitHub Actions workflow: `.github/workflows/godot-android.yml`.
 
-It performs:
-1. Python source and original-art integrity validation.
-2. Godot Mono editor download with checksum verification.
-3. Matching Mono export template download with checksum verification.
-4. Android SDK/NDK/JDK setup.
-5. .NET restore/build.
-6. Headless Godot resource import.
-7. C# logic/save smoke tests.
-8. Android ARM64 debug export and APK archive/manifest/ABI verification.
-9. Artifact upload and a prerelease test APK on success.
+It installs the official Godot/Android toolchain, checks original art file hashes, restores/builds .NET, imports Godot resources, runs C# logic/save tests, exports Android ARM64 debug APK and checks the archive/manifest/ABI. Successful builds upload a short-retention artifact and create a prerelease test tag.
 
-Two first CI attempts stopped before C# compilation: the first used an obsolete Android setup action; the second treated the SDK manager's early pipe closure during licence acceptance as an error. The workflow now uses the official SDK manager directly, tolerates that producer pipe closure only, and verifies that all SDK licences are accepted before installing packages. The next run must still prove import, compile, tests and export.
+The first two CI attempts failed before compile in Android SDK setup/licence acceptance. The third passed SDK installation, Godot Mono/template download, SDK configuration and Python source/art integrity validation, then discovered a missing class-closing brace in `WorldBuilder.cs`. That syntax error has been corrected; the next CI run must establish whether C# compiles.
 
-The workflow uses standard GitHub-hosted runners and the included free Actions allowance. It does not use paid runners or add billing. If the free allowance is exhausted, builds remain blocked rather than charged.
-
-## Commands (desktop development only)
-
-    dotnet build EchoesOfTheRift.csproj --configuration Debug
-    godot --headless --editor --path . --import --quit
-    godot --headless --path . res://scenes/test_runner.tscn
+Only standard GitHub-hosted Actions are used. No paid runner, paid build service, card, billing or overage is enabled. If included free Actions allowance is exhausted, builds remain blocked rather than charged.
 
 ## Device acceptance
 
-No APK is currently claimed as built. A successful CI run must produce and verify the ARM64 debug APK first. The APK must then install and be exercised on the Realme X2 Pro / Android 11; only measured evidence can establish frame rate, memory use, thermals, battery use, stability or touch feel.
+No APK is currently claimed as built. A successful CI run must first produce a verified ARM64 debug APK. It must then be installed and tested on Realme X2 Pro / Android 11. Only measurement can establish FPS, memory, heat, battery, stability and touch feel.

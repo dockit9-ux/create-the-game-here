@@ -1,6 +1,7 @@
 using Godot;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
+using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.World;
 
@@ -201,5 +202,4 @@ public partial class WorldBuilder : Node3D
         if (!ResourceLoader.Exists("res://art/bosses/verdant_guardian.fbx"))
             GD.PushWarning("Original Verdant Guardian model is not present yet; boss encounter stays disabled rather than using a capsule.");
     }
-
-
+}
