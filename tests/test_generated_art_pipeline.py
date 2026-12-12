@@ -159,7 +159,19 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         )[1].split("private void PlayFormPresentation(", 1)[0]
         self.assertIn("if (visualSet != null)", presentation)
         self.assertIn("presentationAnimator = visualSet.ActiveAnimator", presentation)
-        self.assertNotIn("GetComponentInChildren<Animator>(true)", presentation)
+        self.assertIn("else if (presentationAnimator == null)", presentation)
+
+        # With a visual set present, only its currently active rig may drive presentation.
+        # The legacy Animator lookup is valid solely for actors without a visual set.
+        visual_set_branch = presentation.split("if (visualSet != null)", 1)[1].split(
+            "else if (presentationAnimator == null)", 1
+        )[0]
+        self.assertNotIn("GetComponentInChildren<Animator>(true)", visual_set_branch)
+
+        legacy_fallback = presentation.split(
+            "else if (presentationAnimator == null)", 1
+        )[1].split("if (presentationCamera == null)", 1)[0]
+        self.assertIn("presentationAnimator = GetComponentInChildren<Animator>(true)", legacy_fallback)
         self.assertIn("CreateGeneratedTransformationVisualSet(player, warrior, motor)", scene)
         self.assertIn("EOTR_Hero_", scene)
         self.assertIn("visualSet.ActiveAnimator", combat)
