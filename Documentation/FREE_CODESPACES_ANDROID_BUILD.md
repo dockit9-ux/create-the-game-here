@@ -26,7 +26,8 @@ The configuration requests a minimum four-core / 16-GB RAM / 32-GB disk machine 
 
 ## 2. Open Unity Hub through the browser desktop
 
-1. In the Codespace terminal run:
+1. The Codespace starts Unity Hub automatically after setup. If it is not visible,
+   run the following command in the terminal:
 
    bash scripts/codespaces/start-unity-hub.sh
 
