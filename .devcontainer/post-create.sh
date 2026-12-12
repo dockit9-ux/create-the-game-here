@@ -10,6 +10,13 @@ curl -fsSL https://hub.unity3d.com/linux/keys/public \
   | sudo gpg --dearmor --yes -o /etc/apt/keyrings/unityhub.gpg
 sudo chmod 0644 /etc/apt/keyrings/unityhub.gpg
 
+# Unity Hub uses the system browser for account sign-in and Personal activation.
+curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
+  | sudo gpg --dearmor --yes -o /etc/apt/keyrings/google-chrome.gpg
+sudo chmod 0644 /etc/apt/keyrings/google-chrome.gpg
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main" \
+  | sudo tee /etc/apt/sources.list.d/google-chrome.list >/dev/null
+
 sudo tee /etc/apt/sources.list.d/unityhub.sources >/dev/null <<'EOF'
 Types: deb
 URIs: https://hub.unity3d.com/linux/repos/deb
@@ -19,7 +26,7 @@ Signed-By: /etc/apt/keyrings/unityhub.gpg
 EOF
 
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends unityhub
+sudo apt-get install -y --no-install-recommends unityhub google-chrome-stable
 
 mkdir -p "$HOME/Unity/Hub/Editor" Logs/FreeAndroidBuild TestResults Builds/Android
 cat <<'EOF'
