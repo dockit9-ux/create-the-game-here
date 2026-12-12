@@ -10,6 +10,8 @@ namespace EchoesOfTheRift.Tests.PlayMode
         private GameObject baseVisual;
         private GameObject wildheartVisual;
         private GameObject astralVisual;
+        private Animator wildheartAnimator;
+        private Animator astralAnimator;
         private TransformationVisualSet visualSet;
         private TransformationVisualEntry[] entries;
 
@@ -20,6 +22,8 @@ namespace EchoesOfTheRift.Tests.PlayMode
             baseVisual = CreateVisual("BaseHero");
             wildheartVisual = CreateVisual("WildheartHero");
             astralVisual = CreateVisual("AstralHero");
+            wildheartAnimator = wildheartVisual.AddComponent<Animator>();
+            astralAnimator = astralVisual.AddComponent<Animator>();
 
             entries = new[]
             {
@@ -70,6 +74,22 @@ namespace EchoesOfTheRift.Tests.PlayMode
             Assert.Greater(active.Length, 0);
             CollectionAssert.AreEqual(
                 wildheartVisual.GetComponentsInChildren<Renderer>(true), active);
+        }
+
+        [Test]
+        public void ActivateForm_ExposesAnimatorFromOnlyTheCurrentlyActiveRig()
+        {
+            Assert.IsNull(visualSet.ActiveAnimator);
+
+            visualSet.ActivateForm(TransformationForm.WildheartAscension);
+            Assert.AreSame(wildheartAnimator, visualSet.ActiveAnimator);
+
+            visualSet.ActivateForm(TransformationForm.AstralAscendant);
+            Assert.AreSame(astralAnimator, visualSet.ActiveAnimator);
+            Assert.IsFalse(wildheartVisual.activeSelf);
+
+            visualSet.RestoreBaseVisual();
+            Assert.IsNull(visualSet.ActiveAnimator);
         }
 
         [Test]
