@@ -27,7 +27,7 @@ def main() -> None:
     require('config/name="ECHOES OF THE RIFT"' in project, "project identity")
     require('config/features=PackedStringArray("4.8", "C#")' in project, "Godot 4.8 C# feature pin")
     require('renderer/rendering_method="mobile"' in project, "mobile renderer selected")
-    require('rendering/textures/vram_compression/import_etc2_astc=true' in project,
+    require('textures/vram_compression/import_etc2_astc=true' in project,
             "Android ETC2/ASTC VRAM texture compression enabled")
     source_ignore = ROOT / "art/source/.gdignore"
     require(source_ignore.is_file() and source_ignore.read_bytes() == b"",
