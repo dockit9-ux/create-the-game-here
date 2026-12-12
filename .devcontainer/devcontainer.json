@@ -12,7 +12,10 @@
     "memory": "16gb",
     "storage": "32gb"
   },
-  "forwardPorts": [6080, 8080],
+  "forwardPorts": [
+    6080,
+    8080
+  ],
   "portsAttributes": {
     "6080": {
       "label": "Unity Hub desktop",
@@ -32,5 +35,6 @@
         "terminal.integrated.defaultProfile.linux": "bash"
       }
     }
-  }
+  },
+  "postStartCommand": "bash scripts/codespaces/start-unity-hub.sh"
 }
