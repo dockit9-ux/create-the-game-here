@@ -59,3 +59,13 @@ No final APK or release claim is made until the project has been imported and co
 ## Unity Personal and no-cost cloud build constraint
 
 Unity Personal is free for eligible users, but a free license is not an unlimited hosted build service. A GitHub-hosted Unity CLI experiment installed the pinned Editor and Android modules but stopped at fresh-runner Personal authentication: Unity service-account tokens cannot activate Editor licenses, and Unity 6.3 manual .ulf activation excludes Personal. The experimental CLI workflow was removed rather than repeatedly asking the owner to sign in. The already-connected Unity Build Automation target remains the current phone-only route only while included free DevOps usage remains; it is limited. Never enable paid usage. See `Documentation/FREE_UNITY_CI.md`.
+
+## Free Unity Personal Android build path
+
+A no-payment GitHub Codespaces option is prepared on the separate branch
+`feature/free-personal-android-build`. It provides a browser desktop for Unity Hub,
+uses the existing Unity 6000.3.30f1 project and Android ARM64 build entry point,
+runs Unity EditMode and PlayMode suites before export, and verifies the APK archive.
+It does not trigger Unity Build Automation or enable paid usage. GitHub's included
+personal Codespaces quota is limited; stop when the allowance is exhausted.
+See [Documentation/FREE_CODESPACES_ANDROID_BUILD.md](Documentation/FREE_CODESPACES_ANDROID_BUILD.md).
