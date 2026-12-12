@@ -255,6 +255,7 @@ class GeneratedArtPipelineTests(unittest.TestCase):
             "SwitchingForms_HidesThePreviousRigWithoutDuplicatingVisibleCharacters",
             "RestoreBaseVisual_HidesEveryFormAndRestoresTheOriginalHero",
             "ActivateMissingForm_DoesNotHideTheCurrentCharacter",
+            "ActivateForm_ExposesAnimatorFromOnlyTheCurrentlyActiveRig",
         ):
             self.assertIn(contract, source)
 
