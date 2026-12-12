@@ -35,7 +35,7 @@ GitHub Actions workflow: `.github/workflows/godot-android.yml`.
 
 It installs the official Godot/Android toolchain, checks original art file hashes, restores/builds .NET, imports Godot resources, runs C# logic/save tests, exports Android ARM64 debug APK and checks the archive/manifest/ABI. Successful builds upload a short-retention artifact and create a prerelease test tag.
 
-The first two CI attempts failed before compile in Android SDK setup/licence acceptance. The third passed SDK installation, Godot Mono/template download, SDK configuration and Python source/art integrity validation, then discovered a missing class-closing brace in `WorldBuilder.cs`. That syntax error has been corrected; the next CI run must establish whether C# compiles.
+Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run 7 successfully completed .NET restore/build, Godot resource import and the C# logic/save smoke scene (47 passed, 0 failed). APK export then failed because the workflow copied Mono export templates into the non-Mono `4.8.stable` directory; the workflow now installs and verifies them under Godot's required `4.8.stable.mono` path. The next run must prove ARM64 export and APK archive/ABI verification.
 
 Only standard GitHub-hosted Actions are used. No paid runner, paid build service, card, billing or overage is enabled. If included free Actions allowance is exhausted, builds remain blocked rather than charged.
 

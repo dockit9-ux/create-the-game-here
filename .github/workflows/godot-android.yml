@@ -96,15 +96,19 @@ jobs:
           echo "f2c760514f465d963bd50a213e3f13c8eac1dd225cd2ed1985f854e80ff79cfd  $RUNNER_TEMP/godot-mono-templates.tpz" | sha256sum --check
           mkdir -p "$RUNNER_TEMP/godot-template-unpack"
           unzip -q "$RUNNER_TEMP/godot-mono-templates.tpz" -d "$RUNNER_TEMP/godot-template-unpack"
-          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.8.stable"
+          # Mono exports require the .mono version suffix; Godot does not search
+          # the non-Mono template directory for Android C# templates.
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.8.stable.mono"
           mkdir -p "$TEMPLATE_DIR"
           if [ -d "$RUNNER_TEMP/godot-template-unpack/templates" ]; then
             cp -a "$RUNNER_TEMP/godot-template-unpack/templates/." "$TEMPLATE_DIR/"
           else
             cp -a "$RUNNER_TEMP/godot-template-unpack/." "$TEMPLATE_DIR/"
           fi
-          test -f "$TEMPLATE_DIR/android_debug.apk"
-          test -f "$TEMPLATE_DIR/android_release.apk"
+          test -s "$TEMPLATE_DIR/android_debug.apk"
+          test -s "$TEMPLATE_DIR/android_release.apk"
+          echo "GODOT_MONO_EXPORT_TEMPLATES=$TEMPLATE_DIR"
+          ls -lh "$TEMPLATE_DIR/android_debug.apk" "$TEMPLATE_DIR/android_release.apk"
 
       - name: Configure Android SDK paths for Godot
         shell: bash
