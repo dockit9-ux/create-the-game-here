@@ -63,21 +63,20 @@ public partial class WorldAtmosphere : Node
         float twilight = 1f - Math.Clamp(Math.Abs(hour - 6f) / 2f, 0f, 1f);
         twilight = Math.Max(twilight, 1f - Math.Clamp(Math.Abs(hour - 18f) / 2f, 0f, 1f));
 
-        _environment.BackgroundColor = Color.Lerp(_nightSky, _daySky, daylight);
-        _environment.AmbientLightColor = Color.Lerp(region.FogColor.Darkened(.2f), region.AmbientColor, daylight);
+        _environment.BackgroundColor = _nightSky.Lerp(_daySky, daylight);
+        _environment.AmbientLightColor = region.FogColor.Darkened(.2f).Lerp(region.AmbientColor, daylight);
         _environment.AmbientLightEnergy = .16f + daylight * .62f + twilight * .08f;
 
         float weatherFog = WorldService.Instance.CurrentWeather switch
         {
             "fog" => 1.85f,
-            "toxic_mist" => 2.2f,
             "rift_storm" => 1.6f,
             "volcanic_ash" => 1.55f,
             "blizzard" => 1.75f,
             _ => 1f
         };
         _environment.FogEnabled = true;
-        _environment.FogLightColor = Color.Lerp(region.FogColor.Darkened(.22f), region.FogColor, daylight);
+        _environment.FogLightColor = region.FogColor.Darkened(.22f).Lerp(region.FogColor, daylight);
         _environment.FogDensity = region.FogDensity * weatherFog;
 
         if (_sun is not null)

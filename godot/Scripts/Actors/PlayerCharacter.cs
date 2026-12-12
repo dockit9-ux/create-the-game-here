@@ -43,7 +43,7 @@ public partial class PlayerCharacter : CharacterBody3D
         _cameraPivot.Rotation = new Vector3(-.22f, 0, 0);
         GameState.Instance.PlayerPosition = GlobalPosition;
         if (GameState.Instance.PlayerRotation != Quaternion.Identity)
-            GlobalRotation = GameState.Instance.PlayerRotation;
+            GlobalRotation = GameState.Instance.PlayerRotation.GetEuler();
         ApplyFormVisual(string.IsNullOrEmpty(GameState.Instance.ActiveForm)
             ? "rift_awakening" : GameState.Instance.ActiveForm);
     }
@@ -124,7 +124,7 @@ public partial class PlayerCharacter : CharacterBody3D
         _animationDriver.UpdateLocomotion(IsOnFloor(),
             new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
         GameState.Instance.PlayerPosition = GlobalPosition;
-        GameState.Instance.PlayerRotation = GlobalRotation;
+        GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
     }
 
     public void SetMobileMove(Vector2 value) => _mobileMove = value.LimitLength(1f);

@@ -49,9 +49,8 @@ public partial class SaveService : Node
 
     public override void _Notification(int what)
     {
-        if (what == NotificationApplicationPaused ||
-            what == NotificationWmGoBackRequest ||
-            what == NotificationWmCloseRequest)
+        // Godot 4.8 notification IDs: 1006=close, 1007=Android back, 2015=paused.
+        if (what is 1006 or 1007 or 2015)
         {
             if (GameState.Instance is not null)
                 SaveSlot(ActiveSlot);

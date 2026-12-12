@@ -151,7 +151,7 @@ public partial class WorldBuilder : Node3D
     private void AddInteractable(string nodeName, Vector3 position,
         WorldInteractable.InteractableKind kind, string identifier,
         string itemId = "item.healing_herb", int quantity = 1, int currency = 0,
-        NodePath linkedBridgePath = default)
+        string linkedBridgePath = "")
     {
         var interactable = new WorldInteractable
         {
@@ -162,7 +162,7 @@ public partial class WorldBuilder : Node3D
             ItemId = itemId,
             ItemQuantity = quantity,
             CurrencyReward = currency,
-            LinkedBridgePath = linkedBridgePath,
+            LinkedBridgePath = new NodePath(linkedBridgePath),
             CollisionLayer = 1,
             CollisionMask = 1
         };

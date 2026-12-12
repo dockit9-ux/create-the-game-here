@@ -50,7 +50,8 @@ public partial class MobileControls : Control
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWmFocusOut)
+        // 2017 = NOTIFICATION_APPLICATION_FOCUS_OUT in Godot 4.8.
+        if (what == 2017)
             ResetPointers();
     }
 
