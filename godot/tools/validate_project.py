@@ -33,7 +33,7 @@ def main() -> None:
     required_autoloads = [
         "GameState", "LocaleService", "ProgressionService", "InventoryService",
         "EquipmentService", "QuestService", "WorldService", "WorldPersistentState",
-        "SaveService", "AudioManager",
+        "SaveService", "AudioManager", "MobilePerformanceProfile",
     ]
     for name in required_autoloads:
         require(f'{name}="*res://Scripts/' in project, f"C# autoload {name}")
@@ -64,6 +64,7 @@ def main() -> None:
     require('name="Android Debug"' in preset, "Android export preset")
     require("architectures/arm64-v8a=true" in preset, "ARM64 export enabled")
     require("architectures/armeabi-v7a=false" in preset, "32-bit ABI excluded")
+    require("permissions/vibrate=true" in preset, "Android vibration permission")
 
     required_files = [
         "scenes/main_menu.tscn", "scenes/opening_cinematic.tscn",
@@ -72,6 +73,7 @@ def main() -> None:
         "Scripts/Actors/PlayerCharacter.cs", "Scripts/Actors/HeroAnimationDriver.cs",
         "Scripts/Actors/EnemyCharacter.cs", "Scripts/Actors/BossCharacter.cs",
         "Scripts/Actors/EnergyProjectile.cs", "Scripts/Systems/CombatController.cs",
+        "Scripts/Systems/MobilePerformanceProfile.cs",
         "Scripts/Systems/TransformationController.cs", "Scripts/Systems/TargetLockController.cs",
         "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs",
         "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs",

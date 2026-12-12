@@ -12,6 +12,7 @@ public partial class BossCharacter : EnemyCharacter
     {
         IsBoss = true;
         base._Ready();
+        AddToGroup("bosses");
         BossDefinition? definition = GameCatalog.Bosses.FirstOrDefault(b => b.RegionId == GameState.Instance.CurrentRegion);
         if (definition is null) return;
         BossId = definition.Id;

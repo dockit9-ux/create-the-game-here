@@ -13,6 +13,7 @@ public partial class TransformationController : Node
     private double _remaining;
 
     public string ActiveForm { get; private set; } = "";
+    public double RemainingSeconds => _remaining;
 
     public override void _Ready()
     {

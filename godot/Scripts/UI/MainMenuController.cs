@@ -189,7 +189,10 @@ public partial class MainMenuController : Control
             ? SaveService.Instance.ActiveSlot
             : SaveService.Instance.LatestSlot();
         if (slot > 0 && SaveService.Instance.LoadSlot(slot))
+        {
+            SaveService.Instance.SelectSlot(slot);
             GetTree().ChangeSceneToFile("res://scenes/gameplay.tscn");
+        }
     }
 
     private void OpenSlotSelection()
@@ -238,8 +241,14 @@ public partial class MainMenuController : Control
                 GameState.Instance.RenderScale = preset switch
                 {
                     "performance" => .7f,
-                    "high" => 1f,
+                    "high" => .98f,
                     _ => .85f
+                };
+                GameState.Instance.LodDetailScale = preset switch
+                {
+                    "performance" => .8f,
+                    "high" => 1.25f,
+                    _ => 1f
                 };
                 GameState.Instance.TargetFrameRate = preset == "performance" ? 60 : 60;
                 Engine.MaxFps = GameState.Instance.TargetFrameRate;

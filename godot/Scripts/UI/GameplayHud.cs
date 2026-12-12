@@ -2,33 +2,48 @@ using Godot;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.UI;
 
 public partial class GameplayHud : CanvasLayer
 {
     private PlayerCharacter _player = null!;
+    private CombatController _combat = null!;
+    private TargetLockController _targetLock = null!;
+
     private ProgressBar _health = null!;
     private ProgressBar _energy = null!;
     private ProgressBar _stamina = null!;
+    private ProgressBar _experience = null!;
+    private ProgressBar _transformGauge = null!;
+    private ProgressBar _bossHealth = null!;
+
     private Label _level = null!;
     private Label _objective = null!;
     private Label _region = null!;
+    private Label _transformStatus = null!;
+    private Label _abilityStatus = null!;
+    private Label _targetStatus = null!;
+    private Label _bossName = null!;
     private Label _diagnostics = null!;
+
     private Control? _pausePanel;
+    private PanelContainer? _popupPanel;
     private double _refreshClock;
 
-    public override void _Ready()
-    {
-        ProcessMode = ProcessModeEnum.Always;
-    }
+    public override void _Ready() => ProcessMode = ProcessModeEnum.Always;
 
     public void Setup(PlayerCharacter player)
     {
         _player = player;
+        _combat = player.GetNode<CombatController>("CombatController");
+        _targetLock = player.GetNode<TargetLockController>("TargetLockController");
         BuildInterface();
         GameState.Instance.Connect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
+        WorldService.Instance.RegionChanged += OnRegionChanged;
         RefreshBars();
+        RefreshStatus();
     }
 
     private void BuildInterface()
@@ -38,63 +53,127 @@ public partial class GameplayHud : CanvasLayer
         root.MouseFilter = Control.MouseFilterEnum.Pass;
         AddChild(root);
 
-        var top = new VBoxContainer { Position = new Vector2(28, 22), CustomMinimumSize = new Vector2(310, 120) };
+        var top = new VBoxContainer
+        {
+            Position = new Vector2(26, 20),
+            CustomMinimumSize = new Vector2(300, 145)
+        };
+        top.AddThemeConstantOverride("separation", 4);
         root.AddChild(top);
-        _level = MakeLabel(LocaleService.Instance.Text("level") + " 1", 22);
+
+        _level = MakeLabel(LocaleService.Instance.Text("level") + " 1", 20);
         top.AddChild(_level);
-        _health = MakeBar(new Color(.78f,.15f,.19f));
-        _energy = MakeBar(new Color(.10f,.56f,.92f));
-        _stamina = MakeBar(new Color(.20f,.76f,.45f));
+
+        _health = MakeBar(new Color(.78f,.15f,.19f), 290, 13);
+        _energy = MakeBar(new Color(.10f,.56f,.92f), 290, 13);
+        _stamina = MakeBar(new Color(.20f,.76f,.45f), 290, 13);
+        _experience = MakeBar(new Color(.78f,.62f,.20f), 290, 7);
         top.AddChild(_health);
         top.AddChild(_energy);
         top.AddChild(_stamina);
+        top.AddChild(_experience);
 
-        _objective = MakeLabel(LocaleService.Instance.Text("first_objective"), 19);
+        _objective = MakeLabel(LocaleService.Instance.Text("first_objective"), 17);
         _objective.AnchorLeft = .28f;
         _objective.AnchorRight = .72f;
-        _objective.AnchorTop = .04f;
-        _objective.AnchorBottom = .13f;
+        _objective.AnchorTop = .035f;
+        _objective.AnchorBottom = .145f;
         _objective.HorizontalAlignment = HorizontalAlignment.Center;
         _objective.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         root.AddChild(_objective);
 
-        _region = MakeLabel(LocaleService.Instance.Text("region") + ": " + WorldService.Instance.CurrentRegion.NameAr, 19);
-        _region.AnchorLeft = .70f;
+        _region = MakeLabel("", 17);
+        _region.AnchorLeft = .72f;
         _region.AnchorRight = .98f;
-        _region.AnchorTop = .03f;
-        _region.AnchorBottom = .09f;
+        _region.AnchorTop = .025f;
+        _region.AnchorBottom = .08f;
         _region.HorizontalAlignment = HorizontalAlignment.Right;
         root.AddChild(_region);
 
-        _diagnostics = MakeLabel("", 15);
+        _transformStatus = MakeLabel("", 15);
+        _transformStatus.AnchorLeft = .72f;
+        _transformStatus.AnchorRight = .98f;
+        _transformStatus.AnchorTop = .09f;
+        _transformStatus.AnchorBottom = .125f;
+        _transformStatus.HorizontalAlignment = HorizontalAlignment.Right;
+        root.AddChild(_transformStatus);
+
+        _transformGauge = MakeBar(new Color(.55f,.30f,.92f), 230, 9);
+        _transformGauge.AnchorLeft = .77f;
+        _transformGauge.AnchorRight = .98f;
+        _transformGauge.AnchorTop = .13f;
+        _transformGauge.AnchorBottom = .15f;
+        root.AddChild(_transformGauge);
+
+        _bossName = MakeLabel("", 18);
+        _bossName.AnchorLeft = .32f;
+        _bossName.AnchorRight = .68f;
+        _bossName.AnchorTop = .16f;
+        _bossName.AnchorBottom = .205f;
+        _bossName.HorizontalAlignment = HorizontalAlignment.Center;
+        _bossName.Visible = false;
+        root.AddChild(_bossName);
+
+        _bossHealth = MakeBar(new Color(.72f,.12f,.24f), 420, 12);
+        _bossHealth.AnchorLeft = .34f;
+        _bossHealth.AnchorRight = .66f;
+        _bossHealth.AnchorTop = .205f;
+        _bossHealth.AnchorBottom = .225f;
+        _bossHealth.Visible = false;
+        root.AddChild(_bossHealth);
+
+        _targetStatus = MakeLabel("", 16);
+        _targetStatus.AnchorLeft = .30f;
+        _targetStatus.AnchorRight = .70f;
+        _targetStatus.AnchorTop = .78f;
+        _targetStatus.AnchorBottom = .83f;
+        _targetStatus.HorizontalAlignment = HorizontalAlignment.Center;
+        root.AddChild(_targetStatus);
+
+        _abilityStatus = MakeLabel("", 14);
+        _abilityStatus.AnchorLeft = .02f;
+        _abilityStatus.AnchorRight = .35f;
+        _abilityStatus.AnchorTop = .84f;
+        _abilityStatus.AnchorBottom = .96f;
+        root.AddChild(_abilityStatus);
+
+        _diagnostics = MakeLabel("", 13);
         _diagnostics.AnchorLeft = .02f;
-        _diagnostics.AnchorRight = .25f;
-        _diagnostics.AnchorTop = .22f;
-        _diagnostics.AnchorBottom = .28f;
+        _diagnostics.AnchorRight = .24f;
+        _diagnostics.AnchorTop = .24f;
+        _diagnostics.AnchorBottom = .29f;
         root.AddChild(_diagnostics);
 
         var mobile = new MobileControls();
         mobile.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         root.AddChild(mobile);
 
-        var pause = new Button
-        {
-            Text = "Ⅱ",
-            Position = new Vector2(28, 158),
-            CustomMinimumSize = new Vector2(66, 54)
-        };
-        pause.Pressed += TogglePause;
-        root.AddChild(pause);
+        AddHudButton(root, "Ⅱ", new Vector2(26, 158), TogglePause);
+        AddHudButton(root, "⌖", new Vector2(104, 158), ToggleWorldMap);
+        AddHudButton(root, "☷", new Vector2(182, 158), ToggleQuestJournal);
+        AddHudButton(root, "▣", new Vector2(260, 158), ToggleInventory);
+        AddHudButton(root, "⚔", new Vector2(338, 158), ToggleEquipment);
+        AddHudButton(root, "✧", new Vector2(416, 158), ToggleSkills);
+
         LocaleService.Instance.ApplyDirection(root);
+    }
+
+    private void AddHudButton(Control parent, string text, Vector2 position, Action action)
+    {
+        var button = new Button
+        {
+            Text = text,
+            Position = position,
+            CustomMinimumSize = new Vector2(62, 50)
+        };
+        button.AddThemeFontSizeOverride("font_size", 23);
+        button.Pressed += action;
+        parent.AddChild(button);
     }
 
     private static Label MakeLabel(string text, int fontSize)
     {
-        var label = new Label
-        {
-            Text = text,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
+        var label = new Label { Text = text, MouseFilter = Control.MouseFilterEnum.Ignore };
         label.AddThemeFontSizeOverride("font_size", fontSize);
         label.AddThemeColorOverride("font_color", new Color(.94f,.97f,1));
         label.AddThemeColorOverride("font_shadow_color", new Color(0,.02f,.05f,.9f));
@@ -103,17 +182,17 @@ public partial class GameplayHud : CanvasLayer
         return label;
     }
 
-    private static ProgressBar MakeBar(Color color)
+    private static ProgressBar MakeBar(Color color, float width, float height)
     {
         var bar = new ProgressBar
         {
-            CustomMinimumSize = new Vector2(290, 14),
+            CustomMinimumSize = new Vector2(width, height),
             ShowPercentage = false
         };
         var fill = new StyleBoxFlat { BgColor = color };
-        fill.SetCornerRadiusAll(7);
+        fill.SetCornerRadiusAll(6);
         var background = new StyleBoxFlat { BgColor = new Color(.02f,.04f,.08f,.78f) };
-        background.SetCornerRadiusAll(7);
+        background.SetCornerRadiusAll(6);
         bar.AddThemeStyleboxOverride("fill", fill);
         bar.AddThemeStyleboxOverride("background", background);
         return bar;
@@ -122,23 +201,438 @@ public partial class GameplayHud : CanvasLayer
     public override void _Process(double delta)
     {
         _refreshClock += delta;
-        if (_refreshClock < .25) return;
+        if (_refreshClock < .2) return;
         _refreshClock = 0;
-        _diagnostics.Text = $"FPS {Engine.GetFramesPerSecond()}  |  {1000.0 / Math.Max(1, Engine.GetFramesPerSecond()):0.0} ms";
-        _level.Text = LocaleService.Instance.Text("level") + " " + GameState.Instance.Level;
-        _region.Text = LocaleService.Instance.Text("region") + ": " + WorldService.Instance.CurrentRegion.NameAr;
+        _diagnostics.Text =
+            $"FPS {Engine.GetFramesPerSecond()}  •  {1000.0 / Math.Max(1, Engine.GetFramesPerSecond()):0.0} ms";
+        RefreshStatus();
     }
 
     private void RefreshBars()
     {
-        if (_health is null) return;
+        if (_health is null || !GodotObject.IsInstanceValid(_health)) return;
         GameState state = GameState.Instance;
-        _health.MaxValue = state.MaxHealth;
+        _health.MaxValue = Math.Max(1, state.MaxHealth);
         _health.Value = state.Health;
-        _energy.MaxValue = state.MaxEnergy;
+        _energy.MaxValue = Math.Max(1, state.MaxEnergy);
         _energy.Value = state.Energy;
-        _stamina.MaxValue = state.MaxStamina;
+        _stamina.MaxValue = Math.Max(1, state.MaxStamina);
         _stamina.Value = state.Stamina;
+        long nextLevel = ProgressionService.Instance.ExperienceForNextLevel();
+        _experience.MaxValue = Math.Max(1, nextLevel);
+        _experience.Value = state.Experience;
+    }
+
+    private void RefreshStatus()
+    {
+        if (_level is null || !GodotObject.IsInstanceValid(_level)) return;
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        _level.Text = $"{LocaleService.Instance.Text("level")} {GameState.Instance.Level}";
+        RegionDefinition region = WorldService.Instance.CurrentRegion;
+        _region.Text = $"{LocaleService.Instance.Text("region")}: {(english ? region.NameEn : region.NameAr)}";
+
+        IReadOnlyList<string> journal = QuestService.Instance.GetJournalLines(english);
+        _objective.Text = journal.Count > 0
+            ? string.Join("\n", journal.Take(2))
+            : LocaleService.Instance.Text("first_objective");
+
+        if (string.IsNullOrEmpty(GameState.Instance.ActiveForm))
+        {
+            _transformStatus.Text = english ? "Rift energy" : "طاقة الصدع";
+            _transformGauge.MaxValue = Math.Max(1, GameState.Instance.MaxEnergy);
+            _transformGauge.Value = GameState.Instance.Energy;
+        }
+        else
+        {
+            FormDefinition form = GameCatalog.Forms[GameState.Instance.ActiveForm];
+            string formName = english ? form.NameEn : form.NameAr;
+            double remaining = _player.GetNode<TransformationController>("TransformationController").RemainingSeconds;
+            _transformStatus.Text = $"{formName}  •  {remaining:0.0}s";
+            _transformGauge.MaxValue = Math.Max(1, form.Duration);
+            _transformGauge.Value = remaining;
+        }
+
+        EnemyCharacter? target = _targetLock.CurrentTarget;
+        if (target is not null && GodotObject.IsInstanceValid(target))
+        {
+            string targetName = string.IsNullOrWhiteSpace(target.DisplayName) ? target.ArchetypeId : target.DisplayName;
+            _targetStatus.Text = $"{targetName}  •  {target.Health:0}/{target.MaxHealth:0}";
+        }
+        else
+            _targetStatus.Text = "";
+
+        BossCharacter? boss = GetTree().GetFirstNodeInGroup("bosses") as BossCharacter;
+        if (boss is not null && GodotObject.IsInstanceValid(boss))
+        {
+            _bossName.Text = boss.DisplayName;
+            _bossHealth.MaxValue = Math.Max(1, boss.MaxHealth);
+            _bossHealth.Value = boss.Health;
+            _bossName.Visible = _bossHealth.Visible = boss.Health > 0;
+        }
+        else
+            _bossName.Visible = _bossHealth.Visible = false;
+
+        string[] abilityIds = ["spiral_core", "rift_blast", "earthbreaker", "nova_burst"];
+        _abilityStatus.Text = string.Join("   ", abilityIds.Select(id =>
+        {
+            float cooldown = _combat.GetAbilityCooldownRemaining(id);
+            string name = english ? GameCatalog.Abilities[id].NameEn : GameCatalog.Abilities[id].NameAr;
+            return $"{name}: {(cooldown <= 0 ? (english ? "Ready" : "جاهز") : $"{cooldown:0.0}s")}";
+        }));
+    }
+
+    private void ToggleWorldMap()
+    {
+        if (IsPopupOpen()) { ClosePopup(); return; }
+        OpenPanel(LocaleService.Instance.IsRtl ? "خريطة العالم" : "World Map", new Vector2(620,540), out VBoxContainer column);
+
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        foreach (RegionDefinition region in GameCatalog.Regions)
+        {
+            bool discovered = WorldService.Instance.DiscoveredRegions.Contains(region.Id);
+            bool originalAvailable = WorldService.Instance.HasOriginalEnvironment(region.Id);
+            string name = english ? region.NameEn : region.NameAr;
+            string status = region.Id == GameState.Instance.CurrentRegion
+                ? (english ? "Current Region" : "المنطقة الحالية")
+                : !discovered ? (english ? "Undiscovered" : "غير مكتشفة")
+                : !originalAvailable ? (english ? "Original environment pending" : "أصول البيئة الأصلية غير متوفرة بعد")
+                : (english ? "Discovered" : "مكتشفة");
+            var regionLabel = MakeLabel($"{name} — {status}", 17);
+            column.AddChild(regionLabel);
+        }
+
+        column.AddChild(new HSeparator());
+        AddSection(column, english ? "Discovered locations" : "المواقع المكتشفة");
+        foreach (MapLocationDefinition location in GameCatalog.MapLocations
+                     .Where(item => WorldService.Instance.DiscoveredLocations.Contains(item.Id)))
+        {
+            string name = english ? location.NameEn : location.NameAr;
+            var row = new HBoxContainer();
+            row.AddChild(new Label { Text = name, SizeFlagsHorizontal = SizeFlags.ExpandFill });
+            if (location.Kind == MapLocationKind.Shrine &&
+                WorldService.Instance.ActivatedShrines.Contains(location.Id) &&
+                WorldService.Instance.HasFastTravelShrineInRegion(location.RegionId))
+            {
+                var travel = new Button { Text = english ? "Travel" : "انتقال" };
+                MapLocationDefinition selected = location;
+                travel.Pressed += () =>
+                {
+                    if (WorldService.Instance.FastTravel(selected.RegionId, selected.TravelPosition))
+                        _player.TeleportTo(selected.TravelPosition);
+                    ClosePopup();
+                };
+                row.AddChild(travel);
+            }
+            column.AddChild(row);
+        }
+        AddPopupCloseButton(column);
+    }
+
+    private void ToggleQuestJournal()
+    {
+        if (IsPopupOpen()) { ClosePopup(); return; }
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        OpenPanel(english ? "Quest Journal" : "سجل المهام", new Vector2(620,520), out VBoxContainer column);
+        IReadOnlyList<string> lines = QuestService.Instance.GetJournalLines(english);
+        if (lines.Count == 0)
+            column.AddChild(MakeLabel(english ? "No active quests." : "لا توجد مهام نشطة.", 17));
+        else
+            foreach (string line in lines)
+                column.AddChild(MakeLabel(line, 17));
+
+        foreach ((string questId, QuestProgress progress) in QuestService.Instance.ActiveQuests)
+        {
+            if (!progress.Completed) continue;
+            string reward = english ? "Claim reward" : "استلام المكافأة";
+            var claim = new Button { Text = $"{reward}: {GetQuestName(questId, english)}" };
+            claim.Pressed += () =>
+            {
+                QuestService.Instance.ClaimReward(questId);
+                ClosePopup();
+                ToggleQuestJournal();
+            };
+            column.AddChild(claim);
+        }
+        AddPopupCloseButton(column);
+    }
+
+    private static string GetQuestName(string questId, bool english) =>
+        GameCatalog.Quests.TryGetValue(questId, out QuestDefinition? quest)
+            ? (english ? quest.NameEn : quest.NameAr) : questId;
+
+    private void ToggleInventory()
+    {
+        if (IsPopupOpen()) { ClosePopup(); return; }
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        OpenPanel(english ? "Inventory & Crafting" : "الحقيبة والتصنيع",
+            new Vector2(620,560), out VBoxContainer column);
+
+        AddSection(column, english ? "Inventory" : "محتويات الحقيبة");
+        column.AddChild(MakeLabel(
+            $"{(english ? "Slots" : "الخانات")}: {InventoryService.Instance.UsedSlots}/{InventoryService.Instance.Capacity}",
+            15));
+
+        if (InventoryService.Instance.Items.Count == 0)
+            column.AddChild(MakeLabel(english ? "Your inventory is empty." : "الحقيبة فارغة.", 16));
+
+        foreach ((string itemId, int quantity) in InventoryService.Instance.Items.OrderBy(x => x.Key))
+        {
+            ItemDefinition? item = GameCatalog.Items.GetValueOrDefault(itemId);
+            string name = item is null ? itemId : english ? item.NameEn : item.NameAr;
+            string line = $"{name}  ×{quantity}";
+            if (item is not null && (item.HealthRestoration > 0 || item.EnergyRestoration > 0))
+            {
+                var row = new HBoxContainer();
+                row.AddChild(new Label { Text = line, SizeFlagsHorizontal = SizeFlags.ExpandFill });
+                var use = new Button { Text = english ? "Use" : "استخدم" };
+                string selectedItem = itemId;
+                use.Pressed += () =>
+                {
+                    InventoryService.Instance.Consume(selectedItem);
+                    ClosePopup();
+                    ToggleInventory();
+                    RefreshBars();
+                };
+                row.AddChild(use);
+                column.AddChild(row);
+            }
+            else
+                column.AddChild(MakeLabel(line, 16));
+        }
+
+        column.AddChild(new HSeparator());
+        AddSection(column, english ? "Crafting" : "التصنيع");
+        foreach (CraftingRecipe recipe in GameCatalog.Recipes.Values)
+        {
+            string recipeName = english ? recipe.NameEn : recipe.NameAr;
+            string ingredients = string.Join(" + ", recipe.Ingredients.Select(ingredient =>
+            {
+                ItemDefinition? item = GameCatalog.Items.GetValueOrDefault(ingredient.ItemId);
+                return $"{(item is null ? ingredient.ItemId : english ? item.NameEn : item.NameAr)} ×{ingredient.Quantity}";
+            }));
+            var row = new VBoxContainer();
+            row.AddChild(MakeLabel($"{recipeName} — {ingredients} — {recipe.CurrencyCost} ◈", 15));
+            var craft = new Button { Text = english ? "Craft" : "اصنع" };
+            string selectedRecipe = recipe.Id;
+            craft.Pressed += () =>
+            {
+                bool success = InventoryService.Instance.Craft(selectedRecipe);
+                ClosePopup();
+                ToggleInventory();
+                if (!success) GD.PushWarning("Crafting requirements are not met or the inventory is full.");
+            };
+            row.AddChild(craft);
+            column.AddChild(row);
+        }
+
+        AddPopupCloseButton(column);
+    }
+
+    private void ToggleEquipment()
+    {
+        if (IsPopupOpen()) { ClosePopup(); return; }
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        OpenPanel(english ? "Equipment" : "المعدات", new Vector2(620,560), out VBoxContainer column);
+
+        AddSection(column, english ? "Weapons" : "الأسلحة");
+        foreach (WeaponDefinition weapon in GameCatalog.Weapons.Values)
+        {
+            bool unlocked = EquipmentService.Instance.IsWeaponUnlocked(weapon.Id);
+            bool equipped = GameState.Instance.EquippedWeapon == weapon.Id;
+            string name = english ? weapon.NameEn : weapon.NameAr;
+            var row = new HBoxContainer();
+            row.AddChild(new Label
+            {
+                Text = $"{name}  •  {(unlocked ? equipped ? (english ? "Equipped" : "مجهز") : (english ? "Owned" : "مملوك") : $"{weapon.UnlockCost} ◈")}",
+                SizeFlagsHorizontal = SizeFlags.ExpandFill
+            });
+            var button = new Button
+            {
+                Text = !unlocked ? (english ? "Unlock" : "فتح")
+                    : equipped ? (english ? "Equipped" : "مجهز")
+                    : (english ? "Equip" : "تجهيز"),
+                Disabled = equipped
+            };
+            string selectedWeapon = weapon.Id;
+            button.Pressed += () =>
+            {
+                if (!EquipmentService.Instance.IsWeaponUnlocked(selectedWeapon))
+                    EquipmentService.Instance.TryUnlockWeapon(selectedWeapon);
+                else
+                    EquipmentService.Instance.TryEquipWeapon(selectedWeapon);
+                ClosePopup();
+                ToggleEquipment();
+                RefreshBars();
+            };
+            row.AddChild(button);
+            column.AddChild(row);
+        }
+
+        column.AddChild(new HSeparator());
+        AddSection(column, english ? "Armour" : "الدروع");
+        foreach (ArmourDefinition armour in GameCatalog.Armours.Values)
+        {
+            bool unlocked = EquipmentService.Instance.IsArmourUnlocked(armour.Id);
+            bool equipped = GameState.Instance.EquippedArmour == armour.Id;
+            string name = english ? armour.NameEn : armour.NameAr;
+            var row = new HBoxContainer();
+            row.AddChild(new Label
+            {
+                Text = $"{name}  •  {(unlocked ? equipped ? (english ? "Equipped" : "مجهز") : (english ? "Owned" : "مملوك") : $"{armour.UnlockCost} ◈")}",
+                SizeFlagsHorizontal = SizeFlags.ExpandFill
+            });
+            var button = new Button
+            {
+                Text = !unlocked ? (english ? "Unlock" : "فتح")
+                    : equipped ? (english ? "Equipped" : "مجهز")
+                    : (english ? "Equip" : "تجهيز"),
+                Disabled = equipped
+            };
+            string selectedArmour = armour.Id;
+            button.Pressed += () =>
+            {
+                if (!EquipmentService.Instance.IsArmourUnlocked(selectedArmour))
+                    EquipmentService.Instance.TryUnlockArmour(selectedArmour);
+                else
+                    EquipmentService.Instance.TryEquipArmour(selectedArmour);
+                ClosePopup();
+                ToggleEquipment();
+                RefreshBars();
+            };
+            row.AddChild(button);
+            column.AddChild(row);
+        }
+
+        var upgradeWeapon = new Button
+        {
+            Text = english ? "Upgrade equipped weapon" : "ترقية السلاح المجهز"
+        };
+        upgradeWeapon.Pressed += () =>
+        {
+            EquipmentService.Instance.TryUpgradeEquippedWeapon();
+            ClosePopup();
+            ToggleEquipment();
+        };
+        column.AddChild(upgradeWeapon);
+
+        var upgradeArmour = new Button
+        {
+            Text = english ? "Upgrade equipped armour" : "ترقية الدرع المجهز"
+        };
+        upgradeArmour.Pressed += () =>
+        {
+            EquipmentService.Instance.TryUpgradeEquippedArmour();
+            ClosePopup();
+            ToggleEquipment();
+            RefreshBars();
+        };
+        column.AddChild(upgradeArmour);
+        AddPopupCloseButton(column);
+    }
+
+    private void ToggleSkills()
+    {
+        if (IsPopupOpen()) { ClosePopup(); return; }
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        OpenPanel(english ? "Skill Trees" : "أشجار المهارات", new Vector2(620,560), out VBoxContainer column);
+        column.AddChild(MakeLabel(
+            $"{(english ? "Available skill points" : "نقاط المهارة المتاحة")}: {ProgressionService.Instance.SkillPoints}",
+            18));
+
+        foreach (SkillCategory category in Enum.GetValues<SkillCategory>())
+        {
+            string treeName = english ? category.ToString() : category switch
+            {
+                SkillCategory.PhysicalCombat => "القتال الجسدي",
+                SkillCategory.WeaponMastery => "إتقان الأسلحة",
+                SkillCategory.EnergyTechniques => "تقنيات الطاقة",
+                SkillCategory.TransformationMastery => "إتقان التحولات",
+                SkillCategory.Defence => "الدفاع",
+                _ => "الحركة"
+            };
+            AddSection(column, treeName);
+            foreach (SkillDefinition skill in GameCatalog.Skills.Values.Where(s => s.Category == category))
+            {
+                bool unlocked = ProgressionService.Instance.UnlockedSkills.Contains(skill.Id);
+                bool levelMet = GameState.Instance.Level >= skill.RequiredLevel;
+                bool prereqMet = string.IsNullOrEmpty(skill.PrerequisiteSkillId) ||
+                    ProgressionService.Instance.UnlockedSkills.Contains(skill.PrerequisiteSkillId);
+                bool canUnlock = !unlocked && levelMet && prereqMet &&
+                    ProgressionService.Instance.SkillPoints >= skill.SkillPointCost;
+                string name = english ? skill.NameEn : skill.NameAr;
+                string description = english ? skill.DescriptionEn : skill.DescriptionAr;
+                var row = new VBoxContainer();
+                row.AddChild(MakeLabel(
+                    $"{name} — {description}  ({(english ? "Level" : "المستوى")} {skill.RequiredLevel}, {skill.SkillPointCost} SP)",
+                    15));
+                var button = new Button
+                {
+                    Text = unlocked ? (english ? "Unlocked" : "مفتوحة")
+                        : canUnlock ? (english ? "Unlock Skill" : "فتح المهارة")
+                        : (english ? "Requirements not met" : "المتطلبات غير مكتملة"),
+                    Disabled = unlocked || !canUnlock
+                };
+                string selectedSkill = skill.Id;
+                button.Pressed += () =>
+                {
+                    ProgressionService.Instance.UnlockSkill(selectedSkill);
+                    ClosePopup();
+                    ToggleSkills();
+                    RefreshBars();
+                };
+                row.AddChild(button);
+                column.AddChild(row);
+            }
+        }
+        AddPopupCloseButton(column);
+    }
+
+    private void OpenPanel(string title, Vector2 size, out VBoxContainer column)
+    {
+        GetTree().Paused = true;
+        _popupPanel = new PanelContainer
+        {
+            CustomMinimumSize = size,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        _popupPanel.SetAnchorsPreset(LayoutPreset.Center);
+        AddChild(_popupPanel);
+        var scroll = new ScrollContainer
+        {
+            CustomMinimumSize = size - new Vector2(24,24),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        _popupPanel.AddChild(scroll);
+        column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 9);
+        scroll.AddChild(column);
+        AddSection(column, title);
+        LocaleService.Instance.ApplyDirection(_popupPanel);
+    }
+
+    private static void AddSection(VBoxContainer column, string title)
+    {
+        var label = MakeLabel(title, 23);
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        column.AddChild(label);
+    }
+
+    private void AddPopupCloseButton(VBoxContainer column)
+    {
+        var close = new Button { Text = LocaleService.Instance.Text("back") };
+        close.Pressed += ClosePopup;
+        column.AddChild(close);
+    }
+
+    private bool IsPopupOpen() =>
+        _popupPanel is not null && GodotObject.IsInstanceValid(_popupPanel);
+
+    private void ClosePopup()
+    {
+        if (_popupPanel is not null && GodotObject.IsInstanceValid(_popupPanel))
+            _popupPanel.QueueFree();
+        _popupPanel = null;
+        GetTree().Paused = false;
     }
 
     private void TogglePause()
@@ -152,9 +646,12 @@ public partial class GameplayHud : CanvasLayer
         }
 
         GetTree().Paused = true;
-        var panel = new PanelContainer();
+        var panel = new PanelContainer
+        {
+            CustomMinimumSize = new Vector2(360, 280),
+            ProcessMode = ProcessModeEnum.Always
+        };
         panel.SetAnchorsPreset(LayoutPreset.Center);
-        panel.CustomMinimumSize = new Vector2(360, 280);
         _pausePanel = panel;
         AddChild(panel);
         var column = new VBoxContainer();
@@ -170,7 +667,6 @@ public partial class GameplayHud : CanvasLayer
         var save = new Button { Text = LocaleService.Instance.Text("save") };
         save.Pressed += () =>
         {
-            GetTree().Paused = false;
             SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot);
             TogglePause();
         };
@@ -179,10 +675,21 @@ public partial class GameplayHud : CanvasLayer
         var menu = new Button { Text = LocaleService.Instance.Text("quit") };
         menu.Pressed += () =>
         {
+            SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot);
             GetTree().Paused = false;
-            SaveService.Instance.SaveSlot(1);
             GetTree().ChangeSceneToFile("res://scenes/main_menu.tscn");
         };
         column.AddChild(menu);
+    }
+
+    private void OnRegionChanged(string _) => RefreshBars();
+
+    public override void _ExitTree()
+    {
+        if (GodotObject.IsInstanceValid(GameState.Instance))
+            GameState.Instance.Disconnect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
+        if (WorldService.Instance is not null)
+            WorldService.Instance.RegionChanged -= OnRegionChanged;
+        if (GetTree().Paused) GetTree().Paused = false;
     }
 }

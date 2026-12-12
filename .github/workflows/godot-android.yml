@@ -53,7 +53,11 @@ jobs:
           set -euo pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null
+          set +o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          set -o pipefail
+          "$SDKMANAGER" --licenses | tee "$RUNNER_TEMP/android-sdk-licenses.log"
+          grep -q "All SDK package licenses accepted" "$RUNNER_TEMP/android-sdk-licenses.log"
           "$SDKMANAGER" --install \
             "platform-tools" \
             "build-tools;36.1.0" \

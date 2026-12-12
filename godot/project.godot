@@ -43,6 +43,7 @@ WorldService="*res://Scripts/Systems/WorldService.cs"
 WorldPersistentState="*res://Scripts/Systems/WorldPersistentState.cs"
 SaveService="*res://Scripts/Systems/SaveService.cs"
 AudioManager="*res://Scripts/Systems/AudioManager.cs"
+MobilePerformanceProfile="*res://Scripts/Systems/MobilePerformanceProfile.cs"
 
 [input]
 move_left={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":65)]}

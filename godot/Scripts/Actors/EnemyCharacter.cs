@@ -136,7 +136,7 @@ public partial class EnemyCharacter : CharacterBody3D
             Vector3 origin = GlobalPosition + Vector3.Up * 1.25f;
             Vector3 aim = (_warnedPosition + Vector3.Up * .9f - origin).Normalized();
             EnergyProjectile.Spawn(GetTree().CurrentScene, origin, aim, AttackDamage,
-                11f, .20f, AttackRange + 6f);
+                11f, .20f, AttackRange + 6f, hostile: true);
         }
         else if (currentDistance <= AttackRange + 1.1f)
             Target.TakeDamage(AttackDamage, GlobalPosition);

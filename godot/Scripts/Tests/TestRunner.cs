@@ -20,12 +20,18 @@ public partial class TestRunner : Node
         Check(GameCatalog.Enemies.Count == 10, "ten_enemy_archetypes");
         Check(GameCatalog.Bosses.Count == 5, "five_regional_bosses");
         Check(GameCatalog.SkillTrees.Count == 6, "six_skill_trees");
+        Check(GameCatalog.Skills.Count == 6, "six_original_starter_skills");
+        Check(GameCatalog.Skills.Values.Select(skill => skill.Category).Distinct().Count() == 6,
+            "each_original_starter_skill_maps_to_one_tree");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
         Check(GameCatalog.Weapons.ContainsKey("weapon.training_sword"), "starter_training_sword_data");
         Check(GameCatalog.Armours.ContainsKey("armour.traveler"), "starter_armour_data");
         Check(GameCatalog.Items.ContainsKey("item.ancient_key"), "ancient_key_item_data");
         Check(GameState.Instance.Health == GameState.Instance.MaxHealth, "initial_health");
+        Check(GameCatalog.GetRegion("EmberScar").UnlockLevel == 3, "original_region_progression_level");
+        Check(SaveService.SlotCount == 3, "three_save_slots");
+        Check(GameState.Instance.Language is "ar" or "en", "supported_saved_language");
 
         Check(InventoryService.Instance.AddItem("item.rift_shard", 3), "inventory_add");
         Check(InventoryService.Instance.RemoveItem("item.rift_shard", 2), "inventory_remove");
@@ -51,6 +57,8 @@ public partial class TestRunner : Node
             "starter_weapon_unlocked");
         Check(EquipmentService.Instance.IsArmourUnlocked("armour.traveler"),
             "starter_armour_unlocked");
+        Check(EquipmentService.Instance.DamageTakenMultiplier < 1f,
+            "armour_damage_reduction_is_applied");
         Check(GameCatalog.NormalizeRegionId("EmberScar") == "ember_scar",
             "unity_region_id_migration");
         Check(GameCatalog.NormalizeWeaponId("training_sword") == "weapon.training_sword",
@@ -71,6 +79,8 @@ public partial class TestRunner : Node
             "world_cache_persistent_flag");
         Check(WorldPersistentState.Instance.IsCacheOpened("test_cache"),
             "world_cache_state_query");
+        Check(!WorldService.Instance.HasOriginalEnvironment("ember_scar"),
+            "regions_without_original_art_remain_locked");
 
         bool saved = SaveService.Instance.SaveSlot(2);
         Check(saved, "disk_save_slot_2");

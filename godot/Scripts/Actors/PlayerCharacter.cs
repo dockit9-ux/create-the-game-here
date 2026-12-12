@@ -17,6 +17,7 @@ public partial class PlayerCharacter : CharacterBody3D
     [Export] public float CameraSensitivity { get; set; } = .0032f;
 
     private Node3D _cameraPivot = null!;
+    private SpringArm3D _cameraArm = null!;
     private CombatController _combat = null!;
     private TransformationController _transformation = null!;
     private HeroAnimationDriver _animationDriver = null!;
@@ -34,6 +35,7 @@ public partial class PlayerCharacter : CharacterBody3D
     {
         AddToGroup("player");
         _cameraPivot = GetNode<Node3D>("CameraPivot");
+        _cameraArm = GetNode<SpringArm3D>("CameraPivot/SpringArm3D");
         _combat = GetNode<CombatController>("CombatController");
         _transformation = GetNode<TransformationController>("TransformationController");
         _animationDriver = GetNode<HeroAnimationDriver>("HeroAnimationDriver");
@@ -127,6 +129,16 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public void SetMobileMove(Vector2 value) => _mobileMove = value.LimitLength(1f);
 
+    public void TeleportTo(Vector3 destination)
+    {
+        GlobalPosition = destination;
+        Velocity = Vector3.Zero;
+        GameState.Instance.PlayerPosition = destination;
+        GameState.Instance.PlayerRotation = GlobalRotation;
+        _targetLock.Unlock();
+        SaveService.Instance.RequestAutosave();
+    }
+
     public void SetMobileAction(string action, bool pressed)
     {
         if (_transformationLocked)
@@ -159,6 +171,11 @@ public partial class PlayerCharacter : CharacterBody3D
     }
 
     public void SetMobileCameraDelta(Vector2 relative) => RotateCamera(relative);
+
+    public void SetMobileZoomDelta(float delta)
+    {
+        _cameraArm.SpringLength = Mathf.Clamp(_cameraArm.SpringLength + delta, 2.6f, 8.5f);
+    }
 
     public void FaceTarget(Vector3 targetPosition, float delta)
     {
@@ -242,6 +259,9 @@ public partial class PlayerCharacter : CharacterBody3D
     public void SkipTransformationCinematic()
     {
         if (!_transformationLocked) return;
+        // Skipping cancels the remaining choreography, not the form change itself.
+        string targetForm = GameCatalog.NormalizeFormId(GameState.Instance.ActiveForm);
+        ApplyFormVisual(string.IsNullOrEmpty(targetForm) ? "rift_awakening" : targetForm);
         if (_finishTransformation is not null)
             _finishTransformation.Invoke();
     }

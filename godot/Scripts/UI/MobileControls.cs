@@ -25,6 +25,9 @@ public partial class MobileControls : Control
     private readonly Dictionary<int, string> _actionPointers = new();
     private int _stickPointer = -1;
     private int _cameraPointer = -1;
+    private int _pinchPointer = -1;
+    private readonly Dictionary<int, Vector2> _touchPositions = new();
+    private float _lastPinchDistance;
     private Vector2 _stickOrigin;
     private Vector2 _stickValue;
     private PlayerCharacter? _player;
@@ -106,7 +109,16 @@ public partial class MobileControls : Control
                 UpdateStick(touch.Position);
             }
             else if (_cameraPointer == -1)
+            {
                 _cameraPointer = touch.Index;
+                _touchPositions[touch.Index] = touch.Position;
+            }
+            else if (_pinchPointer == -1)
+            {
+                _pinchPointer = touch.Index;
+                _touchPositions[touch.Index] = touch.Position;
+                _lastPinchDistance = CurrentPinchDistance();
+            }
         }
         else
         {
@@ -118,8 +130,18 @@ public partial class MobileControls : Control
                 _stickValue = Vector2.Zero;
                 _player?.SetMobileMove(Vector2.Zero);
             }
+            _touchPositions.Remove(touch.Index);
             if (touch.Index == _cameraPointer)
-                _cameraPointer = -1;
+            {
+                _cameraPointer = _pinchPointer;
+                _pinchPointer = -1;
+                _lastPinchDistance = 0;
+            }
+            else if (touch.Index == _pinchPointer)
+            {
+                _pinchPointer = -1;
+                _lastPinchDistance = 0;
+            }
             QueueRedraw();
         }
     }
@@ -128,8 +150,28 @@ public partial class MobileControls : Control
     {
         if (drag.Index == _stickPointer)
             UpdateStick(drag.Position);
-        else if (drag.Index == _cameraPointer)
-            _player?.SetMobileCameraDelta(drag.Relative);
+        else if (drag.Index == _cameraPointer || drag.Index == _pinchPointer)
+        {
+            float previousDistance = _lastPinchDistance;
+            _touchPositions[drag.Index] = drag.Position;
+            if (_cameraPointer >= 0 && _pinchPointer >= 0)
+            {
+                float currentDistance = CurrentPinchDistance();
+                if (previousDistance > 0 && currentDistance > 0)
+                    _player?.SetMobileZoomDelta(-(currentDistance - previousDistance) * .012f);
+                _lastPinchDistance = currentDistance;
+            }
+            else if (drag.Index == _cameraPointer)
+                _player?.SetMobileCameraDelta(drag.Relative);
+        }
+    }
+
+    private float CurrentPinchDistance()
+    {
+        if (!_touchPositions.TryGetValue(_cameraPointer, out Vector2 first) ||
+            !_touchPositions.TryGetValue(_pinchPointer, out Vector2 second))
+            return 0;
+        return first.DistanceTo(second);
     }
 
     private void UpdateStick(Vector2 position)
@@ -161,6 +203,9 @@ public partial class MobileControls : Control
         _actionPointers.Clear();
         _stickPointer = -1;
         _cameraPointer = -1;
+        _pinchPointer = -1;
+        _touchPositions.Clear();
+        _lastPinchDistance = 0;
         _stickValue = Vector2.Zero;
         _player?.SetMobileMove(Vector2.Zero);
         QueueRedraw();

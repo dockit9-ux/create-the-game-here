@@ -1,76 +1,100 @@
-# ECHOES OF THE RIFT — Unity to Godot 4.8 C# migration matrix
+# ECHOES OF THE RIFT — Godot 4.8 C# migration matrix
+
+Updated: 2026-12-12.
 
 ## Migration rules
 
-The owner's engine decision on 2026-12-12 replaces Unity with Godot. All creative and gameplay scope from the uploaded master prompt remains active. Engine-specific Unity requirements (Unity Editor, URP, Unity Input System, ScriptableObjects, Animator/Unity packages and Unity Build Automation) are superseded by Godot-native equivalents.
+The owner's later engine decision is Godot 4.8 Mono with C# / .NET 10 as the gameplay language. All creative scope from the original ECHOES OF THE RIFT master prompt remains active. Unity-specific APIs are superseded by Godot-native C# equivalents; the original Unity C# source remains in the repository as the source/reference implementation.
 
-No new repository is created. The active port branch is `migration/godot-4.8-csharp`, based on the existing `feature/unity-foundation` head. The original Unity source and its C# gameplay systems remain untouched in the repository root as the source/reference archive. Nothing is force-pushed or deleted.
+This is a staged engine migration, not a claim that a completed AAA game already exists. A source implementation is not marked verified until Godot imports it, compiles it, the runtime tests pass and the exported APK is exercised on the target phone.
 
-Status labels:
-- **C# port foundation** — a Godot C# implementation exists.
-- **Partial** — initial source port is present but parity/acceptance work remains.
-- **Preserved original** — original C# source or art file remains unchanged and is copied or referenced.
-- **Pending** — not yet ported.
-- **Unverified** — requires Godot import/compile/runtime/Android evidence.
+No new repository has been created. The active branch is `migration/godot-4.8-csharp`. No existing source branch is force-pushed or deleted.
 
-## Engine and tools
+## Engine, source and build
 
-| Requirement | Unity source preserved | Godot implementation | Status |
+| Area | Existing source / scope | Godot destination | Status |
 |---|---|---|---|
-| Engine and language | Unity 6000.3.30f1 / C# source | Godot 4.8 Stable Mono + .NET 10 C# | C# project created; Android support is experimental and early CI gate required |
-| Native performance layer | Unity native engine | Godot native C++ runtime; optional C++ GDExtension only for measured hot paths | Native engine used; no unnecessary plugin |
-| Art workflow | Blender 5.2.5 LTS source/generator and generated FBX assets | Same original Blender source and FBX files copied byte-for-byte; Godot ufbx importer | Preserved; import still needs validation |
-| CI/build | Unity cloud-build scripts and source tests | Python validation + Godot Mono + .NET 10 + Android SDK/JDK + ARM64 export | Workflow configured; no APK until run passes |
-| Mobile renderer | URP mobile settings | Godot Mobile renderer, Android ARM64, landscape | Configuration authored; device profiling pending |
+| Engine | Unity 6000.3.30f1 C# source foundation | Godot 4.8 Stable Mono, C# / .NET 10, Android Mobile renderer | Project/configuration authored; first CI runs have failed before compilation; actual C# compile unverified |
+| Native layer | Unity native engine | Godot native C++ runtime; optional C++ GDExtension only for measured hot paths | Native engine used; do not add arbitrary extensions |
+| Art source | Existing FBX, Blender source, generator and manifest | Same source files copied byte-for-byte into `godot/art/` | Git blob IDs are pinned in validation; Godot FBX import/rig/material acceptance pending |
+| CI | Existing Unity-oriented tests and scripts retained | Free standard GitHub Actions: .NET 10, Godot Mono, Android SDK/NDK, ARM64 export | Corrected pipeline is configured; build must pass before claiming APK |
+| Free/cost policy | No paid build dependency | Open-source Godot and standard included GitHub Actions only | If free Actions allowance is exhausted, stop rather than enable billing |
 
-## Functional parity inventory
+## Original art confirmed in the repository
 
-| System / master-prompt scope | Source effort already made in Unity C# | Godot C# destination | Current status |
-|---|---|---|---|
-| Original hero and forms | Four original skinned hero FBX forms; 20-bone rigs and 19 clips/form | `godot/art/characters/`, PlayerCharacter and TransformationController | Exact source assets preserved; FBX import/rig playback pending |
-| Verdant Reach environment | Original Blender river/forest/ruins/shrine; LOD0/1/2 and terrain collision | `godot/art/verdant_reach/`, WorldBuilder | Exact assets preserved; runtime import pending |
-| Other regions | Unity region recipes and graybox generators; no final art in verified manifest | Five RegionDefinitions and future native Godot region scenes | Content plan/data preserved; production environments pending |
-| Third-person movement and camera | ThirdPersonPlayerMotor, OrbitCameraRig, lock-on logic | PlayerCharacter, CharacterBody3D, SpringArm3D | Basic camera-relative movement, jump, sprint, dodge and orbit drag ported; test pending |
-| Android multi-touch | Unity mobile touch router, joystick/actions and left-hand support | MobileControls Control with independent joystick, camera pointer and action pointers | Initial touch routing ported; device gesture/accessibility tests pending |
-| Six weapon categories | Six WeaponDefinition profiles and distinct strike/query behaviour | GameCatalog weapon records + CombatController | Six profiles and per-swing target de-duplication ported; unique animation movesets, bow/energy projectile variants and combo chains incomplete |
-| Combat | Hit windows, light/heavy/charged attacks, block/parry, dodge, lock-on, hit reactions | CombatController and PlayerCharacter | Light/heavy timing, hit target gating, stamina, guard/perfect-block timing and basic skills ported; charged/aerial/sprint/weapon-specific combos and lock-on incomplete |
-| Eight energy techniques | Eight special technique definitions and ability caster | GameCatalog.Ablities + CombatController + EnergyProjectile | Data definitions, cooldown/energy spend, dash, projectile, area and delayed actions started; each skill's bespoke VFX/audio/hit behavior incomplete |
-| Ten enemy archetypes | EnemyBrain archetypes, telegraphed attacks, cache, obstacle handling | EnemyCharacter + GameCatalog.Enemies + NavigationAgent3D | All ten archetype records, chase, wind-up, warned-position attack, distance-based thinking and damage loop ported; role-specific AI/navigation tests pending |
-| Five bosses | Five BossDefinition phases/telegraphs/progression | BossCharacter + GameCatalog.Bosses | Definitions and phase escalation foundation ported; unique phase attacks, boss models, arenas and acceptance tests pending |
-| Four transformations | Four unique source FBX forms, unlock/save links, presentation hooks | TransformationController and preserved form FBXs | Energy cost/duration/unlock/model switch ported; four cinematic sequences, animation sync and unique form abilities pending |
-| Player resources and progression | Health, energy, stamina, XP, attributes, six skill trees | GameState + ProgressionService | State, regeneration, XP leveling and stat upgrades ported; skill graph/effects/balance UI pending |
-| Inventory/equipment/crafting | Stack inventory, currency, armour/weapons, shop/craft definitions | InventoryService | Item stacking, transaction checks, potions, currency and 3 recipes ported; complete equipment catalogue, upgrades and merchant UI pending |
-| Quests/NPCs/dialogue | Main and side quest arcs, 4 bilingual quest givers, scoped signals | QuestService + future NPC dialogue controllers | Four quest definitions, acceptance/progress/reward/idempotence foundation ported; dialogue/NPC population and quest-journal UI pending |
-| Five regions / open world | Five region definitions, sites, village hubs, residents, patrols and secrets | GameCatalog.Regions, WorldService, WorldBuilder | Region gating/discovery/shrine/fast-travel state ported; only original Verdant Reach environment model is present, other four authored regions/streaming pending |
-| World interactions | Keys/doors, levers/bridges, chests, shrines, campfires, hazards and resources | WorldInteractable and WorldService | Shrine/cache/resource/campfire foundation; key/door/lever/bridge/destructible/hazard parity pending |
-| Map and fast travel | Discovered-only map and shrine gating | WorldService | Persistent location/shrine/region state; map UI and streamed transition pending |
-| Weather/day-night | World atmosphere controller, day cycle and region weather | WorldAtmosphere | Time and regional weather selection started; sky, fog, snow/rain/ash VFX and ambience pending |
-| Menu/opening/HUD | Arabic-first menu, new/continue, skippable opening, premium Canvas HUD | MainMenuController, MainMenuBackdrop, OpeningCinematic, GameplayHud | Basic flow and diagnostic FPS text ported; production cinematic art/audio and complete HUD panels pending |
-| Arabic-first localization | RTLTMPro integration and bilingual terms in source | LocaleService and Godot RTL Control direction | Arabic/English basic labels, RTL direction and locale switching; shaping/font coverage and Android QA pending |
-| Offline save | Three slots, checksums, backups, schema migrations through Unity schema v8 | SaveService + snapshots from all services | Three slots, atomic temp-file replacement, checksum, backup/restore foundation; import/migration of old Unity schema-v8 saves pending |
-| Audio | Music/SFX/ambience channel settings; original sound assets absent | AudioManager buses | Independent volume buses and saved settings; original music/SFX and event wiring pending |
-| Mobile performance | Presets, LOD, pooling, diagnostics | Mobile renderer, LOD imports, navigation, streaming/profiling roadmap | FPS/frame-time overlay foundation; three presets, GPU/memory/thermal/battery/real-device profiles pending |
-| QA | Prior Unity Python source tests and unexecuted Unity test source | Godot C# smoke/integration test scene + Python validation | Test code and CI configured; Godot compile/import/test/Android export not verified yet |
+The current committed Unity art tree and art manifest contain exactly these production groups:
+
+- Four distinct, skinned hero FBX forms: Rift Awakening, Wildheart Ascension, Astral Ascendant and Rift Sovereign. Each original manifest entry records its own 20-bone rig and animation clips.
+- Verdant Reach environment FBX LOD0, LOD1 and LOD2 plus the separately authored terrain-collision FBX.
+- Original Blender source scene, asset generator source and art manifest.
+
+The checked art tree does not currently contain production enemy or boss models, NPC character models, or production environments for Ember Scar, Frostveil, Drowned Mire and Hollow Citadel. Those content slots are deliberately not filled with newly generated images, primitive stand-in characters or fabricated environment models. The original Unity and Blender files are retained unchanged.
+
+## Functional migration inventory
+
+Status meanings:
+- **C# foundation** — Godot C# implementation exists; compilation/runtime still unverified.
+- **Partial** — a first usable mechanic is ported but the original scope is broader.
+- **Original preserved** — source asset or source C# remains unchanged.
+- **Blocked by original art** — logic/data exists, but verified original model/region content is absent.
+- **Unverified** — needs successful Godot import/compile/runtime/Android evidence.
+- **Pending** — not yet ported or not yet implemented.
+
+| Master-prompt requirement | Godot C# destination | Honest current status |
+|---|---|---|
+| Original hero and transformation forms | PlayerCharacter, HeroAnimationDriver, TransformationController and four preserved FBX forms | All four original FBX files are preserved; C# locates imported AnimationPlayer clips and binds the selected original model. Godot's FBX rig/clip import and physical animation playback remain unverified |
+| Original Verdant Reach | WorldBuilder imports original LOD0/1/2 and original collision FBX | Source assets preserved; LOD and terrain-collision import still require successful Godot import and scene validation |
+| Other four regions | GameCatalog, WorldService region progression and map definitions | Names, original unlock levels, weather metadata, locations and gates exist. Region travel is blocked because their original production environment assets are not present in the verified repository batch |
+| Third-person camera/movement | CharacterBody3D, SpringArm3D, camera-relative movement | Walk/run, jump, dodge and orbit drag code present; slopes, ledges, traversal, camera feel and performance need runtime/device QA |
+| Android multi-touch | MobileControls and PlayerCharacter | Multi-pointer joystick/actions/camera, sprint, lock-on, two-finger camera zoom, safe areas, mirrored left-handed layout, control scaling, vibration and stuck-touch reset are authored; no physical-device verification yet |
+| Six weapon types | GameCatalog weapons and CombatController | Six type profiles plus the starter training sword, individual light/heavy windup/active/recovery values, charged heavy, buffered chain and ranged bow projectile are authored. Six fully unique animation-driven movesets, attachment sockets, weapon trails and balance are incomplete |
+| Combat | CombatController, PlayerCharacter, TargetLockController and EnemyCharacter | Light/heavy hit windows, target de-duplication, stamina, charging, combo buffer, dodge, guard, timed perfect parry, target-lock and knockback are authored. Aerial/sprint/finisher/counter parity, high-quality reaction animation, camera/audio hit feedback and combat acceptance tests remain pending |
+| Eight energy techniques | GameCatalog abilities, CombatController and EnergyProjectile | Eight data records and early projectile/dash/area/weapon-enhancement/delayed behaviors exist. Unique original per-skill art/animation/audio, hit rules, VFX and form ultimates are incomplete |
+| Ten enemy archetypes | EnemyCharacter and GameCatalog.Enemies | Ten archetype records, chase/telegraph, melee/ranged behavior foundations, rewards and throttled thinking are authored. Verified production enemy art and role-specific AI/navigation are absent/unverified; WorldBuilder does not spawn substitute enemies |
+| Five bosses | BossCharacter and GameCatalog.Bosses | Five names, region, health, phase count, speed, rewards and phase escalation foundation exist. Production boss models, arenas, signature phase attacks, cinematics and runtime acceptance are blocked/pending; no capsule boss is spawned as a substitute |
+| Four transformations | TransformationController, original form FBXs and HeroAnimationDriver | Four unlocks/costs/durations/multipliers, model switching, generic original transform entrance/exit clips and skip-safe control restoration are authored. Unique choreography, full form movesets and imported animation validation remain incomplete |
+| RPG attributes and six skill trees | GameState, ProgressionService and GameCatalog.Skills | XP/levels, vitality/strength/agility/spirit, skill points, prerequisite validation and six original starter skills (one per tree) are authored. A wider balanced skill graph is not in the original starter data and is not fabricated |
+| Inventory/crafting | InventoryService, GameCatalog.Items and Recipes | Stack limits, capacity checks, consumables, currency, original item IDs and three recipes are authored; in-game inventory/crafting UI is now wired. Complete loot drop catalogue, merchant economy, item balance and runtime QA remain pending |
+| Equipment and upgrades | EquipmentService and GameCatalog.Weapons/Armours | Five armour entries, unlock/equip, weapon/armour upgrades, reduction/health effects and persistence are authored; equipment UI now exposes them. Full equipment visuals, attachment rigs and balance are pending |
+| Quests and NPCs | QuestService, original 13 NPC dialogue records, NpcDialogueController | Eight quest definitions, multi-objective signals, rewards, journal and original dialogue data are authored. NPC models/scene population are blocked by absent verified NPC art; end-to-end quest QA remains pending |
+| World interactions | WorldInteractable, WorldDestructible, EnvironmentalHazard, WorldPersistentState | C# shrine, key-door, cache, lever/bridge, resource, campfire, destructible and hazard logic exists. Only original Verdant shrine/bridge discovery hooks are connected to the imported scene; unmodelled objects are not fabricated |
+| Exploration/map/fast travel | WorldService and GameplayHud | Five-region map metadata, discovered-only entries, saved shrines and map/journal UI exist. Fast travel requires a discovered, activated shrine and an imported original region; the other four regions remain blocked |
+| Weather/day/night | WorldAtmosphere and RegionDefinition | Time cycle, sun/ambient/fog changes and region-specific weather-state selection are authored. Rain/snow/ash particles, surface response, storm audio and device tuning remain pending |
+| Main menu and opening | MainMenuBackdrop, MainMenuController, OpeningCinematic | Menu loads original hero and Verdant environment FBX, bilingual New/Continue, slots, settings and a text-led skippable opening exist. Premium cinematic art/audio and scene transitions need QA |
+| HUD | GameplayHud | Health/energy/stamina/XP, transformation duration, enemy lock target, boss health, ability cooldown labels, map, journal, inventory, equipment, skills, pause/save and return-to-menu screens are wired in C#; layout/accessibility remain unverified on phone |
+| Arabic/English | LocaleService, Godot Control RTL/LTR layout | Arabic-first labels and locale switching exist. Arabic font glyph coverage, shaping, mixed-direction strings, subtitle fit and full Android UI QA are unverified |
+| Offline saves | SaveService and snapshots from all systems | Three slots, active slot setting, checksum envelope, atomic temporary file, backup recovery, Android pause/back/close saving and Unity schema-v1–v8 import DTO are authored. Disk/lifecycle/import behavior has not run in Godot yet |
+| Audio | AudioManager | Music/SFX/Ambience buses and saved volumes/settings exist. Original audio content is not present in the verified art batch; final event/music/audio mix is pending |
+| Mobile performance | MobilePerformanceProfile, mobile renderer and original LOD | Runtime 3D resolution scale, frame cap, shadow distance/mode and LOD distance scaling use the saved quality preset. Profiler, GPU/memory/thermal/battery metrics and Realme X2 Pro measurement are pending |
+| QA/build | Python source validator, C# smoke test scene, Android workflow | Static checks and C# tests are authored. The two first Android workflow attempts stopped before .NET compile (SDK installation/licence-pipe stage). No compile/test/APK/device success is claimed |
 
 ## No-regression commitments
 
-- Keep all five regions and names: Verdant Reach, Ember Scar, Frostveil, Drowned Mire and Hollow Citadel.
-- Keep all six weapons, eight energy abilities, four transformation forms, ten enemy roles, five bosses and six skill-tree groups.
-- Keep Arabic-first UI with English option; offline save, three slots and durable progression.
-- Keep Realme X2 Pro / Android 11 as the reference target; 60 FPS is a measured goal only.
-- Preserve all original Unity source, Blender source, generated FBX files and manifests; do not regenerate or replace art assets.
-- Do not use paid assets, paid services, paid runners, Unity Build Automation, Codespaces, TinyFish, payment cards or pay-as-you-go.
-- Owner uses only an Android phone; deliver APK through GitHub artifact/release once CI succeeds.
-- Never say Unity C# source compiles in Godot without a real port; APIs must be ported to Godot C#.
+- Keep the five regions, six weapon types, eight techniques, four transformations, ten enemy archetypes, five boss records and six skill trees from the original project.
+- Keep Arabic-first UI, English option, offline progression, three save slots and original identifiers.
+- Keep Realme X2 Pro / Android 11 as the reference phone; 60 FPS is only a measured target.
+- Preserve Unity C# source, Blender source, original FBX files and manifest; do not run the Blender generator or replace missing models with generated art.
+- Do not use paid assets, services, paid runners, Unity Build Automation, Codespaces, TinyFish, cards or pay-as-you-go services.
+- Use Godot C# for gameplay logic; do not silently move core gameplay to GDScript.
+- Never mark a task accepted because a file exists or text has been authored. Require Godot compile/import, runtime tests and device evidence as appropriate.
 
 ## Acceptance gates
 
-1. Godot 4.8 Mono opens the project; .NET 10 C# compiles; C# smoke tests pass.
-2. All original FBX assets import, hero rigs/clips are visible, and first region loads.
-3. ARM64 debug APK exports and passes ZIP/manifest/ABI integrity checks.
-4. Movement, camera, multi-touch, weapon movesets, hit windows, enemy/boss AI, transformations and three-slot saves pass runtime tests.
-5. Five regions are meaningfully explorable; NPC/dialogue/quests, map, discovery, interactions, fast travel and world streaming work.
-6. Production art/audio/UI, Arabic font shaping and profiling are accepted.
-7. APK installs on Realme X2 Pro; frame time, memory, heat, battery and stability are measured.
+1. Godot 4.8 Mono project imports; .NET 10 C# compiles; C# smoke tests and save tests pass.
+2. Four original hero FBX rigs/clips and Verdant Reach environment/collision import, display and animate correctly.
+3. Android ARM64 debug APK exports and passes archive/manifest/ABI integrity.
+4. Movement, camera, multi-touch/pinch, combat, hit windows, parry, forms, original animation playback, three-slot saves and Unity save migration pass runtime tests.
+5. NPCs, quest chains, map/discovery, region streaming, shops, interactables and all five worlds have original production assets and work end to end.
+6. Audio, Arabic shaping, UI, mobile memory/GPU/thermal/performance and device stability are accepted.
+7. APK installs on Realme X2 Pro / Android 11 and is measured in real play sessions.
 
-Never mark an acceptance gate complete based on file presence, code text or a successful Python test alone.
+Never mark an acceptance gate complete based only on source presence, a successful Python contract test or a workflow start.
+
+---
+
+## Current technical build evidence
+
+- Initial migration workflow run stopped in the old Android setup action before source compilation.
+- The corrected workflow then stopped during SDK licence acceptance because a closed pipe was treated as a failure under shell `pipefail`.
+- A further workflow revision now ignores only the `yes` producer's early pipe closure and then independently verifies `sdkmanager --licenses` succeeds and reports all licences accepted.
+- The subsequent workflow must reach the Godot import and .NET compile stages before code correctness is known.

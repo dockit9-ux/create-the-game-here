@@ -204,6 +204,7 @@ public partial class SaveService : Node
         QuestService.Instance.Restore(payload.Quests);
         WorldService.Instance.Restore(payload.World);
         WorldPersistentState.Instance.Restore(payload.WorldObjects);
+        LocaleService.Instance.SetLanguage(GameState.Instance.Language);
         AudioManager.Instance.ApplySavedVolumes();
     }
 
@@ -315,6 +316,7 @@ public partial class SaveService : Node
             data.CollectedWorldDropIds ?? []);
         EquipmentService.Instance.Reapply();
         state.RecalculateResourceMaximums();
+        LocaleService.Instance.SetLanguage(state.Language);
         AudioManager.Instance.ApplySavedVolumes();
         state.EmitSignal(GameState.SignalName.StateChanged);
     }
@@ -343,12 +345,14 @@ public partial class SaveService : Node
 
     private sealed class SaveEnvelope
     {
+        public SaveEnvelope() { }
         public string PayloadJson { get; set; } = "";
         public string Checksum { get; set; } = "";
     }
 
     private sealed class SavePayload
     {
+        public SavePayload() { }
         public int SchemaVersion { get; set; }
         public long Timestamp { get; set; }
         public PlayerSnapshot GameState { get; set; } = new();
@@ -363,6 +367,7 @@ public partial class SaveService : Node
     // DTOs match the original Unity JsonUtility field names from schema 1 through schema 8.
     private sealed class UnitySaveData
     {
+        public UnitySaveData() { }
         [JsonPropertyName("schemaVersion")] public int SchemaVersion { get; set; } = 1;
         [JsonPropertyName("currentRegion")] public string CurrentRegion { get; set; } = "VerdantReach";
         [JsonPropertyName("playerPosition")] public UnityVector3? PlayerPosition { get; set; }
@@ -508,6 +513,7 @@ public partial class SaveService : Node
 
     private sealed class UnityVector3
     {
+        public UnityVector3() { }
         public float x { get; set; }
         public float y { get; set; }
         public float z { get; set; }
@@ -516,6 +522,7 @@ public partial class SaveService : Node
 
     private sealed class UnityQuaternion
     {
+        public UnityQuaternion() { }
         public float x { get; set; }
         public float y { get; set; }
         public float z { get; set; }
@@ -525,30 +532,35 @@ public partial class SaveService : Node
 
     private sealed class UnityInventoryStack
     {
+        public UnityInventoryStack() { }
         public string ItemId { get; set; } = "";
         public int Quantity { get; set; }
     }
 
     private sealed class UnityWeaponUpgrade
     {
+        public UnityWeaponUpgrade() { }
         public string WeaponId { get; set; } = "";
         public int Level { get; set; }
     }
 
     private sealed class UnityArmourUpgrade
     {
+        public UnityArmourUpgrade() { }
         public string ArmourId { get; set; } = "";
         public int Level { get; set; }
     }
 
     private sealed class UnityQuestProgress
     {
+        public UnityQuestProgress() { }
         public string QuestId { get; set; } = "";
         public UnityObjectiveProgress[] Objectives { get; set; } = [];
     }
 
     private sealed class UnityObjectiveProgress
     {
+        public UnityObjectiveProgress() { }
         public string ObjectiveId { get; set; } = "";
         public int Progress { get; set; }
     }

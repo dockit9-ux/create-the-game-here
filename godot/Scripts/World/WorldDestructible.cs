@@ -13,6 +13,8 @@ public partial class WorldDestructible : StaticBody3D
 
     public override void _Ready()
     {
+        CollisionLayer = 4;
+        CollisionMask = 1;
         _health = MaximumHealth;
         AddToGroup("destructibles");
         if (WorldPersistentState.Instance.IsObjectDestroyed(PersistentId))

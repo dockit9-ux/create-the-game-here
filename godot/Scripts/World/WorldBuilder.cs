@@ -63,14 +63,16 @@ public partial class WorldBuilder : Node3D
         };
         sun.AddToGroup("world_sun");
         AddChild(sun);
+        MobilePerformanceProfile.Instance.Apply();
     }
 
     private void ImportOriginalRegionLods()
     {
         if (_region.Id != "verdant_reach") return;
-        AddOriginalLod("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx", 0, 42);
-        AddOriginalLod("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx", 42, 90);
-        AddOriginalLod("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx", 90, 190);
+        float detailScale = Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f);
+        AddOriginalLod("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx", 0, 42 * detailScale);
+        AddOriginalLod("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx", 42 * detailScale, 90 * detailScale);
+        AddOriginalLod("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx", 90 * detailScale, 190 * detailScale);
     }
 
     private void AddOriginalLod(string path, float rangeBegin, float rangeEnd)
