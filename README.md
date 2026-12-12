@@ -12,7 +12,7 @@ A first original art-production batch now exists: four distinct Blender-generate
 
 ## Verification status
 
-- Repository source validation and Python integrity tests: **235 tests passing on Quality Gate #972/#973 and corrective push/PR runs #48926466912/#48926473186**.
+- Repository source validation and Python integrity tests: **235 tests passing on Quality Gate #972/#973, corrective runs #48926466912/#48926473186, and latest Animator regression runs #48927609042/#48927611476**.
 - Blender 5.2.5 LTS cloud art pipeline: **run #17 succeeded**, generating four hero forms with 19 clips each, three Verdant Reach LODs, a separate terrain collider and editable Blender source.
 - Unity project import and package resolution: **not yet verified**.
 - C# compilation in the pinned Unity Editor: **not yet verified**.
