@@ -1,3 +1,10 @@
+## Transformation Animator regression checkpoint — 2026-12-12
+
+- Added a Unity PlayMode regression, `ActivateForm_ExposesAnimatorFromOnlyTheCurrentlyActiveRig`, which confirms the active Animator changes with the selected transformation and is cleared when the base visual is restored. The test uses distinct Animator components on the Wildheart and Astral visual roots.
+- Added a repository source-contract assertion requiring that PlayMode regression to remain present. The Unity PlayMode test is authored but has **not** been executed inside Unity.
+- Repository Quality Gate [push #48927609042](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48927609042) and [push follow-up #48927611476](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48927611476) both passed the metadata validator and all **235 Python/source-contract tests**. These are repository checks, not Unity compilation or Unity Test Framework results.
+- **Verification boundary:** Unity import/C# compilation, EditMode/PlayMode execution, Android ARM64 APK, installation, and Realme X2 Pro performance/device testing remain unverified. No APK is claimed.
+
 ## Latest source quality checkpoint — 2026-12-12 (transformation Animator contract corrected)
 
 - Current source head: `7d0fb0664de21094bd5a9df7a00abacef56680ff` on `feature/unity-foundation`.
