@@ -25,6 +25,8 @@ class FreeCodespacesAndroidBuildTests(unittest.TestCase):
                       config["features"])
         self.assertEqual(config["portsAttributes"]["6080"]["visibility"], "private")
         self.assertEqual(config["portsAttributes"]["8080"]["visibility"], "private")
+        self.assertEqual(config["postStartCommand"],
+                         "bash scripts/codespaces/start-unity-hub.sh")
 
     @unittest.skipUnless(shutil.which("bash"), "Bash syntax validation requires bash.")
     def test_all_codespaces_shell_scripts_have_valid_bash_syntax(self):
