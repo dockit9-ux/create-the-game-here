@@ -134,7 +134,7 @@ public partial class PlayerCharacter : CharacterBody3D
         GlobalPosition = destination;
         Velocity = Vector3.Zero;
         GameState.Instance.PlayerPosition = destination;
-        GameState.Instance.PlayerRotation = GlobalRotation;
+        GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
         _targetLock.Unlock();
         SaveService.Instance.RequestAutosave();
     }

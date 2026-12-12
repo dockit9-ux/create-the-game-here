@@ -49,7 +49,7 @@ public partial class GameplayHud : CanvasLayer
     private void BuildInterface()
     {
         var root = new Control();
-        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        root.SetAnchorsAndOffsetsPreset(Control.Control.LayoutPreset.FullRect);
         root.MouseFilter = Control.MouseFilterEnum.Pass;
         AddChild(root);
 
@@ -145,7 +145,7 @@ public partial class GameplayHud : CanvasLayer
         root.AddChild(_diagnostics);
 
         var mobile = new MobileControls();
-        mobile.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        mobile.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(mobile);
 
         AddHudButton(root, "Ⅱ", new Vector2(26, 158), TogglePause);
@@ -308,7 +308,7 @@ public partial class GameplayHud : CanvasLayer
         {
             string name = english ? location.NameEn : location.NameAr;
             var row = new HBoxContainer();
-            row.AddChild(new Label { Text = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+            row.AddChild(new Label { Text = name, SizeFlagsHorizontal = Control.Control.SizeFlags.ExpandFill });
             if (location.Kind == MapLocationKind.Shrine &&
                 WorldService.Instance.ActivatedShrines.Contains(location.Id) &&
                 WorldService.Instance.HasFastTravelShrineInRegion(location.RegionId))
@@ -383,7 +383,7 @@ public partial class GameplayHud : CanvasLayer
             if (item is not null && (item.HealthRestoration > 0 || item.EnergyRestoration > 0))
             {
                 var row = new HBoxContainer();
-                row.AddChild(new Label { Text = line, SizeFlagsHorizontal = SizeFlags.ExpandFill });
+                row.AddChild(new Label { Text = line, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
                 var use = new Button { Text = english ? "Use" : "استخدم" };
                 string selectedItem = itemId;
                 use.Pressed += () =>
@@ -444,7 +444,7 @@ public partial class GameplayHud : CanvasLayer
             row.AddChild(new Label
             {
                 Text = $"{name}  •  {(unlocked ? equipped ? (english ? "Equipped" : "مجهز") : (english ? "Owned" : "مملوك") : $"{weapon.UnlockCost} ◈")}",
-                SizeFlagsHorizontal = SizeFlags.ExpandFill
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             });
             var button = new Button
             {
@@ -479,7 +479,7 @@ public partial class GameplayHud : CanvasLayer
             row.AddChild(new Label
             {
                 Text = $"{name}  •  {(unlocked ? equipped ? (english ? "Equipped" : "مجهز") : (english ? "Owned" : "مملوك") : $"{armour.UnlockCost} ◈")}",
-                SizeFlagsHorizontal = SizeFlags.ExpandFill
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
             });
             var button = new Button
             {
@@ -595,7 +595,7 @@ public partial class GameplayHud : CanvasLayer
             CustomMinimumSize = size,
             ProcessMode = ProcessModeEnum.Always
         };
-        _popupPanel.SetAnchorsPreset(Control.LayoutPreset.Center);
+        _popupPanel.SetAnchorsPreset(Control.Control.LayoutPreset.Center);
         AddChild(_popupPanel);
         var scroll = new ScrollContainer
         {
@@ -651,7 +651,7 @@ public partial class GameplayHud : CanvasLayer
             CustomMinimumSize = new Vector2(360, 280),
             ProcessMode = ProcessModeEnum.Always
         };
-        panel.SetAnchorsPreset(LayoutPreset.Center);
+        panel.SetAnchorsPreset(Control.LayoutPreset.Center);
         _pausePanel = panel;
         AddChild(panel);
         var column = new VBoxContainer();
