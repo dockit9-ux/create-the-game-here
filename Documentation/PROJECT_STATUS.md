@@ -1,3 +1,11 @@
+## Latest source quality checkpoint — 2026-12-12 (transformation Animator contract corrected)
+
+- Current source head: `7d0fb0664de21094bd5a9df7a00abacef56680ff` on `feature/unity-foundation`.
+- The previous head's Repository Quality Gate runs [#48887091627](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48887091627) and [#48887102703](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48887102703) failed one of 235 Python/source-contract tests. The failing assertion incorrectly prohibited every `GetComponentInChildren<Animator>(true)` occurrence in the presentation resolver, even though the code intentionally keeps a guarded compatibility fallback for actors that have no `TransformationVisualSet`.
+- Corrected the regression contract to check both branches separately: when a visual set exists, the presentation Animator must come only from `visualSet.ActiveAnimator`; the legacy child lookup is allowed only in the `else if (presentationAnimator == null)` path when no visual set exists. No runtime gameplay code was weakened or changed for this fix.
+- The corrected source passed [push Quality Gate #48926466912](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48926466912) and [pull-request Quality Gate #48926473186](https://github.com/dockit9-ux/create-the-game-here/actions/runs/48926473186). Both passed repository metadata validation and all **235 Python/source-contract tests**.
+- **Verification boundary remains unchanged:** these are source/integrity tests, not Unity Editor import, C# compilation, EditMode/PlayMode execution, Android export, APK installation or target-device performance evidence. Unity acceptance and Realme X2 Pro testing remain required; no APK is claimed.
+
 ## Major art-production checkpoint — 2026-12-12 (Blender hero rig, 19-clip animation library and first authored region)
 
 - Source checkpoint before this documentation update: `4b4d8235034386163ff43077ae7097001e9eb019` on `feature/unity-foundation`.
