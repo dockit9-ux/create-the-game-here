@@ -1,0 +1,186 @@
+name: Godot 4.8 C# Android Debug APK
+
+on:
+  push:
+    branches:
+      - migration/godot-4.8-csharp
+    paths:
+      - "godot/**"
+      - "Documentation/GODOT_*.md"
+      - ".github/workflows/godot-android.yml"
+  pull_request:
+    branches:
+      - migration/godot-4.8-csharp
+    paths:
+      - "godot/**"
+      - "Documentation/GODOT_*.md"
+      - ".github/workflows/godot-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: godot-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-debug:
+    name: Import, compile C#, test and export ARM64 APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Godot 4.8 Android SDK / NDK versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install \
+            "platform-tools" \
+            "build-tools;36.1.0" \
+            "platforms;android-36" \
+            "cmdline-tools;latest" \
+            "ndk;29.0.14206865" \
+            "cmake;3.22.1"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+          df -h /
+
+      - name: Install .NET Android workload
+        run: dotnet workload install android
+
+      - name: Download and verify official Godot 4.8 Mono editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_BASE="https://github.com/godotengine/godot/releases/download/4.8-stable"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/godot-mono.zip" \
+            "$GODOT_BASE/Godot_v4.8-stable_mono_linux_x86_64.zip"
+          echo "f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324  $RUNNER_TEMP/godot-mono.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/godot-mono"
+          unzip -q "$RUNNER_TEMP/godot-mono.zip" -d "$RUNNER_TEMP/godot-mono"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot-mono" -maxdepth 2 -type f -name 'Godot_v4.8-stable_mono_linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version | tee "$RUNNER_TEMP/godot-version.txt"
+          grep -q "4.8.stable" "$RUNNER_TEMP/godot-version.txt"
+
+      - name: Download and verify matching Mono export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_BASE="https://github.com/godotengine/godot/releases/download/4.8-stable"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/godot-mono-templates.tpz" \
+            "$GODOT_BASE/Godot_v4.8-stable_mono_export_templates.tpz"
+          echo "f2c760514f465d963bd50a213e3f13c8eac1dd225cd2ed1985f854e80ff79cfd  $RUNNER_TEMP/godot-mono-templates.tpz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/godot-template-unpack"
+          unzip -q "$RUNNER_TEMP/godot-mono-templates.tpz" -d "$RUNNER_TEMP/godot-template-unpack"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          if [ -d "$RUNNER_TEMP/godot-template-unpack/templates" ]; then
+            cp -a "$RUNNER_TEMP/godot-template-unpack/templates/." "$TEMPLATE_DIR/"
+          else
+            cp -a "$RUNNER_TEMP/godot-template-unpack/." "$TEMPLATE_DIR/"
+          fi
+          test -f "$TEMPLATE_DIR/android_debug.apk"
+          test -f "$TEMPLATE_DIR/android_release.apk"
+
+      - name: Configure Android SDK paths for Godot
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Validate migration source and preserved assets
+        run: python3 godot/tools/validate_project.py
+
+      - name: Restore and compile C# project
+        run: |
+          dotnet restore godot/EchoesOfTheRift.csproj
+          dotnet build godot/EchoesOfTheRift.csproj --configuration Debug --no-restore
+
+      - name: Import Godot project and validate resources
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --editor --path godot --import --quit 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+
+      - name: Run C# logic and save-system smoke tests
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --path godot res://scenes/test_runner.tscn --quit-after 15 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
+          grep -q "GODOT_TESTS_PASSED=" "$RUNNER_TEMP/godot-tests.log"
+          grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
+
+      - name: Export Android ARM64 debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p godot/Builds/Android
+          "$GODOT_BIN" --headless --path godot --export-debug "Android Debug" Builds/Android/EchoesOfTheRift-debug.apk
+
+      - name: Verify APK archive, manifest, ABI and checksum
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="godot/Builds/Android/EchoesOfTheRift-debug.apk"
+          test -s "$APK"
+          unzip -t "$APK"
+          unzip -Z1 "$APK" | grep -q '^AndroidManifest.xml$'
+          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/.*\.so$'
+          SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+          SIZE="$(stat -c '%s' "$APK")"
+          echo "apk_sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "APK_SHA256=$SHA"
+          echo "APK_BYTES=$SIZE"
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EchoesOfTheRift-Godot-4.8-CSharp-Android-ARM64
+          path: godot/Builds/Android/EchoesOfTheRift-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish test APK release for phone download
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/migration/godot-4.8-csharp'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_SHA256: ${{ steps.verify.outputs.apk_sha256 }}
+          APK_SIZE: ${{ steps.verify.outputs.apk_size }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="godot-android-test-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" "godot/Builds/Android/EchoesOfTheRift-debug.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "ECHOES OF THE RIFT — Godot 4.8 C# Android Test ${GITHUB_RUN_NUMBER}" \
+            --notes "Development/test APK (ARM64, Godot 4.8 Mono, .NET 10). SHA-256: ${APK_SHA256}. Bytes: ${APK_SIZE}. Early migration build; not a full production release." \
+            --prerelease

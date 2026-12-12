@@ -1,0 +1,72 @@
+using Godot;
+
+namespace EchoesOfTheRift.Core;
+
+public partial class LocaleService : Node
+{
+    public static LocaleService Instance { get; private set; } = null!;
+    public event Action? LanguageChanged;
+    public string CurrentLocale { get; private set; } = "ar";
+
+    private static readonly Dictionary<string, Dictionary<string, string>> Texts = new()
+    {
+        ["ar"] = new()
+        {
+            ["game_title"]="أصداء الصدع", ["subtitle"]="رحلة إلى قلب المجهول",
+            ["new_game"]="لعبة جديدة", ["continue"]="متابعة", ["settings"]="الإعدادات",
+            ["language"]="اللغة", ["credits"]="الاعتمادات", ["back"]="عودة",
+            ["objective"]="الهدف الحالي", ["health"]="الصحة", ["energy"]="الطاقة",
+            ["stamina"]="التحمل", ["level"]="المستوى", ["save"]="حفظ",
+            ["pause"]="إيقاف مؤقت", ["resume"]="متابعة اللعب", ["quit"]="القائمة الرئيسية",
+            ["attack"]="هجوم", ["heavy"]="ثقيل", ["jump"]="قفز", ["dodge"]="مراوغة",
+            ["block"]="صد", ["transform"]="تحول", ["interact"]="تفاعل",
+            ["region"]="المنطقة", ["quest"]="مهمة", ["locked"]="مغلق",
+            ["first_objective"]="استكشف الغابة وابحث عن أول أثر للصدع.",
+            ["loading"]="جارٍ تحميل العالم...", ["quality"]="جودة الرسوم",
+            ["performance"]="الأداء", ["balanced"]="متوازن", ["high"]="عالٍ",
+            ["saved"]="تم حفظ التقدم", ["save_failed"]="تعذر حفظ التقدم",
+            ["defeated"]="لقد سقطت — استعد قواك وحاول مجددًا", ["interact_prompt"]="اضغط للتفاعل"
+        },
+        ["en"] = new()
+        {
+            ["game_title"]="ECHOES OF THE RIFT", ["subtitle"]="A journey into the unknown",
+            ["new_game"]="New Game", ["continue"]="Continue", ["settings"]="Settings",
+            ["language"]="Language", ["credits"]="Credits", ["back"]="Back",
+            ["objective"]="Current Objective", ["health"]="Health", ["energy"]="Energy",
+            ["stamina"]="Stamina", ["level"]="Level", ["save"]="Save",
+            ["pause"]="Paused", ["resume"]="Resume", ["quit"]="Main Menu",
+            ["attack"]="Attack", ["heavy"]="Heavy", ["jump"]="Jump", ["dodge"]="Dodge",
+            ["block"]="Block", ["transform"]="Transform", ["interact"]="Interact",
+            ["region"]="Region", ["quest"]="Quest", ["locked"]="Locked",
+            ["first_objective"]="Explore the forest and seek the first trace of the Rift.",
+            ["loading"]="Loading world...", ["quality"]="Graphics quality",
+            ["performance"]="Performance", ["balanced"]="Balanced", ["high"]="High",
+            ["saved"]="Progress saved", ["save_failed"]="Could not save progress",
+            ["defeated"]="You have fallen — recover and try again", ["interact_prompt"]="Tap to interact"
+        }
+    };
+
+    public override void _EnterTree() => Instance = this;
+    public override void _Ready() => SetLanguage(GameState.Instance.Language);
+
+    public string Text(string key) => Texts[CurrentLocale].GetValueOrDefault(key, Texts["ar"].GetValueOrDefault(key, key));
+
+    public void SetLanguage(string locale)
+    {
+        if (locale is not ("ar" or "en")) return;
+        CurrentLocale = locale;
+        GameState.Instance.Language = locale;
+        TranslationServer.SetLocale(locale);
+        LanguageChanged?.Invoke();
+    }
+
+    public void ToggleLanguage() => SetLanguage(CurrentLocale == "ar" ? "en" : "ar");
+    public bool IsRtl => CurrentLocale == "ar";
+
+    public void ApplyDirection(Control control)
+    {
+        control.LayoutDirection = IsRtl ? Control.LayoutDirectionEnum.Rtl : Control.LayoutDirectionEnum.Ltr;
+        foreach (Node child in control.GetChildren())
+            if (child is Control nested) ApplyDirection(nested);
+    }
+}

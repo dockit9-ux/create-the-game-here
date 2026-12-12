@@ -1,0 +1,54 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Actors/PlayerCharacter.cs" id="1_player"]
+[ext_resource type="Script" path="res://Scripts/Systems/CombatController.cs" id="2_combat"]
+[ext_resource type="Script" path="res://Scripts/Systems/TransformationController.cs" id="3_transform"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.38
+height = 1.9
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
+radius = 0.36
+height = 1.85
+
+[sub_resource type="SphereMesh" id="SphereMesh_head"]
+radius = 0.28
+height = 0.56
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 1
+collision_mask = 5
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.95, 0)
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="BodyMesh" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 0.96, 0)
+mesh = SubResource("CapsuleMesh_player")
+
+[node name="Head" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 2.05, 0)
+mesh = SubResource("SphereMesh_head")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+position = Vector3(0, 1.52, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot"]
+spring_length = 5.2
+collision_mask = 1
+margin = 0.18
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D"]
+current = true
+fov = 70.0
+
+[node name="CombatController" type="Node" parent="."]
+script = ExtResource("2_combat")
+
+[node name="TransformationController" type="Node" parent="."]
+script = ExtResource("3_transform")

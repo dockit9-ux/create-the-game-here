@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/UI/MainMenuBackdrop.cs" id="1_backdrop"]
+[ext_resource type="Script" path="res://Scripts/UI/MainMenuController.cs" id="2_menu"]
+
+[node name="MainMenu" type="Node3D"]
+script = ExtResource("1_backdrop")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="MenuUI" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_menu")

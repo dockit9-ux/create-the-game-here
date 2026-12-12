@@ -1,0 +1,59 @@
+; ECHOES OF THE RIFT — Godot 4.8 .NET project
+config_version=5
+
+[application]
+config/name="ECHOES OF THE RIFT"
+config/description="أصداء الصدع — 3D open-world fantasy action RPG"
+config/version="0.2.0-godot-migration"
+run/main_scene="res://scenes/main_menu.tscn"
+config/features=PackedStringArray("4.8", "C#")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/handheld/orientation=0
+window/energy_saving/keep_screen_on=true
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.012, 0.02, 0.045, 1)
+
+[physics]
+3d/default_gravity=24.0
+
+[application/config]
+custom_user_dir_name="EchoesOfTheRift"
+
+[dotnet]
+project/assembly_name="EchoesOfTheRift"
+
+[autoload]
+GameState="*res://Scripts/Core/GameState.cs"
+LocaleService="*res://Scripts/Core/LocaleService.cs"
+ProgressionService="*res://Scripts/Systems/ProgressionService.cs"
+InventoryService="*res://Scripts/Systems/InventoryService.cs"
+QuestService="*res://Scripts/Systems/QuestService.cs"
+WorldService="*res://Scripts/Systems/WorldService.cs"
+SaveService="*res://Scripts/Systems/SaveService.cs"
+AudioManager="*res://Scripts/Systems/AudioManager.cs"
+
+[input]
+move_left={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":65)]}
+move_right={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":68)]}
+move_forward={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":87)]}
+move_back={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":83)]}
+jump={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":32)]}
+sprint={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":4194325)]}
+attack_light={"deadzone":0.5,"events":[Object(InputEventMouseButton,"button_index":1)]}
+attack_heavy={"deadzone":0.5,"events":[Object(InputEventMouseButton,"button_index":2)]}
+dodge={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":4194322)]}
+block={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":66)]}
+interact={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":69)]}
+transform={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":84)]}
+ability_primary={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":81)]}
+ability_secondary={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":82)]}
