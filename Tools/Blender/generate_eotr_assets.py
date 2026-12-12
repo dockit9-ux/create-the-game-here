@@ -1,0 +1,1027 @@
+#!/usr/bin/env python3
+"""Build original ECHOES OF THE RIFT hero/forms and a Verdant Reach art kit.
+
+Pinned authoring tool: Blender 5.2.5 LTS.
+This script uses only Blender's bundled Python API and original procedural geometry.
+Run:
+  blender --background --factory-startup --python Tools/Blender/generate_eotr_assets.py -- \
+    --output-dir Assets/EchoesOfTheRift/Art/Generated
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+
+PINNED_BLENDER = (5, 2, 5)
+FORM_SPECS = (
+    ("RiftAwakening", "EOTR_Hero_RiftAwakening", (0.035, 0.10, 0.16, 1.0),
+     (0.03, 0.88, 0.78, 1.0), (0.10, 0.48, 0.55, 1.0), "TEAL"),
+    ("WildheartAscension", "EOTR_Hero_WildheartAscension", (0.10, 0.16, 0.09, 1.0),
+     (0.31, 0.62, 0.18, 1.0), (0.68, 0.36, 0.12, 1.0), "ROOT"),
+    ("AstralAscendant", "EOTR_Hero_AstralAscendant", (0.10, 0.13, 0.25, 1.0),
+     (0.42, 0.67, 1.0, 1.0), (0.80, 0.90, 1.0, 1.0), "ASTRAL"),
+    ("RiftSovereign", "EOTR_Hero_RiftSovereign", (0.045, 0.025, 0.085, 1.0),
+     (0.72, 0.11, 0.94, 1.0), (0.92, 0.58, 1.0, 1.0), "VOID"),
+)
+
+
+def parse_args():
+    raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", default="Assets/EchoesOfTheRift/Art/Generated")
+    parser.add_argument("--seed", type=int, default=260611)
+    return parser.parse_args(raw)
+
+
+def activate(obj):
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    return obj
+
+
+def apply_transform(obj):
+    activate(obj)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+
+
+def make_material(name, color, metallic=0.0, roughness=0.55, emission=None, emission_strength=0.0):
+    existing = bpy.data.materials.get(name)
+    material = existing if existing else bpy.data.materials.new(name)
+    material.diffuse_color = color
+    material.use_nodes = True
+    shader = material.node_tree.nodes.get("Principled BSDF")
+    if shader:
+        shader.inputs["Base Color"].default_value = color
+        shader.inputs["Metallic"].default_value = metallic
+        shader.inputs["Roughness"].default_value = roughness
+        emission_socket = shader.inputs.get("Emission Color") or shader.inputs.get("Emission")
+        strength_socket = shader.inputs.get("Emission Strength")
+        if emission is not None and emission_socket is not None:
+            emission_socket.default_value = emission
+        if strength_socket is not None:
+            strength_socket.default_value = max(0.0, emission_strength)
+    return material
+
+
+def assign_material(obj, material):
+    if obj.data.materials:
+        obj.data.materials.clear()
+    obj.data.materials.append(material)
+    return obj
+
+
+def weight_to_bone(obj, bone_name):
+    group = obj.vertex_groups.new(name=bone_name)
+    if len(obj.data.vertices):
+        group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    return obj
+
+
+def add_sphere(name, location, scale, material, bone=None, segments=20, rings=12):
+    bpy.ops.mesh.primitive_uv_sphere_add(
+        segments=segments, ring_count=rings, radius=1.0, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = scale
+    apply_transform(obj)
+    assign_material(obj, material)
+    for polygon in obj.data.polygons:
+        polygon.use_smooth = True
+    if bone:
+        weight_to_bone(obj, bone)
+    return obj
+
+
+def add_ico(name, location, scale, material, subdivisions=2, bone=None):
+    bpy.ops.mesh.primitive_ico_sphere_add(
+        subdivisions=subdivisions, radius=1.0, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = scale
+    apply_transform(obj)
+    assign_material(obj, material)
+    if bone:
+        weight_to_bone(obj, bone)
+    return obj
+
+
+def add_cube(name, location, scale, material, bevel=0.035, bone=None):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = scale
+    apply_transform(obj)
+    if bevel > 0:
+        modifier = obj.modifiers.new("Crafted edge bevel", "BEVEL")
+        modifier.width = bevel
+        modifier.segments = 2
+        modifier.limit_method = "ANGLE"
+        activate(obj)
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+    assign_material(obj, material)
+    if bone:
+        weight_to_bone(obj, bone)
+    return obj
+
+
+def add_cylinder(name, start, end, radius, material, radius_top=None, bone=None, vertices=12):
+    a, b = Vector(start), Vector(end)
+    direction = b - a
+    if direction.length < 0.0001:
+        raise ValueError("Zero-length cylinder: " + name)
+    top = radius if radius_top is None else radius_top
+    bpy.ops.mesh.primitive_cone_add(
+        vertices=vertices, radius1=radius, radius2=top,
+        depth=direction.length, location=(a + b) * 0.5)
+    obj = bpy.context.object
+    obj.name = name
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
+    apply_transform(obj)
+    assign_material(obj, material)
+    for polygon in obj.data.polygons:
+        if len(polygon.vertices) > 4:
+            polygon.use_smooth = True
+    if bone:
+        weight_to_bone(obj, bone)
+    return obj
+
+
+def add_torus(name, location, major_radius, minor_radius, material, bone=None, rotation=None):
+    bpy.ops.mesh.primitive_torus_add(
+        major_segments=32, minor_segments=8,
+        location=location, major_radius=major_radius, minor_radius=minor_radius)
+    obj = bpy.context.object
+    obj.name = name
+    if rotation:
+        obj.rotation_euler = rotation
+    apply_transform(obj)
+    assign_material(obj, material)
+    for polygon in obj.data.polygons:
+        polygon.use_smooth = True
+    if bone:
+        weight_to_bone(obj, bone)
+    return obj
+
+
+def create_armature(name):
+    data = bpy.data.armatures.new(name + "_Skeleton")
+    rig = bpy.data.objects.new(name + "_Rig", data)
+    bpy.context.collection.objects.link(rig)
+    rig.show_in_front = True
+    activate(rig)
+    bpy.ops.object.mode_set(mode="EDIT")
+
+    bones = {
+        "Root": ((0, 0, 0.0), (0, 0, 0.18), None),
+        "Hips": ((0, 0, 0.88), (0, 0, 1.12), "Root"),
+        "Spine": ((0, 0, 1.12), (0, 0, 1.53), "Hips"),
+        "Chest": ((0, 0, 1.53), (0, 0, 1.83), "Spine"),
+        "Neck": ((0, 0, 1.83), (0, 0, 2.03), "Chest"),
+        "Head": ((0, 0, 2.03), (0, 0, 2.35), "Neck"),
+        "LeftShoulder": ((0, 0, 1.78), (-0.34, 0, 1.76), "Chest"),
+        "LeftUpperArm": ((-0.34, 0, 1.76), (-0.51, 0, 1.48), "LeftShoulder"),
+        "LeftLowerArm": ((-0.51, 0, 1.48), (-0.63, 0, 1.20), "LeftUpperArm"),
+        "LeftHand": ((-0.63, 0, 1.20), (-0.75, -0.02, 1.18), "LeftLowerArm"),
+        "RightShoulder": ((0, 0, 1.78), (0.34, 0, 1.76), "Chest"),
+        "RightUpperArm": ((0.34, 0, 1.76), (0.51, 0, 1.48), "RightShoulder"),
+        "RightLowerArm": ((0.51, 0, 1.48), (0.63, 0, 1.20), "RightUpperArm"),
+        "RightHand": ((0.63, 0, 1.20), (0.75, -0.02, 1.18), "RightLowerArm"),
+        "LeftUpperLeg": ((-0.14, 0, 0.98), (-0.15, 0, 0.56), "Hips"),
+        "LeftLowerLeg": ((-0.15, 0, 0.56), (-0.15, 0, 0.18), "LeftUpperLeg"),
+        "LeftFoot": ((-0.15, 0, 0.18), (-0.15, -0.24, 0.08), "LeftLowerLeg"),
+        "RightUpperLeg": ((0.14, 0, 0.98), (0.15, 0, 0.56), "Hips"),
+        "RightLowerLeg": ((0.15, 0, 0.56), (0.15, 0, 0.18), "RightUpperLeg"),
+        "RightFoot": ((0.15, 0, 0.18), (0.15, -0.24, 0.08), "RightLowerLeg"),
+    }
+    edit_bones = {}
+    for bone_name, (head, tail, parent_name) in bones.items():
+        bone = data.edit_bones.new(bone_name)
+        bone.head = head
+        bone.tail = tail
+        edit_bones[bone_name] = bone
+        if parent_name:
+            bone.parent = edit_bones[parent_name]
+    edit_bones["Root"].use_deform = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return rig
+
+
+def join_skinned_parts(parts, rig, mesh_name):
+    if not parts:
+        raise RuntimeError("No hero mesh parts were generated.")
+    activate(parts[0])
+    for obj in parts:
+        obj.select_set(True)
+    bpy.ops.object.join()
+    mesh = bpy.context.object
+    mesh.name = mesh_name
+    mesh.parent = rig
+    mesh.matrix_parent_inverse = rig.matrix_world.inverted()
+    modifier = mesh.modifiers.new("Production skin", "ARMATURE")
+    modifier.object = rig
+    modifier.use_deform_preserve_volume = True
+    mesh.data.name = mesh_name + "_Mesh"
+    return mesh
+
+
+def add_socket(rig, name, bone_name):
+    socket = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(socket)
+    socket.empty_display_type = "ARROWS"
+    socket.empty_display_size = 0.12
+    socket.parent = rig
+    socket.parent_type = "BONE"
+    socket.parent_bone = bone_name
+    socket.location = (0.0, 0.0, 0.0)
+    return socket
+
+
+def set_pose(rig, pose):
+    for bone in rig.pose.bones:
+        bone.rotation_mode = "XYZ"
+        bone.rotation_euler = (0.0, 0.0, 0.0)
+    for bone_name, angles in pose.items():
+        target = rig.pose.bones.get(bone_name)
+        if target:
+            target.rotation_euler = tuple(math.radians(value) for value in angles)
+
+
+def add_action(rig, name, keyframes, cyclic=False):
+    animation_data = rig.animation_data_create()
+    action = bpy.data.actions.new(name)
+    animation_data.action = action
+    if hasattr(action, "slots") and hasattr(animation_data, "action_slot"):
+        try:
+            slot = action.slots.new(id_type="OBJECT", name=rig.name)
+            animation_data.action_slot = slot
+        except (TypeError, RuntimeError):
+            pass
+
+    for frame, pose in keyframes:
+        set_pose(rig, pose)
+        bpy.context.scene.frame_set(frame)
+        for pose_bone in rig.pose.bones:
+            pose_bone.keyframe_insert(
+                data_path="rotation_euler", frame=frame, group=pose_bone.name)
+
+    if hasattr(action, "use_fake_user"):
+        action.use_fake_user = True
+    try:
+        for curve in action.fcurves:
+            if cyclic:
+                curve.modifiers.new("CYCLES")
+            for point in curve.keyframe_points:
+                point.interpolation = "BEZIER"
+    except AttributeError:
+        pass
+
+    # Retain each clip as a named NLA strip so FBX export writes separate clips.
+    track = animation_data.nla_tracks.new()
+    track.name = name
+    strip = track.strips.new(name, 1, action)
+    strip.blend_type = "REPLACE"
+    strip.extrapolation = "NOTHING"
+    animation_data.action = None
+    if hasattr(animation_data, "action_slot"):
+        try:
+            animation_data.action_slot = None
+        except (TypeError, RuntimeError):
+            pass
+    return action
+
+
+def create_hero_actions(rig, form_name):
+    neutral = {}
+    add_action(rig, "Idle", [
+        (1, neutral),
+        (13, {"Spine": (1.5, 0, 0), "Chest": (-1.5, 0, 0),
+              "LeftUpperArm": (0, 0, -2), "RightUpperArm": (0, 0, 2)}),
+        (25, neutral)], cyclic=True)
+    add_action(rig, "Walk", [
+        (1, {"LeftUpperArm": (0, 0, -22), "RightUpperArm": (0, 0, 22),
+             "LeftUpperLeg": (0, 0, 24), "RightUpperLeg": (0, 0, -24)}),
+        (7, {"LeftUpperArm": (0, 0, 0), "RightUpperArm": (0, 0, 0),
+             "LeftUpperLeg": (0, 0, 0), "RightUpperLeg": (0, 0, 0)}),
+        (13, {"LeftUpperArm": (0, 0, 22), "RightUpperArm": (0, 0, -22),
+              "LeftUpperLeg": (0, 0, -24), "RightUpperLeg": (0, 0, 24)}),
+        (19, {"LeftUpperArm": (0, 0, 0), "RightUpperArm": (0, 0, 0),
+              "LeftUpperLeg": (0, 0, 0), "RightUpperLeg": (0, 0, 0)}),
+        (25, {"LeftUpperArm": (0, 0, -22), "RightUpperArm": (0, 0, 22),
+              "LeftUpperLeg": (0, 0, 24), "RightUpperLeg": (0, 0, -24)})], cyclic=True)
+    add_action(rig, "Run", [
+        (1, {"LeftUpperArm": (0, 0, -38), "RightUpperArm": (0, 0, 38),
+             "LeftUpperLeg": (0, 0, 42), "RightUpperLeg": (0, 0, -42),
+             "Spine": (7, 0, 0)}),
+        (7, {"LeftUpperArm": (0, 0, 28), "RightUpperArm": (0, 0, -28),
+             "LeftUpperLeg": (0, 0, -34), "RightUpperLeg": (0, 0, 34),
+             "Spine": (7, 0, 0)}),
+        (13, {"LeftUpperArm": (0, 0, 38), "RightUpperArm": (0, 0, -38),
+              "LeftUpperLeg": (0, 0, -42), "RightUpperLeg": (0, 0, 42),
+              "Spine": (7, 0, 0)}),
+        (19, {"LeftUpperArm": (0, 0, -28), "RightUpperArm": (0, 0, 28),
+              "LeftUpperLeg": (0, 0, 34), "RightUpperLeg": (0, 0, -34),
+              "Spine": (7, 0, 0)}),
+        (25, {"LeftUpperArm": (0, 0, -38), "RightUpperArm": (0, 0, 38),
+              "LeftUpperLeg": (0, 0, 42), "RightUpperLeg": (0, 0, -42),
+              "Spine": (7, 0, 0)})], cyclic=True)
+    add_action(rig, "Attack_Light", [
+        (1, {"Chest": (0, -10, 0), "RightUpperArm": (8, -15, 18),
+             "RightLowerArm": (-6, 0, 12)}),
+        (6, {"Chest": (0, 16, 0), "RightUpperArm": (-18, 10, -62),
+             "RightLowerArm": (-20, 0, -24)}),
+        (12, {"Chest": (0, -6, 0), "RightUpperArm": (0, 0, 0),
+              "RightLowerArm": (0, 0, 0)})])
+    add_action(rig, "Attack_Heavy", [
+        (1, {"Chest": (-8, -14, 0), "RightUpperArm": (25, -12, 48),
+             "RightLowerArm": (-20, 0, 20), "LeftUpperArm": (12, 0, -18)}),
+        (8, {"Chest": (15, 20, 0), "RightUpperArm": (-32, 15, -78),
+             "RightLowerArm": (-12, 0, -16), "LeftUpperArm": (-12, 0, 18)}),
+        (16, {"Chest": (0, 0, 0), "RightUpperArm": (0, 0, 0),
+              "RightLowerArm": (0, 0, 0), "LeftUpperArm": (0, 0, 0)})])
+    add_action(rig, "Dodge", [
+        (1, {"Spine": (18, 0, 0), "Hips": (-12, 0, 0),
+             "LeftUpperArm": (22, 0, -24), "RightUpperArm": (22, 0, 24)}),
+        (6, {"Spine": (28, 0, 0), "Hips": (-18, 0, 0),
+             "LeftUpperLeg": (35, 0, 12), "RightUpperLeg": (35, 0, -12)}),
+        (13, neutral)])
+    transform_keys = [
+        (1, {"Hips": (0, 0, 0), "Spine": (-8, 0, 0),
+             "LeftUpperArm": (0, 0, -20), "RightUpperArm": (0, 0, 20)}),
+        (8, {"Hips": (-8, 0, 0), "Spine": (20, 0, 0),
+             "LeftUpperArm": (-30, 0, -76), "RightUpperArm": (-30, 0, 76),
+             "LeftLowerArm": (-22, 0, -10), "RightLowerArm": (-22, 0, 10)}),
+        (16, {"Hips": (0, 0, 0), "Spine": (-12, 0, 0),
+              "LeftUpperArm": (-4, 0, -40), "RightUpperArm": (-4, 0, 40)}),
+        (24, neutral)]
+    add_action(rig, "Transform", transform_keys)
+    add_action(rig, "Transform_End", [
+        (1, {"Hips": (-3, 0, 0), "Spine": (14, 0, 0),
+             "LeftUpperArm": (-18, 0, -36), "RightUpperArm": (-18, 0, 36)}),
+        (7, {"Hips": (2, 0, 0), "Spine": (-5, 0, 0),
+             "LeftUpperArm": (8, 0, -15), "RightUpperArm": (8, 0, 15)}),
+        (14, neutral)])
+
+    block_pose = {
+        "Hips": (-7, 0, 0), "Spine": (-8, 0, 0),
+        "LeftUpperArm": (-42, 0, -38), "LeftLowerArm": (-58, 0, -15),
+        "RightUpperArm": (-42, 0, 38), "RightLowerArm": (-58, 0, 15),
+    }
+    add_action(rig, "Block", [(1, block_pose), (16, block_pose)], cyclic=True)
+    add_action(rig, "Parry", [
+        (1, {"Spine": (-7, -8, 0), "RightUpperArm": (-42, -18, -30),
+             "RightLowerArm": (-48, 0, -10), "LeftUpperArm": (-20, 0, -24)}),
+        (5, {"Spine": (5, 20, 0), "RightUpperArm": (-10, 18, -76),
+             "RightLowerArm": (-25, 0, -32), "LeftUpperArm": (-28, 0, -12)}),
+        (11, neutral)])
+    add_action(rig, "HitReact", [
+        (1, {"Hips": (4, 0, 0), "Spine": (-20, 0, 0),
+             "Chest": (-12, 0, 0), "LeftUpperArm": (12, 0, -55),
+             "RightUpperArm": (12, 0, 55)}),
+        (6, {"Hips": (0, 0, 0), "Spine": (-10, 0, 0),
+             "Chest": (-6, 0, 0), "LeftUpperArm": (5, 0, -28),
+             "RightUpperArm": (5, 0, 28)}),
+        (12, neutral)])
+    add_action(rig, "Jump", [
+        (1, {"Spine": (-4, 0, 0), "LeftUpperArm": (-18, 0, -24),
+             "RightUpperArm": (-18, 0, 24)}),
+        (5, {"Hips": (-14, 0, 0), "Spine": (8, 0, 0),
+             "LeftUpperArm": (-55, 0, -40), "RightUpperArm": (-55, 0, 40),
+             "LeftUpperLeg": (28, 0, -6), "RightUpperLeg": (28, 0, 6),
+             "LeftLowerLeg": (-38, 0, 0), "RightLowerLeg": (-38, 0, 0)}),
+        (12, {"Hips": (-8, 0, 0), "Spine": (4, 0, 0),
+              "LeftUpperArm": (-32, 0, -32), "RightUpperArm": (-32, 0, 32),
+              "LeftUpperLeg": (16, 0, -4), "RightUpperLeg": (16, 0, 4)})])
+    add_action(rig, "Fall", [
+        (1, {"Spine": (18, 0, 0), "LeftUpperArm": (-22, 0, -48),
+             "RightUpperArm": (-22, 0, 48), "LeftUpperLeg": (10, 0, -10),
+             "RightUpperLeg": (10, 0, 10)}),
+        (8, {"Spine": (22, 0, 0), "LeftUpperArm": (-30, 0, -54),
+             "RightUpperArm": (-30, 0, 54), "LeftUpperLeg": (16, 0, -12),
+             "RightUpperLeg": (16, 0, 12)})], cyclic=True)
+    add_action(rig, "Land", [
+        (1, {"Hips": (-22, 0, 0), "Spine": (16, 0, 0),
+             "LeftUpperArm": (-22, 0, -28), "RightUpperArm": (-22, 0, 28),
+             "LeftUpperLeg": (32, 0, -6), "RightUpperLeg": (32, 0, 6),
+             "LeftLowerLeg": (-52, 0, 0), "RightLowerLeg": (-52, 0, 0)}),
+        (7, {"Hips": (-8, 0, 0), "Spine": (5, 0, 0)}),
+        (13, neutral)])
+    add_action(rig, "Interact", [
+        (1, {"Spine": (8, 0, 0), "RightUpperArm": (-28, 0, -30),
+             "RightLowerArm": (-35, 0, 5)}),
+        (7, {"Spine": (20, 0, 0), "RightUpperArm": (-52, 0, -22),
+             "RightLowerArm": (-22, 0, 8)}),
+        (15, neutral)])
+    add_action(rig, "Cast", [
+        (1, {"Spine": (-7, 0, 0), "LeftUpperArm": (-34, 0, -46),
+             "RightUpperArm": (-34, 0, 46)}),
+        (7, {"Spine": (4, 0, 0), "LeftUpperArm": (-72, 0, -24),
+             "RightUpperArm": (-72, 0, 24), "LeftLowerArm": (-24, 0, -10),
+             "RightLowerArm": (-24, 0, 10)}),
+        (15, neutral)])
+    add_action(rig, "Victory", [
+        (1, {"Spine": (-5, 0, 0), "LeftUpperArm": (-28, 0, -52),
+             "RightUpperArm": (-28, 0, 52)}),
+        (7, {"Spine": (-12, 0, 0), "LeftUpperArm": (-82, 0, -22),
+             "RightUpperArm": (-82, 0, 22)}),
+        (20, {"Spine": (-8, 0, 0), "LeftUpperArm": (-75, 0, -20),
+              "RightUpperArm": (-75, 0, 20)})])
+    add_action(rig, "Defeat", [
+        (1, {"Hips": (-8, 0, 0), "Spine": (12, 0, 0),
+             "LeftUpperArm": (18, 0, -16), "RightUpperArm": (18, 0, 16)}),
+        (9, {"Hips": (38, 0, 0), "Spine": (30, 0, 0),
+             "LeftUpperArm": (44, 0, -18), "RightUpperArm": (44, 0, 18),
+             "LeftUpperLeg": (58, 0, -12), "RightUpperLeg": (58, 0, 12)}),
+        (18, {"Hips": (62, 0, 0), "Spine": (40, 0, 0),
+              "LeftUpperArm": (66, 0, -18), "RightUpperArm": (66, 0, 18)})])
+
+    finisher_name = {
+        "WildheartAscension": "Finisher_Wildheart",
+        "AstralAscendant": "Technique_CelestialSpear",
+        "RiftSovereign": "Ultimate_VoidImpact",
+        "RiftAwakening": "Technique_RiftBlast",
+    }[form_name]
+    add_action(rig, finisher_name, [
+        (1, {"Chest": (-12, 0, 0), "RightUpperArm": (28, 0, 54),
+             "LeftUpperArm": (28, 0, -54)}),
+        (9, {"Chest": (18, 0, 0), "RightUpperArm": (-35, 0, -35),
+             "LeftUpperArm": (-35, 0, 35)}),
+        (18, neutral)])
+    bpy.context.scene.frame_set(1)
+
+
+def build_hero_variant(form_name, object_name, base_color, aura_color, metal_color, aura_style):
+    body_mat = make_material(object_name + "_Body", base_color, 0.18, 0.48)
+    armour_mat = make_material(object_name + "_Armour", metal_color, 0.78, 0.28)
+    dark_mat = make_material(object_name + "_DarkMetal", (0.025, 0.035, 0.055, 1), 0.83, 0.3)
+    aura_mat = make_material(object_name + "_Energy", aura_color, 0.42, 0.2,
+                             aura_color, 3.2)
+    trim_mat = make_material(object_name + "_Trim", (0.82, 0.66, 0.34, 1), 0.78, 0.25)
+    parts = []
+    rig = create_armature(object_name)
+
+    def sphere(name, loc, scale, mat, bone, **kwargs):
+        parts.append(add_sphere(object_name + "_" + name, loc, scale, mat, bone, **kwargs))
+    def ico(name, loc, scale, mat, bone, subdivisions=2):
+        parts.append(add_ico(object_name + "_" + name, loc, scale, mat, subdivisions, bone))
+    def cube(name, loc, scale, mat, bone, bevel=0.035):
+        parts.append(add_cube(object_name + "_" + name, loc, scale, mat, bevel, bone))
+    def cyl(name, a, b, radius, mat, bone, top=None, vertices=12):
+        parts.append(add_cylinder(object_name + "_" + name, a, b, radius, mat, top, bone, vertices))
+    def torus(name, loc, major, minor, mat, bone, rotation=None):
+        parts.append(add_torus(object_name + "_" + name, loc, major, minor, mat, bone, rotation))
+
+    # Fully modelled humanoid base: connected anatomical volumes and articulated armour.
+    sphere("Pelvis", (0, 0, 0.99), (0.23, 0.17, 0.17), body_mat, "Hips")
+    sphere("Abdomen", (0, 0, 1.31), (0.25, 0.18, 0.27), body_mat, "Spine")
+    sphere("Chest", (0, 0, 1.64), (0.36, 0.22, 0.30), body_mat, "Chest")
+    cyl("Neck", (0, 0, 1.82), (0, 0, 2.04), 0.095, body_mat, "Neck", 0.08)
+    sphere("Head", (0, 0, 2.16), (0.19, 0.17, 0.23), body_mat, "Head", segments=24, rings=16)
+    sphere("JawGuard", (0, -0.07, 2.06), (0.16, 0.12, 0.075), armour_mat, "Head")
+    cube("Chestplate", (0, -0.205, 1.66), (0.51, 0.075, 0.35), armour_mat, "Chest", 0.065)
+    cube("ChestInset", (0, -0.249, 1.65), (0.25, 0.035, 0.19), dark_mat, "Chest", 0.025)
+    sphere("RiftCore", (0, -0.278, 1.65), (0.083, 0.035, 0.083), aura_mat, "Chest")
+    torus("CoreRing", (0, -0.282, 1.65), 0.12, 0.014, trim_mat, "Chest", (math.pi / 2, 0, 0))
+    cube("Belt", (0, -0.015, 1.07), (0.48, 0.30, 0.095), dark_mat, "Hips", 0.035)
+    cube("Buckle", (0, -0.177, 1.08), (0.12, 0.035, 0.11), trim_mat, "Hips", 0.018)
+
+    # Face, luminous eyes and an angular crest preserve the original stick-warrior identity.
+    sphere("LeftEye", (-0.075, -0.156, 2.18), (0.034, 0.025, 0.021), aura_mat, "Head")
+    sphere("RightEye", (0.075, -0.156, 2.18), (0.034, 0.025, 0.021), aura_mat, "Head")
+    cube("Brow", (0, -0.165, 2.235), (0.30, 0.035, 0.045), dark_mat, "Head", 0.015)
+    cyl("Crest", (0, 0.0, 2.28), (0, 0.0, 2.52), 0.065, armour_mat, "Head", 0.012, 8)
+
+    # Arms are separate weighted upper-arm, forearm and hand segments.
+    for side, sign in (("Left", -1), ("Right", 1)):
+        shoulder = (sign * 0.34, 0, 1.76)
+        elbow = (sign * 0.51, 0, 1.48)
+        wrist = (sign * 0.63, 0, 1.20)
+        hand = (sign * 0.72, -0.02, 1.18)
+        sphere(side + "ShoulderJoint", shoulder, (0.12, 0.12, 0.13), body_mat, side + "Shoulder")
+        cyl(side + "UpperArm", shoulder, elbow, 0.09, body_mat, side + "UpperArm", 0.075)
+        cyl(side + "Forearm", elbow, wrist, 0.073, body_mat, side + "LowerArm", 0.058)
+        sphere(side + "Elbow", elbow, (0.078, 0.078, 0.078), dark_mat, side + "LowerArm")
+        sphere(side + "Hand", hand, (0.085, 0.065, 0.09), body_mat, side + "Hand")
+        cyl(side + "ShoulderPlate", (sign * 0.28, 0, 1.83),
+            (sign * 0.49, 0, 1.76), 0.16, armour_mat, side + "Shoulder", 0.075)
+        cyl(side + "ForearmBracer", (sign * 0.53, -0.005, 1.45),
+            (sign * 0.66, -0.005, 1.22), 0.105, armour_mat, side + "LowerArm", 0.065)
+        cyl(side + "WristTrim", (sign * 0.61, -0.005, 1.25),
+            (sign * 0.67, -0.005, 1.21), 0.11, trim_mat, side + "LowerArm", 0.09)
+        for finger in range(3):
+            sphere(side + "Finger" + str(finger),
+                   (sign * (0.69 + finger * 0.025), -0.065, 1.13),
+                   (0.025, 0.045, 0.055), dark_mat, side + "Hand", segments=12, rings=8)
+
+    # Legs are articulated from hips to boot soles; each segment has its own skin weight.
+    for side, sign in (("Left", -1), ("Right", 1)):
+        hip = (sign * 0.14, 0, 0.98)
+        knee = (sign * 0.15, 0, 0.56)
+        ankle = (sign * 0.15, 0, 0.18)
+        toe = (sign * 0.15, -0.25, 0.09)
+        sphere(side + "Hip", hip, (0.14, 0.14, 0.15), body_mat, "Hips")
+        cyl(side + "Thigh", hip, knee, 0.12, body_mat, side + "UpperLeg", 0.09)
+        cyl(side + "Shin", knee, ankle, 0.085, body_mat, side + "LowerLeg", 0.065)
+        sphere(side + "KneeJoint", knee, (0.10, 0.10, 0.095), dark_mat, side + "LowerLeg")
+        cube(side + "KneeGuard", (sign * 0.15, -0.09, 0.57),
+             (0.19, 0.15, 0.15), armour_mat, side + "LowerLeg", 0.035)
+        cyl(side + "Greave", (sign * 0.15, -0.015, 0.48),
+            (sign * 0.15, -0.015, 0.22), 0.105, armour_mat, side + "LowerLeg", 0.067)
+        sphere(side + "Boot", (sign * 0.15, -0.095, 0.13),
+               (0.13, 0.23, 0.12), dark_mat, side + "Foot")
+        cube(side + "BootPlate", (sign * 0.15, -0.22, 0.17),
+             (0.20, 0.15, 0.075), armour_mat, side + "Foot", 0.025)
+
+    # Back-mounted energy rings make the silhouette readable from the gameplay camera.
+    torus("BackEnergyRing", (0, 0.20, 1.63), 0.22, 0.025, aura_mat, "Chest", (math.pi / 2, 0, 0))
+    sphere("BackCore", (0, 0.22, 1.64), (0.11, 0.055, 0.11), aura_mat, "Chest")
+
+    if form_name == "RiftAwakening":
+        for sign in (-1, 1):
+            cyl("AwakeningEnergySpine", (sign * 0.28, 0.05, 1.82),
+                (sign * 0.40, 0.05, 2.08), 0.055, aura_mat, "Chest", 0.012, 8)
+        torus("AwakeningHalo", (0, 0.04, 2.42), 0.19, 0.022, aura_mat, "Head")
+    elif form_name == "WildheartAscension":
+        # Root/leaf silhouette and antler crown are geometry, not a colour-only recolour.
+        for sign in (-1, 1):
+            cyl("WildheartAntler", (sign * 0.09, 0, 2.29),
+                (sign * 0.30, 0.02, 2.62), 0.065, trim_mat, "Head", 0.012, 7)
+            cyl("WildheartBranch", (sign * 0.22, 0.02, 2.50),
+                (sign * 0.39, 0.02, 2.56), 0.032, aura_mat, "Head", 0.008, 7)
+            ico("WildheartShoulderLeaf", (sign * 0.43, -0.03, 1.84),
+                (0.20, 0.11, 0.12), aura_mat, side_bone(sign), 2)
+            for ring in range(3):
+                torus("RootWrap", (sign * 0.15, 0, 0.34 + ring * 0.09),
+                      0.095, 0.018, trim_mat, "LeftLowerLeg" if sign < 0 else "RightLowerLeg")
+    elif form_name == "AstralAscendant":
+        torus("AstralHalo", (0, 0.16, 2.18), 0.37, 0.025, aura_mat, "Head", (math.pi / 2, 0, 0))
+        torus("AstralChestOrbit", (0, 0.0, 1.65), 0.36, 0.018, trim_mat, "Chest", (0, math.pi / 2, 0))
+        for sign in (-1, 1):
+            ico("AstralShoulderStar", (sign * 0.42, -0.10, 1.82),
+                (0.13, 0.13, 0.19), aura_mat, "LeftShoulder" if sign < 0 else "RightShoulder", 2)
+            sphere("AstralOrbitNode", (sign * 0.50, 0.05, 2.05),
+                   (0.055, 0.055, 0.055), trim_mat, "Chest", segments=12, rings=8)
+    elif form_name == "RiftSovereign":
+        for sign in (-1, 1):
+            cyl("SovereignCrownHorn", (sign * 0.08, 0, 2.28),
+                (sign * 0.36, 0.02, 2.70), 0.075, trim_mat, "Head", 0.006, 8)
+            cyl("SovereignBackSpine", (sign * 0.20, 0.19, 1.62),
+                (sign * 0.48, 0.34, 2.16), 0.085, aura_mat, "Chest", 0.012, 8)
+            cyl("SovereignWingShard", (sign * 0.35, 0.18, 1.82),
+                (sign * 0.72, 0.20, 2.18), 0.12, dark_mat, "Chest", 0.008, 6)
+        torus("SovereignRiftHalo", (0, 0.24, 2.20), 0.48, 0.032, aura_mat, "Chest", (math.pi / 2, 0, 0))
+        for index in range(5):
+            z = 1.25 + index * 0.14
+            sphere("SovereignEnergyNode", (0, -0.25, z),
+                   (0.028, 0.025, 0.028), aura_mat, "Chest", segments=12, rings=8)
+
+    # Weapon is part of the skinned mesh and follows the RightHand bone.
+    hand = (0.72, -0.02, 1.18)
+    blade_tip = (0.88, -0.03, 1.89 if form_name != "RiftSovereign" else 2.0)
+    cyl("SwordHandle", hand, (0.75, -0.02, 1.36), 0.035, dark_mat, "RightHand", 0.035)
+    cyl("SwordGuard", (0.64, -0.02, 1.36), (0.86, -0.02, 1.36),
+        0.025, trim_mat, "RightHand", 0.025)
+    cyl("SwordBlade", (0.75, -0.02, 1.36), blade_tip,
+        0.085, armour_mat, "RightHand", 0.008, 8)
+    cyl("SwordEnergyEdge", (0.78, -0.075, 1.45), (0.87, -0.075, blade_tip[2] - 0.05),
+        0.014, aura_mat, "RightHand", 0.002, 6)
+
+    mesh = join_skinned_parts(parts, rig, object_name + "_SkinnedMesh")
+    add_socket(rig, "WeaponSocket_R", "RightHand")
+    add_socket(rig, "WeaponSocket_L", "LeftHand")
+    add_socket(rig, "BackSocket", "Chest")
+    create_hero_actions(rig, form_name)
+    rig["eotr_asset_role"] = "Original rigged protagonist transformation"
+    rig["eotr_form"] = form_name
+    mesh["eotr_skinning"] = "Rigid per-bone weights with full humanoid hierarchy"
+    mesh["eotr_vertex_count"] = len(mesh.data.vertices)
+    return rig, mesh
+
+
+def side_bone(sign):
+    return "LeftShoulder" if sign < 0 else "RightShoulder"
+
+
+def make_terrain(material):
+    vertices, faces = [], []
+    resolution = 44
+    extent = 36.0
+    for y in range(resolution + 1):
+        for x in range(resolution + 1):
+            px = (x / resolution - 0.5) * extent
+            py = (y / resolution - 0.5) * extent
+            height = (math.sin(px * 0.31) * 0.22 +
+                      math.cos(py * 0.27) * 0.18 +
+                      math.sin((px + py) * 0.18) * 0.11)
+            # Keep the main exploration corridor readable and relatively flat.
+            corridor = max(0.0, 1.0 - abs(px) / 3.6) * 0.65
+            height *= 1.0 - corridor
+            vertices.append((px, py, height))
+    row = resolution + 1
+    for y in range(resolution):
+        for x in range(resolution):
+            a = y * row + x
+            faces.append((a, a + 1, a + row + 1, a + row))
+    mesh_data = bpy.data.meshes.new("VerdantReach_Terrain_Mesh")
+    mesh_data.from_pydata(vertices, [], faces)
+    mesh_data.update()
+    obj = bpy.data.objects.new("VerdantReach_Terrain", mesh_data)
+    bpy.context.collection.objects.link(obj)
+    assign_material(obj, material)
+    for polygon in mesh_data.polygons:
+        polygon.use_smooth = True
+    obj["eotr_role"] = "Hand-shaped procedural terrain source for authored region art pass"
+    return obj
+
+
+def make_water(material):
+    vertices, faces = [], []
+    segments = 54
+    for index in range(segments + 1):
+        t = index / segments
+        y = -10.5 + t * 21.0
+        x = -4.6 + math.sin(t * math.pi * 2.2) * 1.7
+        width = 1.55 + math.sin(t * math.pi) * 0.18
+        z = 0.18 + math.sin(t * math.pi * 6.0) * 0.035
+        vertices.extend(((x - width, y, z), (x + width, y, z)))
+    for index in range(segments):
+        base = index * 2
+        faces.append((base, base + 1, base + 3, base + 2))
+    data = bpy.data.meshes.new("VerdantReach_River_Mesh")
+    data.from_pydata(vertices, [], faces)
+    data.update()
+    obj = bpy.data.objects.new("VerdantReach_River_Surface", data)
+    bpy.context.collection.objects.link(obj)
+    assign_material(obj, material)
+    for polygon in data.polygons:
+        polygon.use_smooth = True
+    return obj
+
+
+def build_forest_kit(seed):
+    rng = random.Random(seed)
+    terrain = make_material("EOTR_Verdant_Terrain", (0.12, 0.25, 0.09, 1), 0.0, 0.92)
+    bark = make_material("EOTR_Ancient_Bark", (0.18, 0.075, 0.035, 1), 0.0, 0.9)
+    leaf_dark = make_material("EOTR_Deep_Foliage", (0.055, 0.22, 0.10, 1), 0.0, 0.88)
+    leaf_light = make_material("EOTR_Forest_Canopy", (0.20, 0.39, 0.12, 1), 0.0, 0.78)
+    stone = make_material("EOTR_Mossy_Stone", (0.28, 0.33, 0.29, 1), 0.12, 0.82)
+    stone_dark = make_material("EOTR_Ruin_Shadow_Stone", (0.10, 0.15, 0.15, 1), 0.2, 0.7)
+    gold = make_material("EOTR_Ancient_Bronze", (0.58, 0.37, 0.12, 1), 0.78, 0.32)
+    water = make_material("EOTR_River_Enamel", (0.025, 0.25, 0.34, 1), 0.64, 0.18,
+                          (0.015, 0.10, 0.16, 1), 0.35)
+    rift = make_material("EOTR_Rift_Crystal", (0.24, 0.06, 0.52, 1), 0.36, 0.18,
+                         (0.58, 0.12, 0.92, 1), 2.6)
+    grass = make_material("EOTR_Fern_Green", (0.17, 0.37, 0.12, 1), 0.0, 0.88)
+    mushroom = make_material("EOTR_Mooncap", (0.73, 0.66, 0.49, 1), 0.0, 0.72)
+
+    terrain_source = make_terrain(terrain)
+    terrain_collision = terrain_source.copy()
+    terrain_collision.data = terrain_source.data.copy()
+    bpy.context.collection.objects.link(terrain_collision)
+    terrain_collision.name = "EOTR_VerdantReach_TerrainCollision"
+    terrain_collision.data.name = "EOTR_VerdantReach_TerrainCollision_Mesh"
+    terrain_collision.data.materials.clear()
+    terrain_collision["eotr_asset_role"] = "Walkable terrain-only MeshCollider source; no render materials"
+    objects = [terrain_source, make_water(water)]
+
+    # A hand-composed riverbank route with landmark clusters, not a random empty plane.
+    trees = [
+        (-8.2, -7.0, 1.0), (-8.8, -1.8, 1.25), (-8.0, 5.8, 0.92),
+        (-6.4, 9.1, 1.15), (8.5, -8.3, 1.22), (8.8, -3.0, 0.92),
+        (8.0, 4.9, 1.18), (7.3, 9.0, 0.95), (-10.0, 2.7, 0.78),
+        (10.2, 1.2, 0.84), (-4.9, -9.6, 0.78), (4.9, 9.5, 0.82),
+        (-13.0, -13.8, 0.88), (13.3, -14.2, 0.94),
+        (-13.4, 13.0, 0.96), (13.0, 13.8, 0.92),
+        (-5.0, 16.0, 0.80), (5.0, 16.2, 0.84),
+    ]
+    for tree_index, (x, y, scale) in enumerate(trees):
+        height = rng.uniform(4.1, 5.8) * scale
+        base = (x, y, 0.12)
+        top = (x + rng.uniform(-0.15, 0.15), y, height)
+        objects.append(add_cylinder("TreeTrunk_%02d" % tree_index,
+                                    base, top, 0.24 * scale, bark, 0.12 * scale, vertices=10))
+        for branch in range(3):
+            angle = branch * (math.tau / 3.0) + rng.uniform(-0.2, 0.2)
+            start = (x, y, height * rng.uniform(0.54, 0.70))
+            end = (x + math.cos(angle) * 0.95 * scale,
+                   y + math.sin(angle) * 0.75 * scale,
+                   height * rng.uniform(0.74, 0.86))
+            objects.append(add_cylinder("TreeBranch_%02d_%02d" % (tree_index, branch),
+                                        start, end, 0.10 * scale, bark, 0.035 * scale, vertices=8))
+        for canopy in range(5):
+            angle = canopy * math.tau / 5.0
+            loc = (x + math.cos(angle) * 0.74 * scale,
+                   y + math.sin(angle) * 0.60 * scale,
+                   height * rng.uniform(0.76, 0.97))
+            radius = rng.uniform(0.70, 1.02) * scale
+            objects.append(add_ico("Canopy_%02d_%02d" % (tree_index, canopy),
+                                   loc, (radius, radius * 0.88, radius * 0.82),
+                                   leaf_light if canopy % 2 else leaf_dark, 2))
+        objects.append(add_ico("RootFlare_%02d" % tree_index,
+                               (x, y, 0.24), (0.56 * scale, 0.44 * scale, 0.32),
+                               bark, 1))
+
+    # Modular natural stone language: clustered moss boulders and stepping stones.
+    for rock_index in range(28):
+        angle = rng.uniform(0, math.tau)
+        radius = rng.uniform(4.2, 11.5)
+        x = math.cos(angle) * radius
+        y = math.sin(angle) * radius
+        if abs(x) < 3.4:
+            x += 4.2 if x >= 0 else -4.2
+        size = rng.uniform(0.28, 0.95)
+        rock = add_ico("MossBoulder_%02d" % rock_index, (x, y, size * 0.50),
+                       (size, size * rng.uniform(0.75, 1.2), size * rng.uniform(0.65, 1.25)),
+                       stone, 2)
+        objects.append(rock)
+
+    # Ancient gate ruins at the north path, deliberately composed as a recognizable landmark.
+    for x in (-3.6, 3.6):
+        objects.append(add_cube("AncientGate_Pillar", (x, 6.6, 2.05),
+                                (0.88, 0.72, 4.1), stone_dark, 0.08))
+        objects.append(add_cube("AncientGate_Cap", (x, 6.6, 4.12),
+                                (1.15, 0.95, 0.32), stone, 0.06))
+        objects.append(add_cube("AncientGate_BronzeInset", (x, 6.18, 2.7),
+                                (0.43, 0.08, 0.92), gold, 0.035))
+    objects.append(add_cube("AncientGate_Lintel", (0, 6.6, 4.15),
+                             (7.8, 0.74, 0.70), stone_dark, 0.08))
+    objects.append(add_torus("AncientGate_RuneRing", (0, 6.17, 3.25),
+                             0.82, 0.07, gold, rotation=(math.pi / 2, 0, 0)))
+
+    # Shrine, stepped plinth and rift crystal anchor a quest/boss discovery moment.
+    objects.append(add_cube("RiftShrine_Base", (0, 1.9, 0.42), (3.8, 2.6, 0.55), stone_dark, 0.09))
+    objects.append(add_cube("RiftShrine_UpperStep", (0, 1.9, 0.77), (2.8, 1.95, 0.25), stone, 0.055))
+    objects.append(add_cube("RiftShrine_Altar", (0, 2.2, 1.20), (1.25, 0.78, 0.75), stone_dark, 0.045))
+    objects.append(add_ico("RiftShrine_Heart", (0, 2.12, 2.10),
+                            (0.30, 0.22, 0.64), rift, 2))
+    objects.append(add_cylinder("RiftShrine_Spire", (0, 2.18, 1.2), (0, 2.18, 3.15),
+                                0.095, gold, 0.015, vertices=8))
+    for sign in (-1, 1):
+        objects.append(add_cylinder("Shrine_SideCrystal",
+            (sign * 0.82, 2.0, 1.1), (sign * 0.93, 2.0, 2.05),
+            0.14, rift, 0.012, vertices=6))
+    for index in range(8):
+        angle = index * math.tau / 8
+        objects.append(add_cube("Shrine_RunePaver",
+            (math.cos(angle) * 2.25, 1.9 + math.sin(angle) * 1.75, 0.20),
+            (0.56, 0.42, 0.16), gold if index % 2 == 0 else stone, 0.035))
+
+    # Ancient bridge over the river narrows; rails and supports are individual geometry.
+    for index in range(9):
+        y = -4.8 + index * 0.62
+        x = -4.6 + math.sin((y + 4.8) * 0.25) * 1.7
+        objects.append(add_cube("BridgeDeck_%02d" % index, (x, y, 0.48),
+                                (3.9, 0.72, 0.22), stone, 0.045))
+    for sign in (-1, 1):
+        for index in range(5):
+            y = -4.0 + index * 1.05
+            x = -4.6 + math.sin((y + 4.8) * 0.25) * 1.7 + sign * 1.75
+            objects.append(add_cube("BridgePost", (x, y, 0.92),
+                                    (0.16, 0.18, 0.95), stone_dark, 0.025))
+        objects.append(add_cube("BridgeRail", (-4.6 + sign * 1.75, -1.9, 1.32),
+                                (0.18, 6.4, 0.18), gold, 0.03))
+
+    # Ferns, fallen logs and mooncap mushrooms build close-range visual density.
+    for index in range(48):
+        x = rng.uniform(-10.5, 10.5)
+        y = rng.uniform(-10.5, 10.5)
+        if abs(x) < 3.6 and -6.0 < y < 7.0:
+            continue
+        height = rng.uniform(0.28, 0.72)
+        direction = rng.uniform(-0.55, 0.55)
+        start = (x, y, 0.12)
+        end = (x + direction, y + 0.08, height)
+        objects.append(add_cylinder("FernBlade_%02d" % index,
+                                    start, end, 0.055, grass, 0.006, vertices=6))
+    for index in range(14):
+        x = rng.uniform(-10, 10)
+        y = rng.uniform(-10, 10)
+        stem_height = rng.uniform(0.18, 0.32)
+        objects.append(add_cylinder("MooncapStem", (x, y, 0.1),
+                                    (x, y, 0.1 + stem_height), 0.045, mushroom, 0.035, vertices=8))
+        objects.append(add_ico("MooncapHead", (x, y, 0.1 + stem_height),
+                               (0.15, 0.15, 0.08), rift if index % 3 == 0 else mushroom, 2))
+
+    for index in range(7):
+        x = -9.5 + index * 3.0
+        objects.append(add_cylinder("FallenLog", (x, -8.6, 0.5),
+                                    (x + 1.8, -7.8, 0.6), 0.22, bark, 0.20, vertices=10))
+
+    # Join the source pack for draw-call-conscious static batching; materials remain separate.
+    mesh_objects = [obj for obj in objects if obj and obj.type == "MESH"]
+    activate(mesh_objects[0])
+    for obj in mesh_objects:
+        obj.select_set(True)
+    bpy.ops.object.join()
+    combined = bpy.context.object
+    combined.name = "EOTR_VerdantReach_Environment_LOD0"
+    combined.data.name = "EOTR_VerdantReach_Environment_Mesh_LOD0"
+    combined["eotr_asset_role"] = "Original composed Verdant Reach forest shrine kit"
+    combined["eotr_geometry_policy"] = "Combined static meshes and retained material slots"
+
+    outputs = []
+    lod_specs = (
+        ("LOD0", 1.0),
+        ("LOD1", 0.58),
+        ("LOD2", 0.28),
+    )
+    for lod_name, ratio in lod_specs:
+        if lod_name == "LOD0":
+            lod_obj = combined
+        else:
+            lod_obj = combined.copy()
+            lod_obj.data = combined.data.copy()
+            bpy.context.collection.objects.link(lod_obj)
+            lod_obj.name = "EOTR_VerdantReach_Environment_" + lod_name
+            if ratio < 1.0:
+                decimate = lod_obj.modifiers.new("Mobile LOD reduction", "DECIMATE")
+                decimate.ratio = ratio
+                activate(lod_obj)
+                bpy.ops.object.modifier_apply(modifier=decimate.name)
+        outputs.append((lod_name, lod_obj))
+    return outputs, terrain_collision
+
+
+def export_fbx(filepath, selected, include_animation):
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in selected:
+        if obj and obj.name in bpy.context.scene.objects:
+            obj.select_set(True)
+    if not selected:
+        raise RuntimeError("Refusing to export an empty selection: " + str(filepath))
+    bpy.context.view_layer.objects.active = selected[0]
+    args = dict(
+        filepath=str(filepath),
+        use_selection=True,
+        object_types={"MESH", "ARMATURE", "EMPTY"},
+        apply_scale_options="FBX_SCALE_ALL",
+        global_scale=1.0,
+        axis_forward="-Z",
+        axis_up="Y",
+        use_mesh_modifiers=True,
+        mesh_smooth_type="FACE",
+        use_custom_props=True,
+        add_leaf_bones=False,
+        path_mode="COPY",
+        embed_textures=True,
+        bake_anim=include_animation,
+    )
+    if include_animation:
+        args.update(
+            bake_anim_use_nla_strips=True,
+            bake_anim_use_all_actions=False,
+            bake_anim_force_startend_keying=True,
+            bake_anim_step=1.0,
+            bake_anim_simplify_factor=0.0,
+        )
+    bpy.ops.export_scene.fbx(**args)
+    if not filepath.exists() or filepath.stat().st_size < 4096:
+        raise RuntimeError("FBX export is missing or unexpectedly small: " + str(filepath))
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def main():
+    args = parse_args()
+    if tuple(bpy.app.version) != PINNED_BLENDER:
+        raise RuntimeError(
+            "Blender version mismatch. Expected %s, got %s" %
+            (PINNED_BLENDER, tuple(bpy.app.version)))
+    random.seed(args.seed)
+    output = Path(args.output_dir).resolve()
+    hero_dir = output / "Characters"
+    environment_dir = output / "Environment"
+    source_dir = (Path.cwd() / "Tools/Blender/Generated/Source").resolve()
+    collision_dir = environment_dir / "Collision"
+    for folder in (hero_dir, environment_dir, collision_dir, source_dir):
+        folder.mkdir(parents=True, exist_ok=True)
+
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.armatures, bpy.data.actions):
+        for block in list(datablocks):
+            if block.users == 0:
+                datablocks.remove(block)
+
+    manifest = {
+        "project": "ECHOES OF THE RIFT",
+        "pipeline": "Blender -> FBX -> Unity ModelImporter -> Prefab/Animator/LODGroup",
+        "blender_version": bpy.app.version_string,
+        "license": "Original procedural geometry authored for this repository; no external art assets used.",
+        "units": "1 Blender unit = 1 metre; Z-up source, FBX exported Y-up for Unity",
+        "assets": [],
+    }
+
+    # Four distinct rigged silhouettes share a standard humanoid skeleton but use unique armour.
+    for form_name, object_name, base_color, aura_color, metal_color, style in FORM_SPECS:
+        rig, mesh = build_hero_variant(
+            form_name, object_name, base_color, aura_color, metal_color, style)
+        filename = object_name + ".fbx"
+        filepath = hero_dir / filename
+        export_fbx(filepath, [rig, mesh] +
+                   [obj for obj in bpy.context.scene.objects if obj.type == "EMPTY" and obj.parent == rig],
+                   include_animation=True)
+        actions = sorted({
+            strip.name
+            for track in rig.animation_data.nla_tracks
+            for strip in track.strips
+        })
+        manifest["assets"].append({
+            "name": object_name,
+            "path": str(filepath.relative_to(output)),
+            "type": "skinned-character",
+            "form": form_name,
+            "vertices": len(mesh.data.vertices),
+            "triangles": sum(len(poly.vertices) - 2 for poly in mesh.data.polygons),
+            "bones": len(rig.data.bones),
+            "deforming_bones": sum(1 for bone in rig.data.bones if bone.use_deform),
+            "animation_clips": actions,
+            "sha256": sha256(filepath),
+        })
+
+    # Create a dense, authored first-region environment with three mobile geometry LODs.
+    forest_lods, terrain_collision = build_forest_kit(args.seed)
+    for lod_name, lod_obj in forest_lods:
+        filename = "EOTR_VerdantReach_Environment_" + lod_name + ".fbx"
+        filepath = environment_dir / filename
+        export_fbx(filepath, [lod_obj], include_animation=False)
+        manifest["assets"].append({
+            "name": "EOTR_VerdantReach_Environment_" + lod_name,
+            "path": str(filepath.relative_to(output)),
+            "type": "static-environment",
+            "lod": lod_name,
+            "vertices": len(lod_obj.data.vertices),
+            "triangles": sum(len(poly.vertices) - 2 for poly in lod_obj.data.polygons),
+            "materials": sorted({material.name for material in lod_obj.data.materials if material}),
+            "sha256": sha256(filepath),
+        })
+
+    collision_path = collision_dir / "EOTR_VerdantReach_TerrainCollision.fbx"
+    export_fbx(collision_path, [terrain_collision], include_animation=False)
+    manifest["assets"].append({
+        "name": "EOTR_VerdantReach_TerrainCollision",
+        "path": str(collision_path.relative_to(output)),
+        "type": "terrain-collider",
+        "vertices": len(terrain_collision.data.vertices),
+        "triangles": sum(len(poly.vertices) - 2 for poly in terrain_collision.data.polygons),
+        "sha256": sha256(collision_path),
+    })
+
+    # Avoid retaining Blender's editor backup next to the authoritative source scene.
+    if hasattr(bpy.context.preferences.filepaths, "save_version"):
+        bpy.context.preferences.filepaths.save_version = 0
+    blend_path = source_dir / "EOTR_Art_Source.blend"
+    backup_blend_path = source_dir / "EOTR_Art_Source.blend1"
+    if backup_blend_path.exists():
+        backup_blend_path.unlink()
+
+    # Save an editable master scene; it is the source of all exported game-ready meshes.
+    bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
+    manifest["source_blend"] = {
+        "path": str(blend_path.relative_to(Path.cwd().resolve())),
+        "size_bytes": blend_path.stat().st_size,
+        "sha256": sha256(blend_path),
+    }
+
+    manifest_path = output / "EOTR_Art_Manifest.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    required = [hero_dir / (item[1] + ".fbx") for item in FORM_SPECS]
+    required += [environment_dir / ("EOTR_VerdantReach_Environment_" + lod + ".fbx")
+                 for lod in ("LOD0", "LOD1", "LOD2")]
+    required += [collision_path]
+    required += [blend_path, manifest_path]
+    missing = [str(path) for path in required if not path.is_file() or path.stat().st_size < 4096]
+    if missing:
+        raise RuntimeError("Generated art output validation failed: " + ", ".join(missing))
+    if len(manifest["assets"]) != 8:
+        raise RuntimeError("Expected four rigged hero forms, three environment LODs and one terrain collider.")
+
+    print("EOTR_BLENDER_ASSET_PIPELINE_OK")
+    print("Blender:", bpy.app.version_string)
+    print("Output:", output)
+    for item in manifest["assets"]:
+        print("%s | vertices=%s | triangles=%s | %s" % (
+            item["name"], item["vertices"], item["triangles"], item["path"]))
+    print("Source blend:", blend_path)
+    print("Manifest:", manifest_path)
+
+
+if __name__ == "__main__":
+    main()

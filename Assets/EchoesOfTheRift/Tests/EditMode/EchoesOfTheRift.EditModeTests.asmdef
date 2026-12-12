@@ -1,0 +1,21 @@
+{
+  "name": "EchoesOfTheRift.EditModeTests",
+  "rootNamespace": "EchoesOfTheRift.Tests.EditMode",
+  "references": [
+    "EchoesOfTheRift.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

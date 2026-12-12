@@ -1,0 +1,247 @@
+name: Blender Original Art Asset Pipeline
+
+on:
+  push:
+    branches:
+      - feature/unity-foundation
+    paths:
+      - "Tools/Blender/**"
+      - ".github/workflows/blender-art-pipeline.yml"
+  workflow_dispatch:
+    inputs:
+      regenerate:
+        description: "Regenerate all Blender exports even when the committed asset batch is valid"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blender-art-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-original-art:
+    name: Generate rigged heroes and Verdant Reach LOD kit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Check for a complete, hash-verified committed asset batch
+        id: existing_assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path("Assets/EchoesOfTheRift/Art/Generated")
+          manifest_path = root / "EOTR_Art_Manifest.json"
+          force = os.environ.get("REGENERATE_ASSETS", "false").lower() == "true"
+          valid = False
+          if not force and manifest_path.is_file():
+              try:
+                  manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                  valid = manifest.get("blender_version", "").startswith("5.2.5")
+                  valid = valid and len(manifest.get("assets", [])) == 8
+                  expected_forms = {
+                      "RiftAwakening", "WildheartAscension",
+                      "AstralAscendant", "RiftSovereign"
+                  }
+                  forms = {
+                      item.get("form") for item in manifest["assets"]
+                      if item.get("type") == "skinned-character"
+                  }
+                  lods = {
+                      item.get("lod") for item in manifest["assets"]
+                      if item.get("type") == "static-environment"
+                  }
+                  valid = valid and forms == expected_forms
+                  valid = valid and lods == {"LOD0", "LOD1", "LOD2"}
+                  colliders = [item for item in manifest["assets"] if item.get("type") == "terrain-collider"]
+                  valid = valid and len(colliders) == 1
+                  for item in manifest["assets"]:
+                      if item.get("type") == "skinned-character" and not {"Transform_End", "Block", "Parry", "HitReact", "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"}.issubset(set(item.get("animation_clips", []))):
+                          valid = False
+                      file_path = root / item["path"]
+                      if not file_path.is_file():
+                          valid = False
+                          break
+                      digest = hashlib.sha256(file_path.read_bytes()).hexdigest()
+                      if digest != item["sha256"]:
+                          valid = False
+                          break
+                  source = Path(manifest["source_blend"]["path"])
+                  valid = valid and source.as_posix().startswith("Tools/Blender/Generated/Source/")
+                  source_hash = hashlib.sha256(source.read_bytes()).hexdigest() if source.is_file() else ""
+                  valid = valid and source_hash == manifest["source_blend"]["sha256"]
+              except (OSError, ValueError, KeyError, TypeError):
+                  valid = False
+
+          skip = valid and not force
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("skip=%s\n" % ("true" if skip else "false"))
+          print("Committed Blender output batch is complete and hash-verified; skipping Blender download."
+                if skip else "Blender generation is required.")
+          PY
+        env:
+          REGENERATE_ASSETS: ${{ github.event.inputs.regenerate || 'false' }}
+
+      - name: Restore verified Blender 5.2.5 LTS archive cache
+        if: steps.existing_assets.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/eotr-blender/blender-5.2.5-linux-x64.tar.xz
+          key: eotr-blender-5.2.5-linux-x64-archive
+
+      - name: Download and verify Blender 5.2.5 LTS
+        if: steps.existing_assets.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="5.2.5"
+          ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
+          WORK="$RUNNER_TEMP/eotr-blender"
+          mkdir -p "$WORK"
+
+          # The Blender Foundation's mirror service redirects to an available official mirror.
+          # The public download hostname is retained as a verified fallback.
+          if [ ! -s "$WORK/$ARCHIVE" ]; then
+            DOWNLOADED=false
+            for BASE in \
+              "https://mirror.blender.org/release/Blender5.2" \
+              "https://download.blender.org/release/Blender5.2"; do
+              rm -f "$WORK/$ARCHIVE"
+              if curl --fail --location --retry 2 --retry-delay 2 \
+                    "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"; then
+                DOWNLOADED=true
+                break
+              fi
+            done
+            if [ "$DOWNLOADED" != "true" ]; then
+              echo "Unable to download the official Blender archive from either official endpoint."
+              exit 1
+            fi
+          fi
+
+          CHECKSUM_DOWNLOADED=false
+          for BASE in \
+            "https://mirror.blender.org/release/Blender5.2" \
+            "https://download.blender.org/release/Blender5.2"; do
+            rm -f "$WORK/blender-$VERSION.sha256"
+            if curl --fail --location --retry 2 --retry-delay 2 \
+                "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"; then
+              CHECKSUM_DOWNLOADED=true
+              break
+            fi
+          done
+          if [ "$CHECKSUM_DOWNLOADED" != "true" ]; then
+            echo "Unable to download Blender's published SHA-256 manifest."
+            exit 1
+          fi
+
+          grep -F "$ARCHIVE" "$WORK/blender-$VERSION.sha256" \
+            | head -n 1 > "$WORK/selected.sha256"
+          test -s "$WORK/selected.sha256"
+          (cd "$WORK" && sha256sum --check selected.sha256)
+
+          tar -xf "$WORK/$ARCHIVE" -C "$WORK"
+          BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
+          test -x "$BLENDER_BIN"
+          "$BLENDER_BIN" --version | head -n 1 | grep -F "Blender $VERSION"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+
+      - name: Generate Blender source project, four rigged forms and three environment LODs
+        if: steps.existing_assets.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/generate_eotr_assets.py
+          "$BLENDER_BIN" --background --factory-startup --python-exit-code 1 \
+            --python Tools/Blender/generate_eotr_assets.py -- \
+            --output-dir Assets/EchoesOfTheRift/Art/Generated
+
+      - name: Validate generated asset manifest and binary outputs
+        if: steps.existing_assets.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("Assets/EchoesOfTheRift/Art/Generated")
+          manifest = json.loads((root / "EOTR_Art_Manifest.json").read_text(encoding="utf-8"))
+          assert manifest["blender_version"].startswith("5.2.5"), manifest["blender_version"]
+          assert len(manifest["assets"]) == 8, len(manifest["assets"])
+          forms = {item.get("form") for item in manifest["assets"] if item["type"] == "skinned-character"}
+          assert forms == {"RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"}, forms
+          environment = [item for item in manifest["assets"] if item["type"] == "static-environment"]
+          assert {item["lod"] for item in environment} == {"LOD0", "LOD1", "LOD2"}
+          for asset in manifest["assets"]:
+              output = root / asset["path"]
+              assert output.is_file() and output.stat().st_size > 4096, output
+              if asset["type"] == "skinned-character":
+                  assert asset["bones"] >= 18, asset
+                  assert asset["deforming_bones"] >= 17, asset
+                  required_clips = {
+                      "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
+                      "Transform", "Transform_End", "Block", "Parry", "HitReact",
+                      "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"
+                  }
+                  assert required_clips.issubset(set(asset["animation_clips"])), asset
+                  signature_clips = {
+                      "RiftAwakening": "Technique_RiftBlast",
+                      "WildheartAscension": "Finisher_Wildheart",
+                      "AstralAscendant": "Technique_CelestialSpear",
+                      "RiftSovereign": "Ultimate_VoidImpact"
+                  }
+                  assert signature_clips[asset["form"]] in asset["animation_clips"], asset
+                  assert asset["vertices"] >= 500, asset
+              elif asset["type"] == "terrain-collider":
+                  assert asset["vertices"] >= 1500, asset
+                  assert asset["triangles"] >= 1500, asset
+              else:
+                  assert asset["vertices"] >= 1000, asset
+                  assert asset["triangles"] > 500, asset
+          source = Path(manifest["source_blend"]["path"])
+          assert source.as_posix().startswith("Tools/Blender/Generated/Source/")
+          assert source.is_file() and source.stat().st_size > 4096
+          print("Validated 4 skinned forms, 3 environment LOD exports and editable .blend source.")
+          PY
+
+      - name: Run repository source and regression quality gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_repo.py
+          python3 -m unittest discover -s tests -v
+
+      - name: Commit generated original assets to the feature branch
+        if: steps.existing_assets.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/EchoesOfTheRift/Art/Generated Tools/Blender/Generated/Source/EOTR_Art_Source.blend
+          if git diff --cached --quiet; then
+            echo "Generated asset outputs are already current."
+            exit 0
+          fi
+          git commit -m "art: generate original rigged hero forms and Verdant Reach LOD kit [skip ci]"
+          # Other source changes may land while Blender is generating assets.
+          # Rebase this generated-art commit on the live branch; never force-push.
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
