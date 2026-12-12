@@ -32,7 +32,7 @@ The configuration requests a minimum four-core / 16-GB RAM / 32-GB disk machine 
    bash scripts/codespaces/start-unity-hub.sh
 
 2. Open the Ports tab and open private port 6080. This is the browser desktop (noVNC). If prompted for the desktop password, use the documented desktop-lite default: vscode.
-3. In Unity Hub, sign in to your Unity account and activate a Unity Personal license. The Hub activation is required; do not use a Pro/Enterprise license or any paid trial.
+3. Unity Hub opens the installed system browser for account sign-in. Sign in to your Unity account inside that private desktop session, then activate a Unity Personal license. Do not paste credentials into this chat, and do not use a Pro/Enterprise license or any paid trial.
 4. In Unity Hub → Installs → Install Editor, install the exact project Editor 6000.3.30f1 for Linux x86_64. Use Unity's Download Archive if the version is not in the first list.
 5. In the module selection, check:
    - Android Build Support
