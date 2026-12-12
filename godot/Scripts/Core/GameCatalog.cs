@@ -3,56 +3,154 @@ using System.Collections.ObjectModel;
 
 namespace EchoesOfTheRift.Core;
 
-public sealed record RegionDefinition(string Id, string NameAr, string NameEn, int UnlockLevel, string Biome, string[] Weather);
-public sealed record WeaponDefinition(string Id, string NameAr, string NameEn, float Damage, float Range, float Windup, float Active, float Recovery, string Style, int Strikes = 1);
-public sealed record FormDefinition(string Id, string NameAr, string NameEn, float DamageMultiplier, float SpeedMultiplier, float Duration, float EnergyCost);
-public sealed record AbilityDefinition(string Id, string NameAr, string NameEn, float Damage, float EnergyCost, float Cooldown, string Kind);
-public sealed record EnemyDefinition(string Id, float Health, float Damage, float Speed, float Range, string Role);
-public sealed record BossDefinition(string Id, string Region, string NameAr, string NameEn, float Health, int Phases);
-public sealed record QuestDefinition(string Id, string NameAr, string NameEn, string DescriptionAr, string DescriptionEn, int Goal, int Xp, int Currency);
+public enum InventoryKind { Consumable, Material, KeyItem, QuestItem }
+public enum MapLocationKind { Shrine, Landmark, Quest, Boss, LockedArea, Cave, Secret, Dungeon, Village }
+public enum SkillCategory { PhysicalCombat, WeaponMastery, EnergyTechniques, TransformationMastery, Defence, Mobility }
 
-public partial class GameCatalog : Node
+public sealed record RegionDefinition(string Id, string UnityId, string NameAr, string NameEn, int UnlockLevel,
+    string Biome, string[] Weather, Color FogColor, Color AmbientColor, float FogDensity);
+public sealed record WeaponDefinition(string Id, string NameAr, string NameEn, string Category,
+    float LightDamage, float HeavyDamage, float AttackRadius, float AttackReach, float EnergyPerHit,
+    float LightWindup, float HeavyWindup, float LightActive, float HeavyActive,
+    float LightRecovery, float HeavyRecovery, int UnlockCost = 150, int UpgradeCostBase = 60)
 {
-    public static readonly IReadOnlyList<RegionDefinition> Regions = new ReadOnlyCollection<RegionDefinition>(
-    [
-        new("verdant_reach", "الغابة الخضراء", "Verdant Reach", 1, "forest", ["clear", "rain", "fog"]),
-        new("ember_scar", "أرض اللهب", "Ember Scar", 8, "volcanic", ["ash", "heat", "rift_storm"]),
-        new("frostveil", "مملكة الجليد", "Frostveil", 16, "snow", ["snow", "blizzard", "clear"]),
-        new("drowned_mire", "المستنقع الغارق", "Drowned Mire", 24, "swamp", ["fog", "rain", "toxic_mist"]),
-        new("hollow_citadel", "قلعة الصدع", "Hollow Citadel", 32, "rift", ["rift_storm", "eclipse", "clear"])
-    ]);
+    public float Damage => LightDamage;
+    public float Range => AttackReach;
+    public float Windup => LightWindup;
+    public float Active => LightActive;
+    public float Recovery => LightRecovery;
+    public string Style => Category;
+}
+public sealed record ArmourDefinition(string Id, string NameAr, string NameEn, float DamageReduction,
+    float MaximumHealthBonus, int UnlockCost, int UpgradeCostBase, float HealthPerUpgrade,
+    float DamageReductionPerUpgrade, int MaximumUpgradeLevel);
+public sealed record ItemDefinition(string Id, string NameAr, string NameEn, InventoryKind Kind,
+    int MaximumStack, float HealthRestoration, float EnergyRestoration);
+public sealed record CraftingIngredient(string ItemId, int Quantity);
+public sealed record CraftingRecipe(string Id, string NameAr, string NameEn,
+    IReadOnlyList<CraftingIngredient> Ingredients, string OutputItemId, int OutputQuantity, int CurrencyCost);
+public sealed record FormDefinition(string Id, string UnityId, string NameAr, string NameEn,
+    float Duration, float EnergyCost, float DamageMultiplier, float SpeedMultiplier,
+    float DefenseMultiplier, string UnlockBossId);
+public sealed record AbilityDefinition(string Id, string UnityId, string NameAr, string NameEn,
+    float EnergyCost, float Cooldown, float ForwardOffset, float Radius, float Damage, string Behavior,
+    float ProjectileSpeed = 0, float DashDistance = 0, float Duration = 0,
+    float DamageMultiplier = 1, float BonusEnergyCost = 0, float Delay = 0,
+    int PierceCount = 0, string Color = "");
+public sealed record EnemyDefinition(string Id, float Health, float Damage, float Speed, float Range, string Role);
+public sealed record BossDefinition(string Id, string RegionId, string NameAr, string NameEn,
+    float Health, float Speed, float Range, int ExperienceReward, int PhaseCount = 3);
+public sealed record SkillDefinition(string Id, string NameAr, string NameEn, SkillCategory Category,
+    int RequiredLevel, int SkillPointCost, string PrerequisiteSkillId, float DamageMultiplier,
+    float MovementMultiplier, float MaximumHealthBonus, float MaximumEnergyBonus,
+    string DescriptionAr, string DescriptionEn);
+public sealed record QuestObjectiveDefinition(string Id, string SignalId, string DescriptionAr,
+    string DescriptionEn, int RequiredCount);
+public sealed record QuestDefinition(string Id, string NameAr, string NameEn, string DescriptionAr,
+    string DescriptionEn, IReadOnlyList<QuestObjectiveDefinition> Objectives, int ExperienceReward, int CurrencyReward)
+{
+    public int Goal => Objectives.Sum(o => o.RequiredCount);
+    public int Xp => ExperienceReward;
+    public int Currency => CurrencyReward;
+}
+public sealed record DialogueLine(string Arabic, string English);
+public sealed record NpcDefinition(string Id, string NameAr, string NameEn,
+    IReadOnlyList<DialogueLine> Dialogue, string QuestId, IReadOnlyList<DialogueLine> CompletionDialogue);
+public sealed record MapLocationDefinition(string Id, string RegionId, string NameAr, string NameEn,
+    MapLocationKind Kind, Vector3 MarkerPosition, Vector3 TravelPosition, bool SupportsFastTravel);
 
+public static class GameCatalog
+{
+    private static readonly RegionDefinition[] RegionData =
+    [
+        new("verdant_reach", "VerdantReach", "فيردانت ريتش", "Verdant Reach", 1, "forest", ["clear", "rain", "fog", "wind"],
+            new(.20f,.40f,.28f), new(.34f,.42f,.38f), .006f),
+        new("ember_scar", "EmberScar", "ندبة الجمر", "Ember Scar", 3, "volcanic", ["volcanic_ash", "heat_haze", "rift_storm"],
+            new(.34f,.12f,.08f), new(.28f,.17f,.14f), .018f),
+        new("frostveil", "Frostveil", "ستار الصقيع", "Frostveil", 6, "snow", ["snow", "blizzard", "clear"],
+            new(.42f,.60f,.72f), new(.40f,.48f,.57f), .012f),
+        new("drowned_mire", "DrownedMire", "المستنقع الغارق", "Drowned Mire", 9, "swamp", ["fog", "rain", "toxic_mist"],
+            new(.18f,.28f,.20f), new(.22f,.28f,.23f), .025f),
+        new("hollow_citadel", "HollowCitadel", "القلعة الجوفاء", "Hollow Citadel", 12, "rift", ["rift_storm", "eclipse", "clear"],
+            new(.20f,.12f,.30f), new(.18f,.14f,.23f), .028f)
+    ];
+    public static readonly IReadOnlyList<RegionDefinition> Regions = new ReadOnlyCollection<RegionDefinition>(RegionData);
+
+    private static readonly Dictionary<string, WeaponDefinition> WeaponData = new()
+    {
+        ["weapon.training_sword"] = new("weapon.training_sword", "سيف التدريب", "Training Sword",
+            "single_sword", 13, 27, 1.25f, 1.45f, 7, .12f, .28f, .13f, .18f, .34f, .62f),
+        ["weapon.single_sword"] = new("weapon.single_sword", "سيف منفرد", "Single Sword",
+            "single_sword", 13, 27, 1.2f, 1.45f, 7, .12f, .28f, .13f, .19f, .34f, .62f),
+        ["weapon.dual_blades"] = new("weapon.dual_blades", "نصلان مزدوجان", "Dual Blades",
+            "dual_blades", 8, 18, 1.0f, 1.1f, 5, .07f, .22f, .12f, .14f, .26f, .52f),
+        ["weapon.greatsword"] = new("weapon.greatsword", "سيف عظيم", "Greatsword",
+            "greatsword", 21, 45, 1.55f, 1.75f, 9, .20f, .36f, .20f, .28f, .48f, .84f),
+        ["weapon.spear"] = new("weapon.spear", "رمح", "Spear",
+            "spear", 12, 31, 1.1f, 2.1f, 7, .14f, .30f, .12f, .18f, .40f, .72f),
+        ["weapon.bow"] = new("weapon.bow", "قوس", "Bow",
+            "bow", 14, 34, .8f, 7f, 8, .24f, .40f, .08f, .12f, .46f, .78f),
+        ["weapon.energy"] = new("weapon.energy", "سلاح طاقي", "Energy Weapon",
+            "energy_weapon", 16, 38, 1.35f, 1.6f, 11, .14f, .32f, .16f, .24f, .38f, .76f)
+    };
     public static readonly IReadOnlyDictionary<string, WeaponDefinition> Weapons =
-        new ReadOnlyDictionary<string, WeaponDefinition>(new Dictionary<string, WeaponDefinition>
+        new ReadOnlyDictionary<string, WeaponDefinition>(WeaponData);
+
+    public static readonly IReadOnlyDictionary<string, ArmourDefinition> Armours =
+        new ReadOnlyDictionary<string, ArmourDefinition>(new Dictionary<string, ArmourDefinition>
         {
-            ["single_sword"] = new("single_sword", "سيف منفرد", "Single Sword", 18, 2.6f, .16f, .22f, .32f, "balanced"),
-            ["dual_blades"] = new("dual_blades", "نصلان مزدوجان", "Dual Blades", 10, 2.3f, .10f, .14f, .18f, "rapid", 2),
-            ["greatsword"] = new("greatsword", "سيف عظيم", "Greatsword", 34, 3.1f, .36f, .30f, .52f, "cleave"),
-            ["spear"] = new("spear", "رمح", "Spear", 22, 3.8f, .22f, .24f, .34f, "thrust"),
-            ["bow"] = new("bow", "قوس", "Bow", 25, 18, .28f, .08f, .38f, "projectile"),
-            ["energy_weapon"] = new("energy_weapon", "سلاح طاقي", "Energy Weapon", 28, 3.4f, .24f, .26f, .40f, "energy")
+            ["armour.traveler"] = new("armour.traveler", "درع المسافر", "Traveler's Garb", .08f, 5, 0, 75, 3, .015f, 5),
+            ["armour.rootguard"] = new("armour.rootguard", "حارس الجذور", "Rootguard", .18f, 15, 250, 90, 4, .02f, 5),
+            ["armour.emberplate"] = new("armour.emberplate", "درع الجمر", "Emberplate", .28f, 22, 500, 120, 5, .02f, 5),
+            ["armour.frostweave"] = new("armour.frostweave", "نسج الصقيع", "Frostweave", .22f, 20, 420, 110, 4, .02f, 5),
+            ["armour.rift_aegis"] = new("armour.rift_aegis", "درع الصدع", "Rift Aegis", .36f, 35, 1000, 180, 7, .025f, 5)
+        });
+
+    public static readonly IReadOnlyDictionary<string, ItemDefinition> Items =
+        new ReadOnlyDictionary<string, ItemDefinition>(new Dictionary<string, ItemDefinition>
+        {
+            ["item.healing_herb"] = new("item.healing_herb", "عشبة شفاء", "Healing Herb", InventoryKind.Consumable, 20, 35, 0),
+            ["item.rift_shard"] = new("item.rift_shard", "شظية الصدع", "Rift Shard", InventoryKind.Material, 99, 0, 0),
+            ["item.iron_ore"] = new("item.iron_ore", "خام الحديد", "Iron Ore", InventoryKind.Material, 99, 0, 0),
+            ["item.frost_essence"] = new("item.frost_essence", "جوهر الصقيع", "Frost Essence", InventoryKind.Material, 99, 0, 0),
+            ["item.ember_core"] = new("item.ember_core", "قلب الجمر", "Ember Core", InventoryKind.Material, 99, 0, 0),
+            ["item.greater_healing_herb"] = new("item.greater_healing_herb", "جرعة الشفاء الكبرى", "Greater Healing Draught", InventoryKind.Consumable, 10, 80, 0),
+            ["item.riftsteel_ingot"] = new("item.riftsteel_ingot", "سبيكة فولاذ الصدع", "Riftsteel Ingot", InventoryKind.Material, 99, 0, 0),
+            ["item.rift_elixir"] = new("item.rift_elixir", "إكسير الصدع", "Rift Elixir", InventoryKind.Consumable, 10, 45, 45),
+            ["item.ancient_key"] = new("item.ancient_key", "مفتاح الأطلال القديم", "Ancient Ruins Key", InventoryKind.KeyItem, 1, 0, 0)
+        });
+
+    public static readonly IReadOnlyDictionary<string, CraftingRecipe> Recipes =
+        new ReadOnlyDictionary<string, CraftingRecipe>(new Dictionary<string, CraftingRecipe>
+        {
+            ["recipe.greater_healing"] = new("recipe.greater_healing", "جرعة الشفاء الكبرى", "Greater Healing Draught",
+                [new("item.healing_herb", 2), new("item.rift_shard", 1)], "item.greater_healing_herb", 1, 12),
+            ["recipe.riftsteel"] = new("recipe.riftsteel", "سبيكة فولاذ الصدع", "Riftsteel Ingot",
+                [new("item.iron_ore", 2), new("item.rift_shard", 1)], "item.riftsteel_ingot", 1, 8),
+            ["recipe.rift_elixir"] = new("recipe.rift_elixir", "إكسير الصدع", "Rift Elixir",
+                [new("item.ember_core", 1), new("item.frost_essence", 1), new("item.rift_shard", 1)], "item.rift_elixir", 1, 20)
         });
 
     public static readonly IReadOnlyDictionary<string, FormDefinition> Forms =
         new ReadOnlyDictionary<string, FormDefinition>(new Dictionary<string, FormDefinition>
         {
-            ["rift_awakening"] = new("rift_awakening", "صحوة الصدع", "Rift Awakening", 1.20f, 1.08f, 32, 35),
-            ["wildheart_ascension"] = new("wildheart_ascension", "ارتقاء القلب البري", "Wildheart Ascension", 1.42f, 1.05f, 28, 45),
-            ["astral_ascendant"] = new("astral_ascendant", "السامي النجمي", "Astral Ascendant", 1.32f, 1.18f, 26, 55),
-            ["rift_sovereign"] = new("rift_sovereign", "سيّد الصدع", "Rift Sovereign", 1.75f, 1.22f, 22, 100)
+            ["rift_awakening"] = new("rift_awakening", "form.rift_awakening", "يقظة الصدع", "Rift Awakening", 25, 35, 1.30f, 1.12f, .82f, ""),
+            ["wildheart_ascension"] = new("wildheart_ascension", "form.wildheart_ascension", "ارتقاء القلب البري", "Wildheart Ascension", 22, 40, 1.55f, 1.05f, .70f, "boss.verdant_guardian"),
+            ["astral_ascendant"] = new("astral_ascendant", "form.astral_ascendant", "السامي النجمي", "Astral Ascendant", 20, 48, 1.42f, 1.18f, .76f, "boss.frost_warden"),
+            ["rift_sovereign"] = new("rift_sovereign", "form.rift_sovereign", "سيّد الصدع", "Rift Sovereign", 18, 60, 1.85f, 1.22f, .62f, "boss.mire_oracle")
         });
 
     public static readonly IReadOnlyDictionary<string, AbilityDefinition> Abilities =
         new ReadOnlyDictionary<string, AbilityDefinition>(new Dictionary<string, AbilityDefinition>
         {
-            ["spiral_core"] = new("spiral_core", "النواة الحلزونية", "Spiral Core", 52, 24, 8, "projectile"),
-            ["rift_blast"] = new("rift_blast", "انفجار الصدع", "Rift Blast", 46, 20, 7, "wave"),
-            ["shadow_flash"] = new("shadow_flash", "وميض الظل", "Shadow Flash", 34, 16, 5, "dash"),
-            ["earthbreaker"] = new("earthbreaker", "كاسر الأرض", "Earthbreaker", 62, 28, 10, "area"),
-            ["astral_edge"] = new("astral_edge", "النصل النجمي", "Astral Edge", 42, 18, 6, "weapon"),
-            ["nova_burst"] = new("nova_burst", "انفجار نوفا", "Nova Burst", 88, 48, 18, "area"),
-            ["celestial_spear"] = new("celestial_spear", "الرمح السماوي", "Celestial Spear", 72, 34, 13, "projectile"),
-            ["void_impact"] = new("void_impact", "ضربة الفراغ", "Void Impact", 96, 50, 20, "delayed")
+            ["spiral_core"] = new("spiral_core", "ability.spiral_core", "النواة الحلزونية", "Spiral Core", 18, 4.5f, .6f, .4f, 26, "Projectile", 13),
+            ["rift_blast"] = new("rift_blast", "ability.rift_blast", "انفجار الصدع", "Rift Blast", 22, 5, 2.5f, 2.1f, 34, "ForwardBlast", 12),
+            ["shadow_flash"] = new("shadow_flash", "ability.shadow_flash", "وميض الظل", "Shadow Flash", 24, 6, .5f, 2.1f, 39, "DashStrike", 14, 6.2f),
+            ["earthbreaker"] = new("earthbreaker", "ability.earthbreaker", "كاسر الأرض", "Earthbreaker", 30, 7, 1.8f, 3, 48, "GroundShockwave", 12),
+            ["astral_edge"] = new("astral_edge", "ability.astral_edge", "النصل النجمي", "Astral Edge", 28, 11, 0, 1, 0, "WeaponEnhancement", 14, 0, 9, 1.65f, 9),
+            ["nova_burst"] = new("nova_burst", "ability.nova_burst", "انفجار نوفا", "Nova Burst", 42, 9, 2.8f, 3.4f, 64, "RadialBurst", 12),
+            ["celestial_spear"] = new("celestial_spear", "ability.celestial_spear", "الرمح السماوي", "Celestial Spear", 38, 9, .7f, .3f, 62, "PiercingProjectile", 22, 0, 0, 1, 0, 0, 4),
+            ["void_impact"] = new("void_impact", "ability.void_impact", "صدمة الفراغ", "Void Impact", 55, 12, 3.2f, 3.8f, 82, "DelayedImpact", 12, 0, 0, 1, 0, 1.1f)
         });
 
     public static readonly IReadOnlyDictionary<string, EnemyDefinition> Enemies =
@@ -72,30 +170,223 @@ public partial class GameCatalog : Node
 
     public static readonly IReadOnlyList<BossDefinition> Bosses = new ReadOnlyCollection<BossDefinition>(
     [
-        new("verdant_warden", "verdant_reach", "حارس الغابة", "Verdant Warden", 1300, 2),
-        new("ember_colossus", "ember_scar", "عملاق اللهب", "Ember Colossus", 1900, 3),
-        new("frost_matriarch", "frostveil", "أم الجليد", "Frost Matriarch", 2100, 3),
-        new("mire_abomination", "drowned_mire", "مسخ المستنقع", "Mire Abomination", 2350, 3),
-        new("rift_sovereign_boss", "hollow_citadel", "الملك المنسي", "The Forgotten King", 3600, 4)
+        new("boss.verdant_guardian", "verdant_reach", "حارس الجذور القديمة", "Guardian of Ancient Roots", 850, 2.5f, 3, 240, 3),
+        new("boss.ember_tyrant", "ember_scar", "طاغية الجمر", "Ember Tyrant", 1250, 2.8f, 3.2f, 420, 3),
+        new("boss.frost_warden", "frostveil", "حارس الصقيع", "Frost Warden", 1500, 2.2f, 3.4f, 600, 3),
+        new("boss.mire_oracle", "drowned_mire", "عرّافة المستنقع", "Mire Oracle", 1850, 2.1f, 3.5f, 820, 3),
+        new("boss.rift_sovereign", "hollow_citadel", "سيّد الصدع", "Rift Sovereign", 2600, 3f, 3.8f, 1400, 4)
     ]);
 
-    public static readonly IReadOnlyDictionary<string, QuestDefinition> Quests =
-        new ReadOnlyDictionary<string, QuestDefinition>(new Dictionary<string, QuestDefinition>
+    public static readonly IReadOnlyDictionary<string, SkillDefinition> Skills =
+        new ReadOnlyDictionary<string, SkillDefinition>(new Dictionary<string, SkillDefinition>
         {
-            ["first_echoes"] = new("first_echoes", "الأصداء الأولى", "First Echoes", "اكتشف أول أثر للصدع.", "Discover the first trace of the Rift.", 1, 90, 80),
-            ["rift_hunt"] = new("rift_hunt", "صيد الصدع", "Rift Hunt", "اهزم مخلوقات الصدع.", "Defeat Rift creatures.", 5, 140, 110),
-            ["shards_for_scholar"] = new("shards_for_scholar", "شظايا للباحث", "Shards for the Scholar", "اجمع شظايا الصدع.", "Collect Rift shards.", 3, 120, 95),
-            ["old_cartographer"] = new("old_cartographer", "درب الخرائطي القديم", "Old Cartographer's Trail", "اكتشف مواقع مخفية.", "Discover hidden locations.", 3, 160, 130)
+            ["skill.physical.power_strike"] = new("skill.physical.power_strike", "ضربة حاسمة", "Mighty Strike", SkillCategory.PhysicalCombat, 1, 1, "", 1.05f, 1, 0, 0, "تزيد ضرر الضربات المباشرة.", "Increases direct attack damage."),
+            ["skill.weapon.discipline"] = new("skill.weapon.discipline", "إتقان السلاح", "Weapon Discipline", SkillCategory.WeaponMastery, 2, 1, "", 1.08f, 1, 0, 0, "تحسن إتقانك لكل أنواع الأسلحة.", "Improves damage with all weapon types."),
+            ["skill.energy.flow"] = new("skill.energy.flow", "تدفق الطاقة", "Energy Flow", SkillCategory.EnergyTechniques, 2, 1, "", 1, 1, 0, 20, "تزيد الحد الأقصى لطاقة الصدع.", "Increases maximum Rift energy."),
+            ["skill.transformation.resonance"] = new("skill.transformation.resonance", "رنين التحول", "Transformation Resonance", SkillCategory.TransformationMastery, 4, 2, "skill.energy.flow", 1.08f, 1, 0, 0, "تقوي أثر التحولات وتتطلب تدفق الطاقة.", "Strengthens transformations; requires Energy Flow."),
+            ["skill.defence.stalwart"] = new("skill.defence.stalwart", "الثبات", "Stalwart Defence", SkillCategory.Defence, 1, 1, "", 1, 1, 25, 0, "تزيد الحد الأقصى للصحة.", "Increases maximum health."),
+            ["skill.mobility.wind_step"] = new("skill.mobility.wind_step", "خطوة الريح", "Wind Step", SkillCategory.Mobility, 1, 1, "", 1, 1.08f, 0, 0, "تحسن سرعة الحركة والتنقل.", "Improves movement speed and mobility.")
         });
 
-    public static readonly string[] SkillTrees =
+    public static readonly IReadOnlyList<string> SkillTrees =
         ["physical_combat", "weapon_mastery", "energy_techniques", "transformation_mastery", "defence", "mobility"];
 
-    public override void _Ready()
-    {
-        GD.Print($"[EOTR] Catalog loaded: {Regions.Count} regions, {Weapons.Count} weapons, {Forms.Count} forms.");
-    }
+    public static readonly IReadOnlyList<QuestDefinition> QuestList =
+    [
+        new("quest.first_echoes", "أولى الأصداء", "First Echoes",
+            "استكشف الغابة واكتشف مصدر الهمسات التي تتردد بين الأطلال.",
+            "Explore the forest and discover the source of the whispers among the ruins.",
+            [
+                new("first_echoes.defeat_stalkers", "combat.enemy_defeated", "اهزم مخلوقين من مخلوقات الصدع", "Defeat two creatures of the Rift", 2),
+                new("first_echoes.open_cache", "world.treasure_opened", "افتح صندوق الكنز القديم", "Open the ancient treasure cache", 1)
+            ], 90, 80),
+        new("quest.rift_hunt", "صيد الصدع", "Rift Hunt",
+            "يهدد الصيادون قرب الأطلال. خفف أعداد المخلوقات قبل حلول الظلام.",
+            "Rift creatures threaten the ruins. Reduce their numbers before nightfall.",
+            [new("rift_hunt.defeat_stalkers", "combat.enemy_defeated", "اقضِ على مخلوقين إضافيين من الصدع", "Hunt two additional Rift creatures", 2)], 75, 60),
+        new("quest.shards_for_scholar", "عينات من الصدع", "Shards for the Scholar",
+            "تحتاج الباحثة إلى عينات مستقرة لفهم أثر الصدع على الغابة.",
+            "The scholar needs stable samples to understand the Rift's effect on the forest.",
+            [new("shards.collect_rift", "world.resource_gathered.item.rift_shard", "اجمع شظيتي صدع من الغابة", "Gather two Rift Shards from the forest", 2)], 65, 45),
+        new("quest.old_bridge", "درب الخرائط القديم", "The Old Cartographer's Trail",
+            "تقول الخرائط إن جسراً قديماً يربط أطلال الغابة بممر أبعد.",
+            "The maps say an old bridge connects the forest ruins to a distant pass.",
+            [new("old_bridge.discover", "world.location_discovered.loc.verdant.bridge", "اكتشف الجسر الحجري القديم شمال الغابة", "Discover the ancient stone bridge in the northern forest", 1)], 55, 40),
+        new("quest.ember.ashen_forge", "قلب المسبك", "Heart of the Forge",
+            "أعد الحياة إلى المسبك القديم في ندبة الجمر.", "Restore the ancient forge in Ember Scar.",
+            [new("ember.collect_cores", "world.resource_gathered.region.ember.item.ember_core", "اجمع قلبين من الجمر في ندبة الجمر", "Gather two Ember Cores in Ember Scar", 2),
+             new("ember.find_forge", "world.location_discovered.loc.ember.ashen_forge", "اكتشف مسبك الرماد", "Discover the Ashen Forge", 1)], 120, 100),
+        new("quest.frost.blueglass_cavern", "أصداء تحت الجليد", "Echoes Beneath the Ice",
+            "اقتفِ أثر الحراس المفقودين في فروستفيل.", "Follow the lost watchers' trail in Frostveil.",
+            [new("frost.collect_essence", "world.resource_gathered.region.frost.item.frost_essence", "اجمع جوهرين من الصقيع في فروستفيل", "Gather two Frost Essences in Frostveil", 2),
+             new("frost.find_cavern", "world.location_discovered.loc.frost.blueglass_cavern", "اكتشف كهف الزجاج الأزرق", "Discover the Blueglass Cavern", 1)], 145, 120),
+        new("quest.mire.drowned_chapel", "أنوار المستنقع", "Lanterns in the Mire",
+            "أعد الشظايا إلى دليل العبّارة واكشف سر المعبد.", "Return the shards to the ferryman and uncover the chapel's secret.",
+            [new("mire.collect_shards", "world.resource_gathered.region.mire.item.rift_shard", "اجمع شظيتين من الصدع في المستنقع", "Gather two Rift Shards in the Mire", 2),
+             new("mire.find_chapel", "world.location_discovered.loc.mire.drowned_chapel", "اكتشف معبد الماء الغارق", "Discover the Drowned Chapel", 1)], 170, 140),
+        new("quest.citadel.void_vault", "ختم الفراغ الأخير", "The Final Void Seal",
+            "أكمل طقس الختم داخل القلعة الجوفاء.", "Complete the sealing rite inside the Hollow Citadel.",
+            [new("citadel.collect_shard", "world.resource_gathered.region.citadel.item.rift_shard", "اجمع شظية صدع واحدة من القلعة", "Gather one Rift Shard in the Citadel", 1),
+             new("citadel.find_vault", "world.location_discovered.loc.citadel.void_vault", "اكتشف قبو الفراغ", "Discover the Void Vault", 1)], 220, 180)
+    ];
+    public static readonly IReadOnlyDictionary<string, QuestDefinition> Quests =
+        new ReadOnlyDictionary<string, QuestDefinition>(QuestList.ToDictionary(q => q.Id));
 
-    public static RegionDefinition GetRegion(string id) =>
-        Regions.FirstOrDefault(r => r.Id == id) ?? Regions[0];
+    public static readonly IReadOnlyList<NpcDefinition> Npcs =
+    [
+        new("npc.mira", "ميرا حارسة الأطلال", "Mira, Keeper of the Ruins",
+            [new("أخيراً وصل حامل العلامة. الغابة تهمس باسمك منذ أن انشقّ الصدع.", "At last, the bearer of the mark has arrived. The forest has whispered your name since the Rift opened."),
+             new("اهزم مخلوقين من مخلوقات الصدع وافتح الصندوق القديم؛ فقد تركت لك فيه مورداً يساعدك.", "Defeat two Rift creatures and open the ancient cache; I left supplies there to help you."),
+             new("هذه أولى خطواتك. لا تثق بكل ما تسمعه من الصدع.", "This is only your first step. Do not trust everything you hear from the Rift.")],
+            "quest.first_echoes",
+            [new("لقد فعلتها. عادت همسات الغابة هادئة، وصار الطريق بين الأطلال أكثر أماناً.", "You did it. The forest whispers have quieted, and the path through the ruins is safer now.")]),
+        new("npc.rami", "رامي صياد الصدع", "Rami, Rift Hunter",
+            [new("انحسر الخطر الأول، لكنه لم ينتهِ. ما زالت آثار المخلوقات تظهر قرب الممر الشمالي.", "The first threat has faded, but it is not over. Creature tracks still appear near the northern pass."),
+             new("أحتاج منك صيد مخلوقين آخرين. لا تقترب منهما دون استعداد.", "I need you to hunt two more creatures. Do not approach them unprepared.")],
+            "quest.rift_hunt",
+            [new("آثار المخلوقات بدأت تختفي. أحسنت الصيد، لكن لا تظن أن الصدع نسي أمرنا.", "The creature tracks are fading. Good hunting, but do not think the Rift has forgotten us.")]),
+        new("npc.sahar", "سحر باحثة الآثار", "Sahar, Relic Scholar",
+            [new("الشظايا التي تتساقط من الصدع تحمل نمطاً لا أفهمه بعد.", "The shards falling from the Rift carry a pattern I do not yet understand."),
+             new("اجمع شظيتين نظيفتين من الغابة وسأكافئك على العينة.", "Gather two clean shards from the forest and I will reward you for the samples.")],
+            "quest.shards_for_scholar",
+            [new("هذه العينات ستساعدني على فهم الشظايا. لقد منحت البحث بداية لم تكن أملكها.", "These samples will help me understand the shards. You have given my research a start I did not have.")]),
+        new("npc.nabil", "نبيل رسام الخرائط", "Nabil, Cartographer",
+            [new("هناك جسر حجري قديم في الشمال، لكنه غاب عن الخرائط الجديدة.", "There is an ancient stone bridge to the north, but it has vanished from the newer maps."),
+             new("اعثر عليه وأعد لي وصفاً للطريق. أحتاج إلى تحديث خريطتي.", "Find it and bring me a description of the route. I need to update my map.")],
+            "quest.old_bridge",
+            [new("أضفت الجسر إلى خرائطي. ستعرف الأجيال القادمة أن الطريق لم يضع إلى الأبد.", "I have added the bridge to my maps. Future travellers will know the route was never lost forever.")]),
+        new("npc.ember.marek", "مَرْكِن حارس المسبك", "Marek, Keeper of the Forge",
+            [new("المسبك القديم ابتلعه الرماد، لكن قلبه ما زال ينبض تحت الصخور.", "Ash swallowed the old forge, but its heart still beats beneath the rock."),
+             new("اجمع قلبين من الجمر واكشف مدخل المسبك لأعيد إشعال أفرانه.", "Gather two Ember Cores and find the forge entrance so I can relight its furnaces.")],
+            "quest.ember.ashen_forge",
+            [new("عاد قلب المسبك ينبض. سيجد أهل المخيم الدفء والعمل من جديد؛ لك مني الامتنان.", "The forge heart beats again. The camp will have warmth and work once more; you have my thanks.")]),
+        new("npc.frost.eira", "إيرا حارسة الصقيع", "Eira, Frost Watcher",
+            [new("تحت الجليد الأزرق تتردد أصوات الحراس الذين لم يعودوا.", "Beneath the blue ice echo the voices of watchers who never returned."),
+             new("اجمع جوهرين من الصقيع واكتشف الكهف الزجاجي.", "Gather two Frost Essences and discover the Blueglass Cavern.")],
+            "quest.frost.blueglass_cavern",
+            [new("هدأت أصداء الكهف، وأصبح ممكناً سماع الريح بدلاً من أصوات الماضي. أحسنت.", "The cavern echoes have softened, and now we can hear the wind instead of the past. Well done.")]),
+        new("npc.mire.salim", "سليم دليل المستنقع", "Salim, Mire Ferryman",
+            [new("ابتلع الماء الطريق إلى المعبد، ولم يبقَ سوى ضوء خافت يدل عليه.", "The water swallowed the path to the chapel; only a dim light still points toward it."),
+             new("اجمع شظيتين من الصدع واعثر على معبد الماء الغارق.", "Gather two Rift Shards and locate the Drowned Chapel.")],
+            "quest.mire.drowned_chapel",
+            [new("عاد ضوء المعبد يظهر فوق الماء. سأرشد العابرين إلى طريق أكثر أماناً.", "The chapel light shines over the water again. I will guide travellers along a safer path.")]),
+        new("npc.citadel.veyra", "فيرا حارسة الختم", "Veyra, Keeper of the Seal",
+            [new("القلعة تتداعى، والختم الأخير يخفت مع كل نبضة للصدع.", "The citadel is collapsing, and the final seal dims with every pulse of the Rift."),
+             new("أحضِر شظية واحدة واكتشف قبو الفراغ قبل أن ينكسر الختم.", "Bring one Rift Shard and discover the Void Vault before the seal breaks.")],
+            "quest.citadel.void_vault",
+            [new("استعاد الختم قوته، وتأجل انهيار القلعة. ما زال أمامنا طريق طويل، لكننا لم نعد وحدنا.", "The seal has regained its strength, and the citadel's fall is delayed. The road is long, but we are no longer alone.")]),
+        new("npc.verdant.alen", "ألين جامع الأعشاب", "Alen, Herb Gatherer",
+            [new("أجمع أوراقاً طازجة قبل أن يلامسها ضوء الغروب. رائحتها تذكرني بأيام هادئة.", "I gather fresh leaves before sunset touches them. Their scent reminds me of quieter days."),
+             new("إذا سمعت الأشجار تهمس، فابقَ قرب النار حتى يهدأ الهواء.", "When you hear the trees whisper, stay near the fire until the air settles.")], "", []),
+        new("npc.ember.baran", "باران صانع الفخار", "Baran, Potter",
+            [new("الرماد يلوّن كل شيء هنا، لكنه يمنح الفخار لمعاناً لا أجده في مكان آخر.", "Ash stains everything here, but it gives pottery a glow I find nowhere else."),
+             new("أحلم بيوم أفتح فيه نافذتي ولا أرى السماء حمراء.", "I dream of opening my window one day and seeing a sky that is not red.")], "", []),
+        new("npc.frost.helia", "هيليا ناسجة الصوف", "Helia, Wool Weaver",
+            [new("أنسج الصوف قرب المدفأة؛ فالثلج لا ينتظر حتى أنتهي من عملي.", "I weave wool beside the hearth; the snow never waits for me to finish."),
+             new("كلما صفا الجليد، ظهرت تحته أضواء زرقاء بعيدة.", "Whenever the ice clears, distant blue lights appear beneath it.")], "", []),
+        new("npc.mire.sada", "سَدى حارسة الفوانيس", "Sada, Lantern Keeper",
+            [new("أبدّل زيت الفوانيس كل مساء. الضباب يبتلع الطريق إذا انطفأ واحد منها.", "I replace the lantern oil every evening. The fog swallows the path when even one goes dark."),
+             new("اتبع الضوء الأخضر إن ضللت طريقك، ولا تتبع الأصوات فوق الماء.", "Follow the green light if you lose your way, and never follow voices above the water.")], "", []),
+        new("npc.citadel.orin", "أورين ناسخ السجلات", "Orin, Keeper of Records",
+            [new("أنسخ أسماء الذين مرّوا من هنا. بعض الصفحات تُمحى وحدها عند منتصف الليل.", "I copy the names of those who passed here. Some pages erase themselves at midnight."),
+             new("إن سمعت الجرس، فلا تبحث عن مصدره؛ فليس له برج في هذه القلعة.", "When you hear the bell, do not seek its source; this citadel has no bell tower.")], "", [])
+    ];
+
+    public static readonly IReadOnlyList<MapLocationDefinition> MapLocations =
+    [
+        new("loc.verdant.shrine","verdant_reach","مزار الغابة","Forest Shrine",MapLocationKind.Shrine,new(-2.4f,.35f,1),new(-2.4f,.06f,-1.4f),true),
+        new("loc.verdant.bridge","verdant_reach","الجسر القديم","Ancient Bridge",MapLocationKind.Landmark,new(0,.6f,9),new(0,.06f,9),false),
+        new("loc.verdant.mira","verdant_reach","مخيم ميرا","Mira's Camp",MapLocationKind.Quest,new(-1.65f,.5f,1.75f),new(-1.65f,.06f,1.75f),false),
+        new("loc.verdant.boss","verdant_reach","عرين حارس الجذور","Ancient Roots Guardian Lair",MapLocationKind.Boss,new(7,.7f,7),new(7,.06f,7),false),
+        new("loc.verdant.gate","verdant_reach","بوابة ندبة الجمر","Ember Scar Gate",MapLocationKind.LockedArea,new(0,1.4f,13.5f),new(0,.06f,13.5f),false),
+        new("loc.ember.shrine","ember_scar","مذبح الجمر","Ember Altar",MapLocationKind.Shrine,new(-5,.35f,1),new(-5,.06f,-1.5f),true),
+        new("loc.ember.crater","ember_scar","فوهة البازلت","Basalt Crater",MapLocationKind.Landmark,new(-5,2.3f,10),new(-5,.06f,10),false),
+        new("loc.ember.boss","ember_scar","عرين طاغية الجمر","Ember Tyrant Lair",MapLocationKind.Boss,new(7,.7f,7),new(7,.06f,7),false),
+        new("loc.ember.gate","ember_scar","ممر ستار الصقيع","Frostveil Pass",MapLocationKind.LockedArea,new(0,1.4f,13.5f),new(0,.06f,13.5f),false),
+        new("loc.frost.shrine","frostveil","مزار الجليد","Glacial Shrine",MapLocationKind.Shrine,new(-5,.35f,1),new(-5,.06f,-1.5f),true),
+        new("loc.frost.lake","frostveil","البحيرة المتجمدة","Frozen Lake",MapLocationKind.Landmark,new(0,.1f,6),new(0,.06f,6),false),
+        new("loc.frost.boss","frostveil","عرين حارس الصقيع","Frost Warden Lair",MapLocationKind.Boss,new(7,.7f,7),new(7,.06f,7),false),
+        new("loc.frost.gate","frostveil","طريق المستنقع الغارق","Drowned Mire Passage",MapLocationKind.LockedArea,new(0,1.4f,13.5f),new(0,.06f,13.5f),false),
+        new("loc.mire.shrine","drowned_mire","مزار المستنقع","Mire Shrine",MapLocationKind.Shrine,new(-5,.35f,1),new(-5,.06f,-1.5f),true),
+        new("loc.mire.pool","drowned_mire","البركة السامة","Toxic Pool",MapLocationKind.Landmark,new(-4.5f,.1f,6),new(-4.5f,.06f,6),false),
+        new("loc.mire.boss","drowned_mire","عرين عرّافة المستنقع","Mire Oracle Lair",MapLocationKind.Boss,new(7,.7f,7),new(7,.06f,7),false),
+        new("loc.mire.gate","drowned_mire","بوابة القلعة الجوفاء","Hollow Citadel Gate",MapLocationKind.LockedArea,new(0,1.4f,13.5f),new(0,.06f,13.5f),false),
+        new("loc.citadel.shrine","hollow_citadel","مزار الصدع","Rift Shrine",MapLocationKind.Shrine,new(0,.35f,3),new(0,.06f,.5f),true),
+        new("loc.citadel.core","hollow_citadel","قلب الصدع","Rift Core",MapLocationKind.Landmark,new(0,4,12),new(0,.06f,12),false),
+        new("loc.citadel.boss","hollow_citadel","عرين سيد الصدع","Rift Sovereign Lair",MapLocationKind.Boss,new(7,.7f,7),new(7,.06f,7),false),
+        new("loc.citadel.final","hollow_citadel","البوابة النهائية","Final Rift Gate",MapLocationKind.LockedArea,new(0,2.8f,18),new(0,.06f,18),false),
+        new("loc.verdant.rootbound_cavern","verdant_reach","كهف الجذور","Rootbound Cavern",MapLocationKind.Cave,new(-8,.45f,16),new(-8,.06f,16),false),
+        new("loc.verdant.watchtower","verdant_reach","برج المراقبة المنهار","Fallen Watchtower",MapLocationKind.Secret,new(8,.45f,16),new(8,.06f,16),false),
+        new("loc.ember.obsidian_mine","ember_scar","منجم الأوبسيديان","Obsidian Mine",MapLocationKind.Cave,new(-8,.45f,3),new(-8,.06f,3),false),
+        new("loc.ember.ashen_forge","ember_scar","مسبك الرماد","Ashen Forge",MapLocationKind.Dungeon,new(6,.45f,3),new(6,.06f,3),false),
+        new("loc.frost.blueglass_cavern","frostveil","كهف الزجاج الأزرق","Blueglass Cavern",MapLocationKind.Cave,new(-8,.45f,15),new(-8,.06f,15),false),
+        new("loc.frost.windward_observatory","frostveil","مرصد الرياح","Windward Observatory",MapLocationKind.Secret,new(8,.45f,4),new(8,.06f,4),false),
+        new("loc.mire.sunken_ferry","drowned_mire","عبّارة الغارقين","Sunken Ferry",MapLocationKind.Secret,new(-8,.45f,14),new(-8,.06f,14),false),
+        new("loc.mire.drowned_chapel","drowned_mire","معبد الماء الغارق","Drowned Chapel",MapLocationKind.Dungeon,new(8,.45f,16),new(8,.06f,16),false),
+        new("loc.citadel.ashen_archive","hollow_citadel","أرشيف الرماد","Ashen Archive",MapLocationKind.Dungeon,new(-7,.45f,14),new(-7,.06f,14),false),
+        new("loc.citadel.void_vault","hollow_citadel","قبو الفراغ","Void Vault",MapLocationKind.Secret,new(7,.45f,14),new(7,.06f,14),false),
+        new("loc.verdant.willowhaven","verdant_reach","قرية ويلوهيفن","Willowhaven Village",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
+        new("loc.ember.ashfall_camp","ember_scar","مخيم آشْفول","Ashfall Camp",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
+        new("loc.frost.frostholm_refuge","frostveil","ملاذ فروستهولم","Frostholm Refuge",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
+        new("loc.mire.reedwater_landing","drowned_mire","مرسى ريدووتر","Reedwater Landing",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
+        new("loc.citadel.last_vigil","hollow_citadel","مأوى الحراسة الأخيرة","Last Vigil Refuge",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false)
+    ];
+
+    private static readonly IReadOnlyDictionary<string, string> RegionAliases =
+        new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
+        {
+            ["VerdantReach"] = "verdant_reach", ["EmberScar"] = "ember_scar",
+            ["Frostveil"] = "frostveil", ["DrownedMire"] = "drowned_mire",
+            ["HollowCitadel"] = "hollow_citadel"
+        });
+    private static readonly IReadOnlyDictionary<string, string> WeaponAliases =
+        new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
+        {
+            ["training_sword"] = "weapon.training_sword", ["single_sword"] = "weapon.single_sword",
+            ["dual_blades"] = "weapon.dual_blades", ["greatsword"] = "weapon.greatsword",
+            ["spear"] = "weapon.spear", ["bow"] = "weapon.bow", ["energy_weapon"] = "weapon.energy"
+        });
+    private static readonly IReadOnlyDictionary<string, string> ArmourAliases =
+        new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
+        {
+            ["traveller"] = "armour.traveler", ["traveler"] = "armour.traveler"
+        });
+    private static readonly IReadOnlyDictionary<string, string> ItemAliases =
+        new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
+        {
+            ["herb"] = "item.healing_herb", ["health_potion"] = "item.healing_herb",
+            ["energy_potion"] = "item.rift_elixir", ["rift_shard"] = "item.rift_shard",
+            ["iron_ore"] = "item.iron_ore", ["frost_essence"] = "item.frost_essence",
+            ["ember_core"] = "item.ember_core", ["ancient_key"] = "item.ancient_key"
+        });
+    private static readonly IReadOnlyDictionary<string, string> FormAliases =
+        new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
+        {
+            ["form.rift_awakening"] = "rift_awakening", ["form.wildheart_ascension"] = "wildheart_ascension",
+            ["form.astral_ascendant"] = "astral_ascendant", ["form.rift_sovereign"] = "rift_sovereign"
+        });
+    private static readonly IReadOnlyDictionary<string, string> QuestAliases =
+        new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
+        {
+            ["first_echoes"] = "quest.first_echoes", ["rift_hunt"] = "quest.rift_hunt",
+            ["shards_for_scholar"] = "quest.shards_for_scholar", ["old_cartographer"] = "quest.old_bridge"
+        });
+
+    public static string NormalizeRegionId(string id) => RegionAliases.GetValueOrDefault(id, id);
+    public static string NormalizeWeaponId(string id) => WeaponAliases.GetValueOrDefault(id, id);
+    public static string NormalizeArmourId(string id) => ArmourAliases.GetValueOrDefault(id, id);
+    public static string NormalizeItemId(string id) => ItemAliases.GetValueOrDefault(id, id);
+    public static string NormalizeFormId(string id) => FormAliases.GetValueOrDefault(id, id);
+    public static string NormalizeQuestId(string id) => QuestAliases.GetValueOrDefault(id, id);
+
+    public static RegionDefinition GetRegion(string id)
+    {
+        string key = NormalizeRegionId(id);
+        return Regions.FirstOrDefault(r => r.Id == key || r.UnityId == id) ?? Regions[0];
+    }
+    public static WeaponDefinition GetWeapon(string id) =>
+        Weapons.GetValueOrDefault(NormalizeWeaponId(id)) ?? Weapons["weapon.training_sword"];
+
+    public static readonly IReadOnlyDictionary<string, NpcDefinition> NpcById =
+        new ReadOnlyDictionary<string, NpcDefinition>(Npcs.ToDictionary(n => n.Id));
 }

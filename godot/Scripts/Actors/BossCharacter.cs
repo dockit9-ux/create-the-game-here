@@ -7,19 +7,22 @@ public partial class BossCharacter : EnemyCharacter
 {
     [Export] public int BossPhaseCount { get; set; } = 3;
     public int CurrentPhase { get; private set; } = 1;
-    public override int PhaseCount => BossPhaseCount;
 
     public override void _Ready()
     {
         IsBoss = true;
         base._Ready();
-        BossDefinition? definition = GameCatalog.Bosses.FirstOrDefault(b => b.Region == GameState.Instance.CurrentRegion);
+        BossDefinition? definition = GameCatalog.Bosses.FirstOrDefault(b => b.RegionId == GameState.Instance.CurrentRegion);
         if (definition is null) return;
         BossId = definition.Id;
+        DisplayName = definition.NameEn;
         MaxHealth = Health = definition.Health;
-        BossPhaseCount = definition.Phases;
-        AttackDamage = Math.Max(AttackDamage, 18);
-        MoveSpeed = Math.Max(MoveSpeed, 2.4f);
+        AttackDamage = Math.Max(AttackDamage, 18f);
+        MoveSpeed = definition.Speed;
+        AttackRange = definition.Range;
+        XpReward = definition.ExperienceReward;
+        BossPhaseCount = definition.PhaseCount;
+        RefreshMaterial();
     }
 
     public override void TakeDamage(float amount, Vector3 sourcePosition)

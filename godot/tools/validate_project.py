@@ -1,13 +1,26 @@
 #!/usr/bin/env python3
-"""Repository-level source/asset contracts. Godot and dotnet do the real import/compile checks in CI."""
+"""Validate project structure and exact preservation of original source art.
+Godot import, .NET compilation and C# runtime tests remain the real technical acceptance checks.
+"""
+from __future__ import annotations
+
+import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
 
 def require(condition: bool, message: str) -> None:
     if not condition:
         raise SystemExit(f"FAIL: {message}")
     print(f"PASS: {message}")
+
+
+def git_blob_sha1(path: Path) -> str:
+    data = path.read_bytes()
+    header = f"blob {len(data)}\0".encode("ascii")
+    return hashlib.sha1(header + data).hexdigest()
+
 
 def main() -> None:
     project = (ROOT / "project.godot").read_text(encoding="utf-8")
@@ -16,64 +29,95 @@ def main() -> None:
     require('renderer/rendering_method="mobile"' in project, "mobile renderer selected")
     require('window/handheld/orientation=0' in project, "landscape orientation")
     require('run/main_scene="res://scenes/main_menu.tscn"' in project, "main menu entry scene")
-    require('GameState="*res://Scripts/Core/GameState.cs"' in project, "C# GameState autoload")
-    for name in ["LocaleService", "ProgressionService", "InventoryService", "QuestService",
-                 "WorldService", "SaveService", "AudioManager"]:
+
+    required_autoloads = [
+        "GameState", "LocaleService", "ProgressionService", "InventoryService",
+        "EquipmentService", "QuestService", "WorldService", "WorldPersistentState",
+        "SaveService", "AudioManager",
+    ]
+    for name in required_autoloads:
         require(f'{name}="*res://Scripts/' in project, f"C# autoload {name}")
 
     csproj = (ROOT / "EchoesOfTheRift.csproj").read_text(encoding="utf-8")
-    require('Godot.NET.Sdk/4.8.0' in csproj, "Godot .NET SDK 4.8.0")
-    require('<TargetFramework>net10.0</TargetFramework>' in csproj, ".NET 10 target")
+    require("Godot.NET.Sdk/4.8.0" in csproj, "Godot .NET SDK 4.8.0")
+    require("<TargetFramework>net10.0</TargetFramework>" in csproj, ".NET 10 target")
 
     catalog = (ROOT / "Scripts/Core/GameCatalog.cs").read_text(encoding="utf-8")
     required_regions = ["verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"]
     require(all(f'"{key}"' in catalog for key in required_regions), "all five regions catalogued")
-    for key in ["single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"]:
-        require(f'["{key}"]' in catalog, f"weapon category {key}")
+    for key in [
+        "weapon.training_sword", "weapon.single_sword", "weapon.dual_blades",
+        "weapon.greatsword", "weapon.spear", "weapon.bow", "weapon.energy",
+    ]:
+        require(f'["{key}"]' in catalog, f"weapon data {key}")
+    for key in ["armour.traveler", "armour.rootguard", "armour.emberplate",
+                "armour.frostweave", "armour.rift_aegis"]:
+        require(f'["{key}"]' in catalog, f"armour data {key}")
     for key in ["rift_awakening", "wildheart_ascension", "astral_ascendant", "rift_sovereign"]:
         require(f'["{key}"]' in catalog, f"transformation {key}")
     for key in ["spiral_core", "rift_blast", "shadow_flash", "earthbreaker",
                 "astral_edge", "nova_burst", "celestial_spear", "void_impact"]:
         require(f'["{key}"]' in catalog, f"ability {key}")
-    require(catalog.count('new("') >= 20, "typed catalog records are present")
+    require(catalog.count('new("') >= 60, "typed gameplay catalogue is present")
 
     preset = (ROOT / "export_presets.cfg").read_text(encoding="utf-8")
     require('name="Android Debug"' in preset, "Android export preset")
     require("architectures/arm64-v8a=true" in preset, "ARM64 export enabled")
     require("architectures/armeabi-v7a=false" in preset, "32-bit ABI excluded")
+
     required_files = [
         "scenes/main_menu.tscn", "scenes/opening_cinematic.tscn",
         "scenes/gameplay.tscn", "scenes/test_runner.tscn",
         "scenes/actors/player.tscn", "scenes/actors/enemy.tscn", "scenes/actors/boss.tscn",
-        "Scripts/Actors/PlayerCharacter.cs", "Scripts/Actors/EnemyCharacter.cs",
-        "Scripts/Actors/BossCharacter.cs", "Scripts/Actors/EnergyProjectile.cs",
-        "Scripts/Systems/CombatController.cs", "Scripts/Systems/TransformationController.cs",
-        "Scripts/World/WorldBuilder.cs", "Scripts/UI/MobileControls.cs",
+        "Scripts/Actors/PlayerCharacter.cs", "Scripts/Actors/HeroAnimationDriver.cs",
+        "Scripts/Actors/EnemyCharacter.cs", "Scripts/Actors/BossCharacter.cs",
+        "Scripts/Actors/EnergyProjectile.cs", "Scripts/Systems/CombatController.cs",
+        "Scripts/Systems/TransformationController.cs", "Scripts/Systems/TargetLockController.cs",
+        "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs",
+        "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs",
+        "Scripts/World/EnvironmentalHazard.cs", "Scripts/World/WorldDestructible.cs",
+        "Scripts/World/NpcDialogueController.cs", "Scripts/UI/MobileControls.cs",
         "Scripts/UI/GameplayHud.cs", "Scripts/UI/MainMenuController.cs",
-        "Scripts/Tests/TestRunner.cs"
+        "Scripts/Tests/TestRunner.cs",
     ]
-    for path in required_files:
-        require((ROOT / path).is_file(), f"required C# / scene file {path}")
+    for relative_path in required_files:
+        require((ROOT / relative_path).is_file(), f"required C# / scene file {relative_path}")
 
-    original_assets = [
-        "art/characters/EOTR_Hero_RiftAwakening.fbx",
-        "art/characters/EOTR_Hero_WildheartAscension.fbx",
-        "art/characters/EOTR_Hero_AstralAscendant.fbx",
-        "art/characters/EOTR_Hero_RiftSovereign.fbx",
-        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx",
-        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx",
-        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx",
-        "art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx",
-        "art/source/EOTR_Art_Source.blend",
-        "art/source/generate_eotr_assets.py",
-        "art/source/EOTR_Art_Manifest.json"
-    ]
-    for path in original_assets:
-        require((ROOT / path).is_file(), f"preserved original art source {path}")
+    original_assets = {
+        "art/characters/EOTR_Hero_RiftAwakening.fbx": "48f17baadbcc565779c2aefd06ca147d54c4b2c5",
+        "art/characters/EOTR_Hero_WildheartAscension.fbx": "8399886f998ece186535ce471bf65c642d21a671",
+        "art/characters/EOTR_Hero_AstralAscendant.fbx": "2f704c3fedb0f25350a7f04895c00a7f27b051ad",
+        "art/characters/EOTR_Hero_RiftSovereign.fbx": "4b0d8950e2cca194176795ad9d9adcfc8971348f",
+        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx": "e3fa98e23de73ce389223bf03237b706a87ce6e1",
+        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx": "28f45bb2372fa178fbfd8b16e39b65e95c86374f",
+        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx": "deb00a22a5fc9c7cfaf4b7a846debaf54e16728e",
+        "art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx": "71d33134390e20d6d36c9d07b77a7ea866ca90e6",
+        "art/source/EOTR_Art_Source.blend": "3bfbc0d0e2ab462a5bbe8fe39d9bc50211bb9e3a",
+        "art/source/generate_eotr_assets.py": "0ede70cf80865aae4717118f5449ba30bac27f01",
+        "art/source/EOTR_Art_Manifest.json": "8f090f3329673d224f48d2211f65b05c7a47c876",
+    }
+    for relative_path, expected_sha in original_assets.items():
+        path = ROOT / relative_path
+        require(path.is_file(), f"original art source exists: {relative_path}")
+        require(git_blob_sha1(path) == expected_sha, f"original art unchanged byte-for-byte: {relative_path}")
 
+    # The Godot runtime is C#; Blender and source scripts remain preserved but never run in CI.
     for path in (ROOT / "Scripts").rglob("*.gd"):
         raise SystemExit(f"Unexpected GDScript runtime file: {path}")
+
+    backdrop = (ROOT / "Scripts/UI/MainMenuBackdrop.cs").read_text(encoding="utf-8")
+    require("EOTR_VerdantReach_Environment_LOD0.fbx" in backdrop, "menu uses original environment FBX")
+    require("EOTR_Hero_RiftAwakening.fbx" in backdrop, "menu uses original hero FBX")
+    require("new MeshInstance3D" not in backdrop and "new CapsuleMesh" not in backdrop,
+            "menu does not generate substitute art")
+    world_builder = (ROOT / "Scripts/World/WorldBuilder.cs").read_text(encoding="utf-8")
+    require("TemporaryRegionCollisionFallback" not in world_builder, "no generated floor substitute")
+    require("CreateTemporaryFloorCollision" not in world_builder, "no fallback world collision")
+    require("new BoxMesh" not in world_builder and "new SphereMesh" not in world_builder,
+            "world does not generate substitute environment art")
+
     print("GODOT_CSHARP_PROJECT_VALIDATION=PASSED")
+
 
 if __name__ == "__main__":
     main()

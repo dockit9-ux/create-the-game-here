@@ -21,46 +21,83 @@ public partial class WorldService : Node
 
     public bool UnlockRegion(string regionId)
     {
-        RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(r => r.Id == regionId);
-        if (region is null || GameState.Instance.Level < region.UnlockLevel) return false;
-        bool added = DiscoveredRegions.Add(regionId);
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(r => r.Id == id);
+        if (region is null || !HasOriginalEnvironment(id) ||
+            GameState.Instance.Level < region.UnlockLevel) return false;
+        bool added = DiscoveredRegions.Add(id);
         if (added) SaveService.Instance.RequestAutosave();
         return added;
     }
 
+    public bool HasOriginalEnvironment(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        return id == "verdant_reach" &&
+            ResourceLoader.Exists("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx") &&
+            ResourceLoader.Exists("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx");
+    }
+
     public bool EnterRegion(string regionId)
     {
-        if (!DiscoveredRegions.Contains(regionId) && !UnlockRegion(regionId)) return false;
-        GameState.Instance.CurrentRegion = regionId;
-        CurrentWeather = GameCatalog.GetRegion(regionId).Weather[0];
-        RegionChanged?.Invoke(regionId);
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        if (!HasOriginalEnvironment(id)) return false;
+        if (!DiscoveredRegions.Contains(id) && !UnlockRegion(id)) return false;
+        GameState.Instance.CurrentRegion = id;
+        string[] weather = GameCatalog.GetRegion(id).Weather;
+        CurrentWeather = weather.Length == 0 ? "clear" : weather[GD.RandRange(0, weather.Length - 1)];
+        GameState.Instance.PlayerPosition = RegionSpawnPosition(id);
+        RegionChanged?.Invoke(id);
         SaveService.Instance.RequestAutosave();
         return true;
     }
+
+    public Vector3 RegionSpawnPosition(string regionId) => regionId switch
+    {
+        "verdant_reach" => new Vector3(0, 1, 0),
+        "ember_scar" => new Vector3(-3, 1, -2),
+        "frostveil" => new Vector3(0, 1, 2),
+        "drowned_mire" => new Vector3(3, 1, -2),
+        "hollow_citadel" => new Vector3(0, 1, -6),
+        _ => Vector3.Zero
+    };
 
     public bool DiscoverLocation(string locationId)
     {
         if (string.IsNullOrWhiteSpace(locationId) || !DiscoveredLocations.Add(locationId)) return false;
         LocationDiscovered?.Invoke(locationId);
-        QuestService.Instance.AddProgress("old_cartographer");
+        QuestService.Instance.AddProgressBySignal("world.location_discovered." + locationId);
         SaveService.Instance.RequestAutosave();
         return true;
     }
 
     public bool ActivateShrine(string shrineId)
     {
-        if (!ActivatedShrines.Add(shrineId)) return false;
+        if (string.IsNullOrWhiteSpace(shrineId) ||
+            !GameCatalog.MapLocations.Any(location =>
+                location.Id == shrineId && location.Kind == MapLocationKind.Shrine) ||
+            !ActivatedShrines.Add(shrineId)) return false;
         DiscoverLocation(shrineId);
         SaveService.Instance.RequestAutosave();
         return true;
     }
 
+    public bool HasFastTravelShrineInRegion(string regionId) =>
+        GameCatalog.MapLocations.Any(location =>
+            location.RegionId == regionId &&
+            location.Kind == MapLocationKind.Shrine &&
+            ActivatedShrines.Contains(location.Id));
+
     public bool FastTravel(string regionId, Vector3 spawnPosition)
     {
-        if (!DiscoveredRegions.Contains(regionId)) return false;
-        GameState.Instance.CurrentRegion = regionId;
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        if (!DiscoveredRegions.Contains(id) || !HasOriginalEnvironment(id) ||
+            !HasFastTravelShrineInRegion(id)) return false;
+        GameState.Instance.CurrentRegion = id;
         GameState.Instance.PlayerPosition = spawnPosition;
-        RegionChanged?.Invoke(regionId);
+        string[] weather = GameCatalog.GetRegion(id).Weather;
+        CurrentWeather = weather.Length == 0 ? "clear" : weather[GD.RandRange(0, weather.Length - 1)];
+        RegionChanged?.Invoke(id);
         SaveService.Instance.RequestAutosave();
         return true;
     }
@@ -68,9 +105,36 @@ public partial class WorldService : Node
     public bool MarkBossDefeated(string bossId)
     {
         if (string.IsNullOrWhiteSpace(bossId) || !CompletedBosses.Add(bossId)) return false;
-        QuestService.Instance.AddProgress("rift_hunt");
+        QuestService.Instance.AddProgressBySignal("combat.boss_defeated");
+        foreach (FormDefinition form in GameCatalog.Forms.Values)
+        {
+            if (form.UnlockBossId == bossId)
+                GameState.Instance.UnlockedForms.Add(form.Id);
+        }
         SaveService.Instance.RequestAutosave();
         return true;
+    }
+
+    public void RecordTreasureOpened() => QuestService.Instance.AddProgressBySignal("world.treasure_opened");
+    public void RecordMechanismActivated() => QuestService.Instance.AddProgressBySignal("world.mechanism_activated");
+    public void RecordObjectDestroyed() => QuestService.Instance.AddProgressBySignal("world.object_destroyed");
+
+    public void RecordResourceGathered(string itemId, int quantity)
+    {
+        string canonical = GameCatalog.NormalizeItemId(itemId);
+        string bare = canonical.StartsWith("item.", StringComparison.Ordinal) ? canonical[5..] : canonical;
+        QuestService.Instance.AddProgressBySignal("world.resource_gathered", quantity);
+        QuestService.Instance.AddProgressBySignal("world.resource_gathered.item." + bare, quantity);
+        string regionSuffix = CurrentRegion.Id switch
+        {
+            "ember_scar" => "ember",
+            "frostveil" => "frost",
+            "drowned_mire" => "mire",
+            "hollow_citadel" => "citadel",
+            _ => "verdant"
+        };
+        QuestService.Instance.AddProgressBySignal(
+            $"world.resource_gathered.region.{regionSuffix}.item.{bare}", quantity);
     }
 
     public WorldSnapshot Capture() => new()
@@ -86,7 +150,9 @@ public partial class WorldService : Node
 
     public void Restore(WorldSnapshot snapshot)
     {
-        DiscoveredRegions = (snapshot.DiscoveredRegions ?? ["verdant_reach"]).ToHashSet();
+        DiscoveredRegions = (snapshot.DiscoveredRegions ?? ["verdant_reach"])
+            .Select(GameCatalog.NormalizeRegionId)
+            .Where(id => GameCatalog.Regions.Any(region => region.Id == id)).ToHashSet();
         if (DiscoveredRegions.Count == 0) DiscoveredRegions.Add("verdant_reach");
         DiscoveredLocations = (snapshot.DiscoveredLocations ?? []).ToHashSet();
         ActivatedShrines = (snapshot.ActivatedShrines ?? []).ToHashSet();
@@ -95,8 +161,17 @@ public partial class WorldService : Node
         CurrentWeather = snapshot.CurrentWeather;
         WorldTimeHours = (float)(((snapshot.WorldTimeHours % 24) + 24) % 24);
     }
-}
 
+    public void RestoreLegacy(string[] regions, string[] locations, string[] completedBosses)
+    {
+        DiscoveredRegions = (regions ?? ["VerdantReach"])
+            .Select(GameCatalog.NormalizeRegionId)
+            .Where(id => GameCatalog.Regions.Any(region => region.Id == id)).ToHashSet();
+        if (DiscoveredRegions.Count == 0) DiscoveredRegions.Add("verdant_reach");
+        DiscoveredLocations = (locations ?? []).ToHashSet();
+        CompletedBosses = (completedBosses ?? []).ToHashSet();
+    }
+}
 public sealed class WorldSnapshot
 {
     public string[]? DiscoveredRegions { get; set; } = ["verdant_reach"];

@@ -1,22 +1,90 @@
 using Godot;
 using EchoesOfTheRift.Core;
+using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.World;
 
+/// <summary>
+/// Drives time of day and regional atmospheric parameters using the already-imported world.
+/// Weather presentation is lighting/fog only until original weather VFX/audio assets are available.
+/// </summary>
 public partial class WorldAtmosphere : Node
 {
     [Export] public float DayLengthSeconds { get; set; } = 900f;
+    [Export] public float WeatherChangeInterval { get; set; } = 35f;
+
+    private Godot.Environment? _environment;
+    private DirectionalLight3D? _sun;
     private double _weatherClock;
+    private Color _nightSky;
+    private Color _daySky;
+
+    public override void _Ready()
+    {
+        if (GetTree().GetFirstNodeInGroup("world_environment") is WorldEnvironment worldEnvironment)
+            _environment = worldEnvironment.Environment;
+        _sun = GetTree().GetFirstNodeInGroup("world_sun") as DirectionalLight3D;
+
+        RegionDefinition region = WorldService.Instance.CurrentRegion;
+        _nightSky = region.FogColor.Darkened(.55f);
+        _daySky = region.AmbientColor.Darkened(.12f);
+        ApplyTimeOfDay();
+    }
 
     public override void _Process(double delta)
     {
-        WorldService.Instance.WorldTimeHours =
-            (WorldService.Instance.WorldTimeHours + (float)delta * 24f / DayLengthSeconds) % 24f;
+        if (DayLengthSeconds > 0)
+        {
+            WorldService.Instance.WorldTimeHours =
+                (WorldService.Instance.WorldTimeHours + (float)delta * 24f / DayLengthSeconds) % 24f;
+        }
+
         _weatherClock += delta;
-        if (_weatherClock < 20) return;
-        _weatherClock = 0;
-        string[] weather = GameCatalog.GetRegion(GameState.Instance.CurrentRegion).Weather;
-        if (weather.Length > 0)
-            WorldService.Instance.CurrentWeather = weather[GD.RandRange(0, weather.Length - 1)];
+        if (_weatherClock >= Math.Max(5f, WeatherChangeInterval))
+        {
+            _weatherClock = 0;
+            string[] weather = WorldService.Instance.CurrentRegion.Weather;
+            if (weather.Length > 1)
+            {
+                string next = weather[GD.RandRange(0, weather.Length - 1)];
+                WorldService.Instance.CurrentWeather = next;
+            }
+        }
+        ApplyTimeOfDay();
+    }
+
+    private void ApplyTimeOfDay()
+    {
+        if (_environment is null) return;
+        RegionDefinition region = WorldService.Instance.CurrentRegion;
+        float hour = WorldService.Instance.WorldTimeHours;
+        float phase = (hour - 6f) / 24f * Mathf.Tau;
+        float daylight = Math.Clamp(Mathf.Sin(phase) * 1.45f + .25f, .04f, 1f);
+        float twilight = 1f - Math.Clamp(Math.Abs(hour - 6f) / 2f, 0f, 1f);
+        twilight = Math.Max(twilight, 1f - Math.Clamp(Math.Abs(hour - 18f) / 2f, 0f, 1f));
+
+        _environment.BackgroundColor = Color.Lerp(_nightSky, _daySky, daylight);
+        _environment.AmbientLightColor = Color.Lerp(region.FogColor.Darkened(.2f), region.AmbientColor, daylight);
+        _environment.AmbientLightEnergy = .16f + daylight * .62f + twilight * .08f;
+
+        float weatherFog = WorldService.Instance.CurrentWeather switch
+        {
+            "fog" => 1.85f,
+            "toxic_mist" => 2.2f,
+            "rift_storm" => 1.6f,
+            "volcanic_ash" => 1.55f,
+            "blizzard" => 1.75f,
+            _ => 1f
+        };
+        _environment.FogEnabled = true;
+        _environment.FogLightColor = Color.Lerp(region.FogColor.Darkened(.22f), region.FogColor, daylight);
+        _environment.FogDensity = region.FogDensity * weatherFog;
+
+        if (_sun is not null)
+        {
+            _sun.RotationDegrees = new Vector3(-((hour - 6f) / 24f) * 360f, -28f, 0);
+            _sun.LightEnergy = .04f + daylight * 1.18f;
+            _sun.ShadowEnabled = daylight > .22f;
+        }
     }
 }

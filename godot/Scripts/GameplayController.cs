@@ -1,6 +1,7 @@
 using Godot;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
+using EchoesOfTheRift.Systems;
 using EchoesOfTheRift.UI;
 using EchoesOfTheRift.World;
 
@@ -8,35 +9,62 @@ namespace EchoesOfTheRift;
 
 public partial class GameplayController : Node3D
 {
+    private bool _defeatDialogOpen;
+
     public override void _Ready()
     {
-        Engine.MaxFps = 60;
+        Engine.MaxFps = GameState.Instance.TargetFrameRate;
         var world = new WorldBuilder { Name = "World" };
         AddChild(world);
+
+        if (!world.EnvironmentReady)
+        {
+            ShowWorldUnavailableDialog();
+            return;
+        }
 
         PackedScene? packedPlayer = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
         if (packedPlayer is null)
         {
             GD.PushError("Player scene could not be loaded.");
+            ShowWorldUnavailableDialog();
             return;
         }
+
         PlayerCharacter player = packedPlayer.Instantiate<PlayerCharacter>();
         player.Position = GameState.Instance.PlayerPosition.LengthSquared() < .1f
             ? new Vector3(0, 1.2f, 0)
             : GameState.Instance.PlayerPosition;
         AddChild(player);
 
-        var atmosphere = new WorldAtmosphere { Name = "WorldAtmosphere" };
-        AddChild(atmosphere);
+        AddChild(new WorldAtmosphere { Name = "WorldAtmosphere" });
 
         var hud = new GameplayHud { Name = "GameplayHUD" };
         AddChild(hud);
         hud.Setup(player);
-        GameState.Instance.Connect(GameState.SignalName.PlayerDefeated, Callable.From(OnPlayerDefeated));
+
+        GameState.Instance.PlayerDefeated += OnPlayerDefeated;
+    }
+
+    private void ShowWorldUnavailableDialog()
+    {
+        var dialog = new AcceptDialog
+        {
+            Title = "ECHOES OF THE RIFT",
+            DialogText = LocaleService.Instance.IsRtl
+                ? "تعذر تحميل ملفات العالم الأصلية لهذه المنطقة. لم يتم إنشاء بديل رسومي. ارجع إلى القائمة وحاول منطقة تملك أصولها الأصلية."
+                : "The original environment assets for this region could not be imported. No replacement art was generated. Return to the menu.",
+            ProcessMode = ProcessModeEnum.Always
+        };
+        AddChild(dialog);
+        dialog.Confirmed += () => GetTree().ChangeSceneToFile("res://scenes/main_menu.tscn");
+        dialog.PopupCentered(new Vector2I(650, 250));
     }
 
     private void OnPlayerDefeated()
     {
+        if (_defeatDialogOpen) return;
+        _defeatDialogOpen = true;
         GetTree().Paused = true;
         var dialog = new AcceptDialog
         {
@@ -49,9 +77,16 @@ public partial class GameplayController : Node3D
             GetTree().Paused = false;
             GameState.Instance.Health = GameState.Instance.MaxHealth;
             GameState.Instance.PlayerPosition = new Vector3(0, 1, 0);
+            SaveService.Instance.RequestAutosave();
             GetTree().ReloadCurrentScene();
         };
         AddChild(dialog);
         dialog.PopupCentered();
+    }
+
+    public override void _ExitTree()
+    {
+        if (GameState.Instance is not null)
+            GameState.Instance.PlayerDefeated -= OnPlayerDefeated;
     }
 }

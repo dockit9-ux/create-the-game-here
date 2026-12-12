@@ -2,6 +2,7 @@ using Godot;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using EchoesOfTheRift.Core;
 
 namespace EchoesOfTheRift.Systems;
@@ -10,12 +11,52 @@ public partial class SaveService : Node
 {
     public static SaveService Instance { get; private set; } = null!;
     public const int SlotCount = 3;
-    private const int SchemaVersion = 1;
+    private const int CurrentSchemaVersion = 2;
+    private const string LegacySlotPrefix = "echoes-save-slot-";
+    private const string LegacySingleSave = "echoes-save.json";
     private bool _autosaveRequested;
     private double _autosaveClock;
-    private readonly JsonSerializerOptions _jsonOptions = new() { WriteIndented = false };
+    private int _activeSlot = 1;
+    private string SettingsPath => Path.Combine(OS.GetUserDataDir(), "eotr-settings.cfg");
+    public int ActiveSlot => Math.Clamp(_activeSlot, 1, SlotCount);
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = false
+    };
 
     public override void _EnterTree() => Instance = this;
+
+    public override void _Ready()
+    {
+        var settings = new ConfigFile();
+        if (settings.Load(SettingsPath) == Error.Ok)
+            _activeSlot = Math.Clamp((int)settings.GetValue("save", "active_slot", 1).AsInt64(), 1, SlotCount);
+    }
+
+    public bool SelectSlot(int slot)
+    {
+        if (slot < 1 || slot > SlotCount) return false;
+        _activeSlot = slot;
+        var settings = new ConfigFile();
+        settings.SetValue("save", "active_slot", slot);
+        Error result = settings.Save(SettingsPath);
+        if (result != Error.Ok)
+            GD.PushWarning($"[EOTR] Could not persist the active save slot: {result}");
+        return true;
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationApplicationPaused ||
+            what == NotificationWmGoBackRequest ||
+            what == NotificationWmCloseRequest)
+        {
+            if (GameState.Instance is not null)
+                SaveSlot(ActiveSlot);
+        }
+    }
 
     public override void _Process(double delta)
     {
@@ -24,31 +65,58 @@ public partial class SaveService : Node
         if (_autosaveClock < 1.2) return;
         _autosaveClock = 0;
         _autosaveRequested = false;
-        SaveSlot(1);
+        SaveSlot(ActiveSlot);
     }
-
-    public void RequestAutosave() => _autosaveRequested = true;
 
     private string SaveDirectory => Path.Combine(OS.GetUserDataDir(), "saves");
     private string SlotPath(int slot) => Path.Combine(SaveDirectory, $"slot_{slot}.json");
+    private string LegacySlotPath(int slot) => Path.Combine(OS.GetUserDataDir(), LegacySlotPrefix + slot + ".json");
+    private string LegacySlotBackupPath(int slot) => LegacySlotPath(slot) + ".bak";
 
-    public bool HasSlot(int slot) => slot is >= 1 and <= SlotCount &&
-        (TryRead(SlotPath(slot)) is not null || TryRead(SlotPath(slot) + ".bak") is not null);
+    public void RequestAutosave() => _autosaveRequested = true;
+
+    public bool HasSlot(int slot)
+    {
+        if (slot < 1 || slot > SlotCount) return false;
+        return TryReadEnvelope(SlotPath(slot)) is not null ||
+               TryReadEnvelope(SlotPath(slot) + ".bak") is not null ||
+               TryReadUnitySave(LegacySlotPath(slot)) is not null ||
+               TryReadUnitySave(LegacySlotBackupPath(slot)) is not null ||
+               (slot == 1 && (TryReadUnitySave(Path.Combine(OS.GetUserDataDir(), LegacySingleSave)) is not null ||
+                              TryReadUnitySave(Path.Combine(OS.GetUserDataDir(), LegacySingleSave + ".bak")) is not null));
+    }
 
     public bool HasAnySave() => Enumerable.Range(1, SlotCount).Any(HasSlot);
 
     public int LatestSlot()
     {
         int bestSlot = 0;
-        long bestTimestamp = -1;
+        long bestTimestamp = long.MinValue;
         for (int slot = 1; slot <= SlotCount; slot++)
         {
-            SavePayload? payload = TryRead(SlotPath(slot));
-            if (payload is not null && payload.Timestamp > bestTimestamp)
+            SavePayload? modern = TryReadEnvelope(SlotPath(slot)) ??
+                                   TryReadEnvelope(SlotPath(slot) + ".bak");
+            if (modern is not null)
             {
-                bestTimestamp = payload.Timestamp;
-                bestSlot = slot;
+                long timestamp = DateTimeOffset.UnixEpoch.UtcDateTime.Ticks +
+                    modern.Timestamp * TimeSpan.TicksPerSecond;
+                if (timestamp > bestTimestamp) { bestTimestamp = timestamp; bestSlot = slot; }
             }
+            string legacyPath = LegacySlotPath(slot);
+            string legacyCandidate = TryReadUnitySave(legacyPath) is not null ? legacyPath :
+                TryReadUnitySave(LegacySlotBackupPath(slot)) is not null ? LegacySlotBackupPath(slot) : "";
+            if (!string.IsNullOrEmpty(legacyCandidate))
+            {
+                long timestamp = File.GetLastWriteTimeUtc(legacyCandidate).Ticks;
+                if (timestamp > bestTimestamp) { bestTimestamp = timestamp; bestSlot = slot; }
+            }
+        }
+        if (bestSlot == 0)
+        {
+            string legacySingle = Path.Combine(OS.GetUserDataDir(), LegacySingleSave);
+            string legacyCandidate = TryReadUnitySave(legacySingle) is not null ? legacySingle :
+                TryReadUnitySave(legacySingle + ".bak") is not null ? legacySingle + ".bak" : "";
+            if (!string.IsNullOrEmpty(legacyCandidate)) bestSlot = 1;
         }
         return bestSlot;
     }
@@ -61,24 +129,26 @@ public partial class SaveService : Node
             Directory.CreateDirectory(SaveDirectory);
             var payload = new SavePayload
             {
-                SchemaVersion = SchemaVersion,
+                SchemaVersion = CurrentSchemaVersion,
                 Timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
                 GameState = GameState.Instance.Capture(),
                 Progression = ProgressionService.Instance.Capture(),
                 Inventory = InventoryService.Instance.Capture(),
+                Equipment = EquipmentService.Instance.Capture(),
                 Quests = QuestService.Instance.Capture(),
-                World = WorldService.Instance.Capture()
+                World = WorldService.Instance.Capture(),
+                WorldObjects = WorldPersistentState.Instance.Capture()
             };
-            string payloadJson = JsonSerializer.Serialize(payload, _jsonOptions);
+            string payloadJson = JsonSerializer.Serialize(payload, JsonOptions);
             string checksum = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payloadJson)));
             var envelope = new SaveEnvelope { PayloadJson = payloadJson, Checksum = checksum };
             string destination = SlotPath(slot);
             string temporary = destination + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(envelope, _jsonOptions));
+            File.WriteAllText(temporary, JsonSerializer.Serialize(envelope, JsonOptions));
             if (File.Exists(destination))
                 File.Copy(destination, destination + ".bak", overwrite: true);
             File.Move(temporary, destination, overwrite: true);
-            GD.Print($"[EOTR] Save slot {slot} committed.");
+            GD.Print($"[EOTR] Save slot {slot} committed (schema {CurrentSchemaVersion}).");
             return true;
         }
         catch (Exception exception)
@@ -91,38 +161,67 @@ public partial class SaveService : Node
     public bool LoadSlot(int slot)
     {
         if (slot < 1 || slot > SlotCount) return false;
-        SavePayload? payload = TryRead(SlotPath(slot)) ?? TryRead(SlotPath(slot) + ".bak");
-        if (payload is null) return false;
+
+        SavePayload? payload = TryReadEnvelope(SlotPath(slot)) ??
+                               TryReadEnvelope(SlotPath(slot) + ".bak");
+        if (payload is not null)
+        {
+            RestorePayload(payload);
+            return true;
+        }
+
+        // Automatically migrate original Unity schema-v8 files without deleting them.
+        UnitySaveData? unity = TryReadUnitySave(LegacySlotPath(slot)) ??
+                               TryReadUnitySave(LegacySlotBackupPath(slot));
+        if (unity is null && slot == 1)
+        {
+            string legacySingle = Path.Combine(OS.GetUserDataDir(), LegacySingleSave);
+            unity = TryReadUnitySave(legacySingle) ??
+                    TryReadUnitySave(legacySingle + ".bak");
+        }
+        if (unity is null) return false;
+
         try
         {
-            GameState.Instance.Restore(payload.GameState);
-            ProgressionService.Instance.Restore(payload.Progression);
-            InventoryService.Instance.Restore(payload.Inventory);
-            QuestService.Instance.Restore(payload.Quests);
-            WorldService.Instance.Restore(payload.World);
+            ImportUnitySave(unity);
+            SaveSlot(slot);
+            GD.Print($"[EOTR] Imported Unity save schema {unity.SchemaVersion} into Godot slot {slot}; source file retained.");
             return true;
         }
         catch (Exception exception)
         {
-            GD.PushError($"[EOTR] Save restore failed: {exception.Message}");
+            GD.PushError($"[EOTR] Unity save migration failed: {exception.Message}");
             return false;
         }
     }
 
-    private SavePayload? TryRead(string path)
+    private void RestorePayload(SavePayload payload)
+    {
+        GameState.Instance.Restore(payload.GameState);
+        ProgressionService.Instance.Restore(payload.Progression);
+        EquipmentService.Instance.Restore(payload.Equipment);
+        InventoryService.Instance.Restore(payload.Inventory);
+        QuestService.Instance.Restore(payload.Quests);
+        WorldService.Instance.Restore(payload.World);
+        WorldPersistentState.Instance.Restore(payload.WorldObjects);
+        AudioManager.Instance.ApplySavedVolumes();
+    }
+
+    private SavePayload? TryReadEnvelope(string path)
     {
         if (!File.Exists(path)) return null;
         try
         {
-            SaveEnvelope? envelope = JsonSerializer.Deserialize<SaveEnvelope>(File.ReadAllText(path), _jsonOptions);
-            if (envelope is null || string.IsNullOrEmpty(envelope.PayloadJson) || string.IsNullOrEmpty(envelope.Checksum))
+            SaveEnvelope? envelope = JsonSerializer.Deserialize<SaveEnvelope>(File.ReadAllText(path), JsonOptions);
+            if (envelope is null || string.IsNullOrWhiteSpace(envelope.PayloadJson) ||
+                string.IsNullOrWhiteSpace(envelope.Checksum))
                 return null;
-            string actual = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(envelope.PayloadJson)));
-            if (!CryptographicOperations.FixedTimeEquals(
-                Convert.FromHexString(actual), Convert.FromHexString(envelope.Checksum)))
+            byte[] expected = Convert.FromHexString(envelope.Checksum);
+            byte[] actual = SHA256.HashData(Encoding.UTF8.GetBytes(envelope.PayloadJson));
+            if (!CryptographicOperations.FixedTimeEquals(expected, actual)) return null;
+            SavePayload? payload = JsonSerializer.Deserialize<SavePayload>(envelope.PayloadJson, JsonOptions);
+            if (payload is null || payload.SchemaVersion < 1 || payload.SchemaVersion > CurrentSchemaVersion)
                 return null;
-            SavePayload? payload = JsonSerializer.Deserialize<SavePayload>(envelope.PayloadJson, _jsonOptions);
-            if (payload is null || payload.SchemaVersion > SchemaVersion) return null;
             return payload;
         }
         catch (Exception exception)
@@ -130,6 +229,116 @@ public partial class SaveService : Node
             GD.PushWarning($"[EOTR] Ignoring invalid save '{Path.GetFileName(path)}': {exception.Message}");
             return null;
         }
+    }
+
+    private UnitySaveData? TryReadUnitySave(string path)
+    {
+        if (!File.Exists(path)) return null;
+        try
+        {
+            UnitySaveData? data = JsonSerializer.Deserialize<UnitySaveData>(File.ReadAllText(path), JsonOptions);
+            if (data is null || data.SchemaVersion is < 1 or > 8) return null;
+            data.NormalizeSchema();
+            return data;
+        }
+        catch (Exception exception)
+        {
+            GD.PushWarning($"[EOTR] Could not parse legacy Unity save '{Path.GetFileName(path)}': {exception.Message}");
+            return null;
+        }
+    }
+
+    private void ImportUnitySave(UnitySaveData data)
+    {
+        GameState state = GameState.Instance;
+        state.CurrentRegion = GameCatalog.NormalizeRegionId(data.CurrentRegion);
+        state.PlayerPosition = data.PlayerPosition?.ToVector3() ?? Vector3.Zero;
+        state.PlayerRotation = data.PlayerRotation?.ToQuaternion() ?? Quaternion.Identity;
+        state.Level = Math.Clamp(data.PlayerLevel, 1, 99);
+        state.Experience = Math.Max(0, data.Experience);
+        state.Currency = Math.Max(0, data.Currency);
+        state.Vitality = Math.Clamp(data.Vitality, 0, 20);
+        state.Strength = Math.Clamp(data.Strength, 0, 20);
+        state.Agility = Math.Clamp(data.Agility, 0, 20);
+        state.Spirit = Math.Clamp(data.Spirit, 0, 20);
+        state.Health = Math.Max(0, data.Health);
+        state.Energy = Math.Max(0, data.Energy);
+        state.Stamina = Math.Max(0, data.Stamina);
+        state.EquippedWeapon = GameCatalog.NormalizeWeaponId(data.EquippedWeaponId);
+        state.EquippedArmour = GameCatalog.NormalizeArmourId(data.EquippedArmourId);
+        state.UnlockedForms = (data.UnlockedTransformationIds ?? ["form.rift_awakening"])
+            .Select(GameCatalog.NormalizeFormId).Where(GameCatalog.Forms.ContainsKey).ToHashSet();
+        if (state.UnlockedForms.Count == 0) state.UnlockedForms.Add("rift_awakening");
+        state.Language = data.LanguageIndex == 1 ? "en" : "ar";
+        state.QualityPreset = data.QualityPreset switch { 0 => "performance", 2 => "high", _ => "balanced" };
+        state.TargetFrameRate = data.TargetFrameRate is 30 or 60 or 90 or 120 ? data.TargetFrameRate : 60;
+        state.CameraSensitivity = data.CameraSensitivity;
+        state.ControlScale = data.ControlScale;
+        state.LeftHandedLayout = data.LeftHandedLayout;
+        state.VibrationEnabled = data.VibrationEnabled;
+        state.ReducedCameraShake = data.ReducedCameraShake;
+        state.MusicVolume = data.MusicVolume;
+        state.EffectsVolume = data.SoundEffectsVolume;
+        state.AmbienceVolume = data.AmbienceVolume;
+        state.RenderScale = data.RenderScale;
+        state.TextureMipmapLimit = data.TextureMipmapLimit;
+        state.ShadowsEnabled = data.ShadowsEnabled;
+        state.ShadowQuality = data.ShadowQuality;
+        state.ShadowDistance = data.ShadowDistance;
+        state.LodDetailScale = data.LodDetailScale;
+        state.SoftParticles = data.SoftParticles;
+
+        ProgressionService.Instance.RestoreLegacy(data.SkillPoints, data.UnlockedSkillIds ?? []);
+        EquipmentService.Instance.RestoreLegacy(
+            data.UnlockedWeaponIds ?? ["weapon.training_sword"],
+            data.UnlockedArmourIds ?? ["armour.traveler"],
+            (data.WeaponUpgrades ?? []).Select(item => new KeyValuePair<string, int>(item.WeaponId, item.Level)),
+            (data.ArmourUpgrades ?? []).Select(item => new KeyValuePair<string, int>(item.ArmourId, item.Level)));
+        InventoryService.Instance.RestoreLegacyStacks(
+            (data.InventoryStacks ?? []).Select(stack => new LegacyInventoryStack(stack.ItemId, stack.Quantity)),
+            data.InventoryItemIds ?? []);
+        var legacyQuestProgress = (data.ActiveQuestProgress ?? [])
+            .Where(item => !string.IsNullOrWhiteSpace(item.QuestId))
+            .GroupBy(item => item.QuestId)
+            .ToDictionary(group => group.Key, group => group
+                .SelectMany(item => item.Objectives ?? [])
+                .GroupBy(objective => objective.ObjectiveId)
+                .ToDictionary(objective => objective.Key, objective => objective.Max(item => item.Progress)));
+        QuestService.Instance.RestoreLegacy(data.CompletedQuestIds ?? [], legacyQuestProgress);
+        WorldService.Instance.RestoreLegacy(
+            data.DiscoveredRegionIds ?? ["VerdantReach"],
+            data.DiscoveredLocationIds ?? [],
+            data.CompletedBossIds ?? []);
+        WorldPersistentState.Instance.RestoreLegacy(
+            data.OpenedCacheIds ?? [], data.OpenedDoorIds ?? [],
+            data.ActivatedMechanismIds ?? [], data.DestroyedObjectIds ?? [],
+            data.CollectedWorldDropIds ?? []);
+        EquipmentService.Instance.Reapply();
+        state.RecalculateResourceMaximums();
+        AudioManager.Instance.ApplySavedVolumes();
+        state.EmitSignal(GameState.SignalName.StateChanged);
+    }
+
+    public bool DeleteSaveSlot(int slot)
+    {
+        if (slot < 1 || slot > SlotCount) return false;
+        try
+        {
+            DeleteIfExists(SlotPath(slot));
+            DeleteIfExists(SlotPath(slot) + ".bak");
+            DeleteIfExists(SlotPath(slot) + ".tmp");
+            return true;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"[EOTR] Delete save slot {slot} failed: {exception.Message}");
+            return false;
+        }
+    }
+
+    private static void DeleteIfExists(string path)
+    {
+        if (File.Exists(path)) File.Delete(path);
     }
 
     private sealed class SaveEnvelope
@@ -145,7 +354,202 @@ public partial class SaveService : Node
         public PlayerSnapshot GameState { get; set; } = new();
         public ProgressionSnapshot Progression { get; set; } = new();
         public InventorySnapshot Inventory { get; set; } = new();
+        public EquipmentSnapshot Equipment { get; set; } = new();
         public QuestSnapshot Quests { get; set; } = new();
         public WorldSnapshot World { get; set; } = new();
+        public WorldObjectSnapshot WorldObjects { get; set; } = new();
+    }
+
+    // DTOs match the original Unity JsonUtility field names from schema 1 through schema 8.
+    private sealed class UnitySaveData
+    {
+        [JsonPropertyName("schemaVersion")] public int SchemaVersion { get; set; } = 1;
+        [JsonPropertyName("currentRegion")] public string CurrentRegion { get; set; } = "VerdantReach";
+        [JsonPropertyName("playerPosition")] public UnityVector3? PlayerPosition { get; set; }
+        [JsonPropertyName("playerRotation")] public UnityQuaternion? PlayerRotation { get; set; }
+        [JsonPropertyName("playerLevel")] public int PlayerLevel { get; set; } = 1;
+        [JsonPropertyName("experience")] public long Experience { get; set; }
+        [JsonPropertyName("skillPoints")] public int SkillPoints { get; set; }
+        [JsonPropertyName("vitality")] public int Vitality { get; set; }
+        [JsonPropertyName("strength")] public int Strength { get; set; }
+        [JsonPropertyName("agility")] public int Agility { get; set; }
+        [JsonPropertyName("spirit")] public int Spirit { get; set; }
+        [JsonPropertyName("health")] public float Health { get; set; } = 100;
+        [JsonPropertyName("energy")] public float Energy { get; set; } = 25;
+        [JsonPropertyName("stamina")] public float Stamina { get; set; } = 100;
+        [JsonPropertyName("equippedWeaponId")] public string EquippedWeaponId { get; set; } = "weapon.training_sword";
+        [JsonPropertyName("equippedArmourId")] public string EquippedArmourId { get; set; } = "armour.traveler";
+        [JsonPropertyName("unlockedWeaponIds")] public string[]? UnlockedWeaponIds { get; set; } = ["weapon.training_sword"];
+        [JsonPropertyName("unlockedArmourIds")] public string[]? UnlockedArmourIds { get; set; } = ["armour.traveler"];
+        [JsonPropertyName("weaponUpgrades")] public UnityWeaponUpgrade[]? WeaponUpgrades { get; set; } = [];
+        [JsonPropertyName("armourUpgrades")] public UnityArmourUpgrade[]? ArmourUpgrades { get; set; } = [];
+        [JsonPropertyName("inventoryItemIds")] public string[]? InventoryItemIds { get; set; } = [];
+        [JsonPropertyName("inventoryStacks")] public UnityInventoryStack[]? InventoryStacks { get; set; } = [];
+        [JsonPropertyName("currency")] public int Currency { get; set; }
+        [JsonPropertyName("languageIndex")] public int LanguageIndex { get; set; }
+        [JsonPropertyName("unlockedTransformationIds")] public string[]? UnlockedTransformationIds { get; set; } = ["form.rift_awakening"];
+        [JsonPropertyName("unlockedSkillIds")] public string[]? UnlockedSkillIds { get; set; } = [];
+        [JsonPropertyName("completedQuestIds")] public string[]? CompletedQuestIds { get; set; } = [];
+        [JsonPropertyName("activeQuestProgress")] public UnityQuestProgress[]? ActiveQuestProgress { get; set; } = [];
+        [JsonPropertyName("completedBossIds")] public string[]? CompletedBossIds { get; set; } = [];
+        [JsonPropertyName("discoveredRegionIds")] public string[]? DiscoveredRegionIds { get; set; } = ["VerdantReach"];
+        [JsonPropertyName("discoveredLocationIds")] public string[]? DiscoveredLocationIds { get; set; } = [];
+        [JsonPropertyName("openedCacheIds")] public string[]? OpenedCacheIds { get; set; } = [];
+        [JsonPropertyName("openedDoorIds")] public string[]? OpenedDoorIds { get; set; } = [];
+        [JsonPropertyName("activatedMechanismIds")] public string[]? ActivatedMechanismIds { get; set; } = [];
+        [JsonPropertyName("destroyedObjectIds")] public string[]? DestroyedObjectIds { get; set; } = [];
+        [JsonPropertyName("collectedWorldDropIds")] public string[]? CollectedWorldDropIds { get; set; } = [];
+        [JsonPropertyName("qualityPreset")] public int QualityPreset { get; set; } = 1;
+        [JsonPropertyName("targetFrameRate")] public int TargetFrameRate { get; set; } = 60;
+        [JsonPropertyName("cameraSensitivity")] public float CameraSensitivity { get; set; } = .09f;
+        [JsonPropertyName("controlScale")] public float ControlScale { get; set; } = 1;
+        [JsonPropertyName("leftHandedLayout")] public bool LeftHandedLayout { get; set; }
+        [JsonPropertyName("vibrationEnabled")] public bool VibrationEnabled { get; set; } = true;
+        [JsonPropertyName("reducedCameraShake")] public bool ReducedCameraShake { get; set; } = true;
+        [JsonPropertyName("musicVolume")] public float MusicVolume { get; set; } = .8f;
+        [JsonPropertyName("soundEffectsVolume")] public float SoundEffectsVolume { get; set; } = 1;
+        [JsonPropertyName("ambienceVolume")] public float AmbienceVolume { get; set; } = .8f;
+        [JsonPropertyName("renderScale")] public float RenderScale { get; set; } = .9f;
+        [JsonPropertyName("textureMipmapLimit")] public int TextureMipmapLimit { get; set; } = 1;
+        [JsonPropertyName("shadowsEnabled")] public bool ShadowsEnabled { get; set; } = true;
+        [JsonPropertyName("shadowQuality")] public int ShadowQuality { get; set; } = 1;
+        [JsonPropertyName("shadowDistance")] public float ShadowDistance { get; set; } = 38;
+        [JsonPropertyName("lodDetailScale")] public float LodDetailScale { get; set; } = 1;
+        [JsonPropertyName("softParticles")] public bool SoftParticles { get; set; } = true;
+
+        public void NormalizeSchema()
+        {
+            SchemaVersion = Math.Clamp(SchemaVersion, 1, 8);
+            if (SchemaVersion == 1)
+            {
+                SkillPoints = Vitality = Strength = Agility = Spirit = 0;
+                UnlockedSkillIds = [];
+                ActiveQuestProgress = [];
+                DiscoveredRegionIds = ["VerdantReach"];
+                DiscoveredLocationIds = [];
+                SchemaVersion = 2;
+            }
+            if (SchemaVersion == 2)
+            {
+                InventoryStacks = [];
+                Currency = 0;
+                LanguageIndex = 0;
+                CompletedBossIds = [];
+                SchemaVersion = 3;
+            }
+            if (SchemaVersion == 3)
+            {
+                EquippedArmourId = "armour.traveler";
+                UnlockedWeaponIds ??= [EquippedWeaponId];
+                UnlockedArmourIds = ["armour.traveler"];
+                WeaponUpgrades = [];
+                ArmourUpgrades = [];
+                SchemaVersion = 4;
+            }
+            if (SchemaVersion == 4)
+            {
+                QualityPreset = 1;
+                TargetFrameRate = 60;
+                CameraSensitivity = .09f;
+                ControlScale = 1;
+                LeftHandedLayout = false;
+                VibrationEnabled = true;
+                ReducedCameraShake = true;
+                MusicVolume = .8f;
+                SoundEffectsVolume = 1;
+                AmbienceVolume = .8f;
+                SchemaVersion = 5;
+            }
+            if (SchemaVersion == 5)
+            {
+                Stamina = 100;
+                SchemaVersion = 6;
+            }
+            if (SchemaVersion == 6)
+            {
+                OpenedCacheIds = [];
+                OpenedDoorIds = [];
+                ActivatedMechanismIds = [];
+                DestroyedObjectIds = [];
+                CollectedWorldDropIds = [];
+                SchemaVersion = 7;
+            }
+            if (SchemaVersion == 7)
+            {
+                RenderScale = .9f;
+                TextureMipmapLimit = 1;
+                ShadowsEnabled = true;
+                ShadowQuality = 1;
+                ShadowDistance = 38;
+                LodDetailScale = 1;
+                SoftParticles = true;
+                SchemaVersion = 8;
+            }
+            InventoryItemIds ??= [];
+            InventoryStacks ??= [];
+            UnlockedWeaponIds ??= ["weapon.training_sword"];
+            UnlockedArmourIds ??= ["armour.traveler"];
+            WeaponUpgrades ??= [];
+            ArmourUpgrades ??= [];
+            UnlockedTransformationIds ??= ["form.rift_awakening"];
+            UnlockedSkillIds ??= [];
+            CompletedQuestIds ??= [];
+            ActiveQuestProgress ??= [];
+            CompletedBossIds ??= [];
+            DiscoveredRegionIds ??= ["VerdantReach"];
+            DiscoveredLocationIds ??= [];
+            OpenedCacheIds ??= [];
+            OpenedDoorIds ??= [];
+            ActivatedMechanismIds ??= [];
+            DestroyedObjectIds ??= [];
+            CollectedWorldDropIds ??= [];
+        }
+    }
+
+    private sealed class UnityVector3
+    {
+        public float x { get; set; }
+        public float y { get; set; }
+        public float z { get; set; }
+        public Vector3 ToVector3() => new(x, y, z);
+    }
+
+    private sealed class UnityQuaternion
+    {
+        public float x { get; set; }
+        public float y { get; set; }
+        public float z { get; set; }
+        public float w { get; set; } = 1;
+        public Quaternion ToQuaternion() => new Quaternion(x, y, z, w).Normalized();
+    }
+
+    private sealed class UnityInventoryStack
+    {
+        public string ItemId { get; set; } = "";
+        public int Quantity { get; set; }
+    }
+
+    private sealed class UnityWeaponUpgrade
+    {
+        public string WeaponId { get; set; } = "";
+        public int Level { get; set; }
+    }
+
+    private sealed class UnityArmourUpgrade
+    {
+        public string ArmourId { get; set; } = "";
+        public int Level { get; set; }
+    }
+
+    private sealed class UnityQuestProgress
+    {
+        public string QuestId { get; set; } = "";
+        public UnityObjectiveProgress[] Objectives { get; set; } = [];
+    }
+
+    private sealed class UnityObjectiveProgress
+    {
+        public string ObjectiveId { get; set; } = "";
+        public int Progress { get; set; }
     }
 }

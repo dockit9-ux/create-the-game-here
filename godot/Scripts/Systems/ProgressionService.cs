@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Core;
 
 namespace EchoesOfTheRift.Systems;
 
@@ -6,19 +7,14 @@ public partial class ProgressionService : Node
 {
     public static ProgressionService Instance { get; private set; } = null!;
     public int SkillPoints { get; set; }
-    public Dictionary<string, string> UnlockedSkills { get; set; } = new();
-    public Dictionary<string, int> Attributes { get; set; } = new()
-    {
-        ["power"] = 1, ["vitality"] = 1, ["agility"] = 1, ["focus"] = 1
-    };
+    public HashSet<string> UnlockedSkills { get; set; } = new();
 
     public override void _EnterTree() => Instance = this;
 
-    public int XpToNextLevel(int? level = null)
+    public long ExperienceForNextLevel(int? level = null)
     {
         int current = level ?? GameState.Instance.Level;
-        int n = Math.Max(0, current - 1);
-        return 100 + n * 65 + n * n * 8;
+        return 100L + Math.Max(0, current - 1) * 50L;
     }
 
     public void AddExperience(int amount)
@@ -26,50 +22,48 @@ public partial class ProgressionService : Node
         if (amount <= 0) return;
         GameState state = GameState.Instance;
         state.Experience += amount;
-        while (state.Experience >= XpToNextLevel())
+        while (state.Level < 99 && state.Experience >= ExperienceForNextLevel())
         {
-            state.Experience -= XpToNextLevel();
+            state.Experience -= ExperienceForNextLevel();
             state.Level++;
             SkillPoints++;
-            state.MaxHealth += 8;
-            state.MaxStamina += 4;
-            state.MaxEnergy += 5;
-            state.Health = state.MaxHealth;
-            state.Stamina = state.MaxStamina;
-            state.Energy = state.MaxEnergy;
         }
-        state.EmitSignal(GameState.SignalName.StateChanged);
+        state.RecalculateResourceMaximums();
         SaveService.Instance.RequestAutosave();
     }
 
-    public bool UnlockSkill(string skillId, string tree, int cost = 1)
+    public bool UnlockSkill(string skillId)
     {
-        if (!GameCatalog.SkillTrees.Contains(tree) || string.IsNullOrWhiteSpace(skillId) ||
-            cost <= 0 || SkillPoints < cost || UnlockedSkills.ContainsKey(skillId))
+        if (!GameCatalog.Skills.TryGetValue(skillId, out SkillDefinition? skill) ||
+            UnlockedSkills.Contains(skillId) ||
+            GameState.Instance.Level < skill.RequiredLevel ||
+            SkillPoints < skill.SkillPointCost)
             return false;
-        SkillPoints -= cost;
-        UnlockedSkills[skillId] = tree;
+        if (!string.IsNullOrEmpty(skill.PrerequisiteSkillId) &&
+            !UnlockedSkills.Contains(skill.PrerequisiteSkillId))
+            return false;
+
+        SkillPoints -= skill.SkillPointCost;
+        UnlockedSkills.Add(skillId);
+        GameState.Instance.RecalculateResourceMaximums();
         SaveService.Instance.RequestAutosave();
         return true;
     }
 
     public bool UpgradeAttribute(string attribute)
     {
-        if (!Attributes.ContainsKey(attribute) || SkillPoints <= 0) return false;
-        Attributes[attribute]++;
-        SkillPoints--;
+        if (SkillPoints <= 0) return false;
         GameState state = GameState.Instance;
-        if (attribute == "vitality")
+        switch (attribute)
         {
-            state.MaxHealth += 12;
-            state.Health += 12;
+            case "vitality" when state.Vitality < 20: state.Vitality++; break;
+            case "strength" when state.Strength < 20: state.Strength++; break;
+            case "agility" when state.Agility < 20: state.Agility++; break;
+            case "spirit" when state.Spirit < 20: state.Spirit++; break;
+            default: return false;
         }
-        else if (attribute == "focus")
-        {
-            state.MaxEnergy += 10;
-            state.Energy += 10;
-        }
-        state.EmitSignal(GameState.SignalName.StateChanged);
+        SkillPoints--;
+        state.RecalculateResourceMaximums();
         SaveService.Instance.RequestAutosave();
         return true;
     }
@@ -77,24 +71,25 @@ public partial class ProgressionService : Node
     public ProgressionSnapshot Capture() => new()
     {
         SkillPoints = SkillPoints,
-        UnlockedSkills = new(UnlockedSkills),
-        Attributes = new(Attributes)
+        UnlockedSkills = UnlockedSkills.ToArray()
     };
 
     public void Restore(ProgressionSnapshot snapshot)
     {
         SkillPoints = Math.Max(0, snapshot.SkillPoints);
-        UnlockedSkills = new(snapshot.UnlockedSkills ?? new());
-        Attributes = new(snapshot.Attributes ?? new()
-        {
-            ["power"] = 1, ["vitality"] = 1, ["agility"] = 1, ["focus"] = 1
-        });
+        UnlockedSkills = (snapshot.UnlockedSkills ?? []).Where(GameCatalog.Skills.ContainsKey).ToHashSet();
+        GameState.Instance.RecalculateResourceMaximums();
+    }
+
+    public void RestoreLegacy(int skillPoints, string[] unlockedSkills)
+    {
+        SkillPoints = Math.Max(0, skillPoints);
+        UnlockedSkills = (unlockedSkills ?? []).Where(GameCatalog.Skills.ContainsKey).ToHashSet();
     }
 }
 
 public sealed class ProgressionSnapshot
 {
     public int SkillPoints { get; set; }
-    public Dictionary<string, string>? UnlockedSkills { get; set; } = new();
-    public Dictionary<string, int>? Attributes { get; set; } = new();
+    public string[]? UnlockedSkills { get; set; } = [];
 }

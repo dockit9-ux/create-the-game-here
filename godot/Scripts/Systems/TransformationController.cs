@@ -22,7 +22,6 @@ public partial class TransformationController : Node
         {
             ActiveForm = GameState.Instance.ActiveForm;
             _remaining = GameCatalog.Forms[ActiveForm].Duration;
-            _owner.ApplyFormVisual(ActiveForm);
         }
     }
 
@@ -35,19 +34,27 @@ public partial class TransformationController : Node
 
     public bool ActivateNextAvailable()
     {
-        string? next = FormOrder.FirstOrDefault(GameState.Instance.UnlockedForms.Contains);
-        return next is not null && Activate(next);
+        string[] available = FormOrder.Where(GameState.Instance.UnlockedForms.Contains).ToArray();
+        if (available.Length == 0) return false;
+        int current = Array.IndexOf(available, ActiveForm);
+        string next = available[(current + 1) % available.Length];
+        return Activate(next);
     }
 
     public bool Activate(string formId)
     {
         if (!GameCatalog.Forms.TryGetValue(formId, out FormDefinition? form) ||
             !GameState.Instance.UnlockedForms.Contains(formId)) return false;
+        if (ActiveForm == formId)
+        {
+            Deactivate();
+            return true;
+        }
         if (!GameState.Instance.SpendEnergy(form.EnergyCost)) return false;
         ActiveForm = formId;
         GameState.Instance.ActiveForm = formId;
         _remaining = form.Duration;
-        _owner.ApplyFormVisual(formId);
+        _owner.BeginTransformationSequence(formId);
         EmitSignal(SignalName.FormChanged, formId);
         SaveService.Instance.RequestAutosave();
         return true;
@@ -66,7 +73,7 @@ public partial class TransformationController : Node
         ActiveForm = "";
         _remaining = 0;
         GameState.Instance.ActiveForm = "";
-        _owner.ApplyFormVisual("");
+        _owner.BeginTransformationSequence("");
         EmitSignal(SignalName.FormChanged, "");
         GameState.Instance.EmitSignal(GameState.SignalName.StateChanged);
         SaveService.Instance.RequestAutosave();

@@ -171,7 +171,7 @@ public partial class GameplayHud : CanvasLayer
         save.Pressed += () =>
         {
             GetTree().Paused = false;
-            SaveService.Instance.SaveSlot(1);
+            SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot);
             TogglePause();
         };
         column.AddChild(save);

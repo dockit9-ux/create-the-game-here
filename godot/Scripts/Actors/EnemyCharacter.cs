@@ -11,6 +11,7 @@ public partial class EnemyCharacter : CharacterBody3D
     [Export] public int CurrencyReward { get; set; } = 8;
     [Export] public bool IsBoss { get; set; }
     [Export] public string BossId { get; set; } = "";
+    [Export] public string DisplayName { get; set; } = "";
 
     public float MaxHealth { get; protected set; } = 55;
     public float Health { get; protected set; } = 55;
@@ -27,6 +28,7 @@ public partial class EnemyCharacter : CharacterBody3D
     private NavigationAgent3D? _navigation;
     private MeshInstance3D? _visual;
     private bool _dead;
+    private bool _rangedAttack;
 
     public override void _Ready()
     {
@@ -47,6 +49,9 @@ public partial class EnemyCharacter : CharacterBody3D
         AttackDamage = definition.Damage;
         MoveSpeed = definition.Speed;
         AttackRange = definition.Range;
+        DisplayName = archetype;
+        _rangedAttack = definition.Role is "ranged" or "magic";
+        if (_rangedAttack && AttackRange < 7f) AttackRange = 8f;
     }
 
     public override void _PhysicsProcess(double deltaValue)
@@ -73,8 +78,7 @@ public partial class EnemyCharacter : CharacterBody3D
             _desiredDirection = (Target.GlobalPosition - GlobalPosition);
             _desiredDirection.Y = 0;
             _desiredDirection = _desiredDirection.Normalized();
-            if (_navigation is not null)
-                _navigation.TargetPosition = Target.GlobalPosition;
+            if (_navigation is not null) _navigation.TargetPosition = Target.GlobalPosition;
         }
 
         if (_telegraphClock > 0)
@@ -84,7 +88,7 @@ public partial class EnemyCharacter : CharacterBody3D
                 Mathf.MoveToward(Velocity.Z, 0, 18 * delta));
             if (_telegraphClock <= 0) ResolveAttack();
         }
-        else if (distance > AttackRange * .88f && distance < 48)
+        else if (distance > AttackRange * (_rangedAttack ? .62f : .88f) && distance < 48)
         {
             Vector3 direction = _desiredDirection;
             if (_navigation is not null && !_navigation.IsNavigationFinished())
@@ -93,14 +97,16 @@ public partial class EnemyCharacter : CharacterBody3D
                 next.Y = 0;
                 if (next.LengthSquared() > .01f) direction = next.Normalized();
             }
-            float closeFactor = distance < 4.5f ? .55f : 1f;
+            float stopFactor = _rangedAttack && distance < AttackRange * .82f ? 0f : distance < 4.5f ? .55f : 1f;
             Velocity = new Vector3(
-                Mathf.MoveToward(Velocity.X, direction.X * MoveSpeed * closeFactor, 10 * delta),
+                Mathf.MoveToward(Velocity.X, direction.X * MoveSpeed * stopFactor, 10 * delta),
                 Velocity.Y,
-                Mathf.MoveToward(Velocity.Z, direction.Z * MoveSpeed * closeFactor, 10 * delta));
+                Mathf.MoveToward(Velocity.Z, direction.Z * MoveSpeed * stopFactor, 10 * delta));
             if (_desiredDirection.LengthSquared() > .1f)
                 Rotation = new Vector3(Rotation.X, Mathf.LerpAngle(Rotation.Y,
                     Mathf.Atan2(-_desiredDirection.X, -_desiredDirection.Z), 6 * delta), Rotation.Z);
+            if (_rangedAttack && distance <= AttackRange * .9f && AttackCooldown <= 0)
+                BeginTelegraph();
         }
         else
         {
@@ -114,8 +120,8 @@ public partial class EnemyCharacter : CharacterBody3D
     protected virtual void BeginTelegraph()
     {
         _warnedPosition = Target?.GlobalPosition ?? GlobalPosition;
-        _telegraphClock = AttackDamage > 18 ? .65 : .42;
-        AttackCooldown = AttackDamage > 18 ? 1.45 : 1.0;
+        _telegraphClock = AttackDamage > 18 ? .72 : _rangedAttack ? .82 : .48;
+        AttackCooldown = AttackDamage > 18 ? 1.55 : _rangedAttack ? 1.8 : 1.08;
         RefreshMaterial(true);
     }
 
@@ -124,7 +130,15 @@ public partial class EnemyCharacter : CharacterBody3D
         if (Target is null || !GodotObject.IsInstanceValid(Target)) return;
         float warnedDistance = Target.GlobalPosition.DistanceTo(_warnedPosition);
         float currentDistance = Target.GlobalPosition.DistanceTo(GlobalPosition);
-        if (warnedDistance <= AttackRange + .55f && currentDistance <= AttackRange + 1.1f)
+        if (warnedDistance > AttackRange + .55f) { RefreshMaterial(); return; }
+        if (_rangedAttack)
+        {
+            Vector3 origin = GlobalPosition + Vector3.Up * 1.25f;
+            Vector3 aim = (_warnedPosition + Vector3.Up * .9f - origin).Normalized();
+            EnergyProjectile.Spawn(GetTree().CurrentScene, origin, aim, AttackDamage,
+                11f, .20f, AttackRange + 6f);
+        }
+        else if (currentDistance <= AttackRange + 1.1f)
             Target.TakeDamage(AttackDamage, GlobalPosition);
         RefreshMaterial();
     }
@@ -149,7 +163,7 @@ public partial class EnemyCharacter : CharacterBody3D
         RemoveFromGroup("enemies");
         ProgressionService.Instance.AddExperience(XpReward);
         InventoryService.Instance.AddCurrency(CurrencyReward);
-        QuestService.Instance.AddProgress("rift_hunt");
+        QuestService.Instance.AddProgressBySignal("combat.enemy_defeated");
         if (IsBoss && !string.IsNullOrEmpty(BossId))
             WorldService.Instance.MarkBossDefeated(BossId);
         var tween = CreateTween();

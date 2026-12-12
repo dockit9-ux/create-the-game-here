@@ -12,37 +12,71 @@ public partial class TestRunner : Node
     public override void _Ready()
     {
         Check(GameCatalog.Regions.Count == 5, "five_world_regions");
-        Check(GameCatalog.Weapons.Count == 6, "six_weapon_categories");
+        Check(GameCatalog.Weapons.Count == 7, "six_weapon_types_plus_training_weapon");
+        Check(GameCatalog.Weapons.Values.Select(w => w.Style).Distinct().Count() == 6,
+            "six_distinct_weapon_styles");
         Check(GameCatalog.Forms.Count == 4, "four_transformations");
         Check(GameCatalog.Abilities.Count == 8, "eight_energy_techniques");
-        Check(GameCatalog.Enemies.Count >= 10, "ten_enemy_archetypes");
+        Check(GameCatalog.Enemies.Count == 10, "ten_enemy_archetypes");
         Check(GameCatalog.Bosses.Count == 5, "five_regional_bosses");
-        Check(GameCatalog.SkillTrees.Length == 6, "six_skill_trees");
+        Check(GameCatalog.SkillTrees.Count == 6, "six_skill_trees");
+        Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
+        Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
+        Check(GameCatalog.Weapons.ContainsKey("weapon.training_sword"), "starter_training_sword_data");
+        Check(GameCatalog.Armours.ContainsKey("armour.traveler"), "starter_armour_data");
+        Check(GameCatalog.Items.ContainsKey("item.ancient_key"), "ancient_key_item_data");
         Check(GameState.Instance.Health == GameState.Instance.MaxHealth, "initial_health");
 
-        Check(InventoryService.Instance.AddItem("test_item", 3), "inventory_add");
-        Check(InventoryService.Instance.RemoveItem("test_item", 2), "inventory_remove");
-        Check(InventoryService.Instance.Count("test_item") == 1, "inventory_count_after_transaction");
-        Check(!InventoryService.Instance.Craft("field_tonic"), "craft_requires_ingredients");
+        Check(InventoryService.Instance.AddItem("item.rift_shard", 3), "inventory_add");
+        Check(InventoryService.Instance.RemoveItem("item.rift_shard", 2), "inventory_remove");
+        Check(InventoryService.Instance.Count("item.rift_shard") == 1, "inventory_count_after_transaction");
+        Check(!InventoryService.Instance.Craft("recipe.greater_healing"),
+            "craft_requires_ingredients_and_currency");
 
-        Check(QuestService.Instance.Accept("first_echoes"), "quest_accept");
-        Check(QuestService.Instance.AddProgress("first_echoes", 1), "quest_progress");
-        Check(QuestService.Instance.ActiveQuests["first_echoes"].Completed, "quest_completion_state");
-        Check(QuestService.Instance.ClaimReward("first_echoes"), "quest_reward_once");
-        Check(QuestService.Instance.CompletedQuests.Contains("first_echoes"), "completed_quest_persisted");
-        Check(!QuestService.Instance.Accept("first_echoes"), "completed_quest_cannot_repeat");
+        Check(QuestService.Instance.Accept("quest.first_echoes"), "quest_accept");
+        Check(QuestService.Instance.AddProgressBySignal("combat.enemy_defeated") == 1,
+            "quest_first_objective_signal");
+        Check(QuestService.Instance.AddProgressBySignal("combat.enemy_defeated") == 1,
+            "quest_first_objective_second_kill");
+        Check(QuestService.Instance.AddProgressBySignal("world.treasure_opened") == 1,
+            "quest_second_objective_signal");
+        Check(QuestService.Instance.ActiveQuests["quest.first_echoes"].Completed,
+            "multi_objective_completion_state");
+        Check(QuestService.Instance.ClaimReward("quest.first_echoes"), "quest_reward_once");
+        Check(QuestService.Instance.CompletedQuests.Contains("quest.first_echoes"),
+            "completed_quest_persisted");
+        Check(!QuestService.Instance.Accept("quest.first_echoes"), "completed_quest_cannot_repeat");
 
-        Vector3 before = GameState.Instance.PlayerPosition;
-        GameState.Instance.PlayerPosition = new Vector3(12,2,-8);
+        Check(EquipmentService.Instance.IsWeaponUnlocked("weapon.training_sword"),
+            "starter_weapon_unlocked");
+        Check(EquipmentService.Instance.IsArmourUnlocked("armour.traveler"),
+            "starter_armour_unlocked");
+        Check(GameCatalog.NormalizeRegionId("EmberScar") == "ember_scar",
+            "unity_region_id_migration");
+        Check(GameCatalog.NormalizeWeaponId("training_sword") == "weapon.training_sword",
+            "legacy_weapon_id_migration");
+        Check(GameCatalog.NormalizeQuestId("first_echoes") == "quest.first_echoes",
+            "legacy_quest_id_migration");
+
+        Vector3 originalPosition = GameState.Instance.PlayerPosition;
+        GameState.Instance.PlayerPosition = new Vector3(12, 2, -8);
         PlayerSnapshot snapshot = GameState.Instance.Capture();
-        GameState.Instance.PlayerPosition = before;
+        GameState.Instance.PlayerPosition = originalPosition;
         GameState.Instance.Restore(snapshot);
-        Check(GameState.Instance.PlayerPosition.IsEqualApprox(new Vector3(12,2,-8)), "player_position_save_roundtrip");
-        GameState.Instance.PlayerPosition = before;
+        Check(GameState.Instance.PlayerPosition.IsEqualApprox(new Vector3(12, 2, -8)),
+            "player_position_save_roundtrip");
+        GameState.Instance.PlayerPosition = originalPosition;
+
+        Check(WorldPersistentState.Instance.MarkCacheOpened("test_cache"),
+            "world_cache_persistent_flag");
+        Check(WorldPersistentState.Instance.IsCacheOpened("test_cache"),
+            "world_cache_state_query");
 
         bool saved = SaveService.Instance.SaveSlot(2);
         Check(saved, "disk_save_slot_2");
         Check(SaveService.Instance.HasSlot(2), "save_slot_integrity");
+        Check(SaveService.Instance.LoadSlot(2), "disk_save_load_slot_2");
+
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
         GetTree().Quit(_failed == 0 ? 0 : 1);
     }

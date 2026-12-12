@@ -14,7 +14,7 @@ public partial class LocaleService : Node
         {
             ["game_title"]="أصداء الصدع", ["subtitle"]="رحلة إلى قلب المجهول",
             ["new_game"]="لعبة جديدة", ["continue"]="متابعة", ["settings"]="الإعدادات",
-            ["language"]="اللغة", ["credits"]="الاعتمادات", ["back"]="عودة",
+            ["language"]="اللغة", ["credits"]="الاعتمادات", ["back"]="عودة", ["save_slot"]="خانة الحفظ",
             ["objective"]="الهدف الحالي", ["health"]="الصحة", ["energy"]="الطاقة",
             ["stamina"]="التحمل", ["level"]="المستوى", ["save"]="حفظ",
             ["pause"]="إيقاف مؤقت", ["resume"]="متابعة اللعب", ["quit"]="القائمة الرئيسية",
@@ -31,7 +31,7 @@ public partial class LocaleService : Node
         {
             ["game_title"]="ECHOES OF THE RIFT", ["subtitle"]="A journey into the unknown",
             ["new_game"]="New Game", ["continue"]="Continue", ["settings"]="Settings",
-            ["language"]="Language", ["credits"]="Credits", ["back"]="Back",
+            ["language"]="Language", ["credits"]="Credits", ["back"]="Back", ["save_slot"]="Save Slot",
             ["objective"]="Current Objective", ["health"]="Health", ["energy"]="Energy",
             ["stamina"]="Stamina", ["level"]="Level", ["save"]="Save",
             ["pause"]="Paused", ["resume"]="Resume", ["quit"]="Main Menu",

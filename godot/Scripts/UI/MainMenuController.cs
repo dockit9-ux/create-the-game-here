@@ -8,7 +8,7 @@ public partial class MainMenuController : Control
 {
     private VBoxContainer _menu = null!;
     private Button _continueButton = null!;
-    private PanelContainer? _settingsPanel;
+    private PanelContainer? _overlayPanel;
 
     public override void _Ready()
     {
@@ -30,23 +30,24 @@ public partial class MainMenuController : Control
         var center = new CenterContainer();
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
-
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(440, 520) };
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(440, 600) };
         var style = new StyleBoxFlat
         {
             BgColor = new Color(.025f,.06f,.11f,.88f),
             BorderColor = new Color(.20f,.72f,.93f,.68f),
-            ContentMarginLeft = 34, ContentMarginRight = 34,
-            ContentMarginTop = 30, ContentMarginBottom = 30
+            ContentMarginLeft = 30, ContentMarginRight = 30,
+            ContentMarginTop = 26, ContentMarginBottom = 26
         };
         style.SetBorderWidthAll(2);
         style.SetCornerRadiusAll(18);
         panel.AddThemeStyleboxOverride("panel", style);
         center.AddChild(panel);
 
+        var scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        panel.AddChild(scroll);
         _menu = new VBoxContainer();
-        _menu.AddThemeConstantOverride("separation", 14);
-        panel.AddChild(_menu);
+        _menu.AddThemeConstantOverride("separation", 12);
+        scroll.AddChild(_menu);
 
         var title = new Label
         {
@@ -54,7 +55,7 @@ public partial class MainMenuController : Control
             Text = LocaleService.Instance.Text("game_title"),
             HorizontalAlignment = HorizontalAlignment.Center
         };
-        title.AddThemeFontSizeOverride("font_size", 38);
+        title.AddThemeFontSizeOverride("font_size", 36);
         title.AddThemeColorOverride("font_color", new Color(.76f,.91f,1));
         _menu.AddChild(title);
 
@@ -67,20 +68,22 @@ public partial class MainMenuController : Control
         subtitle.AddThemeFontSizeOverride("font_size", 17);
         subtitle.AddThemeColorOverride("font_color", new Color(.65f,.78f,.88f));
         _menu.AddChild(subtitle);
+        _menu.AddChild(new Control { CustomMinimumSize = new Vector2(1,10) });
 
-        _menu.AddChild(new Control { CustomMinimumSize = new Vector2(1,16) });
         _continueButton = AddButton("continue", ContinueGame);
         _continueButton.Disabled = !SaveService.Instance.HasAnySave();
         AddButton("new_game", NewGame);
+        AddButton("save_slot", OpenSlotSelection);
         AddButton("settings", OpenSettings);
         AddButton("language", LocaleService.Instance.ToggleLanguage);
         AddButton("credits", ShowCredits);
 
         var version = new Label
         {
-            Text = "GODOT 4.8 .NET 10  •  ANDROID ARM64",
+            Text = $"GODOT 4.8 .NET 10  •  ANDROID ARM64  •  SLOT {SaveService.Instance.ActiveSlot}",
             HorizontalAlignment = HorizontalAlignment.Center
         };
+        version.Name = "BuildInfo";
         version.AddThemeFontSizeOverride("font_size", 12);
         version.AddThemeColorOverride("font_color", new Color(.42f,.55f,.66f));
         _menu.AddChild(version);
@@ -93,7 +96,7 @@ public partial class MainMenuController : Control
         {
             Name = key,
             Text = LocaleService.Instance.Text(key),
-            CustomMinimumSize = new Vector2(350,52)
+            CustomMinimumSize = new Vector2(350,50)
         };
         button.AddThemeFontSizeOverride("font_size", 21);
         var normal = new StyleBoxFlat
@@ -117,90 +120,253 @@ public partial class MainMenuController : Control
     {
         if (!IsInsideTree()) return;
         foreach (Node child in _menu.GetChildren())
-            if (child is Button button && button.Name.ToString() is "continue" or "new_game" or "settings" or "language" or "credits")
+            if (child is Button button &&
+                button.Name.ToString() is "continue" or "new_game" or "save_slot" or "settings" or "language" or "credits")
                 button.Text = LocaleService.Instance.Text(button.Name);
         if (_menu.GetNodeOrNull<Label>("GameTitle") is Label title)
             title.Text = LocaleService.Instance.Text("game_title");
         if (_menu.GetNodeOrNull<Label>("Subtitle") is Label subtitle)
             subtitle.Text = LocaleService.Instance.Text("subtitle");
+        if (_menu.GetNodeOrNull<Label>("BuildInfo") is Label buildInfo)
+            buildInfo.Text = $"GODOT 4.8 .NET 10  •  ANDROID ARM64  •  SLOT {SaveService.Instance.ActiveSlot}";
+        _continueButton.Disabled = !SaveService.Instance.HasAnySave();
         LocaleService.Instance.ApplyDirection(this);
     }
 
     private void NewGame()
     {
         GameState state = GameState.Instance;
-        state.Health = state.MaxHealth;
-        state.Energy = state.MaxEnergy;
-        state.Stamina = state.MaxStamina;
+        state.BaseMaximumHealth = 100;
+        state.BaseMaximumEnergy = 100;
+        state.MaxHealth = 100;
+        state.Health = 100;
+        state.MaxEnergy = 100;
+        state.Energy = 25;
+        state.MaxStamina = 100;
+        state.Stamina = 100;
         state.Level = 1;
         state.Experience = 0;
         state.Currency = 100;
+        state.Vitality = state.Strength = state.Agility = state.Spirit = 0;
+        state.EquippedWeapon = "weapon.training_sword";
+        state.EquippedArmour = "armour.traveler";
         state.CurrentRegion = "verdant_reach";
         state.ActiveForm = "";
         state.UnlockedForms = ["rift_awakening"];
         state.PlayerPosition = new Vector3(0,1,0);
+        state.PlayerRotation = Quaternion.Identity;
 
         WorldService.Instance.DiscoveredRegions = ["verdant_reach"];
         WorldService.Instance.DiscoveredLocations.Clear();
         WorldService.Instance.ActivatedShrines.Clear();
         WorldService.Instance.CompletedBosses.Clear();
         WorldService.Instance.PersistentFlags.Clear();
-        InventoryService.Instance.Items = new() { ["health_potion"] = 2, ["herb"] = 3 };
+        WorldPersistentState.Instance.OpenedCacheIds.Clear();
+        WorldPersistentState.Instance.OpenedDoorIds.Clear();
+        WorldPersistentState.Instance.ActivatedMechanismIds.Clear();
+        WorldPersistentState.Instance.DestroyedObjectIds.Clear();
+        WorldPersistentState.Instance.CollectedWorldDropIds.Clear();
+
+        InventoryService.Instance.Items = new()
+        {
+            ["item.healing_herb"] = 2,
+            ["item.ancient_key"] = 1
+        };
+        InventoryService.Instance.Capacity = 60;
+        EquipmentService.Instance.Restore(new EquipmentSnapshot());
         ProgressionService.Instance.SkillPoints = 0;
         ProgressionService.Instance.UnlockedSkills.Clear();
-        ProgressionService.Instance.Attributes = new() { ["power"]=1, ["vitality"]=1, ["agility"]=1, ["focus"]=1 };
         QuestService.Instance.ActiveQuests.Clear();
         QuestService.Instance.CompletedQuests.Clear();
-        QuestService.Instance.Accept("first_echoes");
+        QuestService.Instance.Accept("quest.first_echoes");
+        SaveService.Instance.RequestAutosave();
         GetTree().ChangeSceneToFile("res://scenes/opening_cinematic.tscn");
     }
 
     private void ContinueGame()
     {
-        int slot = SaveService.Instance.LatestSlot();
+        int slot = SaveService.Instance.HasSlot(SaveService.Instance.ActiveSlot)
+            ? SaveService.Instance.ActiveSlot
+            : SaveService.Instance.LatestSlot();
         if (slot > 0 && SaveService.Instance.LoadSlot(slot))
             GetTree().ChangeSceneToFile("res://scenes/gameplay.tscn");
     }
 
+    private void OpenSlotSelection()
+    {
+        if (!ShowOverlay(LocaleService.Instance.Text("save_slot"), new Vector2(420,390), out VBoxContainer? column))
+            return;
+
+        for (int slot = 1; slot <= SaveService.SlotCount; slot++)
+        {
+            int selectedSlot = slot;
+            bool exists = SaveService.Instance.HasSlot(slot);
+            string status = exists
+                ? (LocaleService.Instance.IsRtl ? "يحتوي على حفظ" : "Saved")
+                : (LocaleService.Instance.IsRtl ? "فارغ" : "Empty");
+            string active = slot == SaveService.Instance.ActiveSlot ? "  ✓" : "";
+            var button = new Button
+            {
+                Text = $"{(LocaleService.Instance.IsRtl ? "الخانة" : "Slot")} {slot} — {status}{active}",
+                CustomMinimumSize = new Vector2(330,48)
+            };
+            button.Pressed += () =>
+            {
+                SaveService.Instance.SelectSlot(selectedSlot);
+                if (_menu.GetNodeOrNull<Label>("BuildInfo") is Label info)
+                    info.Text = $"GODOT 4.8 .NET 10  •  ANDROID ARM64  •  SLOT {SaveService.Instance.ActiveSlot}";
+                _continueButton.Disabled = !SaveService.Instance.HasAnySave();
+                CloseOverlay();
+            };
+            column!.AddChild(button);
+        }
+        AddOverlayBackButton(column!);
+    }
+
     private void OpenSettings()
     {
-        if (_settingsPanel is not null && GodotObject.IsInstanceValid(_settingsPanel))
-        {
-            _settingsPanel.QueueFree();
-            _settingsPanel = null;
+        if (!ShowOverlay(LocaleService.Instance.Text("settings"), new Vector2(450,610), out VBoxContainer? column))
             return;
-        }
-        _settingsPanel = new PanelContainer();
-        _settingsPanel.SetAnchorsPreset(LayoutPreset.Center);
-        _settingsPanel.CustomMinimumSize = new Vector2(380,240);
-        AddChild(_settingsPanel);
-        var column = new VBoxContainer();
-        _settingsPanel.AddChild(column);
-        var heading = new Label
-        {
-            Text = LocaleService.Instance.Text("quality"),
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
-        column.AddChild(heading);
+
+        AddSectionTitle(column!, LocaleService.Instance.Text("quality"));
         foreach (string preset in new[] { "performance", "balanced", "high" })
         {
             var button = new Button { Text = LocaleService.Instance.Text(preset) };
             button.Pressed += () =>
             {
                 GameState.Instance.QualityPreset = preset;
+                GameState.Instance.RenderScale = preset switch
+                {
+                    "performance" => .7f,
+                    "high" => 1f,
+                    _ => .85f
+                };
+                GameState.Instance.TargetFrameRate = preset == "performance" ? 60 : 60;
+                Engine.MaxFps = GameState.Instance.TargetFrameRate;
                 SaveService.Instance.RequestAutosave();
-                _settingsPanel?.QueueFree();
-                _settingsPanel = null;
             };
-            column.AddChild(button);
+            column!.AddChild(button);
         }
-        var back = new Button { Text = LocaleService.Instance.Text("back") };
-        back.Pressed += () =>
+
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "موسيقى" : "Music",
+            0, 1, .05, GameState.Instance.MusicVolume,
+            value => AudioManager.Instance.SetVolume("Music", (float)value));
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "المؤثرات الصوتية" : "Sound effects",
+            0, 1, .05, GameState.Instance.EffectsVolume,
+            value => AudioManager.Instance.SetVolume("SFX", (float)value));
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "أصوات البيئة" : "Ambience",
+            0, 1, .05, GameState.Instance.AmbienceVolume,
+            value => AudioManager.Instance.SetVolume("Ambience", (float)value));
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "حساسية الكاميرا" : "Camera sensitivity",
+            .02, .3, .01, GameState.Instance.CameraSensitivity,
+            value => GameState.Instance.CameraSensitivity = (float)value);
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "حجم أزرار اللمس" : "Touch control size",
+            .7, 1.5, .05, GameState.Instance.ControlScale,
+            value => GameState.Instance.ControlScale = (float)value);
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "معدل الإطارات المستهدف" : "Target frame rate",
+            30, 60, 30, GameState.Instance.TargetFrameRate,
+            value =>
+            {
+                GameState.Instance.TargetFrameRate = (int)value;
+                Engine.MaxFps = (int)value;
+            });
+
+        AddToggle(column!, LocaleService.Instance.IsRtl ? "واجهة اليد اليسرى" : "Left-handed layout",
+            GameState.Instance.LeftHandedLayout, value => GameState.Instance.LeftHandedLayout = value);
+        AddToggle(column!, LocaleService.Instance.IsRtl ? "الاهتزاز" : "Haptic feedback",
+            GameState.Instance.VibrationEnabled, value => GameState.Instance.VibrationEnabled = value);
+        AddToggle(column!, LocaleService.Instance.IsRtl ? "تقليل اهتزاز الكاميرا" : "Reduced camera shake",
+            GameState.Instance.ReducedCameraShake, value => GameState.Instance.ReducedCameraShake = value);
+
+        AddOverlayBackButton(column!);
+    }
+
+    private bool ShowOverlay(string title, Vector2 size, out VBoxContainer? column)
+    {
+        if (_overlayPanel is not null && GodotObject.IsInstanceValid(_overlayPanel))
         {
-            _settingsPanel?.QueueFree();
-            _settingsPanel = null;
+            CloseOverlay();
+            column = null;
+            return false;
+        }
+
+        _overlayPanel = new PanelContainer();
+        _overlayPanel.SetAnchorsPreset(LayoutPreset.Center);
+        _overlayPanel.CustomMinimumSize = size;
+        _overlayPanel.ProcessMode = ProcessModeEnum.Always;
+        AddChild(_overlayPanel);
+
+        var scroll = new ScrollContainer
+        {
+            CustomMinimumSize = size - new Vector2(28,28),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
+        _overlayPanel.AddChild(scroll);
+        column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 9);
+        scroll.AddChild(column);
+        AddSectionTitle(column, title);
+        LocaleService.Instance.ApplyDirection(_overlayPanel);
+        return true;
+    }
+
+    private static void AddSectionTitle(VBoxContainer column, string title)
+    {
+        var label = new Label
+        {
+            Text = title,
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+        label.AddThemeFontSizeOverride("font_size", 22);
+        column.AddChild(label);
+    }
+
+    private void AddSlider(VBoxContainer column, string labelText, double min, double max,
+        double step, double initial, Action<double> changed)
+    {
+        var row = new VBoxContainer();
+        row.AddChild(new Label { Text = labelText });
+        var slider = new HSlider
+        {
+            MinValue = min,
+            MaxValue = max,
+            Step = step,
+            Value = Math.Clamp(initial, min, max),
+            CustomMinimumSize = new Vector2(340,24),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        slider.ValueChanged += value =>
+        {
+            changed(value);
+            SaveService.Instance.RequestAutosave();
+        };
+        row.AddChild(slider);
+        column.AddChild(row);
+    }
+
+    private void AddToggle(VBoxContainer column, string labelText, bool initial, Action<bool> changed)
+    {
+        var toggle = new CheckButton { Text = labelText, ButtonPressed = initial };
+        toggle.Toggled += value =>
+        {
+            changed(value);
+            SaveService.Instance.RequestAutosave();
+        };
+        column.AddChild(toggle);
+    }
+
+    private void AddOverlayBackButton(VBoxContainer column)
+    {
+        var back = new Button { Text = LocaleService.Instance.Text("back") };
+        back.Pressed += CloseOverlay;
         column.AddChild(back);
+    }
+
+    private void CloseOverlay()
+    {
+        if (_overlayPanel is not null && GodotObject.IsInstanceValid(_overlayPanel))
+            _overlayPanel.QueueFree();
+        _overlayPanel = null;
     }
 
     private void ShowCredits()
@@ -208,7 +374,7 @@ public partial class MainMenuController : Control
         var dialog = new AcceptDialog
         {
             Title = LocaleService.Instance.Text("credits"),
-            DialogText = "ECHOES OF THE RIFT\nOriginal project content by the EOTR team.\nBuilt with Godot Engine and C#."
+            DialogText = "ECHOES OF THE RIFT\nOriginal art and gameplay source preserved from the project.\nGodot 4.8 .NET / C#."
         };
         AddChild(dialog);
         dialog.PopupCentered();

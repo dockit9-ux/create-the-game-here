@@ -1,6 +1,7 @@
 using Godot;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Actors;
 
@@ -18,11 +19,16 @@ public partial class PlayerCharacter : CharacterBody3D
     private Node3D _cameraPivot = null!;
     private CombatController _combat = null!;
     private TransformationController _transformation = null!;
+    private HeroAnimationDriver _animationDriver = null!;
+    private TargetLockController _targetLock = null!;
     private Vector2 _mobileMove;
-    private float _cameraPitch = -.22f;
+    private bool _mobileSprint;
     private float _dodgeRemaining;
     private Vector3 _dodgeDirection;
     private bool _mouseCameraDrag;
+    private bool _transformationLocked;
+    private System.Action? _finishTransformation;
+    private int _transformationSequence;
 
     public override void _Ready()
     {
@@ -30,9 +36,14 @@ public partial class PlayerCharacter : CharacterBody3D
         _cameraPivot = GetNode<Node3D>("CameraPivot");
         _combat = GetNode<CombatController>("CombatController");
         _transformation = GetNode<TransformationController>("TransformationController");
-        _cameraPivot.Rotation = new Vector3(_cameraPitch, 0, 0);
+        _animationDriver = GetNode<HeroAnimationDriver>("HeroAnimationDriver");
+        _targetLock = GetNode<TargetLockController>("TargetLockController");
+        _cameraPivot.Rotation = new Vector3(-.22f, 0, 0);
         GameState.Instance.PlayerPosition = GlobalPosition;
-        ApplyFormVisual(GameState.Instance.ActiveForm);
+        if (GameState.Instance.PlayerRotation != Quaternion.Identity)
+            GlobalRotation = GameState.Instance.PlayerRotation;
+        ApplyFormVisual(string.IsNullOrEmpty(GameState.Instance.ActiveForm)
+            ? "rift_awakening" : GameState.Instance.ActiveForm);
     }
 
     public override void _UnhandledInput(InputEvent inputEvent)
@@ -46,8 +57,15 @@ public partial class PlayerCharacter : CharacterBody3D
     public override void _PhysicsProcess(double deltaValue)
     {
         float delta = (float)deltaValue;
-        if (!IsOnFloor())
-            Velocity += GetGravity() * delta;
+        if (!IsOnFloor()) Velocity += GetGravity() * delta;
+        if (_transformationLocked)
+        {
+            if (Input.IsActionJustPressed("jump") || Input.IsActionJustPressed("interact"))
+                SkipTransformationCinematic();
+            Velocity = new Vector3(0, Velocity.Y, 0);
+            MoveAndSlide();
+            return;
+        }
         else
         {
             if (Velocity.Y < 0) Velocity = new Vector3(Velocity.X, -.5f, Velocity.Z);
@@ -73,9 +91,9 @@ public partial class PlayerCharacter : CharacterBody3D
         }
         else
         {
-            float speed = Input.IsActionPressed("sprint") ? SprintSpeed : WalkSpeed;
-            if (!string.IsNullOrEmpty(GameState.Instance.ActiveForm) &&
-                GameCatalog.Forms.TryGetValue(GameState.Instance.ActiveForm, out FormDefinition? form))
+            float speed = (Input.IsActionPressed("sprint") || _mobileSprint) ? SprintSpeed : WalkSpeed;
+            speed *= GameState.Instance.ProgressionMovementMultiplier;
+            if (GameCatalog.Forms.TryGetValue(GameState.Instance.ActiveForm, out FormDefinition? form))
                 speed *= form.SpeedMultiplier;
             Vector3 target = direction * speed;
             Velocity = new Vector3(
@@ -91,7 +109,9 @@ public partial class PlayerCharacter : CharacterBody3D
 
         if (Input.IsActionJustPressed("dodge")) Dodge(direction);
         if (Input.IsActionJustPressed("attack_light")) _combat.StartAttack(false);
-        if (Input.IsActionJustPressed("attack_heavy")) _combat.StartAttack(true);
+        if (Input.IsActionJustPressed("attack_heavy")) _combat.BeginHeavyCharge();
+        if (Input.IsActionJustReleased("attack_heavy")) _combat.ReleaseHeavyCharge();
+        if (Input.IsActionJustPressed("lock_on")) _targetLock.Toggle();
         _combat.SetBlocking(Input.IsActionPressed("block"));
         if (Input.IsActionJustPressed("transform")) _transformation.ActivateNextAvailable();
         if (Input.IsActionJustPressed("ability_primary")) _combat.CastAbility("spiral_core");
@@ -99,18 +119,35 @@ public partial class PlayerCharacter : CharacterBody3D
         if (Input.IsActionJustPressed("interact")) InteractNearest();
 
         MoveAndSlide();
+        _animationDriver.UpdateLocomotion(IsOnFloor(),
+            new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
         GameState.Instance.PlayerPosition = GlobalPosition;
+        GameState.Instance.PlayerRotation = GlobalRotation;
     }
 
     public void SetMobileMove(Vector2 value) => _mobileMove = value.LimitLength(1f);
 
     public void SetMobileAction(string action, bool pressed)
     {
-        if (!pressed) { if (action == "block") _combat.SetBlocking(false); return; }
+        if (_transformationLocked)
+        {
+            if (pressed && action is "jump" or "interact")
+                SkipTransformationCinematic();
+            return;
+        }
+        if (!pressed)
+        {
+            if (action == "block") _combat.SetBlocking(false);
+            if (action == "attack_heavy") _combat.ReleaseHeavyCharge();
+            if (action == "sprint") _mobileSprint = false;
+            return;
+        }
         switch (action)
         {
+            case "sprint": _mobileSprint = true; break;
             case "attack_light": _combat.StartAttack(false); break;
-            case "attack_heavy": _combat.StartAttack(true); break;
+            case "attack_heavy": _combat.BeginHeavyCharge(); break;
+            case "lock_on": _targetLock.Toggle(); break;
             case "jump": Jump(); break;
             case "dodge": Dodge(MobileWorldDirection()); break;
             case "block": _combat.SetBlocking(true); break;
@@ -123,6 +160,16 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public void SetMobileCameraDelta(Vector2 relative) => RotateCamera(relative);
 
+    public void FaceTarget(Vector3 targetPosition, float delta)
+    {
+        Vector3 direction = targetPosition - GlobalPosition;
+        direction.Y = 0;
+        if (direction.LengthSquared() < .01f) return;
+        float targetYaw = Mathf.Atan2(-direction.X, -direction.Z);
+        Rotation = new Vector3(Rotation.X,
+            Mathf.LerpAngle(Rotation.Y, targetYaw, RotationSpeed * delta), Rotation.Z);
+    }
+
     private Vector3 MobileWorldDirection()
     {
         Vector3 forward = -_cameraPivot.GlobalBasis.Z;
@@ -134,16 +181,80 @@ public partial class PlayerCharacter : CharacterBody3D
 
     private void RotateCamera(Vector2 relative)
     {
+        float sensitivity = GameState.Instance.CameraSensitivity * CameraSensitivity / .09f;
         _cameraPivot.Rotation = new Vector3(
-            Mathf.Clamp(_cameraPivot.Rotation.X - relative.Y * CameraSensitivity, -.95f, .36f),
-            _cameraPivot.Rotation.Y - relative.X * CameraSensitivity,
-            0);
+            Mathf.Clamp(_cameraPivot.Rotation.X - relative.Y * sensitivity, -.95f, .36f),
+            _cameraPivot.Rotation.Y - relative.X * sensitivity, 0);
     }
 
     public void Jump()
     {
-        if (IsOnFloor() && GameState.Instance.SpendStamina(8))
-            Velocity = new Vector3(Velocity.X, JumpVelocity, Velocity.Z);
+        if (!IsOnFloor() || !GameState.Instance.SpendStamina(8)) return;
+        Velocity = new Vector3(Velocity.X, JumpVelocity, Velocity.Z);
+        _animationDriver.PlayAction("Jump");
+    }
+
+    public void PlayCombatAction(bool heavy) =>
+        _animationDriver.PlayAction(heavy ? "Attack_Heavy" : "Attack_Light");
+
+    public void PlayGuardAction() => _animationDriver.PlayAction("Block");
+    public void PlayParryAction() => _animationDriver.PlayAction("Parry");
+    public void PlayHitReaction() => _animationDriver.PlayAction("HitReact");
+    public void PlayAbilityAction(string abilityId)
+    {
+        switch (abilityId)
+        {
+            case "spiral_core": _animationDriver.PlayAction("Cast"); break;
+            case "rift_blast": _animationDriver.PlayAction("Technique_RiftBlast", "Cast"); break;
+            case "celestial_spear": _animationDriver.PlayAction("Technique_CelestialSpear", "Cast"); break;
+            case "void_impact": _animationDriver.PlayAction("Ultimate_VoidImpact", "Cast"); break;
+            default: _animationDriver.PlayAction("Cast"); break;
+        }
+    }
+
+    public void BeginTransformationSequence(string targetFormId)
+    {
+        if (_transformationLocked) return;
+        _transformationLocked = true;
+        _combat.SetBlocking(false);
+        _animationDriver.PlayAction("Transform");
+        float entryDuration = _animationDriver.GetClipLength("Transform", 1.25f);
+        int sequence = ++_transformationSequence;
+        _finishTransformation = () => FinishTransformationCinematic(sequence);
+        var entryTimer = GetTree().CreateTimer(entryDuration);
+        entryTimer.Timeout += () =>
+        {
+            if (sequence != _transformationSequence ||
+                !GodotObject.IsInstanceValid(this) || !IsInsideTree()) return;
+            string target = GameCatalog.NormalizeFormId(targetFormId);
+            ApplyFormVisual(string.IsNullOrEmpty(target) ? "rift_awakening" : target);
+            _animationDriver.PlayAction("Transform_End", "Idle");
+            float exitDuration = _animationDriver.GetClipLength("Transform_End", .85f);
+            var exitTimer = GetTree().CreateTimer(exitDuration);
+            exitTimer.Timeout += () =>
+            {
+                if (sequence == _transformationSequence)
+                    FinishTransformationCinematic(sequence);
+            };
+        };
+    }
+
+    public void SkipTransformationCinematic()
+    {
+        if (!_transformationLocked) return;
+        if (_finishTransformation is not null)
+            _finishTransformation.Invoke();
+    }
+
+    private void FinishTransformationCinematic(int sequence)
+    {
+        if (sequence != _transformationSequence || !_transformationLocked) return;
+        _transformationSequence++;
+        _transformationLocked = false;
+        _finishTransformation = null;
+        _animationDriver.ReleaseActionLock();
+        _animationDriver.PlayLocomotionClip("Idle");
+        _cameraPivot.Position = new Vector3(0, 1.52f, 0);
     }
 
     public void Dodge(Vector3 direction)
@@ -152,28 +263,34 @@ public partial class PlayerCharacter : CharacterBody3D
         if (direction.LengthSquared() < .01f) direction = -GlobalBasis.Z;
         _dodgeDirection = new Vector3(direction.X, 0, direction.Z).Normalized();
         _dodgeRemaining = DodgeDuration;
+        _animationDriver.PlayAction("Dodge");
     }
 
     public void TakeDamage(float amount, Vector3 sourcePosition)
     {
-        float damage = _combat.FilterIncomingDamage(amount);
-        if (damage > 0 && _dodgeRemaining <= 0)
+        if (_dodgeRemaining > 0) return;
+        float damage = _combat.FilterIncomingDamage(amount) * EquipmentService.Instance.DamageTakenMultiplier;
+        if (damage > 0)
+        {
             GameState.Instance.ApplyDamage(damage);
+            _animationDriver.PlayAction("HitReact");
+        }
     }
 
     private void InteractNearest()
     {
-        WorldInteractable? closest = null;
+        Node? closest = null;
         float bestDistance = 3.2f;
         foreach (Node node in GetTree().GetNodesInGroup("interactables"))
         {
-            if (node is not WorldInteractable interactable) continue;
+            if (node is not Node3D interactable || !GodotObject.IsInstanceValid(interactable)) continue;
             float distance = GlobalPosition.DistanceTo(interactable.GlobalPosition);
             if (distance >= bestDistance) continue;
             bestDistance = distance;
-            closest = interactable;
+            closest = node;
         }
-        closest?.Interact(this);
+        if (closest is WorldInteractable world) world.Interact(this);
+        else if (closest is NpcDialogueController npc) npc.Interact(this);
     }
 
     public void ApplyFormVisual(string formId)
@@ -182,16 +299,13 @@ public partial class PlayerCharacter : CharacterBody3D
         foreach (Node child in visual.GetChildren())
             if (child.Name.ToString().StartsWith("ImportedForm", StringComparison.Ordinal))
                 child.QueueFree();
-
         string suffix = formId switch
         {
-            "rift_awakening" => "RiftAwakening",
             "wildheart_ascension" => "WildheartAscension",
             "astral_ascendant" => "AstralAscendant",
             "rift_sovereign" => "RiftSovereign",
-            _ => ""
+            _ => "RiftAwakening"
         };
-        if (suffix.Length == 0) return;
         string resourcePath = $"res://art/characters/EOTR_Hero_{suffix}.fbx";
         if (!ResourceLoader.Exists(resourcePath)) return;
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
@@ -199,5 +313,6 @@ public partial class PlayerCharacter : CharacterBody3D
         Node3D model = packed.Instantiate<Node3D>();
         model.Name = "ImportedForm_" + suffix;
         visual.AddChild(model);
+        _animationDriver.BindOriginalHero(model);
     }
 }

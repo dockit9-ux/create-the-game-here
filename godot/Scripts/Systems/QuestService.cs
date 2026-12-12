@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Core;
 
 namespace EchoesOfTheRift.Systems;
 
@@ -14,37 +15,97 @@ public partial class QuestService : Node
 
     public bool Accept(string questId)
     {
-        if (!GameCatalog.Quests.ContainsKey(questId) || ActiveQuests.ContainsKey(questId) ||
-            CompletedQuests.Contains(questId)) return false;
-        ActiveQuests[questId] = new QuestProgress();
-        QuestUpdated?.Invoke(questId);
+        string id = GameCatalog.NormalizeQuestId(questId);
+        if (!GameCatalog.Quests.TryGetValue(id, out QuestDefinition? definition) ||
+            ActiveQuests.ContainsKey(id) || CompletedQuests.Contains(id))
+            return false;
+        ActiveQuests[id] = new QuestProgress
+        {
+            ObjectiveProgress = definition.Objectives.ToDictionary(o => o.Id, _ => 0)
+        };
+        QuestUpdated?.Invoke(id);
         SaveService.Instance.RequestAutosave();
         return true;
     }
 
     public bool AddProgress(string questId, int amount = 1)
     {
-        if (amount <= 0 || !ActiveQuests.TryGetValue(questId, out QuestProgress? progress) ||
-            progress.Completed || !GameCatalog.Quests.TryGetValue(questId, out var definition))
+        string id = GameCatalog.NormalizeQuestId(questId);
+        if (amount <= 0 || !ActiveQuests.TryGetValue(id, out QuestProgress? progress) ||
+            progress.Completed || !GameCatalog.Quests.TryGetValue(id, out QuestDefinition? definition))
             return false;
-        progress.Progress = Math.Min(definition.Goal, progress.Progress + amount);
-        progress.Completed = progress.Progress >= definition.Goal;
-        QuestUpdated?.Invoke(questId);
+        QuestObjectiveDefinition? objective = definition.Objectives
+            .FirstOrDefault(item => progress.ObjectiveProgress.GetValueOrDefault(item.Id) < item.RequiredCount);
+        return objective is not null && AddObjectiveProgress(id, objective.Id, amount);
+    }
+
+    public int AddProgressBySignal(string signalId, int amount = 1)
+    {
+        if (string.IsNullOrWhiteSpace(signalId) || amount <= 0) return 0;
+        int changed = 0;
+        foreach (string questId in ActiveQuests.Keys.ToArray())
+        {
+            if (!GameCatalog.Quests.TryGetValue(questId, out QuestDefinition? definition)) continue;
+            foreach (QuestObjectiveDefinition objective in definition.Objectives)
+                if (string.Equals(objective.SignalId, signalId, StringComparison.Ordinal) &&
+                    AddObjectiveProgress(questId, objective.Id, amount))
+                    changed++;
+        }
+        return changed;
+    }
+
+    public bool AddObjectiveProgress(string questId, string objectiveId, int amount = 1)
+    {
+        string id = GameCatalog.NormalizeQuestId(questId);
+        if (amount <= 0 || !ActiveQuests.TryGetValue(id, out QuestProgress? progress) ||
+            progress.Completed || !GameCatalog.Quests.TryGetValue(id, out QuestDefinition? definition))
+            return false;
+        QuestObjectiveDefinition? objective = definition.Objectives.FirstOrDefault(item => item.Id == objectiveId);
+        if (objective is null) return false;
+        int before = progress.ObjectiveProgress.GetValueOrDefault(objectiveId);
+        int after = Math.Min(objective.RequiredCount, Math.Max(0, before + amount));
+        if (after == before) return false;
+        progress.ObjectiveProgress[objectiveId] = after;
+        progress.Completed = definition.Objectives.All(item =>
+            progress.ObjectiveProgress.GetValueOrDefault(item.Id) >= item.RequiredCount);
+        QuestUpdated?.Invoke(id);
         SaveService.Instance.RequestAutosave();
+        if (progress.Completed) QuestCompleted?.Invoke(id);
         return true;
     }
 
     public bool ClaimReward(string questId)
     {
-        if (!ActiveQuests.TryGetValue(questId, out QuestProgress? progress) || !progress.Completed ||
-            !GameCatalog.Quests.TryGetValue(questId, out var definition)) return false;
-        ActiveQuests.Remove(questId);
-        CompletedQuests.Add(questId);
-        ProgressionService.Instance.AddExperience(definition.Xp);
-        InventoryService.Instance.AddCurrency(definition.Currency);
-        QuestCompleted?.Invoke(questId);
+        string id = GameCatalog.NormalizeQuestId(questId);
+        if (!ActiveQuests.TryGetValue(id, out QuestProgress? progress) || !progress.Completed ||
+            progress.RewardClaimed || !GameCatalog.Quests.TryGetValue(id, out QuestDefinition? definition))
+            return false;
+        progress.RewardClaimed = true;
+        ActiveQuests.Remove(id);
+        CompletedQuests.Add(id);
+        ProgressionService.Instance.AddExperience(definition.ExperienceReward);
+        InventoryService.Instance.AddCurrency(definition.CurrencyReward);
+        QuestUpdated?.Invoke(id);
         SaveService.Instance.RequestAutosave();
         return true;
+    }
+
+    public IReadOnlyList<string> GetJournalLines(bool english)
+    {
+        var lines = new List<string>();
+        foreach ((string questId, QuestProgress progress) in ActiveQuests)
+        {
+            if (!GameCatalog.Quests.TryGetValue(questId, out QuestDefinition? definition)) continue;
+            lines.Add(english ? definition.NameEn : definition.NameAr);
+            foreach (QuestObjectiveDefinition objective in definition.Objectives)
+            {
+                int value = progress.ObjectiveProgress.GetValueOrDefault(objective.Id);
+                string description = english ? objective.DescriptionEn : objective.DescriptionAr;
+                lines.Add($"  {description} ({value}/{objective.RequiredCount})");
+            }
+            if (progress.Completed) lines.Add(english ? "  Reward ready" : "  المكافأة جاهزة");
+        }
+        return lines;
     }
 
     public QuestSnapshot Capture() => new()
@@ -55,18 +116,55 @@ public partial class QuestService : Node
 
     public void Restore(QuestSnapshot snapshot)
     {
-        ActiveQuests = (snapshot.ActiveQuests ?? new()).Where(pair => GameCatalog.Quests.ContainsKey(pair.Key))
-            .ToDictionary(pair => pair.Key, pair => pair.Value.Clone());
-        CompletedQuests = (snapshot.CompletedQuests ?? []).Where(GameCatalog.Quests.ContainsKey).ToHashSet();
+        ActiveQuests = (snapshot.ActiveQuests ?? new())
+            .Where(pair => GameCatalog.Quests.ContainsKey(GameCatalog.NormalizeQuestId(pair.Key)))
+            .ToDictionary(pair => GameCatalog.NormalizeQuestId(pair.Key), pair => pair.Value.Clone());
+        CompletedQuests = (snapshot.CompletedQuests ?? [])
+            .Select(GameCatalog.NormalizeQuestId).Where(GameCatalog.Quests.ContainsKey).ToHashSet();
         foreach (string done in CompletedQuests) ActiveQuests.Remove(done);
+        foreach ((string id, QuestProgress progress) in ActiveQuests)
+        {
+            if (!GameCatalog.Quests.TryGetValue(id, out QuestDefinition? definition)) continue;
+            foreach (QuestObjectiveDefinition objective in definition.Objectives)
+                if (!progress.ObjectiveProgress.ContainsKey(objective.Id))
+                    progress.ObjectiveProgress[objective.Id] = 0;
+            progress.Completed = definition.Objectives.All(item =>
+                progress.ObjectiveProgress.GetValueOrDefault(item.Id) >= item.RequiredCount);
+        }
+    }
+
+    public void RestoreLegacy(string[] completedQuestIds, Dictionary<string, Dictionary<string, int>> activeProgress)
+    {
+        CompletedQuests = (completedQuestIds ?? []).Select(GameCatalog.NormalizeQuestId)
+            .Where(GameCatalog.Quests.ContainsKey).ToHashSet();
+        ActiveQuests.Clear();
+        foreach ((string rawQuestId, Dictionary<string, int> objectiveProgress) in activeProgress ?? new())
+        {
+            string questId = GameCatalog.NormalizeQuestId(rawQuestId);
+            if (!GameCatalog.Quests.TryGetValue(questId, out QuestDefinition? definition) ||
+                CompletedQuests.Contains(questId)) continue;
+            var progress = new QuestProgress();
+            foreach (QuestObjectiveDefinition objective in definition.Objectives)
+                progress.ObjectiveProgress[objective.Id] = Math.Clamp(
+                    objectiveProgress.GetValueOrDefault(objective.Id), 0, objective.RequiredCount);
+            progress.Completed = definition.Objectives.All(item =>
+                progress.ObjectiveProgress.GetValueOrDefault(item.Id) >= item.RequiredCount);
+            ActiveQuests[questId] = progress;
+        }
     }
 }
 
 public sealed class QuestProgress
 {
-    public int Progress { get; set; }
+    public Dictionary<string, int> ObjectiveProgress { get; set; } = new();
     public bool Completed { get; set; }
-    public QuestProgress Clone() => new() { Progress = Progress, Completed = Completed };
+    public bool RewardClaimed { get; set; }
+    public QuestProgress Clone() => new()
+    {
+        ObjectiveProgress = new(ObjectiveProgress),
+        Completed = Completed,
+        RewardClaimed = RewardClaimed
+    };
 }
 
 public sealed class QuestSnapshot
