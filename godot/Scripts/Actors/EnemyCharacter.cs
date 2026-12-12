@@ -22,8 +22,9 @@ public partial class EnemyCharacter : CharacterBody3D
     protected PlayerCharacter? Target;
     protected double AttackCooldown;
     private double _thinkClock;
-    private double _telegraphClock;
-    private Vector3 _warnedPosition;
+    protected double _telegraphClock;
+    protected Vector3 _warnedPosition;
+    protected double RecoveryRemaining;
     private Vector3 _desiredDirection;
     private NavigationAgent3D? _navigation;
     private MeshInstance3D? _visual;
@@ -59,6 +60,7 @@ public partial class EnemyCharacter : CharacterBody3D
         if (_dead) return;
         float delta = (float)deltaValue;
         AttackCooldown = Math.Max(0, AttackCooldown - delta);
+        RecoveryRemaining = Math.Max(0, RecoveryRemaining - delta);
         if (!IsOnFloor()) Velocity += GetGravity() * delta;
         else if (Velocity.Y < 0) Velocity = new Vector3(Velocity.X, -.5f, Velocity.Z);
 
@@ -87,6 +89,13 @@ public partial class EnemyCharacter : CharacterBody3D
             Velocity = new Vector3(Mathf.MoveToward(Velocity.X, 0, 18 * delta), Velocity.Y,
                 Mathf.MoveToward(Velocity.Z, 0, 18 * delta));
             if (_telegraphClock <= 0) ResolveAttack();
+        }
+        else if (RecoveryRemaining > 0)
+        {
+            Velocity = new Vector3(
+                Mathf.MoveToward(Velocity.X, 0, 16 * delta),
+                Velocity.Y,
+                Mathf.MoveToward(Velocity.Z, 0, 16 * delta));
         }
         else if (distance > AttackRange * (_rangedAttack ? .62f : .88f) && distance < 48)
         {

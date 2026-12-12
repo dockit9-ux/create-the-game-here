@@ -38,8 +38,20 @@ public sealed record AbilityDefinition(string Id, string UnityId, string NameAr,
     float DamageMultiplier = 1, float BonusEnergyCost = 0, float Delay = 0,
     int PierceCount = 0, string Color = "");
 public sealed record EnemyDefinition(string Id, float Health, float Damage, float Speed, float Range, string Role);
+public enum BossAttackStyle { MeleeSweep, GroundShockwave, RiftProjectile }
+
+public sealed record BossAttackPatternDefinition(
+    string AttackId, BossAttackStyle Style, float MinimumRange, float MaximumRange,
+    float Damage, float Radius, float TelegraphSeconds, float RecoverySeconds,
+    float CooldownSeconds, float ProjectileSpeed);
+
 public sealed record BossDefinition(string Id, string RegionId, string NameAr, string NameEn,
-    float Health, float Speed, float Range, int ExperienceReward, int PhaseCount = 3);
+    float Health, float Speed, float Range, int ExperienceReward,
+    float SecondPhaseThreshold, float FinalPhaseThreshold,
+    IReadOnlyList<BossAttackPatternDefinition> AttackPatterns)
+{
+    public int PhaseCount => 3;
+}
 public sealed record SkillDefinition(string Id, string NameAr, string NameEn, SkillCategory Category,
     int RequiredLevel, int SkillPointCost, string PrerequisiteSkillId, float DamageMultiplier,
     float MovementMultiplier, float MaximumHealthBonus, float MaximumEnergyBonus,
@@ -168,13 +180,28 @@ public static class GameCatalog
             ["rift_hunter"] = new("rift_hunter", 125, 20, 3.7f, 2.3f, "hunter")
         });
 
+    private static IReadOnlyList<BossAttackPatternDefinition> CreateOriginalBossPatterns(string bossId) =>
+    [
+        new($"{bossId}.sweep", BossAttackStyle.MeleeSweep,
+            0f, 4.2f, 24f, 2.2f, .85f, .7f, 2.8f, 11f),
+        new($"{bossId}.shockwave", BossAttackStyle.GroundShockwave,
+            0f, 8f, 32f, 4.4f, 1.25f, 1f, 5.4f, 11f),
+        new($"{bossId}.rift_projectile", BossAttackStyle.RiftProjectile,
+            4f, 20f, 27f, 1.2f, .9f, .8f, 4.3f, 13f)
+    ];
+
     public static readonly IReadOnlyList<BossDefinition> Bosses = new ReadOnlyCollection<BossDefinition>(
     [
-        new("boss.verdant_guardian", "verdant_reach", "حارس الجذور القديمة", "Guardian of Ancient Roots", 850, 2.5f, 3, 240, 3),
-        new("boss.ember_tyrant", "ember_scar", "طاغية الجمر", "Ember Tyrant", 1250, 2.8f, 3.2f, 420, 3),
-        new("boss.frost_warden", "frostveil", "حارس الصقيع", "Frost Warden", 1500, 2.2f, 3.4f, 600, 3),
-        new("boss.mire_oracle", "drowned_mire", "عرّافة المستنقع", "Mire Oracle", 1850, 2.1f, 3.5f, 820, 3),
-        new("boss.rift_sovereign", "hollow_citadel", "سيّد الصدع", "Rift Sovereign", 2600, 3f, 3.8f, 1400, 4)
+        new("boss.verdant_guardian", "verdant_reach", "حارس الجذور القديمة", "Guardian of Ancient Roots",
+            850, 2.5f, 3f, 240, .68f, .32f, CreateOriginalBossPatterns("boss.verdant_guardian")),
+        new("boss.ember_tyrant", "ember_scar", "طاغية الجمر", "Ember Tyrant",
+            1250, 2.8f, 3.2f, 420, .68f, .32f, CreateOriginalBossPatterns("boss.ember_tyrant")),
+        new("boss.frost_warden", "frostveil", "حارس الصقيع", "Frost Warden",
+            1500, 2.2f, 3.4f, 600, .68f, .32f, CreateOriginalBossPatterns("boss.frost_warden")),
+        new("boss.mire_oracle", "drowned_mire", "عرّافة المستنقع", "Mire Oracle",
+            1850, 2.1f, 3.5f, 820, .68f, .32f, CreateOriginalBossPatterns("boss.mire_oracle")),
+        new("boss.rift_sovereign", "hollow_citadel", "سيّد الصدع", "Rift Sovereign",
+            2600, 3f, 3.8f, 1400, .68f, .32f, CreateOriginalBossPatterns("boss.rift_sovereign"))
     ]);
 
     public static readonly IReadOnlyDictionary<string, SkillDefinition> Skills =

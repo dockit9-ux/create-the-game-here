@@ -19,6 +19,15 @@ public partial class TestRunner : Node
         Check(GameCatalog.Abilities.Count == 8, "eight_energy_techniques");
         Check(GameCatalog.Enemies.Count == 10, "ten_enemy_archetypes");
         Check(GameCatalog.Bosses.Count == 5, "five_regional_bosses");
+        Check(GameCatalog.Bosses.All(b => b.AttackPatterns.Count == 3),
+            "three_original_attack_patterns_per_boss");
+        Check(GameCatalog.Bosses.All(b =>
+            Math.Abs(b.SecondPhaseThreshold - .68f) < .001f &&
+            Math.Abs(b.FinalPhaseThreshold - .32f) < .001f),
+            "original_boss_phase_thresholds");
+        Check(GameCatalog.Bosses.SelectMany(b => b.AttackPatterns)
+            .Select(p => p.Style).Distinct().Count() == 3,
+            "original_boss_sweep_shockwave_projectile_styles");
         Check(GameCatalog.SkillTrees.Count == 6, "six_skill_trees");
         Check(GameCatalog.Skills.Count == 6, "six_original_starter_skills");
         Check(GameCatalog.Skills.Values.Select(skill => skill.Category).Distinct().Count() == 6,

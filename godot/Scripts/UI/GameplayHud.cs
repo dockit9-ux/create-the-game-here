@@ -49,7 +49,7 @@ public partial class GameplayHud : CanvasLayer
     private void BuildInterface()
     {
         var root = new Control();
-        root.SetAnchorsAndOffsetsPreset(Control.Control.LayoutPreset.FullRect);
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.MouseFilter = Control.MouseFilterEnum.Pass;
         AddChild(root);
 
@@ -308,7 +308,7 @@ public partial class GameplayHud : CanvasLayer
         {
             string name = english ? location.NameEn : location.NameAr;
             var row = new HBoxContainer();
-            row.AddChild(new Label { Text = name, SizeFlagsHorizontal = Control.Control.SizeFlags.ExpandFill });
+            row.AddChild(new Label { Text = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
             if (location.Kind == MapLocationKind.Shrine &&
                 WorldService.Instance.ActivatedShrines.Contains(location.Id) &&
                 WorldService.Instance.HasFastTravelShrineInRegion(location.RegionId))
@@ -595,7 +595,7 @@ public partial class GameplayHud : CanvasLayer
             CustomMinimumSize = size,
             ProcessMode = ProcessModeEnum.Always
         };
-        _popupPanel.SetAnchorsPreset(Control.Control.LayoutPreset.Center);
+        _popupPanel.SetAnchorsPreset(Control.LayoutPreset.Center);
         AddChild(_popupPanel);
         var scroll = new ScrollContainer
         {

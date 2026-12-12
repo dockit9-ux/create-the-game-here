@@ -59,6 +59,13 @@ def main() -> None:
                 "astral_edge", "nova_burst", "celestial_spear", "void_impact"]:
         require(f'["{key}"]' in catalog, f"ability {key}")
     require(catalog.count('new("') >= 60, "typed gameplay catalogue is present")
+    require("BossAttackStyle.MeleeSweep" in catalog and
+            "BossAttackStyle.GroundShockwave" in catalog and
+            "BossAttackStyle.RiftProjectile" in catalog,
+            "all three original boss attack patterns")
+    require("CreateOriginalBossPatterns" in catalog and
+            ".68f, .32f, CreateOriginalBossPatterns" in catalog,
+            "original boss phase thresholds and attack data")
 
     preset = (ROOT / "export_presets.cfg").read_text(encoding="utf-8")
     require('name="Android Debug"' in preset, "Android export preset")
