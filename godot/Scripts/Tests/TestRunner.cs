@@ -75,6 +75,28 @@ public partial class TestRunner : Node
         fastProfile.Free(); heavyProfile.Free(); rangedProfile.Free(); flyingProfile.Free();
         magicProfile.Free(); ambushProfile.Free(); roamingProfile.Free(); eliteProfile.Free(); corruptedProfile.Free();
         Check(GameCatalog.Bosses.Count == 5, "five_regional_bosses");
+
+        Check(Math.Abs(BossTuning.DamageMultiplier(0) - 1f) < .001f &&
+            Math.Abs(BossTuning.DamageMultiplier(1) - 1.22f) < .001f &&
+            Math.Abs(BossTuning.DamageMultiplier(2) - 1.55f) < .001f,
+            "boss_damage_multipliers_match_unity_phase_progression");
+        Check(Math.Abs(BossTuning.CooldownMultiplier(0) - 1f) < .001f &&
+            Math.Abs(BossTuning.CooldownMultiplier(1) - .86f) < .001f &&
+            Math.Abs(BossTuning.CooldownMultiplier(2) - .72f) < .001f &&
+            Math.Abs(BossTuning.PhaseMovementMultiplier - 1.08f) < .001f,
+            "boss_attack_cooldowns_and_phase_movement_match_unity");
+        Check(GameCatalog.Bosses.All(definition =>
+        {
+            var boss = new Actors.BossCharacter();
+            boss.Configure(definition);
+            bool valid = boss.Definition?.Id == definition.Id &&
+                Math.Abs(boss.MaxHealth - definition.Health) < .001f &&
+                boss.BossPhaseCount == 3 && boss.CurrentPhase == 1 &&
+                boss.BossId == definition.Id &&
+                boss.XpReward == definition.ExperienceReward;
+            boss.Free();
+            return valid;
+        }), "all_five_original_bosses_configure_from_preserved_definitions");
         Check(GameCatalog.Bosses.All(b => b.AttackPatterns.Count == 3),
             "three_original_attack_patterns_per_boss");
         Check(GameCatalog.Bosses.All(b =>
