@@ -129,6 +129,8 @@ public partial class TestRunner : Node
         Check(Math.Abs(Actors.PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
             "shared_player_target_resolver_preserves_unity_retry_interval");
 
+        Check(TestPlayerSceneDependencies(),
+            "player_scene_contains_every_required_runtime_component");
         Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftAwakening.fbx", "Technique_RiftBlast"),
             "blender_rift_awakening_has_original_rig_and_clips");
         Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_WildheartAscension.fbx", "Finisher_Wildheart"),
@@ -621,6 +623,32 @@ public partial class TestRunner : Node
         finally
         {
             model.Free();
+        }
+    }
+
+    private bool TestPlayerSceneDependencies()
+    {
+        PackedScene? packed = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
+        if (packed is null)
+        {
+            GD.PushError("Original player gameplay scene did not load.");
+            return false;
+        }
+
+        Node instance = packed.Instantiate();
+        try
+        {
+            bool hasActor = instance is Actors.PlayerCharacter;
+            bool hasCombat = instance.GetNodeOrNull<CombatController>("CombatController") is not null;
+            bool hasTransformation = instance.GetNodeOrNull<TransformationController>("TransformationController") is not null;
+            bool hasAnimation = instance.GetNodeOrNull<Actors.HeroAnimationDriver>("HeroAnimationDriver") is not null;
+            bool hasTargetLock = instance.GetNodeOrNull<TargetLockController>("TargetLockController") is not null;
+            GD.Print($"[EOTR][PLAYER] actor={hasActor}, combat={hasCombat}, transform={hasTransformation}, animation={hasAnimation}, targetLock={hasTargetLock}");
+            return hasActor && hasCombat && hasTransformation && hasAnimation && hasTargetLock;
+        }
+        finally
+        {
+            instance.Free();
         }
     }
 
