@@ -24,11 +24,23 @@ public partial class WorldInteractable : StaticBody3D
     [Export] public int BonusItemQuantity { get; set; } = 0;
     [Export] public float HealingReward { get; set; } = 10f;
     [Export] public float EnergyReward { get; set; } = 15f;
+    [Export] public float CampfireHealthRestore { get; set; } = 45f;
+    [Export] public float CampfireEnergyRestore { get; set; } = 50f;
+    [Export] public float CampfireStaminaRestore { get; set; } = 50f;
+    [Export] public float ResourceRespawnSeconds { get; set; } = 150f;
+    [Export] public string ResourceNameArabic { get; set; } = "مورد";
+    [Export] public string ResourceNameEnglish { get; set; } = "Resource";
+    [Export] public string AdditionalQuestSignalId { get; set; } = "";
+    [Export] public bool PersistentWorldDrop { get; set; } = true;
+    [Export(PropertyHint.Range, "0.1,5,0.1")] public float LeverMovementDuration { get; set; } = 1.6f;
     [Export] public string ShopkeeperRoleId { get; set; } = "blacksmith";
     [Export] public string ShopkeeperNameArabic { get; set; } = "حداد";
     [Export] public string ShopkeeperNameEnglish { get; set; } = "Blacksmith";
     private bool _interacting;
     private bool _doorOpening;
+    private bool _leverMoving;
+    private bool _resourceDepleted;
+    private double _resourceRespawnRemaining;
 
     public override void _Ready()
     {
@@ -37,11 +49,30 @@ public partial class WorldInteractable : StaticBody3D
             SetDisabledState();
         else if (Kind == InteractableKind.LockedDoor && WorldPersistentState.Instance.IsDoorOpened(Identifier))
             ApplyOpenDoorState();
-        else if (Kind == InteractableKind.Resource && WorldPersistentState.Instance.IsObjectDestroyed(Identifier))
-            SetDisabledState();
+        else if (Kind == InteractableKind.Resource && PersistentWorldDrop &&
+                 !string.IsNullOrWhiteSpace(Identifier) &&
+                 WorldPersistentState.Instance.IsWorldDropCollected(Identifier))
+        {
+            _resourceDepleted = true;
+            SetResourceVisible(false);
+        }
         else if (Kind == InteractableKind.Bridge &&
                  WorldPersistentState.Instance.IsMechanismActivated(Identifier))
             Position += BridgeRaiseOffset;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (Kind != InteractableKind.Resource || !_resourceDepleted ||
+            (PersistentWorldDrop && !string.IsNullOrWhiteSpace(Identifier)))
+            return;
+
+        _resourceRespawnRemaining = Math.Max(0, _resourceRespawnRemaining - delta);
+        if (_resourceRespawnRemaining <= 0)
+        {
+            _resourceDepleted = false;
+            SetResourceVisible(true);
+        }
     }
 
     public string GetPrompt()
@@ -54,19 +85,39 @@ public partial class WorldInteractable : StaticBody3D
             InteractableKind.Chest when !CanAcceptChestRewards() =>
                 english ? "Inventory full — make room first" : "الحقيبة ممتلئة — أفرغ مساحة أولاً",
             InteractableKind.Chest => english ? "Open treasure cache" : "افتح الصندوق",
-            InteractableKind.Resource when WorldPersistentState.Instance.IsObjectDestroyed(Identifier) => "",
-            InteractableKind.Resource => english ? "Gather resource" : "اجمع المورد",
-            InteractableKind.Campfire => english ? "Rest at campfire" : "استرح عند موقد النار",
+            InteractableKind.Resource when _resourceDepleted => english ? "Resource is regrowing..." : "المورد ينمو من جديد...",
+            InteractableKind.Resource when !CanAcceptResource() => english ? "Inventory is full" : "الحقيبة ممتلئة",
+            InteractableKind.Resource => english
+                ? "Gather: " + ResourceNameEnglish
+                : "اجمع: " + ResourceNameArabic,
+            InteractableKind.Campfire => GetCampfirePrompt(english),
             InteractableKind.LockedDoor when WorldPersistentState.Instance.IsDoorOpened(Identifier) => "",
             InteractableKind.LockedDoor when InventoryService.Instance.Count(GameCatalog.NormalizeItemId(RequiredKeyItemId)) <= 0 =>
                 english ? "Sealed door — requires the Ancient Ruins Key" : "باب مختوم — يحتاج مفتاح الأطلال",
             InteractableKind.LockedDoor => english ? "Use the Ancient Key to open the door" : "استخدم مفتاح الأطلال لفتح الباب",
-            InteractableKind.Lever when WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
+            InteractableKind.Lever when _leverMoving || WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
             InteractableKind.Lever => english ? "Activate mechanism" : "فعّل الآلية",
             InteractableKind.CraftingStation => english ? "Use crafting table" : "استخدم طاولة الصنع",
             InteractableKind.Shopkeeper => ShopPrompt(english),
             _ => ""
         };
+    }
+
+    private string GetCampfirePrompt(bool english)
+    {
+        bool needsRest = GameState.Instance.Health < GameState.Instance.MaxHealth ||
+            GameState.Instance.Energy < GameState.Instance.MaxEnergy ||
+            GameState.Instance.Stamina < GameState.Instance.MaxStamina;
+        return needsRest
+            ? (english ? "Rest at the campfire to recover" : "استرح عند النار واستعد عافيتك")
+            : (english ? "You are fully rested" : "أنت بكامل عافيتك");
+    }
+
+    private bool CanAcceptResource()
+    {
+        if (_resourceDepleted || string.IsNullOrWhiteSpace(ItemId)) return false;
+        return InventoryService.Instance.CanAddItem(
+            GameCatalog.NormalizeItemId(ItemId), Math.Max(1, ItemQuantity));
     }
 
     private string ShopPrompt(bool english)
@@ -168,21 +219,53 @@ public partial class WorldInteractable : StaticBody3D
 
     private bool GatherResource()
     {
-        if (WorldPersistentState.Instance.IsObjectDestroyed(Identifier)) return false;
+        if (!CanAcceptResource()) return false;
         string id = GameCatalog.NormalizeItemId(ItemId);
-        if (!InventoryService.Instance.AddItem(id, Math.Max(1, ItemQuantity))) return false;
-        WorldPersistentState.Instance.MarkObjectDestroyed(Identifier);
-        WorldService.Instance.RecordResourceGathered(id, Math.Max(1, ItemQuantity));
-        SetDisabledState();
+        int quantity = Math.Max(1, ItemQuantity);
+        if (!InventoryService.Instance.AddItem(id, quantity)) return false;
+
+        _resourceDepleted = true;
+        SetResourceVisible(false);
+        if (PersistentWorldDrop && !string.IsNullOrWhiteSpace(Identifier))
+        {
+            WorldPersistentState.Instance.MarkWorldDropCollected(Identifier);
+            if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+                GD.PushWarning($"World resource '{Identifier}' was collected, but the checkpoint could not be written.");
+        }
+        else
+        {
+            _resourceRespawnRemaining = Math.Max(1, ResourceRespawnSeconds);
+        }
+
+        WorldService.Instance.RecordResourceGathered(id, quantity);
+        if (!string.IsNullOrWhiteSpace(AdditionalQuestSignalId))
+            QuestService.Instance.AddProgressBySignal(AdditionalQuestSignalId, quantity);
         return true;
+    }
+
+    private void SetResourceVisible(bool visible)
+    {
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(this))
+            mesh.Visible = visible;
+        foreach (CollisionShape3D collider in FindDescendants<CollisionShape3D>(this))
+            collider.Disabled = !visible;
     }
 
     private bool RestAtCampfire()
     {
-        GameState.Instance.Heal(GameState.Instance.MaxHealth);
-        GameState.Instance.RestoreEnergy(GameState.Instance.MaxEnergy);
-        GameState.Instance.Stamina = GameState.Instance.MaxStamina;
-        SaveService.Instance.RequestAutosave();
+        bool needsRest = GameState.Instance.Health < GameState.Instance.MaxHealth ||
+            GameState.Instance.Energy < GameState.Instance.MaxEnergy ||
+            GameState.Instance.Stamina < GameState.Instance.MaxStamina;
+        if (!needsRest) return false;
+
+        GameState.Instance.Heal(CampfireHealthRestore);
+        GameState.Instance.RestoreEnergy(CampfireEnergyRestore);
+        GameState.Instance.Stamina = Math.Min(
+            GameState.Instance.MaxStamina,
+            GameState.Instance.Stamina + Math.Max(0, CampfireStaminaRestore));
+        QuestService.Instance.AddProgressBySignal("world.campfire_used");
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Campfire '{Identifier}' was used, but the checkpoint could not be written.");
         return true;
     }
 
@@ -212,8 +295,8 @@ public partial class WorldInteractable : StaticBody3D
         _doorOpening = false;
         WorldPersistentState.Instance.MarkDoorOpened(Identifier);
         QuestService.Instance.AddProgressBySignal("world.ancient_door_opened");
-        CollisionShape3D? collider = GetNodeOrNull<CollisionShape3D>("CollisionShape3D");
-        if (collider is not null) collider.Disabled = true;
+        foreach (CollisionShape3D collider in FindDescendants<CollisionShape3D>(this))
+            collider.Disabled = true;
         if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
             GD.PushWarning($"Ancient door '{Identifier}' opened, but the checkpoint could not be written.");
     }
@@ -230,20 +313,30 @@ public partial class WorldInteractable : StaticBody3D
 
     private bool ActivateLever()
     {
-        if (WorldPersistentState.Instance.IsMechanismActivated(Identifier)) return false;
-        WorldPersistentState.Instance.MarkMechanismActivated(Identifier);
-        WorldService.Instance.RecordMechanismActivated();
+        if (_leverMoving || WorldPersistentState.Instance.IsMechanismActivated(Identifier))
+            return false;
         Node3D? bridge = string.IsNullOrEmpty(LinkedBridgePath.ToString())
             ? null
             : GetNodeOrNull<Node3D>(LinkedBridgePath);
-        if (bridge is not null)
-        {
-            bridge.CreateTween()
-                .TweenProperty(bridge, "position", bridge.Position + BridgeRaiseOffset, .85)
-                .SetTrans(Tween.TransitionType.Cubic)
-                .SetEase(Tween.EaseType.Out);
-        }
+        if (bridge is null) return false;
+
+        _leverMoving = true;
+        Tween tween = bridge.CreateTween();
+        tween.TweenProperty(bridge, "position", bridge.Position + BridgeRaiseOffset,
+                Math.Max(.1f, LeverMovementDuration))
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.InOut);
+        tween.Finished += CompleteLeverActivation;
         return true;
+    }
+
+    private void CompleteLeverActivation()
+    {
+        _leverMoving = false;
+        WorldPersistentState.Instance.MarkMechanismActivated(Identifier);
+        WorldService.Instance.RecordMechanismActivated();
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Ancient mechanism '{Identifier}' activated, but the checkpoint could not be written.");
     }
 
     private void SetDisabledState()
