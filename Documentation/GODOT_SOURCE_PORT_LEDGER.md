@@ -6,7 +6,7 @@ Updated: 2026-12-14. This ledger deliberately distinguishes **preserved source**
 
 | Source group | Present and preserved | Godot-side snapshot | Meaning |
 |---|---:|---:|---|
-| Unity runtime C# scripts | 86 | 43 Godot C# scripts | The original code is still in the repository; not all 86 source modules have a one-to-one completed Godot port. |
+| Unity runtime C# scripts | 86 | 47 Godot C# scripts | The original code is still in the repository; not all 86 source modules have a one-to-one completed Godot port. |
 | Unity Editor C# tools | 9 | Engine-specific replacements are staged | UnityEditor APIs cannot be compiled as Godot gameplay scripts. Their useful operations must be recreated using Godot Editor plugins/tools or CI. |
 | Original FBX art | 8 | 8 byte-identical Godot-side copies | Four hero forms plus Verdant Reach LOD0/1/2 and terrain collision. |
 | Blender source files | .blend, generator, manifest | Preserved in godot/art/source/ | The source scene and generator remain unchanged; CI does not execute the generator. |
@@ -98,7 +98,7 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - `BossCharacter.cs` now uses the shared virtual telegraph/resolve hooks inherited from `EnemyCharacter` while selecting boss-specific patterns and resolving melee, ground shockwave and Rift projectile attacks. Boss state and region quest signals are persisted through `WorldService`.
 - `CombatTuning.cs` and `BossTuning.cs` centralize migrated combat timing, weapon geometry and boss phase values so they can be regression-tested.
 - `AbilityTuning.cs` centralizes source-matched ability damage scaling, forward-arc rules and dash invulnerability; `CombatController.CastAbility` now ports all eight behavior branches more faithfully. Actions run #75 verified this increment with 116 passed / 0 failed, ARM64 export and APK integrity checks.
-- The Godot project tree contains 43 C# scripts versus 86 preserved Unity runtime scripts; count is not one-to-one parity. Run #75 is the latest fully verified Android package for the gameplay code.
+- The Godot project tree contains 47 C# scripts versus 86 preserved Unity runtime scripts; count is not one-to-one parity. Run #75 is the latest fully verified Android package for the gameplay code.
 
 
 ## Latest verified parity/build checkpoint (2026-12-14)
@@ -108,3 +108,12 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - APK archive, AndroidManifest, arm64-v8a payload and managed C# assembly were verified.
 - The new section-by-section source-of-truth matrix is Documentation/GODOT_MASTER_PROMPT_PARITY.md. The older PROMPT_COVERAGE_MATRIX.md remains historical Unity-era context only.
 - This checkpoint still does not mean all 86 Unity runtime files or 9 Unity editor tools have been ported, nor does it imply all original game content or device tests are accepted.
+
+## Latest repository and APK inventory (run #94)
+
+- Source snapshot: 86 Unity Runtime C# scripts preserved; 9 Unity Editor C# tools preserved; 47 Godot C# scripts. This count is not equivalent to a completed one-to-one port. Several source classes are merged into Godot services, while other modules have no complete Godot counterpart yet.
+- Original asset source: eight original FBX files; four hero form models plus Verdant Reach environment LOD0/1/2 and terrain collision. Source Blender .blend, generator and manifest remain preserved.
+- Verified archive run #94 contains eight imported original art resources. No enemy/boss/NPC art, other region environments or game audio was found.
+- Current WorldBuilder loads Verdant Reach only, creates one authored Forest Shrine interaction and one bridge discovery trigger, and skips enemy/boss spawning if original models are absent. The enemy and boss .tscn files contain capsule geometry, not production characters.
+- Run #94: 131 passed / 0 failed, APK 47,074,829 bytes, SHA-256 06e2dc61e52df3d9cc949400ec62086d892d6cf1fcd6480dd944777ffb6ad050. CI pass does not mean Android device play acceptance.
+- Full run #94 APK inventory evidence is documented in Documentation/APK_CONTENT_AUDIT_RUN94.md.
