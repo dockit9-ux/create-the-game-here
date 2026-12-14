@@ -6,12 +6,14 @@ The active engine port lives in `godot/` on branch `migration/godot-4.8-csharp`.
 
 - **Engine:** Godot 4.8 Stable Mono editor.
 - **Gameplay language:** C# / .NET 10. GDScript is not used as the game runtime core.
-- **Native layer:** Godot's C++ engine runtime; C++ GDExtension only if profiling proves a hot path requires it.
+- **Native layer:** Godot's C++ engine runtime; C++ GDExtension only after profiling proves a hot path requires native code.
+- **3D physics:** Godot 4.8 built-in Jolt Physics, explicitly selected; fixed 60 Hz physics with interpolation enabled. Runtime behavior still requires regression tests.
+- **Android rendering:** Godot Mobile renderer (Vulkan path) with PBR materials, baked LightmapGI, ReflectionProbe, mobile-compatible fog and scalable post-processing. The device profile remains subject to Realme X2 Pro testing.
 - **Rendering:** Godot Mobile renderer; landscape Android ARM64.
 - **Reference device:** Realme X2 Pro / Android 11; not yet installed or tested.
 - **Build toolchain:** checksum-pinned official Mono editor/templates, .NET 10, JDK 17, Android platform 36, Build Tools 36.1.0, NDK 29.0.14206865 and CMake 3.22.1.
 
-Godot 4.8 C# Android export is documented as experimental. The project enables ETC2/ASTC mobile texture import compression as required by Godot's Android exporter. The source-only Blender directory is excluded from Godot resource import through .gdignore, while all files remain tracked byte-for-byte in Git. The build workflow imports the Godot project, compiles C#, runs C# smoke tests, exports an ARM64 APK and verifies the archive. The pipeline is an acceptance gate, not proof of compatibility in advance.
+Godot 4.8 C# Android export is documented as experimental. The project enables ETC2/ASTC mobile texture import compression. A Visual Studio solution is required by Godot's C# export integration and is checked before import/export. The source-only Blender directory is excluded from Godot resource import through .gdignore, while all files remain tracked byte-for-byte in Git. The build workflow imports the Godot project, compiles the solution, runs C# smoke tests, exports an ARM64 APK and fails on C# export-plugin errors even when the exporter process returns zero. The pipeline is an acceptance gate, not proof of device compatibility in advance.
 
 ## Original art preservation — no generation
 
@@ -42,3 +44,13 @@ Only standard GitHub-hosted Actions are used. No paid runner, paid build service
 ## Device acceptance
 
 No APK is currently claimed as built. A successful CI run must first produce a verified ARM64 debug APK. It must then be installed and tested on Realme X2 Pro / Android 11. Only measurement can establish FPS, memory, heat, battery, stability and touch feel.
+
+## Rendering and native technology policy
+
+The Android build intentionally stays on the **Mobile renderer**. Godot 4.8 documents that SDFGI, VoxelGI, SSR and volumetric fog are Forward+-only; Forward+ is not the mobile-optimized choice. The Android scene therefore uses mobile-supported PBR, LightmapGI for authored static environments, ReflectionProbe where measured, depth/height fog, glow and custom mobile shaders. Advanced Forward+-only effects are reserved for a separately validated non-Android target, not silently enabled in the phone build.
+
+Jolt Physics is selected as the built-in 3D physics engine. The default gameplay implementation remains C#; the native engine is C++. A C++ GDExtension is not added speculatively: it must solve a measured bottleneck and pass Android ABI, memory and lifecycle checks.
+
+Godot 4.4+ automatically precompiles many Mobile/Forward+ rendering pipelines as meshes and scenes are loaded. The main menu deliberately loads the preserved hero and Verdant Reach assets early. Future region loads must warm representative materials/effects behind a loading screen and be checked with Godot's pipeline-compilation monitors; renderer features must not be switched during active combat.
+
+See Documentation/GODOT_RENDERING_AND_TECH_STACK.md for the feature matrix, mobile fallbacks and profiling gates, and Documentation/GODOT_SOURCE_PORT_LEDGER.md for the Unity-to-Godot source/asset preservation audit.
