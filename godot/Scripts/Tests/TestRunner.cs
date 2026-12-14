@@ -18,6 +18,59 @@ public partial class TestRunner : Node
         Check(GameCatalog.Forms.Count == 4, "four_transformations");
         Check(GameCatalog.Abilities.Count == 8, "eight_energy_techniques");
         Check(GameCatalog.Enemies.Count == 10, "ten_enemy_archetypes");
+
+        var fastProfile = new Actors.EnemyCharacter();
+        fastProfile.Configure("wraith");
+        Check(Math.Abs(fastProfile.MoveSpeed - 4.7f) < .001f &&
+            Math.Abs(fastProfile.AttackRange - 1.45f) < .001f &&
+            Math.Abs(fastProfile.AttackDamage - 7f) < .001f &&
+            Math.Abs(fastProfile.AttackCooldownDuration - .78f) < .001f,
+            "fast_attacker_original_profile");
+        var heavyProfile = new Actors.EnemyCharacter();
+        heavyProfile.Configure("brute");
+        Check(heavyProfile.UsesHeavyTelegraph &&
+            Math.Abs(heavyProfile.MoveSpeed - 1.85f) < .001f &&
+            Math.Abs(heavyProfile.AttackTelegraphSeconds - .78f) < .001f,
+            "heavy_enemy_original_telegraph_profile");
+        var rangedProfile = new Actors.EnemyCharacter();
+        rangedProfile.Configure("ranger");
+        Check(rangedProfile.IsRanged &&
+            Math.Abs(rangedProfile.PreferredRangedDistance - 6.8f) < .001f &&
+            Math.Abs(rangedProfile.ProjectileSpeed - 15f) < .001f &&
+            Math.Abs(rangedProfile.ProjectileGravity - .45f) < .001f,
+            "ranged_enemy_retreat_spacing_and_projectile_profile");
+        var flyingProfile = new Actors.EnemyCharacter();
+        flyingProfile.Configure("skyrake");
+        Check(flyingProfile.IsFlying && Math.Abs(flyingProfile.MoveSpeed - 3.5f) < .001f,
+            "flying_enemy_original_archetype_profile");
+        var magicProfile = new Actors.EnemyCharacter();
+        magicProfile.Configure("arcanist");
+        Check(magicProfile.IsRanged &&
+            Math.Abs(magicProfile.PreferredRangedDistance - 8f) < .001f &&
+            Math.Abs(magicProfile.ProjectileGravity) < .001f,
+            "magical_enemy_original_projectile_profile");
+        var ambushProfile = new Actors.EnemyCharacter();
+        ambushProfile.Configure("stalker");
+        Check(ambushProfile.IsAmbushArchetype &&
+            Math.Abs(ambushProfile.AggroRange - 4.8f) < .001f,
+            "ambush_enemy_original_trigger_range");
+        var roamingProfile = new Actors.EnemyCharacter();
+        roamingProfile.Configure("lurker");
+        Check(roamingProfile.IsRoamingCreature && Math.Abs(roamingProfile.MoveSpeed - 2.35f) < .001f,
+            "roaming_creature_original_profile");
+        var eliteProfile = new Actors.EnemyCharacter();
+        eliteProfile.Configure("elite_guard");
+        Check(eliteProfile.UsesHeavyTelegraph &&
+            Math.Abs(eliteProfile.MaxHealth - GameCatalog.Enemies["elite_guard"].Health * 1.65f) < .01f,
+            "elite_enemy_original_health_and_telegraph_profile");
+        var corruptedProfile = new Actors.EnemyCharacter();
+        corruptedProfile.Configure("rift_hunter");
+        Check(corruptedProfile.IsCorrupted &&
+            Math.Abs(corruptedProfile.MaxHealth - GameCatalog.Enemies["rift_hunter"].Health * 1.18f) < .01f &&
+            Math.Abs(corruptedProfile.CorruptedRegenerationPerSecond - 2.6f) < .001f,
+            "rift_corrupted_enemy_regeneration_profile");
+        fastProfile.Free(); heavyProfile.Free(); rangedProfile.Free(); flyingProfile.Free();
+        magicProfile.Free(); ambushProfile.Free(); roamingProfile.Free(); eliteProfile.Free(); corruptedProfile.Free();
         Check(GameCatalog.Bosses.Count == 5, "five_regional_bosses");
         Check(GameCatalog.Bosses.All(b => b.AttackPatterns.Count == 3),
             "three_original_attack_patterns_per_boss");
