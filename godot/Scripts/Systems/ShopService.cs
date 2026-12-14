@@ -86,10 +86,12 @@ public partial class ShopService : Node
         _currencyLabel = null;
     }
 
-    public int GetStockPrice(string itemId)
+    public int GetStockPrice(string itemId) => GetStockPrice(ActiveRole, itemId);
+
+    public static int GetStockPrice(ShopRole role, string itemId)
     {
         string id = GameCatalog.NormalizeItemId(itemId);
-        return ActiveRole switch
+        return role switch
         {
             ShopRole.Herbalist => HerbalistPrices.GetValueOrDefault(id, -1),
             ShopRole.Trader => TraderPrices.GetValueOrDefault(id, -1),
