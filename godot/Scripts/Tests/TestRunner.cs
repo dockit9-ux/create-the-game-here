@@ -65,6 +65,9 @@ public partial class TestRunner : Node
             Math.Abs(dodgeDefaults.DodgeDuration - .2f) < .001f,
             "dodge_motion_matches_original_unity_timing_and_speed");
         dodgeDefaults.Free();
+        Check(Math.Abs(CombatTuning.BlockStaminaPerSecond - 7f) < .001f &&
+            Math.Abs(CombatTuning.PerfectParryWindowSeconds - .22f) < .001f,
+            "block_and_perfect_parry_match_original_unity_timing");
         Check(GameCatalog.GetRegion("EmberScar").UnlockLevel == 3, "original_region_progression_level");
         Check(SaveService.SlotCount == 3, "three_save_slots");
         Check(GameCatalog.Recipes.Count == 3, "ported_original_crafting_recipe_catalogue");
