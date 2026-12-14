@@ -43,9 +43,9 @@ public partial class TestRunner : Node
         Check(GameCatalog.Recipes.Count == 3, "ported_original_crafting_recipe_catalogue");
         Check(!CraftingService.Instance.CanCraft("recipe.missing", out _),
             "crafting_rejects_unknown_recipe_without_mutation");
-        Check(ShopService.Instance.GetStockPrice(ShopService.ShopRole.Herbalist, "item.healing_herb") == 18,
+        Check(ShopService.GetStockPrice(ShopService.ShopRole.Herbalist, "item.healing_herb") == 18,
             "ported_original_herbalist_price");
-        Check(ShopService.Instance.GetStockPrice(ShopService.ShopRole.Trader, "item.frost_essence") == 26,
+        Check(ShopService.GetStockPrice(ShopService.ShopRole.Trader, "item.frost_essence") == 26,
             "ported_original_trader_price");
         Check(Enum.IsDefined(typeof(World.WorldInteractable.InteractableKind),
             World.WorldInteractable.InteractableKind.CraftingStation) &&
