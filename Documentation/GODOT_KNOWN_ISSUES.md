@@ -75,3 +75,11 @@ Updated: 2026-12-14.
 - Run #31 passed .NET solution build, Godot import, C# smoke tests (48/0), ARM64 export and APK archive/manifest/ABI checks. The managed C# assembly is present in the package.
 - The NPC dialogue session port compiles and is included in the APK. It has not yet been exercised through a physical touchscreen session; scene population still awaits original NPC models.
 - The non-fatal missing-project-icon and headless EditorSettings messages noted above remain open.
+
+
+## AI, boss and ability parity update (2026-12-14)
+
+- Unity `EnemyBrain` has now been compared against the Godot C# implementation. All ten original behavior profiles are mapped; distance-tiered thinking, target aggro/disengage, ranged retreat/strafe/LOS, heavy/elite telegraphs, roaming/patrol, flying altitude/bob, ambush burst, corrupted regeneration, avoidance, stagger, and source-aware ranged attacks are present. Production character art and navigation mesh content remain absent.
+- `BossBrain` parity now includes source attack selection rules, three attack patterns per regional boss, the original phase thresholds and damage/cooldown multipliers, visible telegraphs, shockwave damage, projectile timing, and cancellation on stagger. Boss assets/arenas and in-world acceptance remain pending.
+- The latest ability port scales damage by active form and progression, separates the original attack area centers, implements the original forward arc, applies the Shadow Flash invulnerability window and uses a collision-swept dash, passes projectile pierce/knockback/lifetime and shows the delayed-impact warning. Its final Android workflow is run #75 and must pass before the changes are accepted.
+- Last fully verified APK remains run #73 until run #75 finishes. Run #73: 112 C# smoke checks / 0 failures, ARM64 APK verified, SHA-256 `1fb548c9e089ccb7b039f15c0a3b4a533b75bfed64ddfb35e302af9c3d3ea748`, size 47,053,912 bytes.
