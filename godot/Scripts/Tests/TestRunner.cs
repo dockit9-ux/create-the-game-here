@@ -163,6 +163,76 @@ public partial class TestRunner : Node
         Check(!restoredPersistentMesh.Visible && restoredPersistentCollider.Disabled,
             "persistent_world_drop_stays_collected_after_scene_reload");
         restoredPersistentResource.Free();
+
+        var destructible = new World.WorldDestructible
+        {
+            Name = "PersistentDestructibleTest",
+            PersistentId = "test_destructible_world_object",
+            MaximumHealth = 10,
+            LootItemId = "item.iron_ore",
+            LootNameArabic = "خام الحديد",
+            LootNameEnglish = "Iron Ore",
+            LootQuantity = 2
+        };
+        var destructibleVisual = new MeshInstance3D { Mesh = new BoxMesh() };
+        var destructibleCollision = new CollisionShape3D { Shape = new BoxShape3D() };
+        destructible.AddChild(destructibleVisual);
+        destructible.AddChild(destructibleCollision);
+        AddChild(destructible);
+        bool destroyed = destructible.ApplyDamage(10);
+        string generatedDropId = "test_destructible_world_object.drop";
+        World.WorldInteractable? generatedDrop = GetTree().GetNodesInGroup("interactables")
+            .OfType<World.WorldInteractable>()
+            .FirstOrDefault(node => node.Identifier == generatedDropId);
+        Check(destroyed && destructible.IsBroken &&
+            WorldPersistentState.Instance.IsObjectDestroyed(destructible.PersistentId) &&
+            !destructibleVisual.Visible && destructibleCollision.Disabled,
+            "destructible_object_breaks_and_persists_original_state");
+        Check(generatedDrop is not null &&
+            generatedDrop.Kind == World.WorldInteractable.InteractableKind.Resource &&
+            generatedDrop.ItemId == "item.iron_ore" && generatedDrop.ItemQuantity == 2,
+            "destructible_spawns_original_style_interactive_loot_drop");
+        int oreBeforePickup = InventoryService.Instance.Count("item.iron_ore");
+        bool lootCollected = generatedDrop?.Interact(null!) == true;
+        Check(lootCollected &&
+            InventoryService.Instance.Count("item.iron_ore") == oreBeforePickup + 2 &&
+            WorldPersistentState.Instance.IsWorldDropCollected(generatedDropId),
+            "destructible_loot_is_granted_only_when_collected");
+
+        if (generatedDrop is not null && GodotObject.IsInstanceValid(generatedDrop))
+            generatedDrop.Free();
+        destructible.Free();
+        var restoredDestructible = new World.WorldDestructible
+        {
+            Name = "RestoredDestructibleTest",
+            PersistentId = "test_destructible_world_object",
+            LootItemId = "item.iron_ore",
+            LootQuantity = 2
+        };
+        AddChild(restoredDestructible);
+        bool duplicateDropCreated = GetTree().GetNodesInGroup("interactables")
+            .OfType<World.WorldInteractable>()
+            .Any(node => node.Identifier == generatedDropId);
+        Check(restoredDestructible.IsBroken && !duplicateDropCreated,
+            "destroyed_object_does_not_duplicate_collected_drop_after_reload");
+        restoredDestructible.Free();
+
+        var slowTestPlayer = new Actors.PlayerCharacter();
+        slowTestPlayer.ApplyEnvironmentalSlow("test_hazard_a", .65f);
+        slowTestPlayer.ApplyEnvironmentalSlow("test_hazard_b", .40f);
+        Check(Math.Abs(slowTestPlayer.EnvironmentalSpeedMultiplier - .40f) < .001f,
+            "environmental_slow_effects_stack_using_strongest_slow");
+        slowTestPlayer.ClearEnvironmentalSlow("test_hazard_b");
+        Check(Math.Abs(slowTestPlayer.EnvironmentalSpeedMultiplier - .65f) < .001f,
+            "environmental_slow_restores_remaining_effect_after_exit");
+        slowTestPlayer.ClearEnvironmentalSlow("test_hazard_a");
+        Check(Math.Abs(slowTestPlayer.EnvironmentalSpeedMultiplier - 1f) < .001f,
+            "environmental_slow_returns_to_normal_after_all_exits");
+        slowTestPlayer.Free();
+        var hazardDefaults = new World.EnvironmentalHazard();
+        Check(Math.Abs(hazardDefaults.TickInterval - .75f) < .001f,
+            "environmental_hazard_tick_matches_original_unity_interval");
+        hazardDefaults.Free();
         Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
         Check(GameState.Instance.Language is "ar" or "en", "supported_saved_language");
 
