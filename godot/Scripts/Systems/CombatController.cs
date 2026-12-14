@@ -1,6 +1,7 @@
 using Godot;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Actors;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Systems;
 
@@ -179,6 +180,19 @@ public partial class CombatController : Node
             enemy.TakeDamage(_attackDamage, _owner.GlobalPosition);
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
         }
+
+        // Unity's destructible world objects take damage from the same player hit
+        // window; process them with the same lease-like per-attack hit set.
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("destructibles"))
+        {
+            if (node is not WorldDestructible destructible || !GodotObject.IsInstanceValid(destructible)) continue;
+            Vector3 offset = destructible.GlobalPosition - _owner.GlobalPosition;
+            float distance = offset.Length();
+            if (distance > _attackRange || distance < .05f) continue;
+            if (forward.Dot(offset.Normalized()) < (CurrentWeapon.Style == "cleave" ? .1f : .48f)) continue;
+            if (!_hitTargets.Add(destructible.GetInstanceId())) continue;
+            destructible.ApplyDamage(_attackDamage, _owner.GlobalPosition);
+        }
     }
 
     public void SetBlocking(bool value)
@@ -276,6 +290,15 @@ public partial class CombatController : Node
             if (offset.Length() <= radius &&
                 (offset.LengthSquared() < .01f || forward.Dot(offset.Normalized()) >= -.1f))
                 enemy.TakeDamage(damage, _owner.GlobalPosition);
+        }
+
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("destructibles"))
+        {
+            if (node is not WorldDestructible destructible) continue;
+            Vector3 offset = destructible.GlobalPosition - _owner.GlobalPosition;
+            if (offset.Length() <= radius &&
+                (offset.LengthSquared() < .01f || forward.Dot(offset.Normalized()) >= -.1f))
+                destructible.ApplyDamage(damage, _owner.GlobalPosition);
         }
     }
 }
