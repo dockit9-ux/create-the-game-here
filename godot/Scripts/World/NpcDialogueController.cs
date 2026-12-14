@@ -42,6 +42,14 @@ public partial class NpcDialogueController : Area3D
         CollisionMask = 1;
     }
 
+    public string GetPrompt()
+    {
+        if (!GameCatalog.NpcById.TryGetValue(NpcId, out NpcDefinition? npc))
+            return "";
+        string name = LocaleService.Instance.IsRtl ? npc.NameAr : npc.NameEn;
+        return LocaleService.Instance.IsRtl ? "تحدث مع " + name : "Talk to " + name;
+    }
+
     public bool Interact(PlayerCharacter player)
     {
         if (player is null || !GodotObject.IsInstanceValid(player) ||
