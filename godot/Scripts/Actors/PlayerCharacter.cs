@@ -158,8 +158,9 @@ public partial class PlayerCharacter : CharacterBody3D
         if (Input.IsActionJustPressed("lock_on")) _targetLock.Toggle();
         _combat.SetBlocking(Input.IsActionPressed("block"));
         if (Input.IsActionJustPressed("transform")) _transformation.ActivateNextAvailable();
-        if (Input.IsActionJustPressed("ability_primary")) _combat.CastAbility("spiral_core");
-        if (Input.IsActionJustPressed("ability_secondary")) _combat.CastAbility("earthbreaker");
+        if (Input.IsActionJustPressed("ability_primary")) _combat.CastPrimaryAbility();
+        if (Input.IsActionJustPressed("ability_secondary")) _combat.CastSecondaryAbility();
+        if (Input.IsActionJustPressed("ability_cycle")) _combat.CycleSecondaryAbility();
         if (Input.IsActionJustPressed("interact")) InteractNearest();
 
         MoveAndSlide();
@@ -220,8 +221,9 @@ public partial class PlayerCharacter : CharacterBody3D
             case "dodge": Dodge(MobileWorldDirection()); break;
             case "block": _combat.SetBlocking(true); break;
             case "transform": _transformation.ActivateNextAvailable(); break;
-            case "ability_primary": _combat.CastAbility("spiral_core"); break;
-            case "ability_secondary": _combat.CastAbility("earthbreaker"); break;
+            case "ability_primary": _combat.CastPrimaryAbility(); break;
+            case "ability_secondary": _combat.CastSecondaryAbility(); break;
+            case "ability_cycle": _combat.CycleSecondaryAbility(); break;
             case "interact": InteractNearest(); break;
         }
     }
