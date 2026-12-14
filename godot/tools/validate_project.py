@@ -29,6 +29,12 @@ def main() -> None:
     require('renderer/rendering_method="mobile"' in project, "mobile renderer selected")
     require('textures/vram_compression/import_etc2_astc=true' in project,
             "Android ETC2/ASTC VRAM texture compression enabled")
+    require('3d/physics_engine="Jolt Physics"' in project,
+            "Jolt Physics selected for 3D simulation")
+    require("common/physics_ticks_per_second=60" in project,
+            "60 Hz fixed physics tick configured")
+    require("common/physics_interpolation=true" in project,
+            "physics interpolation enabled for render smoothness")
     source_ignore = ROOT / "art/source/.gdignore"
     require(source_ignore.is_file() and source_ignore.read_bytes() == b"",
             "source-only Blender folder is hidden from Godot import without removing Git sources")
@@ -46,6 +52,10 @@ def main() -> None:
     csproj = (ROOT / "EchoesOfTheRift.csproj").read_text(encoding="utf-8")
     require("Godot.NET.Sdk/4.8.0" in csproj, "Godot .NET SDK 4.8.0")
     require("<TargetFramework>net10.0</TargetFramework>" in csproj, ".NET 10 target")
+    solution = ROOT / "EchoesOfTheRift.sln"
+    require(solution.is_file(), "Visual Studio solution exists for Godot C# import/export")
+    require('"EchoesOfTheRift.csproj"' in solution.read_text(encoding="utf-8"),
+            "solution includes the Godot .NET project")
 
     catalog = (ROOT / "Scripts/Core/GameCatalog.cs").read_text(encoding="utf-8")
     required_regions = ["verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"]
