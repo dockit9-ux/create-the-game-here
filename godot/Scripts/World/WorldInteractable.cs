@@ -56,9 +56,18 @@ public partial class WorldInteractable : StaticBody3D
             _resourceDepleted = true;
             SetResourceVisible(false);
         }
-        else if (Kind == InteractableKind.Bridge &&
+        else if ((Kind == InteractableKind.Bridge || Kind == InteractableKind.Lever) &&
                  WorldPersistentState.Instance.IsMechanismActivated(Identifier))
-            Position += BridgeRaiseOffset;
+        {
+            // Unity AncientLeverInteractable restores the separately-linked bridge
+            // when the mechanism flag exists in the world save.
+            Node3D? bridge = Kind == InteractableKind.Lever
+                ? ResolveLinkedBridge()
+                : this;
+            if (bridge is not null)
+                bridge.Position += BridgeRaiseOffset;
+            _leverMoving = false;
+        }
     }
 
     public override void _Process(double delta)
@@ -80,7 +89,9 @@ public partial class WorldInteractable : StaticBody3D
         bool english = !LocaleService.Instance.IsRtl;
         return Kind switch
         {
-            InteractableKind.Shrine => english ? "Rest at shrine" : "استرح عند المزار",
+            InteractableKind.Shrine when WorldService.Instance.DiscoveredLocations.Contains(Identifier) =>
+                english ? "Open fast-travel map" : "افتح خريطة السفر السريع",
+            InteractableKind.Shrine => english ? "Discover ancient shrine" : "اكتشف المزار القديم",
             InteractableKind.Chest when WorldPersistentState.Instance.IsCacheOpened(Identifier) => "",
             InteractableKind.Chest when !CanAcceptChestRewards() =>
                 english ? "Inventory full — make room first" : "الحقيبة ممتلئة — أفرغ مساحة أولاً",
@@ -138,7 +149,7 @@ public partial class WorldInteractable : StaticBody3D
         _interacting = true;
         bool result = Kind switch
         {
-            InteractableKind.Shrine => UseShrine(),
+            InteractableKind.Shrine => UseShrine(player),
             InteractableKind.Chest => OpenCache(),
             InteractableKind.Resource => GatherResource(),
             InteractableKind.Campfire => RestAtCampfire(),
@@ -154,13 +165,17 @@ public partial class WorldInteractable : StaticBody3D
         return result;
     }
 
-    private bool UseShrine()
+    private bool UseShrine(PlayerCharacter player)
     {
+        MapLocationDefinition? location = GameCatalog.MapLocations
+            .FirstOrDefault(item => item.Id == Identifier &&
+                item.Kind == MapLocationKind.Shrine);
+        if (location is null) return false;
+
+        // Match Unity WorldShrineInteractable: discover the location and open
+        // the regional map. Restoring health/energy belongs to campfires.
         WorldService.Instance.ActivateShrine(Identifier);
-        GameState.Instance.Heal(GameState.Instance.MaxHealth);
-        GameState.Instance.RestoreEnergy(GameState.Instance.MaxEnergy);
-        GameState.Instance.Stamina = GameState.Instance.MaxStamina;
-        SaveService.Instance.RequestAutosave();
+        WorldService.Instance.RequestMapOpen(location.RegionId);
         return true;
     }
 
@@ -295,8 +310,7 @@ public partial class WorldInteractable : StaticBody3D
         _doorOpening = false;
         WorldPersistentState.Instance.MarkDoorOpened(Identifier);
         QuestService.Instance.AddProgressBySignal("world.ancient_door_opened");
-        foreach (CollisionShape3D collider in FindDescendants<CollisionShape3D>(this))
-            collider.Disabled = true;
+        SetDoorSolidCollisionEnabled(false);
         if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
             GD.PushWarning($"Ancient door '{Identifier}' opened, but the checkpoint could not be written.");
     }
@@ -307,17 +321,41 @@ public partial class WorldInteractable : StaticBody3D
             Rotation.X,
             Rotation.Y + Mathf.DegToRad(DoorSwingDegrees),
             Rotation.Z);
-        foreach (CollisionShape3D collider in FindDescendants<CollisionShape3D>(this))
-            collider.Disabled = true;
+        SetDoorSolidCollisionEnabled(false);
+    }
+
+    private void SetDoorSolidCollisionEnabled(bool enabled)
+    {
+        foreach (CollisionShape3D shape in FindDescendants<CollisionShape3D>(this))
+        {
+            // Preserve trigger/Area3D shapes; Unity only disables non-trigger colliders.
+            Node? parent = shape.GetParent();
+            bool belongsToArea = false;
+            while (parent is not null && parent != this)
+            {
+                if (parent is Area3D)
+                {
+                    belongsToArea = true;
+                    break;
+                }
+                parent = parent.GetParent();
+            }
+            if (!belongsToArea)
+                shape.Disabled = !enabled;
+        }
+    }
+
+    private Node3D? ResolveLinkedBridge()
+    {
+        string path = LinkedBridgePath.ToString();
+        return string.IsNullOrWhiteSpace(path) ? null : GetNodeOrNull<Node3D>(LinkedBridgePath);
     }
 
     private bool ActivateLever()
     {
         if (_leverMoving || WorldPersistentState.Instance.IsMechanismActivated(Identifier))
             return false;
-        Node3D? bridge = string.IsNullOrEmpty(LinkedBridgePath.ToString())
-            ? null
-            : GetNodeOrNull<Node3D>(LinkedBridgePath);
+        Node3D? bridge = ResolveLinkedBridge();
         if (bridge is null) return false;
 
         _leverMoving = true;
