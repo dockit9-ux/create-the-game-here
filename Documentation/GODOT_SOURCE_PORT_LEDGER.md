@@ -20,6 +20,8 @@ The Unity C# files remain at Assets/EchoesOfTheRift/. They are the source of tru
 | AI / EnemyBrain | Actors/EnemyCharacter.cs | Partial: chase, attack-state foundation and throttling exist; archetype-specific behavior, navigation and production asset binding remain. |
 | Abilities / AbilityDefinition / PlayerAbilityCaster / RiftAbilityProjectile | GameCatalog.cs, CombatController.cs, EnergyProjectile.cs | Partial: eight records and early ability behaviors exist; per-skill animations, VFX, audio and balance remain. |
 | Bosses / BossBrain / BossDefinition / BossProgression / BossRiftProjectile | Actors/BossCharacter.cs, GameCatalog.cs, EnergyProjectile.cs | Partial: five boss records and phase/attack foundations exist; unique arenas, full attack choreography, boss visuals and acceptance tests remain. |
+| Pooling / RuntimeObjectPool | `Systems/RuntimeObjectPool.cs`, `EnergyProjectile.cs`, `scenes/effects/energy_projectile.tscn` | Ported: scene-keyed reuse, bounded retention, collision/process deactivation, lease-safe delayed return and projectile reuse. Reuse smoke test added; broader VFX/audio reset coverage remains. |
+| Performance diagnostics / overlay | `UI/PerformanceDiagnosticsOverlay.cs` | Ported: opt-in frame/CPU/physics/draw-call/memory/enemy/boss/pool metrics using engine monitors. These readings are not target-device acceptance evidence. |
 | Camera / OrbitCameraRig | Actors/PlayerCharacter.cs | Core orbit/camera behavior is combined with player movement; camera collision, zoom and feel require device QA. |
 | Combat / health / damage / stamina / energy / weapons | GameState.cs, CombatController.cs, PlayerCharacter.cs, GameCatalog.cs | Partial: core resource and hit-window foundations exist; all six weapon-specific full movesets, finishers, reactions and effects remain. |
 | Input / MobileTouchInput | UI/MobileControls.cs, Actors/PlayerCharacter.cs | Partial: multi-touch joystick/actions/camera and pinch zoom exist; real phone touch conflict and lifecycle QA remain. |
@@ -66,3 +68,10 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 4. Do not run the Blender generator as part of a Godot migration build.
 5. Do not fabricate missing production enemy/boss/NPC or four-region art with primitive or capsule substitutes.
 6. Mark each module Implemented, Tested, Partial, Unverified, Blocked or Not Started in the acceptance tracker.
+
+
+## New performance-related Godot ports (2026-12-14)
+
+- The former Unity prefab pool has a Godot C# counterpart. The new pool is keyed by PackedScene identity, retains at most 16 instances by default, disables processing and collision while stored, stops transient audio, pauses particle emission, invokes IPooledObject reset hooks and guards delayed returns with a monotonically increasing lease ID.
+- EnergyProjectile now rents from that pool and shares its sphere mesh/material resources; it returns to the pool at hit/range completion rather than always queuing a new node for deletion. A focused smoke test verifies instance reuse and lease renewal.
+- PerformanceDiagnosticsOverlay is an opt-in Arabic/English HUD panel. It samples engine frame deltas and queries Godot Performance monitors at a low frequency; it reports runtime indicators only and must not be used as proof of Realme X2 Pro performance.
