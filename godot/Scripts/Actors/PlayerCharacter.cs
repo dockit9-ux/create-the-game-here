@@ -448,6 +448,15 @@ public partial class PlayerCharacter : CharacterBody3D
         Node3D model = packed.Instantiate<Node3D>();
         model.Name = "ImportedForm_" + suffix;
         visual.AddChild(model);
+
+        // The CapsuleMesh/SphereMesh in the scene are editor fallback geometry only.
+        // Hide them once the preserved Blender hero FBX is loaded so they never stack
+        // on top of or masquerade as the original authored protagonist.
+        if (visual.GetNodeOrNull<MeshInstance3D>("BodyMesh") is { } fallbackBody)
+            fallbackBody.Visible = false;
+        if (visual.GetNodeOrNull<MeshInstance3D>("Head") is { } fallbackHead)
+            fallbackHead.Visible = false;
+
         _animationDriver.BindOriginalHero(model);
     }
 }
