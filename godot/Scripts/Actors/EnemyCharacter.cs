@@ -29,8 +29,8 @@ public partial class EnemyCharacter : CharacterBody3D
     public float AttackDamage { get; protected set; } = 9;
     public float MoveSpeed { get; protected set; } = 2.8f;
     public float AttackRange { get; protected set; } = 1.8f;
-    public float AggroRange { get; private set; } = 12f;
-    public float DisengageRange { get; private set; } = 18f;
+    public float AggroRange { get; protected set; } = 12f;
+    public float DisengageRange { get; protected set; } = 18f;
     public float AttackCooldownDuration { get; private set; } = 1.6f;
     public float ThinkInterval { get; protected set; } = .2f;
     public float ProjectileSpeed { get; private set; } = 13.5f;
@@ -404,6 +404,13 @@ public partial class EnemyCharacter : CharacterBody3D
             Vector3 moveDirection = direction;
             if (!IsFlying) moveDirection.Y = 0;
             _desiredMoveDirection = ApplyObstacleAvoidance(moveDirection.Normalized());
+            return;
+        }
+
+        if (IsBoss && AttackCooldown > 0 && distance > AttackRange * .8f)
+        {
+            State = EnemyState.Chasing;
+            _desiredMoveDirection = ApplyObstacleAvoidance(direction.Normalized());
             return;
         }
 
