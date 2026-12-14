@@ -181,7 +181,11 @@ public partial class TestRunner : Node
         int shardsBeforeCraft = InventoryService.Instance.Count("item.rift_shard");
         int outputBeforeCraft = InventoryService.Instance.Count("item.greater_healing_herb");
         Check(InventoryService.Instance.AddItem("item.healing_herb", 2), "craft_seed_primary_ingredient");
-        Check(InventoryService.Instance.AddItem("item.rift_shard", 2), "craft_seed_secondary_ingredient");
+        int shardIngredientCount = GameCatalog.Recipes["recipe.greater_healing"].Ingredients
+            .Where(i => GameCatalog.NormalizeItemId(i.ItemId) == "item.rift_shard")
+            .Sum(i => i.Quantity);
+        Check(InventoryService.Instance.AddItem("item.rift_shard", shardIngredientCount),
+            "craft_seed_secondary_ingredient");
         bool stationOpened = CraftingService.Instance.OpenStation();
         Check(stationOpened && GetTree().Paused, "crafting_station_opens_and_pauses_gameplay");
         bool crafted = stationOpened && CraftingService.Instance.TryCraft("recipe.greater_healing");
