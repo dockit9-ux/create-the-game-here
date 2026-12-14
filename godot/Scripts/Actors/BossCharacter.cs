@@ -106,7 +106,7 @@ public partial class BossCharacter : EnemyCharacter
 
         _pendingPattern = pattern;
         _warnedPosition = Target.GlobalPosition;
-        float phaseCooldown = _phaseIndex == 2 ? .72f : _phaseIndex == 1 ? .86f : 1f;
+        float phaseCooldown = BossTuning.CooldownMultiplier(_phaseIndex);
         _telegraphClock = pattern.TelegraphSeconds;
         AttackCooldown = pattern.CooldownSeconds * phaseCooldown;
         _lastAttackId = pattern.AttackId;
@@ -137,7 +137,7 @@ public partial class BossCharacter : EnemyCharacter
         Vector3 offset = playerPosition - GlobalPosition;
         offset.Y = 0;
         float distance = offset.Length();
-        float phaseDamage = _phaseIndex == 2 ? 1.55f : _phaseIndex == 1 ? 1.22f : 1f;
+        float phaseDamage = BossTuning.DamageMultiplier(_phaseIndex);
 
         switch (pattern.Style)
         {
@@ -194,14 +194,14 @@ public partial class BossCharacter : EnemyCharacter
     private void ExecuteProjectile(BossAttackPatternDefinition attack, float multiplier,
         Vector3 telegraphedTargetPoint)
     {
-        Vector3 origin = GlobalPosition + Vector3.Up * 1.65f;
+        Vector3 origin = GlobalPosition + Vector3.Up * BossTuning.ProjectileOriginHeight;
         Vector3 aimPoint = telegraphedTargetPoint + Vector3.Up;
         Vector3 direction = aimPoint - origin;
         direction = direction.LengthSquared() > .001f ? direction.Normalized() : -GlobalBasis.Z;
-        const float projectileLifetime = 7f;
-        EnergyProjectile.Spawn(GetTree().CurrentScene, origin + direction * 1.35f,
+        const float projectileLifetime = BossTuning.ProjectileLifetimeSeconds;
+        EnergyProjectile.Spawn(GetTree().CurrentScene, origin + direction * BossTuning.ProjectileSpawnForwardOffset,
             direction, attack.Damage * multiplier, attack.ProjectileSpeed,
-            .22f, attack.ProjectileSpeed * projectileLifetime,
+            BossTuning.ProjectileCollisionRadius, attack.ProjectileSpeed * projectileLifetime,
             hostile: true, lifetime: projectileLifetime, source: this);
     }
 
@@ -216,7 +216,7 @@ public partial class BossCharacter : EnemyCharacter
         if (attack.Style == BossAttackStyle.RiftProjectile)
         {
             mesh = new SphereMesh { Radius = .325f, Height = .65f };
-            position = targetPoint + Vector3.Up * .35f;
+            position = targetPoint + Vector3.Up * BossTuning.ProjectileTelegraphHeight;
         }
         else
         {
@@ -228,8 +228,8 @@ public partial class BossCharacter : EnemyCharacter
                 RadialSegments = 32
             };
             position = attack.Style == BossAttackStyle.GroundShockwave
-                ? GlobalPosition + Vector3.Up * .04f
-                : targetPoint + Vector3.Up * .04f;
+                ? GlobalPosition + Vector3.Up * BossTuning.TelegraphSurfaceOffset
+                : targetPoint + Vector3.Up * BossTuning.TelegraphSurfaceOffset;
         }
 
         var material = new StandardMaterial3D
@@ -313,7 +313,7 @@ public partial class BossCharacter : EnemyCharacter
         _phaseIndex = phase;
         AttackCooldown = Math.Min(AttackCooldown, .5);
         RecoveryRemaining = Math.Min(RecoveryRemaining, .35);
-        MoveSpeed *= 1.08f;
+        MoveSpeed *= BossTuning.PhaseMovementMultiplier;
         EmitSignal(SignalName.BossPhaseChanged, _phaseIndex);
         RefreshMaterial(true);
         GD.Print($"[EOTR] {_definition.NameEn} entered phase {CurrentPhase}/3.");
