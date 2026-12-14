@@ -11,7 +11,7 @@ namespace EchoesOfTheRift.World;
 /// sequential localized lines, completed-quest dialogue, explicit quest choice,
 /// and a pause-safe UI that restores the previous tree pause state on close.
 /// </summary>
-public partial class NpcDialogueController : Area3D
+public partial class NpcDialogueController : Area3D, IWorldInteractable
 {
     private static NpcDialogueController? ActiveSession;
 
@@ -41,6 +41,14 @@ public partial class NpcDialogueController : Area3D
         CollisionLayer = 0;
         CollisionMask = 1;
     }
+
+    public bool CanInteract(PlayerCharacter player) =>
+        player is not null && GodotObject.IsInstanceValid(player) &&
+        player.IsInsideTree() && !IsDialogueActive &&
+        (ActiveSession is null || !ActiveSession.IsDialogueActive) &&
+        !GetTree().Paused && GameCatalog.NpcById.ContainsKey(NpcId);
+
+    public string GetPrompt(PlayerCharacter player) => GetPrompt();
 
     public string GetPrompt()
     {
