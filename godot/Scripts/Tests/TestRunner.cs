@@ -100,6 +100,7 @@ public partial class TestRunner : Node
         GameState.Instance.Health = savedHealth;
         GameState.Instance.Energy = savedEnergy;
         GameState.Instance.Stamina = savedStamina;
+        worldDefaults.Free();
 
         var temporaryResource = new World.WorldInteractable
         {
@@ -114,7 +115,7 @@ public partial class TestRunner : Node
         var resourceCollider = new CollisionShape3D { Shape = new SphereShape3D() };
         temporaryResource.AddChild(resourceMesh);
         temporaryResource.AddChild(resourceCollider);
-        AddChild(temporaryResource);
+        temporaryResource._Ready();
         int shardsBeforeGather = InventoryService.Instance.Count("item.rift_shard");
         bool resourceGathered = temporaryResource.Interact(null!);
         Check(resourceGathered &&
@@ -140,7 +141,7 @@ public partial class TestRunner : Node
         var persistentCollider = new CollisionShape3D { Shape = new SphereShape3D() };
         persistentResource.AddChild(persistentMesh);
         persistentResource.AddChild(persistentCollider);
-        AddChild(persistentResource);
+        persistentResource._Ready();
         bool persistentGathered = persistentResource.Interact(null!);
         Check(persistentGathered && WorldPersistentState.Instance.IsWorldDropCollected(persistentDropId),
             "persistent_resource_drop_is_saved_to_world_state");
@@ -158,31 +159,37 @@ public partial class TestRunner : Node
         var restoredPersistentCollider = new CollisionShape3D { Shape = new SphereShape3D() };
         restoredPersistentResource.AddChild(restoredPersistentMesh);
         restoredPersistentResource.AddChild(restoredPersistentCollider);
-        AddChild(restoredPersistentResource);
+        restoredPersistentResource._Ready();
         Check(!restoredPersistentMesh.Visible && restoredPersistentCollider.Disabled,
             "persistent_world_drop_stays_collected_after_scene_reload");
         restoredPersistentResource.Free();
         Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
         Check(GameState.Instance.Language is "ar" or "en", "supported_saved_language");
 
+        int shardsBeforeInventoryTransaction = InventoryService.Instance.Count("item.rift_shard");
         Check(InventoryService.Instance.AddItem("item.rift_shard", 3), "inventory_add");
         Check(InventoryService.Instance.RemoveItem("item.rift_shard", 2), "inventory_remove");
-        Check(InventoryService.Instance.Count("item.rift_shard") == 1, "inventory_count_after_transaction");
+        Check(InventoryService.Instance.Count("item.rift_shard") == shardsBeforeInventoryTransaction + 1,
+            "inventory_count_after_transaction");
         Check(!CraftingService.Instance.TryCraft("recipe.greater_healing"),
             "craft_is_blocked_outside_an_open_station");
         Check(!CraftingService.Instance.CanCraft("recipe.greater_healing", out _),
             "craft_requires_recipe_ingredients_and_currency");
 
         GameState.Instance.Currency = 1000;
+        int herbsBeforeCraft = InventoryService.Instance.Count("item.healing_herb");
+        int shardsBeforeCraft = InventoryService.Instance.Count("item.rift_shard");
+        int outputBeforeCraft = InventoryService.Instance.Count("item.greater_healing_herb");
         Check(InventoryService.Instance.AddItem("item.healing_herb", 2), "craft_seed_primary_ingredient");
+        Check(InventoryService.Instance.AddItem("item.rift_shard", 2), "craft_seed_secondary_ingredient");
         bool stationOpened = CraftingService.Instance.OpenStation();
         Check(stationOpened && GetTree().Paused, "crafting_station_opens_and_pauses_gameplay");
         bool crafted = stationOpened && CraftingService.Instance.TryCraft("recipe.greater_healing");
         Check(crafted, "crafting_station_completes_original_recipe");
-        Check(InventoryService.Instance.Count("item.healing_herb") == 0 &&
-            InventoryService.Instance.Count("item.rift_shard") == 0,
+        Check(InventoryService.Instance.Count("item.healing_herb") == herbsBeforeCraft &&
+            InventoryService.Instance.Count("item.rift_shard") == shardsBeforeCraft,
             "crafting_consumes_only_recipe_ingredients");
-        Check(InventoryService.Instance.Count("item.greater_healing_herb") == 1 &&
+        Check(InventoryService.Instance.Count("item.greater_healing_herb") == outputBeforeCraft + 1 &&
             GameState.Instance.Currency == 988,
             "crafting_commits_output_and_original_currency_cost");
         CraftingService.Instance.CloseStation();
