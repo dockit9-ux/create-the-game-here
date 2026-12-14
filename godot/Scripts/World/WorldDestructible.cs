@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.World;
@@ -76,7 +77,7 @@ public partial class WorldDestructible : StaticBody3D
         var pickup = new WorldInteractable
         {
             Name = "DroppedResource_" + LootNameEnglish.Replace(' ', '_'),
-            Kind = InteractableKind.Resource,
+            Kind = WorldInteractable.InteractableKind.Resource,
             Identifier = dropId,
             ItemId = GameCatalog.NormalizeItemId(LootItemId),
             ItemQuantity = Math.Max(1, LootQuantity),
