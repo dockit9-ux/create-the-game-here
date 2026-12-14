@@ -31,7 +31,8 @@ public sealed record CraftingRecipe(string Id, string NameAr, string NameEn,
     IReadOnlyList<CraftingIngredient> Ingredients, string OutputItemId, int OutputQuantity, int CurrencyCost);
 public sealed record FormDefinition(string Id, string UnityId, string NameAr, string NameEn,
     float Duration, float EnergyCost, float DamageMultiplier, float SpeedMultiplier,
-    float DefenseMultiplier, string UnlockBossId);
+    float DefenseMultiplier, string UnlockBossId, float Cooldown = 8f,
+    Color AuraColor = default, string UniqueAbilityId = "");
 public sealed record AbilityDefinition(string Id, string UnityId, string NameAr, string NameEn,
     float EnergyCost, float Cooldown, float ForwardOffset, float Radius, float Damage, string Behavior,
     float ProjectileSpeed = 0, float DashDistance = 0, float Duration = 0,
@@ -147,10 +148,14 @@ public static class GameCatalog
     public static readonly IReadOnlyDictionary<string, FormDefinition> Forms =
         new ReadOnlyDictionary<string, FormDefinition>(new Dictionary<string, FormDefinition>
         {
-            ["rift_awakening"] = new("rift_awakening", "form.rift_awakening", "يقظة الصدع", "Rift Awakening", 25, 35, 1.30f, 1.12f, .82f, ""),
-            ["wildheart_ascension"] = new("wildheart_ascension", "form.wildheart_ascension", "ارتقاء القلب البري", "Wildheart Ascension", 22, 40, 1.55f, 1.05f, .70f, "boss.verdant_guardian"),
-            ["astral_ascendant"] = new("astral_ascendant", "form.astral_ascendant", "السامي النجمي", "Astral Ascendant", 20, 48, 1.42f, 1.18f, .76f, "boss.frost_warden"),
-            ["rift_sovereign"] = new("rift_sovereign", "form.rift_sovereign", "سيّد الصدع", "Rift Sovereign", 18, 60, 1.85f, 1.22f, .62f, "boss.mire_oracle")
+            ["rift_awakening"] = new("rift_awakening", "form.rift_awakening", "يقظة الصدع", "Rift Awakening",
+                25, 35, 1.30f, 1.12f, .82f, "", 8f, new(.05f, .90f, .78f), "rift_blast"),
+            ["wildheart_ascension"] = new("wildheart_ascension", "form.wildheart_ascension", "ارتقاء القلب البري", "Wildheart Ascension",
+                22, 40, 1.55f, 1.05f, .70f, "boss.verdant_guardian", 8f, new(.88f, .32f, .08f), "earthbreaker"),
+            ["astral_ascendant"] = new("astral_ascendant", "form.astral_ascendant", "السامي النجمي", "Astral Ascendant",
+                20, 48, 1.42f, 1.18f, .76f, "boss.frost_warden", 8f, new(.28f, .48f, 1f), "nova_burst"),
+            ["rift_sovereign"] = new("rift_sovereign", "form.rift_sovereign", "سيّد الصدع", "Rift Sovereign",
+                18, 60, 1.85f, 1.22f, .62f, "boss.mire_oracle", 8f, new(.86f, .12f, .94f), "void_impact")
         });
 
     public static readonly IReadOnlyDictionary<string, AbilityDefinition> Abilities =
