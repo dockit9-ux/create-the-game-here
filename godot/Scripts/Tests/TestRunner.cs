@@ -34,6 +34,8 @@ public partial class TestRunner : Node
             "each_original_starter_skill_maps_to_one_tree");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
+        Check(Math.Abs(PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
+            "shared_player_target_resolver_preserves_unity_retry_interval");
 
         Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftAwakening.fbx", "Technique_RiftBlast"),
             "blender_rift_awakening_has_original_rig_and_clips");
