@@ -44,6 +44,41 @@ public partial class WorldInteractable : StaticBody3D
             Position += BridgeRaiseOffset;
     }
 
+    public string GetPrompt()
+    {
+        bool english = !LocaleService.Instance.IsRtl;
+        return Kind switch
+        {
+            InteractableKind.Shrine => english ? "Rest at shrine" : "استرح عند المزار",
+            InteractableKind.Chest when WorldPersistentState.Instance.IsCacheOpened(Identifier) => "",
+            InteractableKind.Chest => english ? "Open treasure cache" : "افتح صندوق الكنز",
+            InteractableKind.Resource when WorldPersistentState.Instance.IsObjectDestroyed(Identifier) => "",
+            InteractableKind.Resource => english ? "Gather resource" : "اجمع المورد",
+            InteractableKind.Campfire => english ? "Rest at campfire" : "استرح عند موقد النار",
+            InteractableKind.LockedDoor when WorldPersistentState.Instance.IsDoorOpened(Identifier) => "",
+            InteractableKind.LockedDoor when InventoryService.Instance.Count(GameCatalog.NormalizeItemId(RequiredKeyItemId)) <= 0 =>
+                english ? "Requires ancient key" : "يتطلب مفتاح الأطلال القديم",
+            InteractableKind.LockedDoor => english ? "Open ancient door" : "افتح الباب القديم",
+            InteractableKind.Lever when WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
+            InteractableKind.Lever => english ? "Activate mechanism" : "فعّل الآلية",
+            InteractableKind.CraftingStation => english ? "Use crafting table" : "استخدم طاولة الصنع",
+            InteractableKind.Shopkeeper => ShopPrompt(english),
+            _ => ""
+        };
+    }
+
+    private string ShopPrompt(bool english)
+    {
+        string role = ShopkeeperRoleId.ToLowerInvariant() switch
+        {
+            "herbalist" => english ? "Herbalist" : "العشّاب",
+            "trader" => english ? "Trader" : "التاجر",
+            _ => english ? "Blacksmith" : "الحداد"
+        };
+        string name = english ? ShopkeeperNameEnglish : ShopkeeperNameArabic;
+        return english ? "Talk to " + name + " • " + role : "تحدث مع " + name + " • " + role;
+    }
+
     public bool Interact(PlayerCharacter player)
     {
         if (_interacting) return false;
