@@ -54,3 +54,10 @@ Updated: 2026-12-12.
 - Jolt Physics is being selected explicitly. It is not accepted for gameplay until movement, camera collision, combat hit tests, terrain collision and save/load regression tests pass under the new physics backend.
 - SDFGI, VoxelGI, SSR and volumetric fog are not enabled in the Android Mobile renderer because Godot 4.8 documents them as Forward+-only. Use baked LightmapGI, ReflectionProbe, mobile fog and shader-based effects on Android instead.
 - No Realme X2 Pro installation, frame-time, thermal, memory, battery or long-session stability result is available yet.
+
+
+## Performance subsystem migration (2026-12-14)
+
+- The generic Unity prefab pool now has a Godot C# counterpart and the current EnergyProjectile uses it. Other future effects must opt into the pool by scene key and implement IPooledObject reset hooks when they own timers, hit lists or one-shot state.
+- The new diagnostics panel is opt-in and samples engine-provided monitors at 0.5 s intervals. Memory monitors may return zero or be unavailable in some export configurations; treat those readings as informational.
+- The pool and diagnostics changes require the next Godot C# build/test run. No phone profiling, FPS acceptance, or thermal/memory/battery result is implied.
