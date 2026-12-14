@@ -40,6 +40,7 @@ public partial class TestRunner : Node
         Check(GameState.Instance.Health == GameState.Instance.MaxHealth, "initial_health");
         Check(GameCatalog.GetRegion("EmberScar").UnlockLevel == 3, "original_region_progression_level");
         Check(SaveService.SlotCount == 3, "three_save_slots");
+        Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
         Check(GameState.Instance.Language is "ar" or "en", "supported_saved_language");
 
         Check(InventoryService.Instance.AddItem("item.rift_shard", 3), "inventory_add");
@@ -98,6 +99,38 @@ public partial class TestRunner : Node
 
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
         GetTree().Quit(_failed == 0 ? 0 : 1);
+    }
+
+    private bool TestPoolReuse()
+    {
+        var template = new Node3D { Name = "PoolLeaseTest" };
+        var packed = new PackedScene();
+        Error packResult = packed.Pack(template);
+        template.Free();
+        if (packResult != Error.Ok) return false;
+
+        var parent = new Node3D { Name = "PoolTestParent" };
+        AddChild(parent);
+        RuntimeObjectPool pool = RuntimeObjectPool.Instance;
+        Node3D? first = pool.Rent<Node3D>("tests/pool-lease", packed, parent);
+        if (first is null)
+        {
+            parent.QueueFree();
+            return false;
+        }
+
+        ulong firstId = first.GetInstanceId();
+        int firstLease = pool.GetLeaseId(first);
+        bool returned = pool.Return(first);
+        Node3D? second = pool.Rent<Node3D>("tests/pool-lease", packed, parent);
+        bool reused = second is not null &&
+            second.GetInstanceId() == firstId &&
+            pool.GetLeaseId(second) > 0 &&
+            pool.GetLeaseId(second) != firstLease;
+
+        if (second is not null) pool.Return(second);
+        parent.QueueFree();
+        return returned && reused;
     }
 
     private void Check(bool condition, string name)
