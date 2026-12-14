@@ -69,6 +69,8 @@ public partial class BossCharacter : EnemyCharacter
         AttackDamage = Math.Max(AttackDamage, 18f);
         // Source BossBrain accepts authored patterns across a 0-20m selection envelope.
         AttackRange = 20f;
+        AggroRange = 45f;
+        DisengageRange = 48f;
         XpReward = definition.ExperienceReward;
         CurrencyReward = 0;
         BossPhaseCount = definition.PhaseCount;
