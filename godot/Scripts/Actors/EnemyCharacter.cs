@@ -38,6 +38,11 @@ public partial class EnemyCharacter : CharacterBody3D
     public float PreferredRangedDistance { get; private set; } = 6.5f;
     public bool IsFlying { get; private set; }
     public bool IsRanged { get; private set; }
+    public bool UsesHeavyTelegraph => _heavyTelegraph;
+    public bool IsRoamingCreature => _isRoamingCreature;
+    public bool IsCorrupted => _isCorrupted;
+    public bool IsAmbushArchetype => ArchetypeId == "stalker";
+    public float CorruptedRegenerationPerSecond => _corruptedRegenerationPerSecond;
     public EnemyState State { get; private set; } = EnemyState.Idle;
 
     protected PlayerCharacter? Target;
