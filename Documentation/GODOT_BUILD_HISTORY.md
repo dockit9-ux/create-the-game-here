@@ -10,3 +10,6 @@
 | 2026-12-12 | `f5fc0e2` | Added the original three boss attack patterns, 68%/32% phase thresholds, warning/recovery/cooldown behavior and boss tests. | This latest branch head has not yet completed CI. The Mono template directory fix is queued for the next run. | No APK; device not tested. |
 
 A successful C# compile does not equal successful Godot import. An exported APK does not equal device acceptance until installed and exercised on the Realme X2 Pro / Android 11 reference phone.
+
+
+| 2026-12-14 | feature/godot-mobile-rendering-foundation | Add the Godot C# solution required by the exporter, explicitly select Jolt Physics, configure 60 Hz physics/interpolation, add renderer/technology policy and hard-fail C# export errors. | Pull-request CI is required; no result is claimed before it runs. | Run-10 APK is not accepted due to C# export-plugin errors; new APK pending clean verification. |
