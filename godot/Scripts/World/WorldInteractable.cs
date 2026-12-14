@@ -5,7 +5,7 @@ using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.World;
 
-public partial class WorldInteractable : StaticBody3D
+public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 {
     public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper }
 
@@ -84,6 +84,32 @@ public partial class WorldInteractable : StaticBody3D
         }
     }
 
+    public bool CanInteract(PlayerCharacter interactor)
+    {
+        return Kind switch
+        {
+            InteractableKind.Shrine => GameCatalog.MapLocations.Any(location =>
+                location.Id == Identifier && location.Kind == MapLocationKind.Shrine),
+            InteractableKind.Chest => !WorldPersistentState.Instance.IsCacheOpened(Identifier) &&
+                CanAcceptChestRewards(),
+            InteractableKind.Resource => CanAcceptResource(),
+            InteractableKind.Campfire => NeedsCampfireRest(),
+            InteractableKind.LockedDoor => !_doorOpening &&
+                !WorldPersistentState.Instance.IsDoorOpened(Identifier) &&
+                InventoryService.Instance.Count(GameCatalog.NormalizeItemId(RequiredKeyItemId)) > 0,
+            InteractableKind.Lever => !_leverMoving &&
+                !WorldPersistentState.Instance.IsMechanismActivated(Identifier) &&
+                ResolveLinkedBridge() is not null,
+            InteractableKind.CraftingStation => !CraftingService.Instance.IsOpen &&
+                !ShopService.Instance.IsOpen,
+            InteractableKind.Shopkeeper => !ShopService.Instance.IsOpen &&
+                !CraftingService.Instance.IsOpen,
+            _ => false
+        };
+    }
+
+    public string GetPrompt(PlayerCharacter interactor) => GetPrompt();
+
     public string GetPrompt()
     {
         bool english = !LocaleService.Instance.IsRtl;
@@ -114,11 +140,14 @@ public partial class WorldInteractable : StaticBody3D
         };
     }
 
+    private bool NeedsCampfireRest() =>
+        GameState.Instance.Health < GameState.Instance.MaxHealth ||
+        GameState.Instance.Energy < GameState.Instance.MaxEnergy ||
+        GameState.Instance.Stamina < GameState.Instance.MaxStamina;
+
     private string GetCampfirePrompt(bool english)
     {
-        bool needsRest = GameState.Instance.Health < GameState.Instance.MaxHealth ||
-            GameState.Instance.Energy < GameState.Instance.MaxEnergy ||
-            GameState.Instance.Stamina < GameState.Instance.MaxStamina;
+        bool needsRest = NeedsCampfireRest();
         return needsRest
             ? (english ? "Rest at the campfire to recover" : "استرح عند النار واستعد عافيتك")
             : (english ? "You are fully rested" : "أنت بكامل عافيتك");
