@@ -77,6 +77,8 @@ public partial class CraftingService : Node
 
     public bool TryCraft(string recipeId)
     {
+        // Crafting must happen through an active station session, not from arbitrary callers.
+        if (!IsOpen) return false;
         if (!CanCraft(recipeId, out string reason))
         {
             SetStatus(reason);
