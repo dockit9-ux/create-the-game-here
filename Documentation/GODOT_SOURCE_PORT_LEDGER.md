@@ -6,7 +6,7 @@ Updated: 2026-12-14. This ledger deliberately distinguishes **preserved source**
 
 | Source group | Present and preserved | Godot-side snapshot | Meaning |
 |---|---:|---:|---|
-| Unity runtime C# scripts | 86 | 36 Godot C# scripts | The original code is still in the repository; not all 86 source modules have a one-to-one completed Godot port. |
+| Unity runtime C# scripts | 86 | 43 Godot C# scripts | The original code is still in the repository; not all 86 source modules have a one-to-one completed Godot port. |
 | Unity Editor C# tools | 9 | Engine-specific replacements are staged | UnityEditor APIs cannot be compiled as Godot gameplay scripts. Their useful operations must be recreated using Godot Editor plugins/tools or CI. |
 | Original FBX art | 8 | 8 byte-identical Godot-side copies | Four hero forms plus Verdant Reach LOD0/1/2 and terrain collision. |
 | Blender source files | .blend, generator, manifest | Preserved in godot/art/source/ | The source scene and generator remain unchanged; CI does not execute the generator. |
@@ -17,17 +17,17 @@ The Unity C# files remain at Assets/EchoesOfTheRift/. They are the source of tru
 
 | Unity source area | Existing Godot implementation | Status |
 |---|---|---|
-| AI / EnemyBrain | Actors/EnemyCharacter.cs | Partial: chase, attack-state foundation and throttling exist; archetype-specific behavior, navigation and production asset binding remain. |
-| Abilities / AbilityDefinition / PlayerAbilityCaster / RiftAbilityProjectile | GameCatalog.cs, CombatController.cs, EnergyProjectile.cs | Partial: eight records and early ability behaviors exist; per-skill animations, VFX, audio and balance remain. |
-| Bosses / BossBrain / BossDefinition / BossProgression / BossRiftProjectile | Actors/BossCharacter.cs, GameCatalog.cs, EnergyProjectile.cs | Partial: five boss records and phase/attack foundations exist; unique arenas, full attack choreography, boss visuals and acceptance tests remain. |
+| AI / EnemyBrain | Actors/EnemyCharacter.cs, PlayerTargetResolver.cs | Code port expanded: all ten source archetype profiles; distance-scaled thinking; aggro/disengage; ranged retreat/strafe; heavy/elite telegraphs; flying altitude/bob; ambush burst; patrol/roaming; corrupted regeneration; line-of-sight; melee arcs; obstacle avoidance; stagger and source-aware projectile attacks. Baked NavigationRegion3D and production enemy models are still absent; runtime navigation/feel remain unverified. |
+| Abilities / AbilityDefinition / PlayerAbilityCaster / RiftAbilityProjectile | GameCatalog.cs, CombatController.cs, EnergyProjectile.cs, AbilityTuning.cs, PlayerCharacter.cs | Eight source behaviors are represented; latest port adds form/progression damage scaling, separate centers for forward blast/ground shockwave/radial burst, forward-arc filtering, dash travel with 0.18 s invulnerability, piercing projectiles with knockback/lifetime, weapon enhancement, and a visible delayed-impact telegraph. Run #75 is still required to accept this latest change. Original per-skill VFX/audio assets and physical gameplay feel are pending. |
+| Bosses / BossBrain / BossDefinition / BossProgression / BossRiftProjectile | Actors/BossCharacter.cs, BossTuning.cs, GameCatalog.cs, EnergyProjectile.cs, WorldService.cs | Five bosses retain three source attack patterns each, 68%/32% phase thresholds, phase damage/cooldown multipliers, pattern selection without avoidable repetition, visible telegraphs, shockwave radius damage, source-aware projectiles, stagger cancellation and persistent/region-specific defeat signals. Production models, unique arenas, animation/audio/VFX and device acceptance remain. |
 | Pooling / RuntimeObjectPool | `Systems/RuntimeObjectPool.cs`, `EnergyProjectile.cs`, `scenes/effects/energy_projectile.tscn` | Ported: scene-keyed reuse, bounded retention, collision/process deactivation, lease-safe delayed return and projectile reuse. Reuse smoke test added; broader VFX/audio reset coverage remains. |
 | Performance diagnostics / overlay | `UI/PerformanceDiagnosticsOverlay.cs` | Ported: opt-in frame/CPU/physics/draw-call/memory/enemy/boss/pool metrics using engine monitors. These readings are not target-device acceptance evidence. |
 | Camera / OrbitCameraRig | Actors/PlayerCharacter.cs | Core orbit/camera behavior is combined with player movement; camera collision, zoom and feel require device QA. |
-| Combat / health / damage / stamina / energy / weapons | GameState.cs, CombatController.cs, PlayerCharacter.cs, GameCatalog.cs | Partial: core resource and hit-window foundations exist; all six weapon-specific full movesets, finishers, reactions and effects remain. |
+| Combat / health / damage / stamina / energy / weapons | GameState.cs, CombatController.cs, PlayerCharacter.cs, GameCatalog.cs, CombatTuning.cs | Six distinct weapon styles retain separate combo lengths/timing/hit geometry; charge, sprint/aerial scaling, buffered combo continuity, block stamina drain, 0.22 s perfect-parry window, stagger and bow ballistics are represented in C#. Full animation-driven weapon movesets, finishers, hit-stop, authored impact VFX/audio and physical feel remain. |
 | Input / MobileTouchInput | UI/MobileControls.cs, Actors/PlayerCharacter.cs | Partial: multi-touch joystick/actions/camera and pinch zoom exist; real phone touch conflict and lifecycle QA remain. |
 | Inventory / equipment / armour / items | InventoryService.cs, EquipmentService.cs, GameCatalog.cs | Partial: stacks, capacity, equipment, upgrade data and UI foundations exist; complete loot catalogue, visuals and balance remain. |
 | Localization / GameLocale | Core/LocaleService.cs | Partial: Arabic-first labels and English switching exist; fonts, glyph shaping and mixed-direction Android QA remain. |
-| Player / motor / target lock / targeting resolver | Actors/PlayerCharacter.cs, TargetLockController.cs | Partial: movement and target lock are adapted; slopes, ledges, crowd target selection and physical input response need regression tests. |
+| Player / motor / target lock / targeting resolver | Actors/PlayerCharacter.cs, TargetLockController.cs, PlayerTargetResolver.cs | Third-person motor, camera-relative movement, lock-on and shared rate-limited player target resolution are adapted. Ability dash now uses collision-swept CharacterBody3D motion. Slopes, ledges, crowded target cycling, camera feel and physical input response still need regression tests. |
 | Progression / skills | ProgressionService.cs, GameCatalog.cs | Partial: XP/level/attributes and six starter skills exist; full skill-tree breadth and balance remain. |
 | Quests / quest log / signals | QuestService.cs, NpcDialogueController.cs | Partial: multi-objective quest/reward state and dialogue records exist; populated NPC scenes and full quest chains remain. |
 | Save / save data / player save controller | SaveService.cs, GameState.cs | Partial: three slots, checksummed/backup file strategy and Unity schema v1-v8 import path exist; device lifecycle and migration compatibility remain unverified. |
@@ -90,3 +90,12 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Quest offers are not accepted automatically. The controller verifies that the quest exists and is neither active nor complete before presenting the choice.
 - This is a code/session-system port; original NPC character models, production NPC scene placement and end-to-end in-world interactions are still blocked by missing verified NPC art.
 - Godot Actions run #31 compiled this controller and exported it in the ARM64 APK; the existing smoke suite remains 48/0. Full touchscreen interaction on the Realme device is still pending.
+
+
+## Additional gameplay parity ports (2026-12-14; current branch)
+
+- `EnemyCharacter.cs` now maps the source's ten archetypes to distinct profiles and behaviors. The exact role-to-archetype mapping remains explicit in code because the original and Godot catalogue IDs differ.
+- `BossCharacter.cs` now uses the shared virtual telegraph/resolve hooks inherited from `EnemyCharacter` while selecting boss-specific patterns and resolving melee, ground shockwave and Rift projectile attacks. Boss state and region quest signals are persisted through `WorldService`.
+- `CombatTuning.cs` and `BossTuning.cs` centralize migrated combat timing, weapon geometry and boss phase values so they can be regression-tested.
+- `AbilityTuning.cs` centralizes source-matched ability damage scaling, forward-arc rules and dash invulnerability; `CombatController.CastAbility` now ports all eight behavior branches more faithfully. This implementation is awaiting Actions run #75.
+- The Godot project tree now contains 43 C# scripts (not 36); run #73 is the last fully verified Android package before the latest ability work.
