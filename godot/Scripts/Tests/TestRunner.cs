@@ -230,6 +230,107 @@ public partial class TestRunner : Node
         GameState.Instance.Stamina = savedStamina;
         worldDefaults.Free();
 
+        WorldSnapshot worldBeforeShrineTest = WorldService.Instance.Capture();
+        MapLocationDefinition shrineDefinition = GameCatalog.MapLocations
+            .First(location => location.Kind == MapLocationKind.Shrine);
+        WorldService.Instance.ActivatedShrines.Remove(shrineDefinition.Id);
+        WorldService.Instance.DiscoveredLocations.Remove(shrineDefinition.Id);
+        savedHealth = GameState.Instance.Health;
+        savedEnergy = GameState.Instance.Energy;
+        savedStamina = GameState.Instance.Stamina;
+        GameState.Instance.Health = Math.Max(1, savedHealth * .3f);
+        GameState.Instance.Energy = Math.Max(1, savedEnergy * .3f);
+        GameState.Instance.Stamina = Math.Max(1, savedStamina * .3f);
+        bool shrineMapRequested = false;
+        string shrineMapRegion = "";
+        void CaptureShrineMapRequest(string regionId)
+        {
+            shrineMapRequested = true;
+            shrineMapRegion = regionId;
+        }
+        WorldService.Instance.MapOpenRequested += CaptureShrineMapRequest;
+        var shrineInteractable = new World.WorldInteractable
+        {
+            Name = "ShrineParityTest",
+            Kind = World.WorldInteractable.InteractableKind.Shrine,
+            Identifier = shrineDefinition.Id
+        };
+        string shrinePrompt = shrineInteractable.GetPrompt();
+        bool shrineUsed = shrineInteractable.Interact(null!);
+        Check(shrinePrompt.Contains(LocaleService.Instance.IsRtl
+                ? "اكتشف المزار" : "Discover ancient shrine") &&
+            shrineUsed && shrineMapRequested &&
+            shrineMapRegion == shrineDefinition.RegionId &&
+            WorldService.Instance.ActivatedShrines.Contains(shrineDefinition.Id) &&
+            WorldService.Instance.DiscoveredLocations.Contains(shrineDefinition.Id),
+            "shrine_discovers_location_and_opens_regional_map");
+        Check(Math.Abs(GameState.Instance.Health - Math.Max(1, savedHealth * .3f)) < .001f &&
+            Math.Abs(GameState.Instance.Energy - Math.Max(1, savedEnergy * .3f)) < .001f &&
+            Math.Abs(GameState.Instance.Stamina - Math.Max(1, savedStamina * .3f)) < .001f,
+            "shrine_does_not_replace_campfire_rest_behavior");
+        WorldService.Instance.MapOpenRequested -= CaptureShrineMapRequest;
+        shrineInteractable.Free();
+        WorldService.Instance.Restore(worldBeforeShrineTest);
+        GameState.Instance.Health = savedHealth;
+        GameState.Instance.Energy = savedEnergy;
+        GameState.Instance.Stamina = savedStamina;
+
+        WorldSnapshot worldBeforeRegionTest = WorldService.Instance.Capture();
+        bool regionDiscovered = WorldService.Instance.DiscoverRegion("frostveil");
+        Check(regionDiscovered || WorldService.Instance.DiscoveredRegions.Contains("frostveil"),
+            "region_discovery_trigger_marks_known_region");
+        Check(!WorldService.Instance.DiscoverRegion("region.not_in_catalog"),
+            "region_discovery_rejects_unknown_region_ids");
+        WorldService.Instance.Restore(worldBeforeRegionTest);
+
+        WorldObjectSnapshot persistentBeforeLeverTest = WorldPersistentState.Instance.Capture();
+        const string linkedLeverId = "test_linked_bridge_mechanism";
+        WorldPersistentState.Instance.MarkMechanismActivated(linkedLeverId);
+        var restoredLever = new World.WorldInteractable
+        {
+            Name = "RestoredLinkedLeverTest",
+            Kind = World.WorldInteractable.InteractableKind.Lever,
+            Identifier = linkedLeverId,
+            LinkedBridgePath = new NodePath("Bridge"),
+            BridgeRaiseOffset = new Vector3(0, 1.45f, 0)
+        };
+        var linkedBridge = new Node3D { Name = "Bridge", Position = new Vector3(0, 2, 0) };
+        restoredLever.AddChild(linkedBridge);
+        AddChild(restoredLever);
+        Check(Math.Abs(linkedBridge.Position.Y - 3.45f) < .001f,
+            "saved_lever_mechanism_restores_linked_bridge_transform");
+        restoredLever.Free();
+        WorldPersistentState.Instance.Restore(persistentBeforeLeverTest);
+
+        WorldObjectSnapshot persistentBeforeDoorTest = WorldPersistentState.Instance.Capture();
+        const string openedDoorId = "test_opened_ancient_door";
+        WorldPersistentState.Instance.MarkDoorOpened(openedDoorId);
+        var restoredDoor = new World.WorldInteractable
+        {
+            Name = "RestoredAncientDoorTest",
+            Kind = World.WorldInteractable.InteractableKind.LockedDoor,
+            Identifier = openedDoorId
+        };
+        var solidDoorShape = new CollisionShape3D
+        {
+            Name = "SolidDoorCollision",
+            Shape = new BoxShape3D()
+        };
+        var triggerArea = new Area3D { Name = "DoorDetectionTrigger" };
+        var triggerShape = new CollisionShape3D
+        {
+            Name = "TriggerShape",
+            Shape = new SphereShape3D()
+        };
+        triggerArea.AddChild(triggerShape);
+        restoredDoor.AddChild(solidDoorShape);
+        restoredDoor.AddChild(triggerArea);
+        AddChild(restoredDoor);
+        Check(solidDoorShape.Disabled && !triggerShape.Disabled,
+            "opened_door_disables_solid_collision_but_preserves_trigger_area");
+        restoredDoor.Free();
+        WorldPersistentState.Instance.Restore(persistentBeforeDoorTest);
+
         var temporaryResource = new World.WorldInteractable
         {
             Name = "TemporaryResourceTest",
