@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.World;
 
 public partial class WorldInteractable : StaticBody3D
 {
-    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge }
+    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper }
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
@@ -18,6 +18,9 @@ public partial class WorldInteractable : StaticBody3D
     [Export] public NodePath LinkedBridgePath { get; set; } = new();
     [Export] public Vector3 BridgeRaiseOffset { get; set; } = new(0, 4.5f, 0);
     [Export] public float DoorOpenOffset { get; set; } = 3.2f;
+    [Export] public string ShopkeeperRoleId { get; set; } = "blacksmith";
+    [Export] public string ShopkeeperNameArabic { get; set; } = "حداد";
+    [Export] public string ShopkeeperNameEnglish { get; set; } = "Blacksmith";
     private bool _interacting;
 
     public override void _Ready()
@@ -47,6 +50,9 @@ public partial class WorldInteractable : StaticBody3D
             InteractableKind.LockedDoor => OpenLockedDoor(),
             InteractableKind.Lever => ActivateLever(),
             InteractableKind.Bridge => false,
+            InteractableKind.CraftingStation => CraftingService.Instance.OpenStation(),
+            InteractableKind.Shopkeeper => ShopService.Instance.OpenShop(
+                ShopkeeperRoleId, ShopkeeperNameArabic, ShopkeeperNameEnglish),
             _ => false
         };
         _interacting = false;
