@@ -98,7 +98,7 @@ public partial class BossCharacter : EnemyCharacter
                     distance <= pattern.MaximumRange + .35f &&
                     (distance < .05f || (-GlobalBasis.Z).Dot(offset.Normalized()) >= .15f);
                 if (remainedInTelegraph && inArc)
-                    Target.TakeDamage(pattern.Damage * phaseDamage, GlobalPosition);
+                    Target.TakeDamage(pattern.Damage * phaseDamage, GlobalPosition, this);
                 break;
             }
             case BossAttackStyle.GroundShockwave:
@@ -111,7 +111,7 @@ public partial class BossCharacter : EnemyCharacter
                 Vector3 aim = (_warnedPosition + Vector3.Up - origin).Normalized();
                 EnergyProjectile.Spawn(GetTree().CurrentScene, origin + aim * 1.3f,
                     aim, pattern.Damage * phaseDamage, pattern.ProjectileSpeed,
-                    .275f, pattern.MaximumRange + 6f, hostile: true);
+                    .275f, pattern.MaximumRange + 6f, hostile: true, source: this);
                 break;
             }
         }
