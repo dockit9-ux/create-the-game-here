@@ -11,19 +11,19 @@ Updated: 2026-12-14. Active work branch: `feature/godot-mobile-rendering-foundat
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
 | C# solution build | Godot .NET solution restore/build succeeded in run #31 | Passed |
 | Godot resource import | Headless Godot import completed in run #31 | Passed |
-| C# smoke suite | 48 passed, 0 failed in run #31 | Passed |
-| Android ARM64 debug export | Run #31 generated a 46,934,602-byte APK | Passed |
+| C# smoke suite | 112 passed, 0 failed in run #31 | Passed |
+| Android ARM64 debug export | Run #31 generated a 47,053,912-byte APK | Passed |
 | APK package checks | ZIP integrity, AndroidManifest and arm64-v8a ABI verified | Passed |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in Mono publish/arm64 payload | Passed |
 | Realme X2 Pro installation | No physical installation evidence | Pending |
 | Device stability and performance | No sustained FPS/frame-time, memory, thermal, battery or crash report | Pending |
 
-Run #31 APK SHA-256: `bdfa129025878ffe597307a521f3a1816a3e859114f889892a82fcc5247adb41`.
+Run #73 APK SHA-256: `1fb548c9e089ccb7b039f15c0a3b4a533b75bfed64ddfb35e302af9c3d3ea748`.
 
 ## Source and art preservation
 
 - Original Unity project source remains preserved under `Assets/EchoesOfTheRift/`; it is the migration reference and is not disposable.
-- Snapshot: 86 original Unity runtime C# scripts, 9 Unity Editor C# tools, and 36 Godot C# scripts.
+- Snapshot: 86 original Unity runtime C# scripts, 9 Unity Editor C# tools, and 43 Godot C# scripts.
 - Eight original FBX art files are preserved in the Godot tree: four hero forms, Verdant Reach LOD0/1/2 and separate terrain collision.
 - Original Blender source scene, generator and manifest remain tracked unchanged. The generator is not executed during migration.
 - Not all 86 Unity runtime scripts have been ported. Port work is tracked module-by-module in `GODOT_SOURCE_PORT_LEDGER.md`.
@@ -67,3 +67,11 @@ Run #31 APK SHA-256: `bdfa129025878ffe597307a521f3a1816a3e859114f889892a82fcc524
 
 
 Latest run #31 additionally compiles and packages the pause-safe NPC dialogue-session port. This does not imply that NPC models or populated world scenes are present.
+
+
+## Updated gameplay ports and pending build (run #75)
+
+- Enemy AI port now contains all ten archetype profiles and distinct movement/attack behavior; boss AI now has source-matched attack patterns, telegraph indicators, phase scaling, stagger cancellation and defeat signals.
+- Combat tuning centralizes per-weapon combo/hit geometry, stamina/dodge/parry timing and bow projectile ballistics.
+- Eight energy-ability execution branches were just brought closer to the Unity source: transformation/progression damage multipliers, dash invulnerability, piercing/knockback, forward arc, ground/radial area centers and visible delayed-impact telegraph.
+- Actions run #75 has passed source validation, .NET C# solution build, Godot import and the C# test step; Android ARM64 export/package integrity is still running. Do not call the post-ability APK accepted until the final step completes.
