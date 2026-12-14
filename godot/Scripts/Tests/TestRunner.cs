@@ -57,6 +57,14 @@ public partial class TestRunner : Node
         Check(GameCatalog.Armours.ContainsKey("armour.traveler"), "starter_armour_data");
         Check(GameCatalog.Items.ContainsKey("item.ancient_key"), "ancient_key_item_data");
         Check(GameState.Instance.Health == GameState.Instance.MaxHealth, "initial_health");
+        Check(Math.Abs(GameState.StaminaRegenerationRate - 24f) < .001f &&
+            Math.Abs(GameState.StaminaRegenerationDelay - .85f) < .001f,
+            "stamina_regeneration_matches_original_unity_values");
+        var dodgeDefaults = new Actors.PlayerCharacter();
+        Check(Math.Abs(dodgeDefaults.DodgeSpeed - 8f) < .001f &&
+            Math.Abs(dodgeDefaults.DodgeDuration - .2f) < .001f,
+            "dodge_motion_matches_original_unity_timing_and_speed");
+        dodgeDefaults.Free();
         Check(GameCatalog.GetRegion("EmberScar").UnlockLevel == 3, "original_region_progression_level");
         Check(SaveService.SlotCount == 3, "three_save_slots");
         Check(GameCatalog.Recipes.Count == 3, "ported_original_crafting_recipe_catalogue");
