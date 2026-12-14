@@ -126,6 +126,7 @@ public partial class EnemyCharacter : CharacterBody3D
         MoveSpeed = definition.Speed;
         AttackRange = definition.Range;
         DisplayName = definition.Id;
+        XpReward = definition.Role == "elite" ? 55 : 20;
 
         AggroRange = 12f;
         DisengageRange = 18f;
@@ -242,6 +243,19 @@ public partial class EnemyCharacter : CharacterBody3D
         AttackCooldownDuration = cooldown;
         AggroRange = aggro;
         DisengageRange = Math.Max(aggro + .5f, disengage);
+    }
+
+    public void SetTarget(PlayerCharacter? newTarget)
+    {
+        Target = newTarget;
+        _pendingTelegraphedAttack = false;
+        _pendingAttackTarget = null;
+        _pendingAttackPoint = Vector3.Zero;
+        _telegraphClock = 0;
+        State = EnemyState.Idle;
+        _desiredMoveDirection = Vector3.Zero;
+        _desiredFacingDirection = Vector3.Zero;
+        _thinkClock = 0;
     }
 
     public void ConfigurePatrol(IEnumerable<Vector3> route)
