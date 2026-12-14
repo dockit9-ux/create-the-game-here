@@ -9,16 +9,16 @@ Updated: 2026-12-14. Active work branch: `feature/godot-mobile-rendering-foundat
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
-| C# solution build | Godot .NET solution restore/build succeeded in run #75 | Passed |
+| C# solution build | Godot .NET solution restore/build succeeded in run #94 | Passed |
 | Godot resource import | Headless Godot import completed in run #31 | Passed |
-| C# smoke suite | 116 passed, 0 failed in run #75 | Passed |
-| Android ARM64 debug export | Run #75 generated a 47,058,093-byte APK | Passed |
+| C# smoke suite | 131 passed, 0 failed in run #94 | Passed |
+| Android ARM64 debug export | Run #94 generated a 47,074,829-byte APK | Passed |
 | APK package checks | ZIP integrity, AndroidManifest and arm64-v8a ABI verified | Passed |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in Mono publish/arm64 payload | Passed |
 | Realme X2 Pro installation | No physical installation evidence | Pending |
 | Device stability and performance | No sustained FPS/frame-time, memory, thermal, battery or crash report | Pending |
 
-Run #75 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`.
+Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`.
 
 ## Source and art preservation
 
@@ -66,12 +66,21 @@ Run #75 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 - Keep PR #2 draft until code review and acceptance evidence justify integration. Do not merge unverified content into the migration base branch.
 
 
-Run #31 is retained as historical evidence for the NPC dialogue-session port. Run #75 is the latest verified build. The dialogue code still does not imply that NPC models or populated world scenes are present.
+Run #31 is retained as historical evidence for the NPC dialogue-session port. Run #94 is the latest verified build. The dialogue code still does not imply that NPC models or populated world scenes are present.
 
 
-## Latest gameplay ports (run #75 verified)
+## Latest gameplay ports (run #94 verified)
 
 - Enemy AI port contains all ten archetype profiles and distinct movement/attack behavior; boss AI has source-matched attack patterns, telegraph indicators, phase scaling, stagger cancellation and defeat signals.
 - Combat tuning centralizes per-weapon combo/hit geometry, stamina/dodge/parry timing and bow projectile ballistics.
 - Eight energy-ability execution branches now include transformation/progression damage multipliers, dash invulnerability, piercing/knockback, forward arc, ground/radial area centers and visible delayed-impact telegraph.
-- Actions run #75 completed source validation, .NET C# build, Godot import, **116 passed / 0 failed**, Android ARM64 export and APK integrity verification. The next build (#77) is checking documentation-only changes.
+- Actions run #94 completed source validation, .NET C# build, Godot import, **131 passed / 0 failed**, Android ARM64 export and APK integrity verification. Run #94 also fixes player-scene component references, adds the shared PlayerInteractor contract, region gate/spawn point ports, and World shrine map behavior. The 131 checks are smoke/save/contract tests, not a full playable QA run.
+
+## Actual art/content state from run #94 package audit
+
+- Exactly eight imported original FBX art resources are packaged: four hero transformation rigs and four Verdant Reach environment/collision resources.
+- No production base-form hero asset, enemy, boss or NPC model batch is packaged.
+- No final region environments for Ember Scar, Frostveil, Drowned Mire or Hollow Citadel are packaged.
+- No game music or sound-effect files were found in the APK.
+- WorldBuilder creates the Verdant environment, one Forest Shrine interaction and one bridge location trigger. Enemy and boss encounters remain disabled until source models exist.
+- Debug APK size must not be interpreted as a completed AAA content package. See APK_CONTENT_AUDIT_RUN94.md.
