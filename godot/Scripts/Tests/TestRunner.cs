@@ -16,6 +16,25 @@ public partial class TestRunner : Node
         Check(GameCatalog.Weapons.Values.Select(w => w.Style).Distinct().Count() == 6,
             "six_distinct_weapon_styles");
         Check(GameCatalog.Forms.Count == 4, "four_transformations");
+        Check(GameCatalog.Forms.Values.All(form =>
+            Math.Abs(form.Cooldown - 8f) < .001f &&
+            !string.IsNullOrWhiteSpace(form.UniqueAbilityId) &&
+            GameCatalog.Abilities.ContainsKey(form.UniqueAbilityId)),
+            "all_four_transformations_preserve_original_cooldown_and_signature_ability");
+        Check(GameCatalog.Forms["rift_awakening"].UniqueAbilityId == "rift_blast" &&
+            GameCatalog.Forms["wildheart_ascension"].UniqueAbilityId == "earthbreaker" &&
+            GameCatalog.Forms["astral_ascendant"].UniqueAbilityId == "nova_burst" &&
+            GameCatalog.Forms["rift_sovereign"].UniqueAbilityId == "void_impact",
+            "each_transformation_references_its_original_signature_technique");
+        Check(GameCatalog.Forms["rift_awakening"].AuraColor.IsEqualApprox(new Color(.05f,.90f,.78f)) &&
+            GameCatalog.Forms["wildheart_ascension"].AuraColor.IsEqualApprox(new Color(.88f,.32f,.08f)) &&
+            GameCatalog.Forms["astral_ascendant"].AuraColor.IsEqualApprox(new Color(.28f,.48f,1f)) &&
+            GameCatalog.Forms["rift_sovereign"].AuraColor.IsEqualApprox(new Color(.86f,.12f,.94f)),
+            "four_transformation_original_aura_colors_are_preserved");
+        Check(GameCatalog.Forms["wildheart_ascension"].UnlockBossId == "boss.verdant_guardian" &&
+            GameCatalog.Forms["astral_ascendant"].UnlockBossId == "boss.frost_warden" &&
+            GameCatalog.Forms["rift_sovereign"].UnlockBossId == "boss.mire_oracle",
+            "boss_milestone_unlock_requirements_match_unity");
         Check(GameCatalog.Abilities.Count == 8, "eight_energy_techniques");
         Check(Math.Abs(AbilityTuning.DashInvulnerabilitySeconds - .18f) < .001f &&
             Math.Abs(AbilityTuning.GodotDashTravelSeconds - .18f) < .001f,
