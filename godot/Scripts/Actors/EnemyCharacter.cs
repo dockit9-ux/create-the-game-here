@@ -221,6 +221,8 @@ public partial class EnemyCharacter : CharacterBody3D
                 break;
         }
 
+        IsRanged = _rangedAttack;
+
         if (IsInsideTree())
         {
             _homePosition = GlobalPosition;
