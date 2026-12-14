@@ -36,6 +36,7 @@ public partial class EnemyCharacter : CharacterBody3D
     public float ProjectileSpeed { get; private set; } = 13.5f;
     public float ProjectileGravity { get; private set; } = .8f;
     public float PreferredRangedDistance { get; private set; } = 6.5f;
+    public float AttackTelegraphSeconds => _attackTelegraphSeconds;
     public bool IsFlying { get; private set; }
     public bool IsRanged { get; private set; }
     public bool UsesHeavyTelegraph => _heavyTelegraph;
