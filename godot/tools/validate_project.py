@@ -44,7 +44,7 @@ def main() -> None:
     required_autoloads = [
         "GameState", "LocaleService", "ProgressionService", "InventoryService",
         "EquipmentService", "QuestService", "WorldService", "WorldPersistentState",
-        "SaveService", "AudioManager", "MobilePerformanceProfile",
+        "SaveService", "AudioManager", "MobilePerformanceProfile", "RuntimeObjectPool",
     ]
     for name in required_autoloads:
         require(f'{name}="*res://Scripts/' in project, f"C# autoload {name}")
@@ -95,13 +95,15 @@ def main() -> None:
         "Scripts/Actors/PlayerCharacter.cs", "Scripts/Actors/HeroAnimationDriver.cs",
         "Scripts/Actors/EnemyCharacter.cs", "Scripts/Actors/BossCharacter.cs",
         "Scripts/Actors/EnergyProjectile.cs", "Scripts/Systems/CombatController.cs",
-        "Scripts/Systems/MobilePerformanceProfile.cs",
+        "Scripts/Systems/MobilePerformanceProfile.cs", "Scripts/Systems/RuntimeObjectPool.cs",
         "Scripts/Systems/TransformationController.cs", "Scripts/Systems/TargetLockController.cs",
         "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs",
         "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs",
         "Scripts/World/EnvironmentalHazard.cs", "Scripts/World/WorldDestructible.cs",
         "Scripts/World/NpcDialogueController.cs", "Scripts/UI/MobileControls.cs",
         "Scripts/UI/GameplayHud.cs", "Scripts/UI/MainMenuController.cs",
+        "Scripts/UI/PerformanceDiagnosticsOverlay.cs",
+        "scenes/effects/energy_projectile.tscn",
         "Scripts/Tests/TestRunner.cs",
     ]
     for relative_path in required_files:
@@ -145,3 +147,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# Runtime pooling and diagnostics are first-class Godot C# systems.
