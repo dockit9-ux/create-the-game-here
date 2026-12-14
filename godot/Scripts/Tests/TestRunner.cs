@@ -68,6 +68,29 @@ public partial class TestRunner : Node
         Check(Math.Abs(CombatTuning.BlockStaminaPerSecond - 7f) < .001f &&
             Math.Abs(CombatTuning.PerfectParryWindowSeconds - .22f) < .001f,
             "block_and_perfect_parry_match_original_unity_timing");
+        Check(Math.Abs(CombatTuning.DualBladeSecondStrikeDelaySeconds - .12f) < .001f &&
+            Math.Abs(CombatTuning.DualBladeStrikeDamageMultiplier - .52f) < .001f &&
+            Math.Abs(CombatTuning.GreatswordSweepRadiusMultiplier - 1.45f) < .001f &&
+            Math.Abs(CombatTuning.SpearThrustReachBonus - 1.35f) < .001f &&
+            Math.Abs(CombatTuning.SpearThrustRadiusMultiplier - .58f) < .001f &&
+            Math.Abs(CombatTuning.EnergyPulseRadiusMultiplier - 1.65f) < .001f,
+            "weapon_specific_hit_geometry_matches_original_unity");
+        Check(CombatTuning.GetMaximumComboSteps("dual_blades") == 4 &&
+            CombatTuning.GetMaximumComboSteps("greatsword") == 2 &&
+            CombatTuning.GetMaximumComboSteps("bow") == 1 &&
+            CombatTuning.GetMaximumComboSteps("spear") == 3,
+            "original_weapon_combo_lengths");
+        Check(Math.Abs(CombatTuning.GetLightComboMultiplier("dual_blades", 1) - .86f) < .001f &&
+            Math.Abs(CombatTuning.GetLightComboMultiplier("dual_blades", 4) - 1.18f) < .001f &&
+            Math.Abs(CombatTuning.GetLightComboMultiplier("greatsword", 2) - 1.45f) < .001f &&
+            Math.Abs(CombatTuning.GetLightComboMultiplier("spear", 3) - 1.27f) < .001f &&
+            Math.Abs(CombatTuning.GetLightComboMultiplier("energy_weapon", 3) - 1.36f) < .001f,
+            "original_per_weapon_light_combo_damage_multipliers");
+        Check(Math.Abs(CombatTuning.BowProjectileSpeed - 34f) < .001f &&
+            Math.Abs(CombatTuning.BowProjectileGravity - 9.81f) < .001f &&
+            Math.Abs(CombatTuning.BowProjectileLifetimeSeconds - 3.2f) < .001f &&
+            Math.Abs(CombatTuning.BowProjectileKnockback - 1.2f) < .001f,
+            "original_bow_projectile_ballistics");
         Check(GameCatalog.GetRegion("EmberScar").UnlockLevel == 3, "original_region_progression_level");
         Check(SaveService.SlotCount == 3, "three_save_slots");
         Check(GameCatalog.Recipes.Count == 3, "ported_original_crafting_recipe_catalogue");
