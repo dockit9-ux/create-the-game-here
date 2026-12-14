@@ -56,7 +56,7 @@ public partial class WorldInteractable : StaticBody3D
             _resourceDepleted = true;
             SetResourceVisible(false);
         }
-        else if ((Kind == InteractableKind.Bridge || Kind == InteractableKind.Lever) &&
+        else if (Kind == InteractableKind.Lever &&
                  WorldPersistentState.Instance.IsMechanismActivated(Identifier))
         {
             // Unity AncientLeverInteractable restores the separately-linked bridge
