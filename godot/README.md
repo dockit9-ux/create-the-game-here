@@ -59,14 +59,16 @@ Godot 4.4+ automatically precompiles many Mobile/Forward+ rendering pipelines as
 See Documentation/GODOT_RENDERING_AND_TECH_STACK.md for the feature matrix, mobile fallbacks and profiling gates, and Documentation/GODOT_SOURCE_PORT_LEDGER.md for the Unity-to-Godot source/asset preservation audit.
 
 
-## Latest verified build (run #75)
+## Latest verified CI build (run #94)
 
 - C# solution build and Godot resource import passed.
-- C# smoke tests: **116 passed, 0 failed**.
+- C# smoke tests: **131 passed, 0 failed**.
 - Android ARM64 debug APK archive, manifest, ABI and managed C# assembly checks passed.
-- The APK includes the current `NpcDialogueController` implementation, runtime pooling, performance diagnostics and menu-time combat-effect warm-up.
-- APK bytes: `46,934,602`; SHA-256: `bdfa129025878ffe597307a521f3a1816a3e859114f889892a82fcc5247adb41`.
+- The APK includes the current C# gameplay/services and imported art payload. It is a CI debug artifact, not a finished game release.
+- APK bytes: `47,074,829`; SHA-256: `06e2dc61e52df3d9cc949400ec62086d892d6cf1fcd6480dd944777ffb6ad050`.
 - Realme X2 Pro installation and performance profiling remain untested.
 
 
 The original 31-section requirement coverage is tracked in [GODOT_MASTER_PROMPT_PARITY.md](../Documentation/GODOT_MASTER_PROMPT_PARITY.md). The older Unity-era matrix is retained as historical context. The current run-75 APK is debug/test only; Realme X2 Pro installation and profiling have not been completed.
+
+Important content limitation: the run-94 APK packages eight original imported art resources only (four hero forms and Verdant Reach environment LOD/collision). Production enemy, boss and NPC models, the remaining four environment batches and game audio are not present. WorldBuilder currently builds Verdant Reach only and deliberately skips unmodelled combat encounters. See APK_CONTENT_AUDIT_RUN94.md and GODOT_MASTER_PROMPT_PARITY.md. This package is only CI evidence; it is not being presented as the completed game.
