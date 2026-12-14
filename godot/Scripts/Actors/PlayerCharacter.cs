@@ -30,6 +30,12 @@ public partial class PlayerCharacter : CharacterBody3D
     private bool _transformationLocked;
     private System.Action? _finishTransformation;
     private int _transformationSequence;
+    private Node? _nearestInteractable;
+    private string _interactionPrompt = "";
+    private float _interactionScanClock;
+
+    public event Action<string>? InteractionPromptChanged;
+    public string CurrentInteractionPrompt => _interactionPrompt;
 
     public override void _Ready()
     {
@@ -59,6 +65,7 @@ public partial class PlayerCharacter : CharacterBody3D
     public override void _PhysicsProcess(double deltaValue)
     {
         float delta = (float)deltaValue;
+        RefreshInteractionTarget(delta);
         if (!IsOnFloor()) Velocity += GetGravity() * delta;
         if (_transformationLocked)
         {
@@ -299,18 +306,47 @@ public partial class PlayerCharacter : CharacterBody3D
 
     private void InteractNearest()
     {
+        RefreshInteractionTarget(0.2f, true);
+        if (_nearestInteractable is WorldInteractable world)
+            world.Interact(this);
+        else if (_nearestInteractable is NpcDialogueController npc)
+            npc.Interact(this);
+    }
+
+    private void RefreshInteractionTarget(float delta, bool force = false)
+    {
+        _interactionScanClock += delta;
+        if (!force && _interactionScanClock < 0.15f) return;
+        _interactionScanClock = 0;
+
         Node? closest = null;
-        float bestDistance = 3.2f;
+        string closestPrompt = "";
+        float bestDistance = 2.4f;
         foreach (Node node in GetTree().GetNodesInGroup("interactables"))
         {
-            if (node is not Node3D interactable || !GodotObject.IsInstanceValid(interactable)) continue;
-            float distance = GlobalPosition.DistanceTo(interactable.GlobalPosition);
+            if (node is not Node3D target || !GodotObject.IsInstanceValid(target)) continue;
+            string prompt = node switch
+            {
+                WorldInteractable world => world.GetPrompt(),
+                NpcDialogueController npc => npc.GetPrompt(),
+                _ => ""
+            };
+            if (string.IsNullOrWhiteSpace(prompt)) continue;
+
+            float distance = GlobalPosition.DistanceTo(target.GlobalPosition);
             if (distance >= bestDistance) continue;
             bestDistance = distance;
             closest = node;
+            closestPrompt = prompt;
         }
-        if (closest is WorldInteractable world) world.Interact(this);
-        else if (closest is NpcDialogueController npc) npc.Interact(this);
+
+        if (_nearestInteractable == closest &&
+            string.Equals(_interactionPrompt, closestPrompt, StringComparison.Ordinal))
+            return;
+
+        _nearestInteractable = closest;
+        _interactionPrompt = closestPrompt;
+        InteractionPromptChanged?.Invoke(_interactionPrompt);
     }
 
     public void ApplyFormVisual(string formId)
