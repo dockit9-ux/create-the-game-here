@@ -11,15 +11,15 @@ public partial class WorldInteractable : StaticBody3D
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
-    [Export] public string ItemId { get; set; } = "item.healing_herb";
+    [Export] public string ItemId { get; set; } = "";
     [Export] public int ItemQuantity { get; set; } = 1;
-    [Export] public int CurrencyReward { get; set; } = 0;
+    [Export] public int CurrencyReward { get; set; } = 18;
     [Export] public string RequiredKeyItemId { get; set; } = "item.ancient_key";
     [Export] public NodePath LinkedBridgePath { get; set; } = new();
     [Export] public Vector3 BridgeRaiseOffset { get; set; } = new(0, 4.5f, 0);
     [Export] public float DoorOpenOffset { get; set; } = 3.2f;
-    [Export(PropertyHint.Range, "15,180,1")] public float DoorSwingDegrees { get; set; } = 95f;
-    [Export(PropertyHint.Range, "0.1,4,0.05")] public float DoorOpenDuration { get; set; } = 0.8f;
+    [Export(PropertyHint.Range, "30,180,1")] public float DoorSwingDegrees { get; set; } = 94f;
+    [Export(PropertyHint.Range, "0.1,4,0.05")] public float DoorOpenDuration { get; set; } = 1.1f;
     [Export] public string BonusItemId { get; set; } = "";
     [Export] public int BonusItemQuantity { get; set; } = 0;
     [Export] public float HealingReward { get; set; } = 10f;
@@ -51,14 +51,16 @@ public partial class WorldInteractable : StaticBody3D
         {
             InteractableKind.Shrine => english ? "Rest at shrine" : "استرح عند المزار",
             InteractableKind.Chest when WorldPersistentState.Instance.IsCacheOpened(Identifier) => "",
-            InteractableKind.Chest => english ? "Open treasure cache" : "افتح صندوق الكنز",
+            InteractableKind.Chest when !CanAcceptChestRewards() =>
+                english ? "Inventory full — make room first" : "الحقيبة ممتلئة — أفرغ مساحة أولاً",
+            InteractableKind.Chest => english ? "Open treasure cache" : "افتح الصندوق",
             InteractableKind.Resource when WorldPersistentState.Instance.IsObjectDestroyed(Identifier) => "",
             InteractableKind.Resource => english ? "Gather resource" : "اجمع المورد",
             InteractableKind.Campfire => english ? "Rest at campfire" : "استرح عند موقد النار",
             InteractableKind.LockedDoor when WorldPersistentState.Instance.IsDoorOpened(Identifier) => "",
             InteractableKind.LockedDoor when InventoryService.Instance.Count(GameCatalog.NormalizeItemId(RequiredKeyItemId)) <= 0 =>
-                english ? "Requires ancient key" : "يتطلب مفتاح الأطلال القديم",
-            InteractableKind.LockedDoor => english ? "Open ancient door" : "افتح الباب القديم",
+                english ? "Sealed door — requires the Ancient Ruins Key" : "باب مختوم — يحتاج مفتاح الأطلال",
+            InteractableKind.LockedDoor => english ? "Use the Ancient Key to open the door" : "استخدم مفتاح الأطلال لفتح الباب",
             InteractableKind.Lever when WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
             InteractableKind.Lever => english ? "Activate mechanism" : "فعّل الآلية",
             InteractableKind.CraftingStation => english ? "Use crafting table" : "استخدم طاولة الصنع",
@@ -103,41 +105,64 @@ public partial class WorldInteractable : StaticBody3D
 
     private bool UseShrine()
     {
-        bool discovered = WorldService.Instance.ActivateShrine(Identifier);
+        WorldService.Instance.ActivateShrine(Identifier);
         GameState.Instance.Heal(GameState.Instance.MaxHealth);
         GameState.Instance.RestoreEnergy(GameState.Instance.MaxEnergy);
         GameState.Instance.Stamina = GameState.Instance.MaxStamina;
         SaveService.Instance.RequestAutosave();
-        return discovered;
+        return true;
+    }
+
+    private bool CanAcceptChestRewards()
+    {
+        InventoryService inventory = InventoryService.Instance;
+        string primaryId = string.IsNullOrWhiteSpace(ItemId)
+            ? "" : GameCatalog.NormalizeItemId(ItemId);
+        int primaryQuantity = string.IsNullOrWhiteSpace(primaryId) ? 0 : Math.Max(0, ItemQuantity);
+        string bonusId = string.IsNullOrWhiteSpace(BonusItemId)
+            ? "" : GameCatalog.NormalizeItemId(BonusItemId);
+        int bonusQuantity = string.IsNullOrWhiteSpace(bonusId) ? 0 : Math.Max(0, BonusItemQuantity);
+
+        if (primaryQuantity > 0 && !inventory.CanAddItem(primaryId, primaryQuantity))
+            return false;
+        if (bonusQuantity > 0 && !inventory.CanAddItem(bonusId, bonusQuantity))
+            return false;
+        return true;
     }
 
     private bool OpenCache()
     {
-        if (WorldPersistentState.Instance.IsCacheOpened(Identifier)) return false;
+        if (WorldPersistentState.Instance.IsCacheOpened(Identifier) || !CanAcceptChestRewards())
+            return false;
+
         InventoryService inventory = InventoryService.Instance;
-        string id = GameCatalog.NormalizeItemId(ItemId);
-        int quantity = Math.Max(1, ItemQuantity);
+        string primaryId = string.IsNullOrWhiteSpace(ItemId)
+            ? "" : GameCatalog.NormalizeItemId(ItemId);
+        int primaryQuantity = string.IsNullOrWhiteSpace(primaryId) ? 0 : Math.Max(0, ItemQuantity);
         string bonusId = string.IsNullOrWhiteSpace(BonusItemId)
             ? "" : GameCatalog.NormalizeItemId(BonusItemId);
-        int bonusQuantity = string.IsNullOrWhiteSpace(bonusId) ? 0 : Math.Max(1, BonusItemQuantity);
+        int bonusQuantity = string.IsNullOrWhiteSpace(bonusId) ? 0 : Math.Max(0, BonusItemQuantity);
 
-        // Validate both rewards first. If the second grant still fails, roll back the first.
-        if (!inventory.CanAddItem(id, quantity)) return false;
-        if (bonusQuantity > 0 && !inventory.CanAddItem(bonusId, bonusQuantity)) return false;
-        if (!inventory.AddItem(id, quantity)) return false;
+        // Grant only configured item rewards. Validate all capacity before mutation and
+        // roll back the primary item if the secondary grant unexpectedly fails.
+        if (primaryQuantity > 0 && !inventory.AddItem(primaryId, primaryQuantity))
+            return false;
         if (bonusQuantity > 0 && !inventory.AddItem(bonusId, bonusQuantity))
         {
-            inventory.RemoveItem(id, quantity);
+            if (primaryQuantity > 0) inventory.RemoveItem(primaryId, primaryQuantity);
             return false;
         }
 
         if (CurrencyReward > 0) inventory.AddCurrency(CurrencyReward);
         if (HealingReward > 0) GameState.Instance.Heal(HealingReward);
         if (EnergyReward > 0) GameState.Instance.RestoreEnergy(EnergyReward);
+
+        // Commit persistent world state only after every configured reward is delivered.
         WorldPersistentState.Instance.MarkCacheOpened(Identifier);
         WorldService.Instance.RecordTreasureOpened();
         SetDisabledState();
-        SaveService.Instance.RequestAutosave();
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Treasure cache '{Identifier}' opened, but the checkpoint could not be written.");
         return true;
     }
 
@@ -189,7 +214,8 @@ public partial class WorldInteractable : StaticBody3D
         QuestService.Instance.AddProgressBySignal("world.ancient_door_opened");
         CollisionShape3D? collider = GetNodeOrNull<CollisionShape3D>("CollisionShape3D");
         if (collider is not null) collider.Disabled = true;
-        SaveService.Instance.RequestAutosave();
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Ancient door '{Identifier}' opened, but the checkpoint could not be written.");
     }
 
     private void ApplyOpenDoorState()
@@ -198,8 +224,8 @@ public partial class WorldInteractable : StaticBody3D
             Rotation.X,
             Rotation.Y + Mathf.DegToRad(DoorSwingDegrees),
             Rotation.Z);
-        CollisionShape3D? collider = GetNodeOrNull<CollisionShape3D>("CollisionShape3D");
-        if (collider is not null) collider.Disabled = true;
+        foreach (CollisionShape3D collider in FindDescendants<CollisionShape3D>(this))
+            collider.Disabled = true;
     }
 
     private bool ActivateLever()
@@ -222,9 +248,18 @@ public partial class WorldInteractable : StaticBody3D
 
     private void SetDisabledState()
     {
-        CollisionShape3D? collider = GetNodeOrNull<CollisionShape3D>("CollisionShape3D");
-        if (collider is not null) collider.Disabled = true;
-        foreach (Node node in GetChildren())
-            if (node is MeshInstance3D mesh) mesh.Visible = false;
+        foreach (CollisionShape3D collider in FindDescendants<CollisionShape3D>(this))
+            collider.Disabled = true;
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(this))
+            mesh.Visible = false;
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
+    {
+        if (root is T match)
+            yield return match;
+        foreach (Node child in root.GetChildren())
+            foreach (T descendant in FindDescendants<T>(child))
+                yield return descendant;
     }
 }
