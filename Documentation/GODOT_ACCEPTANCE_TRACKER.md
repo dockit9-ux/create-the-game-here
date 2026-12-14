@@ -9,16 +9,16 @@ Updated: 2026-12-14. Active work branch: `feature/godot-mobile-rendering-foundat
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
-| C# solution build | Godot .NET solution restore/build succeeded in run #31 | Passed |
+| C# solution build | Godot .NET solution restore/build succeeded in run #75 | Passed |
 | Godot resource import | Headless Godot import completed in run #31 | Passed |
-| C# smoke suite | 112 passed, 0 failed in run #31 | Passed |
-| Android ARM64 debug export | Run #31 generated a 47,053,912-byte APK | Passed |
+| C# smoke suite | 116 passed, 0 failed in run #75 | Passed |
+| Android ARM64 debug export | Run #75 generated a 47,058,093-byte APK | Passed |
 | APK package checks | ZIP integrity, AndroidManifest and arm64-v8a ABI verified | Passed |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in Mono publish/arm64 payload | Passed |
 | Realme X2 Pro installation | No physical installation evidence | Pending |
 | Device stability and performance | No sustained FPS/frame-time, memory, thermal, battery or crash report | Pending |
 
-Run #73 APK SHA-256: `1fb548c9e089ccb7b039f15c0a3b4a533b75bfed64ddfb35e302af9c3d3ea748`.
+Run #75 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`.
 
 ## Source and art preservation
 
@@ -66,12 +66,12 @@ Run #73 APK SHA-256: `1fb548c9e089ccb7b039f15c0a3b4a533b75bfed64ddfb35e302af9c3d
 - Keep PR #2 draft until code review and acceptance evidence justify integration. Do not merge unverified content into the migration base branch.
 
 
-Latest run #31 additionally compiles and packages the pause-safe NPC dialogue-session port. This does not imply that NPC models or populated world scenes are present.
+Run #31 is retained as historical evidence for the NPC dialogue-session port. Run #75 is the latest verified build. The dialogue code still does not imply that NPC models or populated world scenes are present.
 
 
-## Updated gameplay ports and pending build (run #75)
+## Latest gameplay ports (run #75 verified)
 
-- Enemy AI port now contains all ten archetype profiles and distinct movement/attack behavior; boss AI now has source-matched attack patterns, telegraph indicators, phase scaling, stagger cancellation and defeat signals.
+- Enemy AI port contains all ten archetype profiles and distinct movement/attack behavior; boss AI has source-matched attack patterns, telegraph indicators, phase scaling, stagger cancellation and defeat signals.
 - Combat tuning centralizes per-weapon combo/hit geometry, stamina/dodge/parry timing and bow projectile ballistics.
-- Eight energy-ability execution branches were just brought closer to the Unity source: transformation/progression damage multipliers, dash invulnerability, piercing/knockback, forward arc, ground/radial area centers and visible delayed-impact telegraph.
-- Actions run #75 has passed source validation, .NET C# solution build, Godot import and the C# test step; Android ARM64 export/package integrity is still running. Do not call the post-ability APK accepted until the final step completes.
+- Eight energy-ability execution branches now include transformation/progression damage multipliers, dash invulnerability, piercing/knockback, forward arc, ground/radial area centers and visible delayed-impact telegraph.
+- Actions run #75 completed source validation, .NET C# build, Godot import, **116 passed / 0 failed**, Android ARM64 export and APK integrity verification. The next build (#77) is checking documentation-only changes.
