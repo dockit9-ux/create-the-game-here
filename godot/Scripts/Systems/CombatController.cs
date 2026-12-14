@@ -48,7 +48,7 @@ public partial class CombatController : Node
         foreach (string key in _cooldowns.Keys.ToArray())
             _cooldowns[key] = Math.Max(0, _cooldowns[key] - delta);
         _comboResetTimer = Math.Max(0, _comboResetTimer - delta);
-        if (_chargingHeavy) _chargeSeconds = Math.Min(1.15, _chargeSeconds + delta);
+        if (_chargingHeavy) _chargeSeconds = Math.Min(CombatTuning.MaximumHeavyChargeSeconds, _chargeSeconds + delta);
         if (IsBlocking && !GameState.Instance.SpendStamina(CombatTuning.BlockStaminaPerSecond * (float)delta))
             SetBlocking(false);
         if (_weaponEnhancementRemaining > 0)
@@ -94,7 +94,7 @@ public partial class CombatController : Node
                 if (_dualBladeSecondStrikePending)
                 {
                     _dualBladeSecondStrikePending = false;
-                    _dualBladeSecondStrikeDelayRemaining = .12;
+                    _dualBladeSecondStrikeDelayRemaining = CombatTuning.DualBladeSecondStrikeDelaySeconds;
                     _activeRemaining = 0;
                 }
                 else
@@ -108,7 +108,7 @@ public partial class CombatController : Node
         {
             _phase = AttackPhase.Idle;
             // Preserve the combo continuity window while starting a buffered follow-up.
-            _comboResetTimer = 1.1;
+            _comboResetTimer = CombatTuning.ComboResetSeconds;
             if (_queuedAttack)
             {
                 bool queuedHeavy = _queuedHeavy;
@@ -150,8 +150,8 @@ public partial class CombatController : Node
         float chargedSeconds = (float)_chargeSeconds;
         _chargeSeconds = 0;
         if (_phase != AttackPhase.Idle || IsBlocking) return false;
-        const float minimumCharge = .22f;
-        const float maximumCharge = 1.15f;
+        float minimumCharge = CombatTuning.MinimumHeavyChargeSeconds;
+        float maximumCharge = CombatTuning.MaximumHeavyChargeSeconds;
         float chargeRatio = Math.Clamp(
             (chargedSeconds - minimumCharge) / (maximumCharge - minimumCharge), 0, 1);
         return StartAttackInternal(true, chargeRatio);
@@ -161,7 +161,9 @@ public partial class CombatController : Node
     {
         WeaponDefinition weapon = CurrentWeapon;
         float safeCharge = heavy ? Mathf.Clamp(chargeRatio, 0f, 1f) : 0f;
-        float staminaCost = heavy ? 18f + safeCharge * 8f : 0f;
+        float staminaCost = heavy
+            ? CombatTuning.HeavyAttackStaminaCost + safeCharge * CombatTuning.ChargedHeavyAdditionalStaminaCost
+            : 0f;
         if (staminaCost > 0 && !GameState.Instance.SpendStamina(staminaCost))
             return false;
 
@@ -174,26 +176,21 @@ public partial class CombatController : Node
             _comboStep = 1;
         _comboResetTimer = 0;
 
-        int comboLength = weapon.Style switch
-        {
-            "dual_blades" => 4,
-            "greatsword" => 2,
-            "bow" => 1,
-            _ => 3
-        };
+        int comboLength = CombatTuning.GetMaximumComboSteps(weapon.Style);
         if (_comboStep > comboLength) _comboStep = 1;
 
         float formMultiplier = 1f;
         if (GameCatalog.Forms.TryGetValue(GameState.Instance.ActiveForm, out FormDefinition? form))
             formMultiplier = form.DamageMultiplier;
 
-        float comboMultiplier = heavy ? 1.35f : GetLightComboMultiplier(weapon.Style, _comboStep);
-        float chargeMultiplier = heavy ? Mathf.Lerp(1f, 1.8f, safeCharge) : 1f;
+        float comboMultiplier = heavy ? CombatTuning.HeavyAttackDamageMultiplier :
+            CombatTuning.GetLightComboMultiplier(weapon.Style, _comboStep);
+        float chargeMultiplier = heavy ? Mathf.Lerp(1f, CombatTuning.MaximumHeavyChargeDamageMultiplier, safeCharge) : 1f;
         float contextMultiplier = 1f;
         bool sprintAttack = _owner.IsSprinting;
         bool aerialAttack = !_owner.IsGrounded;
-        if (sprintAttack) contextMultiplier *= 1.16f;
-        if (aerialAttack) contextMultiplier *= 1.12f;
+        if (sprintAttack) contextMultiplier *= CombatTuning.SprintAttackDamageMultiplier;
+        if (aerialAttack) contextMultiplier *= CombatTuning.AirborneAttackDamageMultiplier;
 
         float baseDamage = heavy ? weapon.HeavyDamage : weapon.LightDamage;
         _attackDamage = baseDamage * comboMultiplier * chargeMultiplier * contextMultiplier *
@@ -201,24 +198,25 @@ public partial class CombatController : Node
             EquipmentService.Instance.WeaponDamageMultiplier(weapon.Id) *
             _weaponEnhancementMultiplier;
 
-        _attackRange = weapon.AttackReach * (sprintAttack ? 1.2f : 1f);
-        _attackHeightOffset = aerialAttack ? .38f : 0f;
+        _attackRange = weapon.AttackReach * (sprintAttack ? CombatTuning.SprintAttackReachMultiplier : 1f);
+        _attackHeightOffset = aerialAttack ? CombatTuning.AerialAttackHeightOffset : 0f;
         _attackRadius = weapon.AttackRadius;
         _wideGreatswordSweep = weapon.Style == "greatsword";
         _spearThrust = weapon.Style == "spear";
         _energyRadialPulse = weapon.Style == "energy_weapon" && heavy;
-        if (_wideGreatswordSweep) _attackRadius *= 1.45f;
+        if (_wideGreatswordSweep) _attackRadius *= CombatTuning.GreatswordSweepRadiusMultiplier;
         if (_spearThrust)
         {
-            _attackRadius *= .58f;
-            _attackRange += 1.35f;
+            _attackRadius *= CombatTuning.SpearThrustRadiusMultiplier;
+            _attackRange += CombatTuning.SpearThrustReachBonus;
         }
-        if (_energyRadialPulse) _attackRadius *= 1.65f;
+        if (_energyRadialPulse) _attackRadius *= CombatTuning.EnergyPulseRadiusMultiplier;
 
         _dualBladeSecondStrikePending = weapon.Style == "dual_blades" && !heavy;
         _dualBladeSecondStrikeDelayRemaining = 0;
         _dualBladeStrikeWindow = weapon.LightActive * .5f;
-        if (_dualBladeSecondStrikePending) _attackDamage *= .52f;
+        if (_dualBladeSecondStrikePending)
+            _attackDamage *= CombatTuning.DualBladeStrikeDamageMultiplier;
 
         _phase = AttackPhase.Windup;
         _phaseTimer = heavy
@@ -226,18 +224,6 @@ public partial class CombatController : Node
             : weapon.LightWindup;
         _owner.PlayCombatAction(heavy);
         return true;
-    }
-
-    private static float GetLightComboMultiplier(string weaponStyle, int step)
-    {
-        return weaponStyle switch
-        {
-            "dual_blades" => step == 1 ? .86f : step == 2 ? .94f : step == 3 ? 1.05f : 1.18f,
-            "greatsword" => step == 1 ? 1.05f : 1.45f,
-            "spear" => .95f + (step - 1) * .16f,
-            "energy_weapon" => 1f + (step - 1) * .18f,
-            _ => 1f + (step - 1) * .12f
-        };
     }
 
     private void ScanAttackTargets()
@@ -250,9 +236,12 @@ public partial class CombatController : Node
             {
                 _bowProjectileFired = true;
                 EnergyProjectile.Spawn(_owner.GetTree().CurrentScene,
-                    attackOrigin + Vector3.Up * 1.25f + forward * .65f,
-                    forward, _attackDamage, 34f, .09f, 110f,
-                    gravity: 9.81f, lifetime: 3.2f, knockback: 1.2f);
+                    attackOrigin + Vector3.Up * 1.25f + forward * CombatTuning.BowProjectileMuzzleOffset,
+                    forward, _attackDamage, CombatTuning.BowProjectileSpeed,
+                    CombatTuning.BowProjectileCollisionRadius, 110f,
+                    gravity: CombatTuning.BowProjectileGravity,
+                    lifetime: CombatTuning.BowProjectileLifetimeSeconds,
+                    knockback: CombatTuning.BowProjectileKnockback);
             }
             return;
         }
@@ -327,7 +316,8 @@ public partial class CombatController : Node
     {
         if (source is EnemyCharacter directEnemy && GodotObject.IsInstanceValid(directEnemy))
         {
-            directEnemy.ApplyStagger(directEnemy is BossCharacter ? .65f : .9f);
+            directEnemy.ApplyStagger(directEnemy is BossCharacter ? CombatTuning.PerfectParryBossStaggerSeconds :
+                CombatTuning.PerfectParryEnemyStaggerSeconds);
             return;
         }
 
@@ -342,7 +332,8 @@ public partial class CombatController : Node
             nearest = enemy;
         }
         if (nearest is not null)
-            nearest.ApplyStagger(nearest is BossCharacter ? .65f : .9f);
+            nearest.ApplyStagger(nearest is BossCharacter ? CombatTuning.PerfectParryBossStaggerSeconds :
+                CombatTuning.PerfectParryEnemyStaggerSeconds);
     }
 
     public bool CastAbility(string abilityId)
