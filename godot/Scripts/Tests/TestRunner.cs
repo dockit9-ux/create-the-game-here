@@ -643,8 +643,9 @@ public partial class TestRunner : Node
             bool hasTransformation = instance.GetNodeOrNull<TransformationController>("TransformationController") is not null;
             bool hasAnimation = instance.GetNodeOrNull<Actors.HeroAnimationDriver>("HeroAnimationDriver") is not null;
             bool hasTargetLock = instance.GetNodeOrNull<TargetLockController>("TargetLockController") is not null;
-            GD.Print($"[EOTR][PLAYER] actor={hasActor}, combat={hasCombat}, transform={hasTransformation}, animation={hasAnimation}, targetLock={hasTargetLock}");
-            return hasActor && hasCombat && hasTransformation && hasAnimation && hasTargetLock;
+            bool hasInteractor = instance.GetNodeOrNull<World.PlayerInteractor>("PlayerInteractor") is not null;
+            GD.Print($"[EOTR][PLAYER] actor={hasActor}, combat={hasCombat}, transform={hasTransformation}, animation={hasAnimation}, targetLock={hasTargetLock}, interactor={hasInteractor}");
+            return hasActor && hasCombat && hasTransformation && hasAnimation && hasTargetLock && hasInteractor;
         }
         finally
         {
