@@ -19,6 +19,8 @@ public partial class GameState : Node
     public float Energy { get; set; } = 25;
     public float MaxStamina { get; set; } = 100;
     public float Stamina { get; set; } = 100;
+    public const float StaminaRegenerationRate = 24f;
+    public const float StaminaRegenerationDelay = .85f;
 
     public int Level { get; set; } = 1;
     public long Experience { get; set; }
@@ -70,7 +72,7 @@ public partial class GameState : Node
             _staminaRegenDelay = Math.Max(0, _staminaRegenDelay - delta);
         else if (Stamina < MaxStamina)
         {
-            Stamina = Math.Min(MaxStamina, Stamina + 18f * (float)delta);
+            Stamina = Math.Min(MaxStamina, Stamina + StaminaRegenerationRate * (float)delta);
             EmitSignal(SignalName.StateChanged);
         }
     }
@@ -108,7 +110,7 @@ public partial class GameState : Node
     {
         if (amount < 0 || Stamina < amount) return false;
         Stamina -= amount;
-        _staminaRegenDelay = .8;
+        _staminaRegenDelay = StaminaRegenerationDelay;
         EmitSignal(SignalName.StateChanged);
         return true;
     }
