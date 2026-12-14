@@ -36,7 +36,8 @@ public sealed record AbilityDefinition(string Id, string UnityId, string NameAr,
     float EnergyCost, float Cooldown, float ForwardOffset, float Radius, float Damage, string Behavior,
     float ProjectileSpeed = 0, float DashDistance = 0, float Duration = 0,
     float DamageMultiplier = 1, float BonusEnergyCost = 0, float Delay = 0,
-    int PierceCount = 0, string Color = "");
+    int PierceCount = 0, string Color = "",
+    float Knockback = 3f, float EffectLifetime = 3f);
 public sealed record EnemyDefinition(string Id, float Health, float Damage, float Speed, float Range, string Role);
 public enum BossAttackStyle { MeleeSweep, GroundShockwave, RiftProjectile }
 
