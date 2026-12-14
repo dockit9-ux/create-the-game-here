@@ -30,6 +30,7 @@ public partial class EnemyCharacter : CharacterBody3D
     private MeshInstance3D? _visual;
     private bool _dead;
     private bool _rangedAttack;
+    private double _staggerRemaining;
 
     public override void _Ready()
     {
@@ -63,6 +64,18 @@ public partial class EnemyCharacter : CharacterBody3D
         RecoveryRemaining = Math.Max(0, RecoveryRemaining - delta);
         if (!IsOnFloor()) Velocity += GetGravity() * delta;
         else if (Velocity.Y < 0) Velocity = new Vector3(Velocity.X, -.5f, Velocity.Z);
+
+        if (_staggerRemaining > 0)
+        {
+            _staggerRemaining = Math.Max(0, _staggerRemaining - delta);
+            _telegraphClock = 0;
+            Velocity = new Vector3(
+                Mathf.MoveToward(Velocity.X, 0, 18 * delta),
+                Velocity.Y,
+                Mathf.MoveToward(Velocity.Z, 0, 18 * delta));
+            MoveAndSlide();
+            return;
+        }
 
         if (Target is null || !GodotObject.IsInstanceValid(Target) || !Target.IsInsideTree())
         {
@@ -153,6 +166,16 @@ public partial class EnemyCharacter : CharacterBody3D
         else if (currentDistance <= AttackRange + 1.1f)
             Target.TakeDamage(AttackDamage, GlobalPosition);
         RefreshMaterial();
+    }
+
+    public virtual void ApplyStagger(float duration)
+    {
+        if (_dead || duration <= 0) return;
+        _staggerRemaining = Math.Max(_staggerRemaining, duration);
+        _telegraphClock = 0;
+        RecoveryRemaining = Math.Max(RecoveryRemaining, duration);
+        AttackCooldown = Math.Max(AttackCooldown, duration);
+        RefreshMaterial(true);
     }
 
     public virtual void TakeDamage(float amount, Vector3 sourcePosition)
