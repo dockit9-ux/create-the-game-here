@@ -164,8 +164,15 @@ public partial class EnemyCharacter : CharacterBody3D
                 11f, .20f, AttackRange + 6f, hostile: true);
         }
         else if (currentDistance <= AttackRange + 1.1f)
-            Target.TakeDamage(AttackDamage, GlobalPosition);
+            Target.TakeDamage(AttackDamage, GlobalPosition, this);
         RefreshMaterial();
+    }
+
+    public void ApplyKnockback(Vector3 direction, float force)
+    {
+        if (_dead || force <= 0 || direction.LengthSquared() < .001f) return;
+        Vector3 impulse = direction.Normalized() * Math.Min(force, 20f);
+        Velocity += impulse;
     }
 
     public virtual void ApplyStagger(float duration)
