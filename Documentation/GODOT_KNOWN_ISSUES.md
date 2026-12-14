@@ -68,3 +68,10 @@ Updated: 2026-12-14.
 - Godot emitted a non-fatal message that no project icon is configured. The APK still passed archive/manifest/ABI checks, but the final original game icon remains a presentation task; do not replace it with a fake production logo.
 - Godot emitted `EditorSettings not instantiated yet` when querying `export/android/shutdown_adb_on_exit`. This did not stop export and is not evidence of a runtime crash. Review the headless export-settings warning when hardening the workflow.
 - No APK install or device profiling has been performed on the Realme X2 Pro / Android 11.
+
+
+## Latest verified build and dialogue port (run #31)
+
+- Run #31 passed .NET solution build, Godot import, C# smoke tests (48/0), ARM64 export and APK archive/manifest/ABI checks. The managed C# assembly is present in the package.
+- The NPC dialogue session port compiles and is included in the APK. It has not yet been exercised through a physical touchscreen session; scene population still awaits original NPC models.
+- The non-fatal missing-project-icon and headless EditorSettings messages noted above remain open.

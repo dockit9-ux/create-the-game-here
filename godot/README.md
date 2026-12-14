@@ -26,7 +26,7 @@ The checked original art tree currently contains no production enemy/boss/NPC mo
 The source foundation includes:
 - Catalogues for five regions, six weapon types, five armour sets, eight techniques, four forms, ten enemy archetypes, five boss records, six original starter skills, multi-objective quests, thirteen NPC dialogue records and regional map-location metadata.
 - C# services for player resources/attributes, progression, inventory/crafting, equipment/upgrades, quest journal/rewards, discovery, persistent world flags, audio buses, three-slot saves and a Unity schema-v1–v8 import path.
-- C# components for third-person movement/camera, touch controls and two-finger zoom, target lock, timed/charged/queued combat, guard/perfect parry, projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, world interactions, hazards, destructibles, and map/journal/inventory/equipment/skills/menu UI.
+- C# components for third-person movement/camera, touch controls and two-finger zoom, target lock, timed/charged/queued combat, guard/perfect parry, projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, world interactions, hazards, destructibles, pause-safe sequential NPC dialogue with explicit quest acceptance/decline and completed-quest dialogue, and map/journal/inventory/equipment/skills/menu UI.
 - Runtime Android quality controls for 3D resolution scale, frame cap, shadow mode/distance and environment LOD scale.
 - Lease-safe C# scene pooling for repeated projectiles/effects, with bounded retention, collision/process deactivation and reuse regression coverage.
 - Opt-in Arabic/English diagnostics overlay for averaged frame time, CPU/physics time, draw calls, memory, active enemies/bosses, pool counts and Godot pipeline-compilation counters (Canvas/Mesh/Surface/Draw/Specialization).
@@ -40,7 +40,7 @@ GitHub Actions workflow: `.github/workflows/godot-android.yml`.
 
 It installs the official Godot/Android toolchain, checks original art file hashes, restores/builds .NET, imports Godot resources, runs C# logic/save tests, exports Android ARM64 debug APK and checks the archive/manifest/ABI. Successful builds upload a short-retention artifact and create a prerelease test tag.
 
-Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run #10 produced an APK archive but its log contained C# export-plugin errors because the Visual Studio solution was missing; that artifact was rejected. The solution and fatal export-log checks were then added. Run #11 passed the solution build, resource import, 47/0 smoke tests and ARM64 export with the managed assembly included. After adding lease-safe pooling and diagnostics, run #20 passed the .NET solution build, Godot resource import, **48 tests passed / 0 failed**, Android ARM64 export, archive/manifest/ABI checks and confirmed the published C# assembly inside the APK. SHA-256: `e0f41fa2c94655d8631a8bde7b4b8e50c983e32de240173fb55761b2b8cb4ffb`; APK size: 46,922,314 bytes. Run #20 is a pull-request workflow artifact, not a signed production release.
+Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run #10 produced an APK archive but its log contained C# export-plugin errors because the Visual Studio solution was missing; that artifact was rejected. The solution and fatal export-log checks were then added. Run #11 passed the solution build, resource import, 47/0 smoke tests and ARM64 export with the managed assembly included. After adding lease-safe pooling, diagnostics and the pause-safe sequential NPC dialogue/explicit quest-choice port, run #31 passed the .NET solution build, Godot resource import, **48 tests passed / 0 failed**, Android ARM64 export, archive/manifest/ABI checks and confirmed the published C# assembly inside the APK. SHA-256: `bdfa129025878ffe597307a521f3a1816a3e859114f889892a82fcc5247adb41`; APK size: 46,934,602 bytes. Run #31 is a pull-request workflow artifact, not a signed production release.
 
 Only standard GitHub-hosted Actions are used. No paid runner, paid build service, card, billing or overage is enabled. If included free Actions allowance is exhausted, builds remain blocked rather than charged.
 
@@ -57,3 +57,13 @@ Jolt Physics is selected as the built-in 3D physics engine. The default gameplay
 Godot 4.4+ automatically precompiles many Mobile/Forward+ rendering pipelines as meshes and scenes are loaded. The main menu deliberately loads the preserved hero and Verdant Reach assets early. Future region loads must warm representative materials/effects behind a loading screen and be checked with Godot's pipeline-compilation monitors; renderer features must not be switched during active combat.
 
 See Documentation/GODOT_RENDERING_AND_TECH_STACK.md for the feature matrix, mobile fallbacks and profiling gates, and Documentation/GODOT_SOURCE_PORT_LEDGER.md for the Unity-to-Godot source/asset preservation audit.
+
+
+## Latest verified build (run #31)
+
+- C# solution build and Godot resource import passed.
+- C# smoke tests: **48 passed, 0 failed**.
+- Android ARM64 debug APK archive, manifest, ABI and managed C# assembly checks passed.
+- The APK includes the current `NpcDialogueController` implementation, runtime pooling, performance diagnostics and menu-time combat-effect warm-up.
+- APK bytes: `46,934,602`; SHA-256: `bdfa129025878ffe597307a521f3a1816a3e859114f889892a82fcc5247adb41`.
+- Realme X2 Pro installation and performance profiling remain untested.

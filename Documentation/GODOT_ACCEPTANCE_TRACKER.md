@@ -9,16 +9,16 @@ Updated: 2026-12-14. Active work branch: `feature/godot-mobile-rendering-foundat
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
-| C# solution build | Godot .NET solution restore/build succeeded in run #20 | Passed |
-| Godot resource import | Headless Godot import completed in run #20 | Passed |
-| C# smoke suite | 48 passed, 0 failed in run #20 | Passed |
-| Android ARM64 debug export | Run #20 generated a 46,922,314-byte APK | Passed |
+| C# solution build | Godot .NET solution restore/build succeeded in run #31 | Passed |
+| Godot resource import | Headless Godot import completed in run #31 | Passed |
+| C# smoke suite | 48 passed, 0 failed in run #31 | Passed |
+| Android ARM64 debug export | Run #31 generated a 46,934,602-byte APK | Passed |
 | APK package checks | ZIP integrity, AndroidManifest and arm64-v8a ABI verified | Passed |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in Mono publish/arm64 payload | Passed |
 | Realme X2 Pro installation | No physical installation evidence | Pending |
 | Device stability and performance | No sustained FPS/frame-time, memory, thermal, battery or crash report | Pending |
 
-Run #20 APK SHA-256: `e0f41fa2c94655d8631a8bde7b4b8e50c983e32de240173fb55761b2b8cb4ffb`.
+Run #31 APK SHA-256: `bdfa129025878ffe597307a521f3a1816a3e859114f889892a82fcc5247adb41`.
 
 ## Source and art preservation
 
@@ -39,7 +39,7 @@ Run #20 APK SHA-256: `e0f41fa2c94655d8631a8bde7b4b8e50c983e32de240173fb55761b2b8
 | Combat and weapons | End-to-end weapon-specific movesets, combo buffering, attack windows, ranged hits, perfect parry, hit reactions and finishers |
 | Transformations | Four unique visual identities, bespoke animation/camera/effects/audio, skip-safe restoration and distinct form gameplay |
 | Enemies and bosses | Original models, rigged animations, navigation, archetype-specific AI, phase attacks, arenas, telegraphs and rewards |
-| Quests and NPCs | Original NPC assets/scenes, full dialogue sessions, quest chains, merchant buy/sell and trainer flows |
+| Quests and NPCs | Pause-safe sequential dialogue, completed-quest dialogue and explicit quest accept/decline now implemented; original NPC assets/scenes, quest chains, merchant buy/sell and trainer flows remain |
 | Five regions | Four missing authored environments, connected world streaming, landmarks, caves, villages/dungeons, secrets, wildlife and region-specific encounters |
 | World interaction | Real chests, doors, levers, bridges, moving platforms, destructibles, resources, shrines, campfires, traps and secret rooms, each wired to original scene assets |
 | Weather and atmosphere | Original regional effects, weather particles/audio/surface response, time-of-day quality and budget |
@@ -64,3 +64,6 @@ Run #20 APK SHA-256: `e0f41fa2c94655d8631a8bde7b4b8e50c983e32de240173fb55761b2b8
 - Do not activate billing, paid runners, paid asset services, cards or overages.
 - Keep the Unity source and Blender files; do not regenerate or overwrite original art as part of migration.
 - Keep PR #2 draft until code review and acceptance evidence justify integration. Do not merge unverified content into the migration base branch.
+
+
+Latest run #31 additionally compiles and packages the pause-safe NPC dialogue-session port. This does not imply that NPC models or populated world scenes are present.

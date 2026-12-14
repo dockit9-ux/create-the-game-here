@@ -82,3 +82,11 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Godot run #20 compiled the C# solution, imported the project, ran 48 smoke checks with 0 failures, exported the ARM64 debug APK and verified the APK archive/manifest/ABI. The managed assembly was confirmed in the exported package.
 - The focused pool smoke check verifies that a second rent reuses the same Node instance and obtains a new lease ID. Broader reset behavior for pooled AI, audio, particles and all transient effects remains to be covered.
 - This build result does not certify all 86 Unity runtime modules as ported, nor does it certify imported animation fidelity, full world gameplay or physical-device performance.
+
+
+## NPC dialogue session parity (2026-12-14)
+
+- The Godot NPC controller now follows the preserved Unity `DialogueSession` behavior: sequential lines instead of one-line-per-interaction, completed-quest dialogue selection, gameplay pause while the session is open, explicit quest accept/decline, result feedback, and restoration of the previous pause state on close or NPC removal.
+- Quest offers are not accepted automatically. The controller verifies that the quest exists and is neither active nor complete before presenting the choice.
+- This is a code/session-system port; original NPC character models, production NPC scene placement and end-to-end in-world interactions are still blocked by missing verified NPC art.
+- Godot Actions run #31 compiled this controller and exported it in the ARM64 APK; the existing smoke suite remains 48/0. Full touchscreen interaction on the Realme device is still pending.
