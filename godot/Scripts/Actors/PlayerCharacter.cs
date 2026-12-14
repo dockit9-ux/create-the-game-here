@@ -35,6 +35,7 @@ public partial class PlayerCharacter : CharacterBody3D
     private float _interactionScanClock;
 
     public event Action<string>? InteractionPromptChanged;
+    public event Action? Interacted;
     public string CurrentInteractionPrompt => _interactionPrompt;
 
     public override void _Ready()
@@ -307,10 +308,15 @@ public partial class PlayerCharacter : CharacterBody3D
     private void InteractNearest()
     {
         RefreshInteractionTarget(0.2f, true);
-        if (_nearestInteractable is WorldInteractable world)
-            world.Interact(this);
-        else if (_nearestInteractable is NpcDialogueController npc)
-            npc.Interact(this);
+        bool interacted = _nearestInteractable switch
+        {
+            WorldInteractable world => world.Interact(this),
+            NpcDialogueController npc => npc.Interact(this),
+            _ => false
+        };
+        if (!interacted) return;
+        _animationDriver.PlayAction("Interact");
+        Interacted?.Invoke();
     }
 
     private void RefreshInteractionTarget(float delta, bool force = false)
