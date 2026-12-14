@@ -31,6 +31,7 @@ public partial class GameplayHud : CanvasLayer
     private Control? _pausePanel;
     private PanelContainer? _popupPanel;
     private double _refreshClock;
+    private string _selectedMapRegionId = "";
 
     public override void _Ready() => ProcessMode = ProcessModeEnum.Always;
 
@@ -42,6 +43,7 @@ public partial class GameplayHud : CanvasLayer
         BuildInterface();
         GameState.Instance.Connect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
         WorldService.Instance.RegionChanged += OnRegionChanged;
+        WorldService.Instance.MapOpenRequested += OnMapOpenRequested;
         RefreshBars();
         RefreshStatus();
     }
@@ -292,32 +294,63 @@ public partial class GameplayHud : CanvasLayer
     private void ToggleWorldMap()
     {
         if (IsPopupOpen()) { ClosePopup(); return; }
-        OpenPanel(LocaleService.Instance.IsRtl ? "خريطة العالم" : "World Map", new Vector2(620,540), out VBoxContainer column);
+        OpenWorldMapForRegion(GameState.Instance.CurrentRegion);
+    }
+
+    private void OnMapOpenRequested(string regionId)
+    {
+        if (IsPopupOpen()) ClosePopup();
+        OpenWorldMapForRegion(regionId);
+    }
+
+    private void OpenWorldMapForRegion(string regionId)
+    {
+        RegionDefinition? selectedRegion = GameCatalog.Regions
+            .FirstOrDefault(region => region.Id == GameCatalog.NormalizeRegionId(regionId));
+        _selectedMapRegionId = selectedRegion?.Id ?? GameState.Instance.CurrentRegion;
 
         bool english = LocaleService.Instance.CurrentLocale == "en";
+        OpenPanel(LocaleService.Instance.IsRtl ? "خريطة العالم" : "World Map",
+            new Vector2(620, 540), out VBoxContainer column);
+
         foreach (RegionDefinition region in GameCatalog.Regions)
         {
             bool discovered = WorldService.Instance.DiscoveredRegions.Contains(region.Id);
             bool originalAvailable = WorldService.Instance.HasOriginalEnvironment(region.Id);
+            bool isSelected = region.Id == _selectedMapRegionId;
             string name = english ? region.NameEn : region.NameAr;
-            string status = region.Id == GameState.Instance.CurrentRegion
-                ? (english ? "Current Region" : "المنطقة الحالية")
+            string status = isSelected
+                ? (english ? "Current selection" : "الموقع المحدد")
                 : !discovered ? (english ? "Undiscovered" : "غير مكتشفة")
                 : !originalAvailable ? (english ? "Original environment pending" : "أصول البيئة الأصلية غير متوفرة بعد")
                 : (english ? "Discovered" : "مكتشفة");
-            var regionLabel = MakeLabel($"{name} — {status}", 17);
-            column.AddChild(regionLabel);
+
+            var regionButton = new Button
+            {
+                Text = $"{(isSelected ? "◆ " : "◇ ")}{name} — {status}",
+                Disabled = !discovered
+            };
+            string selectedId = region.Id;
+            regionButton.Pressed += () => OpenWorldMapForRegion(selectedId);
+            column.AddChild(regionButton);
         }
 
         column.AddChild(new HSeparator());
-        AddSection(column, english ? "Discovered locations" : "المواقع المكتشفة");
+        string selectedName = english ? selectedRegion?.NameEn ?? "Region" :
+            selectedRegion?.NameAr ?? "المنطقة";
+        AddSection(column, english
+            ? "Discovered sites — " + selectedName
+            : "المواقع المكتشفة — " + selectedName);
+
         foreach (MapLocationDefinition location in GameCatalog.MapLocations
-                     .Where(item => WorldService.Instance.DiscoveredLocations.Contains(item.Id)))
+                     .Where(item => item.RegionId == _selectedMapRegionId &&
+                         WorldService.Instance.DiscoveredLocations.Contains(item.Id)))
         {
             string name = english ? location.NameEn : location.NameAr;
             var row = new HBoxContainer();
             row.AddChild(new Label { Text = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
             if (location.Kind == MapLocationKind.Shrine &&
+                location.SupportsFastTravel &&
                 WorldService.Instance.ActivatedShrines.Contains(location.Id) &&
                 WorldService.Instance.HasFastTravelShrineInRegion(location.RegionId))
             {
@@ -697,7 +730,10 @@ public partial class GameplayHud : CanvasLayer
         if (GodotObject.IsInstanceValid(GameState.Instance))
             GameState.Instance.Disconnect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
         if (WorldService.Instance is not null)
+        {
             WorldService.Instance.RegionChanged -= OnRegionChanged;
+            WorldService.Instance.MapOpenRequested -= OnMapOpenRequested;
+        }
         if (GetTree().Paused) GetTree().Paused = false;
     }
 }
