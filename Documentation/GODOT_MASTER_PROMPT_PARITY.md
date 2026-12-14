@@ -53,7 +53,7 @@ Status vocabulary: **Verified in CI** means only the named CI/build/test evidenc
 
 - Original Unity runtime files preserved: **86 C# scripts**.
 - Original Unity Editor tools preserved: **9 C# scripts**.
-- Current Godot scripts on the feature branch snapshot at run #75: **43 C# scripts**. This is not a claim that all 86 Unity scripts have one-to-one complete Godot equivalents.
+- Current Godot scripts on the feature branch snapshot at run #75: **47 C# scripts**. This is not a claim that all 86 Unity scripts have one-to-one complete Godot equivalents.
 - Original FBX assets preserved: **8** — four hero transformation models, Verdant Reach LOD0/1/2, and its separate terrain collision FBX.
 - Original Blender .blend, generator and manifest remain in the repository; the migration does not run the generator or overwrite the originals.
 - The verified art set does not contain production base-form hero, enemy, boss or NPC model batches, nor the other four region environments.
@@ -61,13 +61,14 @@ Status vocabulary: **Verified in CI** means only the named CI/build/test evidenc
 
 ## Latest verified evidence
 
-- Godot Actions run #75: https://github.com/dockit9-ux/create-the-game-here/actions/runs/49332551090
+- Godot Actions run #94: https://github.com/dockit9-ux/create-the-game-here/actions/runs/49340634757
 - .NET solution build: passed.
 - Godot resource import: passed.
-- C# and save-system smoke suite: **116 passed / 0 failed**.
-- Android ARM64 debug APK: **47,058,093 bytes**.
-- APK SHA-256: 6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe.
+- C# and save-system smoke suite: **131 passed / 0 failed**.
+- Android ARM64 debug APK: **47,074,829 bytes**.
+- APK SHA-256: 06e2dc61e52df3d9cc949400ec62086d892d6cf1fcd6480dd944777ffb6ad050.
 - ZIP integrity: passed; AndroidManifest.xml, arm64-v8a native library and assets/.godot/mono/publish/arm64/EchoesOfTheRift.dll verified.
+- Archive audit: exactly 8 imported original art FBX resources (four hero forms, Verdant Reach LOD0/1/2 and collision); no enemy/boss/NPC models, no other four region art, and no music/SFX assets were found in the APK. The two enemy/boss scene files use capsule meshes, but WorldBuilder deliberately does not spawn them as stand-ins.
 - Test APK only. Realme X2 Pro installation, runtime gameplay, sustained performance, heat, battery and lifecycle remain untested.
 - Godot reported a missing project icon and a headless EditorSettings ADB shutdown setting message. They did not fail run #75; final original game logo/icon and workflow warning cleanup remain open.
 
@@ -82,3 +83,7 @@ Status vocabulary: **Verified in CI** means only the named CI/build/test evidenc
 7. Release: only after content and QA gates pass, configure secure release signing and AAB/APK workflow. Current artifacts are debug/test APKs only.
 
 No completion percentage or AAA-complete claim is assigned from file counts or CI alone. The original prompt's full creative scope remains active.
+
+## Run #94 content-size explanation (physical package audit)
+
+The 47.07 MB APK is a real Godot/.NET ARM64 debug package, not a measurement of the final game's content volume. The archive contains the native Godot Android runtime and .NET/Mono runtime libraries plus the current game assembly and project resources. A direct ZIP audit found eight imported original Blender FBX art resources only: four hero form rigs/clips and the Verdant Reach LOD0/1/2 plus terrain collision. The checked APK has no production enemy, boss or NPC models, no Ember Scar/Frostveil/Drowned Mire/Hollow Citadel environments, and no game music/SFX files. Its source has eight .tscn scenes and the WorldBuilder creates only the one verified Verdant environment, one Forest Shrine interaction and one bridge discovery trigger; it skips enemy/boss encounters until original models exist. These gaps explain why the present debug APK is not the owner's complete open-world RPG.
