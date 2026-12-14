@@ -86,8 +86,7 @@ public partial class WorldDestructible : StaticBody3D
             ResourceRespawnSeconds = 150,
             PersistentWorldDrop = persistentDrop,
             CollisionLayer = 1,
-            CollisionMask = 0,
-            GlobalPosition = GlobalPosition + Vector3.Up * .45f
+            CollisionMask = 0
         };
 
         var collision = new CollisionShape3D
@@ -115,6 +114,9 @@ public partial class WorldDestructible : StaticBody3D
 
         Node parent = GetTree().CurrentScene ?? GetParent() ?? GetTree().Root;
         parent.AddChild(pickup);
+        // Set the world transform only after the node enters the tree.
+        // GlobalPosition access before that point emits a Godot engine warning.
+        pickup.GlobalPosition = GlobalPosition + Vector3.Up * .45f;
         _dropSpawned = true;
     }
 
