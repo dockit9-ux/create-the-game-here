@@ -34,6 +34,23 @@ public partial class TestRunner : Node
             "each_original_starter_skill_maps_to_one_tree");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
+
+        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftAwakening.fbx", "Technique_RiftBlast"),
+            "blender_rift_awakening_has_original_rig_and_clips");
+        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_WildheartAscension.fbx", "Finisher_Wildheart"),
+            "blender_wildheart_has_original_rig_and_unique_finisher");
+        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_AstralAscendant.fbx", "Technique_CelestialSpear"),
+            "blender_astral_has_original_rig_and_unique_technique");
+        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftSovereign.fbx", "Ultimate_VoidImpact"),
+            "blender_sovereign_has_original_rig_and_unique_ultimate");
+        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
+            "original_verdant_environment_lod0_imports");
+        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx"),
+            "original_verdant_environment_lod1_imports");
+        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx"),
+            "original_verdant_environment_lod2_imports");
+        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx"),
+            "original_verdant_terrain_collision_mesh_imports");
         Check(GameCatalog.Weapons.ContainsKey("weapon.training_sword"), "starter_training_sword_data");
         Check(GameCatalog.Armours.ContainsKey("armour.traveler"), "starter_armour_data");
         Check(GameCatalog.Items.ContainsKey("item.ancient_key"), "ancient_key_item_data");
@@ -158,6 +175,90 @@ public partial class TestRunner : Node
 
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
         GetTree().Quit(_failed == 0 ? 0 : 1);
+    }
+
+    private bool TestHeroAssetImport(string resourcePath, string uniqueClip)
+    {
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        if (packed is null)
+        {
+            GD.PushError("Original Blender hero FBX did not import as a PackedScene: " + resourcePath);
+            return false;
+        }
+
+        Node model = packed.Instantiate();
+        try
+        {
+            List<Skeleton3D> skeletons = FindDescendants<Skeleton3D>(model).ToList();
+            List<AnimationPlayer> players = FindDescendants<AnimationPlayer>(model).ToList();
+            string[] clips = players.SelectMany(player => player.GetAnimationList())
+                .Select(name => CanonicalClipName(name.ToString()))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            string[] requiredBaseClips =
+            [
+                "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
+                "Transform", "Transform_End", "Block", "Parry", "HitReact",
+                "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"
+            ];
+
+            bool completeLocomotionAndCombat = requiredBaseClips.All(required =>
+                clips.Contains(required, StringComparer.OrdinalIgnoreCase));
+            bool hasUniqueClip = clips.Contains(uniqueClip, StringComparer.OrdinalIgnoreCase);
+            bool hasHumanoidRig = skeletons.Any(skeleton => skeleton.GetBoneCount() >= 18);
+            bool hasClipLibrary = players.Count > 0 && clips.Length >= 19;
+
+            GD.Print($"[EOTR][FBX] {resourcePath}: skeletons={skeletons.Count}, " +
+                $"maxBones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
+                $"animationClips={clips.Length}, unique={hasUniqueClip}");
+
+            return hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat && hasUniqueClip;
+        }
+        finally
+        {
+            model.Free();
+        }
+    }
+
+    private bool TestStaticModelImport(string resourcePath)
+    {
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        if (packed is null)
+        {
+            GD.PushError("Original Blender environment FBX did not import as a PackedScene: " + resourcePath);
+            return false;
+        }
+
+        Node model = packed.Instantiate();
+        try
+        {
+            int meshCount = FindDescendants<MeshInstance3D>(model).Count();
+            GD.Print($"[EOTR][FBX] {resourcePath}: meshInstances={meshCount}");
+            return meshCount > 0;
+        }
+        finally
+        {
+            model.Free();
+        }
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
+    {
+        if (root is T match)
+            yield return match;
+        foreach (Node child in root.GetChildren())
+            foreach (T descendant in FindDescendants<T>(child))
+                yield return descendant;
+    }
+
+    private static string CanonicalClipName(string clipName)
+    {
+        int separator = Math.Max(clipName.LastIndexOf('|'),
+            Math.Max(clipName.LastIndexOf('/'), clipName.LastIndexOf(':')));
+        return separator >= 0 && separator < clipName.Length - 1
+            ? clipName[(separator + 1)..]
+            : clipName;
     }
 
     private bool TestPoolReuse()
