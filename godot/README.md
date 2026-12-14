@@ -40,7 +40,7 @@ GitHub Actions workflow: `.github/workflows/godot-android.yml`.
 
 It installs the official Godot/Android toolchain, checks original art file hashes, restores/builds .NET, imports Godot resources, runs C# logic/save tests, exports Android ARM64 debug APK and checks the archive/manifest/ABI. Successful builds upload a short-retention artifact and create a prerelease test tag.
 
-Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run #10 produced an APK archive but its log contained C# export-plugin errors because the Visual Studio solution was missing; that artifact was rejected. The solution and fatal export-log checks were then added. Run #11 passed the solution build, resource import, 47/0 smoke tests and ARM64 export with the managed assembly included. After adding lease-safe pooling, diagnostics and the pause-safe sequential NPC dialogue/explicit quest-choice port, run #31 passed the .NET solution build, Godot resource import, **48 tests passed / 0 failed**, Android ARM64 export, archive/manifest/ABI checks and confirmed the published C# assembly inside the APK. SHA-256: `bdfa129025878ffe597307a521f3a1816a3e859114f889892a82fcc5247adb41`; APK size: 46,934,602 bytes. Run #31 is a pull-request workflow artifact, not a signed production release.
+Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run #10 produced an APK archive but its log contained C# export-plugin errors because the Visual Studio solution was missing; that artifact was rejected. The solution and fatal export-log checks were then added. Run #11 passed the solution build, resource import, 47/0 smoke tests and ARM64 export with the managed assembly included. After adding lease-safe pooling, diagnostics and the pause-safe sequential NPC dialogue/explicit quest-choice port, run #31 passed the .NET solution build, Godot resource import, **48 tests passed / 0 failed**, Android ARM64 export, archive/manifest/ABI checks and confirmed the published C# assembly inside the APK. SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`; APK size: 47,058,093 bytes. Run #31 is a pull-request workflow artifact, not a signed production release.
 
 Only standard GitHub-hosted Actions are used. No paid runner, paid build service, card, billing or overage is enabled. If included free Actions allowance is exhausted, builds remain blocked rather than charged.
 
@@ -59,11 +59,14 @@ Godot 4.4+ automatically precompiles many Mobile/Forward+ rendering pipelines as
 See Documentation/GODOT_RENDERING_AND_TECH_STACK.md for the feature matrix, mobile fallbacks and profiling gates, and Documentation/GODOT_SOURCE_PORT_LEDGER.md for the Unity-to-Godot source/asset preservation audit.
 
 
-## Latest verified build (run #31)
+## Latest verified build (run #75)
 
 - C# solution build and Godot resource import passed.
-- C# smoke tests: **48 passed, 0 failed**.
+- C# smoke tests: **116 passed, 0 failed**.
 - Android ARM64 debug APK archive, manifest, ABI and managed C# assembly checks passed.
 - The APK includes the current `NpcDialogueController` implementation, runtime pooling, performance diagnostics and menu-time combat-effect warm-up.
 - APK bytes: `46,934,602`; SHA-256: `bdfa129025878ffe597307a521f3a1816a3e859114f889892a82fcc5247adb41`.
 - Realme X2 Pro installation and performance profiling remain untested.
+
+
+The original 31-section requirement coverage is tracked in [GODOT_MASTER_PROMPT_PARITY.md](../Documentation/GODOT_MASTER_PROMPT_PARITY.md). The older Unity-era matrix is retained as historical context. The current run-75 APK is debug/test only; Realme X2 Pro installation and profiling have not been completed.
