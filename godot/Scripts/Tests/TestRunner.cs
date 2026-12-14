@@ -76,14 +76,14 @@ public partial class TestRunner : Node
         magicProfile.Free(); ambushProfile.Free(); roamingProfile.Free(); eliteProfile.Free(); corruptedProfile.Free();
         Check(GameCatalog.Bosses.Count == 5, "five_regional_bosses");
 
-        Check(Math.Abs(BossTuning.DamageMultiplier(0) - 1f) < .001f &&
-            Math.Abs(BossTuning.DamageMultiplier(1) - 1.22f) < .001f &&
-            Math.Abs(BossTuning.DamageMultiplier(2) - 1.55f) < .001f,
+        Check(Math.Abs(Actors.BossTuning.DamageMultiplier(0) - 1f) < .001f &&
+            Math.Abs(Actors.BossTuning.DamageMultiplier(1) - 1.22f) < .001f &&
+            Math.Abs(Actors.BossTuning.DamageMultiplier(2) - 1.55f) < .001f,
             "boss_damage_multipliers_match_unity_phase_progression");
-        Check(Math.Abs(BossTuning.CooldownMultiplier(0) - 1f) < .001f &&
-            Math.Abs(BossTuning.CooldownMultiplier(1) - .86f) < .001f &&
-            Math.Abs(BossTuning.CooldownMultiplier(2) - .72f) < .001f &&
-            Math.Abs(BossTuning.PhaseMovementMultiplier - 1.08f) < .001f,
+        Check(Math.Abs(Actors.BossTuning.CooldownMultiplier(0) - 1f) < .001f &&
+            Math.Abs(Actors.BossTuning.CooldownMultiplier(1) - .86f) < .001f &&
+            Math.Abs(Actors.BossTuning.CooldownMultiplier(2) - .72f) < .001f &&
+            Math.Abs(Actors.BossTuning.PhaseMovementMultiplier - 1.08f) < .001f,
             "boss_attack_cooldowns_and_phase_movement_match_unity");
         Check(GameCatalog.Bosses.All(definition =>
         {
