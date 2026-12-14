@@ -24,7 +24,7 @@ Godot 4.8 requires .NET 10 or later for C# projects. C# Android export is availa
 - .NET project SDK: `Godot.NET.Sdk/4.8.0`
 - Project target framework: `net10.0`
 
-The CI worker validates both official Godot release checksums and installs templates under `~/.local/share/godot/export_templates/4.8.stable`.
+The CI worker validates both official Godot release checksums and installs templates under `~/.local/share/godot/export_templates/4.8.stable.mono`.
 
 ## C# / Android considerations
 
