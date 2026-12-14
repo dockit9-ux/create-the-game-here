@@ -334,7 +334,7 @@ public partial class PlayerCharacter : CharacterBody3D
         if (damage > 0)
         {
             GameState.Instance.ApplyDamage(damage);
-            _animationDriver.PlayHitReaction();
+            PlayHitReaction();
         }
     }
 
