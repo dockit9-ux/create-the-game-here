@@ -37,7 +37,7 @@ public partial class EnemyCharacter : CharacterBody3D
         Configure(ArchetypeId);
         _navigation = GetNodeOrNull<NavigationAgent3D>("NavigationAgent3D");
         _visual = GetNodeOrNull<MeshInstance3D>("Visual");
-        Target = GetTree().GetFirstNodeInGroup("player") as PlayerCharacter;
+        Target = PlayerTargetResolver.Resolve(GetTree());
         RefreshMaterial();
     }
 
@@ -64,8 +64,11 @@ public partial class EnemyCharacter : CharacterBody3D
         if (!IsOnFloor()) Velocity += GetGravity() * delta;
         else if (Velocity.Y < 0) Velocity = new Vector3(Velocity.X, -.5f, Velocity.Z);
 
-        if (Target is null || !GodotObject.IsInstanceValid(Target))
-            Target = GetTree().GetFirstNodeInGroup("player") as PlayerCharacter;
+        if (Target is null || !GodotObject.IsInstanceValid(Target) || !Target.IsInsideTree())
+        {
+            PlayerTargetResolver.Invalidate(Target);
+            Target = PlayerTargetResolver.Resolve(GetTree());
+        }
         if (Target is null)
         {
             MoveAndSlide();
