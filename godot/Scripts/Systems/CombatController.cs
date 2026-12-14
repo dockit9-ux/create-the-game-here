@@ -38,6 +38,18 @@ public partial class CombatController : Node
     private PlayerCharacter _owner = null!;
     private float _weaponEnhancementMultiplier = 1f;
     private double _weaponEnhancementRemaining;
+    private static readonly string[] SecondaryAbilityOrder =
+        ["spiral_core", "rift_blast", "shadow_flash", "earthbreaker",
+         "astral_edge", "nova_burst", "celestial_spear", "void_impact"];
+    private int _secondaryAbilityIndex = 3;
+
+    public string CurrentSecondaryAbilityId =>
+        SecondaryAbilityOrder[_secondaryAbilityIndex];
+    public string PrimaryAbilityId =>
+        GameCatalog.Forms.TryGetValue(GameState.Instance.ActiveForm, out FormDefinition? form) &&
+        GameCatalog.Abilities.ContainsKey(form.UniqueAbilityId)
+            ? form.UniqueAbilityId
+            : "spiral_core";
 
     public bool IsBlocking { get; private set; }
 
@@ -334,6 +346,31 @@ public partial class CombatController : Node
         if (nearest is not null)
             nearest.ApplyStagger(nearest is BossCharacter ? CombatTuning.PerfectParryBossStaggerSeconds :
                 CombatTuning.PerfectParryEnemyStaggerSeconds);
+    }
+
+    /// <summary>
+    /// Matches Unity PlayerAbilityCaster.TryCast: use the active form's unique
+    /// signature technique, or Spiral Core when in the base form.
+    /// </summary>
+    public bool CastPrimaryAbility() => CastAbility(PrimaryAbilityId);
+
+    /// <summary>Cast the currently equipped secondary energy technique.</summary>
+    public bool CastSecondaryAbility() => CastAbility(CurrentSecondaryAbilityId);
+
+    /// <summary>Cycle the secondary technique through all eight original catalogue entries.</summary>
+    public bool CycleSecondaryAbility(int direction = 1)
+    {
+        if (SecondaryAbilityOrder.Length == 0) return false;
+        int step = direction >= 0 ? 1 : -1;
+        for (int attempt = 0; attempt < SecondaryAbilityOrder.Length; attempt++)
+        {
+            _secondaryAbilityIndex =
+                (_secondaryAbilityIndex + step + SecondaryAbilityOrder.Length) %
+                SecondaryAbilityOrder.Length;
+            if (GameCatalog.Abilities.ContainsKey(SecondaryAbilityOrder[_secondaryAbilityIndex]))
+                return true;
+        }
+        return false;
     }
 
     public bool CastAbility(string abilityId)
