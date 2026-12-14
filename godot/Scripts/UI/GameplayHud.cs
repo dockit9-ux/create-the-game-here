@@ -26,7 +26,6 @@ public partial class GameplayHud : CanvasLayer
     private Label _abilityStatus = null!;
     private Label _targetStatus = null!;
     private Label _bossName = null!;
-    private Label _diagnostics = null!;
 
     private Control? _pausePanel;
     private PanelContainer? _popupPanel;
@@ -137,16 +136,13 @@ public partial class GameplayHud : CanvasLayer
         _abilityStatus.AnchorBottom = .96f;
         root.AddChild(_abilityStatus);
 
-        _diagnostics = MakeLabel("", 13);
-        _diagnostics.AnchorLeft = .02f;
-        _diagnostics.AnchorRight = .24f;
-        _diagnostics.AnchorTop = .24f;
-        _diagnostics.AnchorBottom = .29f;
-        root.AddChild(_diagnostics);
-
         var mobile = new MobileControls();
         mobile.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(mobile);
+
+        var diagnostics = new PerformanceDiagnosticsOverlay { Name = "PerformanceDiagnostics" };
+        diagnostics.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        root.AddChild(diagnostics);
 
         AddHudButton(root, "Ⅱ", new Vector2(26, 158), TogglePause);
         AddHudButton(root, "⌖", new Vector2(104, 158), ToggleWorldMap);
@@ -203,8 +199,6 @@ public partial class GameplayHud : CanvasLayer
         _refreshClock += delta;
         if (_refreshClock < .2) return;
         _refreshClock = 0;
-        _diagnostics.Text =
-            $"FPS {Engine.GetFramesPerSecond()}  •  {1000.0 / Math.Max(1, Engine.GetFramesPerSecond()):0.0} ms";
         RefreshStatus();
     }
 
