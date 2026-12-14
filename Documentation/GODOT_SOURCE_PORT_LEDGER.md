@@ -6,7 +6,7 @@ Updated: 2026-12-14. This ledger deliberately distinguishes **preserved source**
 
 | Source group | Present and preserved | Godot-side snapshot | Meaning |
 |---|---:|---:|---|
-| Unity runtime C# scripts | 86 | 34 Godot C# scripts | The original code is still in the repository; not all 86 source modules have a one-to-one completed Godot port. |
+| Unity runtime C# scripts | 86 | 36 Godot C# scripts | The original code is still in the repository; not all 86 source modules have a one-to-one completed Godot port. |
 | Unity Editor C# tools | 9 | Engine-specific replacements are staged | UnityEditor APIs cannot be compiled as Godot gameplay scripts. Their useful operations must be recreated using Godot Editor plugins/tools or CI. |
 | Original FBX art | 8 | 8 byte-identical Godot-side copies | Four hero forms plus Verdant Reach LOD0/1/2 and terrain collision. |
 | Blender source files | .blend, generator, manifest | Preserved in godot/art/source/ | The source scene and generator remain unchanged; CI does not execute the generator. |
@@ -75,3 +75,10 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - The former Unity prefab pool has a Godot C# counterpart. The new pool is keyed by PackedScene identity, retains at most 16 instances by default, disables processing and collision while stored, stops transient audio, pauses particle emission, invokes IPooledObject reset hooks and guards delayed returns with a monotonically increasing lease ID.
 - EnergyProjectile now rents from that pool and shares its sphere mesh/material resources; it returns to the pool at hit/range completion rather than always queuing a new node for deletion. A focused smoke test verifies instance reuse and lease renewal.
 - PerformanceDiagnosticsOverlay is an opt-in Arabic/English HUD panel. It samples engine frame deltas and queries Godot Performance monitors at a low frequency; it reports runtime indicators only and must not be used as proof of Realme X2 Pro performance.
+
+
+## Build verification snapshot (2026-12-14)
+
+- Godot run #20 compiled the C# solution, imported the project, ran 48 smoke checks with 0 failures, exported the ARM64 debug APK and verified the APK archive/manifest/ABI. The managed assembly was confirmed in the exported package.
+- The focused pool smoke check verifies that a second rent reuses the same Node instance and obtains a new lease ID. Broader reset behavior for pooled AI, audio, particles and all transient effects remains to be covered.
+- This build result does not certify all 86 Unity runtime modules as ported, nor does it certify imported animation fidelity, full world gameplay or physical-device performance.
