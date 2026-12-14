@@ -12,7 +12,12 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     private static StandardMaterial3D? _sharedMaterial;
 
     private Vector3 _direction;
+    private Vector3 _velocity;
     private float _speed;
+    private float _gravity;
+    private float _remainingLifetime;
+    private float _knockback;
+    private Node3D? _source;
     private float _damage;
     private float _remainingRange;
     private int _piercesRemaining;
@@ -52,7 +57,8 @@ public partial class EnergyProjectile : Area3D, IPooledObject
 
     public static void Spawn(Node? parent, Vector3 origin, Vector3 direction, float damage,
         float speed, float radius, float range = 24f, int pierceCount = 0,
-        bool hostile = false)
+        bool hostile = false, float gravity = 0, float lifetime = 0,
+        float knockback = 0, Node3D? source = null)
     {
         if (parent is null || !GodotObject.IsInstanceValid(parent)) return;
 
@@ -69,15 +75,22 @@ public partial class EnergyProjectile : Area3D, IPooledObject
             projectile.GlobalPosition = origin;
         }
 
-        projectile.Configure(direction, damage, speed, radius, range, pierceCount, hostile);
+        projectile.Configure(direction, damage, speed, radius, range, pierceCount,
+            hostile, gravity, lifetime, knockback, source);
     }
 
     private void Configure(Vector3 direction, float damage, float speed, float radius,
-        float range, int pierceCount, bool hostile)
+        float range, int pierceCount, bool hostile, float gravity, float lifetime,
+        float knockback, Node3D? source)
     {
         _direction = direction.LengthSquared() > .0001f ? direction.Normalized() : -GlobalBasis.Z;
         _damage = Math.Max(0, damage);
         _speed = Math.Max(1f, speed);
+        _velocity = _direction * _speed;
+        _gravity = Math.Max(0, gravity);
+        _remainingLifetime = Math.Max(0, lifetime);
+        _knockback = Math.Max(0, knockback);
+        _source = source;
         _remainingRange = Math.Max(1f, range);
         _piercesRemaining = Math.Max(0, pierceCount);
         _hostile = hostile;
@@ -100,9 +113,25 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     {
         if (_resolved) return;
 
-        float travel = _speed * (float)delta;
-        GlobalPosition += _direction * travel;
-        _remainingRange -= travel;
+        float dt = (float)delta;
+        if (_gravity > 0)
+        {
+            _velocity.Y -= _gravity * dt;
+            _direction = _velocity.LengthSquared() > .0001f ? _velocity.Normalized() : _direction;
+        }
+
+        Vector3 displacement = _velocity * dt;
+        GlobalPosition += displacement;
+        _remainingRange -= displacement.Length();
+        if (_remainingLifetime > 0)
+        {
+            _remainingLifetime = Math.Max(0, _remainingLifetime - dt);
+            if (_remainingLifetime <= 0)
+            {
+                Despawn();
+                return;
+            }
+        }
         if (_remainingRange <= 0)
             Despawn();
     }
@@ -117,6 +146,11 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     {
         _resolved = true;
         _hitTargets.Clear();
+        _source = null;
+        _gravity = 0;
+        _remainingLifetime = 0;
+        _knockback = 0;
+        _velocity = Vector3.Zero;
         Monitoring = false;
         Monitorable = false;
     }
@@ -127,12 +161,14 @@ public partial class EnergyProjectile : Area3D, IPooledObject
 
         if (_hostile && body is PlayerCharacter player)
         {
-            player.TakeDamage(_damage, GlobalPosition);
+            player.TakeDamage(_damage, GlobalPosition, _source);
             Despawn();
         }
         else if (!_hostile && body is EnemyCharacter enemy)
         {
             enemy.TakeDamage(_damage, GlobalPosition);
+            if (_knockback > 0 && _direction.LengthSquared() > .001f)
+                enemy.ApplyKnockback(_direction, _knockback);
             if (_piercesRemaining > 0)
             {
                 _piercesRemaining--;
