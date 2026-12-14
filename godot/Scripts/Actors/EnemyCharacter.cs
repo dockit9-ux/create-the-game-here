@@ -142,8 +142,8 @@ public partial class EnemyCharacter : CharacterBody3D
         _ambushStartedAt = -1;
         _damageTakenMultiplier = 1f;
         _attackTelegraphSeconds = .62f;
-        _projectileSpeed = 13.5f;
-        _projectileGravity = .8f;
+        ProjectileSpeed = 13.5f;
+        ProjectileGravity = .8f;
         _projectileLifetime = 3f;
         _projectileRadius = .18f;
         PreferredRangedDistance = 6.5f;
