@@ -17,6 +17,20 @@ public partial class TestRunner : Node
             "six_distinct_weapon_styles");
         Check(GameCatalog.Forms.Count == 4, "four_transformations");
         Check(GameCatalog.Abilities.Count == 8, "eight_energy_techniques");
+        Check(Math.Abs(AbilityTuning.DashInvulnerabilitySeconds - .18f) < .001f &&
+            Math.Abs(AbilityTuning.GodotDashTravelSeconds - .18f) < .001f,
+            "shadow_flash_preserves_original_dash_invulnerability_window");
+        Check(Math.Abs(AbilityTuning.CalculateDamageMultiplier(1.3f, 1.2f) - 1.56f) < .001f,
+            "ability_damage_scales_by_transformation_and_progression");
+        Check(AbilityTuning.PassesForwardArc(new Vector3(0, 0, -1), new Vector3(0, 0, -1)) &&
+            AbilityTuning.PassesForwardArc(new Vector3(0, 0, 1), new Vector3(0, 0, -1)) == false,
+            "forward_blast_uses_original_forward_arc_boundary");
+        Check(Math.Abs(GameCatalog.Abilities["shadow_flash"].DashDistance - 6.2f) < .001f &&
+            Math.Abs(GameCatalog.Abilities["astral_edge"].DamageMultiplier - 1.65f) < .001f &&
+            Math.Abs(GameCatalog.Abilities["astral_edge"].Duration - 9f) < .001f &&
+            GameCatalog.Abilities["celestial_spear"].PierceCount == 4 &&
+            Math.Abs(GameCatalog.Abilities["void_impact"].Delay - 1.1f) < .001f,
+            "eight_original_technique_data_retains_unique_dash_buff_pierce_and_delay");
         Check(GameCatalog.Enemies.Count == 10, "ten_enemy_archetypes");
 
         var fastProfile = new Actors.EnemyCharacter();
