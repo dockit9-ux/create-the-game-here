@@ -107,14 +107,14 @@ public partial class CombatController : Node
         else if (_phase == AttackPhase.Recovery && _phaseTimer <= 0)
         {
             _phase = AttackPhase.Idle;
+            // Preserve the combo continuity window while starting a buffered follow-up.
+            _comboResetTimer = 1.1;
             if (_queuedAttack)
             {
                 bool queuedHeavy = _queuedHeavy;
                 _queuedAttack = false;
                 StartAttackInternal(queuedHeavy, 0);
             }
-            else
-                _comboResetTimer = 1.1;
         }
     }
 
