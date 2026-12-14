@@ -149,3 +149,5 @@ if __name__ == "__main__":
     main()
 
 # Runtime pooling and diagnostics are first-class Godot C# systems.
+
+# Mobile pipeline diagnostics and the first combat effect are prewarmed from the menu.
