@@ -12,6 +12,14 @@ public partial class CombatController : Node
     private double _phaseTimer;
     private double _activeRemaining;
     private double _scanClock;
+    private bool _dualBladeSecondStrikePending;
+    private double _dualBladeSecondStrikeDelayRemaining;
+    private double _dualBladeStrikeWindow;
+    private float _attackRadius;
+    private float _attackHeightOffset;
+    private bool _wideGreatswordSweep;
+    private bool _spearThrust;
+    private bool _energyRadialPulse;
     private readonly HashSet<ulong> _hitTargets = new();
     private float _attackDamage;
     private float _attackRange;
@@ -24,6 +32,7 @@ public partial class CombatController : Node
     private double _comboResetTimer;
     private int _comboStep;
     private bool _perfectParryWindow;
+    private bool _perfectParryConsumed;
     private bool _bowProjectileFired;
     private readonly Dictionary<string, double> _cooldowns = new();
     private PlayerCharacter _owner = null!;
@@ -39,7 +48,9 @@ public partial class CombatController : Node
         foreach (string key in _cooldowns.Keys.ToArray())
             _cooldowns[key] = Math.Max(0, _cooldowns[key] - delta);
         _comboResetTimer = Math.Max(0, _comboResetTimer - delta);
-        if (_chargingHeavy) _chargeSeconds = Math.Min(1.5, _chargeSeconds + delta);
+        if (_chargingHeavy) _chargeSeconds = Math.Min(1.15, _chargeSeconds + delta);
+        if (IsBlocking && !GameState.Instance.SpendStamina(CombatTuning.BlockStaminaPerSecond * (float)delta))
+            SetBlocking(false);
         if (_weaponEnhancementRemaining > 0)
         {
             _weaponEnhancementRemaining = Math.Max(0, _weaponEnhancementRemaining - delta);
@@ -51,11 +62,26 @@ public partial class CombatController : Node
         if (_phase == AttackPhase.Windup && _phaseTimer <= 0)
         {
             _phase = AttackPhase.Active;
-            _activeRemaining = _heavyAttack ? CurrentWeapon.HeavyActive : CurrentWeapon.LightActive;
+            _activeRemaining = _dualBladeSecondStrikePending
+                ? _dualBladeStrikeWindow
+                : _heavyAttack ? CurrentWeapon.HeavyActive : CurrentWeapon.LightActive;
             _scanClock = 0;
         }
         else if (_phase == AttackPhase.Active)
         {
+            if (_dualBladeSecondStrikeDelayRemaining > 0)
+            {
+                _dualBladeSecondStrikeDelayRemaining = Math.Max(
+                    0, _dualBladeSecondStrikeDelayRemaining - delta);
+                if (_dualBladeSecondStrikeDelayRemaining <= 0)
+                {
+                    _activeRemaining = _dualBladeStrikeWindow;
+                    _hitTargets.Clear();
+                    _scanClock = 0;
+                }
+                return;
+            }
+
             _activeRemaining -= delta;
             _scanClock -= delta;
             if (_scanClock <= 0)
@@ -65,8 +91,17 @@ public partial class CombatController : Node
             }
             if (_activeRemaining <= 0)
             {
-                _phase = AttackPhase.Recovery;
-                _phaseTimer = _heavyAttack ? CurrentWeapon.HeavyRecovery : CurrentWeapon.LightRecovery;
+                if (_dualBladeSecondStrikePending)
+                {
+                    _dualBladeSecondStrikePending = false;
+                    _dualBladeSecondStrikeDelayRemaining = .12;
+                    _activeRemaining = 0;
+                }
+                else
+                {
+                    _phase = AttackPhase.Recovery;
+                    _phaseTimer = _heavyAttack ? CurrentWeapon.HeavyRecovery : CurrentWeapon.LightRecovery;
+                }
             }
         }
         else if (_phase == AttackPhase.Recovery && _phaseTimer <= 0)
@@ -79,7 +114,7 @@ public partial class CombatController : Node
                 StartAttackInternal(queuedHeavy, 0);
             }
             else
-                _comboResetTimer = .62;
+                _comboResetTimer = 1.1;
         }
     }
 
@@ -115,25 +150,35 @@ public partial class CombatController : Node
         float chargedSeconds = (float)_chargeSeconds;
         _chargeSeconds = 0;
         if (_phase != AttackPhase.Idle || IsBlocking) return false;
-        return StartAttackInternal(true, Math.Clamp(chargedSeconds / 1.5f, 0, 1));
+        const float minimumCharge = .22f;
+        const float maximumCharge = 1.15f;
+        float chargeRatio = Math.Clamp(
+            (chargedSeconds - minimumCharge) / (maximumCharge - minimumCharge), 0, 1);
+        return StartAttackInternal(true, chargeRatio);
     }
 
     private bool StartAttackInternal(bool heavy, float chargeRatio)
     {
         WeaponDefinition weapon = CurrentWeapon;
-        if (!GameState.Instance.SpendStamina(heavy ? 18 : 9)) return false;
+        float safeCharge = heavy ? Mathf.Clamp(chargeRatio, 0f, 1f) : 0f;
+        float staminaCost = heavy ? 18f + safeCharge * 8f : 0f;
+        if (staminaCost > 0 && !GameState.Instance.SpendStamina(staminaCost))
+            return false;
+
         _hitTargets.Clear();
         _bowProjectileFired = false;
         _heavyAttack = heavy;
-        _comboStep = _comboResetTimer > 0 ? _comboStep + 1 : 1;
+        if (!heavy)
+            _comboStep = _comboResetTimer > 0 ? _comboStep + 1 : 1;
+        else
+            _comboStep = 1;
         _comboResetTimer = 0;
+
         int comboLength = weapon.Style switch
         {
             "dual_blades" => 4,
             "greatsword" => 2,
-            "spear" => 3,
-            "bow" => 3,
-            "energy_weapon" => 4,
+            "bow" => 1,
             _ => 3
         };
         if (_comboStep > comboLength) _comboStep = 1;
@@ -141,30 +186,73 @@ public partial class CombatController : Node
         float formMultiplier = 1f;
         if (GameCatalog.Forms.TryGetValue(GameState.Instance.ActiveForm, out FormDefinition? form))
             formMultiplier = form.DamageMultiplier;
-        float comboMultiplier = 1f + (_comboStep - 1) * .075f;
-        float chargeMultiplier = 1f + chargeRatio * .85f;
+
+        float comboMultiplier = heavy ? 1.35f : GetLightComboMultiplier(weapon.Style, _comboStep);
+        float chargeMultiplier = heavy ? Mathf.Lerp(1f, 1.8f, safeCharge) : 1f;
+        float contextMultiplier = 1f;
+        bool sprintAttack = _owner.IsSprinting;
+        bool aerialAttack = !_owner.IsGrounded;
+        if (sprintAttack) contextMultiplier *= 1.16f;
+        if (aerialAttack) contextMultiplier *= 1.12f;
+
         float baseDamage = heavy ? weapon.HeavyDamage : weapon.LightDamage;
-        _attackDamage = baseDamage * comboMultiplier * chargeMultiplier * formMultiplier *
-            GameState.Instance.ProgressionDamageMultiplier *
-            EquipmentService.Instance.WeaponDamageMultiplier(weapon.Id) * _weaponEnhancementMultiplier;
-        _attackRange = weapon.AttackReach;
+        _attackDamage = baseDamage * comboMultiplier * chargeMultiplier * contextMultiplier *
+            formMultiplier * GameState.Instance.ProgressionDamageMultiplier *
+            EquipmentService.Instance.WeaponDamageMultiplier(weapon.Id) *
+            _weaponEnhancementMultiplier;
+
+        _attackRange = weapon.AttackReach * (sprintAttack ? 1.2f : 1f);
+        _attackHeightOffset = aerialAttack ? .38f : 0f;
+        _attackRadius = weapon.AttackRadius;
+        _wideGreatswordSweep = weapon.Style == "greatsword";
+        _spearThrust = weapon.Style == "spear";
+        _energyRadialPulse = weapon.Style == "energy_weapon" && heavy;
+        if (_wideGreatswordSweep) _attackRadius *= 1.45f;
+        if (_spearThrust)
+        {
+            _attackRadius *= .58f;
+            _attackRange += 1.35f;
+        }
+        if (_energyRadialPulse) _attackRadius *= 1.65f;
+
+        _dualBladeSecondStrikePending = weapon.Style == "dual_blades" && !heavy;
+        _dualBladeSecondStrikeDelayRemaining = 0;
+        _dualBladeStrikeWindow = weapon.LightActive * .5f;
+        if (_dualBladeSecondStrikePending) _attackDamage *= .52f;
+
         _phase = AttackPhase.Windup;
-        _phaseTimer = (heavy ? weapon.HeavyWindup : weapon.LightWindup) * (1f + chargeRatio * .55f);
+        _phaseTimer = heavy
+            ? weapon.HeavyWindup * (1f + safeCharge * .55f)
+            : weapon.LightWindup;
         _owner.PlayCombatAction(heavy);
         return true;
+    }
+
+    private static float GetLightComboMultiplier(string weaponStyle, int step)
+    {
+        return weaponStyle switch
+        {
+            "dual_blades" => step == 1 ? .86f : step == 2 ? .94f : step == 3 ? 1.05f : 1.18f,
+            "greatsword" => step == 1 ? 1.05f : 1.45f,
+            "spear" => .95f + (step - 1) * .16f,
+            "energy_weapon" => 1f + (step - 1) * .18f,
+            _ => 1f + (step - 1) * .12f
+        };
     }
 
     private void ScanAttackTargets()
     {
         Vector3 forward = -_owner.GlobalBasis.Z;
+        Vector3 attackOrigin = _owner.GlobalPosition + Vector3.Up * _attackHeightOffset;
         if (CurrentWeapon.Style == "bow")
         {
             if (!_bowProjectileFired)
             {
                 _bowProjectileFired = true;
                 EnergyProjectile.Spawn(_owner.GetTree().CurrentScene,
-                    _owner.GlobalPosition + Vector3.Up * 1.25f + forward * .7f,
-                    forward, _attackDamage, 24f, .12f, _attackRange + 8f);
+                    attackOrigin + Vector3.Up * 1.25f + forward * .65f,
+                    forward, _attackDamage, 34f, .09f, 110f,
+                    gravity: 9.81f, lifetime: 3.2f, knockback: 1.2f);
             }
             return;
         }
@@ -172,60 +260,89 @@ public partial class CombatController : Node
         foreach (Node node in _owner.GetTree().GetNodesInGroup("enemies"))
         {
             if (node is not EnemyCharacter enemy || !GodotObject.IsInstanceValid(enemy)) continue;
-            Vector3 offset = enemy.GlobalPosition - _owner.GlobalPosition;
-            float distance = offset.Length();
-            if (distance > _attackRange || distance < .05f) continue;
-            if (forward.Dot(offset.Normalized()) < (CurrentWeapon.Style == "cleave" ? .1f : .48f)) continue;
+            if (!IsWithinCurrentAttack(enemy.GlobalPosition, attackOrigin, forward)) continue;
             if (!_hitTargets.Add(enemy.GetInstanceId())) continue;
             enemy.TakeDamage(_attackDamage, _owner.GlobalPosition);
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
         }
 
-        // Unity's destructible world objects take damage from the same player hit
-        // window; process them with the same lease-like per-attack hit set.
         foreach (Node node in _owner.GetTree().GetNodesInGroup("destructibles"))
         {
             if (node is not WorldDestructible destructible || !GodotObject.IsInstanceValid(destructible)) continue;
-            Vector3 offset = destructible.GlobalPosition - _owner.GlobalPosition;
-            float distance = offset.Length();
-            if (distance > _attackRange || distance < .05f) continue;
-            if (forward.Dot(offset.Normalized()) < (CurrentWeapon.Style == "cleave" ? .1f : .48f)) continue;
+            if (!IsWithinCurrentAttack(destructible.GlobalPosition, attackOrigin, forward)) continue;
             if (!_hitTargets.Add(destructible.GetInstanceId())) continue;
             destructible.ApplyDamage(_attackDamage, _owner.GlobalPosition);
         }
+    }
+
+    private bool IsWithinCurrentAttack(Vector3 targetPosition, Vector3 attackOrigin, Vector3 forward)
+    {
+        Vector3 offset = targetPosition - attackOrigin;
+        float distance = offset.Length();
+        if (distance < .05f) return true;
+        if (_energyRadialPulse)
+            return distance <= _attackRadius;
+        if (distance > _attackRange + _attackRadius)
+            return false;
+
+        float minimumForwardDot = _wideGreatswordSweep ? -.18f :
+            _spearThrust ? .28f : -.08f;
+        return forward.Dot(offset / distance) >= minimumForwardDot;
     }
 
     public void SetBlocking(bool value)
     {
         if (value && !IsBlocking)
         {
-            if (!GameState.Instance.SpendStamina(2)) return;
+            if (GameState.Instance.Stamina <= 0) return;
             _blockStarted = Time.GetTicksMsec();
             _perfectParryWindow = true;
+            _perfectParryConsumed = false;
             _owner.PlayGuardAction();
         }
         else if (!value)
+        {
             _perfectParryWindow = false;
+            _perfectParryConsumed = false;
+        }
         IsBlocking = value;
     }
 
     public float FilterIncomingDamage(float amount)
     {
         if (!IsBlocking) return amount;
-        if (GameState.Instance.Stamina >= 3)
+        ulong elapsed = Time.GetTicksMsec() - _blockStarted;
+        if (!_perfectParryConsumed && _perfectParryWindow &&
+            elapsed <= (ulong)(CombatTuning.PerfectParryWindowSeconds * 1000))
         {
-            GameState.Instance.SpendStamina(3);
-            if (_perfectParryWindow && Time.GetTicksMsec() - _blockStarted <= 320)
-            {
-                _perfectParryWindow = false;
-                GameState.Instance.RestoreEnergy(8);
-                _owner.PlayParryAction();
-                return 0;
-            }
-            return amount * .28f;
+            _perfectParryConsumed = true;
+            GameState.Instance.RestoreEnergy(12f);
+            _owner.PlayParryAction();
+            return 0;
         }
-        IsBlocking = false;
-        return amount;
+        return amount * .35f;
+    }
+
+    public void ApplyPerfectParryStagger(Node3D? source, Vector3 sourcePosition)
+    {
+        if (source is EnemyCharacter directEnemy && GodotObject.IsInstanceValid(directEnemy))
+        {
+            directEnemy.ApplyStagger(directEnemy is BossCharacter ? .65f : .9f);
+            return;
+        }
+
+        EnemyCharacter? nearest = null;
+        float bestDistance = 3.5f;
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("enemies"))
+        {
+            if (node is not EnemyCharacter enemy || !GodotObject.IsInstanceValid(enemy)) continue;
+            float distance = enemy.GlobalPosition.DistanceTo(sourcePosition);
+            if (distance >= bestDistance) continue;
+            bestDistance = distance;
+            nearest = enemy;
+        }
+        if (nearest is not null)
+            nearest.ApplyStagger(nearest is BossCharacter ? .65f : .9f);
     }
 
     public bool CastAbility(string abilityId)
