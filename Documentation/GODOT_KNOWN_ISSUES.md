@@ -82,4 +82,13 @@ Updated: 2026-12-14.
 - Unity `EnemyBrain` has now been compared against the Godot C# implementation. All ten original behavior profiles are mapped; distance-tiered thinking, target aggro/disengage, ranged retreat/strafe/LOS, heavy/elite telegraphs, roaming/patrol, flying altitude/bob, ambush burst, corrupted regeneration, avoidance, stagger, and source-aware ranged attacks are present. Production character art and navigation mesh content remain absent.
 - `BossBrain` parity now includes source attack selection rules, three attack patterns per regional boss, the original phase thresholds and damage/cooldown multipliers, visible telegraphs, shockwave damage, projectile timing, and cancellation on stagger. Boss assets/arenas and in-world acceptance remain pending.
 - The latest ability port scales damage by active form and progression, separates the original attack area centers, implements the original forward arc, applies the Shadow Flash invulnerability window and uses a collision-swept dash, passes projectile pierce/knockback/lifetime and shows the delayed-impact warning. Actions run #75 accepted this code at CI level.
-- Latest fully verified APK is run #75: 116 C# smoke checks / 0 failures, ARM64 APK verified, SHA-256 `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`, size 47,058,093 bytes. Physical device installation remains pending.
+- Latest fully verified APK is run #94: 131 C# smoke checks / 0 failures, ARM64 APK verified, SHA-256 `06e2dc61e52df3d9cc949400ec62086d892d6cf1fcd6480dd944777ffb6ad050`, size 47,074,829 bytes. Physical device installation remains pending.
+
+## Complete-package gap confirmed by run #94 archive inspection
+
+- The 47,074,829-byte APK is a debug build containing Godot's native Android runtime and .NET/Mono libraries. It does not yet contain the volume of production game art/audio/world content required by the master prompt.
+- Exactly 8 imported source art FBX resources were found in the archive: 4 hero form rigs and 4 Verdant Reach environment/collision resources.
+- There are no production enemy/boss/NPC models, no four remaining region environment batches and no game audio assets in the archive.
+- WorldBuilder loads Verdant Reach only and adds one shrine and one discovery trigger. It deliberately does not spawn capsule substitute enemies/bosses. The enemy.tscn and boss.tscn resources still contain capsule visuals and are not accepted production art.
+- The existing 131 smoke checks do not provide an in-game playthrough or device acceptance.
+- No more debug APK should be described or delivered as the finished game; APK exports may be retained as CI validation until final content/QA gates are met.
