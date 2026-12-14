@@ -33,6 +33,10 @@ public partial class PlayerCharacter : CharacterBody3D
     private Node? _nearestInteractable;
     private string _interactionPrompt = "";
     private float _interactionScanClock;
+    private readonly Dictionary<string, float> _environmentalSlows = new(StringComparer.Ordinal);
+
+    public float EnvironmentalSpeedMultiplier =>
+        _environmentalSlows.Count == 0 ? 1f : _environmentalSlows.Values.Min();
 
     public event Action<string>? InteractionPromptChanged;
     public event Action? Interacted;
@@ -102,7 +106,7 @@ public partial class PlayerCharacter : CharacterBody3D
         else
         {
             float speed = (Input.IsActionPressed("sprint") || _mobileSprint) ? SprintSpeed : WalkSpeed;
-            speed *= GameState.Instance.ProgressionMovementMultiplier;
+            speed *= GameState.Instance.ProgressionMovementMultiplier * EnvironmentalSpeedMultiplier;
             if (GameCatalog.Forms.TryGetValue(GameState.Instance.ActiveForm, out FormDefinition? form))
                 speed *= form.SpeedMultiplier;
             Vector3 target = direction * speed;
@@ -136,6 +140,18 @@ public partial class PlayerCharacter : CharacterBody3D
     }
 
     public void SetMobileMove(Vector2 value) => _mobileMove = value.LimitLength(1f);
+
+    public void ApplyEnvironmentalSlow(string effectId, float multiplier)
+    {
+        if (string.IsNullOrWhiteSpace(effectId)) return;
+        _environmentalSlows[effectId] = Mathf.Clamp(multiplier, .1f, 1f);
+    }
+
+    public void ClearEnvironmentalSlow(string effectId)
+    {
+        if (!string.IsNullOrWhiteSpace(effectId))
+            _environmentalSlows.Remove(effectId);
+    }
 
     public void TeleportTo(Vector3 destination)
     {
