@@ -45,3 +45,12 @@ Updated: 2026-12-12.
 - No generated character, creature, environment, texture, animation, logo, music or image asset is part of this migration.
 - No paid asset services, paid workers, paid runners, TinyFish, payment card, Codespaces or pay-as-you-go service is used.
 - Standard GitHub-hosted Actions only; if included free allowance is exhausted, stop instead of enabling billing or overages.
+
+
+## Run 10 export correction (2026-12-14 audit)
+
+- The run-10 Actions job completed and published an ARM64 APK archive, but its Godot export log contained repeated Export .NET Project errors because godot/EchoesOfTheRift.sln was absent. The APK archive checks only proved ZIP/manifest/ABI integrity; they did not prove that the C# runtime assembly was exported. Run 10 must therefore not be treated as an accepted playable build.
+- A Visual Studio solution and an explicit solution build are being added. The export step is also hardened to fail when Godot logs C# export errors even if the exporter process exits with code zero.
+- Jolt Physics is being selected explicitly. It is not accepted for gameplay until movement, camera collision, combat hit tests, terrain collision and save/load regression tests pass under the new physics backend.
+- SDFGI, VoxelGI, SSR and volumetric fog are not enabled in the Android Mobile renderer because Godot 4.8 documents them as Forward+-only. Use baked LightmapGI, ReflectionProbe, mobile fog and shader-based effects on Android instead.
+- No Realme X2 Pro installation, frame-time, thermal, memory, battery or long-session stability result is available yet.
