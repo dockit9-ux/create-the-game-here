@@ -65,6 +65,7 @@ public partial class WorldService : Node
 
     public bool DiscoverRegion(string regionId)
     {
+        if (string.IsNullOrWhiteSpace(regionId)) return false;
         string id = GameCatalog.NormalizeRegionId(regionId);
         if (string.IsNullOrWhiteSpace(id) ||
             !GameCatalog.Regions.Any(region => region.Id == id) ||
