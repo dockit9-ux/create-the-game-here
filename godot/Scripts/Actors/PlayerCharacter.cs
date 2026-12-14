@@ -38,9 +38,7 @@ public partial class PlayerCharacter : CharacterBody3D
     private bool _transformationLocked;
     private System.Action? _finishTransformation;
     private int _transformationSequence;
-    private Node? _nearestInteractable;
-    private string _interactionPrompt = "";
-    private float _interactionScanClock;
+    private PlayerInteractor _playerInteractor = null!;
     private readonly Dictionary<string, float> _environmentalSlows = new(StringComparer.Ordinal);
 
     public float EnvironmentalSpeedMultiplier =>
@@ -48,7 +46,7 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public event Action<string>? InteractionPromptChanged;
     public event Action? Interacted;
-    public string CurrentInteractionPrompt => _interactionPrompt;
+    public string CurrentInteractionPrompt => _playerInteractor?.CurrentPrompt ?? "";
 
     public override void _Ready()
     {
@@ -59,6 +57,9 @@ public partial class PlayerCharacter : CharacterBody3D
         _transformation = GetNode<TransformationController>("TransformationController");
         _animationDriver = GetNode<HeroAnimationDriver>("HeroAnimationDriver");
         _targetLock = GetNode<TargetLockController>("TargetLockController");
+        _playerInteractor = GetNode<PlayerInteractor>("PlayerInteractor");
+        _playerInteractor.PromptChanged += OnInteractionPromptChanged;
+        _playerInteractor.Interacted += OnWorldInteractionCompleted;
         _cameraPivot.Rotation = new Vector3(-.22f, 0, 0);
         GameState.Instance.PlayerPosition = GlobalPosition;
         if (GameState.Instance.PlayerRotation != Quaternion.Identity)
@@ -380,52 +381,26 @@ public partial class PlayerCharacter : CharacterBody3D
 
     private void InteractNearest()
     {
-        RefreshInteractionTarget(0.2f, true);
-        bool interacted = _nearestInteractable switch
-        {
-            WorldInteractable world => world.Interact(this),
-            NpcDialogueController npc => npc.Interact(this),
-            _ => false
-        };
-        if (!interacted) return;
-        _animationDriver.PlayAction("Interact");
-        Interacted?.Invoke();
+        if (_playerInteractor.TryInteract())
+            _animationDriver.PlayAction("Interact");
     }
 
-    private void RefreshInteractionTarget(float delta, bool force = false)
+    private void RefreshInteractionTarget(float delta, bool force = false) =>
+        _playerInteractor.RefreshTarget(delta, force);
+
+    private void OnInteractionPromptChanged(string prompt) =>
+        InteractionPromptChanged?.Invoke(prompt);
+
+    private void OnWorldInteractionCompleted() =>
+        Interacted?.Invoke();
+
+    public override void _ExitTree()
     {
-        _interactionScanClock += delta;
-        if (!force && _interactionScanClock < 0.15f) return;
-        _interactionScanClock = 0;
-
-        Node? closest = null;
-        string closestPrompt = "";
-        float bestDistance = 2.4f;
-        foreach (Node node in GetTree().GetNodesInGroup("interactables"))
+        if (_playerInteractor is not null && GodotObject.IsInstanceValid(_playerInteractor))
         {
-            if (node is not Node3D target || !GodotObject.IsInstanceValid(target)) continue;
-            string prompt = node switch
-            {
-                WorldInteractable world => world.GetPrompt(),
-                NpcDialogueController npc => npc.GetPrompt(),
-                _ => ""
-            };
-            if (string.IsNullOrWhiteSpace(prompt)) continue;
-
-            float distance = GlobalPosition.DistanceTo(target.GlobalPosition);
-            if (distance >= bestDistance) continue;
-            bestDistance = distance;
-            closest = node;
-            closestPrompt = prompt;
+            _playerInteractor.PromptChanged -= OnInteractionPromptChanged;
+            _playerInteractor.Interacted -= OnWorldInteractionCompleted;
         }
-
-        if (_nearestInteractable == closest &&
-            string.Equals(_interactionPrompt, closestPrompt, StringComparison.Ordinal))
-            return;
-
-        _nearestInteractable = closest;
-        _interactionPrompt = closestPrompt;
-        InteractionPromptChanged?.Invoke(_interactionPrompt);
     }
 
     public void ApplyFormVisual(string formId)
