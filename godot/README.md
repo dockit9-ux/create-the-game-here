@@ -1,6 +1,6 @@
 # ECHOES OF THE RIFT — Godot 4.8 .NET port
 
-The active engine port lives in `godot/` on branch `migration/godot-4.8-csharp`. The original Unity C# project/source remains intact at the repository root as a migration reference. No duplicate repository is created.
+The Godot engine port lives in `godot/`. The original Unity C# project/source remains intact at the repository root as the migration source of truth. Current feature work is on `feature/godot-mobile-rendering-foundation`, reviewed through draft PR #2 into `migration/godot-4.8-csharp`. No duplicate repository is created.
 
 ## Engine and language
 
@@ -8,7 +8,7 @@ The active engine port lives in `godot/` on branch `migration/godot-4.8-csharp`.
 - **Gameplay language:** C# / .NET 10. GDScript is not used as the game runtime core.
 - **Native layer:** Godot's C++ engine runtime; C++ GDExtension only after profiling proves a hot path requires native code.
 - **3D physics:** Godot 4.8 built-in Jolt Physics, explicitly selected; fixed 60 Hz physics with interpolation enabled. Runtime behavior still requires regression tests.
-- **Android rendering:** Godot Mobile renderer (Vulkan path) with PBR materials, baked LightmapGI, ReflectionProbe, mobile-compatible fog and scalable post-processing. The device profile remains subject to Realme X2 Pro testing.
+- **Android rendering:** Godot Mobile renderer (Vulkan path), PBR-capable materials and mobile-compatible fog/post-processing. LightmapGI bakes and ReflectionProbe placement are production tasks to be validated per authored region, not yet claimed as completed.
 - **Rendering:** Godot Mobile renderer; landscape Android ARM64.
 - **Reference device:** Realme X2 Pro / Android 11; not yet installed or tested.
 - **Build toolchain:** checksum-pinned official Mono editor/templates, .NET 10, JDK 17, Android platform 36, Build Tools 36.1.0, NDK 29.0.14206865 and CMake 3.22.1.
@@ -39,13 +39,13 @@ GitHub Actions workflow: `.github/workflows/godot-android.yml`.
 
 It installs the official Godot/Android toolchain, checks original art file hashes, restores/builds .NET, imports Godot resources, runs C# logic/save tests, exports Android ARM64 debug APK and checks the archive/manifest/ABI. Successful builds upload a short-retention artifact and create a prerelease test tag.
 
-Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run 7 successfully completed .NET restore/build, Godot resource import and the C# logic/save smoke scene (47 passed, 0 failed). APK export then failed because the workflow copied Mono export templates into the non-Mono `4.8.stable` directory; the workflow now installs and verifies them under Godot's required `4.8.stable.mono` path. The next run must prove ARM64 export and APK archive/ABI verification.
+Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run #10 produced an APK archive but its log contained C# export-plugin errors because the Visual Studio solution was missing; that artifact was rejected. The solution and fatal export-log checks were then added. Run #11 passed the solution build, resource import, 47/0 smoke tests and ARM64 export with the managed assembly included. After adding lease-safe pooling and diagnostics, run #20 passed the .NET solution build, Godot resource import, **48 tests passed / 0 failed**, Android ARM64 export, archive/manifest/ABI checks and confirmed the published C# assembly inside the APK. SHA-256: `e0f41fa2c94655d8631a8bde7b4b8e50c983e32de240173fb55761b2b8cb4ffb`; APK size: 46,922,314 bytes. Run #20 is a pull-request workflow artifact, not a signed production release.
 
 Only standard GitHub-hosted Actions are used. No paid runner, paid build service, card, billing or overage is enabled. If included free Actions allowance is exhausted, builds remain blocked rather than charged.
 
 ## Device acceptance
 
-No APK is currently claimed as built. A successful CI run must first produce a verified ARM64 debug APK. It must then be installed and tested on Realme X2 Pro / Android 11. Only measurement can establish FPS, memory, heat, battery, stability and touch feel.
+A verified ARM64 debug APK was produced in run #20 and its managed C# assembly was confirmed inside the package. It has **not** yet been installed or exercised on Realme X2 Pro / Android 11. Only physical-device measurement can establish FPS, memory, heat, battery, stability, touch feel and actual graphics-driver compatibility. The export log still reports a missing project-icon setting and an EditorSettings warning; neither caused the export to fail, but both remain tracked.
 
 ## Rendering and native technology policy
 
