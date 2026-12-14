@@ -5,20 +5,43 @@ using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.World;
 
-public partial class WorldInteractable : StaticBody3D
+public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 {
-    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge }
+    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate }
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
-    [Export] public string ItemId { get; set; } = "item.healing_herb";
+    [Export] public string ItemId { get; set; } = "";
     [Export] public int ItemQuantity { get; set; } = 1;
-    [Export] public int CurrencyReward { get; set; } = 0;
+    [Export] public int CurrencyReward { get; set; } = 18;
     [Export] public string RequiredKeyItemId { get; set; } = "item.ancient_key";
+    [Export] public string DestinationRegionId { get; set; } = "ember_scar";
     [Export] public NodePath LinkedBridgePath { get; set; } = new();
     [Export] public Vector3 BridgeRaiseOffset { get; set; } = new(0, 4.5f, 0);
     [Export] public float DoorOpenOffset { get; set; } = 3.2f;
+    [Export(PropertyHint.Range, "30,180,1")] public float DoorSwingDegrees { get; set; } = 94f;
+    [Export(PropertyHint.Range, "0.1,4,0.05")] public float DoorOpenDuration { get; set; } = 1.1f;
+    [Export] public string BonusItemId { get; set; } = "";
+    [Export] public int BonusItemQuantity { get; set; } = 0;
+    [Export] public float HealingReward { get; set; } = 10f;
+    [Export] public float EnergyReward { get; set; } = 15f;
+    [Export] public float CampfireHealthRestore { get; set; } = 45f;
+    [Export] public float CampfireEnergyRestore { get; set; } = 50f;
+    [Export] public float CampfireStaminaRestore { get; set; } = 50f;
+    [Export] public float ResourceRespawnSeconds { get; set; } = 150f;
+    [Export] public string ResourceNameArabic { get; set; } = "مورد";
+    [Export] public string ResourceNameEnglish { get; set; } = "Resource";
+    [Export] public string AdditionalQuestSignalId { get; set; } = "";
+    [Export] public bool PersistentWorldDrop { get; set; } = true;
+    [Export(PropertyHint.Range, "0.1,5,0.1")] public float LeverMovementDuration { get; set; } = 1.6f;
+    [Export] public string ShopkeeperRoleId { get; set; } = "blacksmith";
+    [Export] public string ShopkeeperNameArabic { get; set; } = "حداد";
+    [Export] public string ShopkeeperNameEnglish { get; set; } = "Blacksmith";
     private bool _interacting;
+    private bool _doorOpening;
+    private bool _leverMoving;
+    private bool _resourceDepleted;
+    private double _resourceRespawnRemaining;
 
     public override void _Ready()
     {
@@ -26,12 +49,130 @@ public partial class WorldInteractable : StaticBody3D
         if (Kind == InteractableKind.Chest && WorldPersistentState.Instance.IsCacheOpened(Identifier))
             SetDisabledState();
         else if (Kind == InteractableKind.LockedDoor && WorldPersistentState.Instance.IsDoorOpened(Identifier))
-            SetDisabledState();
-        else if (Kind == InteractableKind.Resource && WorldPersistentState.Instance.IsObjectDestroyed(Identifier))
-            SetDisabledState();
-        else if (Kind == InteractableKind.Bridge &&
+            ApplyOpenDoorState();
+        else if (Kind == InteractableKind.Resource && PersistentWorldDrop &&
+                 !string.IsNullOrWhiteSpace(Identifier) &&
+                 WorldPersistentState.Instance.IsWorldDropCollected(Identifier))
+        {
+            _resourceDepleted = true;
+            SetResourceVisible(false);
+        }
+        else if (Kind == InteractableKind.Lever &&
                  WorldPersistentState.Instance.IsMechanismActivated(Identifier))
-            Position += BridgeRaiseOffset;
+        {
+            // Unity AncientLeverInteractable restores the separately-linked bridge
+            // when the mechanism flag exists in the world save.
+            Node3D? bridge = Kind == InteractableKind.Lever
+                ? ResolveLinkedBridge()
+                : this;
+            if (bridge is not null)
+                bridge.Position += BridgeRaiseOffset;
+            _leverMoving = false;
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (Kind != InteractableKind.Resource || !_resourceDepleted ||
+            (PersistentWorldDrop && !string.IsNullOrWhiteSpace(Identifier)))
+            return;
+
+        _resourceRespawnRemaining = Math.Max(0, _resourceRespawnRemaining - delta);
+        if (_resourceRespawnRemaining <= 0)
+        {
+            _resourceDepleted = false;
+            SetResourceVisible(true);
+        }
+    }
+
+    public bool CanInteract(PlayerCharacter interactor)
+    {
+        return Kind switch
+        {
+            InteractableKind.Shrine => GameCatalog.MapLocations.Any(location =>
+                location.Id == Identifier && location.Kind == MapLocationKind.Shrine),
+            InteractableKind.Chest => !WorldPersistentState.Instance.IsCacheOpened(Identifier) &&
+                CanAcceptChestRewards(),
+            InteractableKind.Resource => CanAcceptResource(),
+            InteractableKind.Campfire => NeedsCampfireRest(),
+            InteractableKind.LockedDoor => !_doorOpening &&
+                !WorldPersistentState.Instance.IsDoorOpened(Identifier) &&
+                InventoryService.Instance.Count(GameCatalog.NormalizeItemId(RequiredKeyItemId)) > 0,
+            InteractableKind.Lever => !_leverMoving &&
+                !WorldPersistentState.Instance.IsMechanismActivated(Identifier) &&
+                ResolveLinkedBridge() is not null,
+            InteractableKind.RegionGate => CanEnterRegion(),
+            InteractableKind.CraftingStation => !CraftingService.Instance.IsOpen &&
+                !ShopService.Instance.IsOpen,
+            InteractableKind.Shopkeeper => !ShopService.Instance.IsOpen &&
+                !CraftingService.Instance.IsOpen,
+            _ => false
+        };
+    }
+
+    public string GetPrompt(PlayerCharacter interactor) => GetPrompt();
+
+    public string GetPrompt()
+    {
+        bool english = !LocaleService.Instance.IsRtl;
+        return Kind switch
+        {
+            InteractableKind.Shrine when WorldService.Instance.DiscoveredLocations.Contains(Identifier) =>
+                english ? "Open fast-travel map" : "افتح خريطة السفر السريع",
+            InteractableKind.Shrine => english ? "Discover ancient shrine" : "اكتشف المزار القديم",
+            InteractableKind.Chest when WorldPersistentState.Instance.IsCacheOpened(Identifier) => "",
+            InteractableKind.Chest when !CanAcceptChestRewards() =>
+                english ? "Inventory full — make room first" : "الحقيبة ممتلئة — أفرغ مساحة أولاً",
+            InteractableKind.Chest => english ? "Open treasure cache" : "افتح الصندوق",
+            InteractableKind.Resource when _resourceDepleted => english ? "Resource is regrowing..." : "المورد ينمو من جديد...",
+            InteractableKind.Resource when !CanAcceptResource() => english ? "Inventory is full" : "الحقيبة ممتلئة",
+            InteractableKind.Resource => english
+                ? "Gather: " + ResourceNameEnglish
+                : "اجمع: " + ResourceNameArabic,
+            InteractableKind.Campfire => GetCampfirePrompt(english),
+            InteractableKind.LockedDoor when WorldPersistentState.Instance.IsDoorOpened(Identifier) => "",
+            InteractableKind.LockedDoor when InventoryService.Instance.Count(GameCatalog.NormalizeItemId(RequiredKeyItemId)) <= 0 =>
+                english ? "Sealed door — requires the Ancient Ruins Key" : "باب مختوم — يحتاج مفتاح الأطلال",
+            InteractableKind.LockedDoor => english ? "Use the Ancient Key to open the door" : "استخدم مفتاح الأطلال لفتح الباب",
+            InteractableKind.Lever when _leverMoving || WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
+            InteractableKind.Lever => english ? "Activate mechanism" : "فعّل الآلية",
+            InteractableKind.RegionGate => GetRegionGatePrompt(english),
+            InteractableKind.CraftingStation => english ? "Use crafting table" : "استخدم طاولة الصنع",
+            InteractableKind.Shopkeeper => ShopPrompt(english),
+            _ => ""
+        };
+    }
+
+    private bool NeedsCampfireRest() =>
+        GameState.Instance.Health < GameState.Instance.MaxHealth ||
+        GameState.Instance.Energy < GameState.Instance.MaxEnergy ||
+        GameState.Instance.Stamina < GameState.Instance.MaxStamina;
+
+    private string GetCampfirePrompt(bool english)
+    {
+        bool needsRest = NeedsCampfireRest();
+        return needsRest
+            ? (english ? "Rest at the campfire to recover" : "استرح عند النار واستعد عافيتك")
+            : (english ? "You are fully rested" : "أنت بكامل عافيتك");
+    }
+
+    private bool CanAcceptResource()
+    {
+        if (_resourceDepleted || string.IsNullOrWhiteSpace(ItemId)) return false;
+        return InventoryService.Instance.CanAddItem(
+            GameCatalog.NormalizeItemId(ItemId), Math.Max(1, ItemQuantity));
+    }
+
+    private string ShopPrompt(bool english)
+    {
+        string role = ShopkeeperRoleId.ToLowerInvariant() switch
+        {
+            "herbalist" => english ? "Herbalist" : "العشّاب",
+            "trader" => english ? "Trader" : "التاجر",
+            _ => english ? "Blacksmith" : "الحداد"
+        };
+        string name = english ? ShopkeeperNameEnglish : ShopkeeperNameArabic;
+        return english ? "Talk to " + name + " • " + role : "تحدث مع " + name + " • " + role;
     }
 
     public bool Interact(PlayerCharacter player)
@@ -40,96 +181,293 @@ public partial class WorldInteractable : StaticBody3D
         _interacting = true;
         bool result = Kind switch
         {
-            InteractableKind.Shrine => UseShrine(),
+            InteractableKind.Shrine => UseShrine(player),
             InteractableKind.Chest => OpenCache(),
             InteractableKind.Resource => GatherResource(),
             InteractableKind.Campfire => RestAtCampfire(),
             InteractableKind.LockedDoor => OpenLockedDoor(),
             InteractableKind.Lever => ActivateLever(),
+            InteractableKind.RegionGate => EnterRegion(player),
             InteractableKind.Bridge => false,
+            InteractableKind.CraftingStation => CraftingService.Instance.OpenStation(),
+            InteractableKind.Shopkeeper => ShopService.Instance.OpenShop(
+                ShopkeeperRoleId, ShopkeeperNameArabic, ShopkeeperNameEnglish),
             _ => false
         };
         _interacting = false;
         return result;
     }
 
-    private bool UseShrine()
+    private RegionDefinition? ResolveDestinationRegion() =>
+        GameCatalog.Regions.FirstOrDefault(region =>
+            region.Id == GameCatalog.NormalizeRegionId(DestinationRegionId));
+
+    private bool CanEnterRegion()
     {
-        bool discovered = WorldService.Instance.ActivateShrine(Identifier);
-        GameState.Instance.Heal(GameState.Instance.MaxHealth);
-        GameState.Instance.RestoreEnergy(GameState.Instance.MaxEnergy);
-        GameState.Instance.Stamina = GameState.Instance.MaxStamina;
-        SaveService.Instance.RequestAutosave();
-        return discovered;
+        RegionDefinition? region = ResolveDestinationRegion();
+        return region is not null &&
+            GameState.Instance.Level >= region.UnlockLevel &&
+            WorldService.Instance.HasOriginalEnvironment(region.Id);
+    }
+
+    private string GetRegionGatePrompt(bool english)
+    {
+        RegionDefinition? region = ResolveDestinationRegion();
+        if (region is null)
+            return english ? "Unknown destination" : "وجهة غير معروفة";
+
+        if (GameState.Instance.Level < region.UnlockLevel)
+            return english
+                ? $"Region locked — requires level {region.UnlockLevel}"
+                : $"المنطقة مغلقة — تتطلب المستوى {region.UnlockLevel}";
+
+        if (!WorldService.Instance.HasOriginalEnvironment(region.Id))
+            return english
+                ? "Original region environment is not available yet"
+                : "ملفات البيئة الأصلية لهذه المنطقة غير متوفرة بعد";
+
+        return LocaleService.Instance.IsRtl
+            ? "اعبر إلى " + region.NameAr
+            : "Enter " + region.NameEn;
+    }
+
+    private bool EnterRegion(PlayerCharacter player)
+    {
+        RegionDefinition? region = ResolveDestinationRegion();
+        if (region is null || !CanEnterRegion() ||
+            !WorldService.Instance.EnterRegion(region.Id))
+            return false;
+
+        player.TeleportTo(WorldService.Instance.RegionSpawnPosition(region.Id));
+        return true;
+    }
+
+    private bool UseShrine(PlayerCharacter player)
+    {
+        MapLocationDefinition? location = GameCatalog.MapLocations
+            .FirstOrDefault(item => item.Id == Identifier &&
+                item.Kind == MapLocationKind.Shrine);
+        if (location is null) return false;
+
+        // Match Unity WorldShrineInteractable: discover the location and open
+        // the regional map. Restoring health/energy belongs to campfires.
+        WorldService.Instance.ActivateShrine(Identifier);
+        WorldService.Instance.RequestMapOpen(location.RegionId);
+        return true;
+    }
+
+    private bool CanAcceptChestRewards()
+    {
+        InventoryService inventory = InventoryService.Instance;
+        string primaryId = string.IsNullOrWhiteSpace(ItemId)
+            ? "" : GameCatalog.NormalizeItemId(ItemId);
+        int primaryQuantity = string.IsNullOrWhiteSpace(primaryId) ? 0 : Math.Max(0, ItemQuantity);
+        string bonusId = string.IsNullOrWhiteSpace(BonusItemId)
+            ? "" : GameCatalog.NormalizeItemId(BonusItemId);
+        int bonusQuantity = string.IsNullOrWhiteSpace(bonusId) ? 0 : Math.Max(0, BonusItemQuantity);
+
+        if (primaryQuantity > 0 && !inventory.CanAddItem(primaryId, primaryQuantity))
+            return false;
+        if (bonusQuantity > 0 && !inventory.CanAddItem(bonusId, bonusQuantity))
+            return false;
+        return true;
     }
 
     private bool OpenCache()
     {
-        if (WorldPersistentState.Instance.IsCacheOpened(Identifier)) return false;
-        string id = GameCatalog.NormalizeItemId(ItemId);
-        if (!InventoryService.Instance.CanAddItem(id, Math.Max(1, ItemQuantity))) return false;
-        if (!InventoryService.Instance.AddItem(id, Math.Max(1, ItemQuantity))) return false;
-        if (CurrencyReward > 0) InventoryService.Instance.AddCurrency(CurrencyReward);
+        if (WorldPersistentState.Instance.IsCacheOpened(Identifier) || !CanAcceptChestRewards())
+            return false;
+
+        InventoryService inventory = InventoryService.Instance;
+        string primaryId = string.IsNullOrWhiteSpace(ItemId)
+            ? "" : GameCatalog.NormalizeItemId(ItemId);
+        int primaryQuantity = string.IsNullOrWhiteSpace(primaryId) ? 0 : Math.Max(0, ItemQuantity);
+        string bonusId = string.IsNullOrWhiteSpace(BonusItemId)
+            ? "" : GameCatalog.NormalizeItemId(BonusItemId);
+        int bonusQuantity = string.IsNullOrWhiteSpace(bonusId) ? 0 : Math.Max(0, BonusItemQuantity);
+
+        // Grant only configured item rewards. Validate all capacity before mutation and
+        // roll back the primary item if the secondary grant unexpectedly fails.
+        if (primaryQuantity > 0 && !inventory.AddItem(primaryId, primaryQuantity))
+            return false;
+        if (bonusQuantity > 0 && !inventory.AddItem(bonusId, bonusQuantity))
+        {
+            if (primaryQuantity > 0) inventory.RemoveItem(primaryId, primaryQuantity);
+            return false;
+        }
+
+        if (CurrencyReward > 0) inventory.AddCurrency(CurrencyReward);
+        if (HealingReward > 0) GameState.Instance.Heal(HealingReward);
+        if (EnergyReward > 0) GameState.Instance.RestoreEnergy(EnergyReward);
+
+        // Commit persistent world state only after every configured reward is delivered.
         WorldPersistentState.Instance.MarkCacheOpened(Identifier);
         WorldService.Instance.RecordTreasureOpened();
         SetDisabledState();
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Treasure cache '{Identifier}' opened, but the checkpoint could not be written.");
         return true;
     }
 
     private bool GatherResource()
     {
-        if (WorldPersistentState.Instance.IsObjectDestroyed(Identifier)) return false;
+        if (!CanAcceptResource()) return false;
         string id = GameCatalog.NormalizeItemId(ItemId);
-        if (!InventoryService.Instance.AddItem(id, Math.Max(1, ItemQuantity))) return false;
-        WorldPersistentState.Instance.MarkObjectDestroyed(Identifier);
-        WorldService.Instance.RecordResourceGathered(id, Math.Max(1, ItemQuantity));
-        SetDisabledState();
+        int quantity = Math.Max(1, ItemQuantity);
+        if (!InventoryService.Instance.AddItem(id, quantity)) return false;
+
+        _resourceDepleted = true;
+        SetResourceVisible(false);
+        if (PersistentWorldDrop && !string.IsNullOrWhiteSpace(Identifier))
+        {
+            WorldPersistentState.Instance.MarkWorldDropCollected(Identifier);
+            if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+                GD.PushWarning($"World resource '{Identifier}' was collected, but the checkpoint could not be written.");
+        }
+        else
+        {
+            _resourceRespawnRemaining = Math.Max(1, ResourceRespawnSeconds);
+        }
+
+        WorldService.Instance.RecordResourceGathered(id, quantity);
+        if (!string.IsNullOrWhiteSpace(AdditionalQuestSignalId))
+            QuestService.Instance.AddProgressBySignal(AdditionalQuestSignalId, quantity);
         return true;
+    }
+
+    private void SetResourceVisible(bool visible)
+    {
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(this))
+            mesh.Visible = visible;
+        foreach (CollisionShape3D collider in FindDescendants<CollisionShape3D>(this))
+            collider.Disabled = !visible;
     }
 
     private bool RestAtCampfire()
     {
-        GameState.Instance.Heal(GameState.Instance.MaxHealth);
-        GameState.Instance.RestoreEnergy(GameState.Instance.MaxEnergy);
-        GameState.Instance.Stamina = GameState.Instance.MaxStamina;
-        SaveService.Instance.RequestAutosave();
+        bool needsRest = GameState.Instance.Health < GameState.Instance.MaxHealth ||
+            GameState.Instance.Energy < GameState.Instance.MaxEnergy ||
+            GameState.Instance.Stamina < GameState.Instance.MaxStamina;
+        if (!needsRest) return false;
+
+        GameState.Instance.Heal(CampfireHealthRestore);
+        GameState.Instance.RestoreEnergy(CampfireEnergyRestore);
+        GameState.Instance.Stamina = Math.Min(
+            GameState.Instance.MaxStamina,
+            GameState.Instance.Stamina + Math.Max(0, CampfireStaminaRestore));
+        QuestService.Instance.AddProgressBySignal("world.campfire_used");
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Campfire '{Identifier}' was used, but the checkpoint could not be written.");
         return true;
     }
 
     private bool OpenLockedDoor()
     {
-        if (WorldPersistentState.Instance.IsDoorOpened(Identifier)) return false;
+        if (_doorOpening || WorldPersistentState.Instance.IsDoorOpened(Identifier)) return false;
         string key = GameCatalog.NormalizeItemId(RequiredKeyItemId);
         if (InventoryService.Instance.Count(key) <= 0) return false;
-        // The original Unity door checks the ancient key but preserves it as a key item.
-        WorldPersistentState.Instance.MarkDoorOpened(Identifier);
-        SetDisabledState();
+
+        // As in Unity AncientLockedDoorInteractable, the key is checked but not consumed.
+        _doorOpening = true;
+        Vector3 closedRotation = Rotation;
+        Vector3 openRotation = new(
+            closedRotation.X,
+            closedRotation.Y + Mathf.DegToRad(DoorSwingDegrees),
+            closedRotation.Z);
+        Tween tween = CreateTween();
+        tween.TweenProperty(this, "rotation", openRotation, Math.Max(0.1f, DoorOpenDuration))
+            .SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.InOut);
+        tween.Finished += CompleteDoorOpening;
         return true;
+    }
+
+    private void CompleteDoorOpening()
+    {
+        _doorOpening = false;
+        WorldPersistentState.Instance.MarkDoorOpened(Identifier);
+        QuestService.Instance.AddProgressBySignal("world.ancient_door_opened");
+        SetDoorSolidCollisionEnabled(false);
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Ancient door '{Identifier}' opened, but the checkpoint could not be written.");
+    }
+
+    private void ApplyOpenDoorState()
+    {
+        Rotation = new Vector3(
+            Rotation.X,
+            Rotation.Y + Mathf.DegToRad(DoorSwingDegrees),
+            Rotation.Z);
+        SetDoorSolidCollisionEnabled(false);
+    }
+
+    private void SetDoorSolidCollisionEnabled(bool enabled)
+    {
+        foreach (CollisionShape3D shape in FindDescendants<CollisionShape3D>(this))
+        {
+            // Preserve trigger/Area3D shapes; Unity only disables non-trigger colliders.
+            Node? parent = shape.GetParent();
+            bool belongsToArea = false;
+            while (parent is not null && parent != this)
+            {
+                if (parent is Area3D)
+                {
+                    belongsToArea = true;
+                    break;
+                }
+                parent = parent.GetParent();
+            }
+            if (!belongsToArea)
+                shape.Disabled = !enabled;
+        }
+    }
+
+    private Node3D? ResolveLinkedBridge()
+    {
+        string path = LinkedBridgePath.ToString();
+        return string.IsNullOrWhiteSpace(path) ? null : GetNodeOrNull<Node3D>(LinkedBridgePath);
     }
 
     private bool ActivateLever()
     {
-        if (WorldPersistentState.Instance.IsMechanismActivated(Identifier)) return false;
+        if (_leverMoving || WorldPersistentState.Instance.IsMechanismActivated(Identifier))
+            return false;
+        Node3D? bridge = ResolveLinkedBridge();
+        if (bridge is null) return false;
+
+        _leverMoving = true;
+        Tween tween = bridge.CreateTween();
+        tween.TweenProperty(bridge, "position", bridge.Position + BridgeRaiseOffset,
+                Math.Max(.1f, LeverMovementDuration))
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.InOut);
+        tween.Finished += CompleteLeverActivation;
+        return true;
+    }
+
+    private void CompleteLeverActivation()
+    {
+        _leverMoving = false;
         WorldPersistentState.Instance.MarkMechanismActivated(Identifier);
         WorldService.Instance.RecordMechanismActivated();
-        Node3D? bridge = string.IsNullOrEmpty(LinkedBridgePath.ToString())
-            ? null
-            : GetNodeOrNull<Node3D>(LinkedBridgePath);
-        if (bridge is not null)
-        {
-            bridge.CreateTween()
-                .TweenProperty(bridge, "position", bridge.Position + BridgeRaiseOffset, .85)
-                .SetTrans(Tween.TransitionType.Cubic)
-                .SetEase(Tween.EaseType.Out);
-        }
-        return true;
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Ancient mechanism '{Identifier}' activated, but the checkpoint could not be written.");
     }
 
     private void SetDisabledState()
     {
-        CollisionShape3D? collider = GetNodeOrNull<CollisionShape3D>("CollisionShape3D");
-        if (collider is not null) collider.Disabled = true;
-        foreach (Node node in GetChildren())
-            if (node is MeshInstance3D mesh) mesh.Visible = false;
+        foreach (CollisionShape3D collider in FindDescendants<CollisionShape3D>(this))
+            collider.Disabled = true;
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(this))
+            mesh.Visible = false;
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
+    {
+        if (root is T match)
+            yield return match;
+        foreach (Node child in root.GetChildren())
+            foreach (T descendant in FindDescendants<T>(child))
+                yield return descendant;
     }
 }

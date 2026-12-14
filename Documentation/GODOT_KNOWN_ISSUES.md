@@ -1,6 +1,6 @@
 # Godot migration known issues
 
-Updated: 2026-12-12.
+Updated: 2026-12-14.
 
 ## Toolchain and build acceptance
 
@@ -8,7 +8,7 @@ Updated: 2026-12-12.
 - First workflow run failed before source compilation: the old Android setup action requested a removed SDK `tools` package.
 - Second workflow run failed before source compilation: the SDK manager closed its licence input early and shell `pipefail` treated the `yes` producer's broken pipe as a fatal error.
 - Third workflow run passed Android SDK/NDK installation, official Godot Mono checksum, template download, SDK path configuration and Python source/original-art validation. The first .NET build then exposed one missing final class brace in `WorldBuilder.cs`. It was corrected in the next source patch; a new compile run is still required.
-- No successful C# build, Godot import, test scene, Android export, APK, phone installation or Realme X2 Pro measurement is claimed until the next workflow passes.
+- Godot Actions run #20 passed solution build, Godot import and the C# smoke suite (48 passed, 0 failed), exported an ARM64 APK, and verified archive/manifest/ABI. The managed assembly is confirmed inside the APK. Realme X2 Pro installation, runtime behavior, thermal and performance acceptance remain pending.
 
 ## Original art and world content
 
@@ -45,3 +45,50 @@ Updated: 2026-12-12.
 - No generated character, creature, environment, texture, animation, logo, music or image asset is part of this migration.
 - No paid asset services, paid workers, paid runners, TinyFish, payment card, Codespaces or pay-as-you-go service is used.
 - Standard GitHub-hosted Actions only; if included free allowance is exhausted, stop instead of enabling billing or overages.
+
+
+## Run 10 export correction (2026-12-14 audit)
+
+- The run-10 Actions job completed and published an ARM64 APK archive, but its Godot export log contained repeated Export .NET Project errors because godot/EchoesOfTheRift.sln was absent. The APK archive checks only proved ZIP/manifest/ABI integrity; they did not prove that the C# runtime assembly was exported. Run 10 must therefore not be treated as an accepted playable build.
+- A Visual Studio solution and explicit solution build were added. Run #11 confirmed the managed assembly is exported; run #20 repeated the process after the pooling/diagnostics changes. The export step fails if Godot logs C# export errors even if the exporter process exits with code zero.
+- Jolt Physics is being selected explicitly. It is not accepted for gameplay until movement, camera collision, combat hit tests, terrain collision and save/load regression tests pass under the new physics backend.
+- SDFGI, VoxelGI, SSR and volumetric fog are not enabled in the Android Mobile renderer because Godot 4.8 documents them as Forward+-only. Use baked LightmapGI, ReflectionProbe, mobile fog and shader-based effects on Android instead.
+- No Realme X2 Pro installation, frame-time, thermal, memory, battery or long-session stability result is available yet.
+
+
+## Performance subsystem migration (2026-12-14)
+
+- The generic Unity prefab pool now has a Godot C# counterpart and the current EnergyProjectile uses it. Other future effects must opt into the pool by scene key and implement IPooledObject reset hooks when they own timers, hit lists or one-shot state.
+- The new diagnostics panel is opt-in and samples engine-provided monitors at 0.5 s intervals. Memory monitors may return zero or be unavailable in some export configurations; treat those readings as informational.
+- The pool and diagnostics changes passed run #20's compile/import and C# smoke suite, including the pool-reuse/lease smoke test. No phone profiling, FPS acceptance, or thermal/memory/battery result is implied.
+
+
+## Latest Android export warnings (run #20)
+
+- Godot emitted a non-fatal message that no project icon is configured. The APK still passed archive/manifest/ABI checks, but the final original game icon remains a presentation task; do not replace it with a fake production logo.
+- Godot emitted `EditorSettings not instantiated yet` when querying `export/android/shutdown_adb_on_exit`. This did not stop export and is not evidence of a runtime crash. Review the headless export-settings warning when hardening the workflow.
+- No APK install or device profiling has been performed on the Realme X2 Pro / Android 11.
+
+
+## Latest verified build and dialogue port (run #31)
+
+- Run #31 passed .NET solution build, Godot import, C# smoke tests (48/0), ARM64 export and APK archive/manifest/ABI checks. The managed C# assembly is present in the package.
+- The NPC dialogue session port compiles and is included in the APK. It has not yet been exercised through a physical touchscreen session; scene population still awaits original NPC models.
+- The non-fatal missing-project-icon and headless EditorSettings messages noted above remain open.
+
+
+## AI, boss and ability parity update (2026-12-14)
+
+- Unity `EnemyBrain` has now been compared against the Godot C# implementation. All ten original behavior profiles are mapped; distance-tiered thinking, target aggro/disengage, ranged retreat/strafe/LOS, heavy/elite telegraphs, roaming/patrol, flying altitude/bob, ambush burst, corrupted regeneration, avoidance, stagger, and source-aware ranged attacks are present. Production character art and navigation mesh content remain absent.
+- `BossBrain` parity now includes source attack selection rules, three attack patterns per regional boss, the original phase thresholds and damage/cooldown multipliers, visible telegraphs, shockwave damage, projectile timing, and cancellation on stagger. Boss assets/arenas and in-world acceptance remain pending.
+- The latest ability port scales damage by active form and progression, separates the original attack area centers, implements the original forward arc, applies the Shadow Flash invulnerability window and uses a collision-swept dash, passes projectile pierce/knockback/lifetime and shows the delayed-impact warning. Actions run #75 accepted this code at CI level.
+- Latest fully verified APK is run #94: 131 C# smoke checks / 0 failures, ARM64 APK verified, SHA-256 `06e2dc61e52df3d9cc949400ec62086d892d6cf1fcd6480dd944777ffb6ad050`, size 47,074,829 bytes. Physical device installation remains pending.
+
+## Complete-package gap confirmed by run #94 archive inspection
+
+- The 47,074,829-byte APK is a debug build containing Godot's native Android runtime and .NET/Mono libraries. It does not yet contain the volume of production game art/audio/world content required by the master prompt.
+- Exactly 8 imported source art FBX resources were found in the archive: 4 hero form rigs and 4 Verdant Reach environment/collision resources.
+- There are no production enemy/boss/NPC models, no four remaining region environment batches and no game audio assets in the archive.
+- WorldBuilder loads Verdant Reach only and adds one shrine and one discovery trigger. It deliberately does not spawn capsule substitute enemies/bosses. The enemy.tscn and boss.tscn resources still contain capsule visuals and are not accepted production art.
+- The existing 131 smoke checks do not provide an in-game playthrough or device acceptance.
+- No more debug APK should be described or delivered as the finished game; APK exports may be retained as CI validation until final content/QA gates are met.

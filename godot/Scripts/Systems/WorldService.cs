@@ -1,5 +1,6 @@
 using Godot;
 using EchoesOfTheRift.Core;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Systems;
 
@@ -8,6 +9,7 @@ public partial class WorldService : Node
     public static WorldService Instance { get; private set; } = null!;
     public event Action<string>? RegionChanged;
     public event Action<string>? LocationDiscovered;
+    public event Action<string>? MapOpenRequested;
     public HashSet<string> DiscoveredRegions { get; set; } = ["verdant_reach"];
     public HashSet<string> DiscoveredLocations { get; set; } = new();
     public HashSet<string> ActivatedShrines { get; set; } = new();
@@ -52,15 +54,48 @@ public partial class WorldService : Node
         return true;
     }
 
-    public Vector3 RegionSpawnPosition(string regionId) => regionId switch
+    public Vector3 RegionSpawnPosition(string regionId)
     {
-        "verdant_reach" => new Vector3(0, 1, 0),
-        "ember_scar" => new Vector3(-3, 1, -2),
-        "frostveil" => new Vector3(0, 1, 2),
-        "drowned_mire" => new Vector3(3, 1, -2),
-        "hollow_citadel" => new Vector3(0, 1, -6),
-        _ => Vector3.Zero
-    };
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        foreach (Node node in GetTree().GetNodesInGroup("region_spawn_points"))
+        {
+            if (node is RegionSpawnPoint spawnPoint &&
+                GameCatalog.NormalizeRegionId(spawnPoint.RegionId) == id)
+                return spawnPoint.GlobalPosition;
+        }
+
+        // Preserved fallback spawn coordinates are used only when a source-authored
+        // RegionSpawnPoint is not present in the currently loaded region scene.
+        return id switch
+        {
+            "verdant_reach" => new Vector3(0, 1, 0),
+            "ember_scar" => new Vector3(-3, 1, -2),
+            "frostveil" => new Vector3(0, 1, 2),
+            "drowned_mire" => new Vector3(3, 1, -2),
+            "hollow_citadel" => new Vector3(0, 1, -6),
+            _ => Vector3.Zero
+        };
+    }
+
+    public bool DiscoverRegion(string regionId)
+    {
+        if (string.IsNullOrWhiteSpace(regionId)) return false;
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        if (string.IsNullOrWhiteSpace(id) ||
+            !GameCatalog.Regions.Any(region => region.Id == id) ||
+            !DiscoveredRegions.Add(id))
+            return false;
+
+        SaveService.Instance.RequestAutosave();
+        return true;
+    }
+
+    public void RequestMapOpen(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        if (GameCatalog.Regions.Any(region => region.Id == id))
+            MapOpenRequested?.Invoke(id);
+    }
 
     public bool DiscoverLocation(string locationId)
     {

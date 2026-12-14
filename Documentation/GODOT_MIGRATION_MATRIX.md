@@ -1,6 +1,6 @@
 # ECHOES OF THE RIFT — Godot 4.8 C# migration matrix
 
-Updated: 2026-12-12.
+Updated: 2026-12-14.
 
 ## Migration rules
 
@@ -8,16 +8,16 @@ The owner's later engine decision is Godot 4.8 Mono with C# / .NET 10 as the gam
 
 This is a staged engine migration, not a claim that a completed AAA game already exists. A source implementation is not marked verified until Godot imports it, compiles it, the runtime tests pass and the exported APK is exercised on the target phone.
 
-No new repository has been created. The active branch is `migration/godot-4.8-csharp`. No existing source branch is force-pushed or deleted.
+No new repository has been created. Current work is on `feature/godot-mobile-rendering-foundation`; draft PR #2 targets `migration/godot-4.8-csharp`. No existing source branch is force-pushed or deleted.
 
 ## Engine, source and build
 
 | Area | Existing source / scope | Godot destination | Status |
 |---|---|---|---|
-| Engine | Unity 6000.3.30f1 C# source foundation | Godot 4.8 Stable Mono, C# / .NET 10, Android Mobile renderer | Project/configuration authored; first CI runs have failed before compilation; actual C# compile unverified |
+| Engine | Preserved Unity 6000.3.30f1 C# source foundation | Godot 4.8 Stable Mono, C# / .NET 10, Android Mobile renderer | Run #20: solution build, Godot import, 48/0 smoke tests and ARM64 export passed; physical-device acceptance pending |
 | Native layer | Unity native engine | Godot native C++ runtime; optional C++ GDExtension only for measured hot paths | Native engine used; do not add arbitrary extensions |
 | Art source | Existing FBX, Blender source, generator and manifest | Same source files copied byte-for-byte into `godot/art/` | Git blob IDs are pinned in validation; Godot FBX import/rig/material acceptance pending |
-| CI | Existing Unity-oriented tests and scripts retained | Free standard GitHub Actions: .NET 10, Godot Mono, Android SDK/NDK, ARM64 export | Corrected pipeline is configured; build must pass before claiming APK |
+| CI | Existing Unity-oriented tests and scripts retained | Standard GitHub Actions: .NET 10, Godot Mono, Android SDK/NDK, ARM64 export | Run #20 passed compile/import/48 tests/export/archive/manifest/ABI; managed C# assembly verified inside APK |
 | Free/cost policy | No paid build dependency | Open-source Godot and standard included GitHub Actions only | If free Actions allowance is exhausted, stop rather than enable billing |
 
 ## Original art confirmed in the repository
@@ -63,10 +63,10 @@ Status meanings:
 | Main menu and opening | MainMenuBackdrop, MainMenuController, OpeningCinematic | Menu loads original hero and Verdant environment FBX, bilingual New/Continue, slots, settings and a text-led skippable opening exist. Premium cinematic art/audio and scene transitions need QA |
 | HUD | GameplayHud | Health/energy/stamina/XP, transformation duration, enemy lock target, boss health, ability cooldown labels, map, journal, inventory, equipment, skills, pause/save and return-to-menu screens are wired in C#; layout/accessibility remain unverified on phone |
 | Arabic/English | LocaleService, Godot Control RTL/LTR layout | Arabic-first labels and locale switching exist. Arabic font glyph coverage, shaping, mixed-direction strings, subtitle fit and full Android UI QA are unverified |
-| Offline saves | SaveService and snapshots from all systems | Three slots, active slot setting, checksum envelope, atomic temporary file, backup recovery, Android pause/back/close saving and Unity schema-v1–v8 import DTO are authored. Disk/lifecycle/import behavior has not run in Godot yet |
+| Offline saves | SaveService and snapshots from all systems | Three slots, active slot setting, checksum envelope, atomic temporary file, backup recovery, Android lifecycle handlers and Unity schema-v1–v8 import DTO are authored. CI smoke tests include disk save/load for a slot; restart/device lifecycle and legacy-save compatibility remain unverified |
 | Audio | AudioManager | Music/SFX/Ambience buses and saved volumes/settings exist. Original audio content is not present in the verified art batch; final event/music/audio mix is pending |
 | Mobile performance | MobilePerformanceProfile, mobile renderer and original LOD | Runtime 3D resolution scale, frame cap, shadow distance/mode and LOD distance scaling use the saved quality preset. Profiler, GPU/memory/thermal/battery metrics and Realme X2 Pro measurement are pending |
-| QA/build | Python source validator, C# smoke test scene, Android workflow | Static checks and C# tests are authored. The two first Android workflow attempts stopped before .NET compile (SDK installation/licence-pipe stage). No compile/test/APK/device success is claimed |
+| QA/build | Python source validator, C# smoke test scene, Android workflow | Run #20: .NET solution build and resource import succeeded; 48 passed / 0 failed; ARM64 APK archive, manifest and ABI passed; managed C# DLL confirmed. Realme X2 Pro installation and profiling remain pending |
 
 ## No-regression commitments
 

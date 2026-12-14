@@ -1,5 +1,7 @@
 # Master Prompt Coverage Matrix
 
+> **Historical document:** This matrix records the original Unity-era audit and must not be read as the active engine status. The owner's later explicit decision switched this same project to Godot; Unity/C# source and Blender assets remain preserved as migration references. The active 31-section requirement-by-requirement Godot status is [GODOT_MASTER_PROMPT_PARITY.md](GODOT_MASTER_PROMPT_PARITY.md). No game requirement is waived by the engine change. Run #75 is the latest verified code build: Godot C# solution/import passed, 116 smoke tests passed / 0 failed, and an ARM64 debug APK passed package verification. Real-device and full gameplay acceptance remain pending.
+
 Last audited: 2026-12-12  
 Source of requirements: the owner's uploaded `ECHOES_OF_THE_RIFT.txt` master development prompt (sections 1–31 and final creative vision).
 

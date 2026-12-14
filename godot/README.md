@@ -1,17 +1,19 @@
 # ECHOES OF THE RIFT — Godot 4.8 .NET port
 
-The active engine port lives in `godot/` on branch `migration/godot-4.8-csharp`. The original Unity C# project/source remains intact at the repository root as a migration reference. No duplicate repository is created.
+The Godot engine port lives in `godot/`. The original Unity C# project/source remains intact at the repository root as the migration source of truth. Current feature work is on `feature/godot-mobile-rendering-foundation`, reviewed through draft PR #2 into `migration/godot-4.8-csharp`. No duplicate repository is created.
 
 ## Engine and language
 
 - **Engine:** Godot 4.8 Stable Mono editor.
 - **Gameplay language:** C# / .NET 10. GDScript is not used as the game runtime core.
-- **Native layer:** Godot's C++ engine runtime; C++ GDExtension only if profiling proves a hot path requires it.
+- **Native layer:** Godot's C++ engine runtime; C++ GDExtension only after profiling proves a hot path requires native code.
+- **3D physics:** Godot 4.8 built-in Jolt Physics, explicitly selected; fixed 60 Hz physics with interpolation enabled. Runtime behavior still requires regression tests.
+- **Android rendering:** Godot Mobile renderer (Vulkan path), PBR-capable materials and mobile-compatible fog/post-processing. LightmapGI bakes and ReflectionProbe placement are production tasks to be validated per authored region, not yet claimed as completed.
 - **Rendering:** Godot Mobile renderer; landscape Android ARM64.
 - **Reference device:** Realme X2 Pro / Android 11; not yet installed or tested.
 - **Build toolchain:** checksum-pinned official Mono editor/templates, .NET 10, JDK 17, Android platform 36, Build Tools 36.1.0, NDK 29.0.14206865 and CMake 3.22.1.
 
-Godot 4.8 C# Android export is documented as experimental. The project enables ETC2/ASTC mobile texture import compression as required by Godot's Android exporter. The source-only Blender directory is excluded from Godot resource import through .gdignore, while all files remain tracked byte-for-byte in Git. The build workflow imports the Godot project, compiles C#, runs C# smoke tests, exports an ARM64 APK and verifies the archive. The pipeline is an acceptance gate, not proof of compatibility in advance.
+Godot 4.8 C# Android export is documented as experimental. The project enables ETC2/ASTC mobile texture import compression. A Visual Studio solution is required by Godot's C# export integration and is checked before import/export. The source-only Blender directory is excluded from Godot resource import through .gdignore, while all files remain tracked byte-for-byte in Git. The build workflow imports the Godot project, compiles the solution, runs C# smoke tests, exports an ARM64 APK and fails on C# export-plugin errors even when the exporter process returns zero. The pipeline is an acceptance gate, not proof of device compatibility in advance.
 
 ## Original art preservation — no generation
 
@@ -24,8 +26,11 @@ The checked original art tree currently contains no production enemy/boss/NPC mo
 The source foundation includes:
 - Catalogues for five regions, six weapon types, five armour sets, eight techniques, four forms, ten enemy archetypes, five boss records, six original starter skills, multi-objective quests, thirteen NPC dialogue records and regional map-location metadata.
 - C# services for player resources/attributes, progression, inventory/crafting, equipment/upgrades, quest journal/rewards, discovery, persistent world flags, audio buses, three-slot saves and a Unity schema-v1–v8 import path.
-- C# components for third-person movement/camera, touch controls and two-finger zoom, target lock, timed/charged/queued combat, guard/perfect parry, projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, world interactions, hazards, destructibles, and map/journal/inventory/equipment/skills/menu UI.
+- C# components for third-person movement/camera, touch controls and two-finger zoom, target lock, timed/charged/queued combat, guard/perfect parry, projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, world interactions, hazards, destructibles, pause-safe sequential NPC dialogue with explicit quest acceptance/decline and completed-quest dialogue, and map/journal/inventory/equipment/skills/menu UI.
 - Runtime Android quality controls for 3D resolution scale, frame cap, shadow mode/distance and environment LOD scale.
+- Lease-safe C# scene pooling for repeated projectiles/effects, with bounded retention, collision/process deactivation and reuse regression coverage.
+- Opt-in Arabic/English diagnostics overlay for averaged frame time, CPU/physics time, draw calls, memory, active enemies/bosses, pool counts and Godot pipeline-compilation counters (Canvas/Mesh/Surface/Draw/Specialization).
+- Main-menu warm-up instantiates the pooled energy projectile for one frame before storing it inactive, so Godot can observe its first surface pipeline before combat.
 
 This is an in-progress engine migration, not an accepted complete AAA game. Production enemies/bosses/NPCs and four regional environments are blocked by missing original assets in the checked repository art tree. Imported-rig animation QA, unique weapon/form movesets, populated quest/NPC scenes, full audio, final Arabic typography and device profiling remain outstanding.
 
@@ -35,10 +40,35 @@ GitHub Actions workflow: `.github/workflows/godot-android.yml`.
 
 It installs the official Godot/Android toolchain, checks original art file hashes, restores/builds .NET, imports Godot resources, runs C# logic/save tests, exports Android ARM64 debug APK and checks the archive/manifest/ABI. Successful builds upload a short-retention artifact and create a prerelease test tag.
 
-Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run 7 successfully completed .NET restore/build, Godot resource import and the C# logic/save smoke scene (47 passed, 0 failed). APK export then failed because the workflow copied Mono export templates into the non-Mono `4.8.stable` directory; the workflow now installs and verifies them under Godot's required `4.8.stable.mono` path. The next run must prove ARM64 export and APK archive/ABI verification.
+Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run #10 produced an APK archive but its log contained C# export-plugin errors because the Visual Studio solution was missing; that artifact was rejected. The solution and fatal export-log checks were then added. Run #11 passed the solution build, resource import, 47/0 smoke tests and ARM64 export with the managed assembly included. After adding lease-safe pooling, diagnostics and the pause-safe sequential NPC dialogue/explicit quest-choice port, run #31 passed the .NET solution build, Godot resource import, **48 tests passed / 0 failed**, Android ARM64 export, archive/manifest/ABI checks and confirmed the published C# assembly inside the APK. SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`; APK size: 47,058,093 bytes. Run #31 is a pull-request workflow artifact, not a signed production release.
 
 Only standard GitHub-hosted Actions are used. No paid runner, paid build service, card, billing or overage is enabled. If included free Actions allowance is exhausted, builds remain blocked rather than charged.
 
 ## Device acceptance
 
-No APK is currently claimed as built. A successful CI run must first produce a verified ARM64 debug APK. It must then be installed and tested on Realme X2 Pro / Android 11. Only measurement can establish FPS, memory, heat, battery, stability and touch feel.
+A verified ARM64 debug APK was produced in run #20 and its managed C# assembly was confirmed inside the package. It has **not** yet been installed or exercised on Realme X2 Pro / Android 11. Only physical-device measurement can establish FPS, memory, heat, battery, stability, touch feel and actual graphics-driver compatibility. The export log still reports a missing project-icon setting and an EditorSettings warning; neither caused the export to fail, but both remain tracked.
+
+## Rendering and native technology policy
+
+The Android build intentionally stays on the **Mobile renderer**. Godot 4.8 documents that SDFGI, VoxelGI, SSR and volumetric fog are Forward+-only; Forward+ is not the mobile-optimized choice. The Android scene therefore uses mobile-supported PBR, LightmapGI for authored static environments, ReflectionProbe where measured, depth/height fog, glow and custom mobile shaders. Advanced Forward+-only effects are reserved for a separately validated non-Android target, not silently enabled in the phone build.
+
+Jolt Physics is selected as the built-in 3D physics engine. The default gameplay implementation remains C#; the native engine is C++. A C++ GDExtension is not added speculatively: it must solve a measured bottleneck and pass Android ABI, memory and lifecycle checks.
+
+Godot 4.4+ automatically precompiles many Mobile/Forward+ rendering pipelines as meshes and scenes are loaded. The main menu deliberately loads the preserved hero and Verdant Reach assets early. Future region loads must warm representative materials/effects behind a loading screen and be checked with Godot's pipeline-compilation monitors; renderer features must not be switched during active combat.
+
+See Documentation/GODOT_RENDERING_AND_TECH_STACK.md for the feature matrix, mobile fallbacks and profiling gates, and Documentation/GODOT_SOURCE_PORT_LEDGER.md for the Unity-to-Godot source/asset preservation audit.
+
+
+## Latest verified CI build (run #94)
+
+- C# solution build and Godot resource import passed.
+- C# smoke tests: **131 passed, 0 failed**.
+- Android ARM64 debug APK archive, manifest, ABI and managed C# assembly checks passed.
+- The APK includes the current C# gameplay/services and imported art payload. It is a CI debug artifact, not a finished game release.
+- APK bytes: `47,074,829`; SHA-256: `06e2dc61e52df3d9cc949400ec62086d892d6cf1fcd6480dd944777ffb6ad050`.
+- Realme X2 Pro installation and performance profiling remain untested.
+
+
+The original 31-section requirement coverage is tracked in [GODOT_MASTER_PROMPT_PARITY.md](../Documentation/GODOT_MASTER_PROMPT_PARITY.md). The older Unity-era matrix is retained as historical context. The current run-75 APK is debug/test only; Realme X2 Pro installation and profiling have not been completed.
+
+Important content limitation: the run-94 APK packages eight original imported art resources only (four hero forms and Verdant Reach environment LOD/collision). Production enemy, boss and NPC models, the remaining four environment batches and game audio are not present. WorldBuilder currently builds Verdant Reach only and deliberately skips unmodelled combat encounters. See APK_CONTENT_AUDIT_RUN94.md and GODOT_MASTER_PROMPT_PARITY.md. This package is only CI evidence; it is not being presented as the completed game.

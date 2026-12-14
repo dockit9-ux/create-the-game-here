@@ -1,8 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Actors/PlayerCharacter.cs" id="1_player"]
 [ext_resource type="Script" path="res://Scripts/Systems/CombatController.cs" id="2_combat"]
 [ext_resource type="Script" path="res://Scripts/Systems/TransformationController.cs" id="3_transform"]
+[ext_resource type="Script" path="res://Scripts/Actors/HeroAnimationDriver.cs" id="4_animation"]
+[ext_resource type="Script" path="res://Scripts/Systems/TargetLockController.cs" id="5_target_lock"]
+[ext_resource type="Script" path="res://Scripts/World/PlayerInteractor.cs" id="6_interactor"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.38
@@ -52,3 +55,12 @@ script = ExtResource("2_combat")
 
 [node name="TransformationController" type="Node" parent="."]
 script = ExtResource("3_transform")
+
+[node name="HeroAnimationDriver" type="Node" parent="."]
+script = ExtResource("4_animation")
+
+[node name="TargetLockController" type="Node" parent="."]
+script = ExtResource("5_target_lock")
+
+[node name="PlayerInteractor" type="Node" parent="."]
+script = ExtResource("6_interactor")

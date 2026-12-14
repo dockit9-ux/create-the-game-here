@@ -29,6 +29,12 @@ def main() -> None:
     require('renderer/rendering_method="mobile"' in project, "mobile renderer selected")
     require('textures/vram_compression/import_etc2_astc=true' in project,
             "Android ETC2/ASTC VRAM texture compression enabled")
+    require('3d/physics_engine="Jolt Physics"' in project,
+            "Jolt Physics selected for 3D simulation")
+    require("common/physics_ticks_per_second=60" in project,
+            "60 Hz fixed physics tick configured")
+    require("common/physics_interpolation=true" in project,
+            "physics interpolation enabled for render smoothness")
     source_ignore = ROOT / "art/source/.gdignore"
     require(source_ignore.is_file() and source_ignore.read_bytes() == b"",
             "source-only Blender folder is hidden from Godot import without removing Git sources")
@@ -38,7 +44,8 @@ def main() -> None:
     required_autoloads = [
         "GameState", "LocaleService", "ProgressionService", "InventoryService",
         "EquipmentService", "QuestService", "WorldService", "WorldPersistentState",
-        "SaveService", "AudioManager", "MobilePerformanceProfile",
+        "SaveService", "AudioManager", "MobilePerformanceProfile", "RuntimeObjectPool",
+        "CraftingService", "ShopService",
     ]
     for name in required_autoloads:
         require(f'{name}="*res://Scripts/' in project, f"C# autoload {name}")
@@ -46,6 +53,10 @@ def main() -> None:
     csproj = (ROOT / "EchoesOfTheRift.csproj").read_text(encoding="utf-8")
     require("Godot.NET.Sdk/4.8.0" in csproj, "Godot .NET SDK 4.8.0")
     require("<TargetFramework>net10.0</TargetFramework>" in csproj, ".NET 10 target")
+    solution = ROOT / "EchoesOfTheRift.sln"
+    require(solution.is_file(), "Visual Studio solution exists for Godot C# import/export")
+    require('"EchoesOfTheRift.csproj"' in solution.read_text(encoding="utf-8"),
+            "solution includes the Godot .NET project")
 
     catalog = (ROOT / "Scripts/Core/GameCatalog.cs").read_text(encoding="utf-8")
     required_regions = ["verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"]
@@ -85,13 +96,17 @@ def main() -> None:
         "Scripts/Actors/PlayerCharacter.cs", "Scripts/Actors/HeroAnimationDriver.cs",
         "Scripts/Actors/EnemyCharacter.cs", "Scripts/Actors/BossCharacter.cs",
         "Scripts/Actors/EnergyProjectile.cs", "Scripts/Systems/CombatController.cs",
-        "Scripts/Systems/MobilePerformanceProfile.cs",
+        "Scripts/Systems/MobilePerformanceProfile.cs", "Scripts/Systems/RuntimeObjectPool.cs",
         "Scripts/Systems/TransformationController.cs", "Scripts/Systems/TargetLockController.cs",
         "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs",
+        "Scripts/Systems/CraftingService.cs", "Scripts/Systems/ShopService.cs",
+        "Scripts/World/AmbientVillagerWanderBehaviour.cs",
         "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs",
         "Scripts/World/EnvironmentalHazard.cs", "Scripts/World/WorldDestructible.cs",
         "Scripts/World/NpcDialogueController.cs", "Scripts/UI/MobileControls.cs",
         "Scripts/UI/GameplayHud.cs", "Scripts/UI/MainMenuController.cs",
+        "Scripts/UI/PerformanceDiagnosticsOverlay.cs",
+        "scenes/effects/energy_projectile.tscn",
         "Scripts/Tests/TestRunner.cs",
     ]
     for relative_path in required_files:
@@ -135,3 +150,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# Runtime pooling and diagnostics are first-class Godot C# systems.
+
+# Mobile pipeline diagnostics and the first combat effect are prewarmed from the menu.

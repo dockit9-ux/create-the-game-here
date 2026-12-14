@@ -1,15 +1,39 @@
 using Godot;
+using System;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.World;
 
-public partial class NpcDialogueController : Area3D
+/// <summary>
+/// Godot port of the original Unity DialogueSession/NPCInteractable behavior:
+/// sequential localized lines, completed-quest dialogue, explicit quest choice,
+/// and a pause-safe UI that restores the previous tree pause state on close.
+/// </summary>
+public partial class NpcDialogueController : Area3D, IWorldInteractable
 {
+    private static NpcDialogueController? ActiveSession;
+
     [Export] public string NpcId { get; set; } = "npc.mira";
-    private int _dialogueIndex;
-    private AcceptDialog? _dialogue;
+
+    private CanvasLayer? _uiLayer;
+    private Label? _speakerLabel;
+    private Label? _lineLabel;
+    private Button? _nextButton;
+    private Button? _acceptButton;
+    private Button? _declineButton;
+    private Button? _closeButton;
+
+    private NpcDefinition? _currentNpc;
+    private PlayerCharacter? _player;
+    private int _lineIndex;
+    private bool _usingCompletedQuestDialogue;
+    private bool _offeringQuest;
+    private bool _showingResult;
+    private bool _treeWasPaused;
+
+    public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
 
     public override void _Ready()
     {
@@ -18,53 +42,303 @@ public partial class NpcDialogueController : Area3D
         CollisionMask = 1;
     }
 
-    public bool Interact(PlayerCharacter _player)
+    public bool CanInteract(PlayerCharacter player) =>
+        player is not null && GodotObject.IsInstanceValid(player) &&
+        player.IsInsideTree() && !IsDialogueActive &&
+        (ActiveSession is null || !ActiveSession.IsDialogueActive) &&
+        !GetTree().Paused && GameCatalog.NpcById.ContainsKey(NpcId);
+
+    public string GetPrompt(PlayerCharacter player) => GetPrompt();
+
+    public string GetPrompt()
     {
-        if (!GameCatalog.NpcById.TryGetValue(NpcId, out NpcDefinition? npc)) return false;
-        string message;
-        string title;
+        if (!GameCatalog.NpcById.TryGetValue(NpcId, out NpcDefinition? npc))
+            return "";
+        string name = LocaleService.Instance.IsRtl ? npc.NameAr : npc.NameEn;
+        return LocaleService.Instance.IsRtl ? "تحدث مع " + name : "Talk to " + name;
+    }
+
+    public bool Interact(PlayerCharacter player)
+    {
+        if (player is null || !GodotObject.IsInstanceValid(player) ||
+            IsDialogueActive || (ActiveSession is not null && ActiveSession.IsDialogueActive))
+            return false;
+
+        if (!GameCatalog.NpcById.TryGetValue(NpcId, out NpcDefinition? npc) ||
+            npc.Dialogue.Count == 0)
+            return false;
+
+        SceneTree tree = GetTree();
+        // Do not steal focus from an already-open pause/settings/map screen.
+        if (tree.Paused) return false;
+
+        _currentNpc = npc;
+        _player = player;
+        _lineIndex = 0;
+        _offeringQuest = false;
+        _showingResult = false;
+        _treeWasPaused = tree.Paused;
+
         string questId = GameCatalog.NormalizeQuestId(npc.QuestId);
-        bool completed = !string.IsNullOrEmpty(npc.QuestId) &&
-            QuestService.Instance.CompletedQuests.Contains(questId);
-        title = LocaleService.Instance.IsRtl ? npc.NameAr : npc.NameEn;
+        _usingCompletedQuestDialogue =
+            !string.IsNullOrWhiteSpace(npc.QuestId) &&
+            QuestService.Instance.CompletedQuests.Contains(questId) &&
+            npc.CompletionDialogue.Count > 0;
 
-        if (completed && npc.CompletionDialogue.Count > 0)
-        {
-            message = Pick(npc.CompletionDialogue[Math.Min(_dialogueIndex, npc.CompletionDialogue.Count - 1)]);
-        }
-        else
-        {
-            if (!string.IsNullOrEmpty(npc.QuestId) && !QuestService.Instance.ActiveQuests.ContainsKey(questId))
-                QuestService.Instance.Accept(questId);
-            if (npc.Dialogue.Count == 0) return false;
-            message = Pick(npc.Dialogue[Math.Min(_dialogueIndex, npc.Dialogue.Count - 1)]);
-        }
-
-        _dialogueIndex = (_dialogueIndex + 1) %
-            Math.Max(1, completed ? npc.CompletionDialogue.Count : npc.Dialogue.Count);
-        ShowDialogue(title, message);
+        ActiveSession = this;
+        BuildDialogueInterface();
+        tree.Paused = true;
+        RefreshDialogueInterface();
         return true;
     }
 
-    private static string Pick(DialogueLine line) =>
-        LocaleService.Instance.IsRtl ? line.Arabic : line.English;
-
-    private void ShowDialogue(string title, string message)
+    private IReadOnlyList<DialogueLine> ActiveLines
     {
-        if (_dialogue is not null && GodotObject.IsInstanceValid(_dialogue))
-            _dialogue.QueueFree();
-        _dialogue = new AcceptDialog
+        get
         {
-            Title = title,
-            DialogText = message,
+            if (_currentNpc is null) return Array.Empty<DialogueLine>();
+            if (_usingCompletedQuestDialogue && _currentNpc.CompletionDialogue.Count > 0)
+                return _currentNpc.CompletionDialogue;
+            return _currentNpc.Dialogue;
+        }
+    }
+
+    private bool CanOfferQuest()
+    {
+        if (_currentNpc is null || string.IsNullOrWhiteSpace(_currentNpc.QuestId))
+            return false;
+
+        string questId = GameCatalog.NormalizeQuestId(_currentNpc.QuestId);
+        return GameCatalog.Quests.ContainsKey(questId) &&
+            !QuestService.Instance.ActiveQuests.ContainsKey(questId) &&
+            !QuestService.Instance.CompletedQuests.Contains(questId);
+    }
+
+    private void AdvanceDialogue()
+    {
+        if (!IsDialogueActive || _offeringQuest || _showingResult) return;
+
+        _lineIndex++;
+        if (_lineIndex < ActiveLines.Count)
+        {
+            RefreshDialogueInterface();
+            return;
+        }
+
+        if (CanOfferQuest())
+        {
+            _offeringQuest = true;
+            RefreshDialogueInterface();
+            return;
+        }
+
+        CloseDialogue();
+    }
+
+    private void AcceptQuest()
+    {
+        if (!IsDialogueActive || !_offeringQuest || _currentNpc is null) return;
+
+        string questId = GameCatalog.NormalizeQuestId(_currentNpc.QuestId);
+        bool accepted = QuestService.Instance.Accept(questId);
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        _lineLabel!.Text = accepted
+            ? (english
+                ? "Quest accepted. Check your objective tracker."
+                : "قُبلت المهمة. راقب هدفك في سجل المهمات.")
+            : (english
+                ? "This quest is already active or completed."
+                : "هذه المهمة مقبولة أو مكتملة بالفعل.");
+
+        _offeringQuest = false;
+        _showingResult = true;
+        _acceptButton!.Visible = false;
+        _declineButton!.Visible = false;
+        _nextButton!.Visible = false;
+        _closeButton!.Visible = true;
+        _closeButton.Text = english ? "Close" : "إغلاق";
+    }
+
+    private void BuildDialogueInterface()
+    {
+        _uiLayer = new CanvasLayer
+        {
+            Name = "NpcDialogueLayer",
+            Layer = 40,
             ProcessMode = ProcessModeEnum.Always
         };
-        GetTree().Root.AddChild(_dialogue);
-        _dialogue.Confirmed += () =>
+        GetTree().Root.AddChild(_uiLayer);
+
+        var dimmer = new ColorRect
         {
-            if (_dialogue is not null && GodotObject.IsInstanceValid(_dialogue))
-                _dialogue.QueueFree();
+            Name = "DialogueBackdrop",
+            Color = new Color(0, 0, 0, .52f),
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            ProcessMode = ProcessModeEnum.Always
         };
-        _dialogue.PopupCentered(new Vector2I(620, 250));
+        dimmer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _uiLayer.AddChild(dimmer);
+
+        Vector2 viewport = GetViewport().GetVisibleRect().Size;
+        float panelWidth = Math.Min(920f, viewport.X * .88f);
+        float panelHeight = Math.Min(360f, viewport.Y * .54f);
+        var panel = new PanelContainer
+        {
+            Name = "DialoguePanel",
+            ProcessMode = ProcessModeEnum.Always,
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            Size = new Vector2(panelWidth, panelHeight),
+            Position = new Vector2((viewport.X - panelWidth) * .5f, viewport.Y - panelHeight - 18f)
+        };
+        var panelStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(.025f, .045f, .085f, .98f),
+            BorderColor = new Color(.33f, .58f, .78f, .95f)
+        };
+        panelStyle.SetBorderWidthAll(2);
+        panelStyle.SetCornerRadiusAll(14);
+        panelStyle.ContentMarginLeft = 20;
+        panelStyle.ContentMarginRight = 20;
+        panelStyle.ContentMarginTop = 15;
+        panelStyle.ContentMarginBottom = 15;
+        panel.AddThemeStyleboxOverride("panel", panelStyle);
+        _uiLayer.AddChild(panel);
+
+        var content = new VBoxContainer();
+        content.AddThemeConstantOverride("separation", 12);
+        panel.AddChild(content);
+
+        _speakerLabel = new Label
+        {
+            Name = "Speaker",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        _speakerLabel.AddThemeFontSizeOverride("font_size", 24);
+        _speakerLabel.AddThemeColorOverride("font_color", new Color(.80f, .91f, 1f));
+        content.AddChild(_speakerLabel);
+
+        var separator = new HSeparator();
+        content.AddChild(separator);
+
+        _lineLabel = new Label
+        {
+            Name = "DialogueLine",
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _lineLabel.AddThemeFontSizeOverride("font_size", 20);
+        _lineLabel.AddThemeColorOverride("font_color", new Color(.96f, .97f, 1f));
+        content.AddChild(_lineLabel);
+
+        var actions = new HBoxContainer
+        {
+            Alignment = BoxContainer.AlignmentMode.Center,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        actions.AddThemeConstantOverride("separation", 14);
+        content.AddChild(actions);
+
+        _nextButton = MakeButton("التالي", AdvanceDialogue);
+        _acceptButton = MakeButton("قبول المهمة", AcceptQuest);
+        _declineButton = MakeButton("رفض", CloseDialogue);
+        _closeButton = MakeButton("إغلاق", CloseDialogue);
+        actions.AddChild(_nextButton);
+        actions.AddChild(_acceptButton);
+        actions.AddChild(_declineButton);
+        actions.AddChild(_closeButton);
+
+        LocaleService.Instance.ApplyDirection(panel);
+    }
+
+    private static Button MakeButton(string text, Action action)
+    {
+        var button = new Button
+        {
+            Text = text,
+            CustomMinimumSize = new Vector2(150, 48),
+            FocusMode = Control.FocusModeEnum.None,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        button.AddThemeFontSizeOverride("font_size", 17);
+        button.Pressed += action;
+        return button;
+    }
+
+    private void RefreshDialogueInterface()
+    {
+        if (_currentNpc is null || _speakerLabel is null || _lineLabel is null) return;
+
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        _speakerLabel.Text = english ? _currentNpc.NameEn : _currentNpc.NameAr;
+
+        if (_showingResult)
+        {
+            // Result text is set by AcceptQuest and must not be overwritten.
+            return;
+        }
+
+        if (_offeringQuest)
+        {
+            _lineLabel.Text = english
+                ? "Will you accept this quest?"
+                : "هل تقبل هذه المهمة؟";
+            _nextButton!.Visible = false;
+            _acceptButton!.Visible = true;
+            _declineButton!.Visible = true;
+            _closeButton!.Visible = false;
+            _acceptButton.Text = english ? "Accept" : "قبول المهمة";
+            _declineButton.Text = english ? "Decline" : "رفض";
+            return;
+        }
+
+        IReadOnlyList<DialogueLine> lines = ActiveLines;
+        if (lines.Count == 0)
+        {
+            CloseDialogue();
+            return;
+        }
+
+        DialogueLine line = lines[Math.Clamp(_lineIndex, 0, lines.Count - 1)];
+        _lineLabel.Text = english ? line.English : line.Arabic;
+
+        _nextButton!.Visible = true;
+        _nextButton.Text = english ? "Next" : "التالي";
+        _acceptButton!.Visible = false;
+        _declineButton!.Visible = false;
+        _closeButton!.Visible = false;
+    }
+
+    public void CloseDialogue()
+    {
+        if (!IsDialogueActive) return;
+
+        CanvasLayer? layer = _uiLayer;
+        _uiLayer = null;
+        _speakerLabel = null;
+        _lineLabel = null;
+        _nextButton = null;
+        _acceptButton = null;
+        _declineButton = null;
+        _closeButton = null;
+        _currentNpc = null;
+        _player = null;
+        _lineIndex = 0;
+        _offeringQuest = false;
+        _showingResult = false;
+        _usingCompletedQuestDialogue = false;
+
+        if (ActiveSession == this) ActiveSession = null;
+        if (GodotObject.IsInstanceValid(layer)) layer.QueueFree();
+
+        if (IsInsideTree())
+            GetTree().Paused = _treeWasPaused;
+    }
+
+    public override void _ExitTree()
+    {
+        if (IsDialogueActive) CloseDialogue();
+        if (ActiveSession == this) ActiveSession = null;
     }
 }

@@ -11,9 +11,19 @@ public partial class TransformationController : Node
         ["rift_awakening", "wildheart_ascension", "astral_ascendant", "rift_sovereign"];
     private PlayerCharacter _owner = null!;
     private double _remaining;
+    private double _cooldownRemaining;
+    private int _selectedIndex = FormOrder.Length - 1;
 
     public string ActiveForm { get; private set; } = "";
     public double RemainingSeconds => _remaining;
+    public double CooldownRemaining => _cooldownRemaining;
+    public bool IsActive => !string.IsNullOrEmpty(ActiveForm);
+    public string ActiveAbilityId =>
+        GameCatalog.Forms.TryGetValue(ActiveForm, out FormDefinition? active)
+            ? active.UniqueAbilityId : "";
+    public AbilityDefinition? ActiveAbility =>
+        GameCatalog.Abilities.TryGetValue(ActiveAbilityId, out AbilityDefinition? ability)
+            ? ability : null;
 
     public override void _Ready()
     {
@@ -28,6 +38,7 @@ public partial class TransformationController : Node
 
     public override void _Process(double delta)
     {
+        _cooldownRemaining = Math.Max(0, _cooldownRemaining - delta);
         if (string.IsNullOrEmpty(ActiveForm)) return;
         _remaining = Math.Max(0, _remaining - delta);
         if (_remaining <= 0) Deactivate();
@@ -35,26 +46,31 @@ public partial class TransformationController : Node
 
     public bool ActivateNextAvailable()
     {
-        string[] available = FormOrder.Where(GameState.Instance.UnlockedForms.Contains).ToArray();
-        if (available.Length == 0) return false;
-        int current = Array.IndexOf(available, ActiveForm);
-        string next = available[(current + 1) % available.Length];
-        return Activate(next);
+        if (IsActive || _cooldownRemaining > 0) return false;
+        for (int offset = 1; offset <= FormOrder.Length; offset++)
+        {
+            int candidate = (_selectedIndex + offset) % FormOrder.Length;
+            string formId = FormOrder[candidate];
+            if (!GameState.Instance.UnlockedForms.Contains(formId)) continue;
+            if (!Activate(formId)) return false;
+            return true;
+        }
+        return false;
     }
 
     public bool Activate(string formId)
     {
         if (!GameCatalog.Forms.TryGetValue(formId, out FormDefinition? form) ||
-            !GameState.Instance.UnlockedForms.Contains(formId)) return false;
-        if (ActiveForm == formId)
-        {
-            Deactivate();
-            return true;
-        }
+            !GameState.Instance.UnlockedForms.Contains(formId) ||
+            IsActive || _cooldownRemaining > 0 ||
+            !GameCatalog.Abilities.ContainsKey(form.UniqueAbilityId))
+            return false;
         if (!GameState.Instance.SpendEnergy(form.EnergyCost)) return false;
         ActiveForm = formId;
+        _selectedIndex = Array.IndexOf(FormOrder, formId);
         GameState.Instance.ActiveForm = formId;
         _remaining = form.Duration;
+        _cooldownRemaining = Math.Max(0, form.Cooldown);
         _owner.BeginTransformationSequence(formId);
         EmitSignal(SignalName.FormChanged, formId);
         SaveService.Instance.RequestAutosave();

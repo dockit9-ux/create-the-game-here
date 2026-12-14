@@ -12,8 +12,8 @@ public partial class PlayerCharacter : CharacterBody3D
     [Export] public float Acceleration { get; set; } = 22f;
     [Export] public float RotationSpeed { get; set; } = 12f;
     [Export] public float JumpVelocity { get; set; } = 8f;
-    [Export] public float DodgeSpeed { get; set; } = 12.5f;
-    [Export] public float DodgeDuration { get; set; } = .28f;
+    [Export] public float DodgeSpeed { get; set; } = 8f;
+    [Export] public float DodgeDuration { get; set; } = .2f;
     [Export] public float CameraSensitivity { get; set; } = .0032f;
 
     private Node3D _cameraPivot = null!;
@@ -25,11 +25,28 @@ public partial class PlayerCharacter : CharacterBody3D
     private Vector2 _mobileMove;
     private bool _mobileSprint;
     private float _dodgeRemaining;
+    private float _dodgeCooldownRemaining;
     private Vector3 _dodgeDirection;
+    private double _abilityDashRemaining;
+    private float _abilityDashSpeed;
+    private Vector3 _abilityDashDirection;
+    private double _abilityInvulnerabilityRemaining;
+
+    public bool IsSprinting => Input.IsActionPressed("sprint") || _mobileSprint;
+    public bool IsGrounded => IsOnFloor();
     private bool _mouseCameraDrag;
     private bool _transformationLocked;
     private System.Action? _finishTransformation;
     private int _transformationSequence;
+    private PlayerInteractor _playerInteractor = null!;
+    private readonly Dictionary<string, float> _environmentalSlows = new(StringComparer.Ordinal);
+
+    public float EnvironmentalSpeedMultiplier =>
+        _environmentalSlows.Count == 0 ? 1f : _environmentalSlows.Values.Min();
+
+    public event Action<string>? InteractionPromptChanged;
+    public event Action? Interacted;
+    public string CurrentInteractionPrompt => _playerInteractor?.CurrentPrompt ?? "";
 
     public override void _Ready()
     {
@@ -40,6 +57,9 @@ public partial class PlayerCharacter : CharacterBody3D
         _transformation = GetNode<TransformationController>("TransformationController");
         _animationDriver = GetNode<HeroAnimationDriver>("HeroAnimationDriver");
         _targetLock = GetNode<TargetLockController>("TargetLockController");
+        _playerInteractor = GetNode<PlayerInteractor>("PlayerInteractor");
+        _playerInteractor.PromptChanged += OnInteractionPromptChanged;
+        _playerInteractor.Interacted += OnWorldInteractionCompleted;
         _cameraPivot.Rotation = new Vector3(-.22f, 0, 0);
         GameState.Instance.PlayerPosition = GlobalPosition;
         if (GameState.Instance.PlayerRotation != Quaternion.Identity)
@@ -59,6 +79,9 @@ public partial class PlayerCharacter : CharacterBody3D
     public override void _PhysicsProcess(double deltaValue)
     {
         float delta = (float)deltaValue;
+        _dodgeCooldownRemaining = Math.Max(0, _dodgeCooldownRemaining - delta);
+        _abilityInvulnerabilityRemaining = Math.Max(0, _abilityInvulnerabilityRemaining - delta);
+        RefreshInteractionTarget(delta);
         if (!IsOnFloor()) Velocity += GetGravity() * delta;
         if (_transformationLocked)
         {
@@ -72,6 +95,25 @@ public partial class PlayerCharacter : CharacterBody3D
         {
             if (Velocity.Y < 0) Velocity = new Vector3(Velocity.X, -.5f, Velocity.Z);
             if (Input.IsActionJustPressed("jump")) Jump();
+        }
+
+        // Ability dashes are physics-swept rather than teleporting the character,
+        // preserving the source dash distance while respecting Godot collision.
+        if (_abilityDashRemaining > 0)
+        {
+            Velocity = new Vector3(
+                _abilityDashDirection.X * _abilityDashSpeed,
+                Velocity.Y,
+                _abilityDashDirection.Z * _abilityDashSpeed);
+            MoveAndSlide();
+            _abilityDashRemaining = Math.Max(0, _abilityDashRemaining - delta);
+            if (_abilityDashRemaining <= 0)
+                Velocity = new Vector3(0, Velocity.Y, 0);
+            _animationDriver.UpdateLocomotion(IsOnFloor(),
+                new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
+            GameState.Instance.PlayerPosition = GlobalPosition;
+            GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
+            return;
         }
 
         Vector2 input = _mobileMove.Length() > .06f
@@ -94,7 +136,7 @@ public partial class PlayerCharacter : CharacterBody3D
         else
         {
             float speed = (Input.IsActionPressed("sprint") || _mobileSprint) ? SprintSpeed : WalkSpeed;
-            speed *= GameState.Instance.ProgressionMovementMultiplier;
+            speed *= GameState.Instance.ProgressionMovementMultiplier * EnvironmentalSpeedMultiplier;
             if (GameCatalog.Forms.TryGetValue(GameState.Instance.ActiveForm, out FormDefinition? form))
                 speed *= form.SpeedMultiplier;
             Vector3 target = direction * speed;
@@ -116,8 +158,9 @@ public partial class PlayerCharacter : CharacterBody3D
         if (Input.IsActionJustPressed("lock_on")) _targetLock.Toggle();
         _combat.SetBlocking(Input.IsActionPressed("block"));
         if (Input.IsActionJustPressed("transform")) _transformation.ActivateNextAvailable();
-        if (Input.IsActionJustPressed("ability_primary")) _combat.CastAbility("spiral_core");
-        if (Input.IsActionJustPressed("ability_secondary")) _combat.CastAbility("earthbreaker");
+        if (Input.IsActionJustPressed("ability_primary")) _combat.CastPrimaryAbility();
+        if (Input.IsActionJustPressed("ability_secondary")) _combat.CastSecondaryAbility();
+        if (Input.IsActionJustPressed("ability_cycle")) _combat.CycleSecondaryAbility();
         if (Input.IsActionJustPressed("interact")) InteractNearest();
 
         MoveAndSlide();
@@ -129,10 +172,24 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public void SetMobileMove(Vector2 value) => _mobileMove = value.LimitLength(1f);
 
+    public void ApplyEnvironmentalSlow(string effectId, float multiplier)
+    {
+        if (string.IsNullOrWhiteSpace(effectId)) return;
+        _environmentalSlows[effectId] = Mathf.Clamp(multiplier, .1f, 1f);
+    }
+
+    public void ClearEnvironmentalSlow(string effectId)
+    {
+        if (!string.IsNullOrWhiteSpace(effectId))
+            _environmentalSlows.Remove(effectId);
+    }
+
     public void TeleportTo(Vector3 destination)
     {
         GlobalPosition = destination;
         Velocity = Vector3.Zero;
+        _abilityDashRemaining = 0;
+        _abilityInvulnerabilityRemaining = 0;
         GameState.Instance.PlayerPosition = destination;
         GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
         _targetLock.Unlock();
@@ -164,8 +221,9 @@ public partial class PlayerCharacter : CharacterBody3D
             case "dodge": Dodge(MobileWorldDirection()); break;
             case "block": _combat.SetBlocking(true); break;
             case "transform": _transformation.ActivateNextAvailable(); break;
-            case "ability_primary": _combat.CastAbility("spiral_core"); break;
-            case "ability_secondary": _combat.CastAbility("earthbreaker"); break;
+            case "ability_primary": _combat.CastPrimaryAbility(); break;
+            case "ability_secondary": _combat.CastSecondaryAbility(); break;
+            case "ability_cycle": _combat.CycleSecondaryAbility(); break;
             case "interact": InteractNearest(); break;
         }
     }
@@ -279,38 +337,72 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public void Dodge(Vector3 direction)
     {
-        if (_dodgeRemaining > 0 || !GameState.Instance.SpendStamina(22)) return;
+        if (_dodgeRemaining > 0 || _dodgeCooldownRemaining > 0 ||
+            !GameState.Instance.SpendStamina(24)) return;
         if (direction.LengthSquared() < .01f) direction = -GlobalBasis.Z;
         _dodgeDirection = new Vector3(direction.X, 0, direction.Z).Normalized();
         _dodgeRemaining = DodgeDuration;
+        _dodgeCooldownRemaining = .7f;
         _animationDriver.PlayAction("Dodge");
     }
 
-    public void TakeDamage(float amount, Vector3 sourcePosition)
+    public void TakeDamage(float amount, Vector3 sourcePosition) =>
+        TakeDamage(amount, sourcePosition, null);
+
+    public void BeginAbilityDash(Vector3 direction, float distance,
+        float travelSeconds, float invulnerabilitySeconds)
     {
-        if (_dodgeRemaining > 0) return;
-        float damage = _combat.FilterIncomingDamage(amount) * EquipmentService.Instance.DamageTakenMultiplier;
+        direction.Y = 0;
+        if (direction.LengthSquared() < .001f || distance <= 0) return;
+        _abilityDashDirection = direction.Normalized();
+        float duration = Math.Max(.05f, travelSeconds);
+        _abilityDashSpeed = Math.Max(0, distance) / duration;
+        _abilityDashRemaining = duration;
+        _abilityInvulnerabilityRemaining = Math.Max(
+            _abilityInvulnerabilityRemaining, Math.Max(0, invulnerabilitySeconds));
+        _dodgeRemaining = 0;
+    }
+
+    public void TakeDamage(float amount, Vector3 sourcePosition, Node3D? source)
+    {
+        if (_dodgeRemaining > 0 || _abilityInvulnerabilityRemaining > 0) return;
+        float filteredDamage = _combat.FilterIncomingDamage(amount);
+        if (filteredDamage <= 0)
+        {
+            _combat.ApplyPerfectParryStagger(source, sourcePosition);
+            return;
+        }
+
+        float damage = filteredDamage * EquipmentService.Instance.DamageTakenMultiplier;
         if (damage > 0)
         {
             GameState.Instance.ApplyDamage(damage);
-            _animationDriver.PlayAction("HitReact");
+            PlayHitReaction();
         }
     }
 
     private void InteractNearest()
     {
-        Node? closest = null;
-        float bestDistance = 3.2f;
-        foreach (Node node in GetTree().GetNodesInGroup("interactables"))
+        if (_playerInteractor.TryInteract())
+            _animationDriver.PlayAction("Interact");
+    }
+
+    private void RefreshInteractionTarget(float delta, bool force = false) =>
+        _playerInteractor.RefreshTarget(delta, force);
+
+    private void OnInteractionPromptChanged(string prompt) =>
+        InteractionPromptChanged?.Invoke(prompt);
+
+    private void OnWorldInteractionCompleted() =>
+        Interacted?.Invoke();
+
+    public override void _ExitTree()
+    {
+        if (_playerInteractor is not null && GodotObject.IsInstanceValid(_playerInteractor))
         {
-            if (node is not Node3D interactable || !GodotObject.IsInstanceValid(interactable)) continue;
-            float distance = GlobalPosition.DistanceTo(interactable.GlobalPosition);
-            if (distance >= bestDistance) continue;
-            bestDistance = distance;
-            closest = node;
+            _playerInteractor.PromptChanged -= OnInteractionPromptChanged;
+            _playerInteractor.Interacted -= OnWorldInteractionCompleted;
         }
-        if (closest is WorldInteractable world) world.Interact(this);
-        else if (closest is NpcDialogueController npc) npc.Interact(this);
     }
 
     public void ApplyFormVisual(string formId)
@@ -333,6 +425,15 @@ public partial class PlayerCharacter : CharacterBody3D
         Node3D model = packed.Instantiate<Node3D>();
         model.Name = "ImportedForm_" + suffix;
         visual.AddChild(model);
+
+        // The CapsuleMesh/SphereMesh in the scene are editor fallback geometry only.
+        // Hide them once the preserved Blender hero FBX is loaded so they never stack
+        // on top of or masquerade as the original authored protagonist.
+        if (visual.GetNodeOrNull<MeshInstance3D>("BodyMesh") is { } fallbackBody)
+            fallbackBody.Visible = false;
+        if (visual.GetNodeOrNull<MeshInstance3D>("Head") is { } fallbackHead)
+            fallbackHead.Visible = false;
+
         _animationDriver.BindOriginalHero(model);
     }
 }

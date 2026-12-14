@@ -16,9 +16,120 @@ public partial class TestRunner : Node
         Check(GameCatalog.Weapons.Values.Select(w => w.Style).Distinct().Count() == 6,
             "six_distinct_weapon_styles");
         Check(GameCatalog.Forms.Count == 4, "four_transformations");
+        Check(GameCatalog.Forms.Values.All(form =>
+            Math.Abs(form.Cooldown - 8f) < .001f &&
+            !string.IsNullOrWhiteSpace(form.UniqueAbilityId) &&
+            GameCatalog.Abilities.ContainsKey(form.UniqueAbilityId)),
+            "all_four_transformations_preserve_original_cooldown_and_signature_ability");
+        Check(GameCatalog.Forms["rift_awakening"].UniqueAbilityId == "rift_blast" &&
+            GameCatalog.Forms["wildheart_ascension"].UniqueAbilityId == "earthbreaker" &&
+            GameCatalog.Forms["astral_ascendant"].UniqueAbilityId == "nova_burst" &&
+            GameCatalog.Forms["rift_sovereign"].UniqueAbilityId == "void_impact",
+            "each_transformation_references_its_original_signature_technique");
+        Check(GameCatalog.Forms["rift_awakening"].AuraColor.IsEqualApprox(new Color(.05f,.90f,.78f)) &&
+            GameCatalog.Forms["wildheart_ascension"].AuraColor.IsEqualApprox(new Color(.88f,.32f,.08f)) &&
+            GameCatalog.Forms["astral_ascendant"].AuraColor.IsEqualApprox(new Color(.28f,.48f,1f)) &&
+            GameCatalog.Forms["rift_sovereign"].AuraColor.IsEqualApprox(new Color(.86f,.12f,.94f)),
+            "four_transformation_original_aura_colors_are_preserved");
+        Check(GameCatalog.Forms["wildheart_ascension"].UnlockBossId == "boss.verdant_guardian" &&
+            GameCatalog.Forms["astral_ascendant"].UnlockBossId == "boss.frost_warden" &&
+            GameCatalog.Forms["rift_sovereign"].UnlockBossId == "boss.mire_oracle",
+            "boss_milestone_unlock_requirements_match_unity");
         Check(GameCatalog.Abilities.Count == 8, "eight_energy_techniques");
+        Check(Math.Abs(AbilityTuning.DashInvulnerabilitySeconds - .18f) < .001f &&
+            Math.Abs(AbilityTuning.GodotDashTravelSeconds - .18f) < .001f,
+            "shadow_flash_preserves_original_dash_invulnerability_window");
+        Check(Math.Abs(AbilityTuning.CalculateDamageMultiplier(1.3f, 1.2f) - 1.56f) < .001f,
+            "ability_damage_scales_by_transformation_and_progression");
+        Check(AbilityTuning.PassesForwardArc(new Vector3(0, 0, -1), new Vector3(0, 0, -1)) &&
+            AbilityTuning.PassesForwardArc(new Vector3(0, 0, 1), new Vector3(0, 0, -1)) == false,
+            "forward_blast_uses_original_forward_arc_boundary");
+        Check(Math.Abs(GameCatalog.Abilities["shadow_flash"].DashDistance - 6.2f) < .001f &&
+            Math.Abs(GameCatalog.Abilities["astral_edge"].DamageMultiplier - 1.65f) < .001f &&
+            Math.Abs(GameCatalog.Abilities["astral_edge"].Duration - 9f) < .001f &&
+            GameCatalog.Abilities["celestial_spear"].PierceCount == 4 &&
+            Math.Abs(GameCatalog.Abilities["void_impact"].Delay - 1.1f) < .001f,
+            "eight_original_technique_data_retains_unique_dash_buff_pierce_and_delay");
         Check(GameCatalog.Enemies.Count == 10, "ten_enemy_archetypes");
+
+        var fastProfile = new Actors.EnemyCharacter();
+        fastProfile.Configure("wraith");
+        Check(Math.Abs(fastProfile.MoveSpeed - 4.7f) < .001f &&
+            Math.Abs(fastProfile.AttackRange - 1.45f) < .001f &&
+            Math.Abs(fastProfile.AttackDamage - 7f) < .001f &&
+            Math.Abs(fastProfile.AttackCooldownDuration - .78f) < .001f,
+            "fast_attacker_original_profile");
+        var heavyProfile = new Actors.EnemyCharacter();
+        heavyProfile.Configure("brute");
+        Check(heavyProfile.UsesHeavyTelegraph &&
+            Math.Abs(heavyProfile.MoveSpeed - 1.85f) < .001f &&
+            Math.Abs(heavyProfile.AttackTelegraphSeconds - .78f) < .001f,
+            "heavy_enemy_original_telegraph_profile");
+        var rangedProfile = new Actors.EnemyCharacter();
+        rangedProfile.Configure("ranger");
+        Check(rangedProfile.IsRanged &&
+            Math.Abs(rangedProfile.PreferredRangedDistance - 6.8f) < .001f &&
+            Math.Abs(rangedProfile.ProjectileSpeed - 15f) < .001f &&
+            Math.Abs(rangedProfile.ProjectileGravity - .45f) < .001f,
+            "ranged_enemy_retreat_spacing_and_projectile_profile");
+        var flyingProfile = new Actors.EnemyCharacter();
+        flyingProfile.Configure("skyrake");
+        Check(flyingProfile.IsFlying && Math.Abs(flyingProfile.MoveSpeed - 3.5f) < .001f,
+            "flying_enemy_original_archetype_profile");
+        var magicProfile = new Actors.EnemyCharacter();
+        magicProfile.Configure("arcanist");
+        Check(magicProfile.IsRanged &&
+            Math.Abs(magicProfile.PreferredRangedDistance - 8f) < .001f &&
+            Math.Abs(magicProfile.ProjectileGravity) < .001f,
+            "magical_enemy_original_projectile_profile");
+        var ambushProfile = new Actors.EnemyCharacter();
+        ambushProfile.Configure("stalker");
+        Check(ambushProfile.IsAmbushArchetype &&
+            Math.Abs(ambushProfile.AggroRange - 4.8f) < .001f,
+            "ambush_enemy_original_trigger_range");
+        var roamingProfile = new Actors.EnemyCharacter();
+        roamingProfile.Configure("lurker");
+        Check(roamingProfile.IsRoamingCreature && Math.Abs(roamingProfile.MoveSpeed - 2.35f) < .001f,
+            "roaming_creature_original_profile");
+        var eliteProfile = new Actors.EnemyCharacter();
+        eliteProfile.Configure("elite_guard");
+        Check(eliteProfile.UsesHeavyTelegraph &&
+            Math.Abs(eliteProfile.MaxHealth - GameCatalog.Enemies["elite_guard"].Health * 1.65f) < .01f &&
+            eliteProfile.XpReward == 55,
+            "elite_enemy_original_health_xp_and_telegraph_profile");
+        Check(fastProfile.XpReward == 20 && fastProfile.CurrencyReward == 0,
+            "standard_enemy_reward_does_not_invent_currency_from_unity_source");
+        var corruptedProfile = new Actors.EnemyCharacter();
+        corruptedProfile.Configure("rift_hunter");
+        Check(corruptedProfile.IsCorrupted &&
+            Math.Abs(corruptedProfile.MaxHealth - GameCatalog.Enemies["rift_hunter"].Health * 1.18f) < .01f &&
+            Math.Abs(corruptedProfile.CorruptedRegenerationPerSecond - 2.6f) < .001f,
+            "rift_corrupted_enemy_regeneration_profile");
+        fastProfile.Free(); heavyProfile.Free(); rangedProfile.Free(); flyingProfile.Free();
+        magicProfile.Free(); ambushProfile.Free(); roamingProfile.Free(); eliteProfile.Free(); corruptedProfile.Free();
         Check(GameCatalog.Bosses.Count == 5, "five_regional_bosses");
+
+        Check(Math.Abs(Actors.BossTuning.DamageMultiplier(0) - 1f) < .001f &&
+            Math.Abs(Actors.BossTuning.DamageMultiplier(1) - 1.22f) < .001f &&
+            Math.Abs(Actors.BossTuning.DamageMultiplier(2) - 1.55f) < .001f,
+            "boss_damage_multipliers_match_unity_phase_progression");
+        Check(Math.Abs(Actors.BossTuning.CooldownMultiplier(0) - 1f) < .001f &&
+            Math.Abs(Actors.BossTuning.CooldownMultiplier(1) - .86f) < .001f &&
+            Math.Abs(Actors.BossTuning.CooldownMultiplier(2) - .72f) < .001f &&
+            Math.Abs(Actors.BossTuning.PhaseMovementMultiplier - 1.08f) < .001f,
+            "boss_attack_cooldowns_and_phase_movement_match_unity");
+        Check(GameCatalog.Bosses.All(definition =>
+        {
+            var boss = new Actors.BossCharacter();
+            boss.Configure(definition);
+            bool valid = boss.Definition?.Id == definition.Id &&
+                Math.Abs(boss.MaxHealth - definition.Health) < .001f &&
+                boss.BossPhaseCount == 3 && boss.CurrentPhase == 1 &&
+                boss.BossId == definition.Id &&
+                boss.XpReward == definition.ExperienceReward;
+            boss.Free();
+            return valid;
+        }), "all_five_original_bosses_configure_from_preserved_definitions");
         Check(GameCatalog.Bosses.All(b => b.AttackPatterns.Count == 3),
             "three_original_attack_patterns_per_boss");
         Check(GameCatalog.Bosses.All(b =>
@@ -34,19 +145,439 @@ public partial class TestRunner : Node
             "each_original_starter_skill_maps_to_one_tree");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
+        Check(Math.Abs(Actors.PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
+            "shared_player_target_resolver_preserves_unity_retry_interval");
+
+        Check(TestPlayerSceneDependencies(),
+            "player_scene_contains_every_required_runtime_component");
+        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftAwakening.fbx", "Technique_RiftBlast"),
+            "blender_rift_awakening_has_original_rig_and_clips");
+        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_WildheartAscension.fbx", "Finisher_Wildheart"),
+            "blender_wildheart_has_original_rig_and_unique_finisher");
+        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_AstralAscendant.fbx", "Technique_CelestialSpear"),
+            "blender_astral_has_original_rig_and_unique_technique");
+        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftSovereign.fbx", "Ultimate_VoidImpact"),
+            "blender_sovereign_has_original_rig_and_unique_ultimate");
+        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
+            "original_verdant_environment_lod0_imports");
+        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx"),
+            "original_verdant_environment_lod1_imports");
+        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx"),
+            "original_verdant_environment_lod2_imports");
+        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx"),
+            "original_verdant_terrain_collision_mesh_imports");
         Check(GameCatalog.Weapons.ContainsKey("weapon.training_sword"), "starter_training_sword_data");
         Check(GameCatalog.Armours.ContainsKey("armour.traveler"), "starter_armour_data");
         Check(GameCatalog.Items.ContainsKey("item.ancient_key"), "ancient_key_item_data");
         Check(GameState.Instance.Health == GameState.Instance.MaxHealth, "initial_health");
+        Check(Math.Abs(GameState.StaminaRegenerationRate - 24f) < .001f &&
+            Math.Abs(GameState.StaminaRegenerationDelay - .85f) < .001f,
+            "stamina_regeneration_matches_original_unity_values");
+        var dodgeDefaults = new Actors.PlayerCharacter();
+        Check(Math.Abs(dodgeDefaults.DodgeSpeed - 8f) < .001f &&
+            Math.Abs(dodgeDefaults.DodgeDuration - .2f) < .001f,
+            "dodge_motion_matches_original_unity_timing_and_speed");
+        dodgeDefaults.Free();
+        Check(Math.Abs(CombatTuning.BlockStaminaPerSecond - 7f) < .001f &&
+            Math.Abs(CombatTuning.PerfectParryWindowSeconds - .22f) < .001f,
+            "block_and_perfect_parry_match_original_unity_timing");
+        Check(Math.Abs(CombatTuning.DualBladeSecondStrikeDelaySeconds - .12f) < .001f &&
+            Math.Abs(CombatTuning.DualBladeStrikeDamageMultiplier - .52f) < .001f &&
+            Math.Abs(CombatTuning.GreatswordSweepRadiusMultiplier - 1.45f) < .001f &&
+            Math.Abs(CombatTuning.SpearThrustReachBonus - 1.35f) < .001f &&
+            Math.Abs(CombatTuning.SpearThrustRadiusMultiplier - .58f) < .001f &&
+            Math.Abs(CombatTuning.EnergyPulseRadiusMultiplier - 1.65f) < .001f,
+            "weapon_specific_hit_geometry_matches_original_unity");
+        Check(CombatTuning.GetMaximumComboSteps("dual_blades") == 4 &&
+            CombatTuning.GetMaximumComboSteps("greatsword") == 2 &&
+            CombatTuning.GetMaximumComboSteps("bow") == 1 &&
+            CombatTuning.GetMaximumComboSteps("spear") == 3,
+            "original_weapon_combo_lengths");
+        Check(Math.Abs(CombatTuning.GetLightComboMultiplier("dual_blades", 1) - .86f) < .001f &&
+            Math.Abs(CombatTuning.GetLightComboMultiplier("dual_blades", 4) - 1.18f) < .001f &&
+            Math.Abs(CombatTuning.GetLightComboMultiplier("greatsword", 2) - 1.45f) < .001f &&
+            Math.Abs(CombatTuning.GetLightComboMultiplier("spear", 3) - 1.27f) < .001f &&
+            Math.Abs(CombatTuning.GetLightComboMultiplier("energy_weapon", 3) - 1.36f) < .001f,
+            "original_per_weapon_light_combo_damage_multipliers");
+        Check(Math.Abs(CombatTuning.BowProjectileSpeed - 34f) < .001f &&
+            Math.Abs(CombatTuning.BowProjectileGravity - 9.81f) < .001f &&
+            Math.Abs(CombatTuning.BowProjectileLifetimeSeconds - 3.2f) < .001f &&
+            Math.Abs(CombatTuning.BowProjectileKnockback - 1.2f) < .001f,
+            "original_bow_projectile_ballistics");
         Check(GameCatalog.GetRegion("EmberScar").UnlockLevel == 3, "original_region_progression_level");
+
+        var regionGate = new World.WorldInteractable
+        {
+            Name = "EmberRegionGateTest",
+            Kind = World.WorldInteractable.InteractableKind.RegionGate,
+            DestinationRegionId = "ember_scar"
+        };
+        Check(!regionGate.CanInteract(null!) &&
+            regionGate.GetPrompt(null!).Contains(LocaleService.Instance.IsRtl
+                ? "المستوى 3" : "level 3", StringComparison.OrdinalIgnoreCase),
+            "region_gate_preserves_level_lock_prompt");
+        Check(!WorldService.Instance.HasOriginalEnvironment("ember_scar"),
+            "region_gate_does_not_unlock_missing_original_environment");
+        regionGate.Free();
+
+        var authoredSpawn = new World.RegionSpawnPoint
+        {
+            Name = "AuthoredSpawnPointTest",
+            RegionId = "verdant_reach",
+            Position = new Vector3(4, 2, 5)
+        };
+        AddChild(authoredSpawn);
+        Check(WorldService.Instance.RegionSpawnPosition("verdant_reach")
+                .IsEqualApprox(new Vector3(4, 2, 5)),
+            "world_region_spawn_prefers_authored_marker_over_fallback");
+        authoredSpawn.Free();
         Check(SaveService.SlotCount == 3, "three_save_slots");
+        Check(GameCatalog.Recipes.Count == 3, "ported_original_crafting_recipe_catalogue");
+        Check(!CraftingService.Instance.CanCraft("recipe.missing", out _),
+            "crafting_rejects_unknown_recipe_without_mutation");
+        Check(ShopService.GetStockPrice(ShopService.ShopRole.Herbalist, "item.healing_herb") == 18,
+            "ported_original_herbalist_price");
+        Check(ShopService.GetStockPrice(ShopService.ShopRole.Trader, "item.frost_essence") == 26,
+            "ported_original_trader_price");
+        Check(Enum.IsDefined(typeof(World.WorldInteractable.InteractableKind),
+            World.WorldInteractable.InteractableKind.CraftingStation) &&
+            Enum.IsDefined(typeof(World.WorldInteractable.InteractableKind),
+            World.WorldInteractable.InteractableKind.Shopkeeper),
+            "world_integrates_crafting_and_shopkeeper_interactions");
+        Check((int)World.WorldInteractable.InteractableKind.CraftingStation == 7 &&
+            (int)World.WorldInteractable.InteractableKind.Shopkeeper == 8 &&
+            (int)World.WorldInteractable.InteractableKind.RegionGate == 9,
+            "new_region_gate_preserves_existing_interactable_enum_ids");
+
+        var worldDefaults = new World.WorldInteractable();
+        Check(worldDefaults.CurrencyReward == 18 &&
+            Math.Abs(worldDefaults.HealingReward - 10f) < .001f &&
+            Math.Abs(worldDefaults.EnergyReward - 15f) < .001f,
+            "treasure_defaults_match_original_unity_rewards");
+        Check(Math.Abs(worldDefaults.DoorSwingDegrees - 94f) < .001f &&
+            Math.Abs(worldDefaults.DoorOpenDuration - 1.1f) < .001f,
+            "ancient_door_defaults_match_original_unity_timing");
+        Check(Math.Abs(worldDefaults.ResourceRespawnSeconds - 150f) < .001f &&
+            Math.Abs(worldDefaults.CampfireHealthRestore - 45f) < .001f &&
+            Math.Abs(worldDefaults.CampfireEnergyRestore - 50f) < .001f &&
+            Math.Abs(worldDefaults.CampfireStaminaRestore - 50f) < .001f,
+            "resource_and_campfire_defaults_match_original_unity");
+
+        float savedHealth = GameState.Instance.Health;
+        float savedEnergy = GameState.Instance.Energy;
+        float savedStamina = GameState.Instance.Stamina;
+        GameState.Instance.Health = 10;
+        GameState.Instance.Energy = 10;
+        GameState.Instance.Stamina = 10;
+        worldDefaults.Kind = World.WorldInteractable.InteractableKind.Campfire;
+        bool campfireUsed = worldDefaults.Interact(null!);
+        Check(campfireUsed &&
+            Math.Abs(GameState.Instance.Health - 55f) < .001f &&
+            Math.Abs(GameState.Instance.Energy - 60f) < .001f &&
+            Math.Abs(GameState.Instance.Stamina - 60f) < .001f,
+            "campfire_restores_only_original_configured_amounts");
+        GameState.Instance.Health = savedHealth;
+        GameState.Instance.Energy = savedEnergy;
+        GameState.Instance.Stamina = savedStamina;
+        worldDefaults.Free();
+
+        WorldSnapshot worldBeforeShrineTest = WorldService.Instance.Capture();
+        MapLocationDefinition shrineDefinition = GameCatalog.MapLocations
+            .First(location => location.Kind == MapLocationKind.Shrine);
+        WorldService.Instance.ActivatedShrines.Remove(shrineDefinition.Id);
+        WorldService.Instance.DiscoveredLocations.Remove(shrineDefinition.Id);
+        savedHealth = GameState.Instance.Health;
+        savedEnergy = GameState.Instance.Energy;
+        savedStamina = GameState.Instance.Stamina;
+        GameState.Instance.Health = Math.Max(1, savedHealth * .3f);
+        GameState.Instance.Energy = Math.Max(1, savedEnergy * .3f);
+        GameState.Instance.Stamina = Math.Max(1, savedStamina * .3f);
+        bool shrineMapRequested = false;
+        string shrineMapRegion = "";
+        void CaptureShrineMapRequest(string regionId)
+        {
+            shrineMapRequested = true;
+            shrineMapRegion = regionId;
+        }
+        WorldService.Instance.MapOpenRequested += CaptureShrineMapRequest;
+        var shrineInteractable = new World.WorldInteractable
+        {
+            Name = "ShrineParityTest",
+            Kind = World.WorldInteractable.InteractableKind.Shrine,
+            Identifier = shrineDefinition.Id
+        };
+        string shrinePrompt = shrineInteractable.GetPrompt();
+        bool shrineUsed = shrineInteractable.Interact(null!);
+        Check(shrinePrompt.Contains(LocaleService.Instance.IsRtl
+                ? "اكتشف المزار" : "Discover ancient shrine") &&
+            shrineUsed && shrineMapRequested &&
+            shrineMapRegion == shrineDefinition.RegionId &&
+            WorldService.Instance.ActivatedShrines.Contains(shrineDefinition.Id) &&
+            WorldService.Instance.DiscoveredLocations.Contains(shrineDefinition.Id),
+            "shrine_discovers_location_and_opens_regional_map");
+        Check(Math.Abs(GameState.Instance.Health - Math.Max(1, savedHealth * .3f)) < .001f &&
+            Math.Abs(GameState.Instance.Energy - Math.Max(1, savedEnergy * .3f)) < .001f &&
+            Math.Abs(GameState.Instance.Stamina - Math.Max(1, savedStamina * .3f)) < .001f,
+            "shrine_does_not_replace_campfire_rest_behavior");
+        WorldService.Instance.MapOpenRequested -= CaptureShrineMapRequest;
+        shrineInteractable.Free();
+        WorldService.Instance.Restore(worldBeforeShrineTest);
+        GameState.Instance.Health = savedHealth;
+        GameState.Instance.Energy = savedEnergy;
+        GameState.Instance.Stamina = savedStamina;
+
+        WorldSnapshot worldBeforeRegionTest = WorldService.Instance.Capture();
+        bool regionDiscovered = WorldService.Instance.DiscoverRegion("frostveil");
+        Check(regionDiscovered || WorldService.Instance.DiscoveredRegions.Contains("frostveil"),
+            "region_discovery_trigger_marks_known_region");
+        Check(!WorldService.Instance.DiscoverRegion("region.not_in_catalog"),
+            "region_discovery_rejects_unknown_region_ids");
+        WorldService.Instance.Restore(worldBeforeRegionTest);
+
+        WorldObjectSnapshot persistentBeforeLeverTest = WorldPersistentState.Instance.Capture();
+        const string linkedLeverId = "test_linked_bridge_mechanism";
+        WorldPersistentState.Instance.MarkMechanismActivated(linkedLeverId);
+        var restoredLever = new World.WorldInteractable
+        {
+            Name = "RestoredLinkedLeverTest",
+            Kind = World.WorldInteractable.InteractableKind.Lever,
+            Identifier = linkedLeverId,
+            LinkedBridgePath = new NodePath("Bridge"),
+            BridgeRaiseOffset = new Vector3(0, 1.45f, 0)
+        };
+        var linkedBridge = new Node3D { Name = "Bridge", Position = new Vector3(0, 2, 0) };
+        restoredLever.AddChild(linkedBridge);
+        AddChild(restoredLever);
+        Check(Math.Abs(linkedBridge.Position.Y - 3.45f) < .001f,
+            "saved_lever_mechanism_restores_linked_bridge_transform");
+        restoredLever.Free();
+        WorldPersistentState.Instance.Restore(persistentBeforeLeverTest);
+
+        WorldObjectSnapshot persistentBeforeDoorTest = WorldPersistentState.Instance.Capture();
+        const string openedDoorId = "test_opened_ancient_door";
+        WorldPersistentState.Instance.MarkDoorOpened(openedDoorId);
+        var restoredDoor = new World.WorldInteractable
+        {
+            Name = "RestoredAncientDoorTest",
+            Kind = World.WorldInteractable.InteractableKind.LockedDoor,
+            Identifier = openedDoorId
+        };
+        var solidDoorShape = new CollisionShape3D
+        {
+            Name = "SolidDoorCollision",
+            Shape = new BoxShape3D()
+        };
+        var triggerArea = new Area3D { Name = "DoorDetectionTrigger" };
+        var triggerShape = new CollisionShape3D
+        {
+            Name = "TriggerShape",
+            Shape = new SphereShape3D()
+        };
+        triggerArea.AddChild(triggerShape);
+        restoredDoor.AddChild(solidDoorShape);
+        restoredDoor.AddChild(triggerArea);
+        AddChild(restoredDoor);
+        Check(solidDoorShape.Disabled && !triggerShape.Disabled,
+            "opened_door_disables_solid_collision_but_preserves_trigger_area");
+        restoredDoor.Free();
+        WorldPersistentState.Instance.Restore(persistentBeforeDoorTest);
+
+        var temporaryResource = new World.WorldInteractable
+        {
+            Name = "TemporaryResourceTest",
+            Kind = World.WorldInteractable.InteractableKind.Resource,
+            ItemId = "item.rift_shard",
+            ItemQuantity = 2,
+            PersistentWorldDrop = false,
+            ResourceRespawnSeconds = 150f,
+        };
+        var resourceMesh = new MeshInstance3D { Mesh = new SphereMesh() };
+        var resourceCollider = new CollisionShape3D { Shape = new SphereShape3D() };
+        temporaryResource.AddChild(resourceMesh);
+        temporaryResource.AddChild(resourceCollider);
+        temporaryResource._Ready();
+        int shardsBeforeGather = InventoryService.Instance.Count("item.rift_shard");
+        bool resourceGathered = temporaryResource.Interact(null!);
+        Check(resourceGathered &&
+            InventoryService.Instance.Count("item.rift_shard") == shardsBeforeGather + 2 &&
+            !resourceMesh.Visible && resourceCollider.Disabled,
+            "temporary_resource_gather_hides_mesh_and_collision_after_reward");
+        temporaryResource._Process(151);
+        Check(resourceMesh.Visible && !resourceCollider.Disabled,
+            "temporary_resource_respawns_after_original_delay");
+        temporaryResource.Free();
+
+        const string persistentDropId = "test_persistent_world_drop";
+        var persistentResource = new World.WorldInteractable
+        {
+            Name = "PersistentResourceTest",
+            Kind = World.WorldInteractable.InteractableKind.Resource,
+            Identifier = persistentDropId,
+            ItemId = "item.iron_ore",
+            ItemQuantity = 1,
+            PersistentWorldDrop = true
+        };
+        var persistentMesh = new MeshInstance3D { Mesh = new SphereMesh() };
+        var persistentCollider = new CollisionShape3D { Shape = new SphereShape3D() };
+        persistentResource.AddChild(persistentMesh);
+        persistentResource.AddChild(persistentCollider);
+        persistentResource._Ready();
+        bool persistentGathered = persistentResource.Interact(null!);
+        Check(persistentGathered && WorldPersistentState.Instance.IsWorldDropCollected(persistentDropId),
+            "persistent_resource_drop_is_saved_to_world_state");
+        persistentResource.Free();
+
+        var restoredPersistentResource = new World.WorldInteractable
+        {
+            Name = "RestoredPersistentResourceTest",
+            Kind = World.WorldInteractable.InteractableKind.Resource,
+            Identifier = persistentDropId,
+            ItemId = "item.iron_ore",
+            PersistentWorldDrop = true
+        };
+        var restoredPersistentMesh = new MeshInstance3D { Mesh = new SphereMesh() };
+        var restoredPersistentCollider = new CollisionShape3D { Shape = new SphereShape3D() };
+        restoredPersistentResource.AddChild(restoredPersistentMesh);
+        restoredPersistentResource.AddChild(restoredPersistentCollider);
+        restoredPersistentResource._Ready();
+        Check(!restoredPersistentMesh.Visible && restoredPersistentCollider.Disabled,
+            "persistent_world_drop_stays_collected_after_scene_reload");
+        restoredPersistentResource.Free();
+
+        var destructible = new World.WorldDestructible
+        {
+            Name = "PersistentDestructibleTest",
+            PersistentId = "test_destructible_world_object",
+            MaximumHealth = 10,
+            LootItemId = "item.iron_ore",
+            LootNameArabic = "خام الحديد",
+            LootNameEnglish = "Iron Ore",
+            LootQuantity = 2
+        };
+        var destructibleVisual = new MeshInstance3D { Mesh = new BoxMesh() };
+        var destructibleCollision = new CollisionShape3D { Shape = new BoxShape3D() };
+        destructible.AddChild(destructibleVisual);
+        destructible.AddChild(destructibleCollision);
+        AddChild(destructible);
+        bool destroyed = destructible.ApplyDamage(10);
+        string generatedDropId = "test_destructible_world_object.drop";
+        World.WorldInteractable? generatedDrop = GetTree().GetNodesInGroup("interactables")
+            .OfType<World.WorldInteractable>()
+            .FirstOrDefault(node => node.Identifier == generatedDropId);
+        Check(destroyed && destructible.IsBroken &&
+            WorldPersistentState.Instance.IsObjectDestroyed(destructible.PersistentId) &&
+            !destructibleVisual.Visible && destructibleCollision.Disabled,
+            "destructible_object_breaks_and_persists_original_state");
+        Check(generatedDrop is not null &&
+            generatedDrop.Kind == World.WorldInteractable.InteractableKind.Resource &&
+            generatedDrop.ItemId == "item.iron_ore" && generatedDrop.ItemQuantity == 2,
+            "destructible_spawns_original_style_interactive_loot_drop");
+        int oreBeforePickup = InventoryService.Instance.Count("item.iron_ore");
+        bool lootCollected = generatedDrop?.Interact(null!) == true;
+        Check(lootCollected &&
+            InventoryService.Instance.Count("item.iron_ore") == oreBeforePickup + 2 &&
+            WorldPersistentState.Instance.IsWorldDropCollected(generatedDropId),
+            "destructible_loot_is_granted_only_when_collected");
+
+        if (generatedDrop is not null && GodotObject.IsInstanceValid(generatedDrop))
+            generatedDrop.Free();
+        destructible.Free();
+        var restoredDestructible = new World.WorldDestructible
+        {
+            Name = "RestoredDestructibleTest",
+            PersistentId = "test_destructible_world_object",
+            LootItemId = "item.iron_ore",
+            LootQuantity = 2
+        };
+        AddChild(restoredDestructible);
+        bool duplicateDropCreated = GetTree().GetNodesInGroup("interactables")
+            .OfType<World.WorldInteractable>()
+            .Any(node => node.Identifier == generatedDropId);
+        Check(restoredDestructible.IsBroken && !duplicateDropCreated,
+            "destroyed_object_does_not_duplicate_collected_drop_after_reload");
+        restoredDestructible.Free();
+
+        var slowTestPlayer = new Actors.PlayerCharacter();
+        slowTestPlayer.ApplyEnvironmentalSlow("test_hazard_a", .65f);
+        slowTestPlayer.ApplyEnvironmentalSlow("test_hazard_b", .40f);
+        Check(Math.Abs(slowTestPlayer.EnvironmentalSpeedMultiplier - .40f) < .001f,
+            "environmental_slow_effects_stack_using_strongest_slow");
+        slowTestPlayer.ClearEnvironmentalSlow("test_hazard_b");
+        Check(Math.Abs(slowTestPlayer.EnvironmentalSpeedMultiplier - .65f) < .001f,
+            "environmental_slow_restores_remaining_effect_after_exit");
+        slowTestPlayer.ClearEnvironmentalSlow("test_hazard_a");
+        Check(Math.Abs(slowTestPlayer.EnvironmentalSpeedMultiplier - 1f) < .001f,
+            "environmental_slow_returns_to_normal_after_all_exits");
+        slowTestPlayer.Free();
+        var hazardDefaults = new World.EnvironmentalHazard();
+        Check(Math.Abs(hazardDefaults.TickInterval - .75f) < .001f,
+            "environmental_hazard_tick_matches_original_unity_interval");
+        hazardDefaults.Free();
+        Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
         Check(GameState.Instance.Language is "ar" or "en", "supported_saved_language");
 
+        int shardsBeforeInventoryTransaction = InventoryService.Instance.Count("item.rift_shard");
         Check(InventoryService.Instance.AddItem("item.rift_shard", 3), "inventory_add");
         Check(InventoryService.Instance.RemoveItem("item.rift_shard", 2), "inventory_remove");
-        Check(InventoryService.Instance.Count("item.rift_shard") == 1, "inventory_count_after_transaction");
-        Check(!InventoryService.Instance.Craft("recipe.greater_healing"),
-            "craft_requires_ingredients_and_currency");
+        Check(InventoryService.Instance.Count("item.rift_shard") == shardsBeforeInventoryTransaction + 1,
+            "inventory_count_after_transaction");
+        Check(!CraftingService.Instance.TryCraft("recipe.greater_healing"),
+            "craft_is_blocked_outside_an_open_station");
+        Check(!CraftingService.Instance.CanCraft("recipe.greater_healing", out _),
+            "craft_requires_recipe_ingredients_and_currency");
+
+        GameState.Instance.Currency = 1000;
+        int herbsBeforeCraft = InventoryService.Instance.Count("item.healing_herb");
+        int shardsBeforeCraft = InventoryService.Instance.Count("item.rift_shard");
+        int outputBeforeCraft = InventoryService.Instance.Count("item.greater_healing_herb");
+        Check(InventoryService.Instance.AddItem("item.healing_herb", 2), "craft_seed_primary_ingredient");
+        int shardIngredientCount = GameCatalog.Recipes["recipe.greater_healing"].Ingredients
+            .Where(i => GameCatalog.NormalizeItemId(i.ItemId) == "item.rift_shard")
+            .Sum(i => i.Quantity);
+        Check(InventoryService.Instance.AddItem("item.rift_shard", shardIngredientCount),
+            "craft_seed_secondary_ingredient");
+        bool stationOpened = CraftingService.Instance.OpenStation();
+        Check(stationOpened && GetTree().Paused, "crafting_station_opens_and_pauses_gameplay");
+        bool crafted = stationOpened && CraftingService.Instance.TryCraft("recipe.greater_healing");
+        Check(crafted, "crafting_station_completes_original_recipe");
+        Check(InventoryService.Instance.Count("item.healing_herb") == herbsBeforeCraft &&
+            InventoryService.Instance.Count("item.rift_shard") == shardsBeforeCraft,
+            "crafting_consumes_only_recipe_ingredients");
+        Check(InventoryService.Instance.Count("item.greater_healing_herb") == outputBeforeCraft + 1 &&
+            GameState.Instance.Currency == 988,
+            "crafting_commits_output_and_original_currency_cost");
+        CraftingService.Instance.CloseStation();
+        Check(!GetTree().Paused && !CraftingService.Instance.IsOpen,
+            "crafting_close_restores_gameplay_pause_state");
+
+        bool herbalistOpened = ShopService.Instance.OpenShop(
+            ShopService.ShopRole.Herbalist, "Alen");
+        int herbBeforePurchase = InventoryService.Instance.Count("item.healing_herb");
+        bool herbPurchased = herbalistOpened &&
+            ShopService.Instance.TryPurchaseStockItem("item.healing_herb", 18);
+        Check(herbalistOpened && herbPurchased, "herbalist_shop_purchase_succeeds");
+        Check(InventoryService.Instance.Count("item.healing_herb") == herbBeforePurchase + 1 &&
+            GameState.Instance.Currency == 970,
+            "herbalist_shop_commits_item_and_original_price");
+        ShopService.Instance.CloseShop();
+        Check(!GetTree().Paused && !ShopService.Instance.IsOpen,
+            "shop_close_restores_gameplay_pause_state");
+
+        GameState.Instance.Currency = 1000;
+        bool blacksmithOpened = ShopService.Instance.OpenShop(
+            ShopService.ShopRole.Blacksmith, "Blacksmith");
+        bool weaponUnlocked = blacksmithOpened &&
+            ShopService.Instance.TryPurchaseOrEquipWeapon("weapon.single_sword");
+        bool weaponEquipped = weaponUnlocked &&
+            ShopService.Instance.TryPurchaseOrEquipWeapon("weapon.single_sword");
+        bool weaponUpgraded = weaponEquipped && ShopService.Instance.TryUpgradeEquippedWeapon();
+        Check(weaponUnlocked && EquipmentService.Instance.IsWeaponUnlocked("weapon.single_sword"),
+            "blacksmith_unlocks_purchased_weapon");
+        Check(weaponEquipped && GameState.Instance.EquippedWeapon == "weapon.single_sword",
+            "blacksmith_equips_unlocked_weapon");
+        Check(weaponUpgraded && EquipmentService.Instance.WeaponUpgrades.GetValueOrDefault("weapon.single_sword") == 1,
+            "blacksmith_applies_weapon_upgrade");
+        ShopService.Instance.CloseShop();
 
         Check(QuestService.Instance.Accept("quest.first_echoes"), "quest_accept");
         Check(QuestService.Instance.AddProgressBySignal("combat.enemy_defeated") == 1,
@@ -98,6 +629,149 @@ public partial class TestRunner : Node
 
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
         GetTree().Quit(_failed == 0 ? 0 : 1);
+    }
+
+    private bool TestHeroAssetImport(string resourcePath, string uniqueClip)
+    {
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        if (packed is null)
+        {
+            GD.PushError("Original Blender hero FBX did not import as a PackedScene: " + resourcePath);
+            return false;
+        }
+
+        Node model = packed.Instantiate();
+        try
+        {
+            List<Skeleton3D> skeletons = FindDescendants<Skeleton3D>(model).ToList();
+            List<AnimationPlayer> players = FindDescendants<AnimationPlayer>(model).ToList();
+            string[] clips = players.SelectMany(player => player.GetAnimationList())
+                .Select(name => CanonicalClipName(name.ToString()))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            string[] requiredBaseClips =
+            [
+                "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
+                "Transform", "Transform_End", "Block", "Parry", "HitReact",
+                "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"
+            ];
+
+            bool completeLocomotionAndCombat = requiredBaseClips.All(required =>
+                clips.Contains(required, StringComparer.OrdinalIgnoreCase));
+            bool hasUniqueClip = clips.Contains(uniqueClip, StringComparer.OrdinalIgnoreCase);
+            bool hasHumanoidRig = skeletons.Any(skeleton => skeleton.GetBoneCount() >= 18);
+            bool hasClipLibrary = players.Count > 0 && clips.Length >= 19;
+
+            GD.Print($"[EOTR][FBX] {resourcePath}: skeletons={skeletons.Count}, " +
+                $"maxBones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
+                $"animationClips={clips.Length}, unique={hasUniqueClip}");
+
+            return hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat && hasUniqueClip;
+        }
+        finally
+        {
+            model.Free();
+        }
+    }
+
+    private bool TestPlayerSceneDependencies()
+    {
+        PackedScene? packed = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
+        if (packed is null)
+        {
+            GD.PushError("Original player gameplay scene did not load.");
+            return false;
+        }
+
+        Node instance = packed.Instantiate();
+        try
+        {
+            bool hasActor = instance is Actors.PlayerCharacter;
+            bool hasCombat = instance.GetNodeOrNull<CombatController>("CombatController") is not null;
+            bool hasTransformation = instance.GetNodeOrNull<TransformationController>("TransformationController") is not null;
+            bool hasAnimation = instance.GetNodeOrNull<Actors.HeroAnimationDriver>("HeroAnimationDriver") is not null;
+            bool hasTargetLock = instance.GetNodeOrNull<TargetLockController>("TargetLockController") is not null;
+            bool hasInteractor = instance.GetNodeOrNull<World.PlayerInteractor>("PlayerInteractor") is not null;
+            GD.Print($"[EOTR][PLAYER] actor={hasActor}, combat={hasCombat}, transform={hasTransformation}, animation={hasAnimation}, targetLock={hasTargetLock}, interactor={hasInteractor}");
+            return hasActor && hasCombat && hasTransformation && hasAnimation && hasTargetLock && hasInteractor;
+        }
+        finally
+        {
+            instance.Free();
+        }
+    }
+
+    private bool TestStaticModelImport(string resourcePath)
+    {
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        if (packed is null)
+        {
+            GD.PushError("Original Blender environment FBX did not import as a PackedScene: " + resourcePath);
+            return false;
+        }
+
+        Node model = packed.Instantiate();
+        try
+        {
+            int meshCount = FindDescendants<MeshInstance3D>(model).Count();
+            GD.Print($"[EOTR][FBX] {resourcePath}: meshInstances={meshCount}");
+            return meshCount > 0;
+        }
+        finally
+        {
+            model.Free();
+        }
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
+    {
+        if (root is T match)
+            yield return match;
+        foreach (Node child in root.GetChildren())
+            foreach (T descendant in FindDescendants<T>(child))
+                yield return descendant;
+    }
+
+    private static string CanonicalClipName(string clipName)
+    {
+        int separator = Math.Max(clipName.LastIndexOf('|'),
+            Math.Max(clipName.LastIndexOf('/'), clipName.LastIndexOf(':')));
+        return separator >= 0 && separator < clipName.Length - 1
+            ? clipName[(separator + 1)..]
+            : clipName;
+    }
+
+    private bool TestPoolReuse()
+    {
+        var template = new Node3D { Name = "PoolLeaseTest" };
+        var packed = new PackedScene();
+        Error packResult = packed.Pack(template);
+        template.Free();
+        if (packResult != Error.Ok) return false;
+
+        var parent = new Node3D { Name = "PoolTestParent" };
+        AddChild(parent);
+        RuntimeObjectPool pool = RuntimeObjectPool.Instance;
+        Node3D? first = pool.Rent<Node3D>("tests/pool-lease", packed, parent);
+        if (first is null)
+        {
+            parent.QueueFree();
+            return false;
+        }
+
+        ulong firstId = first.GetInstanceId();
+        int firstLease = pool.GetLeaseId(first);
+        bool returned = pool.Return(first);
+        Node3D? second = pool.Rent<Node3D>("tests/pool-lease", packed, parent);
+        bool reused = second is not null &&
+            second.GetInstanceId() == firstId &&
+            pool.GetLeaseId(second) > 0 &&
+            pool.GetLeaseId(second) != firstLease;
+
+        if (second is not null) pool.Return(second);
+        parent.QueueFree();
+        return returned && reused;
     }
 
     private void Check(bool condition, string name)

@@ -1,6 +1,7 @@
 using Godot;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Actors;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Systems;
 
@@ -11,6 +12,14 @@ public partial class CombatController : Node
     private double _phaseTimer;
     private double _activeRemaining;
     private double _scanClock;
+    private bool _dualBladeSecondStrikePending;
+    private double _dualBladeSecondStrikeDelayRemaining;
+    private double _dualBladeStrikeWindow;
+    private float _attackRadius;
+    private float _attackHeightOffset;
+    private bool _wideGreatswordSweep;
+    private bool _spearThrust;
+    private bool _energyRadialPulse;
     private readonly HashSet<ulong> _hitTargets = new();
     private float _attackDamage;
     private float _attackRange;
@@ -23,11 +32,24 @@ public partial class CombatController : Node
     private double _comboResetTimer;
     private int _comboStep;
     private bool _perfectParryWindow;
+    private bool _perfectParryConsumed;
     private bool _bowProjectileFired;
     private readonly Dictionary<string, double> _cooldowns = new();
     private PlayerCharacter _owner = null!;
     private float _weaponEnhancementMultiplier = 1f;
     private double _weaponEnhancementRemaining;
+    private static readonly string[] SecondaryAbilityOrder =
+        ["spiral_core", "rift_blast", "shadow_flash", "earthbreaker",
+         "astral_edge", "nova_burst", "celestial_spear", "void_impact"];
+    private int _secondaryAbilityIndex = 3;
+
+    public string CurrentSecondaryAbilityId =>
+        SecondaryAbilityOrder[_secondaryAbilityIndex];
+    public string PrimaryAbilityId =>
+        GameCatalog.Forms.TryGetValue(GameState.Instance.ActiveForm, out FormDefinition? form) &&
+        GameCatalog.Abilities.ContainsKey(form.UniqueAbilityId)
+            ? form.UniqueAbilityId
+            : "spiral_core";
 
     public bool IsBlocking { get; private set; }
 
@@ -38,7 +60,9 @@ public partial class CombatController : Node
         foreach (string key in _cooldowns.Keys.ToArray())
             _cooldowns[key] = Math.Max(0, _cooldowns[key] - delta);
         _comboResetTimer = Math.Max(0, _comboResetTimer - delta);
-        if (_chargingHeavy) _chargeSeconds = Math.Min(1.5, _chargeSeconds + delta);
+        if (_chargingHeavy) _chargeSeconds = Math.Min(CombatTuning.MaximumHeavyChargeSeconds, _chargeSeconds + delta);
+        if (IsBlocking && !GameState.Instance.SpendStamina(CombatTuning.BlockStaminaPerSecond * (float)delta))
+            SetBlocking(false);
         if (_weaponEnhancementRemaining > 0)
         {
             _weaponEnhancementRemaining = Math.Max(0, _weaponEnhancementRemaining - delta);
@@ -50,11 +74,26 @@ public partial class CombatController : Node
         if (_phase == AttackPhase.Windup && _phaseTimer <= 0)
         {
             _phase = AttackPhase.Active;
-            _activeRemaining = _heavyAttack ? CurrentWeapon.HeavyActive : CurrentWeapon.LightActive;
+            _activeRemaining = _dualBladeSecondStrikePending
+                ? _dualBladeStrikeWindow
+                : _heavyAttack ? CurrentWeapon.HeavyActive : CurrentWeapon.LightActive;
             _scanClock = 0;
         }
         else if (_phase == AttackPhase.Active)
         {
+            if (_dualBladeSecondStrikeDelayRemaining > 0)
+            {
+                _dualBladeSecondStrikeDelayRemaining = Math.Max(
+                    0, _dualBladeSecondStrikeDelayRemaining - delta);
+                if (_dualBladeSecondStrikeDelayRemaining <= 0)
+                {
+                    _activeRemaining = _dualBladeStrikeWindow;
+                    _hitTargets.Clear();
+                    _scanClock = 0;
+                }
+                return;
+            }
+
             _activeRemaining -= delta;
             _scanClock -= delta;
             if (_scanClock <= 0)
@@ -64,21 +103,30 @@ public partial class CombatController : Node
             }
             if (_activeRemaining <= 0)
             {
-                _phase = AttackPhase.Recovery;
-                _phaseTimer = _heavyAttack ? CurrentWeapon.HeavyRecovery : CurrentWeapon.LightRecovery;
+                if (_dualBladeSecondStrikePending)
+                {
+                    _dualBladeSecondStrikePending = false;
+                    _dualBladeSecondStrikeDelayRemaining = CombatTuning.DualBladeSecondStrikeDelaySeconds;
+                    _activeRemaining = 0;
+                }
+                else
+                {
+                    _phase = AttackPhase.Recovery;
+                    _phaseTimer = _heavyAttack ? CurrentWeapon.HeavyRecovery : CurrentWeapon.LightRecovery;
+                }
             }
         }
         else if (_phase == AttackPhase.Recovery && _phaseTimer <= 0)
         {
             _phase = AttackPhase.Idle;
+            // Preserve the combo continuity window while starting a buffered follow-up.
+            _comboResetTimer = CombatTuning.ComboResetSeconds;
             if (_queuedAttack)
             {
                 bool queuedHeavy = _queuedHeavy;
                 _queuedAttack = false;
                 StartAttackInternal(queuedHeavy, 0);
             }
-            else
-                _comboResetTimer = .62;
         }
     }
 
@@ -114,41 +162,78 @@ public partial class CombatController : Node
         float chargedSeconds = (float)_chargeSeconds;
         _chargeSeconds = 0;
         if (_phase != AttackPhase.Idle || IsBlocking) return false;
-        return StartAttackInternal(true, Math.Clamp(chargedSeconds / 1.5f, 0, 1));
+        float minimumCharge = CombatTuning.MinimumHeavyChargeSeconds;
+        float maximumCharge = CombatTuning.MaximumHeavyChargeSeconds;
+        float chargeRatio = Math.Clamp(
+            (chargedSeconds - minimumCharge) / (maximumCharge - minimumCharge), 0, 1);
+        return StartAttackInternal(true, chargeRatio);
     }
 
     private bool StartAttackInternal(bool heavy, float chargeRatio)
     {
         WeaponDefinition weapon = CurrentWeapon;
-        if (!GameState.Instance.SpendStamina(heavy ? 18 : 9)) return false;
+        float safeCharge = heavy ? Mathf.Clamp(chargeRatio, 0f, 1f) : 0f;
+        float staminaCost = heavy
+            ? CombatTuning.HeavyAttackStaminaCost + safeCharge * CombatTuning.ChargedHeavyAdditionalStaminaCost
+            : 0f;
+        if (staminaCost > 0 && !GameState.Instance.SpendStamina(staminaCost))
+            return false;
+
         _hitTargets.Clear();
         _bowProjectileFired = false;
         _heavyAttack = heavy;
-        _comboStep = _comboResetTimer > 0 ? _comboStep + 1 : 1;
+        if (!heavy)
+            _comboStep = _comboResetTimer > 0 ? _comboStep + 1 : 1;
+        else
+            _comboStep = 1;
         _comboResetTimer = 0;
-        int comboLength = weapon.Style switch
-        {
-            "dual_blades" => 4,
-            "greatsword" => 2,
-            "spear" => 3,
-            "bow" => 3,
-            "energy_weapon" => 4,
-            _ => 3
-        };
+
+        int comboLength = CombatTuning.GetMaximumComboSteps(weapon.Style);
         if (_comboStep > comboLength) _comboStep = 1;
 
         float formMultiplier = 1f;
         if (GameCatalog.Forms.TryGetValue(GameState.Instance.ActiveForm, out FormDefinition? form))
             formMultiplier = form.DamageMultiplier;
-        float comboMultiplier = 1f + (_comboStep - 1) * .075f;
-        float chargeMultiplier = 1f + chargeRatio * .85f;
+
+        float comboMultiplier = heavy ? CombatTuning.HeavyAttackDamageMultiplier :
+            CombatTuning.GetLightComboMultiplier(weapon.Style, _comboStep);
+        float chargeMultiplier = heavy ? Mathf.Lerp(1f, CombatTuning.MaximumHeavyChargeDamageMultiplier, safeCharge) : 1f;
+        float contextMultiplier = 1f;
+        bool sprintAttack = _owner.IsSprinting;
+        bool aerialAttack = !_owner.IsGrounded;
+        if (sprintAttack) contextMultiplier *= CombatTuning.SprintAttackDamageMultiplier;
+        if (aerialAttack) contextMultiplier *= CombatTuning.AirborneAttackDamageMultiplier;
+
         float baseDamage = heavy ? weapon.HeavyDamage : weapon.LightDamage;
-        _attackDamage = baseDamage * comboMultiplier * chargeMultiplier * formMultiplier *
-            GameState.Instance.ProgressionDamageMultiplier *
-            EquipmentService.Instance.WeaponDamageMultiplier(weapon.Id) * _weaponEnhancementMultiplier;
-        _attackRange = weapon.AttackReach;
+        _attackDamage = baseDamage * comboMultiplier * chargeMultiplier * contextMultiplier *
+            formMultiplier * GameState.Instance.ProgressionDamageMultiplier *
+            EquipmentService.Instance.WeaponDamageMultiplier(weapon.Id) *
+            _weaponEnhancementMultiplier;
+
+        _attackRange = weapon.AttackReach * (sprintAttack ? CombatTuning.SprintAttackReachMultiplier : 1f);
+        _attackHeightOffset = aerialAttack ? CombatTuning.AerialAttackHeightOffset : 0f;
+        _attackRadius = weapon.AttackRadius;
+        _wideGreatswordSweep = weapon.Style == "greatsword";
+        _spearThrust = weapon.Style == "spear";
+        _energyRadialPulse = weapon.Style == "energy_weapon" && heavy;
+        if (_wideGreatswordSweep) _attackRadius *= CombatTuning.GreatswordSweepRadiusMultiplier;
+        if (_spearThrust)
+        {
+            _attackRadius *= CombatTuning.SpearThrustRadiusMultiplier;
+            _attackRange += CombatTuning.SpearThrustReachBonus;
+        }
+        if (_energyRadialPulse) _attackRadius *= CombatTuning.EnergyPulseRadiusMultiplier;
+
+        _dualBladeSecondStrikePending = weapon.Style == "dual_blades" && !heavy;
+        _dualBladeSecondStrikeDelayRemaining = 0;
+        _dualBladeStrikeWindow = weapon.LightActive * .5f;
+        if (_dualBladeSecondStrikePending)
+            _attackDamage *= CombatTuning.DualBladeStrikeDamageMultiplier;
+
         _phase = AttackPhase.Windup;
-        _phaseTimer = (heavy ? weapon.HeavyWindup : weapon.LightWindup) * (1f + chargeRatio * .55f);
+        _phaseTimer = heavy
+            ? weapon.HeavyWindup * (1f + safeCharge * .55f)
+            : weapon.LightWindup;
         _owner.PlayCombatAction(heavy);
         return true;
     }
@@ -156,14 +241,19 @@ public partial class CombatController : Node
     private void ScanAttackTargets()
     {
         Vector3 forward = -_owner.GlobalBasis.Z;
+        Vector3 attackOrigin = _owner.GlobalPosition + Vector3.Up * _attackHeightOffset;
         if (CurrentWeapon.Style == "bow")
         {
             if (!_bowProjectileFired)
             {
                 _bowProjectileFired = true;
                 EnergyProjectile.Spawn(_owner.GetTree().CurrentScene,
-                    _owner.GlobalPosition + Vector3.Up * 1.25f + forward * .7f,
-                    forward, _attackDamage, 24f, .12f, _attackRange + 8f);
+                    attackOrigin + Vector3.Up * 1.25f + forward * CombatTuning.BowProjectileMuzzleOffset,
+                    forward, _attackDamage, CombatTuning.BowProjectileSpeed,
+                    CombatTuning.BowProjectileCollisionRadius, 110f,
+                    gravity: CombatTuning.BowProjectileGravity,
+                    lifetime: CombatTuning.BowProjectileLifetimeSeconds,
+                    knockback: CombatTuning.BowProjectileKnockback);
             }
             return;
         }
@@ -171,88 +261,294 @@ public partial class CombatController : Node
         foreach (Node node in _owner.GetTree().GetNodesInGroup("enemies"))
         {
             if (node is not EnemyCharacter enemy || !GodotObject.IsInstanceValid(enemy)) continue;
-            Vector3 offset = enemy.GlobalPosition - _owner.GlobalPosition;
-            float distance = offset.Length();
-            if (distance > _attackRange || distance < .05f) continue;
-            if (forward.Dot(offset.Normalized()) < (CurrentWeapon.Style == "cleave" ? .1f : .48f)) continue;
+            if (!IsWithinCurrentAttack(enemy.GlobalPosition, attackOrigin, forward)) continue;
             if (!_hitTargets.Add(enemy.GetInstanceId())) continue;
             enemy.TakeDamage(_attackDamage, _owner.GlobalPosition);
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
         }
+
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("destructibles"))
+        {
+            if (node is not WorldDestructible destructible || !GodotObject.IsInstanceValid(destructible)) continue;
+            if (!IsWithinCurrentAttack(destructible.GlobalPosition, attackOrigin, forward)) continue;
+            if (!_hitTargets.Add(destructible.GetInstanceId())) continue;
+            destructible.ApplyDamage(_attackDamage, _owner.GlobalPosition);
+        }
+    }
+
+    private bool IsWithinCurrentAttack(Vector3 targetPosition, Vector3 attackOrigin, Vector3 forward)
+    {
+        Vector3 offset = targetPosition - attackOrigin;
+        float distance = offset.Length();
+        if (distance < .05f) return true;
+        if (_energyRadialPulse)
+            return distance <= _attackRadius;
+        if (distance > _attackRange + _attackRadius)
+            return false;
+
+        float minimumForwardDot = _wideGreatswordSweep ? -.18f :
+            _spearThrust ? .28f : -.08f;
+        return forward.Dot(offset / distance) >= minimumForwardDot;
     }
 
     public void SetBlocking(bool value)
     {
         if (value && !IsBlocking)
         {
-            if (!GameState.Instance.SpendStamina(2)) return;
+            if (GameState.Instance.Stamina <= 0) return;
             _blockStarted = Time.GetTicksMsec();
             _perfectParryWindow = true;
+            _perfectParryConsumed = false;
             _owner.PlayGuardAction();
         }
         else if (!value)
+        {
             _perfectParryWindow = false;
+            _perfectParryConsumed = false;
+        }
         IsBlocking = value;
     }
 
     public float FilterIncomingDamage(float amount)
     {
         if (!IsBlocking) return amount;
-        if (GameState.Instance.Stamina >= 3)
+        ulong elapsed = Time.GetTicksMsec() - _blockStarted;
+        if (!_perfectParryConsumed && _perfectParryWindow &&
+            elapsed <= (ulong)(CombatTuning.PerfectParryWindowSeconds * 1000))
         {
-            GameState.Instance.SpendStamina(3);
-            if (_perfectParryWindow && Time.GetTicksMsec() - _blockStarted <= 320)
-            {
-                _perfectParryWindow = false;
-                GameState.Instance.RestoreEnergy(8);
-                _owner.PlayParryAction();
-                return 0;
-            }
-            return amount * .28f;
+            _perfectParryConsumed = true;
+            GameState.Instance.RestoreEnergy(12f);
+            _owner.PlayParryAction();
+            return 0;
         }
-        IsBlocking = false;
-        return amount;
+        return amount * .35f;
+    }
+
+    public void ApplyPerfectParryStagger(Node3D? source, Vector3 sourcePosition)
+    {
+        if (source is EnemyCharacter directEnemy && GodotObject.IsInstanceValid(directEnemy))
+        {
+            directEnemy.ApplyStagger(directEnemy is BossCharacter ? CombatTuning.PerfectParryBossStaggerSeconds :
+                CombatTuning.PerfectParryEnemyStaggerSeconds);
+            return;
+        }
+
+        EnemyCharacter? nearest = null;
+        float bestDistance = 3.5f;
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("enemies"))
+        {
+            if (node is not EnemyCharacter enemy || !GodotObject.IsInstanceValid(enemy)) continue;
+            float distance = enemy.GlobalPosition.DistanceTo(sourcePosition);
+            if (distance >= bestDistance) continue;
+            bestDistance = distance;
+            nearest = enemy;
+        }
+        if (nearest is not null)
+            nearest.ApplyStagger(nearest is BossCharacter ? CombatTuning.PerfectParryBossStaggerSeconds :
+                CombatTuning.PerfectParryEnemyStaggerSeconds);
+    }
+
+    /// <summary>
+    /// Matches Unity PlayerAbilityCaster.TryCast: use the active form's unique
+    /// signature technique, or Spiral Core when in the base form.
+    /// </summary>
+    public bool CastPrimaryAbility() => CastAbility(PrimaryAbilityId);
+
+    /// <summary>Cast the currently equipped secondary energy technique.</summary>
+    public bool CastSecondaryAbility() => CastAbility(CurrentSecondaryAbilityId);
+
+    /// <summary>Cycle the secondary technique through all eight original catalogue entries.</summary>
+    public bool CycleSecondaryAbility(int direction = 1)
+    {
+        if (SecondaryAbilityOrder.Length == 0) return false;
+        int step = direction >= 0 ? 1 : -1;
+        for (int attempt = 0; attempt < SecondaryAbilityOrder.Length; attempt++)
+        {
+            _secondaryAbilityIndex =
+                (_secondaryAbilityIndex + step + SecondaryAbilityOrder.Length) %
+                SecondaryAbilityOrder.Length;
+            if (GameCatalog.Abilities.ContainsKey(SecondaryAbilityOrder[_secondaryAbilityIndex]))
+                return true;
+        }
+        return false;
     }
 
     public bool CastAbility(string abilityId)
     {
-        if (!GameCatalog.Abilities.TryGetValue(abilityId, out AbilityDefinition? ability) ||
+        if (GameState.Instance.Health <= 0 ||
+            !GameCatalog.Abilities.TryGetValue(abilityId, out AbilityDefinition? ability) ||
             _cooldowns.GetValueOrDefault(abilityId) > 0 ||
-            !GameState.Instance.SpendEnergy(ability.EnergyCost)) return false;
+            !GameState.Instance.SpendEnergy(ability.EnergyCost))
+            return false;
+
         _cooldowns[abilityId] = ability.Cooldown;
         _owner.PlayAbilityAction(abilityId);
+
         Vector3 forward = -_owner.GlobalBasis.Z;
-        Vector3 origin = _owner.GlobalPosition + Vector3.Up + forward * ability.ForwardOffset;
+        Vector3 forwardCenter = _owner.GlobalPosition + forward * ability.ForwardOffset;
+        Vector3 castOrigin = forwardCenter + Vector3.Up;
+        float formMultiplier = GameCatalog.Forms.TryGetValue(
+            GameState.Instance.ActiveForm, out FormDefinition? form)
+                ? form.DamageMultiplier : 1f;
+        float damageMultiplier = AbilityTuning.CalculateDamageMultiplier(
+            formMultiplier, GameState.Instance.ProgressionDamageMultiplier);
 
         switch (ability.Behavior)
         {
             case "DashStrike":
-                _owner.Velocity = new Vector3(forward.X * (ability.DashDistance / .45f),
-                    _owner.Velocity.Y, forward.Z * (ability.DashDistance / .45f));
-                DamageNearby(ability.Damage, ability.Radius, forward);
+            {
+                Vector3 dashDestination = _owner.GlobalPosition + forward * ability.DashDistance;
+                _owner.BeginAbilityDash(forward, ability.DashDistance,
+                    AbilityTuning.GodotDashTravelSeconds,
+                    AbilityTuning.DashInvulnerabilitySeconds);
+                DamageAbilityArea(ability,
+                    dashDestination + forward * ability.ForwardOffset,
+                    damageMultiplier, forward, requireForwardArc: false);
                 return true;
+            }
+
             case "WeaponEnhancement":
-                _weaponEnhancementMultiplier = ability.DamageMultiplier;
-                _weaponEnhancementRemaining = ability.Duration;
+                _weaponEnhancementMultiplier = Math.Max(1f, ability.DamageMultiplier);
+                _weaponEnhancementRemaining = Math.Max(0, ability.Duration);
                 return true;
+
             case "Projectile":
-            case "ForwardBlast":
             case "PiercingProjectile":
-                EnergyProjectile.Spawn(_owner.GetTree().CurrentScene, origin, forward,
-                    ability.Damage, ability.ProjectileSpeed, ability.Radius,
-                    ability.PierceCount > 0 ? 32f : 22f, ability.PierceCount);
+            {
+                Vector3 spawn = castOrigin + forward * AbilityTuning.ProjectileSpawnOffset;
+                EnergyProjectile.Spawn(
+                    _owner.GetTree().CurrentScene,
+                    spawn,
+                    forward,
+                    ability.Damage * damageMultiplier,
+                    Math.Max(.1f, ability.ProjectileSpeed),
+                    Math.Max(.05f, ability.Radius),
+                    Math.Max(1f, ability.ProjectileSpeed * Math.Max(.1f, ability.EffectLifetime)),
+                    pierceCount: ability.Behavior == "PiercingProjectile" ? ability.PierceCount : 0,
+                    knockback: ability.Knockback,
+                    source: _owner);
                 return true;
-            case "DelayedImpact":
-                var timer = _owner.GetTree().CreateTimer(ability.Delay);
-                timer.Timeout += () => DamageNearby(ability.Damage, ability.Radius, forward);
-                return true;
+            }
+
             case "GroundShockwave":
+            {
+                Vector3 groundCenter = forwardCenter;
+                groundCenter.Y = _owner.GlobalPosition.Y + AbilityTuning.GroundShockwaveHeightOffset;
+                DamageAbilityArea(ability, groundCenter, damageMultiplier, forward,
+                    requireForwardArc: false);
+                return true;
+            }
+
             case "RadialBurst":
-                DamageNearby(ability.Damage, ability.Radius, forward);
+                DamageAbilityArea(ability, _owner.GlobalPosition, damageMultiplier, forward,
+                    requireForwardArc: false);
                 return true;
+
+            case "DelayedImpact":
+                BeginDelayedAbilityImpact(ability, forwardCenter, damageMultiplier, forward);
+                return true;
+
+            case "ForwardBlast":
             default:
-                DamageNearby(ability.Damage, ability.Radius, forward);
+                DamageAbilityArea(ability, forwardCenter, damageMultiplier, forward,
+                    requireForwardArc: true);
                 return true;
+        }
+    }
+
+    private void BeginDelayedAbilityImpact(
+        AbilityDefinition ability, Vector3 center, float damageMultiplier, Vector3 forward)
+    {
+        var warning = new MeshInstance3D
+        {
+            Name = "AbilityImpactTelegraph_" + ability.Id,
+            Mesh = new CylinderMesh
+            {
+                TopRadius = ability.Radius,
+                BottomRadius = ability.Radius,
+                Height = .025f,
+                RadialSegments = 32
+            },
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(.68f, .18f, .94f, .66f),
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                EmissionEnabled = true,
+                Emission = new Color(.42f, .08f, .78f),
+                EmissionEnergyMultiplier = .6f,
+                Roughness = .85f
+            }
+        };
+
+        Node parent = _owner.GetTree().CurrentScene ?? _owner.GetTree().Root;
+        parent.AddChild(warning);
+        warning.GlobalPosition = center;
+
+        Tween pulse = warning.CreateTween();
+        pulse.SetLoops();
+        pulse.TweenProperty(warning, "scale", Vector3.One * 1.07f, .2)
+            .SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.InOut);
+        pulse.TweenProperty(warning, "scale", Vector3.One, .2)
+            .SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.InOut);
+
+        // Match Unity WaitForSeconds: this impact pauses with the game and resolves
+        // only after its visible warning period has elapsed.
+        SceneTreeTimer timer = _owner.GetTree().CreateTimer(Math.Max(0, ability.Delay), false);
+        timer.Timeout += () =>
+        {
+            if (GodotObject.IsInstanceValid(warning))
+                warning.QueueFree();
+            if (!GodotObject.IsInstanceValid(_owner) || !_owner.IsInsideTree() ||
+                GameState.Instance.Health <= 0)
+                return;
+
+            DamageAbilityArea(ability, center, damageMultiplier, forward,
+                requireForwardArc: false);
+        };
+    }
+
+    private void DamageAbilityArea(
+        AbilityDefinition ability, Vector3 center, float multiplier,
+        Vector3 forward, bool requireForwardArc)
+    {
+        float damage = Math.Max(0, ability.Damage * multiplier);
+        float radius = Math.Max(.05f, ability.Radius);
+
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("enemies"))
+        {
+            if (node is not EnemyCharacter enemy ||
+                !GodotObject.IsInstanceValid(enemy) || enemy.Health <= 0)
+                continue;
+
+            Vector3 fromPlayer = enemy.GlobalPosition - _owner.GlobalPosition;
+            if (requireForwardArc && !AbilityTuning.PassesForwardArc(fromPlayer, forward))
+                continue;
+
+            Vector3 fromCenter = enemy.GlobalPosition - center;
+            if (fromCenter.LengthSquared() > radius * radius)
+                continue;
+
+            enemy.TakeDamage(damage, _owner.GlobalPosition);
+            Vector3 knockback = enemy.GlobalPosition - _owner.GlobalPosition;
+            if (knockback.LengthSquared() < .001f)
+                knockback = forward;
+            enemy.ApplyKnockback(knockback, ability.Knockback);
+        }
+
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("destructibles"))
+        {
+            if (node is not WorldDestructible destructible ||
+                !GodotObject.IsInstanceValid(destructible) || destructible.IsBroken)
+                continue;
+
+            Vector3 fromPlayer = destructible.GlobalPosition - _owner.GlobalPosition;
+            if (requireForwardArc && !AbilityTuning.PassesForwardArc(fromPlayer, forward))
+                continue;
+
+            if (destructible.GlobalPosition.DistanceSquaredTo(center) <= radius * radius)
+                destructible.ApplyDamage(damage, _owner.GlobalPosition);
         }
     }
 
@@ -276,6 +572,15 @@ public partial class CombatController : Node
             if (offset.Length() <= radius &&
                 (offset.LengthSquared() < .01f || forward.Dot(offset.Normalized()) >= -.1f))
                 enemy.TakeDamage(damage, _owner.GlobalPosition);
+        }
+
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("destructibles"))
+        {
+            if (node is not WorldDestructible destructible) continue;
+            Vector3 offset = destructible.GlobalPosition - _owner.GlobalPosition;
+            if (offset.Length() <= radius &&
+                (offset.LengthSquared() < .01f || forward.Dot(offset.Normalized()) >= -.1f))
+                destructible.ApplyDamage(damage, _owner.GlobalPosition);
         }
     }
 }

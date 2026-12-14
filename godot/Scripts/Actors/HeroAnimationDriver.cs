@@ -58,7 +58,7 @@ public partial class HeroAnimationDriver : Node
     public bool PlayAction(params string[] preferredClipNames)
     {
         if (_animationPlayer is null || preferredClipNames.Length == 0) return false;
-        string? clip = preferredClipNames.FirstOrDefault(_available.Contains);
+        string? clip = preferredClipNames.Select(ResolveClip).FirstOrDefault(value => value is not null);
         if (clip is null) return false;
         _actionLocked = true;
         _locomotion = "";
@@ -87,7 +87,7 @@ public partial class HeroAnimationDriver : Node
     public void PlayLocomotionClip(params string[] names)
     {
         if (_animationPlayer is null) return;
-        string? clip = names.FirstOrDefault(_available.Contains);
+        string? clip = names.Select(ResolveClip).FirstOrDefault(value => value is not null);
         if (clip is null) return;
         _animationPlayer.Play(clip, customBlend: .16);
         _actionLocked = false;
@@ -96,8 +96,9 @@ public partial class HeroAnimationDriver : Node
 
     public float GetClipLength(string clipName, float fallbackSeconds = 1f)
     {
-        if (_animationPlayer is null || !_available.Contains(clipName)) return fallbackSeconds;
-        return (float)Math.Clamp(_animationPlayer.GetAnimation(clipName).Length, .1, 5.0);
+        string? resolved = ResolveClip(clipName);
+        if (_animationPlayer is null || resolved is null) return fallbackSeconds;
+        return (float)Math.Clamp(_animationPlayer.GetAnimation(resolved).Length, .1, 5.0);
     }
 
     public void ReleaseActionLock()
@@ -106,5 +107,26 @@ public partial class HeroAnimationDriver : Node
         _locomotion = "";
     }
 
-    public bool HasClip(string clipName) => _available.Contains(clipName);
+    public bool HasClip(string clipName) => ResolveClip(clipName) is not null;
+
+    /// <summary>
+    /// Godot's FBX importer may namespace clips with their source armature or animation
+    /// library (for example "Armature|Idle"). Resolve by the authored clip suffix so
+    /// the original Blender names remain usable without renaming or rewriting the FBX.
+    /// </summary>
+    private string? ResolveClip(string requestedName)
+    {
+        if (_available.Contains(requestedName)) return requestedName;
+        return _available.FirstOrDefault(available =>
+            string.Equals(CanonicalClipName(available), requestedName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string CanonicalClipName(string clipName)
+    {
+        int separator = Math.Max(clipName.LastIndexOf('|'),
+            Math.Max(clipName.LastIndexOf('/'), clipName.LastIndexOf(':')));
+        return separator >= 0 && separator < clipName.Length - 1
+            ? clipName[(separator + 1)..]
+            : clipName;
+    }
 }

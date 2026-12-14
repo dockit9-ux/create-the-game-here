@@ -25,12 +25,13 @@ public partial class GameplayHud : CanvasLayer
     private Label _transformStatus = null!;
     private Label _abilityStatus = null!;
     private Label _targetStatus = null!;
+    private Label _interactionPrompt = null!;
     private Label _bossName = null!;
-    private Label _diagnostics = null!;
 
     private Control? _pausePanel;
     private PanelContainer? _popupPanel;
     private double _refreshClock;
+    private string _selectedMapRegionId = "";
 
     public override void _Ready() => ProcessMode = ProcessModeEnum.Always;
 
@@ -42,6 +43,7 @@ public partial class GameplayHud : CanvasLayer
         BuildInterface();
         GameState.Instance.Connect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
         WorldService.Instance.RegionChanged += OnRegionChanged;
+        WorldService.Instance.MapOpenRequested += OnMapOpenRequested;
         RefreshBars();
         RefreshStatus();
     }
@@ -130,6 +132,16 @@ public partial class GameplayHud : CanvasLayer
         _targetStatus.HorizontalAlignment = HorizontalAlignment.Center;
         root.AddChild(_targetStatus);
 
+        _interactionPrompt = MakeLabel("", 19);
+        _interactionPrompt.AnchorLeft = .25f;
+        _interactionPrompt.AnchorRight = .75f;
+        _interactionPrompt.AnchorTop = .70f;
+        _interactionPrompt.AnchorBottom = .76f;
+        _interactionPrompt.HorizontalAlignment = HorizontalAlignment.Center;
+        _interactionPrompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _interactionPrompt.Visible = false;
+        root.AddChild(_interactionPrompt);
+
         _abilityStatus = MakeLabel("", 14);
         _abilityStatus.AnchorLeft = .02f;
         _abilityStatus.AnchorRight = .35f;
@@ -137,16 +149,13 @@ public partial class GameplayHud : CanvasLayer
         _abilityStatus.AnchorBottom = .96f;
         root.AddChild(_abilityStatus);
 
-        _diagnostics = MakeLabel("", 13);
-        _diagnostics.AnchorLeft = .02f;
-        _diagnostics.AnchorRight = .24f;
-        _diagnostics.AnchorTop = .24f;
-        _diagnostics.AnchorBottom = .29f;
-        root.AddChild(_diagnostics);
-
         var mobile = new MobileControls();
         mobile.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(mobile);
+
+        var diagnostics = new PerformanceDiagnosticsOverlay { Name = "PerformanceDiagnostics" };
+        diagnostics.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        root.AddChild(diagnostics);
 
         AddHudButton(root, "Ⅱ", new Vector2(26, 158), TogglePause);
         AddHudButton(root, "⌖", new Vector2(104, 158), ToggleWorldMap);
@@ -203,8 +212,6 @@ public partial class GameplayHud : CanvasLayer
         _refreshClock += delta;
         if (_refreshClock < .2) return;
         _refreshClock = 0;
-        _diagnostics.Text =
-            $"FPS {Engine.GetFramesPerSecond()}  •  {1000.0 / Math.Max(1, Engine.GetFramesPerSecond()):0.0} ms";
         RefreshStatus();
     }
 
@@ -230,6 +237,9 @@ public partial class GameplayHud : CanvasLayer
         _level.Text = $"{LocaleService.Instance.Text("level")} {GameState.Instance.Level}";
         RegionDefinition region = WorldService.Instance.CurrentRegion;
         _region.Text = $"{LocaleService.Instance.Text("region")}: {(english ? region.NameEn : region.NameAr)}";
+
+        _interactionPrompt.Text = _player.CurrentInteractionPrompt;
+        _interactionPrompt.Visible = !string.IsNullOrWhiteSpace(_interactionPrompt.Text);
 
         IReadOnlyList<string> journal = QuestService.Instance.GetJournalLines(english);
         _objective.Text = journal.Count > 0
@@ -284,32 +294,63 @@ public partial class GameplayHud : CanvasLayer
     private void ToggleWorldMap()
     {
         if (IsPopupOpen()) { ClosePopup(); return; }
-        OpenPanel(LocaleService.Instance.IsRtl ? "خريطة العالم" : "World Map", new Vector2(620,540), out VBoxContainer column);
+        OpenWorldMapForRegion(GameState.Instance.CurrentRegion);
+    }
+
+    private void OnMapOpenRequested(string regionId)
+    {
+        if (IsPopupOpen()) ClosePopup();
+        OpenWorldMapForRegion(regionId);
+    }
+
+    private void OpenWorldMapForRegion(string regionId)
+    {
+        RegionDefinition? selectedRegion = GameCatalog.Regions
+            .FirstOrDefault(region => region.Id == GameCatalog.NormalizeRegionId(regionId));
+        _selectedMapRegionId = selectedRegion?.Id ?? GameState.Instance.CurrentRegion;
 
         bool english = LocaleService.Instance.CurrentLocale == "en";
+        OpenPanel(LocaleService.Instance.IsRtl ? "خريطة العالم" : "World Map",
+            new Vector2(620, 540), out VBoxContainer column);
+
         foreach (RegionDefinition region in GameCatalog.Regions)
         {
             bool discovered = WorldService.Instance.DiscoveredRegions.Contains(region.Id);
             bool originalAvailable = WorldService.Instance.HasOriginalEnvironment(region.Id);
+            bool isSelected = region.Id == _selectedMapRegionId;
             string name = english ? region.NameEn : region.NameAr;
-            string status = region.Id == GameState.Instance.CurrentRegion
-                ? (english ? "Current Region" : "المنطقة الحالية")
+            string status = isSelected
+                ? (english ? "Current selection" : "الموقع المحدد")
                 : !discovered ? (english ? "Undiscovered" : "غير مكتشفة")
                 : !originalAvailable ? (english ? "Original environment pending" : "أصول البيئة الأصلية غير متوفرة بعد")
                 : (english ? "Discovered" : "مكتشفة");
-            var regionLabel = MakeLabel($"{name} — {status}", 17);
-            column.AddChild(regionLabel);
+
+            var regionButton = new Button
+            {
+                Text = $"{(isSelected ? "◆ " : "◇ ")}{name} — {status}",
+                Disabled = !discovered
+            };
+            string selectedId = region.Id;
+            regionButton.Pressed += () => OpenWorldMapForRegion(selectedId);
+            column.AddChild(regionButton);
         }
 
         column.AddChild(new HSeparator());
-        AddSection(column, english ? "Discovered locations" : "المواقع المكتشفة");
+        string selectedName = english ? selectedRegion?.NameEn ?? "Region" :
+            selectedRegion?.NameAr ?? "المنطقة";
+        AddSection(column, english
+            ? "Discovered sites — " + selectedName
+            : "المواقع المكتشفة — " + selectedName);
+
         foreach (MapLocationDefinition location in GameCatalog.MapLocations
-                     .Where(item => WorldService.Instance.DiscoveredLocations.Contains(item.Id)))
+                     .Where(item => item.RegionId == _selectedMapRegionId &&
+                         WorldService.Instance.DiscoveredLocations.Contains(item.Id)))
         {
             string name = english ? location.NameEn : location.NameAr;
             var row = new HBoxContainer();
             row.AddChild(new Label { Text = name, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
             if (location.Kind == MapLocationKind.Shrine &&
+                location.SupportsFastTravel &&
                 WorldService.Instance.ActivatedShrines.Contains(location.Id) &&
                 WorldService.Instance.HasFastTravelShrineInRegion(location.RegionId))
             {
@@ -689,7 +730,10 @@ public partial class GameplayHud : CanvasLayer
         if (GodotObject.IsInstanceValid(GameState.Instance))
             GameState.Instance.Disconnect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
         if (WorldService.Instance is not null)
+        {
             WorldService.Instance.RegionChanged -= OnRegionChanged;
+            WorldService.Instance.MapOpenRequested -= OnMapOpenRequested;
+        }
         if (GetTree().Paused) GetTree().Paused = false;
     }
 }

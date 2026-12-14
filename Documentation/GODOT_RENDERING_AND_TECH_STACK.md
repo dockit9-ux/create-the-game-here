@@ -1,0 +1,136 @@
+# Godot 4.8 rendering and technology stack
+
+Updated: 2026-12-14. Target: Android ARM64, Realme X2 Pro / Android 11.
+
+## 1. Engine and languages
+
+- Godot 4.8 Stable Mono is the game engine/editor distribution.
+- C# / .NET 10 is the gameplay and application language. Core gameplay is not being moved to GDScript.
+- Godot's runtime, rendering and physics engine is native C++.
+- C++ GDExtension is an opt-in optimization/integration layer, not a default dependency. It is added only after profiling identifies a workload that the built-in engine cannot meet, and only when its Android ABI, memory ownership, thread safety and lifecycle can be verified.
+- Blender remains the source-authoring tool. The original .blend, generator, manifest and FBX exports stay preserved; the migration does not re-run the generator or overwrite originals.
+
+## 2. Renderer choice for the actual target
+
+**Android default: Godot Mobile renderer.**
+
+This is a deliberate performance/compatibility choice, not a reduced-quality accident. Godot 4.8 describes Mobile as intended for newer/high-end mobile devices. Forward+ provides more rendering features but is documented as poorly optimized for mobile. The Realme X2 Pro must still be measured; its actual Vulkan driver, frame time and sustained thermals decide the final preset.
+
+### Feature compatibility matrix
+
+| Technique | Godot 4.8 Mobile renderer | Android decision |
+|---|---|---|
+| Standard PBR / StandardMaterial3D / ORM | Supported | Use for heroes, weapons, props and world surfaces |
+| Normal, roughness, metallic, emission | Supported where material feature allows | Use authored maps and texture budgets; no giant textures by default |
+| LightmapGI | Supported | Preferred GI for static authored regions once valid lightmaps are baked |
+| ReflectionProbe | Supported | Use selectively for water/interiors/metal, measure probe count and cost |
+| Depth/height fog | Supported | Use for forest depth, swamp haze, ash/snow atmosphere |
+| Glow | Supported | Use restrained energy/bloom presentation |
+| MSAA / FXAA / SMAA | Mobile supports these AA paths | Select after device comparison; do not stack expensive AA methods |
+| SDFGI | Forward+ only | Not enabled in Android Mobile project |
+| VoxelGI | Forward+ only | Not enabled in Android Mobile project |
+| SSR | Forward+ only | Use ReflectionProbe/material fallback on Android |
+| Volumetric Fog / FogVolumes | Forward+ only | Use depth/height fog and authored shader/particle layers on Android |
+| SSAO | Not supported by Mobile in Godot 4.8 | Do not configure it for Android; use baked contact shading/material detail |
+| SSIL | Forward+ only | Not enabled in Android build |
+
+**Important:** SDFGI, VoxelGI, SSR and Volumetric Fog are real Godot features, but Godot 4.8's renderer compatibility table does not list them as Mobile-supported. Turning them on in the Android project would either do nothing or require changing to Forward+, which Godot explicitly does not recommend for mobile performance. Their existence is not a reason to force Forward+ onto the phone build.
+
+A separate Forward+ desktop visualization build may be explored later, but it must not become a dependency of the Android project and must have its own build/test profile.
+
+## 3. Mobile visual quality strategy
+
+### PBR and texture authoring
+
+- Use Godot's StandardMaterial3D/ORM material workflow with albedo, normal, roughness and metallic channels where the source assets actually contain them.
+- Preserve the original FBX/Blender files first. Verify mesh scale, transforms, skeleton, skin weights, clip names, UVs, materials and collision in Godot before any re-export.
+- Prefer authored GLB/glTF exports from Blender for future assets only after the FBX import comparison proves a better result; never destructively replace the source FBX or .blend.
+- Keep ETC2/ASTC Android texture compression, mipmaps and sensible texture dimensions. Use texture atlases only where they reduce material switches without harming authoring.
+- Reuse materials and shaders; limit transparent surfaces and overdraw. Use emission selectively for Rift energy, weapon trails and transformation effects.
+- Do not claim PBR quality for an asset until the material maps are present and visually verified in-engine.
+
+### Lighting and GI
+
+1. **Static authored environments:** LightmapGI is the first choice for Android. It has low runtime cost and is documented as suitable for mobile/low-end hardware. Bake each production region after the geometry and UV2 layouts are final.
+2. **Dynamic characters:** receive the baked environment through supported light probes/lightmap probe workflows where appropriate, plus a small, controlled set of real-time lights.
+3. **Local reflections:** ReflectionProbe for designated water/interior/metal zones; test the visual benefit against the memory and rendering cost.
+4. **Dynamic energy effects:** emission and controlled local lights; avoid large numbers of shadow-casting lights.
+5. **Mobile atmosphere:** depth/height fog, sky/ambient color, limited particles and region-tuned lights. Use Godot-native GPU particles/shaders only when they genuinely add value.
+
+SDFGI and VoxelGI remain documented options for Forward+ experiments, not the baseline Android GI solution. LightmapGI baking is performed during content production, never on the player's phone during gameplay.
+
+## 4. Shader pipeline prewarming and stutter control
+
+Godot 4.4+ introduced ubershaders and automatic pipeline precompilation for Mobile and Forward+. This reduces first-use hitches, but it depends on the engine seeing the meshes, materials and rendering features before they are first needed.
+
+Project rules:
+
+- Keep the main menu as an early warm-up stage: it loads the preserved hero and Verdant Reach environment instead of showing only a flat title screen.
+- When additional regions and original assets are ready, preload their representative meshes/materials during a loading screen, then let the scene render a warm-up frame before player input is re-enabled.
+- Keep representative materials for combat VFX, weapon trails, water, weather and transformation effects available before a boss/cinematic begins.
+- Do not toggle MSAA levels, GI systems, renderer features or other pipeline-generating options during active gameplay. Apply graphics changes from Settings with a loading transition/restart when required.
+- Track Godot's pipeline-compilation monitors during first-region entry, first combat, transformation and boss encounters. A new Draw/Surface compilation spike during active play is a regression to investigate.
+- Load meshes asynchronously before adding them to the active scene. Avoid spawning a large batch of new material/mesh variants during combat.
+- Shader Baker is not enabled in the current headless CI export. Godot's 4.8 documentation says shader baking is unsupported when exporting with --headless; it complements rather than replaces pipeline precompilation. Revisit only with a verified GPU-backed export step.
+
+"Shader pre-warming" means reducing measurable first-use pipeline hitches, not promising that shaders never compile or that every GPU driver behaves identically.
+
+## 5. Physics: Jolt
+
+Jolt is selected explicitly as Godot's built-in 3D physics engine. It has been integrated as an engine option since Godot 4.4, so the project does not need an external Jolt plugin or paid package.
+
+- C# remains responsible for player, combat, world and gameplay logic.
+- Godot's native C++ physics module executes simulation.
+- Fixed physics tick is configured to 60 Hz and physics interpolation is enabled for rendering smoothness.
+- Revalidate CharacterBody3D movement, floor/slope detection, terrain collision, SpringArm camera collision, attack overlap queries, projectile collision, enemy knockback and save/restore after changing the backend.
+- Do not tune Jolt solver values speculatively. Change them only when a reproducible physics test and profile show a problem.
+- Never mix Jolt and GodotPhysics assumptions in gameplay code; use Godot physics abstractions and regression tests.
+
+## 6. C++ / GDExtension policy
+
+The Godot engine itself is C++. The game uses C# for high-level gameplay. A native extension is not automatically faster end-to-end: crossing the managed/native boundary, ownership, marshaling and Android ABI maintenance can outweigh gains.
+
+C++ GDExtension may be considered only for a proven hot path such as bulk procedural geometry, a specialized crowd/visibility system or a compute-adjacent native integration. Acceptance requires:
+- a profiler capture showing the measured bottleneck;
+- a C# baseline and native comparison on the same scene/device;
+- Android ARM64 compile/link and clean startup/shutdown;
+- no unsafe memory lifetime, thread or crash regressions;
+- measurable benefit at the 16.67 ms 60-FPS frame budget.
+
+Until those gates pass, keep the stack lean: Godot C++ runtime + C# / .NET gameplay + Jolt built-in.
+
+## 7. Performance budgets and acceptance
+
+- 60 FPS is a target, not a promise. The frame budget is 16.67 ms; capture CPU and GPU frame time separately.
+- Provide Performance, Balanced and High presets. Performance prioritizes 30/60 FPS stability, lower 3D render scale, shorter shadow distance and fewer particles. Balanced targets sustainable 60 FPS. High is used only if device profiling leaves headroom.
+- Keep the existing runtime render-scale, FPS-cap, shadow and LOD controls; verify they actually affect the frame time and image quality.
+- Add object pooling for high-frequency projectiles, hit effects and transient combat UI before large encounter batches are introduced.
+- Use view/frustum and visibility-range culling, LODs, resource reuse and region-scoped loading/unloading. Do not keep all five regions resident.
+- Do not use expensive real-time global illumination, excessive real-time shadows or many transparent particles in the Android default.
+- Profile first launch, first shader use, dense forest, multiple enemies, boss phases, all transformations, map/inventory overlays and 20–30 minute sessions.
+- Physical-device measurements are mandatory for FPS, frame pacing, heat, memory, battery and crash stability. CI success does not provide these results.
+
+## 8. Source/asset preservation
+
+- Unity project source under Assets/EchoesOfTheRift/Runtime remains intact as a reference; Godot equivalents are ported/adapted rather than deleted or copied blindly.
+- Unity-specific editor scripts are retained for reference. Their intended authoring/build functions are reimplemented with Godot tools or GitHub Actions, not compiled as gameplay C#.
+- Original FBX art, Blender scene, art generator and manifest are preserved byte-for-byte in Git. The Godot art copies are verified by source hashes.
+- Missing enemy, boss, NPC and four regional environment art is a production blocker. Do not generate primitive/capsule replacements and label them production assets.
+
+## References
+
+- Godot 4.8 renderer feature comparison: https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html
+- LightmapGI runtime performance and mobile suitability: https://docs.godotengine.org/en/4.8/classes/class_lightmapgi.html
+- SDFGI renderer restriction and performance: https://docs.godotengine.org/en/4.8/tutorials/3d/global_illumination/using_sdfgi.html
+- VoxelGI renderer restriction and performance: https://docs.godotengine.org/en/4.8/classes/class_voxelgi.html
+- Volumetric fog restriction: https://docs.godotengine.org/en/4.8/classes/class_environment.html
+- Shader pipeline compilation/precompilation: https://docs.godotengine.org/en/4.8/tutorials/performance/pipeline_compilations.html
+- Built-in Jolt physics: https://docs.godotengine.org/en/4.8/tutorials/physics/using_jolt_physics.html
+- Godot 4.8 C# / .NET / GDExtension support: https://docs.godotengine.org/en/4.8/about/list_of_features.html
+
+
+## Implemented first-effect warm-up and runtime counters (2026-12-14)
+
+- `MainMenuBackdrop` awaits a first menu frame, loads the authored energy-projectile scene and calls `RuntimeObjectPool.WarmSceneAsync`. The pooled projectile is added to the scene tree, hidden, allowed one process frame for the renderer to observe its resources, then returned inactive. This is a targeted first-effect warm-up, not a guarantee that every pipeline or GPU driver variant is precompiled.
+- `PerformanceDiagnosticsOverlay` now reads Godot's cumulative pipeline monitors for Canvas, Mesh, Surface, Draw and Specialization compilations. In particular, monitor increases in Draw during gameplay can indicate a missed pipeline precompile; Canvas has separate first-use behavior; Specialization runs in the background.
+- The counters are cumulative and can remain at zero in exported release builds depending on monitor availability. Compare values before/after a known scene transition and correlate with frame-time captures; do not label them as direct FPS results.
