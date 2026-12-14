@@ -216,7 +216,8 @@ public partial class RuntimeObjectPool : Node
         instance.SetProcess(false);
         instance.SetPhysicsProcess(false);
 
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        // Wait until RenderingServer has processed the frame, not merely until _process begins.
+        await ToSignal(RenderingServer.Singleton, new StringName("frame_post_draw"));
 
         if (!GodotObject.IsInstanceValid(instance)) return false;
         instance.SetProcess(true);
