@@ -29,7 +29,8 @@ The source foundation includes:
 - C# components for third-person movement/camera, touch controls and two-finger zoom, target lock, timed/charged/queued combat, guard/perfect parry, projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, world interactions, hazards, destructibles, and map/journal/inventory/equipment/skills/menu UI.
 - Runtime Android quality controls for 3D resolution scale, frame cap, shadow mode/distance and environment LOD scale.
 - Lease-safe C# scene pooling for repeated projectiles/effects, with bounded retention, collision/process deactivation and reuse regression coverage.
-- Opt-in Arabic/English diagnostics overlay for averaged frame time, CPU/physics time, draw calls, memory, active enemies/bosses and pool counts.
+- Opt-in Arabic/English diagnostics overlay for averaged frame time, CPU/physics time, draw calls, memory, active enemies/bosses, pool counts and Godot pipeline-compilation counters (Canvas/Mesh/Surface/Draw/Specialization).
+- Main-menu warm-up instantiates the pooled energy projectile for one frame before storing it inactive, so Godot can observe its first surface pipeline before combat.
 
 This is an in-progress engine migration, not an accepted complete AAA game. Production enemies/bosses/NPCs and four regional environments are blocked by missing original assets in the checked repository art tree. Imported-rig animation QA, unique weapon/form movesets, populated quest/NPC scenes, full audio, final Arabic typography and device profiling remain outstanding.
 
