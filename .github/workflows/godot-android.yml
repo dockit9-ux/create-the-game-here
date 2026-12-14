@@ -124,10 +124,12 @@ jobs:
       - name: Validate migration source and preserved assets
         run: python3 godot/tools/validate_project.py
 
-      - name: Restore and compile C# project
+      - name: Restore and compile the Godot C# solution
         run: |
-          dotnet restore godot/EchoesOfTheRift.csproj
-          dotnet build godot/EchoesOfTheRift.csproj --configuration Debug --no-restore
+          test -s godot/EchoesOfTheRift.sln
+          dotnet sln godot/EchoesOfTheRift.sln list
+          dotnet restore godot/EchoesOfTheRift.sln
+          dotnet build godot/EchoesOfTheRift.sln --configuration Debug --no-restore
 
       - name: Import Godot project and validate resources
         shell: bash
@@ -148,7 +150,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p godot/Builds/Android
-          "$GODOT_BIN" --headless --path godot --export-debug "Android Debug" Builds/Android/EchoesOfTheRift-debug.apk
+          "$GODOT_BIN" --headless --path godot --export-debug "Android Debug" Builds/Android/EchoesOfTheRift-debug.apk 2>&1 | tee "$RUNNER_TEMP/godot-export.log"
+          # Godot may return exit code 0 while the .NET export plugin reports per-file errors.
+          # Treat C# export errors as fatal so a source-only APK cannot pass acceptance.
+          if grep -Eq "ERROR: Export \.NET Project|no solution file was found|is a C# file but no solution file exists|SCRIPT ERROR:|Parse Error:" "$RUNNER_TEMP/godot-export.log"; then
+            echo "Godot .NET export reported errors; refusing to publish an APK."
+            exit 1
+          fi
 
       - name: Verify APK archive, manifest, ABI and checksum
         id: verify
