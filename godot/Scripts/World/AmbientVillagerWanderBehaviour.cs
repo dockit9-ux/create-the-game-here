@@ -62,7 +62,10 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
     public void Configure(IEnumerable<Vector3> route, float speed = 0.75f,
         float rotationSpeed = 300f, float pauseSeconds = 1.1f)
     {
-        Waypoints = new Godot.Collections.Array<Vector3>(route.ToArray());
+        var points = new Godot.Collections.Array<Vector3>();
+        foreach (Vector3 point in route)
+            points.Add(point);
+        Waypoints = points;
         MoveSpeed = Math.Max(0.05f, speed);
         TurnSpeedDegrees = Math.Max(1f, rotationSpeed);
         PauseAtWaypointSeconds = Math.Max(0, pauseSeconds);
