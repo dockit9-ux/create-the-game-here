@@ -61,8 +61,11 @@ public partial class TestRunner : Node
         var eliteProfile = new Actors.EnemyCharacter();
         eliteProfile.Configure("elite_guard");
         Check(eliteProfile.UsesHeavyTelegraph &&
-            Math.Abs(eliteProfile.MaxHealth - GameCatalog.Enemies["elite_guard"].Health * 1.65f) < .01f,
-            "elite_enemy_original_health_and_telegraph_profile");
+            Math.Abs(eliteProfile.MaxHealth - GameCatalog.Enemies["elite_guard"].Health * 1.65f) < .01f &&
+            eliteProfile.XpReward == 55,
+            "elite_enemy_original_health_xp_and_telegraph_profile");
+        Check(fastProfile.XpReward == 20 && fastProfile.CurrencyReward == 0,
+            "standard_enemy_reward_does_not_invent_currency_from_unity_source");
         var corruptedProfile = new Actors.EnemyCharacter();
         corruptedProfile.Configure("rift_hunter");
         Check(corruptedProfile.IsCorrupted &&
