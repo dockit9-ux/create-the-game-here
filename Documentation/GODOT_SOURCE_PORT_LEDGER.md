@@ -97,5 +97,14 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - `EnemyCharacter.cs` now maps the source's ten archetypes to distinct profiles and behaviors. The exact role-to-archetype mapping remains explicit in code because the original and Godot catalogue IDs differ.
 - `BossCharacter.cs` now uses the shared virtual telegraph/resolve hooks inherited from `EnemyCharacter` while selecting boss-specific patterns and resolving melee, ground shockwave and Rift projectile attacks. Boss state and region quest signals are persisted through `WorldService`.
 - `CombatTuning.cs` and `BossTuning.cs` centralize migrated combat timing, weapon geometry and boss phase values so they can be regression-tested.
-- `AbilityTuning.cs` centralizes source-matched ability damage scaling, forward-arc rules and dash invulnerability; `CombatController.CastAbility` now ports all eight behavior branches more faithfully. This implementation is awaiting Actions run #75.
-- The Godot project tree now contains 43 C# scripts (not 36); run #73 is the last fully verified Android package before the latest ability work.
+- `AbilityTuning.cs` centralizes source-matched ability damage scaling, forward-arc rules and dash invulnerability; `CombatController.CastAbility` now ports all eight behavior branches more faithfully. Actions run #75 verified this increment with 116 passed / 0 failed, ARM64 export and APK integrity checks.
+- The Godot project tree contains 43 C# scripts versus 86 preserved Unity runtime scripts; count is not one-to-one parity. Run #75 is the latest fully verified Android package for the gameplay code.
+
+
+## Latest verified parity/build checkpoint (2026-12-14)
+
+- Godot Actions run #75 passed .NET build, Godot import and 116 C# smoke/save tests with 0 failures.
+- Android ARM64 debug APK size: 47,058,093 bytes; SHA-256: 6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe.
+- APK archive, AndroidManifest, arm64-v8a payload and managed C# assembly were verified.
+- The new section-by-section source-of-truth matrix is Documentation/GODOT_MASTER_PROMPT_PARITY.md. The older PROMPT_COVERAGE_MATRIX.md remains historical Unity-era context only.
+- This checkpoint still does not mean all 86 Unity runtime files or 9 Unity editor tools have been ported, nor does it imply all original game content or device tests are accepted.
