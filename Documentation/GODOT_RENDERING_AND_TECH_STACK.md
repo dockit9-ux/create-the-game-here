@@ -127,3 +127,10 @@ Until those gates pass, keep the stack lean: Godot C++ runtime + C# / .NET gamep
 - Shader pipeline compilation/precompilation: https://docs.godotengine.org/en/4.8/tutorials/performance/pipeline_compilations.html
 - Built-in Jolt physics: https://docs.godotengine.org/en/4.8/tutorials/physics/using_jolt_physics.html
 - Godot 4.8 C# / .NET / GDExtension support: https://docs.godotengine.org/en/4.8/about/list_of_features.html
+
+
+## Implemented first-effect warm-up and runtime counters (2026-12-14)
+
+- `MainMenuBackdrop` awaits a first menu frame, loads the authored energy-projectile scene and calls `RuntimeObjectPool.WarmSceneAsync`. The pooled projectile is added to the scene tree, hidden, allowed one process frame for the renderer to observe its resources, then returned inactive. This is a targeted first-effect warm-up, not a guarantee that every pipeline or GPU driver variant is precompiled.
+- `PerformanceDiagnosticsOverlay` now reads Godot's cumulative pipeline monitors for Canvas, Mesh, Surface, Draw and Specialization compilations. In particular, monitor increases in Draw during gameplay can indicate a missed pipeline precompile; Canvas has separate first-use behavior; Specialization runs in the background.
+- The counters are cumulative and can remain at zero in exported release builds depending on monitor availability. Compare values before/after a known scene transition and correlate with frame-time captures; do not label them as direct FPS results.
