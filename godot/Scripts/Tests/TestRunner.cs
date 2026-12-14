@@ -186,6 +186,32 @@ public partial class TestRunner : Node
             Math.Abs(CombatTuning.BowProjectileKnockback - 1.2f) < .001f,
             "original_bow_projectile_ballistics");
         Check(GameCatalog.GetRegion("EmberScar").UnlockLevel == 3, "original_region_progression_level");
+
+        var regionGate = new World.WorldInteractable
+        {
+            Name = "EmberRegionGateTest",
+            Kind = World.WorldInteractable.InteractableKind.RegionGate,
+            DestinationRegionId = "ember_scar"
+        };
+        Check(!regionGate.CanInteract(null!) &&
+            regionGate.GetPrompt(null!).Contains(LocaleService.Instance.IsRtl
+                ? "المستوى 3" : "level 3", StringComparison.OrdinalIgnoreCase),
+            "region_gate_preserves_level_lock_prompt");
+        Check(!WorldService.Instance.HasOriginalEnvironment("ember_scar"),
+            "region_gate_does_not_unlock_missing_original_environment");
+        regionGate.Free();
+
+        var authoredSpawn = new World.RegionSpawnPoint
+        {
+            Name = "AuthoredSpawnPointTest",
+            RegionId = "verdant_reach",
+            Position = new Vector3(4, 2, 5)
+        };
+        AddChild(authoredSpawn);
+        Check(WorldService.Instance.RegionSpawnPosition("verdant_reach")
+                .IsEqualApprox(new Vector3(4, 2, 5)),
+            "world_region_spawn_prefers_authored_marker_over_fallback");
+        authoredSpawn.Free();
         Check(SaveService.SlotCount == 3, "three_save_slots");
         Check(GameCatalog.Recipes.Count == 3, "ported_original_crafting_recipe_catalogue");
         Check(!CraftingService.Instance.CanCraft("recipe.missing", out _),
