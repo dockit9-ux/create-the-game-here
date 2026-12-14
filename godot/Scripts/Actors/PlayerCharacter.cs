@@ -27,6 +27,10 @@ public partial class PlayerCharacter : CharacterBody3D
     private float _dodgeRemaining;
     private float _dodgeCooldownRemaining;
     private Vector3 _dodgeDirection;
+    private double _abilityDashRemaining;
+    private float _abilityDashSpeed;
+    private Vector3 _abilityDashDirection;
+    private double _abilityInvulnerabilityRemaining;
 
     public bool IsSprinting => Input.IsActionPressed("sprint") || _mobileSprint;
     public bool IsGrounded => IsOnFloor();
@@ -75,6 +79,7 @@ public partial class PlayerCharacter : CharacterBody3D
     {
         float delta = (float)deltaValue;
         _dodgeCooldownRemaining = Math.Max(0, _dodgeCooldownRemaining - delta);
+        _abilityInvulnerabilityRemaining = Math.Max(0, _abilityInvulnerabilityRemaining - delta);
         RefreshInteractionTarget(delta);
         if (!IsOnFloor()) Velocity += GetGravity() * delta;
         if (_transformationLocked)
@@ -89,6 +94,25 @@ public partial class PlayerCharacter : CharacterBody3D
         {
             if (Velocity.Y < 0) Velocity = new Vector3(Velocity.X, -.5f, Velocity.Z);
             if (Input.IsActionJustPressed("jump")) Jump();
+        }
+
+        // Ability dashes are physics-swept rather than teleporting the character,
+        // preserving the source dash distance while respecting Godot collision.
+        if (_abilityDashRemaining > 0)
+        {
+            Velocity = new Vector3(
+                _abilityDashDirection.X * _abilityDashSpeed,
+                Velocity.Y,
+                _abilityDashDirection.Z * _abilityDashSpeed);
+            MoveAndSlide();
+            _abilityDashRemaining = Math.Max(0, _abilityDashRemaining - delta);
+            if (_abilityDashRemaining <= 0)
+                Velocity = new Vector3(0, Velocity.Y, 0);
+            _animationDriver.UpdateLocomotion(IsOnFloor(),
+                new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
+            GameState.Instance.PlayerPosition = GlobalPosition;
+            GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
+            return;
         }
 
         Vector2 input = _mobileMove.Length() > .06f
@@ -162,6 +186,8 @@ public partial class PlayerCharacter : CharacterBody3D
     {
         GlobalPosition = destination;
         Velocity = Vector3.Zero;
+        _abilityDashRemaining = 0;
+        _abilityInvulnerabilityRemaining = 0;
         GameState.Instance.PlayerPosition = destination;
         GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
         _targetLock.Unlock();
@@ -320,9 +346,23 @@ public partial class PlayerCharacter : CharacterBody3D
     public void TakeDamage(float amount, Vector3 sourcePosition) =>
         TakeDamage(amount, sourcePosition, null);
 
+    public void BeginAbilityDash(Vector3 direction, float distance,
+        float travelSeconds, float invulnerabilitySeconds)
+    {
+        direction.Y = 0;
+        if (direction.LengthSquared() < .001f || distance <= 0) return;
+        _abilityDashDirection = direction.Normalized();
+        float duration = Math.Max(.05f, travelSeconds);
+        _abilityDashSpeed = Math.Max(0, distance) / duration;
+        _abilityDashRemaining = duration;
+        _abilityInvulnerabilityRemaining = Math.Max(
+            _abilityInvulnerabilityRemaining, Math.Max(0, invulnerabilitySeconds));
+        _dodgeRemaining = 0;
+    }
+
     public void TakeDamage(float amount, Vector3 sourcePosition, Node3D? source)
     {
-        if (_dodgeRemaining > 0) return;
+        if (_dodgeRemaining > 0 || _abilityInvulnerabilityRemaining > 0) return;
         float filteredDamage = _combat.FilterIncomingDamage(amount);
         if (filteredDamage <= 0)
         {
