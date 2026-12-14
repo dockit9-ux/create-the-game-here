@@ -1,4 +1,7 @@
 using Godot;
+using System;
+using System.Threading.Tasks;
+using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.UI;
 
@@ -58,6 +61,27 @@ public partial class MainMenuBackdrop : Node3D
             };
             AddChild(animationDriver);
             animationDriver.BindOriginalHero(hero);
+        }
+
+        // The hero and original region are already on screen here. Warm the first
+        // frequently-used combat effect before gameplay so its initial surface pipeline
+        // is encountered during the menu/loading phase rather than the first fight.
+        _ = WarmFirstCombatEffectAsync();
+    }
+
+    private async Task WarmFirstCombatEffectAsync()
+    {
+        try
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            PackedScene? projectileScene = GD.Load<PackedScene>("res://scenes/effects/energy_projectile.tscn");
+            if (projectileScene is null || RuntimeObjectPool.Instance is null) return;
+            await RuntimeObjectPool.Instance.WarmSceneAsync<EchoesOfTheRift.Actors.EnergyProjectile>(
+                "res://scenes/effects/energy_projectile.tscn", projectileScene, this);
+        }
+        catch (Exception exception)
+        {
+            GD.PushWarning($"[EOTR] Combat pipeline warm-up skipped: {exception.Message}");
         }
     }
 
