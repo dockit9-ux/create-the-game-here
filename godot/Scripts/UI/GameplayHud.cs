@@ -25,6 +25,7 @@ public partial class GameplayHud : CanvasLayer
     private Label _transformStatus = null!;
     private Label _abilityStatus = null!;
     private Label _targetStatus = null!;
+    private Label _interactionPrompt = null!;
     private Label _bossName = null!;
 
     private Control? _pausePanel;
@@ -129,6 +130,16 @@ public partial class GameplayHud : CanvasLayer
         _targetStatus.HorizontalAlignment = HorizontalAlignment.Center;
         root.AddChild(_targetStatus);
 
+        _interactionPrompt = MakeLabel("", 19);
+        _interactionPrompt.AnchorLeft = .25f;
+        _interactionPrompt.AnchorRight = .75f;
+        _interactionPrompt.AnchorTop = .70f;
+        _interactionPrompt.AnchorBottom = .76f;
+        _interactionPrompt.HorizontalAlignment = HorizontalAlignment.Center;
+        _interactionPrompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _interactionPrompt.Visible = false;
+        root.AddChild(_interactionPrompt);
+
         _abilityStatus = MakeLabel("", 14);
         _abilityStatus.AnchorLeft = .02f;
         _abilityStatus.AnchorRight = .35f;
@@ -224,6 +235,9 @@ public partial class GameplayHud : CanvasLayer
         _level.Text = $"{LocaleService.Instance.Text("level")} {GameState.Instance.Level}";
         RegionDefinition region = WorldService.Instance.CurrentRegion;
         _region.Text = $"{LocaleService.Instance.Text("region")}: {(english ? region.NameEn : region.NameAr)}";
+
+        _interactionPrompt.Text = _player.CurrentInteractionPrompt;
+        _interactionPrompt.Visible = !string.IsNullOrWhiteSpace(_interactionPrompt.Text);
 
         IReadOnlyList<string> journal = QuestService.Instance.GetJournalLines(english);
         _objective.Text = journal.Count > 0
