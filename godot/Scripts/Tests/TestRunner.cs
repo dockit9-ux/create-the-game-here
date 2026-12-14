@@ -40,6 +40,18 @@ public partial class TestRunner : Node
         Check(GameState.Instance.Health == GameState.Instance.MaxHealth, "initial_health");
         Check(GameCatalog.GetRegion("EmberScar").UnlockLevel == 3, "original_region_progression_level");
         Check(SaveService.SlotCount == 3, "three_save_slots");
+        Check(GameCatalog.Recipes.Count == 3, "ported_original_crafting_recipe_catalogue");
+        Check(!CraftingService.Instance.CanCraft("recipe.missing", out _),
+            "crafting_rejects_unknown_recipe_without_mutation");
+        Check(ShopService.Instance.GetStockPrice(ShopService.ShopRole.Herbalist, "item.healing_herb") == 18,
+            "ported_original_herbalist_price");
+        Check(ShopService.Instance.GetStockPrice(ShopService.ShopRole.Trader, "item.frost_essence") == 26,
+            "ported_original_trader_price");
+        Check(Enum.IsDefined(typeof(World.WorldInteractable.InteractableKind),
+            World.WorldInteractable.InteractableKind.CraftingStation) &&
+            Enum.IsDefined(typeof(World.WorldInteractable.InteractableKind),
+            World.WorldInteractable.InteractableKind.Shopkeeper),
+            "world_integrates_crafting_and_shopkeeper_interactions");
         Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
         Check(GameState.Instance.Language is "ar" or "en", "supported_saved_language");
 
