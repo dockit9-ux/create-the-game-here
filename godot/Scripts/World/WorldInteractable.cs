@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.World;
 
 public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 {
-    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper }
+    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, RegionGate, CraftingStation, Shopkeeper }
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
@@ -15,6 +15,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     [Export] public int ItemQuantity { get; set; } = 1;
     [Export] public int CurrencyReward { get; set; } = 18;
     [Export] public string RequiredKeyItemId { get; set; } = "item.ancient_key";
+    [Export] public string DestinationRegionId { get; set; } = "ember_scar";
     [Export] public NodePath LinkedBridgePath { get; set; } = new();
     [Export] public Vector3 BridgeRaiseOffset { get; set; } = new(0, 4.5f, 0);
     [Export] public float DoorOpenOffset { get; set; } = 3.2f;
@@ -100,6 +101,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.Lever => !_leverMoving &&
                 !WorldPersistentState.Instance.IsMechanismActivated(Identifier) &&
                 ResolveLinkedBridge() is not null,
+            InteractableKind.RegionGate => CanEnterRegion(),
             InteractableKind.CraftingStation => !CraftingService.Instance.IsOpen &&
                 !ShopService.Instance.IsOpen,
             InteractableKind.Shopkeeper => !ShopService.Instance.IsOpen &&
@@ -134,6 +136,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.LockedDoor => english ? "Use the Ancient Key to open the door" : "استخدم مفتاح الأطلال لفتح الباب",
             InteractableKind.Lever when _leverMoving || WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
             InteractableKind.Lever => english ? "Activate mechanism" : "فعّل الآلية",
+            InteractableKind.RegionGate => GetRegionGatePrompt(english),
             InteractableKind.CraftingStation => english ? "Use crafting table" : "استخدم طاولة الصنع",
             InteractableKind.Shopkeeper => ShopPrompt(english),
             _ => ""
@@ -184,6 +187,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.Campfire => RestAtCampfire(),
             InteractableKind.LockedDoor => OpenLockedDoor(),
             InteractableKind.Lever => ActivateLever(),
+            InteractableKind.RegionGate => EnterRegion(player),
             InteractableKind.Bridge => false,
             InteractableKind.CraftingStation => CraftingService.Instance.OpenStation(),
             InteractableKind.Shopkeeper => ShopService.Instance.OpenShop(
@@ -192,6 +196,50 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         };
         _interacting = false;
         return result;
+    }
+
+    private RegionDefinition? ResolveDestinationRegion() =>
+        GameCatalog.Regions.FirstOrDefault(region =>
+            region.Id == GameCatalog.NormalizeRegionId(DestinationRegionId));
+
+    private bool CanEnterRegion()
+    {
+        RegionDefinition? region = ResolveDestinationRegion();
+        return region is not null &&
+            GameState.Instance.Level >= region.UnlockLevel &&
+            WorldService.Instance.HasOriginalEnvironment(region.Id);
+    }
+
+    private string GetRegionGatePrompt(bool english)
+    {
+        RegionDefinition? region = ResolveDestinationRegion();
+        if (region is null)
+            return english ? "Unknown destination" : "وجهة غير معروفة";
+
+        if (GameState.Instance.Level < region.UnlockLevel)
+            return english
+                ? $"Region locked — requires level {region.UnlockLevel}"
+                : $"المنطقة مغلقة — تتطلب المستوى {region.UnlockLevel}";
+
+        if (!WorldService.Instance.HasOriginalEnvironment(region.Id))
+            return english
+                ? "Original region environment is not available yet"
+                : "ملفات البيئة الأصلية لهذه المنطقة غير متوفرة بعد";
+
+        return LocaleService.Instance.IsRtl
+            ? "اعبر إلى " + region.NameAr
+            : "Enter " + region.NameEn;
+    }
+
+    private bool EnterRegion(PlayerCharacter player)
+    {
+        RegionDefinition? region = ResolveDestinationRegion();
+        if (region is null || !CanEnterRegion() ||
+            !WorldService.Instance.EnterRegion(region.Id))
+            return false;
+
+        player.TeleportTo(WorldService.Instance.RegionSpawnPosition(region.Id));
+        return true;
     }
 
     private bool UseShrine(PlayerCharacter player)
