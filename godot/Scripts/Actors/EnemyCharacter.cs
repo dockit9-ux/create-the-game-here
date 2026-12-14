@@ -271,7 +271,6 @@ public partial class EnemyCharacter : CharacterBody3D
             Health = Math.Min(MaxHealth, Health + _corruptedRegenerationPerSecond);
         }
 
-        ResolveTelegraphedAttack(delta);
         if (_staggerRemaining > 0)
         {
             _staggerRemaining = Math.Max(0, _staggerRemaining - delta);
@@ -279,6 +278,30 @@ public partial class EnemyCharacter : CharacterBody3D
             _pendingTelegraphedAttack = false;
             _desiredMoveDirection = Vector3.Zero;
             ApplyMovement(delta);
+            return;
+        }
+
+        if (_telegraphClock > 0)
+        {
+            _telegraphClock = Math.Max(0, _telegraphClock - delta);
+            Velocity = new Vector3(
+                Mathf.MoveToward(Velocity.X, 0, 18 * delta),
+                Velocity.Y,
+                Mathf.MoveToward(Velocity.Z, 0, 18 * delta));
+            if (_telegraphClock <= 0)
+                ResolveAttack();
+            MoveAndSlide();
+            return;
+        }
+
+        if (RecoveryRemaining > 0)
+        {
+            _desiredMoveDirection = Vector3.Zero;
+            Velocity = new Vector3(
+                Mathf.MoveToward(Velocity.X, 0, 16 * delta),
+                Velocity.Y,
+                Mathf.MoveToward(Velocity.Z, 0, 16 * delta));
+            MoveAndSlide();
             return;
         }
 
@@ -374,17 +397,18 @@ public partial class EnemyCharacter : CharacterBody3D
         _desiredMoveDirection = Vector3.Zero;
         if (AttackCooldown <= 0)
         {
-            AttackCooldown = AttackCooldownDuration;
-            if (_heavyTelegraph)
+            if (_heavyTelegraph || IsBoss)
             {
-                _pendingTelegraphedAttack = true;
-                _pendingAttackTimer = _attackTelegraphSeconds;
+                _pendingTelegraphedAttack = !IsBoss;
                 _pendingAttackTarget = Target;
                 _pendingAttackPoint = Target.GlobalPosition;
-                _telegraphClock = _attackTelegraphSeconds;
+                BeginTelegraph();
             }
             else
+            {
+                AttackCooldown = AttackCooldownDuration;
                 DealMeleeDamage(Target, direction);
+            }
         }
     }
 
@@ -433,12 +457,22 @@ public partial class EnemyCharacter : CharacterBody3D
         }
     }
 
-    private void ResolveTelegraphedAttack(double delta)
+    protected virtual void BeginTelegraph()
     {
-        if (!_pendingTelegraphedAttack) return;
-        _pendingAttackTimer = Math.Max(0, _pendingAttackTimer - delta);
-        _telegraphClock = _pendingAttackTimer;
-        if (_pendingAttackTimer > 0) return;
+        if (Target is null || !GodotObject.IsInstanceValid(Target)) return;
+        _warnedPosition = Target.GlobalPosition;
+        _telegraphClock = _attackTelegraphSeconds;
+        AttackCooldown = AttackCooldownDuration;
+        RefreshMaterial(true);
+    }
+
+    protected virtual void ResolveAttack()
+    {
+        if (!_pendingTelegraphedAttack)
+        {
+            RefreshMaterial();
+            return;
+        }
 
         PlayerCharacter? victim = _pendingAttackTarget;
         Vector3 telegraphedPoint = _pendingAttackPoint;
@@ -446,17 +480,27 @@ public partial class EnemyCharacter : CharacterBody3D
         _pendingAttackTarget = null;
         _pendingAttackPoint = Vector3.Zero;
         if (victim is null || !GodotObject.IsInstanceValid(victim) ||
-            !victim.IsInsideTree() || GameState.Instance.Health <= 0) return;
+            !victim.IsInsideTree() || GameState.Instance.Health <= 0)
+        {
+            RefreshMaterial();
+            return;
+        }
 
         Vector3 warnedOffset = victim.GlobalPosition - telegraphedPoint;
         warnedOffset.Y = 0;
         float warnedRadius = Math.Max(.75f, AttackRange * .55f);
-        if (warnedOffset.LengthSquared() > warnedRadius * warnedRadius) return;
+        if (warnedOffset.LengthSquared() > warnedRadius * warnedRadius)
+        {
+            RefreshMaterial();
+            return;
+        }
 
         Vector3 toVictim = victim.GlobalPosition - GlobalPosition;
         if (!IsFlying) toVictim.Y = 0;
-        if (toVictim.LengthSquared() > (AttackRange * 1.25f) * (AttackRange * 1.25f)) return;
-        DealMeleeDamage(victim, toVictim.LengthSquared() > .001f ? toVictim.Normalized() : -GlobalBasis.Z);
+        if (toVictim.LengthSquared() <= (AttackRange * 1.25f) * (AttackRange * 1.25f))
+            DealMeleeDamage(victim, toVictim.LengthSquared() > .001f
+                ? toVictim.Normalized() : -GlobalBasis.Z);
+        RefreshMaterial();
     }
 
     private bool HasClearLineOfSight(PlayerCharacter victim)
