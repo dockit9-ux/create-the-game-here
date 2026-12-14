@@ -13,3 +13,5 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-14 | feature/godot-mobile-rendering-foundation | Add the Godot C# solution required by the exporter, explicitly select Jolt Physics, configure 60 Hz physics/interpolation, add renderer/technology policy and hard-fail C# export errors. | Pull-request CI is required; no result is claimed before it runs. | Run-10 APK is not accepted due to C# export-plugin errors; new APK pending clean verification. |
+
+| 2026-12-14 | `feature/godot-mobile-rendering-foundation` | Port bounded lease-safe pooling, route energy projectiles through it, add diagnostics overlay and pool reuse smoke test. | Godot run #11 passed solution build, resource import, 47 existing tests, C#-included Android ARM64 export and APK checks before this increment; new full CI run required. | New run-12 APK pending; run-11 test APK available, device not tested. |
