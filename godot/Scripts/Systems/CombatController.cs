@@ -338,43 +338,180 @@ public partial class CombatController : Node
 
     public bool CastAbility(string abilityId)
     {
-        if (!GameCatalog.Abilities.TryGetValue(abilityId, out AbilityDefinition? ability) ||
+        if (GameState.Instance.Health <= 0 ||
+            !GameCatalog.Abilities.TryGetValue(abilityId, out AbilityDefinition? ability) ||
             _cooldowns.GetValueOrDefault(abilityId) > 0 ||
-            !GameState.Instance.SpendEnergy(ability.EnergyCost)) return false;
+            !GameState.Instance.SpendEnergy(ability.EnergyCost))
+            return false;
+
         _cooldowns[abilityId] = ability.Cooldown;
         _owner.PlayAbilityAction(abilityId);
+
         Vector3 forward = -_owner.GlobalBasis.Z;
-        Vector3 origin = _owner.GlobalPosition + Vector3.Up + forward * ability.ForwardOffset;
+        Vector3 forwardCenter = _owner.GlobalPosition + forward * ability.ForwardOffset;
+        Vector3 castOrigin = forwardCenter + Vector3.Up;
+        float formMultiplier = GameCatalog.Forms.TryGetValue(
+            GameState.Instance.ActiveForm, out FormDefinition? form)
+                ? form.DamageMultiplier : 1f;
+        float damageMultiplier = AbilityTuning.CalculateDamageMultiplier(
+            formMultiplier, GameState.Instance.ProgressionDamageMultiplier);
 
         switch (ability.Behavior)
         {
             case "DashStrike":
-                _owner.Velocity = new Vector3(forward.X * (ability.DashDistance / .45f),
-                    _owner.Velocity.Y, forward.Z * (ability.DashDistance / .45f));
-                DamageNearby(ability.Damage, ability.Radius, forward);
+            {
+                Vector3 dashDestination = _owner.GlobalPosition + forward * ability.DashDistance;
+                _owner.BeginAbilityDash(forward, ability.DashDistance,
+                    AbilityTuning.GodotDashTravelSeconds,
+                    AbilityTuning.DashInvulnerabilitySeconds);
+                DamageAbilityArea(ability,
+                    dashDestination + forward * ability.ForwardOffset,
+                    damageMultiplier, forward, requireForwardArc: false);
                 return true;
+            }
+
             case "WeaponEnhancement":
-                _weaponEnhancementMultiplier = ability.DamageMultiplier;
-                _weaponEnhancementRemaining = ability.Duration;
+                _weaponEnhancementMultiplier = Math.Max(1f, ability.DamageMultiplier);
+                _weaponEnhancementRemaining = Math.Max(0, ability.Duration);
                 return true;
+
             case "Projectile":
-            case "ForwardBlast":
             case "PiercingProjectile":
-                EnergyProjectile.Spawn(_owner.GetTree().CurrentScene, origin, forward,
-                    ability.Damage, ability.ProjectileSpeed, ability.Radius,
-                    ability.PierceCount > 0 ? 32f : 22f, ability.PierceCount);
+            {
+                Vector3 spawn = castOrigin + forward * AbilityTuning.ProjectileSpawnOffset;
+                EnergyProjectile.Spawn(
+                    _owner.GetTree().CurrentScene,
+                    spawn,
+                    forward,
+                    ability.Damage * damageMultiplier,
+                    Math.Max(.1f, ability.ProjectileSpeed),
+                    Math.Max(.05f, ability.Radius),
+                    Math.Max(1f, ability.ProjectileSpeed * Math.Max(.1f, ability.EffectLifetime)),
+                    pierceCount: ability.Behavior == "PiercingProjectile" ? ability.PierceCount : 0,
+                    knockback: ability.Knockback,
+                    source: _owner);
                 return true;
-            case "DelayedImpact":
-                var timer = _owner.GetTree().CreateTimer(ability.Delay);
-                timer.Timeout += () => DamageNearby(ability.Damage, ability.Radius, forward);
-                return true;
+            }
+
             case "GroundShockwave":
+            {
+                Vector3 groundCenter = forwardCenter;
+                groundCenter.Y = _owner.GlobalPosition.Y + AbilityTuning.GroundShockwaveHeightOffset;
+                DamageAbilityArea(ability, groundCenter, damageMultiplier, forward,
+                    requireForwardArc: false);
+                return true;
+            }
+
             case "RadialBurst":
-                DamageNearby(ability.Damage, ability.Radius, forward);
+                DamageAbilityArea(ability, _owner.GlobalPosition, damageMultiplier, forward,
+                    requireForwardArc: false);
                 return true;
+
+            case "DelayedImpact":
+                BeginDelayedAbilityImpact(ability, forwardCenter, damageMultiplier, forward);
+                return true;
+
+            case "ForwardBlast":
             default:
-                DamageNearby(ability.Damage, ability.Radius, forward);
+                DamageAbilityArea(ability, forwardCenter, damageMultiplier, forward,
+                    requireForwardArc: true);
                 return true;
+        }
+    }
+
+    private void BeginDelayedAbilityImpact(
+        AbilityDefinition ability, Vector3 center, float damageMultiplier, Vector3 forward)
+    {
+        var warning = new MeshInstance3D
+        {
+            Name = "AbilityImpactTelegraph_" + ability.Id,
+            Mesh = new CylinderMesh
+            {
+                TopRadius = ability.Radius,
+                BottomRadius = ability.Radius,
+                Height = .025f,
+                RadialSegments = 32
+            },
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(.68f, .18f, .94f, .66f),
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                EmissionEnabled = true,
+                Emission = new Color(.42f, .08f, .78f),
+                EmissionEnergyMultiplier = .6f,
+                Roughness = .85f
+            }
+        };
+
+        Node parent = _owner.GetTree().CurrentScene ?? _owner.GetTree().Root;
+        parent.AddChild(warning);
+        warning.GlobalPosition = center;
+
+        Tween pulse = warning.CreateTween();
+        pulse.SetLoops();
+        pulse.TweenProperty(warning, "scale", Vector3.One * 1.07f, .2)
+            .SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.InOut);
+        pulse.TweenProperty(warning, "scale", Vector3.One, .2)
+            .SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.InOut);
+
+        // Match Unity WaitForSeconds: this impact pauses with the game and resolves
+        // only after its visible warning period has elapsed.
+        SceneTreeTimer timer = _owner.GetTree().CreateTimer(Math.Max(0, ability.Delay), false);
+        timer.Timeout += () =>
+        {
+            if (GodotObject.IsInstanceValid(warning))
+                warning.QueueFree();
+            if (!GodotObject.IsInstanceValid(_owner) || !_owner.IsInsideTree() ||
+                GameState.Instance.Health <= 0)
+                return;
+
+            DamageAbilityArea(ability, center, damageMultiplier, forward,
+                requireForwardArc: false);
+        };
+    }
+
+    private void DamageAbilityArea(
+        AbilityDefinition ability, Vector3 center, float multiplier,
+        Vector3 forward, bool requireForwardArc)
+    {
+        float damage = Math.Max(0, ability.Damage * multiplier);
+        float radius = Math.Max(.05f, ability.Radius);
+
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("enemies"))
+        {
+            if (node is not EnemyCharacter enemy ||
+                !GodotObject.IsInstanceValid(enemy) || enemy.Health <= 0)
+                continue;
+
+            Vector3 fromPlayer = enemy.GlobalPosition - _owner.GlobalPosition;
+            if (requireForwardArc && !AbilityTuning.PassesForwardArc(fromPlayer, forward))
+                continue;
+
+            Vector3 fromCenter = enemy.GlobalPosition - center;
+            if (fromCenter.LengthSquared() > radius * radius)
+                continue;
+
+            enemy.TakeDamage(damage, _owner.GlobalPosition);
+            Vector3 knockback = enemy.GlobalPosition - _owner.GlobalPosition;
+            if (knockback.LengthSquared() < .001f)
+                knockback = forward;
+            enemy.ApplyKnockback(knockback, ability.Knockback);
+        }
+
+        foreach (Node node in _owner.GetTree().GetNodesInGroup("destructibles"))
+        {
+            if (node is not WorldDestructible destructible ||
+                !GodotObject.IsInstanceValid(destructible) || destructible.IsBroken)
+                continue;
+
+            Vector3 fromPlayer = destructible.GlobalPosition - _owner.GlobalPosition;
+            if (requireForwardArc && !AbilityTuning.PassesForwardArc(fromPlayer, forward))
+                continue;
+
+            if (destructible.GlobalPosition.DistanceSquaredTo(center) <= radius * radius)
+                destructible.ApplyDamage(damage, _owner.GlobalPosition);
         }
     }
 
