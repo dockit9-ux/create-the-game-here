@@ -69,6 +69,99 @@ public partial class TestRunner : Node
             Enum.IsDefined(typeof(World.WorldInteractable.InteractableKind),
             World.WorldInteractable.InteractableKind.Shopkeeper),
             "world_integrates_crafting_and_shopkeeper_interactions");
+
+        var worldDefaults = new World.WorldInteractable();
+        Check(worldDefaults.CurrencyReward == 18 &&
+            Math.Abs(worldDefaults.HealingReward - 10f) < .001f &&
+            Math.Abs(worldDefaults.EnergyReward - 15f) < .001f,
+            "treasure_defaults_match_original_unity_rewards");
+        Check(Math.Abs(worldDefaults.DoorSwingDegrees - 94f) < .001f &&
+            Math.Abs(worldDefaults.DoorOpenDuration - 1.1f) < .001f,
+            "ancient_door_defaults_match_original_unity_timing");
+        Check(Math.Abs(worldDefaults.ResourceRespawnSeconds - 150f) < .001f &&
+            Math.Abs(worldDefaults.CampfireHealthRestore - 45f) < .001f &&
+            Math.Abs(worldDefaults.CampfireEnergyRestore - 50f) < .001f &&
+            Math.Abs(worldDefaults.CampfireStaminaRestore - 50f) < .001f,
+            "resource_and_campfire_defaults_match_original_unity");
+
+        float savedHealth = GameState.Instance.Health;
+        float savedEnergy = GameState.Instance.Energy;
+        float savedStamina = GameState.Instance.Stamina;
+        GameState.Instance.Health = 10;
+        GameState.Instance.Energy = 10;
+        GameState.Instance.Stamina = 10;
+        worldDefaults.Kind = World.WorldInteractable.InteractableKind.Campfire;
+        bool campfireUsed = worldDefaults.Interact(null!);
+        Check(campfireUsed &&
+            Math.Abs(GameState.Instance.Health - 55f) < .001f &&
+            Math.Abs(GameState.Instance.Energy - 60f) < .001f &&
+            Math.Abs(GameState.Instance.Stamina - 60f) < .001f,
+            "campfire_restores_only_original_configured_amounts");
+        GameState.Instance.Health = savedHealth;
+        GameState.Instance.Energy = savedEnergy;
+        GameState.Instance.Stamina = savedStamina;
+
+        var temporaryResource = new World.WorldInteractable
+        {
+            Name = "TemporaryResourceTest",
+            Kind = World.WorldInteractable.InteractableKind.Resource,
+            ItemId = "item.rift_shard",
+            ItemQuantity = 2,
+            PersistentWorldDrop = false,
+            ResourceRespawnSeconds = 150f,
+        };
+        var resourceMesh = new MeshInstance3D { Mesh = new SphereMesh() };
+        var resourceCollider = new CollisionShape3D { Shape = new SphereShape3D() };
+        temporaryResource.AddChild(resourceMesh);
+        temporaryResource.AddChild(resourceCollider);
+        AddChild(temporaryResource);
+        int shardsBeforeGather = InventoryService.Instance.Count("item.rift_shard");
+        bool resourceGathered = temporaryResource.Interact(null!);
+        Check(resourceGathered &&
+            InventoryService.Instance.Count("item.rift_shard") == shardsBeforeGather + 2 &&
+            !resourceMesh.Visible && resourceCollider.Disabled,
+            "temporary_resource_gather_hides_mesh_and_collision_after_reward");
+        temporaryResource._Process(151);
+        Check(resourceMesh.Visible && !resourceCollider.Disabled,
+            "temporary_resource_respawns_after_original_delay");
+        temporaryResource.Free();
+
+        const string persistentDropId = "test_persistent_world_drop";
+        var persistentResource = new World.WorldInteractable
+        {
+            Name = "PersistentResourceTest",
+            Kind = World.WorldInteractable.InteractableKind.Resource,
+            Identifier = persistentDropId,
+            ItemId = "item.iron_ore",
+            ItemQuantity = 1,
+            PersistentWorldDrop = true
+        };
+        var persistentMesh = new MeshInstance3D { Mesh = new SphereMesh() };
+        var persistentCollider = new CollisionShape3D { Shape = new SphereShape3D() };
+        persistentResource.AddChild(persistentMesh);
+        persistentResource.AddChild(persistentCollider);
+        AddChild(persistentResource);
+        bool persistentGathered = persistentResource.Interact(null!);
+        Check(persistentGathered && WorldPersistentState.Instance.IsWorldDropCollected(persistentDropId),
+            "persistent_resource_drop_is_saved_to_world_state");
+        persistentResource.Free();
+
+        var restoredPersistentResource = new World.WorldInteractable
+        {
+            Name = "RestoredPersistentResourceTest",
+            Kind = World.WorldInteractable.InteractableKind.Resource,
+            Identifier = persistentDropId,
+            ItemId = "item.iron_ore",
+            PersistentWorldDrop = true
+        };
+        var restoredPersistentMesh = new MeshInstance3D { Mesh = new SphereMesh() };
+        var restoredPersistentCollider = new CollisionShape3D { Shape = new SphereShape3D() };
+        restoredPersistentResource.AddChild(restoredPersistentMesh);
+        restoredPersistentResource.AddChild(restoredPersistentCollider);
+        AddChild(restoredPersistentResource);
+        Check(!restoredPersistentMesh.Visible && restoredPersistentCollider.Disabled,
+            "persistent_world_drop_stays_collected_after_scene_reload");
+        restoredPersistentResource.Free();
         Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
         Check(GameState.Instance.Language is "ar" or "en", "supported_saved_language");
 
