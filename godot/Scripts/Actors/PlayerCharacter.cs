@@ -12,8 +12,8 @@ public partial class PlayerCharacter : CharacterBody3D
     [Export] public float Acceleration { get; set; } = 22f;
     [Export] public float RotationSpeed { get; set; } = 12f;
     [Export] public float JumpVelocity { get; set; } = 8f;
-    [Export] public float DodgeSpeed { get; set; } = 12.5f;
-    [Export] public float DodgeDuration { get; set; } = .28f;
+    [Export] public float DodgeSpeed { get; set; } = 8f;
+    [Export] public float DodgeDuration { get; set; } = .2f;
     [Export] public float CameraSensitivity { get; set; } = .0032f;
 
     private Node3D _cameraPivot = null!;
@@ -25,7 +25,11 @@ public partial class PlayerCharacter : CharacterBody3D
     private Vector2 _mobileMove;
     private bool _mobileSprint;
     private float _dodgeRemaining;
+    private float _dodgeCooldownRemaining;
     private Vector3 _dodgeDirection;
+
+    public bool IsSprinting => Input.IsActionPressed("sprint") || _mobileSprint;
+    public bool IsGrounded => IsOnFloor();
     private bool _mouseCameraDrag;
     private bool _transformationLocked;
     private System.Action? _finishTransformation;
@@ -70,6 +74,7 @@ public partial class PlayerCharacter : CharacterBody3D
     public override void _PhysicsProcess(double deltaValue)
     {
         float delta = (float)deltaValue;
+        _dodgeCooldownRemaining = Math.Max(0, _dodgeCooldownRemaining - delta);
         RefreshInteractionTarget(delta);
         if (!IsOnFloor()) Velocity += GetGravity() * delta;
         if (_transformationLocked)
@@ -303,10 +308,12 @@ public partial class PlayerCharacter : CharacterBody3D
 
     public void Dodge(Vector3 direction)
     {
-        if (_dodgeRemaining > 0 || !GameState.Instance.SpendStamina(22)) return;
+        if (_dodgeRemaining > 0 || _dodgeCooldownRemaining > 0 ||
+            !GameState.Instance.SpendStamina(24)) return;
         if (direction.LengthSquared() < .01f) direction = -GlobalBasis.Z;
         _dodgeDirection = new Vector3(direction.X, 0, direction.Z).Normalized();
         _dodgeRemaining = DodgeDuration;
+        _dodgeCooldownRemaining = .7f;
         _animationDriver.PlayAction("Dodge");
     }
 
