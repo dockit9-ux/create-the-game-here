@@ -25,7 +25,7 @@ public partial class RegionDiscoveryTrigger : Area3D
 
     public bool DiscoverNow()
     {
-        if (_fired) return false;
+        if (_fired || string.IsNullOrWhiteSpace(RegionId)) return false;
         _fired = WorldService.Instance.DiscoverRegion(RegionId) ||
             WorldService.Instance.DiscoveredRegions.Contains(GameCatalog.NormalizeRegionId(RegionId));
         return _fired;
