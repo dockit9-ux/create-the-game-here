@@ -32,7 +32,7 @@ public partial class EnemyCharacter : CharacterBody3D
     public float AggroRange { get; private set; } = 12f;
     public float DisengageRange { get; private set; } = 18f;
     public float AttackCooldownDuration { get; private set; } = 1.6f;
-    public float ThinkInterval { get; private set; } = .2f;
+    public float ThinkInterval { get; protected set; } = .2f;
     public float ProjectileSpeed { get; private set; } = 13.5f;
     public float ProjectileGravity { get; private set; } = .8f;
     public float PreferredRangedDistance { get; private set; } = 6.5f;
