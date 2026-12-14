@@ -21,7 +21,7 @@ public partial class PerformanceDiagnosticsOverlay : Control
     private PanelContainer _panel = null!;
     private Label _metrics = null!;
 
-    public bool IsVisible => _panel is not null && GodotObject.IsInstanceValid(_panel) && _panel.Visible;
+    public bool IsDiagnosticsPanelOpen => _panel is not null && GodotObject.IsInstanceValid(_panel) && _panel.Visible;
 
     public override void _Ready()
     {
@@ -121,7 +121,7 @@ public partial class PerformanceDiagnosticsOverlay : Control
             _sampleIndex = (_sampleIndex + 1) % SampleCapacity;
         }
 
-        if (!IsVisible) return;
+        if (!IsDiagnosticsPanelOpen) return;
         _refreshClock += delta;
         if (_refreshClock < .5) return;
         _refreshClock = 0;
