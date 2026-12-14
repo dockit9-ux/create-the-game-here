@@ -291,10 +291,10 @@ public partial class ShopService : Node
         ArmourDefinition currentArmour = GameCatalog.Armours[GameCatalog.NormalizeArmourId(GameState.Instance.EquippedArmour)];
         AddActionRow(Local("ترقية السلاح الحالي", "Upgrade equipped weapon"),
             currentWeapon.NameAr + " / " + currentWeapon.NameEn, Local("ترقية", "Upgrade"),
-            TryUpgradeEquippedWeapon);
+            () => TryUpgradeEquippedWeapon());
         AddActionRow(Local("ترقية الدرع الحالي", "Upgrade equipped armour"),
             currentArmour.NameAr + " / " + currentArmour.NameEn, Local("ترقية", "Upgrade"),
-            TryUpgradeEquippedArmour);
+            () => TryUpgradeEquippedArmour());
     }
 
     private void BuildConsumableStockRows()
