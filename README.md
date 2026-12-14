@@ -1,5 +1,9 @@
 # ECHOES OF THE RIFT — أصداء الصدع
 
+> **Current engine decision (2026-12-14): Godot 4.8 Mono + C# / .NET 10.** The Unity text below is a historical record and migration reference, not the active engine/build instructions. Current Godot development is on `feature/godot-mobile-rendering-foundation`, in draft PR #2 into `migration/godot-4.8-csharp`. The original Unity C# and Blender/FBX sources remain preserved; the complete 86-file Unity runtime has not yet been fully ported.
+
+## Historical Unity development record
+
 A Unity 3D mobile action-RPG project for Android.
 
 ## Development status
