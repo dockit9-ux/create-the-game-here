@@ -317,14 +317,24 @@ public partial class PlayerCharacter : CharacterBody3D
         _animationDriver.PlayAction("Dodge");
     }
 
-    public void TakeDamage(float amount, Vector3 sourcePosition)
+    public void TakeDamage(float amount, Vector3 sourcePosition) =>
+        TakeDamage(amount, sourcePosition, null);
+
+    public void TakeDamage(float amount, Vector3 sourcePosition, Node3D? source)
     {
         if (_dodgeRemaining > 0) return;
-        float damage = _combat.FilterIncomingDamage(amount) * EquipmentService.Instance.DamageTakenMultiplier;
+        float filteredDamage = _combat.FilterIncomingDamage(amount);
+        if (filteredDamage <= 0)
+        {
+            _combat.ApplyPerfectParryStagger(source, sourcePosition);
+            return;
+        }
+
+        float damage = filteredDamage * EquipmentService.Instance.DamageTakenMultiplier;
         if (damage > 0)
         {
             GameState.Instance.ApplyDamage(damage);
-            _animationDriver.PlayAction("HitReact");
+            _animationDriver.PlayHitReaction();
         }
     }
 
