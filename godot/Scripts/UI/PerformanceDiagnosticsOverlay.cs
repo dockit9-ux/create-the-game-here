@@ -138,6 +138,11 @@ public partial class PerformanceDiagnosticsOverlay : Control
         double videoBytes = Math.Max(0, Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed));
         double drawCalls = Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
         double physicsObjects = Performance.GetMonitor(Performance.Monitor.Physics3DActiveObjects);
+        double pipelineCanvas = Performance.GetMonitor(Performance.Monitor.PipelineCompilationsCanvas);
+        double pipelineMesh = Performance.GetMonitor(Performance.Monitor.PipelineCompilationsMesh);
+        double pipelineSurface = Performance.GetMonitor(Performance.Monitor.PipelineCompilationsSurface);
+        double pipelineDraw = Performance.GetMonitor(Performance.Monitor.PipelineCompilationsDraw);
+        double pipelineSpecialization = Performance.GetMonitor(Performance.Monitor.PipelineCompilationsSpecialization);
 
         bool english = LocaleService.Instance.CurrentLocale == "en";
         string currentRegion = GameState.Instance.CurrentRegion;
@@ -150,6 +155,8 @@ public partial class PerformanceDiagnosticsOverlay : Control
             ? $"FPS: {fps:0.0}  |  Frame: {averageFrameSeconds * 1000:0.00} ms\n" +
               $"CPU process: {processMs:0.00} ms  |  Physics: {physicsMs:0.00} ms\n" +
               $"Draw calls: {drawCalls:0}  |  3D bodies: {physicsObjects:0}\n" +
+              $"Pipelines C/M/S/D: {pipelineCanvas:0}/{pipelineMesh:0}/{pipelineSurface:0}/{pipelineDraw:0}\n" +
+              $"Pipeline specialization: {pipelineSpecialization:0}\n" +
               $"Static memory: {ToMegabytes(memoryBytes)}  |  Video memory: {ToMegabytes(videoBytes)}\n" +
               $"Enemies: {enemies}  |  Bosses: {bosses}\n" +
               $"Pool active: {poolActive}  |  retained: {poolRetained}\n" +
@@ -157,6 +164,8 @@ public partial class PerformanceDiagnosticsOverlay : Control
             : $"الإطارات: {fps:0.0}  |  زمن الإطار: {averageFrameSeconds * 1000:0.00} ms\n" +
               $"المعالج: {processMs:0.00} ms  |  الفيزياء: {physicsMs:0.00} ms\n" +
               $"استدعاءات الرسم: {drawCalls:0}  |  أجسام فيزيائية: {physicsObjects:0}\n" +
+              $"Pipelines C/M/S/D: {pipelineCanvas:0}/{pipelineMesh:0}/{pipelineSurface:0}/{pipelineDraw:0}\n" +
+              $"تحسين خطوط الرسم: {pipelineSpecialization:0}\n" +
               $"الذاكرة: {ToMegabytes(memoryBytes)}  |  ذاكرة الفيديو: {ToMegabytes(videoBytes)}\n" +
               $"الأعداء: {enemies}  |  الزعماء: {bosses}\n" +
               $"Pool active: {poolActive}  |  retained: {poolRetained}\n" +
