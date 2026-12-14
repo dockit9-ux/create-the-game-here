@@ -1,4 +1,5 @@
 using Godot;
+using System;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
@@ -232,10 +233,10 @@ public partial class NpcDialogueController : Area3D
         actions.AddChild(_declineButton);
         actions.AddChild(_closeButton);
 
-        LocaleService.Instance.ApplyDirection(_uiLayer);
+        LocaleService.Instance.ApplyDirection(panel);
     }
 
-    private static Button MakeButton(string text, Callable action)
+    private static Button MakeButton(string text, Action action)
     {
         var button = new Button
         {
@@ -245,7 +246,7 @@ public partial class NpcDialogueController : Area3D
             ProcessMode = ProcessModeEnum.Always
         };
         button.AddThemeFontSizeOverride("font_size", 17);
-        button.Pressed += () => action.Call();
+        button.Pressed += action;
         return button;
     }
 
