@@ -225,6 +225,10 @@ public partial class TestRunner : Node
             Enum.IsDefined(typeof(World.WorldInteractable.InteractableKind),
             World.WorldInteractable.InteractableKind.Shopkeeper),
             "world_integrates_crafting_and_shopkeeper_interactions");
+        Check((int)World.WorldInteractable.InteractableKind.CraftingStation == 7 &&
+            (int)World.WorldInteractable.InteractableKind.Shopkeeper == 8 &&
+            (int)World.WorldInteractable.InteractableKind.RegionGate == 9,
+            "new_region_gate_preserves_existing_interactable_enum_ids");
 
         var worldDefaults = new World.WorldInteractable();
         Check(worldDefaults.CurrencyReward == 18 &&
