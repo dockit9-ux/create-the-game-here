@@ -200,6 +200,30 @@ public partial class RuntimeObjectPool : Node
         return Return(instance);
     }
 
+    /// <summary>
+    /// Instantiates a pooled scene during a loading/menu phase, allows one frame for
+    /// Godot's Mobile/Forward+ pipeline system to observe it, then stores it inactive.
+    /// This complements Godot's automatic ubershader/pipeline precompilation.
+    /// </summary>
+    public async Task<bool> WarmSceneAsync<T>(
+        string poolKey, PackedScene scene, Node parent) where T : Node
+    {
+        T? instance = Rent<T>(poolKey, scene, parent);
+        if (instance is null) return false;
+
+        if (instance is Node3D spatial) spatial.Visible = false;
+        if (instance is CanvasItem canvas) canvas.Visible = false;
+        instance.SetProcess(false);
+        instance.SetPhysicsProcess(false);
+
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        if (!GodotObject.IsInstanceValid(instance)) return false;
+        instance.SetProcess(true);
+        instance.SetPhysicsProcess(true);
+        return Return(instance);
+    }
+
     public int GetLeaseId(Node? instance)
     {
         if (instance is null || !GodotObject.IsInstanceValid(instance)) return -1;
