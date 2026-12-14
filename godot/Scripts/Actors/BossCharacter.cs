@@ -326,6 +326,8 @@ public partial class BossCharacter : EnemyCharacter
         _pendingPattern = null;
         ClearTelegraph();
         base.Die();
+        if (_definition is not null)
+            QuestService.Instance.AddProgressBySignal("boss." + _definition.RegionId + ".defeated");
     }
 
     public override void _ExitTree()
