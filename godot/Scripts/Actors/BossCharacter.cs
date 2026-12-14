@@ -10,9 +10,19 @@ public partial class BossCharacter : EnemyCharacter
     private BossAttackPatternDefinition? _pendingPattern;
     private string _lastAttackId = "";
     private int _phaseIndex;
+    private bool _announcedReady;
+    private MeshInstance3D? _activeTelegraph;
+
+    [Signal] public delegate void BossPhaseChangedEventHandler(int phaseIndex);
+    public static event Action<BossCharacter>? BossReady;
+    public static event Action<BossCharacter>? BossRemoved;
 
     [Export] public int BossPhaseCount { get; set; } = 3;
     public int CurrentPhase => _phaseIndex + 1;
+    public int PhaseIndex => _phaseIndex;
+    public BossDefinition? Definition => _definition;
+    public float HealthFraction => MaxHealth > 0 ? Health / MaxHealth : 0;
+    public bool IsDefeated => _phaseIndex >= 3 || Health <= 0;
 
     public override void _Ready()
     {
@@ -27,20 +37,56 @@ public partial class BossCharacter : EnemyCharacter
             return;
         }
 
-        BossId = _definition.Id;
-        DisplayName = LocaleService.Instance.IsRtl ? _definition.NameAr : _definition.NameEn;
-        MaxHealth = Health = _definition.Health;
-        MoveSpeed = _definition.Speed;
+        ApplyDefinition(_definition);
+        if (WorldService.Instance.CompletedBosses.Contains(_definition.Id))
+        {
+            _phaseIndex = 3;
+            Health = 0;
+            Visible = false;
+            RemoveFromGroup("enemies");
+            RemoveFromGroup("bosses");
+            return;
+        }
+
+        AnnounceReady();
+    }
+
+    public void Configure(BossDefinition definition, PlayerCharacter? bossTarget = null)
+    {
+        _definition = definition;
+        ApplyDefinition(definition);
+        if (bossTarget is not null)
+            SetTarget(bossTarget);
+        AnnounceReady();
+    }
+
+    private void ApplyDefinition(BossDefinition definition)
+    {
+        BossId = definition.Id;
+        DisplayName = LocaleService.Instance.IsRtl ? definition.NameAr : definition.NameEn;
+        MaxHealth = Health = definition.Health;
+        MoveSpeed = definition.Speed;
         AttackDamage = Math.Max(AttackDamage, 18f);
-        // Keep the player within the authored 0–20m pattern-selection envelope.
+        // Source BossBrain accepts authored patterns across a 0-20m selection envelope.
         AttackRange = 20f;
-        XpReward = _definition.ExperienceReward;
-        BossPhaseCount = _definition.PhaseCount;
+        XpReward = definition.ExperienceReward;
+        CurrencyReward = 0;
+        BossPhaseCount = definition.PhaseCount;
+        ThinkInterval = .18f;
         RefreshMaterial();
+    }
+
+    private void AnnounceReady()
+    {
+        if (_announcedReady || !IsInsideTree() || _definition is null || IsDefeated)
+            return;
+        _announcedReady = true;
+        BossReady?.Invoke(this);
     }
 
     protected override void BeginTelegraph()
     {
+        ClearTelegraph();
         if (_definition is null || Target is null || !GodotObject.IsInstanceValid(Target))
         {
             base.BeginTelegraph();
@@ -51,6 +97,7 @@ public partial class BossCharacter : EnemyCharacter
         BossAttackPatternDefinition? pattern = ChoosePattern(distance);
         if (pattern is null)
         {
+            _pendingPattern = null;
             AttackCooldown = Math.Max(AttackCooldown, .35);
             return;
         }
@@ -61,6 +108,7 @@ public partial class BossCharacter : EnemyCharacter
         _telegraphClock = pattern.TelegraphSeconds;
         AttackCooldown = pattern.CooldownSeconds * phaseCooldown;
         _lastAttackId = pattern.AttackId;
+        CreateTelegraph(pattern, _warnedPosition);
         RefreshMaterial(true);
     }
 
@@ -68,6 +116,7 @@ public partial class BossCharacter : EnemyCharacter
     {
         BossAttackPatternDefinition? pattern = _pendingPattern;
         _pendingPattern = null;
+        ClearTelegraph();
         if (pattern is null)
         {
             base.ResolveAttack();
@@ -75,7 +124,8 @@ public partial class BossCharacter : EnemyCharacter
         }
 
         RecoveryRemaining = pattern.RecoverySeconds;
-        if (Target is null || !GodotObject.IsInstanceValid(Target) || !Target.IsInsideTree())
+        if (IsDefeated || Target is null || !GodotObject.IsInstanceValid(Target) ||
+            !Target.IsInsideTree() || GameState.Instance.Health <= 0)
         {
             RefreshMaterial();
             return;
@@ -102,40 +152,154 @@ public partial class BossCharacter : EnemyCharacter
                 break;
             }
             case BossAttackStyle.GroundShockwave:
-                if (distance <= pattern.Radius)
-                    Target.TakeDamage(pattern.Damage * phaseDamage, GlobalPosition);
+                ExecuteShockwave(pattern, phaseDamage);
                 break;
             case BossAttackStyle.RiftProjectile:
-            {
-                Vector3 origin = GlobalPosition + Vector3.Up * 1.65f;
-                Vector3 aim = (_warnedPosition + Vector3.Up - origin).Normalized();
-                EnergyProjectile.Spawn(GetTree().CurrentScene, origin + aim * 1.3f,
-                    aim, pattern.Damage * phaseDamage, pattern.ProjectileSpeed,
-                    .275f, pattern.MaximumRange + 6f, hostile: true, source: this);
+                ExecuteProjectile(pattern, phaseDamage, _warnedPosition);
                 break;
-            }
         }
+
         RefreshMaterial();
+    }
+
+    private void ExecuteShockwave(BossAttackPatternDefinition attack, float multiplier)
+    {
+        // Unity uses a non-alloc overlap sphere and damages every living combat target
+        // inside it, not just the current lock-on target.
+        if (Target is not null && GodotObject.IsInstanceValid(Target) &&
+            Target.GlobalPosition.DistanceTo(GlobalPosition) <= attack.Radius)
+            Target.TakeDamage(attack.Damage * multiplier, GlobalPosition, this);
+
+        foreach (Node node in GetTree().GetNodesInGroup("enemies"))
+        {
+            if (node is not EnemyCharacter enemy || enemy == this ||
+                !GodotObject.IsInstanceValid(enemy) || enemy.Health <= 0)
+                continue;
+            if (enemy.GlobalPosition.DistanceTo(GlobalPosition) <= attack.Radius)
+                enemy.TakeDamage(attack.Damage * multiplier, GlobalPosition);
+        }
+
+        foreach (Node node in GetTree().GetNodesInGroup("destructibles"))
+        {
+            if (node is not World.WorldDestructible destructible ||
+                !GodotObject.IsInstanceValid(destructible))
+                continue;
+            if (destructible.GlobalPosition.DistanceTo(GlobalPosition) <= attack.Radius)
+                destructible.ApplyDamage(attack.Damage * multiplier, GlobalPosition);
+        }
+    }
+
+    private void ExecuteProjectile(BossAttackPatternDefinition attack, float multiplier,
+        Vector3 telegraphedTargetPoint)
+    {
+        Vector3 origin = GlobalPosition + Vector3.Up * 1.65f;
+        Vector3 aimPoint = telegraphedTargetPoint + Vector3.Up;
+        Vector3 direction = aimPoint - origin;
+        direction = direction.LengthSquared() > .001f ? direction.Normalized() : -GlobalBasis.Z;
+        const float projectileLifetime = 7f;
+        EnergyProjectile.Spawn(GetTree().CurrentScene, origin + direction * 1.35f,
+            direction, attack.Damage * multiplier, attack.ProjectileSpeed,
+            .22f, attack.ProjectileSpeed * projectileLifetime,
+            hostile: true, lifetime: projectileLifetime, source: this);
+    }
+
+    private void CreateTelegraph(BossAttackPatternDefinition attack, Vector3 targetPoint)
+    {
+        Color color = attack.Style == BossAttackStyle.GroundShockwave
+            ? new Color(1f, .24f, .06f, .65f)
+            : new Color(.65f, .12f, .95f, .65f);
+
+        Mesh mesh;
+        Vector3 position;
+        if (attack.Style == BossAttackStyle.RiftProjectile)
+        {
+            mesh = new SphereMesh { Radius = .325f, Height = .65f };
+            position = targetPoint + Vector3.Up * .35f;
+        }
+        else
+        {
+            mesh = new CylinderMesh
+            {
+                TopRadius = attack.Radius,
+                BottomRadius = attack.Radius,
+                Height = .025f,
+                RadialSegments = 32
+            };
+            position = attack.Style == BossAttackStyle.GroundShockwave
+                ? GlobalPosition + Vector3.Up * .04f
+                : targetPoint + Vector3.Up * .04f;
+        }
+
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = color,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            EmissionEnabled = true,
+            Emission = new Color(color.R, color.G, color.B),
+            EmissionEnergyMultiplier = .55f,
+            Roughness = .85f
+        };
+        var warning = new MeshInstance3D
+        {
+            Name = "BossAttackTelegraph_" + attack.AttackId.Replace('.', '_'),
+            Mesh = mesh,
+            MaterialOverride = material
+        };
+        Node parent = GetTree().CurrentScene ?? GetTree().Root;
+        parent.AddChild(warning);
+        warning.GlobalPosition = position;
+        _activeTelegraph = warning;
+
+        Tween pulse = warning.CreateTween();
+        pulse.SetLoops();
+        pulse.TweenProperty(warning, "scale", Vector3.One * 1.08f, .22)
+            .SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.InOut);
+        pulse.TweenProperty(warning, "scale", Vector3.One, .22)
+            .SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.InOut);
+    }
+
+    private void ClearTelegraph()
+    {
+        if (_activeTelegraph is not null && GodotObject.IsInstanceValid(_activeTelegraph))
+            _activeTelegraph.QueueFree();
+        _activeTelegraph = null;
     }
 
     private BossAttackPatternDefinition? ChoosePattern(float distance)
     {
-        if (_definition is null) return null;
-        BossAttackPatternDefinition[] valid = _definition.AttackPatterns
-            .Where(pattern => distance >= pattern.MinimumRange && distance <= pattern.MaximumRange)
-            .Where(pattern => !(_phaseIndex == 0 &&
-                pattern.Style == BossAttackStyle.RiftProjectile &&
-                distance < _definition.Range))
-            .ToArray();
-        if (valid.Length == 0) return null;
+        if (_definition is null || _definition.AttackPatterns.Count == 0) return null;
+        IReadOnlyList<BossAttackPatternDefinition> attacks = _definition.AttackPatterns;
+        int start = (int)GD.RandRange(0, attacks.Count - 1);
+        BossAttackPatternDefinition? repeatedFallback = null;
+        for (int offset = 0; offset < attacks.Count; offset++)
+        {
+            BossAttackPatternDefinition candidate = attacks[(start + offset) % attacks.Count];
+            if (distance < candidate.MinimumRange || distance > candidate.MaximumRange)
+                continue;
+            if (_phaseIndex == 0 && candidate.Style == BossAttackStyle.RiftProjectile &&
+                distance < _definition.Range)
+                continue;
 
-        BossAttackPatternDefinition? alternative =
-            valid.FirstOrDefault(pattern => pattern.AttackId != _lastAttackId);
-        return alternative ?? valid[GD.RandRange(0, valid.Length - 1)];
+            if (candidate.AttackId != _lastAttackId)
+                return candidate;
+            repeatedFallback ??= candidate;
+        }
+        return repeatedFallback;
+    }
+
+    public override void ApplyStagger(float duration)
+    {
+        if (IsDefeated || duration <= 0) return;
+        _pendingPattern = null;
+        ClearTelegraph();
+        base.ApplyStagger(duration);
     }
 
     public override void TakeDamage(float amount, Vector3 sourcePosition)
     {
+        if (IsDefeated) return;
         base.TakeDamage(amount, sourcePosition);
         if (Health <= 0 || _definition is null) return;
 
@@ -148,7 +312,27 @@ public partial class BossCharacter : EnemyCharacter
         AttackCooldown = Math.Min(AttackCooldown, .5);
         RecoveryRemaining = Math.Min(RecoveryRemaining, .35);
         MoveSpeed *= 1.08f;
+        EmitSignal(SignalName.BossPhaseChanged, _phaseIndex);
         RefreshMaterial(true);
         GD.Print($"[EOTR] {_definition.NameEn} entered phase {CurrentPhase}/3.");
+    }
+
+    protected override void Die()
+    {
+        if (_phaseIndex >= 3) return;
+        _phaseIndex = 3;
+        _pendingPattern = null;
+        ClearTelegraph();
+        base.Die();
+    }
+
+    public override void _ExitTree()
+    {
+        ClearTelegraph();
+        if (_announcedReady)
+        {
+            _announcedReady = false;
+            BossRemoved?.Invoke(this);
+        }
     }
 }
