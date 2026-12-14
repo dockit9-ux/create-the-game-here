@@ -8,6 +8,7 @@ public partial class WorldService : Node
     public static WorldService Instance { get; private set; } = null!;
     public event Action<string>? RegionChanged;
     public event Action<string>? LocationDiscovered;
+    public event Action<string>? MapOpenRequested;
     public HashSet<string> DiscoveredRegions { get; set; } = ["verdant_reach"];
     public HashSet<string> DiscoveredLocations { get; set; } = new();
     public HashSet<string> ActivatedShrines { get; set; } = new();
@@ -61,6 +62,25 @@ public partial class WorldService : Node
         "hollow_citadel" => new Vector3(0, 1, -6),
         _ => Vector3.Zero
     };
+
+    public bool DiscoverRegion(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        if (string.IsNullOrWhiteSpace(id) ||
+            !GameCatalog.Regions.Any(region => region.Id == id) ||
+            !DiscoveredRegions.Add(id))
+            return false;
+
+        SaveService.Instance.RequestAutosave();
+        return true;
+    }
+
+    public void RequestMapOpen(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        if (GameCatalog.Regions.Any(region => region.Id == id))
+            MapOpenRequested?.Invoke(id);
+    }
 
     public bool DiscoverLocation(string locationId)
     {
