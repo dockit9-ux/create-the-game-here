@@ -45,6 +45,7 @@ def main() -> None:
         "GameState", "LocaleService", "ProgressionService", "InventoryService",
         "EquipmentService", "QuestService", "WorldService", "WorldPersistentState",
         "SaveService", "AudioManager", "MobilePerformanceProfile", "RuntimeObjectPool",
+        "CraftingService", "ShopService",
     ]
     for name in required_autoloads:
         require(f'{name}="*res://Scripts/' in project, f"C# autoload {name}")
@@ -98,6 +99,8 @@ def main() -> None:
         "Scripts/Systems/MobilePerformanceProfile.cs", "Scripts/Systems/RuntimeObjectPool.cs",
         "Scripts/Systems/TransformationController.cs", "Scripts/Systems/TargetLockController.cs",
         "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs",
+        "Scripts/Systems/CraftingService.cs", "Scripts/Systems/ShopService.cs",
+        "Scripts/World/AmbientVillagerWanderBehaviour.cs",
         "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs",
         "Scripts/World/EnvironmentalHazard.cs", "Scripts/World/WorldDestructible.cs",
         "Scripts/World/NpcDialogueController.cs", "Scripts/UI/MobileControls.cs",
