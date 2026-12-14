@@ -58,8 +58,55 @@ public partial class TestRunner : Node
         Check(InventoryService.Instance.AddItem("item.rift_shard", 3), "inventory_add");
         Check(InventoryService.Instance.RemoveItem("item.rift_shard", 2), "inventory_remove");
         Check(InventoryService.Instance.Count("item.rift_shard") == 1, "inventory_count_after_transaction");
-        Check(!InventoryService.Instance.Craft("recipe.greater_healing"),
-            "craft_requires_ingredients_and_currency");
+        Check(!CraftingService.Instance.TryCraft("recipe.greater_healing"),
+            "craft_is_blocked_outside_an_open_station");
+        Check(!CraftingService.Instance.CanCraft("recipe.greater_healing", out _),
+            "craft_requires_recipe_ingredients_and_currency");
+
+        GameState.Instance.Currency = 1000;
+        Check(InventoryService.Instance.AddItem("item.healing_herb", 2), "craft_seed_primary_ingredient");
+        bool stationOpened = CraftingService.Instance.OpenStation();
+        Check(stationOpened && GetTree().Paused, "crafting_station_opens_and_pauses_gameplay");
+        bool crafted = stationOpened && CraftingService.Instance.TryCraft("recipe.greater_healing");
+        Check(crafted, "crafting_station_completes_original_recipe");
+        Check(InventoryService.Instance.Count("item.healing_herb") == 0 &&
+            InventoryService.Instance.Count("item.rift_shard") == 0,
+            "crafting_consumes_only_recipe_ingredients");
+        Check(InventoryService.Instance.Count("item.greater_healing_herb") == 1 &&
+            GameState.Instance.Currency == 988,
+            "crafting_commits_output_and_original_currency_cost");
+        CraftingService.Instance.CloseStation();
+        Check(!GetTree().Paused && !CraftingService.Instance.IsOpen,
+            "crafting_close_restores_gameplay_pause_state");
+
+        bool herbalistOpened = ShopService.Instance.OpenShop(
+            ShopService.ShopRole.Herbalist, "Alen");
+        int herbBeforePurchase = InventoryService.Instance.Count("item.healing_herb");
+        bool herbPurchased = herbalistOpened &&
+            ShopService.Instance.TryPurchaseStockItem("item.healing_herb", 18);
+        Check(herbalistOpened && herbPurchased, "herbalist_shop_purchase_succeeds");
+        Check(InventoryService.Instance.Count("item.healing_herb") == herbBeforePurchase + 1 &&
+            GameState.Instance.Currency == 970,
+            "herbalist_shop_commits_item_and_original_price");
+        ShopService.Instance.CloseShop();
+        Check(!GetTree().Paused && !ShopService.Instance.IsOpen,
+            "shop_close_restores_gameplay_pause_state");
+
+        GameState.Instance.Currency = 1000;
+        bool blacksmithOpened = ShopService.Instance.OpenShop(
+            ShopService.ShopRole.Blacksmith, "Blacksmith");
+        bool weaponUnlocked = blacksmithOpened &&
+            ShopService.Instance.TryPurchaseOrEquipWeapon("weapon.single_sword");
+        bool weaponEquipped = weaponUnlocked &&
+            ShopService.Instance.TryPurchaseOrEquipWeapon("weapon.single_sword");
+        bool weaponUpgraded = weaponEquipped && ShopService.Instance.TryUpgradeEquippedWeapon();
+        Check(weaponUnlocked && EquipmentService.Instance.IsWeaponUnlocked("weapon.single_sword"),
+            "blacksmith_unlocks_purchased_weapon");
+        Check(weaponEquipped && GameState.Instance.EquippedWeapon == "weapon.single_sword",
+            "blacksmith_equips_unlocked_weapon");
+        Check(weaponUpgraded && EquipmentService.Instance.WeaponUpgrades.GetValueOrDefault("weapon.single_sword") == 1,
+            "blacksmith_applies_weapon_upgrade");
+        ShopService.Instance.CloseShop();
 
         Check(QuestService.Instance.Accept("quest.first_echoes"), "quest_accept");
         Check(QuestService.Instance.AddProgressBySignal("combat.enemy_defeated") == 1,
