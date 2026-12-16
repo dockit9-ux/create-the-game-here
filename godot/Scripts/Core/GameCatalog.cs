@@ -69,8 +69,7 @@ public sealed record QuestDefinition(string Id, string NameAr, string NameEn, st
 }
 public sealed record DialogueLine(string Arabic, string English);
 public sealed record NpcDefinition(string Id, string NameAr, string NameEn,
-    IReadOnlyList<DialogueLine> Dialogue, string QuestId,
-    IReadOnlyList<DialogueLine> CompletionDialogue, string ServiceRoleId = "");
+    IReadOnlyList<DialogueLine> Dialogue, string QuestId, IReadOnlyList<DialogueLine> CompletionDialogue);
 public sealed record MapLocationDefinition(string Id, string RegionId, string NameAr, string NameEn,
     MapLocationKind Kind, Vector3 MarkerPosition, Vector3 TravelPosition, bool SupportsFastTravel);
 
@@ -293,8 +292,7 @@ public static class GameCatalog
             [new("المسبك القديم ابتلعه الرماد، لكن قلبه ما زال ينبض تحت الصخور.", "Ash swallowed the old forge, but its heart still beats beneath the rock."),
              new("اجمع قلبين من الجمر واكشف مدخل المسبك لأعيد إشعال أفرانه.", "Gather two Ember Cores and find the forge entrance so I can relight its furnaces.")],
             "quest.ember.ashen_forge",
-            [new("عاد قلب المسبك ينبض. سيجد أهل المخيم الدفء والعمل من جديد؛ لك مني الامتنان.", "The forge heart beats again. The camp will have warmth and work once more; you have my thanks.")],
-            "blacksmith"),
+            [new("عاد قلب المسبك ينبض. سيجد أهل المخيم الدفء والعمل من جديد؛ لك مني الامتنان.", "The forge heart beats again. سيجد أهل المخيم الدفء والعمل من جديد؛ لك مني الامتنان.")]),
         new("npc.frost.eira", "إيرا حارسة الصقيع", "Eira, Frost Watcher",
             [new("تحت الجليد الأزرق تتردد أصوات الحراس الذين لم يعودوا.", "Beneath the blue ice echo the voices of watchers who never returned."),
              new("اجمع جوهرين من الصقيع واكتشف الكهف الزجاجي.", "Gather two Frost Essences and discover the Blueglass Cavern.")],
