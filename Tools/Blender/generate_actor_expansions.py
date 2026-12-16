@@ -45,6 +45,14 @@ BOSSES = [
     ("boss.rift_sovereign", "RiftSovereignBoss", (0.075, 0.045, 0.14, 1), (0.88, 0.14, 1.0, 1), (0.84, 0.68, 1.0, 1), "sovereign"),
 ]
 
+MERCHANTS = [
+    ("merchant.verdant.lina", "Lina", (0.13, 0.20, 0.105, 1), (0.38, 0.72, 0.23, 1), (0.52, 0.38, 0.18, 1), "herbalist"),
+    ("merchant.ember.tarek", "Tarek", (0.23, 0.095, 0.045, 1), (0.96, 0.27, 0.045, 1), (0.61, 0.34, 0.18, 1), "blacksmith"),
+    ("merchant.frost.edda", "Edda", (0.23, 0.31, 0.40, 1), (0.66, 0.88, 1.0, 1), (0.77, 0.83, 0.89, 1), "trader"),
+    ("merchant.mire.nour", "Nour", (0.08, 0.19, 0.14, 1), (0.37, 0.90, 0.52, 1), (0.72, 0.57, 0.27, 1), "herbalist"),
+    ("merchant.citadel.khal", "Khal", (0.12, 0.13, 0.20, 1), (0.52, 0.62, 0.88, 1), (0.73, 0.68, 0.50, 1), "blacksmith"),
+]
+
 NPCS = [
     ("npc.mira", "Mira", (0.12, 0.21, 0.30, 1), (0.35, 0.78, 0.91, 1), (0.72, 0.62, 0.38, 1), "keeper"),
     ("npc.rami", "Rami", (0.21, 0.15, 0.09, 1), (0.45, 0.65, 0.24, 1), (0.62, 0.43, 0.22, 1), "hunter"),
@@ -176,7 +184,7 @@ def create_actor_actions(rig, family, flying=False):
         (19, {"Spine":(7,0,0),"LeftUpperArm":(0,0,-28),"RightUpperArm":(0,0,28),"LeftUpperLeg":(0,0,34),"RightUpperLeg":(0,0,-34)}),
         (25, {"Spine":(7,0,0),"LeftUpperArm":(0,0,-38),"RightUpperArm":(0,0,38),"LeftUpperLeg":(0,0,42),"RightUpperLeg":(0,0,-42)})], cyclic=True)
 
-    if family == "npc":
+    if family in ("npc", "merchant"):
         art.add_action(rig, "Talk", [
             (1, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0)}),
             (8, {"Spine":(-2,0,0),"RightUpperArm":(-36,0,-24),"RightLowerArm":(-32,0,6)}),
@@ -349,7 +357,7 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
             z=1.30+idx*.15
             ico(parts,collection,name+"_BossRune_"+str(idx),
                 (0,-.29,z),(.045,.025,.045),energy,"Chest",1)
-    if family=="npc":
+    if family in ("npc", "merchant"):
         sphere(parts,collection,name+"_Hair",(0,.015,2.34*height),(.20,.18,.105),dark,"Head")
         cube(parts,collection,name+"_Belt",(0,-.02,1.06*height),(.45,.28,.07),trim,"Hips",.02)
         if style in ("keeper","watcher","scribe"):
@@ -359,7 +367,7 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
         if style in ("blacksmith","potter"):
             cube(parts,collection,name+"_WorkApron",(0,-.22,1.16*height),(.43,.045,.42),cloth,"Hips",.025)
     # Combat actors receive visible weapons; civilians carry tools, satchels or lanterns.
-    if family != "npc":
+    if family not in ("npc", "merchant"):
         cylinder(parts,collection,name+"_WeaponGrip",(.72,-.02,1.18),(.75,-.02,1.38),.032,dark,"RightHand",.03,8)
         cylinder(parts,collection,name+"_WeaponGuard",(.65,-.02,1.38),(.85,-.02,1.38),.025,trim,"RightHand",.025,8)
         if style in ("ranged","hunter"):
@@ -392,7 +400,7 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
     filename_id=actor_id.replace(".","_")
     name=f"EOTR_{family.title()}_{filename_id}"
     rig,mesh,collection=create_actor_collection_actor(name,family,actor_id,palette,style,seed)
-    folder=output_dir / {"enemy":"Enemies","boss":"Bosses","npc":"NPCs"}[family]
+    folder=output_dir / {"enemy":"Enemies","boss":"Bosses","npc":"NPCs","merchant":"Merchants"}[family]
     folder.mkdir(parents=True,exist_ok=True)
     path=folder/(name+".fbx")
     selected=[rig,mesh]+[obj for obj in bpy.context.scene.objects if obj.type=="EMPTY" and obj.parent==rig]
@@ -439,6 +447,8 @@ def main():
         export_actor(actor_id,display,"boss",(base,accent,metal),style,output,args.seed+100+index,records)
     for index,(actor_id,display,base,accent,metal,style) in enumerate(NPCS):
         export_actor(actor_id,display,"npc",(base,accent,metal),style,output,args.seed+200+index,records)
+    for index,(actor_id,display,base,accent,metal,style) in enumerate(MERCHANTS):
+        export_actor(actor_id,display,"merchant",(base,accent,metal),style,output,args.seed+300+index,records)
 
     source_blend=source_dir/"EOTR_Actor_Expansion_Source.blend"
     if hasattr(bpy.context.preferences.filepaths,"save_version"):
@@ -454,7 +464,7 @@ def main():
         "source_region_master":"Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend",
         "source_region_master_modified":False,
         "license":"Original procedural rigged character geometry authored for this repository.",
-        "counts":{"enemies":len(ENEMIES),"bosses":len(BOSSES),"npcs":len(NPCS)},
+        "counts":{"enemies":len(ENEMIES),"bosses":len(BOSSES),"npcs":len(NPCS),"merchants":len(MERCHANTS)},
         "actors":records,
         "source_blend":{
             "path":"Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend",
@@ -465,7 +475,7 @@ def main():
     manifest_path=output/"EOTR_Actor_Expansion_Manifest.json"
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
-    expected=len(ENEMIES)+len(BOSSES)+len(NPCS)
+    expected=len(ENEMIES)+len(BOSSES)+len(NPCS)+len(MERCHANTS)
     if len(records)!=expected:
         raise RuntimeError(f"Expected {expected} original actor exports, got {len(records)}.")
     for item in records:
@@ -478,6 +488,7 @@ def main():
     print("Enemy models:",len(ENEMIES))
     print("Boss models:",len(BOSSES))
     print("NPC models:",len(NPCS))
+    print("Merchant models:",len(MERCHANTS))
     print("Total rigged actor FBX:",len(records))
     print("Actor Blender source:",source_blend)
     print("Manifest:",manifest_path)
