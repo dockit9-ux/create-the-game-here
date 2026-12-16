@@ -153,6 +153,18 @@ public partial class TestRunner : Node
             World.RegionPopulationCatalog.TotalNpcSpawns == 13,
             "all_five_regions_have_catalogued_enemy_boss_and_npc_population");
 
+        foreach (RegionDefinition region in GameCatalog.Regions)
+        {
+            bool populationAvailable = World.RegionPopulationCatalog.HasCompleteOriginalPopulation(
+                region.Id, out string[] missingPopulationActors);
+            Check(populationAvailable &&
+                World.RegionPopulationCatalog.EnemiesFor(region.Id).Count > 0 &&
+                World.RegionPopulationCatalog.NpcsFor(region.Id).Count > 0 &&
+                World.RegionPopulationCatalog.BossFor(region.Id) is not null,
+                "region_original_actor_population_is_complete_" + region.Id +
+                (missingPopulationActors.Length > 0 ? "_missing_" + string.Join("_", missingPopulationActors) : ""));
+        }
+
         string[] enemyClips =
         [
             "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
@@ -1033,10 +1045,16 @@ public partial class TestRunner : Node
         host.AddChild(visual);
 
         bool loaded = visual.LoadOriginalScene(resourcePath, .2f);
+        bool clipsPlayable = loaded && requiredClips.All(name =>
+            visual.HasClip(name) &&
+            visual.Play(name, restart: true) &&
+            visual.CurrentClip == name &&
+            visual.AnimationPlayer?.IsPlaying() == true);
         bool valid = loaded && visual.IsLoaded &&
             visual.MeshCount > 0 && visual.SkinCount > 0 &&
-            requiredClips.All(visual.HasClip) &&
-            visual.Play("Idle", restart: true);
+            clipsPlayable &&
+            visual.Play("Idle", restart: true) &&
+            visual.CurrentClip == "Idle";
 
         if (!valid)
         {
