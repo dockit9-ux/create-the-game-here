@@ -166,12 +166,12 @@ public partial class GameplayHud : CanvasLayer
         diagnostics.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(diagnostics);
 
-        AddHudButton(root, "Ⅱ", new Vector2(26, 158), TogglePause);
-        AddHudButton(root, "⌖", new Vector2(104, 158), ToggleWorldMap);
-        AddHudButton(root, "☷", new Vector2(182, 158), ToggleQuestJournal);
-        AddHudButton(root, "▣", new Vector2(260, 158), ToggleInventory);
-        AddHudButton(root, "⚔", new Vector2(338, 158), ToggleEquipment);
-        AddHudButton(root, "✧", new Vector2(416, 158), ToggleSkills);
+        AddHudButton(safeRoot, "Ⅱ", new Vector2(26, 158), TogglePause);
+        AddHudButton(safeRoot, "⌖", new Vector2(104, 158), ToggleWorldMap);
+        AddHudButton(safeRoot, "☷", new Vector2(182, 158), ToggleQuestJournal);
+        AddHudButton(safeRoot, "▣", new Vector2(260, 158), ToggleInventory);
+        AddHudButton(safeRoot, "⚔", new Vector2(338, 158), ToggleEquipment);
+        AddHudButton(safeRoot, "✧", new Vector2(416, 158), ToggleSkills);
 
         LocaleService.Instance.ApplyDirection(root);
     }
