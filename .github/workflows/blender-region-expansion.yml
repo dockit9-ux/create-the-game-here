@@ -6,6 +6,7 @@ on:
       - feature/full-source-parity-no-apk
     paths:
       - "Tools/Blender/generate_region_expansions.py"
+      - "Tools/Blender/generate_actor_expansions.py"
       - ".github/workflows/blender-region-expansion.yml"
   workflow_dispatch:
 
@@ -109,6 +110,58 @@ jobs:
             --output-dir Assets/EchoesOfTheRift/Art/Generated/Regions \
             --source-dir Tools/Blender/Generated/Source
 
+      - name: Generate original rigged enemies, bosses and NPCs from the region-expanded source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/generate_actor_expansions.py
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            --python-exit-code 1 \
+            --python Tools/Blender/generate_actor_expansions.py -- \
+            --output-dir Assets/EchoesOfTheRift/Art/Generated/Actors \
+            --source-dir Tools/Blender/Generated/Source
+
+      - name: Validate every original actor FBX, rig, animation and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("Assets/EchoesOfTheRift/Art/Generated/Actors")
+          manifest = json.loads((root / "EOTR_Actor_Expansion_Manifest.json").read_text())
+          expected_counts = {"enemy": 10, "boss": 5, "npc": 13}
+          for family, expected in expected_counts.items():
+              selected = [actor for actor in manifest["actors"] if actor["family"] == family]
+              assert len(selected) == expected, (family, len(selected))
+          assert len(manifest["actors"]) == sum(expected_counts.values()) == 28
+
+          for actor in manifest["actors"]:
+              path = root / actor["path"]
+              assert path.is_file() and path.stat().st_size > 4096, path
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              assert digest == actor["sha256"], (path, digest, actor["sha256"])
+              assert actor["vertices"] >= 700 and actor["triangles"] >= 1000, actor
+              assert actor["bones"] >= 20, actor
+              clips = set(actor["clips"])
+              if actor["family"] == "npc":
+                  assert {"Idle", "Walk", "Talk", "Work", "Interact"} <= clips, actor["id"]
+              else:
+                  assert {"Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact", "Dodge"} <= clips, actor["id"]
+              if actor["family"] == "boss":
+                  assert {"Boss_Sweep", "Boss_Shockwave", "Boss_RiftProjectile"} <= clips, actor["id"]
+
+          source = Path(manifest["source_blend"]["path"])
+          assert source.is_file() and source.stat().st_size > 4096
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == manifest["source_blend"]["sha256"]
+          original = Path("Tools/Blender/Generated/Source/EOTR_Art_Source.blend")
+          assert original.is_file()
+          print("Verified 10 enemy rigs, 5 boss rigs, 13 NPC rigs, 28 FBX files and all hashes.")
+          PY
+
       - name: Validate all 16 new FBX assets, regions and hashes
         shell: bash
         run: |
@@ -179,6 +232,38 @@ jobs:
           print("Copied only the four new regional FBX batches into Godot.")
           PY
 
+      - name: Copy only new regional and actor FBX batches into Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+
+          region_root = Path("Assets/EchoesOfTheRift/Art/Generated/Regions")
+          region_manifest = json.loads((region_root / "EOTR_Region_Expansion_Manifest.json").read_text())
+          region_destination = Path("godot/art/regions")
+          for asset in region_manifest["assets"]:
+              source = region_root / asset["path"]
+              destination = region_destination / asset["region"] / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          actor_root = Path("Assets/EchoesOfTheRift/Art/Generated/Actors")
+          actor_manifest = json.loads((actor_root / "EOTR_Actor_Expansion_Manifest.json").read_text())
+          actor_destination = Path("godot/art")
+          for asset in actor_manifest["actors"]:
+              source = actor_root / asset["path"]
+              family = asset["family"]
+              destination_family = {"enemy": "enemies", "boss": "bosses", "npc": "npcs"}[family]
+              destination = actor_destination / destination_family / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          print("Copied 16 original regional and 28 original rigged actor FBX files into Godot.")
+          PY
+
       - name: Run repository and source-preservation checks
         run: |
           set -euo pipefail
@@ -193,8 +278,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add \
             Assets/EchoesOfTheRift/Art/Generated/Regions \
+            Assets/EchoesOfTheRift/Art/Generated/Actors \
             Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
-            godot/art/regions
+            Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend \
+            godot/art/regions \
+            godot/art/enemies \
+            godot/art/bosses \
+            godot/art/npcs
 
           if git diff --cached --quiet; then
             echo "All additive regional exports are already current."
