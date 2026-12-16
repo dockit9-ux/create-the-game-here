@@ -112,20 +112,37 @@ public partial class TestRunner : Node
             "verdant_reach_uses_registered_authored_region_scene");
         Check(World.RegionSceneCatalog.TryGetScenePath("ember_scar", out string emberScenePath) &&
             emberScenePath == "res://scenes/regions/ember_scar.tscn" &&
-            !WorldService.Instance.HasOriginalEnvironment("ember_scar"),
-            "missing_ember_scar_source_scene_keeps_region_locked");
+            ResourceLoader.Exists(emberScenePath, "PackedScene") &&
+            World.RegionSceneCatalog.HasOriginalAssets("ember_scar") &&
+            WorldService.Instance.HasOriginalEnvironment("ember_scar"),
+            "ember_scar_has_original_assets_and_authored_runtime_scene");
         Check(World.RegionSceneCatalog.TryGetScenePath("frostveil", out string frostScenePath) &&
             frostScenePath == "res://scenes/regions/frostveil.tscn" &&
-            !WorldService.Instance.HasOriginalEnvironment("frostveil"),
-            "missing_frostveil_source_scene_keeps_region_locked");
+            ResourceLoader.Exists(frostScenePath, "PackedScene") &&
+            World.RegionSceneCatalog.HasOriginalAssets("frostveil") &&
+            WorldService.Instance.HasOriginalEnvironment("frostveil"),
+            "frostveil_has_original_assets_and_authored_runtime_scene");
         Check(World.RegionSceneCatalog.TryGetScenePath("drowned_mire", out string mireScenePath) &&
             mireScenePath == "res://scenes/regions/drowned_mire.tscn" &&
-            !WorldService.Instance.HasOriginalEnvironment("drowned_mire"),
-            "missing_drowned_mire_source_scene_keeps_region_locked");
+            ResourceLoader.Exists(mireScenePath, "PackedScene") &&
+            World.RegionSceneCatalog.HasOriginalAssets("drowned_mire") &&
+            WorldService.Instance.HasOriginalEnvironment("drowned_mire"),
+            "drowned_mire_has_original_assets_and_authored_runtime_scene");
         Check(World.RegionSceneCatalog.TryGetScenePath("hollow_citadel", out string citadelScenePath) &&
             citadelScenePath == "res://scenes/regions/hollow_citadel.tscn" &&
-            !WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
-            "missing_hollow_citadel_source_scene_keeps_region_locked");
+            ResourceLoader.Exists(citadelScenePath, "PackedScene") &&
+            World.RegionSceneCatalog.HasOriginalAssets("hollow_citadel") &&
+            WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
+            "hollow_citadel_has_original_assets_and_authored_runtime_scene");
+
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_Art.tscn"),
+            "generated_ember_scar_contains_lods_and_original_collision");
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_Art.tscn"),
+            "generated_frostveil_contains_lods_and_original_collision");
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_Art.tscn"),
+            "generated_drowned_mire_contains_lods_and_original_collision");
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn"),
+            "generated_hollow_citadel_contains_lods_and_original_collision");
 
         var damageTestParent = new Node3D { Name = "DamageContractTestParent" };
         var damageTestSource = new Node3D { Name = "DamageContractTestSource" };
@@ -312,7 +329,7 @@ public partial class TestRunner : Node
             "generated_astral_scene_is_loadable");
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftSovereign.tscn"),
             "generated_sovereign_scene_is_loadable");
-        Check(TestGeneratedRegionArt(),
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
             "generated_verdant_scene_contains_three_lods_and_original_collision");
         Check(GameCatalog.Weapons.ContainsKey("weapon.training_sword"), "starter_training_sword_data");
         Check(GameCatalog.Armours.ContainsKey("armour.traveler"), "starter_armour_data");
@@ -928,9 +945,8 @@ public partial class TestRunner : Node
         return nodeCount >= 2;
     }
 
-    private bool TestGeneratedRegionArt()
+    private bool TestGeneratedRegionArt(string path)
     {
-        const string path = "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn";
         PackedScene? packed = GD.Load<PackedScene>(path);
         if (packed is null || !packed.CanInstantiate())
         {
