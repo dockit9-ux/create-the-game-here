@@ -50,6 +50,44 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         "EOTR_{0}_TerrainCollision.fbx"
     ];
 
+    private sealed record ActorArtSpec(string Family, string Id, string FileName);
+
+    private const string GeneratedActorsFolder = "res://scenes/generated/actors/";
+
+    private static readonly ActorArtSpec[] ActorAssets =
+    [
+        new("enemy", "riftling", "EOTR_Enemy_riftling.fbx"),
+        new("enemy", "stalker", "EOTR_Enemy_stalker.fbx"),
+        new("enemy", "brute", "EOTR_Enemy_brute.fbx"),
+        new("enemy", "ranger", "EOTR_Enemy_ranger.fbx"),
+        new("enemy", "wraith", "EOTR_Enemy_wraith.fbx"),
+        new("enemy", "arcanist", "EOTR_Enemy_arcanist.fbx"),
+        new("enemy", "skyrake", "EOTR_Enemy_skyrake.fbx"),
+        new("enemy", "lurker", "EOTR_Enemy_lurker.fbx"),
+        new("enemy", "elite_guard", "EOTR_Enemy_elite_guard.fbx"),
+        new("enemy", "rift_hunter", "EOTR_Enemy_rift_hunter.fbx"),
+
+        new("boss", "boss.verdant_guardian", "EOTR_Boss_boss_verdant_guardian.fbx"),
+        new("boss", "boss.ember_tyrant", "EOTR_Boss_boss_ember_tyrant.fbx"),
+        new("boss", "boss.frost_warden", "EOTR_Boss_boss_frost_warden.fbx"),
+        new("boss", "boss.mire_oracle", "EOTR_Boss_boss_mire_oracle.fbx"),
+        new("boss", "boss.rift_sovereign", "EOTR_Boss_boss_rift_sovereign.fbx"),
+
+        new("npc", "npc.mira", "EOTR_Npc_npc_mira.fbx"),
+        new("npc", "npc.rami", "EOTR_Npc_npc_rami.fbx"),
+        new("npc", "npc.sahar", "EOTR_Npc_npc_sahar.fbx"),
+        new("npc", "npc.nabil", "EOTR_Npc_npc_nabil.fbx"),
+        new("npc", "npc.ember.marek", "EOTR_Npc_npc_ember_marek.fbx"),
+        new("npc", "npc.frost.eira", "EOTR_Npc_npc_frost_eira.fbx"),
+        new("npc", "npc.mire.salim", "EOTR_Npc_npc_mire_salim.fbx"),
+        new("npc", "npc.citadel.veyra", "EOTR_Npc_npc_citadel_veyra.fbx"),
+        new("npc", "npc.verdant.alen", "EOTR_Npc_npc_verdant_alen.fbx"),
+        new("npc", "npc.ember.baran", "EOTR_Npc_npc_ember_baran.fbx"),
+        new("npc", "npc.frost.helia", "EOTR_Npc_npc_frost_helia.fbx"),
+        new("npc", "npc.mire.sada", "EOTR_Npc_npc_mire_sada.fbx"),
+        new("npc", "npc.citadel.orin", "EOTR_Npc_npc_citadel_orin.fbx")
+    ];
+
     public override void _EnterTree()
     {
         _postImport = new EotrScenePostImportPlugin();
@@ -140,8 +178,32 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 return false;
         }
 
+        foreach (ActorArtSpec actor in ActorAssets)
+        {
+            string folder = ActorSourceFolder(actor.Family);
+            if (!ResourceLoader.Exists(folder + actor.FileName, "PackedScene"))
+                return false;
+        }
+
         return true;
     }
+
+    private static string ActorSourceFolder(string family) => family switch
+    {
+        "enemy" => "res://art/enemies/",
+        "boss" => "res://art/bosses/",
+        "npc" => "res://art/npcs/",
+        _ => throw new ArgumentOutOfRangeException(nameof(family), family, "Unknown actor family.")
+    };
+
+    private static string ActorOutputFolder(string family) =>
+        GeneratedActorsFolder + family switch
+        {
+            "enemy" => "enemies/",
+            "boss" => "bosses/",
+            "npc" => "npcs/",
+            _ => throw new ArgumentOutOfRangeException(nameof(family), family, "Unknown actor family.")
+        };
 
     private void ValidateMobileProjectSettings()
     {
@@ -311,9 +373,109 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 additionalRegionsBuilt++;
         }
 
+        int builtActors = BuildActorScenes();
+
         GD.Print($"[EOTR][ART] Derived scene pipeline finished: " +
             $"{builtHeroes}/{Heroes.Length} hero scenes, Verdant Reach={environmentBuilt}, " +
-            $"additional authored regions={additionalRegionsBuilt}/{AdditionalRegions.Length}.");
+            $"additional authored regions={additionalRegionsBuilt}/{AdditionalRegions.Length}, " +
+            $"rigged actors={builtActors}/{ActorAssets.Length}.");
+    }
+
+    private int BuildActorScenes()
+    {
+        int built = 0;
+        foreach (ActorArtSpec actor in ActorAssets)
+        {
+            string sourcePath = ActorSourceFolder(actor.Family) + actor.FileName;
+            if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
+                continue;
+
+            Node? visual = null;
+            Node3D? root = null;
+            try
+            {
+                visual = source.Instantiate();
+                if (!ValidateActorInstance(visual, actor))
+                    continue;
+
+                root = new Node3D { Name = Path.GetFileNameWithoutExtension(actor.FileName) };
+                visual.Name = "OriginalRiggedVisual";
+                root.AddChild(visual);
+                SetOwnerRecursively(root, root);
+
+                string destination = ActorOutputFolder(actor.Family) + Path.GetFileNameWithoutExtension(actor.FileName) + ".tscn";
+                if (SaveDerivedScene(root, destination))
+                {
+                    built++;
+                    GD.Print($"[EOTR][ART] Saved original rigged {actor.Family} scene: {destination}");
+                }
+            }
+            catch (Exception exception)
+            {
+                GD.PushError($"EOTR could not build original actor scene '{actor.Id}': {exception}");
+            }
+            finally
+            {
+                if (root is not null && GodotObject.IsInstanceValid(root))
+                    root.Free();
+                else if (visual is not null && GodotObject.IsInstanceValid(visual))
+                    visual.Free();
+            }
+        }
+
+        return built;
+    }
+
+    private bool ValidateActorInstance(Node root, ActorArtSpec actor)
+    {
+        List<Skeleton3D> skeletons = FindDescendants<Skeleton3D>(root).ToList();
+        List<AnimationPlayer> players = FindDescendants<AnimationPlayer>(root).ToList();
+        bool hasSkin = FindDescendants<MeshInstance3D>(root)
+            .Any(mesh => mesh.Mesh is not null && mesh.Skin is not null);
+        Skeleton3D? skeleton = skeletons.OrderByDescending(item => item.GetBoneCount()).FirstOrDefault();
+        HashSet<string> bones = skeleton is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : Enumerable.Range(0, skeleton.GetBoneCount())
+                .Select(index => skeleton.GetBoneName(index).ToString())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> clips = players.SelectMany(player => player.GetAnimationList())
+            .Select(value => CanonicalClip(value.ToString()))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        string[] requiredBones =
+        [
+            "Root", "Hips", "Spine", "Chest", "Neck", "Head",
+            "LeftUpperArm", "LeftLowerArm", "LeftHand",
+            "RightUpperArm", "RightLowerArm", "RightHand",
+            "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+            "RightUpperLeg", "RightLowerLeg", "RightFoot"
+        ];
+        string[] requiredClips = actor.Family switch
+        {
+            "npc" => ["Idle", "Walk", "Run", "Talk", "Work", "Interact", "Victory", "Defeat"],
+            "boss" => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact",
+                "Dodge", "Block", "Parry", "Boss_Sweep", "Boss_Shockwave", "Boss_RiftProjectile"],
+            _ => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact",
+                "Dodge", "Block", "Parry", "Jump", "Fall", "Land", "Interact", "Cast"]
+        };
+
+        string[] missingBones = requiredBones.Where(name => !bones.Contains(name)).ToArray();
+        string[] missingClips = requiredClips.Where(name => !clips.Contains(name)).ToArray();
+        bool valid = hasSkin && skeleton is not null && skeleton.GetBoneCount() >= 20 &&
+            missingBones.Length == 0 && missingClips.Length == 0;
+
+        if (!valid)
+        {
+            GD.PushError($"Original actor '{actor.Id}' failed production rig validation. " +
+                $"Skin={hasSkin}; bones={skeleton?.GetBoneCount() ?? 0}; " +
+                $"missing bones=[{string.Join(", ", missingBones)}]; " +
+                $"missing clips=[{string.Join(", ", missingClips)}].");
+            return false;
+        }
+
+        GD.Print($"[EOTR][ART] Original {actor.Family} '{actor.Id}' accepted: " +
+            $"{skeleton!.GetBoneCount()} bones, {clips.Count} animations.");
+        return true;
     }
 
     private bool ValidateHeroInstance(Node root, string form, string signatureClip)
