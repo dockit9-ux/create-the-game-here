@@ -13,6 +13,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     private const string HeroPrefix = "res://art/characters/EOTR_Hero_";
     private const string EnvironmentPrefix = "res://art/verdant_reach/EOTR_VerdantReach_Environment_";
     private const string TerrainCollisionPath = "res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx";
+    private const string RegionPrefix = "res://art/regions/";
 
     private static readonly string[] RequiredBoneNames =
     [
@@ -48,7 +49,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
         if (profile.StartsWith("hero:", StringComparison.Ordinal))
             ValidateHeroRig(scene, profile["hero:".Length..]);
-        else if (profile.StartsWith("environment_lod", StringComparison.Ordinal))
+        else if (profile.StartsWith("environment_lod", StringComparison.Ordinal) ||
+                 profile.StartsWith("region_lod", StringComparison.Ordinal))
             ApplyLodProfile(scene, profile);
         else if (profile == "terrain_collision")
             ApplyTerrainCollisionProfile(scene);
@@ -74,7 +76,24 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 return "environment_lod2";
         }
 
-        return sourcePath == TerrainCollisionPath ? "terrain_collision" : "none";
+        if (sourcePath == TerrainCollisionPath)
+            return "terrain_collision";
+
+        if (sourcePath.StartsWith(RegionPrefix, StringComparison.Ordinal) &&
+            sourcePath.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
+        {
+            string fileName = Path.GetFileNameWithoutExtension(sourcePath);
+            if (fileName.EndsWith("_Environment_LOD0", StringComparison.OrdinalIgnoreCase))
+                return "region_lod0";
+            if (fileName.EndsWith("_Environment_LOD1", StringComparison.OrdinalIgnoreCase))
+                return "region_lod1";
+            if (fileName.EndsWith("_Environment_LOD2", StringComparison.OrdinalIgnoreCase))
+                return "region_lod2";
+            if (fileName.EndsWith("_TerrainCollision", StringComparison.OrdinalIgnoreCase))
+                return "terrain_collision";
+        }
+
+        return "none";
     }
 
     private static int ApplyConservativePbrProfile(Node root)
@@ -176,8 +195,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     {
         (float begin, float end) = profile switch
         {
-            "environment_lod0" => (0f, 42f),
-            "environment_lod1" => (42f, 90f),
+            "environment_lod0" or "region_lod0" => (0f, 42f),
+            "environment_lod1" or "region_lod1" => (42f, 90f),
             _ => (90f, 190f)
         };
 
