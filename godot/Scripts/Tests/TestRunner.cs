@@ -861,12 +861,20 @@ public partial class TestRunner : Node
         for (int nodeIndex = 0; nodeIndex < state.GetNodeCount(); nodeIndex++)
         {
             string nodeType = state.GetNodeType(nodeIndex).ToString();
+            string nodeName = state.GetNodeName(nodeIndex).ToString();
             if (nodeType is "MeshInstance3D" or "GeometryInstance3D")
                 geometryCount++;
             if (nodeType == "StaticBody3D")
                 staticBodyCount++;
             if (nodeType == "CollisionShape3D")
                 collisionShapeCount++;
+
+            // Godot omits default-valued serialized properties such as
+            // visibility_range_begin = 0 on LOD0. Scene node identity is the
+            // durable evidence for that authored LOD entry.
+            if (nodeName == "LOD0_Original") lod0 = true;
+            if (nodeName == "LOD1_Original") lod1 = true;
+            if (nodeName == "LOD2_Original") lod2 = true;
 
             int propertyCount = state.GetNodePropertyCount(nodeIndex);
             for (int propertyIndex = 0; propertyIndex < propertyCount; propertyIndex++)
