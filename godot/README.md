@@ -26,7 +26,7 @@ The checked original art tree currently contains no production enemy/boss/NPC mo
 The source foundation includes:
 - Catalogues for five regions, six weapon types, five armour sets, eight techniques, four forms, ten enemy archetypes, five boss records, six original starter skills, multi-objective quests, thirteen NPC dialogue records and regional map-location metadata.
 - C# services for player resources/attributes, progression, inventory/crafting, equipment/upgrades, quest journal/rewards, discovery, persistent world flags, audio buses, three-slot saves and a Unity schema-v1–v8 import path.
-- C# components for third-person movement/camera, touch controls and two-finger zoom, target lock, timed/charged/queued combat, guard/perfect parry, projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, world interactions, hazards, destructibles, pause-safe sequential NPC dialogue with explicit quest acceptance/decline and completed-quest dialogue, and map/journal/inventory/equipment/skills/menu UI.
+- C# components for third-person movement/camera, touch controls and two-finger zoom, target lock, timed/charged/queued combat, a shared sanitized `DamageInfo` / `IDamageable` pipeline for player/enemy/boss/projectile/destructible hits, guard/perfect parry, projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, world interactions, hazards, destructibles, pause-safe sequential NPC dialogue with explicit quest acceptance/decline and completed-quest dialogue, and map/journal/inventory/equipment/skills/menu UI.
 - Runtime Android quality controls for 3D resolution scale, frame cap, shadow mode/distance and environment LOD scale.
 - Lease-safe C# scene pooling for repeated projectiles/effects, with bounded retention, collision/process deactivation and reuse regression coverage.
 - Opt-in Arabic/English diagnostics overlay for averaged frame time, CPU/physics time, draw calls, memory, active enemies/bosses, pool counts and Godot pipeline-compilation counters (Canvas/Mesh/Surface/Draw/Specialization).
@@ -36,17 +36,17 @@ This is an in-progress engine migration, not an accepted complete AAA game. Prod
 
 ## Build and verification
 
-GitHub Actions workflow: `.github/workflows/godot-android.yml`.
+Source validation workflow: `.github/workflows/godot-source-validation.yml`. It verifies the preserved source, runs Python regressions, compiles the Godot C# solution, imports resources and runs the C# smoke suite **without exporting an APK**.
 
-It installs the official Godot/Android toolchain, checks original art file hashes, restores/builds .NET, imports Godot resources, runs C# logic/save tests, exports Android ARM64 debug APK and checks the archive/manifest/ABI. Successful builds upload a short-retention artifact and create a prerelease test tag.
+Android export workflow: `.github/workflows/godot-android.yml`. It has no automatic push or pull-request trigger. Manual execution requires an explicit final-acceptance confirmation and then runs `godot/tools/validate_release_gate.py` against `Documentation/GODOT_RELEASE_ACCEPTANCE.json` before installing the Android toolchain. Every required full-game gate must be passed with traceable evidence. The manifest is intentionally marked incomplete during migration, so APK export remains locked.
 
 Earlier CI attempts exposed and corrected Android SDK setup/licence handling, C# syntax and Godot API binding errors. Run #10 produced an APK archive but its log contained C# export-plugin errors because the Visual Studio solution was missing; that artifact was rejected. The solution and fatal export-log checks were then added. Run #11 passed the solution build, resource import, 47/0 smoke tests and ARM64 export with the managed assembly included. After adding lease-safe pooling, diagnostics and the pause-safe sequential NPC dialogue/explicit quest-choice port, run #31 passed the .NET solution build, Godot resource import, **48 tests passed / 0 failed**, Android ARM64 export, archive/manifest/ABI checks and confirmed the published C# assembly inside the APK. SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`; APK size: 47,058,093 bytes. Run #31 is a pull-request workflow artifact, not a signed production release.
 
-Only standard GitHub-hosted Actions are used. No paid runner, paid build service, card, billing or overage is enabled. If included free Actions allowance is exhausted, builds remain blocked rather than charged.
+Only standard GitHub-hosted Actions are used. No paid runner, paid build service, card, billing or overage is enabled. If included free Actions allowance is exhausted, builds remain blocked rather than charged. Historical debug APKs are CI evidence only; no new APK is to be generated or delivered before all production gates are accepted.
 
 ## Device acceptance
 
-A verified ARM64 debug APK was produced in run #20 and its managed C# assembly was confirmed inside the package. It has **not** yet been installed or exercised on Realme X2 Pro / Android 11. Only physical-device measurement can establish FPS, memory, heat, battery, stability, touch feel and actual graphics-driver compatibility. The export log still reports a missing project-icon setting and an EditorSettings warning; neither caused the export to fail, but both remain tracked.
+A verified ARM64 debug APK was produced in historical run #20 and its managed C# assembly was confirmed inside the package. It has **not** yet been installed or exercised on Realme X2 Pro / Android 11. Current migration work uses the separate no-APK validation workflow; the Android export workflow remains locked by the full-game acceptance manifest. Only physical-device measurement can establish FPS, memory, heat, battery, stability, touch feel and actual graphics-driver compatibility. The export log still reports a missing project-icon setting and an EditorSettings warning; neither caused the export to fail, but both remain tracked.
 
 ## Rendering and native technology policy
 
