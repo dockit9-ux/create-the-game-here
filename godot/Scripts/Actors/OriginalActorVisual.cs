@@ -89,6 +89,15 @@ public partial class OriginalActorVisual : Node3D
         return true;
     }
 
+    public void SetAlwaysProcess(bool always)
+    {
+        ProcessMode = always ? ProcessModeEnum.Always : ProcessModeEnum.Inherit;
+        if (_importedRoot is not null && GodotObject.IsInstanceValid(_importedRoot))
+            _importedRoot.ProcessMode = always ? ProcessModeEnum.Always : ProcessModeEnum.Inherit;
+        if (_animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer))
+            _animationPlayer.ProcessMode = always ? ProcessModeEnum.Always : ProcessModeEnum.Inherit;
+    }
+
     public bool HasClip(string canonicalName) =>
         _clips.ContainsKey(canonicalName);
 
