@@ -119,7 +119,7 @@ public partial class WorldRegionLoader : Node
             return;
         }
 
-        BeginLoad(regionId, initialLoad: false, spawnPosition, useAuthoredSpawnPoint);
+        BeginLoad(regionId, initialLoad: false, requestedPosition: spawnPosition, useAuthoredSpawnPoint: useAuthoredSpawnPoint);
     }
 
     private bool BeginLoad(string regionId, bool initialLoad, Vector3? requestedPosition = null,
