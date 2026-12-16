@@ -26,6 +26,7 @@ public partial class WorldRegionLoader : Node
     private string _pendingRegionId = "";
     private string _pendingScenePath = "";
     private Vector3 _pendingPlayerPosition;
+    private bool _useAuthoredSpawnPoint;
     private bool _isLoading;
     private bool _initialLoad;
 
@@ -110,7 +111,7 @@ public partial class WorldRegionLoader : Node
         return BeginLoad(GameState.Instance.CurrentRegion, initialLoad: true);
     }
 
-    private void OnRegionTransitionRequested(string regionId, Vector3 spawnPosition)
+    private void OnRegionTransitionRequested(string regionId, Vector3 spawnPosition, bool useAuthoredSpawnPoint)
     {
         if (_isLoading)
         {
@@ -118,10 +119,11 @@ public partial class WorldRegionLoader : Node
             return;
         }
 
-        BeginLoad(regionId, initialLoad: false, spawnPosition);
+        BeginLoad(regionId, initialLoad: false, spawnPosition, useAuthoredSpawnPoint);
     }
 
-    private bool BeginLoad(string regionId, bool initialLoad, Vector3? requestedPosition = null)
+    private bool BeginLoad(string regionId, bool initialLoad, Vector3? requestedPosition = null,
+        bool useAuthoredSpawnPoint = false)
     {
         string normalized = GameCatalog.NormalizeRegionId(regionId);
         if (string.IsNullOrWhiteSpace(normalized))
@@ -161,6 +163,7 @@ public partial class WorldRegionLoader : Node
         _pendingRegionId = normalized;
         _pendingScenePath = scenePath;
         _pendingPlayerPosition = requestedPosition ?? GameState.Instance.PlayerPosition;
+        _useAuthoredSpawnPoint = useAuthoredSpawnPoint;
         _isLoading = true;
 
         SetPlayerLoadingState(true);
@@ -243,9 +246,12 @@ public partial class WorldRegionLoader : Node
         Node3D readyRegion = _candidateRegionRoot;
         _candidateRegionRoot = null;
         string destinationRegion = _pendingRegionId;
-        Vector3 destinationPosition = ResolveCandidateSpawn(
-            readyRegion, destinationRegion, _pendingPlayerPosition);
         bool commitRegion = !_initialLoad;
+        // Initial load must restore the exact saved transform. A region gate may
+        // use its authored spawn marker, while fast travel uses its chosen shrine.
+        Vector3 destinationPosition = commitRegion && _useAuthoredSpawnPoint
+            ? ResolveCandidateSpawn(readyRegion, destinationRegion, _pendingPlayerPosition)
+            : _pendingPlayerPosition;
 
         // The requested scene and all of its original meshes/collision are now
         // accepted. Keep the previous region alive until this exact point.
@@ -349,5 +355,6 @@ public partial class WorldRegionLoader : Node
         _pendingRegionId = "";
         _pendingScenePath = "";
         _pendingPlayerPosition = Vector3.Zero;
+        _useAuthoredSpawnPoint = false;
     }
 }
