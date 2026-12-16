@@ -51,7 +51,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         foreach ((string form, string fileName, string signatureClip) in Heroes)
         {
             string sourcePath = HeroFolder + fileName;
-            if (!TryLoadOriginalScene(sourcePath, out PackedScene? source))
+            if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
                 continue;
 
             Node instance = source.Instantiate();
@@ -135,7 +135,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             (float begin, float end)[] ranges = [(0, 42), (42, 90), (90, 190)];
             for (int index = 0; index < lodFiles.Length; index++)
             {
-                if (!TryLoadOriginalScene(VerdantFolder + lodFiles[index], out PackedScene? source))
+                if (!TryLoadOriginalScene(VerdantFolder + lodFiles[index], out PackedScene? source) ||
+                    source is null)
                     return false;
 
                 Node3D? lod = source.Instantiate() as Node3D;
@@ -152,7 +153,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             }
 
             if (!TryLoadOriginalScene(VerdantFolder + "EOTR_VerdantReach_TerrainCollision.fbx",
-                    out PackedScene? collisionSource))
+                    out PackedScene? collisionSource) || collisionSource is null)
                 return false;
 
             Node3D? collisionRoot = collisionSource.Instantiate() as Node3D;
