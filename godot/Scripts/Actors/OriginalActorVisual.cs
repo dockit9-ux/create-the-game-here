@@ -23,6 +23,7 @@ public partial class OriginalActorVisual : Node3D
     public int SkinCount => _meshes.Count(mesh => mesh.Skin is not null);
     public int AnimationCount => _clips.Count;
     public AnimationPlayer? AnimationPlayer => _animationPlayer;
+    public MeshInstance3D? PrimaryMesh => _meshes.FirstOrDefault();
 
     public bool LoadOriginalScene(string path, float uniformScale = 1f)
     {
