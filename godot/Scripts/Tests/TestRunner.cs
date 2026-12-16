@@ -890,7 +890,11 @@ public partial class TestRunner : Node
         Check(SaveService.Instance.LoadSlot(2), "disk_save_load_slot_2");
 
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
-        GetTree().Quit(_failed == 0 ? 0 : 1);
+
+        // Allow queued nodes, physics shapes and renderer instances to flush
+        // before the headless process exits and reports resource/RID diagnostics.
+        GetTree().CreateTimer(.12).Timeout += () =>
+            GetTree().Quit(_failed == 0 ? 0 : 1);
     }
 
     private bool TestHeroAssetImport(string resourcePath, string uniqueClip)
