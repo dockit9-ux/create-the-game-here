@@ -163,8 +163,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
         bool valid = missingBones.Length == 0 && missingClips.Length == 0;
         root.SetMeta("eotr_import_validation_ok", valid);
-        root.SetMeta("eotr_missing_bones", new PackedStringArray(missingBones));
-        root.SetMeta("eotr_missing_clips", new PackedStringArray(missingClips));
+        root.SetMeta("eotr_missing_bones", missingBones);
+        root.SetMeta("eotr_missing_clips", missingClips);
 
         if (!valid)
         {
