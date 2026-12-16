@@ -197,13 +197,13 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     };
 
     private static string ActorOutputFolder(string family) =>
-        GeneratedActorsFolder + family switch
+        GeneratedActorsFolder + (family switch
         {
             "enemy" => "enemies/",
             "boss" => "bosses/",
             "npc" => "npcs/",
             _ => throw new ArgumentOutOfRangeException(nameof(family), family, "Unknown actor family.")
-        };
+        });
 
     private void ValidateMobileProjectSettings()
     {
