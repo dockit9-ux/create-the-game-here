@@ -7,6 +7,9 @@ namespace EchoesOfTheRift.Systems;
 public partial class WorldService : Node
 {
     public static WorldService Instance { get; private set; } = null!;
+    /// <summary>Raised when a region has been requested but is not yet committed.</summary>
+    public event Action<string, Vector3>? RegionTransitionRequested;
+    /// <summary>Raised only after the destination scene has passed readiness checks and committed.</summary>
     public event Action<string>? RegionChanged;
     public event Action<string>? LocationDiscovered;
     public event Action<string>? MapOpenRequested;
@@ -48,15 +51,41 @@ public partial class WorldService : Node
     public bool EnterRegion(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
-        if (!HasOriginalEnvironment(id)) return false;
-        if (!DiscoveredRegions.Contains(id) && !UnlockRegion(id)) return false;
+        RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(item => item.Id == id);
+        if (region is null || !HasOriginalEnvironment(id) ||
+            GameState.Instance.Level < region.UnlockLevel)
+            return false;
+
+        if (id == GameState.Instance.CurrentRegion)
+            return true;
+
+        Vector3 requestedSpawn = RegionSpawnPosition(id);
+        RegionTransitionRequested?.Invoke(id, requestedSpawn);
+        return true;
+    }
+
+    /// <summary>
+    /// Commits a destination only after WorldRegionLoader has made the authored
+    /// scene ready. Failed transitions must never call this method.
+    /// </summary>
+    public void CommitRegionTransition(string regionId, Vector3 spawnPosition)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        if (!GameCatalog.Regions.Any(region => region.Id == id) ||
+            !HasOriginalEnvironment(id))
+            throw new InvalidOperationException($"Cannot commit unavailable region '{id}'.");
+
         GameState.Instance.CurrentRegion = id;
+        GameState.Instance.PlayerPosition = spawnPosition;
+        DiscoveredRegions.Add(id);
+
         string[] weather = GameCatalog.GetRegion(id).Weather;
-        CurrentWeather = weather.Length == 0 ? "clear" : weather[GD.RandRange(0, weather.Length - 1)];
-        GameState.Instance.PlayerPosition = RegionSpawnPosition(id);
+        CurrentWeather = weather.Length == 0
+            ? "clear"
+            : weather[(int)GD.RandRange(0, weather.Length - 1)];
+
         RegionChanged?.Invoke(id);
         SaveService.Instance.RequestAutosave();
-        return true;
     }
 
     public Vector3 RegionSpawnPosition(string regionId)
@@ -132,13 +161,17 @@ public partial class WorldService : Node
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         if (!DiscoveredRegions.Contains(id) || !HasOriginalEnvironment(id) ||
-            !HasFastTravelShrineInRegion(id)) return false;
-        GameState.Instance.CurrentRegion = id;
-        GameState.Instance.PlayerPosition = spawnPosition;
-        string[] weather = GameCatalog.GetRegion(id).Weather;
-        CurrentWeather = weather.Length == 0 ? "clear" : weather[GD.RandRange(0, weather.Length - 1)];
-        RegionChanged?.Invoke(id);
-        SaveService.Instance.RequestAutosave();
+            !HasFastTravelShrineInRegion(id))
+            return false;
+
+        if (id == GameState.Instance.CurrentRegion)
+        {
+            GameState.Instance.PlayerPosition = spawnPosition;
+            SaveService.Instance.RequestAutosave();
+            return true;
+        }
+
+        RegionTransitionRequested?.Invoke(id, spawnPosition);
         return true;
     }
 
