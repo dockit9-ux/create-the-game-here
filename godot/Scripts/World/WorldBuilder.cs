@@ -204,7 +204,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             {
                 Name = "NPC_" + spec.NpcId.Replace('.', '_'),
                 NpcId = spec.NpcId,
-                Position = spec.Position,
+                Position = ResolveNpcGroundPosition(spec.Position),
                 CollisionLayer = 0,
                 CollisionMask = 1
             };
@@ -227,6 +227,29 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             $"{RegionPopulationCatalog.EnemiesFor(_region.Id).Count} enemies, " +
             $"boss={bossDefinition.Id}, {RegionPopulationCatalog.NpcsFor(_region.Id).Count} NPCs.");
         return true;
+    }
+
+    private Vector3 ResolveNpcGroundPosition(Vector3 requested)
+    {
+        if (GetWorld3D() is null)
+            return requested;
+
+        var query = PhysicsRayQueryParameters3D.Create(
+            requested + Vector3.Up * 22f,
+            requested - Vector3.Up * 22f,
+            collisionMask: 1);
+        query.CollideWithAreas = false;
+        query.CollideWithBodies = true;
+
+        Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+        if (!hit.TryGetValue("position", out Variant value))
+        {
+            GD.PushWarning($"No original terrain hit beneath NPC spawn {requested}; keeping authored position.");
+            return requested;
+        }
+
+        Vector3 ground = value.AsVector3();
+        return new Vector3(requested.X, ground.Y + .025f, requested.Z);
     }
 
     private void CreateRegionEnvironment()
