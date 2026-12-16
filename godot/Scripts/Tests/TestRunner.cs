@@ -12,6 +12,38 @@ public partial class TestRunner : Node
 
     public override void _Ready()
     {
+        var uiFactoryHost = new Control { Name = "PremiumUiFactoryTestHost" };
+        AddChild(uiFactoryHost);
+        CanvasLayer factoryCanvas = UI.PremiumCanvasUIFactory.CreateCanvas(
+            uiFactoryHost, "FactoryCanvas", 4, out Control factoryRoot, out Control safeArea);
+        PanelContainer factoryPanel = UI.PremiumCanvasUIFactory.CreatePanel(
+            factoryRoot, "FactoryPanel", new Vector2(320, 220));
+        Label factoryText = UI.PremiumCanvasUIFactory.CreateText(
+            factoryPanel, "FactoryText", "اختبار الواجهة", "UI Factory Test", 20);
+        bool factoryButtonPressed = false;
+        Button factoryButton = UI.PremiumCanvasUIFactory.CreateButton(
+            factoryPanel, "FactoryButton", "قبول", "Accept", new Vector2(120, 44),
+            () => factoryButtonPressed = true, primary: true);
+        factoryButton.EmitSignal(BaseButton.SignalName.Pressed);
+        float sliderValue = 0;
+        HSlider factorySlider = UI.PremiumCanvasUIFactory.CreateSlider(
+            factoryPanel, "FactorySlider", 0, 1, .1, .2, value => sliderValue = value);
+        factorySlider.Value = .7;
+        ProgressBar factoryBar = UI.PremiumCanvasUIFactory.CreateBar(
+            factoryPanel, "FactoryBar", Colors.Cyan, new Vector2(180, 12));
+        UI.PremiumCanvasUIFactory.SetBar(factoryBar, .42f);
+        Check(factoryCanvas.Layer == 4 && factoryRoot.GetParent() == factoryCanvas &&
+            safeArea.GetParent() == factoryRoot,
+            "premium_ui_factory_builds_canvas_and_safe_area_root");
+        Check(factoryPanel.GetParent() == factoryRoot && factoryText.Text.Length > 0 &&
+            factoryButtonPressed && Math.Abs(sliderValue - .7) < .001,
+            "premium_ui_factory_builds_panels_text_buttons_and_functional_sliders");
+        Check(Math.Abs(factoryBar.Value - .42) < .001 &&
+            UI.PremiumCanvasUIFactory.Localized("عربي", "English") ==
+                (LocaleService.Instance.IsRtl ? "عربي" : "English"),
+            "premium_ui_factory_sets_progress_and_localizes_arabic_english");
+        uiFactoryHost.Free();
+
         var invalidDamage = new DamageInfo(
             float.NaN,
             new Vector3(float.PositiveInfinity, 0, 0),
