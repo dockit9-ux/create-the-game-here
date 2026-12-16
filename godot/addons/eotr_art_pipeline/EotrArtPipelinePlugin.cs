@@ -85,7 +85,13 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         new("npc", "npc.ember.baran", "EOTR_Npc_npc_ember_baran.fbx"),
         new("npc", "npc.frost.helia", "EOTR_Npc_npc_frost_helia.fbx"),
         new("npc", "npc.mire.sada", "EOTR_Npc_npc_mire_sada.fbx"),
-        new("npc", "npc.citadel.orin", "EOTR_Npc_npc_citadel_orin.fbx")
+        new("npc", "npc.citadel.orin", "EOTR_Npc_npc_citadel_orin.fbx"),
+
+        new("merchant", "merchant.verdant.lina", "EOTR_Merchant_merchant_verdant_lina.fbx"),
+        new("merchant", "merchant.ember.tarek", "EOTR_Merchant_merchant_ember_tarek.fbx"),
+        new("merchant", "merchant.frost.edda", "EOTR_Merchant_merchant_frost_edda.fbx"),
+        new("merchant", "merchant.mire.nour", "EOTR_Merchant_merchant_mire_nour.fbx"),
+        new("merchant", "merchant.citadel.khal", "EOTR_Merchant_merchant_citadel_khal.fbx")
     ];
 
     public override void _EnterTree()
@@ -193,6 +199,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         "enemy" => "res://art/enemies/",
         "boss" => "res://art/bosses/",
         "npc" => "res://art/npcs/",
+        "merchant" => "res://art/merchants/",
         _ => throw new ArgumentOutOfRangeException(nameof(family), family, "Unknown actor family.")
     };
 
@@ -202,6 +209,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             "enemy" => "enemies/",
             "boss" => "bosses/",
             "npc" => "npcs/",
+            "merchant" => "merchants/",
             _ => throw new ArgumentOutOfRangeException(nameof(family), family, "Unknown actor family.")
         });
 
@@ -458,7 +466,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         ];
         string[] requiredClips = actor.Family switch
         {
-            "npc" => ["Idle", "Walk", "Run", "Talk", "Work", "Interact", "Victory", "Defeat"],
+            "npc" or "merchant" => ["Idle", "Walk", "Run", "Talk", "Work", "Interact", "Victory", "Defeat"],
             "boss" => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact",
                 "Dodge", "Block", "Parry", "Boss_Sweep", "Boss_Shockwave", "Boss_RiftProjectile"],
             _ => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact",
