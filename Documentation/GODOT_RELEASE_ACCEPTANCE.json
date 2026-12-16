@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "project": "ECHOES OF THE RIFT",
+  "updated": "2026-12-16",
+  "release_ready": false,
+  "policy": "A debug APK is not a finished game. Do not export or deliver an APK until every required master-prompt gate is accepted with traceable evidence.",
+  "gates": {
+    "unity_runtime_source_parity": {
+      "passed": false,
+      "evidence": [],
+      "notes": "All 86 preserved Unity runtime C# files must be ported, behavior-compared, integrated and tested."
+    },
+    "unity_editor_tool_parity": {
+      "passed": false,
+      "evidence": [],
+      "notes": "All nine Unity editor tools must be ported, deliberately superseded with documented equivalent workflows, or explicitly dispositioned."
+    },
+    "original_blender_and_asset_integrity": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Preserve original .blend, scripts, manifests and FBX files byte-for-byte; verify all required imports and materials."
+    },
+    "complete_hero_and_character_art": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Final hero base form, four transformations, enemy, boss and NPC production models, rigs, materials and animation."
+    },
+    "five_complete_regions_and_world_streaming": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Five authored regions, interiors, landmarks, traversal, navigation, spawn points and working asynchronous load/unload."
+    },
+    "animation_and_cinematics": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Full animation graph, weapon/form movesets and four distinct skippable transformation cinematics."
+    },
+    "combat_ai_bosses_and_abilities": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Weapon-specific combat, all enemy families, boss arenas/phases, all abilities, VFX, hit feedback and balance."
+    },
+    "rpg_progression_quests_and_interactions": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Inventory, equipment, skills, crafting, economy, quest chains, NPC sessions and all world interactions end-to-end."
+    },
+    "complete_audio_and_vfx": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Original/licensed music, SFX, ambience, dialogue, weather, combat and transformation presentation."
+    },
+    "arabic_english_localization": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Complete Arabic-first content, shaping, RTL, mixed-direction layout, fonts and English parity."
+    },
+    "offline_save_and_unity_migration": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Real Unity save fixtures v1-v8, three slots, corruption recovery and Android lifecycle tests."
+    },
+    "mobile_controls_and_accessibility": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Touch gestures, multitouch, safe areas, left-handed mode, vibration and accessibility on target devices."
+    },
+    "rendering_and_performance_acceptance": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Visual/material/light validation and sustained frame-time, memory, thermal, battery and stability measurements."
+    },
+    "full_playthrough_and_regression_qa": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Complete start-to-finish playthrough, no missing assets, no blockers, regression and acceptance evidence."
+    },
+    "android_device_acceptance": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Only after all content gates: install and test on Realme X2 Pro / Android 11 and document results."
+    },
+    "final_release_security_and_packaging": {
+      "passed": false,
+      "evidence": [],
+      "notes": "Only after all other gates: release signing, manifest/ABI verification and final artifact checks."
+    }
+  }
+}
