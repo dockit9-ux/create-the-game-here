@@ -101,6 +101,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
     private bool _rangedAttack;
     private NavigationAgent3D? _navigation;
     private MeshInstance3D? _visual;
+    private OriginalActorVisual? _actorVisual;
 
     public bool HasPatrolRoute => PatrolWaypoints is not null && PatrolWaypoints.Count >= 2;
 
@@ -112,8 +113,62 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         Configure(ArchetypeId);
         _navigation = GetNodeOrNull<NavigationAgent3D>("NavigationAgent3D");
         _visual = GetNodeOrNull<MeshInstance3D>("Visual");
+        if (_visual is not null)
+            _visual.Visible = false; // production actor meshes are loaded from the original Blender rig
+        if (!AttachOriginalActorVisual())
+        {
+            GD.PushError($"Enemy '{ArchetypeId}' cannot spawn without its original rigged model.");
+            QueueFree();
+            return;
+        }
         Target = PlayerTargetResolver.Resolve(GetTree());
         RefreshMaterial();
+        PlayActorAnimation("Idle", restart: true);
+    }
+
+    private bool AttachOriginalActorVisual()
+    {
+        string sourcePath = IsBoss && !string.IsNullOrWhiteSpace(BossId)
+            ? World.ActorSceneCatalog.BossScenePath(BossId)
+            : World.ActorSceneCatalog.EnemyScenePath(ArchetypeId);
+
+        if (!ResourceLoader.Exists(sourcePath, "PackedScene"))
+            return false;
+
+        var visual = new OriginalActorVisual
+        {
+            Name = "OriginalActorVisual",
+            Position = Vector3.Zero
+        };
+        AddChild(visual);
+        float scale = IsBoss ? 1f : .78f;
+        if (!visual.LoadOriginalScene(sourcePath, scale))
+        {
+            visual.QueueFree();
+            return false;
+        }
+
+        _actorVisual = visual;
+        return true;
+    }
+
+    protected bool PlayActorAnimation(string clip, bool restart = false, float speed = 1f) =>
+        _actorVisual?.Play(clip, restart, speed) ?? false;
+
+    private void UpdateActorLocomotionAnimation()
+    {
+        if (_actorVisual is null || _telegraphClock > 0 || RecoveryRemaining > 0)
+            return;
+
+        string clip = State switch
+        {
+            EnemyState.Chasing => "Run",
+            EnemyState.Roaming => "Walk",
+            EnemyState.Attacking => "Idle",
+            EnemyState.Dead => "Defeat",
+            _ => "Idle"
+        };
+        _actorVisual.Play(clip);
     }
 
     public void Configure(string archetype)
@@ -335,6 +390,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         }
 
         ApplyMovement(delta);
+        UpdateActorLocomotionAnimation();
     }
 
     private void Think()
@@ -487,6 +543,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         _warnedPosition = Target.GlobalPosition;
         _telegraphClock = _attackTelegraphSeconds;
         AttackCooldown = AttackCooldownDuration;
+        PlayActorAnimation(_heavyTelegraph ? "Attack_Heavy" : "Attack_Light", restart: true);
         RefreshMaterial(true);
     }
 
@@ -754,6 +811,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
     public virtual void TakeDamage(float amount, Vector3 sourcePosition)
     {
         if (_dead || amount <= 0) return;
+        PlayActorAnimation("HitReact", restart: true);
         Health = Math.Max(0, Health - amount * _damageTakenMultiplier);
         if (sourcePosition != Vector3.Zero)
         {
@@ -769,6 +827,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         if (_dead) return;
         _dead = true;
         State = EnemyState.Dead;
+        PlayActorAnimation("Defeat", restart: true);
         RemoveFromGroup("enemies");
         ProgressionService.Instance.AddExperience(XpReward);
         if (CurrencyReward > 0) InventoryService.Instance.AddCurrency(CurrencyReward);
