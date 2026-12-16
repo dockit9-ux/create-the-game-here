@@ -28,10 +28,14 @@ public partial class BossCharacter : EnemyCharacter
     public override void _Ready()
     {
         IsBoss = true;
+        _definition = GameCatalog.Bosses.FirstOrDefault(b => b.Id == BossId) ??
+            GameCatalog.Bosses.FirstOrDefault(b => b.RegionId == GameState.Instance.CurrentRegion);
+        if (_definition is not null)
+            BossId = _definition.Id;
+
         base._Ready();
         AddToGroup("bosses");
 
-        _definition = GameCatalog.Bosses.FirstOrDefault(b => b.RegionId == GameState.Instance.CurrentRegion);
         if (_definition is null)
         {
             GD.PushWarning($"No original boss data for region '{GameState.Instance.CurrentRegion}'.");
@@ -107,6 +111,14 @@ public partial class BossCharacter : EnemyCharacter
 
         _pendingPattern = pattern;
         _warnedPosition = Target.GlobalPosition;
+        string animation = pattern.Style switch
+        {
+            BossAttackStyle.MeleeSweep => "Boss_Sweep",
+            BossAttackStyle.GroundShockwave => "Boss_Shockwave",
+            BossAttackStyle.RiftProjectile => "Boss_RiftProjectile",
+            _ => "Attack_Heavy"
+        };
+        PlayActorAnimation(animation, restart: true);
         float phaseCooldown = BossTuning.CooldownMultiplier(_phaseIndex);
         _telegraphClock = pattern.TelegraphSeconds;
         AttackCooldown = pattern.CooldownSeconds * phaseCooldown;
@@ -312,6 +324,7 @@ public partial class BossCharacter : EnemyCharacter
         if (phase <= _phaseIndex) return;
 
         _phaseIndex = phase;
+        PlayActorAnimation("Boss_Shockwave", restart: true);
         AttackCooldown = Math.Min(AttackCooldown, .5);
         RecoveryRemaining = Math.Min(RecoveryRemaining, .35);
         MoveSpeed *= BossTuning.PhaseMovementMultiplier;
