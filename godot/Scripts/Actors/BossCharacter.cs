@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 
@@ -150,7 +151,7 @@ public partial class BossCharacter : EnemyCharacter
                     distance <= pattern.MaximumRange + .35f &&
                     (distance < .05f || (-GlobalBasis.Z).Dot(offset.Normalized()) >= .15f);
                 if (remainedInTelegraph && inArc)
-                    Target.TakeDamage(pattern.Damage * phaseDamage, GlobalPosition, this);
+                    Target.ReceiveDamage(new DamageInfo(pattern.Damage * phaseDamage, Target.GlobalPosition, (Target.GlobalPosition - GlobalPosition).Normalized(), this));
                 break;
             }
             case BossAttackStyle.GroundShockwave:
@@ -170,7 +171,7 @@ public partial class BossCharacter : EnemyCharacter
         // inside it, not just the current lock-on target.
         if (Target is not null && GodotObject.IsInstanceValid(Target) &&
             Target.GlobalPosition.DistanceTo(GlobalPosition) <= attack.Radius)
-            Target.TakeDamage(attack.Damage * multiplier, GlobalPosition, this);
+            Target.ReceiveDamage(new DamageInfo(attack.Damage * multiplier, Target.GlobalPosition, (Target.GlobalPosition - GlobalPosition).Normalized(), this));
 
         foreach (Node node in GetTree().GetNodesInGroup("enemies"))
         {
@@ -178,7 +179,7 @@ public partial class BossCharacter : EnemyCharacter
                 !GodotObject.IsInstanceValid(enemy) || enemy.Health <= 0)
                 continue;
             if (enemy.GlobalPosition.DistanceTo(GlobalPosition) <= attack.Radius)
-                enemy.TakeDamage(attack.Damage * multiplier, GlobalPosition);
+                enemy.ReceiveDamage(new DamageInfo(attack.Damage * multiplier, enemy.GlobalPosition, (enemy.GlobalPosition - GlobalPosition).Normalized(), this));
         }
 
         foreach (Node node in GetTree().GetNodesInGroup("destructibles"))
@@ -187,7 +188,7 @@ public partial class BossCharacter : EnemyCharacter
                 !GodotObject.IsInstanceValid(destructible))
                 continue;
             if (destructible.GlobalPosition.DistanceTo(GlobalPosition) <= attack.Radius)
-                destructible.ApplyDamage(attack.Damage * multiplier, GlobalPosition);
+                destructible.ReceiveDamage(new DamageInfo(attack.Damage * multiplier, destructible.GlobalPosition, (destructible.GlobalPosition - GlobalPosition).Normalized(), this));
         }
     }
 
