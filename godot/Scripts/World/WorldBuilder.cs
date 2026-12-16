@@ -131,9 +131,9 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
-        if (!CreateOriginalRegionPopulation())
+        if (!CreateOriginalRegionPopulation(out string populationFailure))
         {
-            Fail($"Original enemy, boss or NPC population could not be instantiated for '{_region.Id}'.");
+            Fail(populationFailure);
             return;
         }
 
@@ -145,111 +145,15 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, collisionShapes={collisionShapeCount}.");
     }
 
-    private bool CreateOriginalRegionPopulation()
+    private bool CreateOriginalRegionPopulation(out string failure)
     {
-        PackedScene? enemyTemplate = ResourceLoader.Load<PackedScene>("res://scenes/actors/enemy.tscn");
-        PackedScene? bossTemplate = ResourceLoader.Load<PackedScene>("res://scenes/actors/boss.tscn");
-        if (enemyTemplate is null || bossTemplate is null)
-        {
-            GD.PushError("[EOTR][WORLD] Enemy or boss controller scene is missing.");
+        if (!RegionPopulationComposer.TryCompose(
+            this, _region, out RegionPopulationSummary population, out failure))
             return false;
-        }
-
-        foreach (EnemySpawnSpec spec in RegionPopulationCatalog.EnemiesFor(_region.Id))
-        {
-            if (!ActorSceneCatalog.HasEnemy(spec.ArchetypeId))
-                return false;
-
-            EnemyCharacter? enemy = enemyTemplate.Instantiate<EnemyCharacter>();
-            if (enemy is null)
-                return false;
-
-            enemy.ArchetypeId = spec.ArchetypeId;
-            enemy.Name = "Enemy_" + spec.ArchetypeId + "_" + GetChildCount();
-            enemy.Position = spec.Position;
-            Vector3 offset = spec.PatrolOffset;
-            enemy.ConfigurePatrol(
-            [
-                spec.Position + offset,
-                spec.Position - offset
-            ]);
-            AddChild(enemy);
-        }
-
-        BossDefinition? bossDefinition = RegionPopulationCatalog.BossFor(_region.Id);
-        if (bossDefinition is null || !ActorSceneCatalog.HasBoss(bossDefinition.Id))
-            return false;
-
-        if (!WorldService.Instance.CompletedBosses.Contains(bossDefinition.Id))
-        {
-            BossCharacter? boss = bossTemplate.Instantiate<BossCharacter>();
-            if (boss is null)
-                return false;
-
-            boss.BossId = bossDefinition.Id;
-            boss.Name = "Boss_" + bossDefinition.Id.Replace('.', '_');
-            MapLocationDefinition? bossLocation = GameCatalog.MapLocations.FirstOrDefault(location =>
-                location.RegionId == _region.Id && location.Kind == MapLocationKind.Boss);
-            boss.Position = bossLocation?.TravelPosition ?? new Vector3(0, .8f, 0);
-            AddChild(boss);
-        }
-
-        foreach (NpcSpawnSpec spec in RegionPopulationCatalog.NpcsFor(_region.Id))
-        {
-            string npcScenePath = ActorSceneCatalog.NpcScenePath(spec.NpcId);
-            if (!ActorSceneCatalog.HasNpc(spec.NpcId))
-                return false;
-
-            var npc = new NpcDialogueController
-            {
-                Name = "NPC_" + spec.NpcId.Replace('.', '_'),
-                NpcId = spec.NpcId,
-                Position = ResolveNpcGroundPosition(spec.Position),
-                CollisionLayer = 0,
-                CollisionMask = 1
-            };
-            npc.AddChild(new CollisionShape3D
-            {
-                Name = "DialogueInteractionRadius",
-                Shape = new SphereShape3D { Radius = 1.35f }
-            });
-
-            if (!npc.AttachOriginalVisual(npcScenePath))
-            {
-                npc.Free();
-                return false;
-            }
-
-            AddChild(npc);
-        }
 
         GD.Print($"[EOTR][WORLD] Original population spawned for '{_region.Id}': " +
-            $"{RegionPopulationCatalog.EnemiesFor(_region.Id).Count} enemies, " +
-            $"boss={bossDefinition.Id}, {RegionPopulationCatalog.NpcsFor(_region.Id).Count} NPCs.");
+            $"{population.Enemies} enemies, {population.Bosses} active boss, {population.Npcs} NPCs.");
         return true;
-    }
-
-    private Vector3 ResolveNpcGroundPosition(Vector3 requested)
-    {
-        if (GetWorld3D() is null)
-            return requested;
-
-        var query = PhysicsRayQueryParameters3D.Create(
-            requested + Vector3.Up * 22f,
-            requested - Vector3.Up * 22f,
-            collisionMask: 1);
-        query.CollideWithAreas = false;
-        query.CollideWithBodies = true;
-
-        Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
-        if (!hit.TryGetValue("position", out Variant value))
-        {
-            GD.PushWarning($"No original terrain hit beneath NPC spawn {requested}; keeping authored position.");
-            return requested;
-        }
-
-        Vector3 ground = value.AsVector3();
-        return new Vector3(requested.X, ground.Y + .025f, requested.Z);
     }
 
     private void CreateRegionEnvironment()
