@@ -31,6 +31,24 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private const string GeneratedCharactersFolder = "res://scenes/generated/characters/";
     private const string GeneratedRegionsFolder = "res://scenes/generated/regions/";
 
+    private sealed record RegionArtSpec(string Id, string ShortName, string SourceFolder);
+
+    private static readonly RegionArtSpec[] AdditionalRegions =
+    [
+        new("ember_scar", "EmberScar", "res://art/regions/ember_scar/"),
+        new("frostveil", "Frostveil", "res://art/regions/frostveil/"),
+        new("drowned_mire", "DrownedMire", "res://art/regions/drowned_mire/"),
+        new("hollow_citadel", "HollowCitadel", "res://art/regions/hollow_citadel/")
+    ];
+
+    private static readonly string[] RequiredRegionFiles =
+    [
+        "EOTR_{0}_Environment_LOD0.fbx",
+        "EOTR_{0}_Environment_LOD1.fbx",
+        "EOTR_{0}_Environment_LOD2.fbx",
+        "EOTR_{0}_TerrainCollision.fbx"
+    ];
+
     public override void _EnterTree()
     {
         _postImport = new EotrScenePostImportPlugin();
@@ -100,8 +118,28 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             "EOTR_VerdantReach_TerrainCollision.fbx"
         ];
 
-        return environmentSources.All(fileName =>
-            ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene"));
+        if (!environmentSources.All(fileName =>
+            ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene")))
+            return false;
+
+        // Newly added regions are optional until their original .fbx batch exists.
+        // Once any source file is present, all four source resources must import.
+        foreach (RegionArtSpec region in AdditionalRegions)
+        {
+            string[] required = RequiredRegionFiles
+                .Select(pattern => string.Format(pattern, region.ShortName))
+                .ToArray();
+            bool anySourceExists = required.Any(fileName =>
+                FileAccess.FileExists(region.SourceFolder + fileName));
+            if (!anySourceExists)
+                continue;
+
+            if (!required.All(fileName =>
+                ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")))
+                return false;
+        }
+
+        return true;
     }
 
     private void ValidateMobileProjectSettings()
@@ -261,8 +299,20 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         }
 
         bool environmentBuilt = BuildVerdantReachScene();
+        int additionalRegionsBuilt = 0;
+        foreach (RegionArtSpec region in AdditionalRegions)
+        {
+            string sourceCheck = string.Format(RequiredRegionFiles[0], region.ShortName);
+            if (!FileAccess.FileExists(region.SourceFolder + sourceCheck))
+                continue;
+
+            if (BuildAdditionalRegionScene(region))
+                additionalRegionsBuilt++;
+        }
+
         GD.Print($"[EOTR][ART] Derived scene pipeline finished: " +
-            $"{builtHeroes}/{Heroes.Length} hero scenes, Verdant Reach scene={environmentBuilt}.");
+            $"{builtHeroes}/{Heroes.Length} hero scenes, Verdant Reach={environmentBuilt}, " +
+            $"additional authored regions={additionalRegionsBuilt}/{AdditionalRegions.Length}.");
     }
 
     private bool ValidateHeroInstance(Node root, string form, string signatureClip)
@@ -364,6 +414,72 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         catch (Exception exception)
         {
             GD.PushError("EOTR could not build the derived Verdant Reach art scene: " + exception);
+            return false;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(root))
+                root.Free();
+        }
+    }
+
+    private bool BuildAdditionalRegionScene(RegionArtSpec region)
+    {
+        var root = new Node3D { Name = "EOTR_" + region.ShortName + "_Art" };
+        try
+        {
+            (float begin, float end)[] ranges = [(0, 42), (42, 90), (90, 190)];
+            for (int index = 0; index < 3; index++)
+            {
+                string fileName = string.Format(RequiredRegionFiles[index], region.ShortName);
+                if (!TryLoadOriginalScene(region.SourceFolder + fileName, out PackedScene? source) ||
+                    source is null)
+                    return false;
+
+                if (source.Instantiate() is not Node3D lod)
+                {
+                    GD.PushError($"{region.Id} LOD{index} source must import with a Node3D root.");
+                    return false;
+                }
+
+                lod.Name = $"LOD{index}_Original";
+                ApplyLodRange(lod, ranges[index].begin, ranges[index].end);
+                root.AddChild(lod);
+                SetOwnerRecursively(lod, root);
+            }
+
+            string collisionFile = string.Format(RequiredRegionFiles[3], region.ShortName);
+            if (!TryLoadOriginalScene(region.SourceFolder + collisionFile,
+                    out PackedScene? collisionSource) || collisionSource is null)
+                return false;
+
+            if (collisionSource.Instantiate() is not Node3D collisionRoot)
+            {
+                GD.PushError($"{region.Id} terrain collider source must import with a Node3D root.");
+                return false;
+            }
+
+            collisionRoot.Name = "OriginalTerrainCollision";
+            root.AddChild(collisionRoot);
+            int collisionCount = CreateOriginalTerrainColliders(collisionRoot, root);
+            if (collisionCount <= 0)
+            {
+                GD.PushError($"{region.Id} produced no original static terrain collision shapes.");
+                return false;
+            }
+
+            collisionRoot.Visible = false;
+            SetOwnerRecursively(collisionRoot, root);
+
+            string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_Art.tscn";
+            bool saved = SaveDerivedScene(root, destination);
+            if (saved)
+                GD.Print($"[EOTR][ART] Region '{region.Id}' has original LOD0/1/2 and {collisionCount} collider(s).");
+            return saved;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"EOTR could not build region art scene '{region.Id}': {exception}");
             return false;
         }
         finally
