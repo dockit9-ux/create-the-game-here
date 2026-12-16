@@ -100,10 +100,10 @@ public partial class WorldService : Node
         return id switch
         {
             "verdant_reach" => new Vector3(0, 1, 0),
-            "ember_scar" => new Vector3(-3, 1, -2),
-            "frostveil" => new Vector3(0, 1, 2),
-            "drowned_mire" => new Vector3(3, 1, -2),
-            "hollow_citadel" => new Vector3(0, 1, -6),
+            "ember_scar" => new Vector3(-18, .7f, 18),
+            "frostveil" => new Vector3(-18, .7f, 17),
+            "drowned_mire" => new Vector3(-18, .55f, 17),
+            "hollow_citadel" => new Vector3(-18, .8f, 18),
             _ => Vector3.Zero
         };
     }
