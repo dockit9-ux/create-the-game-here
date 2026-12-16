@@ -1,0 +1,171 @@
+using Godot;
+using EchoesOfTheRift.Actors;
+using EchoesOfTheRift.Core;
+using EchoesOfTheRift.Systems;
+
+namespace EchoesOfTheRift.World;
+
+/// <summary>
+/// The single source of truth for instantiating a region's actual gameplay
+/// population. Both WorldBuilder and the headless acceptance suite use this
+/// exact composer; missing original rigs fail the whole candidate region.
+/// </summary>
+public readonly record struct RegionPopulationSummary(int Enemies, int Bosses, int Npcs);
+
+public static class RegionPopulationComposer
+{
+    public static bool TryCompose(Node3D regionRoot, RegionDefinition region,
+        out RegionPopulationSummary summary, out string failure)
+    {
+        summary = default;
+        failure = "";
+
+        if (regionRoot is null || !GodotObject.IsInstanceValid(regionRoot) ||
+            !regionRoot.IsInsideTree())
+        {
+            failure = "Region population requires a live Node3D parent.";
+            return false;
+        }
+
+        if (!RegionPopulationCatalog.HasCompleteOriginalPopulation(region.Id, out string[] missing))
+        {
+            failure = $"Original population assets are incomplete for '{region.Id}': {string.Join(", ", missing)}.";
+            return false;
+        }
+
+        PackedScene? enemyTemplate = ResourceLoader.Load<PackedScene>("res://scenes/actors/enemy.tscn");
+        PackedScene? bossTemplate = ResourceLoader.Load<PackedScene>("res://scenes/actors/boss.tscn");
+        if (enemyTemplate is null || bossTemplate is null)
+        {
+            failure = "Enemy or boss controller scene is missing.";
+            return false;
+        }
+
+        var created = new List<Node>();
+        int enemyCount = 0;
+        int bossCount = 0;
+        int npcCount = 0;
+
+        foreach (EnemySpawnSpec spec in RegionPopulationCatalog.EnemiesFor(region.Id))
+        {
+            if (!ActorSceneCatalog.HasEnemy(spec.ArchetypeId))
+                return Fail($"Missing original enemy scene '{spec.ArchetypeId}'.", created, out summary, out failure);
+
+            EnemyCharacter? enemy = enemyTemplate.Instantiate<EnemyCharacter>();
+            if (enemy is null)
+                return Fail($"Could not instantiate enemy controller '{spec.ArchetypeId}'.", created, out summary, out failure);
+
+            enemy.ArchetypeId = spec.ArchetypeId;
+            enemy.Name = $"Enemy_{spec.ArchetypeId}_{enemyCount}";
+            enemy.Position = spec.Position;
+            Vector3 offset = spec.PatrolOffset;
+            enemy.ConfigurePatrol(
+            [
+                spec.Position + offset,
+                spec.Position - offset
+            ]);
+
+            regionRoot.AddChild(enemy);
+            created.Add(enemy);
+            if (!enemy.HasOriginalActorVisual)
+                return Fail($"Enemy '{spec.ArchetypeId}' did not load its original skinned visual.", created, out summary, out failure);
+            enemyCount++;
+        }
+
+        BossDefinition? bossDefinition = RegionPopulationCatalog.BossFor(region.Id);
+        if (bossDefinition is null || !ActorSceneCatalog.HasBoss(bossDefinition.Id))
+            return Fail($"Missing original boss definition or rig for region '{region.Id}'.", created, out summary, out failure);
+
+        if (!WorldService.Instance.CompletedBosses.Contains(bossDefinition.Id))
+        {
+            BossCharacter? boss = bossTemplate.Instantiate<BossCharacter>();
+            if (boss is null)
+                return Fail($"Could not instantiate boss controller '{bossDefinition.Id}'.", created, out summary, out failure);
+
+            boss.BossId = bossDefinition.Id;
+            boss.Name = "Boss_" + bossDefinition.Id.Replace('.', '_');
+            MapLocationDefinition? bossLocation = GameCatalog.MapLocations.FirstOrDefault(location =>
+                location.RegionId == region.Id && location.Kind == MapLocationKind.Boss);
+            boss.Position = bossLocation?.TravelPosition ?? new Vector3(0, .8f, 0);
+
+            regionRoot.AddChild(boss);
+            created.Add(boss);
+            if (!boss.HasOriginalActorVisual)
+                return Fail($"Boss '{bossDefinition.Id}' did not load its original skinned visual.", created, out summary, out failure);
+            bossCount++;
+        }
+
+        foreach (NpcSpawnSpec spec in RegionPopulationCatalog.NpcsFor(region.Id))
+        {
+            string scenePath = ActorSceneCatalog.NpcScenePath(spec.NpcId);
+            if (!ActorSceneCatalog.HasNpc(spec.NpcId))
+                return Fail($"Missing original NPC scene '{spec.NpcId}'.", created, out summary, out failure);
+
+            var npc = new NpcDialogueController
+            {
+                Name = "NPC_" + spec.NpcId.Replace('.', '_'),
+                NpcId = spec.NpcId,
+                Position = ResolveNpcGroundPosition(regionRoot, spec.Position),
+                CollisionLayer = 0,
+                CollisionMask = 1
+            };
+            npc.AddChild(new CollisionShape3D
+            {
+                Name = "DialogueInteractionRadius",
+                Shape = new SphereShape3D { Radius = 1.35f }
+            });
+
+            if (!npc.AttachOriginalVisual(scenePath))
+            {
+                npc.Free();
+                return Fail($"NPC '{spec.NpcId}' could not load its original skinned visual.", created, out summary, out failure);
+            }
+
+            regionRoot.AddChild(npc);
+            created.Add(npc);
+            if (!npc.HasOriginalActorVisual)
+                return Fail($"NPC '{spec.NpcId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
+            npcCount++;
+        }
+
+        summary = new RegionPopulationSummary(enemyCount, bossCount, npcCount);
+        GD.Print($"[EOTR][WORLD] Original region population accepted for '{region.Id}': " +
+            $"{enemyCount} enemies, {bossCount} active boss, {npcCount} NPCs.");
+        return true;
+    }
+
+    private static Vector3 ResolveNpcGroundPosition(Node3D regionRoot, Vector3 requested)
+    {
+        if (regionRoot.GetWorld3D() is null)
+            return requested;
+
+        var query = PhysicsRayQueryParameters3D.Create(
+            requested + Vector3.Up * 22f,
+            requested - Vector3.Up * 22f,
+            collisionMask: 1);
+        query.CollideWithAreas = false;
+        query.CollideWithBodies = true;
+
+        Godot.Collections.Dictionary hit = regionRoot.GetWorld3D().DirectSpaceState.IntersectRay(query);
+        if (!hit.TryGetValue("position", out Variant value))
+            return requested;
+
+        Vector3 ground = value.AsVector3();
+        return new Vector3(requested.X, ground.Y + .025f, requested.Z);
+    }
+
+    private static bool Fail(string reason, IEnumerable<Node> created,
+        out RegionPopulationSummary summary, out string failure)
+    {
+        foreach (Node node in created)
+        {
+            if (GodotObject.IsInstanceValid(node))
+                node.QueueFree();
+        }
+
+        summary = default;
+        failure = reason;
+        GD.PushError("[EOTR][WORLD] Original population rejected: " + reason);
+        return false;
+    }
+}
