@@ -1,21 +1,16 @@
 name: Godot 4.8 C# Android Debug APK
 
 on:
-  push:
-    branches:
-      - migration/godot-4.8-csharp
-    paths:
-      - "godot/**"
-      - "Documentation/GODOT_*.md"
-      - ".github/workflows/godot-android.yml"
-  pull_request:
-    branches:
-      - migration/godot-4.8-csharp
-    paths:
-      - "godot/**"
-      - "Documentation/GODOT_*.md"
-      - ".github/workflows/godot-android.yml"
+  # APK production is intentionally locked during migration and content creation.
+  # It can only be started manually after the owner confirms final acceptance;
+  # the release-gate validator below independently verifies every required gate.
   workflow_dispatch:
+    inputs:
+      final_acceptance_confirmed:
+        description: "Confirm every master-prompt, source-port, asset, gameplay, device and QA gate is complete"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -26,10 +21,14 @@ concurrency:
 
 jobs:
   android-debug:
-    name: Import, compile C#, test and export ARM64 APK
+    if: ${{ inputs.final_acceptance_confirmed == true }}
+    name: Final acceptance-gated Android ARM64 export
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
+      - name: Enforce complete-game release gates before any Android toolchain setup
+        run: python3 godot/tools/validate_release_gate.py
+
       - name: Checkout repository
         uses: actions/checkout@v5
 
