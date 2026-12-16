@@ -8,7 +8,7 @@ public partial class WorldService : Node
 {
     public static WorldService Instance { get; private set; } = null!;
     /// <summary>Raised when a region has been requested but is not yet committed.</summary>
-    public event Action<string, Vector3>? RegionTransitionRequested;
+    public event Action<string, Vector3, bool>? RegionTransitionRequested;
     /// <summary>Raised only after the destination scene has passed readiness checks and committed.</summary>
     public event Action<string>? RegionChanged;
     public event Action<string>? LocationDiscovered;
@@ -57,7 +57,7 @@ public partial class WorldService : Node
             return false;
 
         Vector3 requestedSpawn = RegionSpawnPosition(id);
-        RegionTransitionRequested.Invoke(id, requestedSpawn);
+        RegionTransitionRequested.Invoke(id, requestedSpawn, useAuthoredSpawnPoint: true);
         return true;
     }
 
@@ -164,7 +164,7 @@ public partial class WorldService : Node
         if (RegionTransitionRequested is null)
             return false;
 
-        RegionTransitionRequested.Invoke(id, spawnPosition);
+        RegionTransitionRequested.Invoke(id, spawnPosition, useAuthoredSpawnPoint: false);
         return true;
     }
 
