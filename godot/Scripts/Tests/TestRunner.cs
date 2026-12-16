@@ -28,7 +28,7 @@ public partial class TestRunner : Node
             -5f, new Vector3(1, 2, 3), new Vector3(0, 0, -4), null);
         Check(normalizedDamage.Amount == 0 &&
             normalizedDamage.Point.IsEqualApprox(new Vector3(1, 2, 3)) &&
-            normalizedDamage.Direction.IsEqualApprox(Vector3.Back),
+            normalizedDamage.Direction.IsEqualApprox(Vector3.Forward),
             "damage_info_clamps_negative_amount_and_normalizes_direction");
 
         Check(typeof(IDamageable).IsAssignableFrom(typeof(Actors.PlayerCharacter)) &&
