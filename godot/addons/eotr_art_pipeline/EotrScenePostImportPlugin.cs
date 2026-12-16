@@ -52,6 +52,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         else if (profile.StartsWith("environment_lod", StringComparison.Ordinal) ||
                  profile.StartsWith("region_lod", StringComparison.Ordinal))
             ApplyLodProfile(scene, profile);
+        else if (profile.StartsWith("actor_", StringComparison.Ordinal))
+            ValidateActorRig(scene, profile);
         else if (profile == "terrain_collision")
             ApplyTerrainCollisionProfile(scene);
     }
@@ -92,6 +94,13 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             if (fileName.EndsWith("_TerrainCollision", StringComparison.OrdinalIgnoreCase))
                 return "terrain_collision";
         }
+
+        if (sourcePath.StartsWith("res://art/enemies/", StringComparison.Ordinal))
+            return "actor_enemy";
+        if (sourcePath.StartsWith("res://art/bosses/", StringComparison.Ordinal))
+            return "actor_boss";
+        if (sourcePath.StartsWith("res://art/npcs/", StringComparison.Ordinal))
+            return "actor_npc";
 
         return "none";
     }
@@ -189,6 +198,58 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
         GD.Print($"[EOTR][IMPORT] Hero '{form}' passed rig/animation import policy " +
             $"({skeleton.GetBoneCount()} bones, {clips.Count} clips).");
+    }
+
+    private static void ValidateActorRig(Node root, string profile)
+    {
+        string family = profile["actor_".Length..];
+        List<Skeleton3D> skeletons = Descendants<Skeleton3D>(root).ToList();
+        List<AnimationPlayer> players = Descendants<AnimationPlayer>(root).ToList();
+        bool hasSkin = Descendants<MeshInstance3D>(root)
+            .Any(mesh => mesh.Mesh is not null && mesh.Skin is not null);
+        Skeleton3D? skeleton = skeletons.OrderByDescending(item => item.GetBoneCount()).FirstOrDefault();
+        HashSet<string> bones = skeleton is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : Enumerable.Range(0, skeleton.GetBoneCount())
+                .Select(index => skeleton.GetBoneName(index).ToString())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string[] missingBones = RequiredBoneNames.Where(name => !bones.Contains(name)).ToArray();
+
+        HashSet<string> clips = players.SelectMany(player => player.GetAnimationList())
+            .Select(name => CanonicalClipName(name.ToString()))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string[] requiredClips = family switch
+        {
+            "npc" => ["Idle", "Walk", "Talk", "Work", "Interact"],
+            "boss" => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
+                "HitReact", "Dodge", "Boss_Sweep", "Boss_Shockwave", "Boss_RiftProjectile"],
+            _ => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
+                "HitReact", "Dodge", "Block", "Parry"]
+        };
+        string[] missingClips = requiredClips.Where(name => !clips.Contains(name)).ToArray();
+        bool valid = hasSkin && skeleton is not null &&
+            skeleton.GetBoneCount() >= RequiredBoneNames.Length &&
+            missingBones.Length == 0 && missingClips.Length == 0;
+        root.SetMeta("eotr_actor_family", family);
+        root.SetMeta("eotr_import_validation_ok", valid);
+        root.SetMeta("eotr_missing_bones", missingBones);
+        root.SetMeta("eotr_missing_clips", missingClips);
+        root.SetMeta("eotr_vertex_mesh_count",
+            Descendants<MeshInstance3D>(root).Count(mesh => mesh.Mesh is not null));
+
+        if (!valid)
+        {
+            GD.PushError(
+                $"EOTR {family} original FBX failed rig/animation acceptance. " +
+                $"Skin={hasSkin}; bones={skeleton?.GetBoneCount() ?? 0}; " +
+                $"missing bones=[{string.Join(", ", missingBones)}]; " +
+                $"missing clips=[{string.Join(", ", missingClips)}].");
+            return;
+        }
+
+        GD.Print($"[EOTR][IMPORT] {family} actor passed production rig policy: " +
+            $"{skeleton!.GetBoneCount()} bones, {clips.Count} clips, " +
+            $"{Descendants<MeshInstance3D>(root).Count(mesh => mesh.Mesh is not null)} mesh.");
     }
 
     private static void ApplyLodProfile(Node root, string profile)
