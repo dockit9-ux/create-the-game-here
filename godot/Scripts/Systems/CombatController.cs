@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.World;
@@ -263,7 +264,7 @@ public partial class CombatController : Node
             if (node is not EnemyCharacter enemy || !GodotObject.IsInstanceValid(enemy)) continue;
             if (!IsWithinCurrentAttack(enemy.GlobalPosition, attackOrigin, forward)) continue;
             if (!_hitTargets.Add(enemy.GetInstanceId())) continue;
-            enemy.TakeDamage(_attackDamage, _owner.GlobalPosition);
+            enemy.ReceiveDamage(new DamageInfo(_attackDamage, enemy.GlobalPosition, (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
         }
 
@@ -272,7 +273,7 @@ public partial class CombatController : Node
             if (node is not WorldDestructible destructible || !GodotObject.IsInstanceValid(destructible)) continue;
             if (!IsWithinCurrentAttack(destructible.GlobalPosition, attackOrigin, forward)) continue;
             if (!_hitTargets.Add(destructible.GetInstanceId())) continue;
-            destructible.ApplyDamage(_attackDamage, _owner.GlobalPosition);
+            destructible.ReceiveDamage(new DamageInfo(_attackDamage, destructible.GlobalPosition, (destructible.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
         }
     }
 
@@ -530,7 +531,7 @@ public partial class CombatController : Node
             if (fromCenter.LengthSquared() > radius * radius)
                 continue;
 
-            enemy.TakeDamage(damage, _owner.GlobalPosition);
+            enemy.ReceiveDamage(new DamageInfo(damage, enemy.GlobalPosition, (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
             Vector3 knockback = enemy.GlobalPosition - _owner.GlobalPosition;
             if (knockback.LengthSquared() < .001f)
                 knockback = forward;
@@ -548,7 +549,7 @@ public partial class CombatController : Node
                 continue;
 
             if (destructible.GlobalPosition.DistanceSquaredTo(center) <= radius * radius)
-                destructible.ApplyDamage(damage, _owner.GlobalPosition);
+                destructible.ReceiveDamage(new DamageInfo(damage, destructible.GlobalPosition, (destructible.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
         }
     }
 
@@ -571,7 +572,7 @@ public partial class CombatController : Node
             Vector3 offset = enemy.GlobalPosition - _owner.GlobalPosition;
             if (offset.Length() <= radius &&
                 (offset.LengthSquared() < .01f || forward.Dot(offset.Normalized()) >= -.1f))
-                enemy.TakeDamage(damage, _owner.GlobalPosition);
+                enemy.ReceiveDamage(new DamageInfo(damage, enemy.GlobalPosition, (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
         }
 
         foreach (Node node in _owner.GetTree().GetNodesInGroup("destructibles"))
