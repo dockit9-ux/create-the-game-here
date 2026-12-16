@@ -59,8 +59,11 @@ public partial class WorldService : Node
         if (id == GameState.Instance.CurrentRegion)
             return true;
 
+        if (RegionTransitionRequested is null)
+            return false;
+
         Vector3 requestedSpawn = RegionSpawnPosition(id);
-        RegionTransitionRequested?.Invoke(id, requestedSpawn);
+        RegionTransitionRequested.Invoke(id, requestedSpawn);
         return true;
     }
 
