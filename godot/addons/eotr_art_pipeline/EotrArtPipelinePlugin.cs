@@ -218,8 +218,16 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             }
 
             collisionRoot.Name = "OriginalTerrainCollision";
-            collisionRoot.Visible = false;
             root.AddChild(collisionRoot);
+
+            int collisionCount = CreateOriginalTerrainColliders(collisionRoot, root);
+            if (collisionCount <= 0)
+            {
+                GD.PushError("Original Verdant Reach terrain FBX produced no saved collision shapes.");
+                return false;
+            }
+
+            collisionRoot.Visible = false;
             SetOwnerRecursively(collisionRoot, root);
 
             string destination = GeneratedRegionsFolder + "EOTR_VerdantReach_Art.tscn";
@@ -235,6 +243,51 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (GodotObject.IsInstanceValid(root))
                 root.Free();
         }
+    }
+
+    private static int CreateOriginalTerrainColliders(Node root, Node sceneOwner)
+    {
+        int createdOrPreserved = 0;
+
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(root).ToArray())
+        {
+            if (mesh.Mesh is null)
+                continue;
+
+            bool existingCollider = FindDescendants<CollisionShape3D>(mesh)
+                .Any(shape => shape.Shape is not null);
+            if (existingCollider)
+            {
+                mesh.Visible = false;
+                createdOrPreserved++;
+                continue;
+            }
+
+            Shape3D? shapeResource = mesh.Mesh.CreateTrimeshShape();
+            if (shapeResource is null)
+                continue;
+
+            var body = new StaticBody3D
+            {
+                Name = mesh.Name + "_StaticBody3D",
+                CollisionLayer = 1,
+                CollisionMask = 1
+            };
+            var collision = new CollisionShape3D
+            {
+                Name = "OriginalTerrainTrimesh",
+                Shape = shapeResource
+            };
+
+            mesh.AddChild(body);
+            body.AddChild(collision);
+            SetOwnerRecursively(body, sceneOwner);
+            mesh.Visible = false;
+            createdOrPreserved++;
+        }
+
+        GD.Print($"[EOTR][ART] Verdant Reach derived scene contains {createdOrPreserved} original terrain collision shapes.");
+        return createdOrPreserved;
     }
 
     private static bool TryLoadOriginalScene(string path, out PackedScene? packed)
