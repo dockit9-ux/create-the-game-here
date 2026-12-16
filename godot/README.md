@@ -17,9 +17,9 @@ Godot 4.8 C# Android export is documented as experimental. The project enables E
 
 ## Original art preservation — no generation
 
-The existing four original skinned hero FBX forms, Verdant Reach environment LOD0/1/2 and separate terrain-collision FBX are copied byte-for-byte into `godot/art/`. Original Blender source, generator source and art manifest are preserved in Git. An empty .gdignore keeps that source-only folder out of Godot's runtime import/export scan; it does not delete or modify any original source file. The Blender generator is not executed.
+The original four skinned hero FBXs and Verdant Reach LOD0/1/2/collision batch remain byte-preserved. Four additional region environment kits (16 FBXs) were created in a separate derivative Blender source scene and copied into `godot/art/regions/`; the original master `.blend` and original hero/Verdant assets were not rewritten. Blender 5.2.5 read-only validation verifies the original master scene and proves its hashes remain unchanged.
 
-The checked original art tree currently contains no production enemy/boss/NPC models or environment batches for Ember Scar, Frostveil, Drowned Mire and Hollow Citadel. The Godot runtime does not create substitute art or spawn placeholder characters; missing content stays gated until matching original assets are added.
+The checked Godot art tree now contains 24 FBX resources and source-derived scenes for all five base region environments. Production enemy/boss/NPC models, authored shrine/merchant/quest-giver props, caves/dungeon interiors and original music/SFX assets are still absent. The runtime does not use capsule/primitive placeholders as production characters.
 
 ## Current C# implementation
 
@@ -27,20 +27,20 @@ The source foundation includes:
 - Catalogues for five regions, six weapon types, five armour sets, eight techniques, four forms, ten enemy archetypes, five boss records, six original starter skills, multi-objective quests, thirteen NPC dialogue records and regional map-location metadata.
 - C# services for player resources/attributes, progression, inventory/crafting, equipment/upgrades, quest journal/rewards, discovery, persistent world flags, audio buses, three-slot saves and a Unity schema-v1–v8 import path.
 - A shared `DamageInfo` / `IDamageable` receiver pipeline is integrated into player, enemy, boss, projectile and destructible damage paths.
-- `WorldRegionLoader`, `RegionSceneCatalog` and `IWorldRegionScene` provide threaded scene/resource loading, candidate readiness checks, safe region promotion and rollback on failed transitions. The existing Verdant Reach scene wrapper loads its four original FBX resources asynchronously. Only Verdant Reach has an authored scene and original environment assets; four other regions remain locked.
+- `WorldRegionLoader`, `RegionSceneCatalog` and `IWorldRegionScene` provide threaded wrapper/art loading, readiness checks, ready-before-swap promotion and transactional commits for five source-derived region scenes. Initial load preserves the saved player transform; gate entry uses the authored region spawn marker; shrine fast travel preserves the selected shrine destination. This is a verified scene/LOD/collision foundation, not a complete five-region content loop.
 - C# components for third-person movement/camera, touch controls and two-finger zoom, target lock, timed/charged/queued combat, a shared sanitized `DamageInfo` / `IDamageable` pipeline for player/enemy/boss/projectile/destructible hits, guard/perfect parry, projectiles, original-clip animation binding, transformation sequences, enemy/boss AI foundations, world interactions, hazards, destructibles, pause-safe sequential NPC dialogue with explicit quest acceptance/decline and completed-quest dialogue, and map/journal/inventory/equipment/skills/menu UI.
 - Runtime Android quality controls for 3D resolution scale, frame cap, shadow mode/distance and environment LOD scale.
 - Lease-safe C# scene pooling for repeated projectiles/effects, with bounded retention, collision/process deactivation and reuse regression coverage.
 - Opt-in Arabic/English diagnostics overlay for averaged frame time, CPU/physics time, draw calls, memory, active enemies/bosses, pool counts and Godot pipeline-compilation counters (Canvas/Mesh/Surface/Draw/Specialization).
 - Main-menu warm-up instantiates the pooled energy projectile for one frame before storing it inactive, so Godot can observe its first surface pipeline before combat.
 
-This is an in-progress engine migration, not an accepted complete AAA game. Production enemies/bosses/NPCs and four regional environments are blocked by missing original assets in the checked repository art tree. Imported-rig animation QA, unique weapon/form movesets, populated quest/NPC scenes, full audio, final Arabic typography and device profiling remain outstanding.
+This is an in-progress engine migration, not an accepted complete AAA game. The five base environment kits are integrated, but production enemy/boss/NPC models, populated villages and interiors, detailed caves/dungeons, original music/SFX, final Arabic typography, imported-rig gameplay QA and physical-device profiling remain outstanding.
 
 ## Build and verification
 
 Current source-only validation: [GitHub Actions run #14](https://github.com/dockit9-ux/create-the-game-here/actions/runs/49888594695) passed **240 Python tests**, the .NET 10 solution build, Godot resource import and **141 C# tests / 0 failures**. The final workflow step confirmed no Android APK was packaged.
 
-Source validation workflow: `.github/workflows/godot-source-validation.yml`. It verifies the preserved source, runs Python regressions, compiles the Godot C# solution, imports resources and runs the C# smoke suite **without exporting an APK**.
+Source validation workflow: `.github/workflows/godot-source-validation.yml`. It verifies preserved source, runs Python regressions, compiles the Godot C# solution, imports original FBX resources, generates and verifies five region art scenes, then runs the C# smoke suite **without exporting an APK**. Run #95 passed 240 Python tests and 161 Godot C# tests.
 
 Android export workflow: `.github/workflows/godot-android.yml`. It has no automatic push or pull-request trigger. Manual execution requires an explicit final-acceptance confirmation and then runs `godot/tools/validate_release_gate.py` against `Documentation/GODOT_RELEASE_ACCEPTANCE.json` before installing the Android toolchain. Every required full-game gate must be passed with traceable evidence. The manifest is intentionally marked incomplete during migration, so APK export remains locked.
 
@@ -75,4 +75,4 @@ See Documentation/GODOT_RENDERING_AND_TECH_STACK.md for the feature matrix, mobi
 
 The 16-gate release manifest remains incomplete. The Android workflow is manually gated and must not export an APK until all full-game acceptance gates pass with traceable evidence. The original 31-section requirement coverage is tracked in [GODOT_MASTER_PROMPT_PARITY.md](../Documentation/GODOT_MASTER_PROMPT_PARITY.md). The older Unity-era matrix is retained as historical context. The current run-75 APK is debug/test only; Realme X2 Pro installation and profiling have not been completed.
 
-Important content limitation: the historical run-94 APK packages eight original imported art resources only (four hero forms and Verdant Reach environment LOD/collision). Production enemy, boss and NPC models, the remaining four environment batches and game audio are not present. WorldBuilder currently builds Verdant Reach only and deliberately skips unmodelled combat encounters. See APK_CONTENT_AUDIT_RUN94.md and GODOT_MASTER_PROMPT_PARITY.md. This package is only CI evidence; it is not being presented as the completed game.
+Historical run-94 APK content is obsolete as an asset inventory: 16 additional region FBXs and four derived region scenes were added after it, and run #95 verified all five region scene hierarchies without producing a package. Production enemy, boss and NPC models, authored interiors/POI props and game audio remain absent. No physical-device test has occurred. See `Documentation/GODOT_MASTER_PROMPT_PARITY.md`; this is source validation evidence, not a finished game.
