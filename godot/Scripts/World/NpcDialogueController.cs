@@ -24,6 +24,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private Button? _acceptButton;
     private Button? _declineButton;
     private Button? _closeButton;
+    private Button? _serviceButton;
 
     private NpcDefinition? _currentNpc;
     private PlayerCharacter? _player;
@@ -35,6 +36,9 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private OriginalActorVisual? _actorVisual;
 
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
+    public string ServiceRoleId =>
+        GameCatalog.NpcById.GetValueOrDefault(NpcId)?.ServiceRoleId ?? "";
+    public bool CanOpenService => !string.IsNullOrWhiteSpace(ServiceRoleId);
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
 
     public bool AttachOriginalVisual(string scenePath)
@@ -183,6 +187,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _nextButton!.Visible = false;
         _closeButton!.Visible = true;
         _closeButton.Text = english ? "Close" : "إغلاق";
+        _serviceButton!.Visible = CanOpenService;
+        _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
     }
 
     private void BuildDialogueInterface()
@@ -207,7 +213,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
 
         Vector2 viewport = GetViewport().GetVisibleRect().Size;
         float panelWidth = Math.Min(920f, viewport.X * .88f);
-        float panelHeight = Math.Min(360f, viewport.Y * .54f);
+        float panelHeight = Math.Min(390f, viewport.Y * .72f);
         var panel = new PanelContainer
         {
             Name = "DialoguePanel",
@@ -258,22 +264,27 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _lineLabel.AddThemeColorOverride("font_color", new Color(.96f, .97f, 1f));
         content.AddChild(_lineLabel);
 
-        var actions = new HBoxContainer
+        var actions = new GridContainer
         {
-            Alignment = BoxContainer.AlignmentMode.Center,
+            Name = "DialogueActions",
+            Columns = 2,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
-        actions.AddThemeConstantOverride("separation", 14);
+        actions.AddThemeConstantOverride("h_separation", 10);
+        actions.AddThemeConstantOverride("v_separation", 8);
         content.AddChild(actions);
 
         _nextButton = MakeButton("التالي", AdvanceDialogue);
         _acceptButton = MakeButton("قبول المهمة", AcceptQuest);
         _declineButton = MakeButton("رفض", CloseDialogue);
         _closeButton = MakeButton("إغلاق", CloseDialogue);
+        _serviceButton = MakeButton("افتح المتجر", OpenNpcService);
+        _serviceButton.Visible = CanOpenService;
         actions.AddChild(_nextButton);
         actions.AddChild(_acceptButton);
         actions.AddChild(_declineButton);
         actions.AddChild(_closeButton);
+        actions.AddChild(_serviceButton);
 
         LocaleService.Instance.ApplyDirection(panel);
     }
@@ -283,7 +294,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         var button = new Button
         {
             Text = text,
-            CustomMinimumSize = new Vector2(150, 48),
+            CustomMinimumSize = new Vector2(120, 48),
             FocusMode = Control.FocusModeEnum.None,
             ProcessMode = ProcessModeEnum.Always
         };
@@ -302,6 +313,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         if (_showingResult)
         {
             // Result text is set by AcceptQuest and must not be overwritten.
+            _serviceButton!.Visible = CanOpenService;
+            _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
             return;
         }
 
@@ -316,6 +329,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             _closeButton!.Visible = false;
             _acceptButton.Text = english ? "Accept" : "قبول المهمة";
             _declineButton.Text = english ? "Decline" : "رفض";
+            _serviceButton!.Visible = CanOpenService;
+            _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
             return;
         }
 
@@ -334,6 +349,21 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _acceptButton!.Visible = false;
         _declineButton!.Visible = false;
         _closeButton!.Visible = false;
+        _serviceButton!.Visible = CanOpenService;
+        _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
+    }
+
+    private void OpenNpcService()
+    {
+        if (!IsDialogueActive || _currentNpc is null ||
+            string.IsNullOrWhiteSpace(_currentNpc.ServiceRoleId))
+            return;
+
+        NpcDefinition npc = _currentNpc;
+        CloseDialogue();
+
+        if (!ShopService.Instance.OpenShop(npc.ServiceRoleId, npc.NameAr, npc.NameEn))
+            GD.PushWarning($"Could not open the {npc.ServiceRoleId} service for NPC '{npc.Id}'.");
     }
 
     public void CloseDialogue()
@@ -350,6 +380,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _acceptButton = null;
         _declineButton = null;
         _closeButton = null;
+        _serviceButton = null;
         _currentNpc = null;
         _player = null;
         _lineIndex = 0;
