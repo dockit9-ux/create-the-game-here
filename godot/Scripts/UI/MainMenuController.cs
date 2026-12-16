@@ -30,6 +30,7 @@ public partial class MainMenuController : Control
         var center = new CenterContainer();
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
+        PremiumCanvasUIFactory.ApplySafeArea(center);
         var panel = new PanelContainer { CustomMinimumSize = new Vector2(440, 600) };
         var style = new StyleBoxFlat
         {
