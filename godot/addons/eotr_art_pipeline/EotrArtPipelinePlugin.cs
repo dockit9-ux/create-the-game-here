@@ -384,6 +384,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private int BuildActorScenes()
     {
         int built = 0;
+        foreach (string family in ActorAssets.Select(actor => actor.Family).Distinct(StringComparer.Ordinal))
+            EnsureFolder(ActorOutputFolder(family));
+
         foreach (ActorArtSpec actor in ActorAssets)
         {
             string sourcePath = ActorSourceFolder(actor.Family) + actor.FileName;
@@ -422,6 +425,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     visual.Free();
             }
         }
+
+        if (built != ActorAssets.Length)
+            GD.PushError($"[EOTR][ART] Only {built}/{ActorAssets.Length} original actor scenes were generated. The Godot import gate must reject this incomplete batch.");
 
         return built;
     }
