@@ -1,6 +1,6 @@
 # Godot migration known issues
 
-Updated: 2026-12-14.
+Updated: 2026-12-16. Active branch: `feature/full-source-parity-no-apk`.
 
 ## Toolchain and build acceptance
 
@@ -89,6 +89,6 @@ Updated: 2026-12-14.
 - The 47,074,829-byte APK is a debug build containing Godot's native Android runtime and .NET/Mono libraries. It does not yet contain the volume of production game art/audio/world content required by the master prompt.
 - Exactly 8 imported source art FBX resources were found in the archive: 4 hero form rigs and 4 Verdant Reach environment/collision resources.
 - There are no production enemy/boss/NPC models, no four remaining region environment batches and no game audio assets in the archive.
-- WorldBuilder loads Verdant Reach only and adds one shrine and one discovery trigger. It deliberately does not spawn capsule substitute enemies/bosses. The enemy.tscn and boss.tscn resources still contain capsule visuals and are not accepted production art.
+- WorldBuilder composes Verdant Reach only, from the original FBX batch, and adds one Forest Shrine interaction plus one bridge discovery trigger. It does not spawn capsule substitute enemies/bosses. The enemy.tscn and boss.tscn resources still contain capsule visuals and are not accepted production art.
 - The existing 131 smoke checks do not provide an in-game playthrough or device acceptance.
-- No more debug APK should be described or delivered as the finished game; APK exports may be retained as CI validation until final content/QA gates are met.
+- The owner explicitly prohibited any new APK work, export or delivery until the complete game passes every master-prompt gate. Historical APKs are evidence only; the Android export workflow is now manual and fail-closed behind 16 acceptance gates.
