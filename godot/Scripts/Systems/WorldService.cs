@@ -38,14 +38,8 @@ public partial class WorldService : Node
     public bool HasOriginalEnvironment(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
-        if (!RegionSceneCatalog.HasScene(id))
-            return false;
-
-        // Only this region currently has the original Blender environment batch.
-        // Other registry entries remain locked until their actual source scenes/assets arrive.
-        return id == "verdant_reach" &&
-            ResourceLoader.Exists("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx") &&
-            ResourceLoader.Exists("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx");
+        return RegionSceneCatalog.HasScene(id) &&
+            RegionSceneCatalog.HasOriginalAssets(id);
     }
 
     public bool EnterRegion(string regionId)
