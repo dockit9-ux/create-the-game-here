@@ -57,7 +57,7 @@ public partial class WorldService : Node
             return false;
 
         Vector3 requestedSpawn = RegionSpawnPosition(id);
-        RegionTransitionRequested.Invoke(id, requestedSpawn, useAuthoredSpawnPoint: true);
+        RegionTransitionRequested.Invoke(id, requestedSpawn, true);
         return true;
     }
 
@@ -164,7 +164,7 @@ public partial class WorldService : Node
         if (RegionTransitionRequested is null)
             return false;
 
-        RegionTransitionRequested.Invoke(id, spawnPosition, useAuthoredSpawnPoint: false);
+        RegionTransitionRequested.Invoke(id, spawnPosition, false);
         return true;
     }
 
