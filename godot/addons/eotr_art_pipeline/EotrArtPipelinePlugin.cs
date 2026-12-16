@@ -11,6 +11,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 {
     private const string MenuItem = "EOTR/Art/Validate Original Assets and Build Derived Scenes";
     private const string MobileSettingsMenuItem = "EOTR/Project/Validate Android Input and Mobile Renderer";
+    private const string PremiumThemeMenuItem = "EOTR/UI/Generate and Validate Premium Mobile Theme";
+    private const string PremiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
     private EotrScenePostImportPlugin? _postImport;
     private EditorFileSystem? _editorFileSystem;
     private bool _autoBuildPending;
@@ -35,6 +37,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         AddScenePostImportPlugin(_postImport, firstPriority: true);
         AddToolMenuItem(MenuItem, Callable.From(ValidateAndBuildDerivedScenes));
         AddToolMenuItem(MobileSettingsMenuItem, Callable.From(ValidateMobileProjectSettings));
+        AddToolMenuItem(PremiumThemeMenuItem, Callable.From(GeneratePremiumMobileTheme));
 
         // Wait until Godot has finished the initial filesystem scan and FBX import.
         // The first idle editor frame then builds scenes automatically from the
@@ -50,6 +53,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         SetProcess(false);
         RemoveToolMenuItem(MenuItem);
         RemoveToolMenuItem(MobileSettingsMenuItem);
+        RemoveToolMenuItem(PremiumThemeMenuItem);
         if (_postImport is not null)
         {
             RemoveScenePostImportPlugin(_postImport);
@@ -70,6 +74,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return;
 
         _autoBuildPending = false;
+        GeneratePremiumMobileTheme();
         ValidateAndBuildDerivedScenes();
         _autoBuildCompleted = true;
 
@@ -102,6 +107,121 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private void ValidateMobileProjectSettings()
     {
         MobileProjectConfigurationValidator.ValidateAndReport();
+    }
+
+    /// <summary>
+    /// Godot-native replacement for the Unity premium UI resource setup.
+    /// Generates a deterministic project Theme from reusable controls styles;
+    /// the font remains Godot's platform fallback until the Android Arabic font
+    /// and shaping acceptance gate has been completed on a physical device.
+    /// </summary>
+    private void GeneratePremiumMobileTheme()
+    {
+        EnsureFolder("res://ui/themes/");
+
+        var theme = new Theme
+        {
+            ResourceName = "EOTR Premium Mobile Theme",
+            DefaultFontSize = 18,
+            DefaultBaseScale = 1.0f
+        };
+
+        Color text = new(.94f, .97f, 1f);
+        Color muted = new(.69f, .78f, .88f);
+        Color panel = new(.025f, .055f, .095f, .96f);
+        Color panelBorder = new(.20f, .62f, .82f, .76f);
+        Color primary = new(.30f, .19f, .49f, .99f);
+        Color primaryHover = new(.40f, .27f, .62f, .99f);
+        Color secondary = new(.07f, .15f, .24f, .98f);
+        Color disabled = new(.14f, .17f, .22f, .78f);
+        Color accent = new(.40f, .82f, 1f, 1f);
+
+        theme.SetColor("font_color", "Label", text);
+        theme.SetColor("font_shadow_color", "Label", new Color(0, .015f, .04f, .7f));
+        theme.SetColor("font_color", "Button", text);
+        theme.SetColor("font_hover_color", "Button", Colors.White);
+        theme.SetColor("font_pressed_color", "Button", new Color(.82f, .87f, .98f));
+        theme.SetColor("font_disabled_color", "Button", muted.Darkened(.25f));
+        theme.SetColor("font_color", "LineEdit", text);
+        theme.SetColor("font_placeholder_color", "LineEdit", muted);
+        theme.SetColor("font_color", "OptionButton", text);
+        theme.SetColor("font_hover_color", "OptionButton", Colors.White);
+        theme.SetColor("font_pressed_color", "OptionButton", new Color(.82f, .87f, .98f));
+        theme.SetColor("font_color", "CheckBox", text);
+        theme.SetColor("font_color", "CheckButton", text);
+        theme.SetColor("font_color", "ProgressBar", text);
+
+        theme.SetConstant("separation", "VBoxContainer", 10);
+        theme.SetConstant("separation", "HBoxContainer", 10);
+        theme.SetConstant("h_separation", "GridContainer", 10);
+        theme.SetConstant("v_separation", "GridContainer", 10);
+
+        theme.SetStylebox("panel", "PanelContainer", MakeThemePanel(panel, panelBorder, 14, 1));
+        theme.SetStylebox("normal", "Button", MakeThemePanel(secondary, panelBorder, 10, 1));
+        theme.SetStylebox("hover", "Button", MakeThemePanel(secondary.Lightened(.14f), panelBorder.Lightened(.16f), 10, 1));
+        theme.SetStylebox("pressed", "Button", MakeThemePanel(secondary.Darkened(.18f), accent, 10, 1));
+        theme.SetStylebox("disabled", "Button", MakeThemePanel(disabled, Colors.Transparent, 10, 0));
+        theme.SetStylebox("focus", "Button", MakeThemePanel(secondary, Colors.White, 10, 2));
+
+        theme.SetStylebox("normal", "PrimaryActionButton", MakeThemePanel(primary, panelBorder, 12, 1));
+        theme.SetStylebox("hover", "PrimaryActionButton", MakeThemePanel(primaryHover, accent, 12, 1));
+        theme.SetStylebox("pressed", "PrimaryActionButton", MakeThemePanel(primary.Darkened(.18f), accent, 12, 1));
+
+        var progressBackground = MakeThemePanel(new Color(.018f, .035f, .065f, .95f), Colors.Transparent, 5, 0);
+        var progressFill = MakeThemePanel(new Color(.30f, .72f, .96f), Colors.Transparent, 5, 0);
+        theme.SetStylebox("background", "ProgressBar", progressBackground);
+        theme.SetStylebox("fill", "ProgressBar", progressFill);
+
+        var sliderTrack = new StyleBoxLine
+        {
+            Color = new Color(.12f, .20f, .30f),
+            Thickness = 6
+        };
+        var sliderFill = new StyleBoxLine
+        {
+            Color = new Color(.62f, .44f, .92f),
+            Thickness = 6
+        };
+        theme.SetStylebox("slider", "HSlider", sliderTrack);
+        theme.SetStylebox("grabber_area", "HSlider", sliderFill);
+
+        Error save = ResourceSaver.Save(theme, PremiumThemePath);
+        if (save != Error.Ok)
+        {
+            GD.PushError($"[EOTR][UI] Could not save the premium mobile theme: {save}");
+            return;
+        }
+
+        ProjectSettings.SetSetting("gui/theme/custom", PremiumThemePath);
+        Error projectSave = ProjectSettings.Save();
+        if (projectSave != Error.Ok)
+        {
+            GD.PushError($"[EOTR][UI] Theme was generated but project settings could not be saved: {projectSave}");
+            return;
+        }
+
+        GD.Print($"[EOTR][UI] Generated and assigned {PremiumThemePath}. " +
+            "Arabic font shaping remains subject to Android device acceptance.");
+    }
+
+    private static StyleBoxFlat MakeThemePanel(Color background, Color border, int radius, int borderWidth)
+    {
+        var style = new StyleBoxFlat
+        {
+            BgColor = background,
+            BorderColor = border,
+            CornerRadiusTopLeft = radius,
+            CornerRadiusTopRight = radius,
+            CornerRadiusBottomLeft = radius,
+            CornerRadiusBottomRight = radius,
+            ContentMarginLeft = 14,
+            ContentMarginTop = 9,
+            ContentMarginRight = 14,
+            ContentMarginBottom = 9
+        };
+        if (borderWidth > 0)
+            style.SetBorderWidthAll(borderWidth);
+        return style;
     }
 
     private void ValidateAndBuildDerivedScenes()
