@@ -213,7 +213,8 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         int count = 0;
         if (node is MeshInstance3D meshInstance && meshInstance.Mesh is not null)
         {
-            meshInstance.CreateTrimeshCollision();
+            if (!meshInstance.HasMeta("eotr_collision_generated"))
+                meshInstance.CreateTrimeshCollision();
             meshInstance.Visible = false;
             count++;
         }
