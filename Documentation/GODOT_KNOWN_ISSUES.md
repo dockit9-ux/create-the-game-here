@@ -92,3 +92,12 @@ Updated: 2026-12-16. Active branch: `feature/full-source-parity-no-apk`.
 - WorldBuilder composes Verdant Reach only, from the original FBX batch, and adds one Forest Shrine interaction plus one bridge discovery trigger. It does not spawn capsule substitute enemies/bosses. The enemy.tscn and boss.tscn resources still contain capsule visuals and are not accepted production art.
 - The existing 131 smoke checks do not provide an in-game playthrough or device acceptance.
 - The owner explicitly prohibited any new APK work, export or delivery until the complete game passes every master-prompt gate. Historical APKs are evidence only; the Android export workflow is now manual and fail-closed behind 16 acceptance gates.
+
+
+## Current no-APK source validation and migration work (2026-12-16)
+
+- Source-validation run #14 passed 240 Python tests, the .NET 10 solution build, Godot resource import and **141 C# tests / 0 failures**. Its final workflow step confirmed no Android APK was packaged.
+- Unity `Combat/DamageInfo.cs` was ported to `godot/Scripts/Combat/DamageInfo.cs` with a shared `IDamageable` receiver contract. The live player, enemy, boss, projectile and destructible damage paths now pass the shared payload; full critical-hit/point/knockback parity and gameplay acceptance remain open.
+- Unity `WorldRegionLoader` now has a Godot C# asynchronous scene-loader foundation. The registered Verdant scene wrapper loads its four original FBX resources through threaded ResourceLoader requests and is promoted only after its original collision and meshes are ready. Existing region remains until the candidate is ready.
+- Only Verdant Reach has an authored scene and source environment. The other four region entries intentionally remain unavailable; full additive five-region streaming, authored region scenes, navigation and runtime/device validation are not yet complete.
+- Release manifest `Documentation/GODOT_RELEASE_ACCEPTANCE.json` contains 16 required gates; all remain false. Do not enable APK export or mark a gate passed without real, traceable acceptance evidence.
