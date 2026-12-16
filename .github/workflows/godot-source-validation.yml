@@ -1,0 +1,96 @@
+name: Godot 4.8 C# Source Validation — No APK
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - migration/godot-4.8-csharp
+    paths:
+      - "godot/**"
+      - "tests/**"
+      - "Documentation/GODOT_*.md"
+      - ".github/workflows/godot-source-validation.yml"
+  pull_request:
+    branches:
+      - migration/godot-4.8-csharp
+    paths:
+      - "godot/**"
+      - "tests/**"
+      - "Documentation/GODOT_*.md"
+      - ".github/workflows/godot-source-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-source-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-validation:
+    name: Validate, compile, import and run tests (no Android export)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and verify official Godot 4.8 Mono editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_BASE="https://github.com/godotengine/godot/releases/download/4.8-stable"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/godot-mono.zip" \
+            "$GODOT_BASE/Godot_v4.8-stable_mono_linux_x86_64.zip"
+          echo "f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324  $RUNNER_TEMP/godot-mono.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/godot-mono"
+          unzip -q "$RUNNER_TEMP/godot-mono.zip" -d "$RUNNER_TEMP/godot-mono"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot-mono" -maxdepth 2 -type f -name 'Godot_v4.8-stable_mono_linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version | tee "$RUNNER_TEMP/godot-version.txt"
+          grep -q "4.8.stable" "$RUNNER_TEMP/godot-version.txt"
+
+      - name: Validate preserved Unity and Godot migration source
+        run: python3 godot/tools/validate_project.py
+
+      - name: Run repository and release-gate regression tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Restore and compile Godot C# solution
+        run: |
+          set -euo pipefail
+          test -s godot/EchoesOfTheRift.sln
+          dotnet restore godot/EchoesOfTheRift.sln
+          dotnet build godot/EchoesOfTheRift.sln --configuration Debug --no-restore
+
+      - name: Import Godot resources (no export)
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --editor --path godot --import --quit 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+
+      - name: Run Godot C# gameplay and save smoke tests (no APK)
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --path godot res://scenes/test_runner.tscn --quit-after 15 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
+          grep -q "GODOT_TESTS_PASSED=" "$RUNNER_TEMP/godot-tests.log"
+          grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
+
+      - name: Assert this validation job never packaged Android binaries
+        run: |
+          test ! -e godot/Builds/Android/EchoesOfTheRift-debug.apk
+          echo "Source validation completed without an APK export."
