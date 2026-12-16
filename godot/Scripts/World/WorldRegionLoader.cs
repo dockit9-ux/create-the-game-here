@@ -25,8 +25,6 @@ public partial class WorldRegionLoader : Node
     private string _activeScenePath = "";
     private string _pendingRegionId = "";
     private string _pendingScenePath = "";
-    private string _previousRegionId = "";
-    private Vector3 _previousPlayerPosition;
     private Vector3 _pendingPlayerPosition;
     private bool _isLoading;
     private bool _initialLoad;
@@ -160,8 +158,6 @@ public partial class WorldRegionLoader : Node
         }
 
         _initialLoad = initialLoad;
-        _previousRegionId = _activeRegionId;
-        _previousPlayerPosition = _player?.GlobalPosition ?? GameState.Instance.PlayerPosition;
         _pendingRegionId = normalized;
         _pendingScenePath = scenePath;
         _pendingPlayerPosition = requestedPosition ?? GameState.Instance.PlayerPosition;
@@ -319,10 +315,6 @@ public partial class WorldRegionLoader : Node
     private void FailPending(string reason)
     {
         string failedRegion = _pendingRegionId;
-        bool wasInitialLoad = _initialLoad;
-        string previousRegion = _previousRegionId;
-        Vector3 previousPosition = _previousPlayerPosition;
-
         if (_candidateRegionRoot is not null &&
             GodotObject.IsInstanceValid(_candidateRegionRoot))
             _candidateRegionRoot.QueueFree();
@@ -357,6 +349,5 @@ public partial class WorldRegionLoader : Node
         _pendingRegionId = "";
         _pendingScenePath = "";
         _pendingPlayerPosition = Vector3.Zero;
-        _previousRegionId = "";
     }
 }
