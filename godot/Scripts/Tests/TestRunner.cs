@@ -388,6 +388,8 @@ public partial class TestRunner : Node
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(TestNpcServiceRoleCatalog(),
             "original_npc_roles_open_matching_blacksmith_herbalist_and_trader_services");
+        Check(TestNpcShopServiceHandoff(),
+            "npc_dialogue_service_button_switches_to_role_correct_shop_and_restores_pause_state");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
         Check(Math.Abs(Actors.PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
             "shared_player_target_resolver_preserves_unity_retry_interval");
@@ -1027,6 +1029,54 @@ public partial class TestRunner : Node
             controller.Free();
 
         return rolesMatch && stockMatches;
+    }
+
+    private bool TestNpcShopServiceHandoff()
+    {
+        PackedScene? playerScene = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
+        if (playerScene is null)
+            return false;
+
+        Actors.PlayerCharacter? player = playerScene.Instantiate<Actors.PlayerCharacter>();
+        if (player is null)
+            return false;
+
+        var npc = new World.NpcDialogueController
+        {
+            Name = "NpcShopHandoffAcceptance",
+            NpcId = "npc.ember.marek"
+        };
+
+        AddChild(player);
+        AddChild(npc);
+
+        bool visualLoaded = npc.AttachOriginalVisual(
+            World.ActorSceneCatalog.NpcScenePath("npc.ember.marek"));
+        bool dialogueOpened = visualLoaded && npc.Interact(player);
+        bool serviceButtonVisible = dialogueOpened &&
+            GetTree().Paused &&
+            npc.IsDialogueActive &&
+            npc.IsServiceButtonVisible;
+
+        bool shopOpened = serviceButtonVisible && npc.OpenNpcService();
+        bool shopStateCorrect = shopOpened &&
+            !npc.IsDialogueActive &&
+            ShopService.Instance.IsOpen &&
+            ShopService.Instance.ActiveRole == ShopService.ShopRole.Blacksmith &&
+            ShopService.Instance.ShopkeeperName ==
+                (LocaleService.Instance.IsRtl ? "مَرْكِن حارس المسبك" : "Marek, Keeper of the Forge") &&
+            GetTree().Paused;
+
+        if (ShopService.Instance.IsOpen)
+            ShopService.Instance.CloseShop();
+        if (npc.IsDialogueActive)
+            npc.CloseDialogue();
+
+        bool pauseRestored = !GetTree().Paused && !ShopService.Instance.IsOpen;
+        npc.Free();
+        player.Free();
+
+        return dialogueOpened && serviceButtonVisible && shopStateCorrect && pauseRestored;
     }
 
     private bool TestRegionTransitionRequestsAreTransactional()
