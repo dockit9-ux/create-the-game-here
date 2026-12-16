@@ -26,11 +26,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - name: Enforce complete-game release gates before any Android toolchain setup
-        run: python3 godot/tools/validate_release_gate.py
-
       - name: Checkout repository
         uses: actions/checkout@v5
+
+      - name: Enforce complete-game release gates before any Android toolchain setup
+        run: python3 godot/tools/validate_release_gate.py
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v5
