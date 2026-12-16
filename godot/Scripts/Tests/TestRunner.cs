@@ -15,6 +15,19 @@ public partial class TestRunner : Node
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        const string premiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
+        Theme? premiumTheme = GD.Load<Theme>(premiumThemePath);
+        Check(ProjectSettings.GetSetting("gui/theme/custom", "").AsString() == premiumThemePath &&
+            premiumTheme is not null,
+            "premium_mobile_theme_is_generated_loaded_and_assigned");
+        Check(premiumTheme is not null &&
+            premiumTheme.HasStylebox("normal", "Button") &&
+            premiumTheme.HasStylebox("hover", "Button") &&
+            premiumTheme.HasStylebox("panel", "PanelContainer") &&
+            premiumTheme.HasStylebox("fill", "ProgressBar") &&
+            premiumTheme.DefaultFontSize >= 16,
+            "premium_mobile_theme_contains_button_panel_progress_and_typography_tokens");
+
         var uiFactoryHost = new Control { Name = "PremiumUiFactoryTestHost" };
         AddChild(uiFactoryHost);
         CanvasLayer factoryCanvas = UI.PremiumCanvasUIFactory.CreateCanvas(
