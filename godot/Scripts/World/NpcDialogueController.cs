@@ -32,8 +32,31 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private bool _offeringQuest;
     private bool _showingResult;
     private bool _treeWasPaused;
+    private OriginalActorVisual? _actorVisual;
 
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
+
+    public bool AttachOriginalVisual(string scenePath)
+    {
+        if (_actorVisual is not null)
+            return false;
+
+        var visual = new OriginalActorVisual
+        {
+            Name = "OriginalNpcVisual",
+            Position = new Vector3(0, -.35f, 0)
+        };
+        AddChild(visual);
+        if (!visual.LoadOriginalScene(scenePath, .92f))
+        {
+            visual.QueueFree();
+            return false;
+        }
+
+        visual.Play("Idle", restart: true);
+        _actorVisual = visual;
+        return true;
+    }
 
     public override void _Ready()
     {
@@ -86,6 +109,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             npc.CompletionDialogue.Count > 0;
 
         ActiveSession = this;
+        _actorVisual?.Play("Talk", restart: true);
+        _actorVisual?.SetAlwaysProcess(true);
         BuildDialogueInterface();
         tree.Paused = true;
         RefreshDialogueInterface();
@@ -314,6 +339,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     {
         if (!IsDialogueActive) return;
 
+        _actorVisual?.Play("Idle", restart: true);
+        _actorVisual?.SetAlwaysProcess(false);
         CanvasLayer? layer = _uiLayer;
         _uiLayer = null;
         _speakerLabel = null;
