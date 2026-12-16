@@ -386,6 +386,8 @@ public partial class TestRunner : Node
         Check(GameCatalog.Skills.Values.Select(skill => skill.Category).Distinct().Count() == 6,
             "each_original_starter_skill_maps_to_one_tree");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
+        Check(TestNpcServiceRoleCatalog(),
+            "original_npc_roles_open_matching_blacksmith_herbalist_and_trader_services");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
         Check(Math.Abs(Actors.PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
             "shared_player_target_resolver_preserves_unity_retry_interval");
@@ -988,6 +990,43 @@ public partial class TestRunner : Node
         {
             model.Free();
         }
+    }
+
+    private bool TestNpcServiceRoleCatalog()
+    {
+        var serviceNpcs = new[]
+        {
+            (Id: "npc.ember.marek", Role: "blacksmith"),
+            (Id: "npc.verdant.alen", Role: "herbalist"),
+            (Id: "npc.ember.baran", Role: "trader"),
+            (Id: "npc.frost.helia", Role: "trader")
+        };
+
+        var controllers = new List<World.NpcDialogueController>();
+        bool rolesMatch = true;
+        foreach (var item in serviceNpcs)
+        {
+            var controller = new World.NpcDialogueController
+            {
+                Name = "ServiceRoleTest_" + item.Id.Replace('.', '_'),
+                NpcId = item.Id
+            };
+            AddChild(controller);
+            controllers.Add(controller);
+            rolesMatch &= controller.CanOpenService &&
+                controller.ServiceRoleId == item.Role &&
+                GameCatalog.NpcById[item.Id].ServiceRoleId == item.Role;
+        }
+
+        bool stockMatches =
+            ShopService.GetStockPrice(ShopService.ShopRole.Herbalist, "item.healing_herb") == 18 &&
+            ShopService.GetStockPrice(ShopService.ShopRole.Trader, "item.frost_essence") == 26 &&
+            ShopService.GetStockPrice(ShopService.ShopRole.Trader, "item.ember_core") == 30;
+
+        foreach (World.NpcDialogueController controller in controllers)
+            controller.Free();
+
+        return rolesMatch && stockMatches;
     }
 
     private bool TestRegionTransitionRequestsAreTransactional()
