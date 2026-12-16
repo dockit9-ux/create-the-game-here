@@ -300,7 +300,9 @@ public partial class TestRunner : Node
         Check(Math.Abs(Actors.PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
             "shared_player_target_resolver_preserves_unity_retry_interval");
         Check(TestRegionTransitionRequestsAreTransactional(),
-            "fast_travel_request_does_not_mutate_saved_region_before_loader_commit");
+            "fast_travel_request_keeps_the_selected_shrine_position_and_does_not_mutate_save_state");
+        Check(TestRegionEntryRequestsAuthoredSpawnPoint(),
+            "region_gate_requests_authored_region_spawn_without_precommitting_save_state");
 
         Check(TestPlayerSceneDependencies(),
             "player_scene_contains_every_required_runtime_component");
@@ -931,6 +933,42 @@ public partial class TestRunner : Node
             state.PlayerPosition.IsEqualApprox(originalPosition) &&
             world.CurrentWeather == originalWeather &&
             Mathf.IsEqualApprox((float)world.WorldTimeHours, (float)originalTime);
+
+        return requestWasRaised && saveStateWasNotMutated;
+    }
+
+    private bool TestRegionEntryRequestsAuthoredSpawnPoint()
+    {
+        WorldService world = WorldService.Instance;
+        GameState state = GameState.Instance;
+        int originalLevel = state.Level;
+        string originalRegion = state.CurrentRegion;
+        Vector3 originalPosition = state.PlayerPosition;
+        string originalWeather = world.CurrentWeather;
+
+        state.Level = Math.Max(originalLevel, GameCatalog.GetRegion("ember_scar").UnlockLevel);
+        string requestedRegion = "";
+        Vector3 requestedPosition = Vector3.Zero;
+        bool useAuthoredSpawnPoint = false;
+        Action<string, Vector3, bool> observer = (region, position, useAuthored) =>
+        {
+            requestedRegion = region;
+            requestedPosition = position;
+            useAuthoredSpawnPoint = useAuthored;
+        };
+
+        world.RegionTransitionRequested += observer;
+        bool accepted = world.EnterRegion("ember_scar");
+        world.RegionTransitionRequested -= observer;
+
+        state.Level = originalLevel;
+        bool requestWasRaised = accepted &&
+            requestedRegion == "ember_scar" &&
+            useAuthoredSpawnPoint &&
+            requestedPosition.IsEqualApprox(world.RegionSpawnPosition("ember_scar"));
+        bool saveStateWasNotMutated = state.CurrentRegion == originalRegion &&
+            state.PlayerPosition.IsEqualApprox(originalPosition) &&
+            world.CurrentWeather == originalWeather;
 
         return requestWasRaised && saveStateWasNotMutated;
     }
