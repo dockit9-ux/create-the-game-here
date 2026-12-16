@@ -164,14 +164,10 @@ public partial class WorldService : Node
             !HasFastTravelShrineInRegion(id))
             return false;
 
-        if (id == GameState.Instance.CurrentRegion)
-        {
-            GameState.Instance.PlayerPosition = spawnPosition;
-            SaveService.Instance.RequestAutosave();
-            return true;
-        }
+        if (RegionTransitionRequested is null)
+            return false;
 
-        RegionTransitionRequested?.Invoke(id, spawnPosition);
+        RegionTransitionRequested.Invoke(id, spawnPosition);
         return true;
     }
 
