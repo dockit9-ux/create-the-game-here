@@ -10,6 +10,7 @@ namespace EchoesOfTheRift.Editor;
 public partial class EotrArtPipelinePlugin : EditorPlugin
 {
     private const string MenuItem = "EOTR/Art/Validate Original Assets and Build Derived Scenes";
+    private const string MobileSettingsMenuItem = "EOTR/Project/Validate Android Input and Mobile Renderer";
     private EotrScenePostImportPlugin? _postImport;
     private EditorFileSystem? _editorFileSystem;
     private bool _autoBuildPending;
@@ -33,6 +34,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         _postImport = new EotrScenePostImportPlugin();
         AddScenePostImportPlugin(_postImport, firstPriority: true);
         AddToolMenuItem(MenuItem, Callable.From(ValidateAndBuildDerivedScenes));
+        AddToolMenuItem(MobileSettingsMenuItem, Callable.From(ValidateMobileProjectSettings));
 
         // Wait until Godot has finished the initial filesystem scan and FBX import.
         // The first idle editor frame then builds scenes automatically from the
@@ -47,6 +49,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     {
         SetProcess(false);
         RemoveToolMenuItem(MenuItem);
+        RemoveToolMenuItem(MobileSettingsMenuItem);
         if (_postImport is not null)
         {
             RemoveScenePostImportPlugin(_postImport);
@@ -94,6 +97,11 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
         return environmentSources.All(fileName =>
             ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene"));
+    }
+
+    private void ValidateMobileProjectSettings()
+    {
+        MobileProjectConfigurationValidator.ValidateAndReport();
     }
 
     private void ValidateAndBuildDerivedScenes()
