@@ -69,7 +69,8 @@ public sealed record QuestDefinition(string Id, string NameAr, string NameEn, st
 }
 public sealed record DialogueLine(string Arabic, string English);
 public sealed record NpcDefinition(string Id, string NameAr, string NameEn,
-    IReadOnlyList<DialogueLine> Dialogue, string QuestId, IReadOnlyList<DialogueLine> CompletionDialogue);
+    IReadOnlyList<DialogueLine> Dialogue, string QuestId,
+    IReadOnlyList<DialogueLine> CompletionDialogue, string ServiceRoleId = "");
 public sealed record MapLocationDefinition(string Id, string RegionId, string NameAr, string NameEn,
     MapLocationKind Kind, Vector3 MarkerPosition, Vector3 TravelPosition, bool SupportsFastTravel);
 
@@ -292,7 +293,8 @@ public static class GameCatalog
             [new("المسبك القديم ابتلعه الرماد، لكن قلبه ما زال ينبض تحت الصخور.", "Ash swallowed the old forge, but its heart still beats beneath the rock."),
              new("اجمع قلبين من الجمر واكشف مدخل المسبك لأعيد إشعال أفرانه.", "Gather two Ember Cores and find the forge entrance so I can relight its furnaces.")],
             "quest.ember.ashen_forge",
-            [new("عاد قلب المسبك ينبض. سيجد أهل المخيم الدفء والعمل من جديد؛ لك مني الامتنان.", "The forge heart beats again. The camp will have warmth and work once more; you have my thanks.")]),
+            [new("عاد قلب المسبك ينبض. سيجد أهل المخيم الدفء والعمل من جديد؛ لك مني الامتنان.", "The forge heart beats again. The camp will have warmth and work once more; you have my thanks.")],
+            "blacksmith"),
         new("npc.frost.eira", "إيرا حارسة الصقيع", "Eira, Frost Watcher",
             [new("تحت الجليد الأزرق تتردد أصوات الحراس الذين لم يعودوا.", "Beneath the blue ice echo the voices of watchers who never returned."),
              new("اجمع جوهرين من الصقيع واكتشف الكهف الزجاجي.", "Gather two Frost Essences and discover the Blueglass Cavern.")],
@@ -310,13 +312,13 @@ public static class GameCatalog
             [new("استعاد الختم قوته، وتأجل انهيار القلعة. ما زال أمامنا طريق طويل، لكننا لم نعد وحدنا.", "The seal has regained its strength, and the citadel's fall is delayed. The road is long, but we are no longer alone.")]),
         new("npc.verdant.alen", "ألين جامع الأعشاب", "Alen, Herb Gatherer",
             [new("أجمع أوراقاً طازجة قبل أن يلامسها ضوء الغروب. رائحتها تذكرني بأيام هادئة.", "I gather fresh leaves before sunset touches them. Their scent reminds me of quieter days."),
-             new("إذا سمعت الأشجار تهمس، فابقَ قرب النار حتى يهدأ الهواء.", "When you hear the trees whisper, stay near the fire until the air settles.")], "", []),
+             new("إذا سمعت الأشجار تهمس، فابقَ قرب النار حتى يهدأ الهواء.", "When you hear the trees whisper, stay near the fire until the air settles.")], "", [], "herbalist"),
         new("npc.ember.baran", "باران صانع الفخار", "Baran, Potter",
             [new("الرماد يلوّن كل شيء هنا، لكنه يمنح الفخار لمعاناً لا أجده في مكان آخر.", "Ash stains everything here, but it gives pottery a glow I find nowhere else."),
-             new("أحلم بيوم أفتح فيه نافذتي ولا أرى السماء حمراء.", "I dream of opening my window one day and seeing a sky that is not red.")], "", []),
+             new("أحلم بيوم أفتح فيه نافذتي ولا أرى السماء حمراء.", "I dream of opening my window one day and seeing a sky that is not red.")], "", [], "trader"),
         new("npc.frost.helia", "هيليا ناسجة الصوف", "Helia, Wool Weaver",
             [new("أنسج الصوف قرب المدفأة؛ فالثلج لا ينتظر حتى أنتهي من عملي.", "I weave wool beside the hearth; the snow never waits for me to finish."),
-             new("كلما صفا الجليد، ظهرت تحته أضواء زرقاء بعيدة.", "Whenever the ice clears, distant blue lights appear beneath it.")], "", []),
+             new("كلما صفا الجليد، ظهرت تحته أضواء زرقاء بعيدة.", "Whenever the ice clears, distant blue lights appear beneath it.")], "", [], "trader"),
         new("npc.mire.sada", "سَدى حارسة الفوانيس", "Sada, Lantern Keeper",
             [new("أبدّل زيت الفوانيس كل مساء. الضباب يبتلع الطريق إذا انطفأ واحد منها.", "I replace the lantern oil every evening. The fog swallows the path when even one goes dark."),
              new("اتبع الضوء الأخضر إن ضللت طريقك، ولا تتبع الأصوات فوق الماء.", "Follow the green light if you lose your way, and never follow voices above the water.")], "", []),
