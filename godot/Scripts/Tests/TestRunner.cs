@@ -36,6 +36,26 @@ public partial class TestRunner : Node
             typeof(IDamageable).IsAssignableFrom(typeof(World.WorldDestructible)),
             "player_enemy_and_destructible_implement_shared_damage_contract");
 
+        var disabledRiftBlockout = new Validation.ProceduralRiftCreatureBlockout();
+        var disabledWarriorBlockout = new Validation.ProceduralStickWarriorBlockout();
+        Check(!disabledRiftBlockout.Enabled && !disabledRiftBlockout.IsBuilt &&
+            !disabledWarriorBlockout.Enabled && !disabledWarriorBlockout.IsBuilt,
+            "procedural_art_blockouts_are_disabled_by_default");
+
+        var creatureBlockout = new Validation.ProceduralRiftCreatureBlockout { Enabled = true };
+        AddChild(creatureBlockout);
+        Check(creatureBlockout.IsBuilt && creatureBlockout.GetChildCount() == 1 &&
+            creatureBlockout.GetChild(0).GetChildCount() >= 10,
+            "unity_rift_creature_blockout_port_builds_validation_mesh_rig");
+        creatureBlockout.QueueFree();
+
+        var warriorBlockout = new Validation.ProceduralStickWarriorBlockout { Enabled = true };
+        AddChild(warriorBlockout);
+        Check(warriorBlockout.IsBuilt && warriorBlockout.GetChildCount() == 1 &&
+            warriorBlockout.GetChild(0).GetChildCount() >= 15,
+            "unity_stick_warrior_blockout_port_builds_validation_mesh_rig");
+        warriorBlockout.QueueFree();
+
         Check(typeof(World.IWorldRegionScene).IsAssignableFrom(typeof(World.WorldBuilder)),
             "world_builder_implements_authored_region_readiness_contract");
         Check(World.RegionSceneCatalog.TryGetScenePath("verdant_reach", out string verdantScenePath) &&
