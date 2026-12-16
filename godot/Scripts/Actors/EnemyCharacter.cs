@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 
@@ -11,7 +12,7 @@ public enum EnemyState { Idle, Roaming, Chasing, Attacking, Dead }
 /// The ten original enemy families keep distinct movement, aggro, range, telegraph,
 /// projectile, roaming, flying, ambush, elite and corrupted-regeneration behaviors.
 /// </summary>
-public partial class EnemyCharacter : CharacterBody3D
+public partial class EnemyCharacter : CharacterBody3D, IDamageable
 {
     private static readonly float[] AvoidanceAngles = [0, 25, -25, 50, -50, 75, -75, 105, -105, 145, -145, 180];
 
@@ -561,7 +562,7 @@ public partial class EnemyCharacter : CharacterBody3D
     private void DealMeleeDamage(PlayerCharacter victim, Vector3 direction)
     {
         if (!IsWithinMeleeArc(victim) || !HasClearLineOfSight(victim)) return;
-        victim.TakeDamage(AttackDamage, GlobalPosition, this);
+        victim.ReceiveDamage(new DamageInfo(AttackDamage, victim.GlobalPosition, direction, this));
     }
 
     private void LaunchRangedProjectile(PlayerCharacter victim)
@@ -740,6 +741,14 @@ public partial class EnemyCharacter : CharacterBody3D
         State = EnemyState.Idle;
         _desiredMoveDirection = Vector3.Zero;
         RefreshMaterial(true);
+    }
+
+    public bool IsAlive => !_dead && Health > 0;
+
+    public void ReceiveDamage(DamageInfo damage)
+    {
+        if (!IsAlive || damage.Amount <= 0) return;
+        TakeDamage(damage.Amount, damage.ResolveSourcePosition(this));
     }
 
     public virtual void TakeDamage(float amount, Vector3 sourcePosition)
