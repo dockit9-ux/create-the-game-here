@@ -80,7 +80,12 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          "$GODOT_BIN" --headless --editor --path godot --import --quit 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 600 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          test -s godot/scenes/generated/characters/EOTR_Hero_RiftAwakening.tscn
+          test -s godot/scenes/generated/characters/EOTR_Hero_WildheartAscension.tscn
+          test -s godot/scenes/generated/characters/EOTR_Hero_AstralAscendant.tscn
+          test -s godot/scenes/generated/characters/EOTR_Hero_RiftSovereign.tscn
+          test -s godot/scenes/generated/regions/EOTR_VerdantReach_Art.tscn
 
       - name: Run Godot C# gameplay and save smoke tests (no APK)
         shell: bash
