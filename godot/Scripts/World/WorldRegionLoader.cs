@@ -27,6 +27,7 @@ public partial class WorldRegionLoader : Node
     private string _pendingScenePath = "";
     private string _previousRegionId = "";
     private Vector3 _previousPlayerPosition;
+    private Vector3 _pendingPlayerPosition;
     private bool _isLoading;
     private bool _initialLoad;
 
@@ -58,8 +59,8 @@ public partial class WorldRegionLoader : Node
             return;
         }
 
-        WorldService.Instance.RegionChanged += OnRegionChanged;
-        BeginLoad(GameState.Instance.CurrentRegion, initialLoad: true);
+        WorldService.Instance.RegionTransitionRequested += OnRegionTransitionRequested;
+        BeginLoad(GameState.Instance.CurrentRegion, initialLoad: true, GameState.Instance.PlayerPosition);
     }
 
     public override void _Process(double delta)
@@ -96,7 +97,7 @@ public partial class WorldRegionLoader : Node
     public override void _ExitTree()
     {
         if (WorldService.Instance is not null)
-            WorldService.Instance.RegionChanged -= OnRegionChanged;
+            WorldService.Instance.RegionTransitionRequested -= OnRegionTransitionRequested;
     }
 
     /// <summary>
@@ -111,7 +112,7 @@ public partial class WorldRegionLoader : Node
         return BeginLoad(GameState.Instance.CurrentRegion, initialLoad: true);
     }
 
-    private void OnRegionChanged(string regionId)
+    private void OnRegionTransitionRequested(string regionId, Vector3 spawnPosition)
     {
         if (_isLoading)
         {
@@ -119,10 +120,10 @@ public partial class WorldRegionLoader : Node
             return;
         }
 
-        BeginLoad(regionId, initialLoad: false);
+        BeginLoad(regionId, initialLoad: false, spawnPosition);
     }
 
-    private bool BeginLoad(string regionId, bool initialLoad)
+    private bool BeginLoad(string regionId, bool initialLoad, Vector3? requestedPosition = null)
     {
         string normalized = GameCatalog.NormalizeRegionId(regionId);
         if (string.IsNullOrWhiteSpace(normalized))
@@ -150,7 +151,10 @@ public partial class WorldRegionLoader : Node
         if (_activeRegionRoot is not null && normalized == _activeRegionId &&
             scenePath == _activeScenePath)
         {
-            RestorePlayerAfterLoad(GameState.Instance.PlayerPosition);
+            Vector3 sameRegionPosition = requestedPosition ?? GameState.Instance.PlayerPosition;
+            RestorePlayerAfterLoad(sameRegionPosition);
+            if (!initialLoad)
+                WorldService.Instance.CommitRegionTransition(normalized, sameRegionPosition);
             RegionLoadCompleted?.Invoke(normalized);
             return true;
         }
@@ -160,6 +164,7 @@ public partial class WorldRegionLoader : Node
         _previousPlayerPosition = _player?.GlobalPosition ?? GameState.Instance.PlayerPosition;
         _pendingRegionId = normalized;
         _pendingScenePath = scenePath;
+        _pendingPlayerPosition = requestedPosition ?? GameState.Instance.PlayerPosition;
         _isLoading = true;
 
         SetPlayerLoadingState(true);
@@ -203,6 +208,11 @@ public partial class WorldRegionLoader : Node
             return;
         }
 
+        // Inject the requested destination before _Ready runs so the region
+        // builder never reads stale GameState.CurrentRegion during a transition.
+        if (regionRoot is WorldBuilder builder)
+            builder.ConfigureRegion(_pendingRegionId);
+
         // Instantiation and scene-tree mutation happen on the main thread. The
         // region's own original FBX dependencies continue importing asynchronously.
         _worldParent.AddChild(regionRoot);
@@ -236,22 +246,54 @@ public partial class WorldRegionLoader : Node
 
         Node3D readyRegion = _candidateRegionRoot;
         _candidateRegionRoot = null;
+        string destinationRegion = _pendingRegionId;
+        Vector3 destinationPosition = ResolveCandidateSpawn(
+            readyRegion, destinationRegion, _pendingPlayerPosition);
+        bool commitRegion = !_initialLoad;
 
-        // Do not unload the current region until the next authored region has
-        // imported its real meshes and collision and reports ready.
+        // The requested scene and all of its original meshes/collision are now
+        // accepted. Keep the previous region alive until this exact point.
         if (_activeRegionRoot is not null && GodotObject.IsInstanceValid(_activeRegionRoot))
             _activeRegionRoot.QueueFree();
 
         _activeRegionRoot = readyRegion;
-        _activeRegionId = _pendingRegionId;
+        _activeRegionId = destinationRegion;
         _activeScenePath = _pendingScenePath;
 
-        RestorePlayerAfterLoad(GameState.Instance.PlayerPosition);
-        SaveService.Instance.RequestAutosave();
+        if (commitRegion)
+            WorldService.Instance.CommitRegionTransition(destinationRegion, destinationPosition);
+        else
+            GameState.Instance.PlayerPosition = destinationPosition;
+
+        RestorePlayerAfterLoad(destinationPosition);
 
         string completedRegion = _activeRegionId;
         ClearPending();
         RegionLoadCompleted?.Invoke(completedRegion);
+    }
+
+    private static Vector3 ResolveCandidateSpawn(Node3D candidate,
+        string regionId, Vector3 fallback)
+    {
+        string normalized = GameCatalog.NormalizeRegionId(regionId);
+        foreach (Node node in Descendants(candidate))
+        {
+            if (node is RegionSpawnPoint spawn &&
+                GameCatalog.NormalizeRegionId(spawn.RegionId) == normalized)
+                return spawn.GlobalPosition;
+        }
+
+        return fallback;
+    }
+
+    private static IEnumerable<Node> Descendants(Node root)
+    {
+        foreach (Node child in root.GetChildren())
+        {
+            yield return child;
+            foreach (Node nested in Descendants(child))
+                yield return nested;
+        }
     }
 
     private void RestorePlayerAfterLoad(Vector3 position)
@@ -288,14 +330,9 @@ public partial class WorldRegionLoader : Node
 
         ClearPending();
 
-        // A failed transition preserves the old live region and rolls back only
-        // the region state that was tentatively changed by WorldService.
-        if (!wasInitialLoad && !string.IsNullOrEmpty(previousRegion))
-        {
-            GameState.Instance.CurrentRegion = previousRegion;
-            GameState.Instance.PlayerPosition = previousPosition;
-        }
-
+        // WorldService does not mutate or save destination state before this
+        // loader commits the candidate. Failure therefore leaves the prior
+        // region, position and save snapshot untouched.
         SetPlayerLoadingState(false);
         RegionLoadFailed?.Invoke(failedRegion, reason);
         GD.PushError($"Region load failed for '{failedRegion}': {reason}");
@@ -319,6 +356,7 @@ public partial class WorldRegionLoader : Node
         _initialLoad = false;
         _pendingRegionId = "";
         _pendingScenePath = "";
+        _pendingPlayerPosition = Vector3.Zero;
         _previousRegionId = "";
     }
 }
