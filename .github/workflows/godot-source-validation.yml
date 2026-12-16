@@ -86,6 +86,10 @@ jobs:
           test -s godot/scenes/generated/characters/EOTR_Hero_AstralAscendant.tscn
           test -s godot/scenes/generated/characters/EOTR_Hero_RiftSovereign.tscn
           test -s godot/scenes/generated/regions/EOTR_VerdantReach_Art.tscn
+          test -s godot/scenes/generated/regions/EOTR_EmberScar_Art.tscn
+          test -s godot/scenes/generated/regions/EOTR_Frostveil_Art.tscn
+          test -s godot/scenes/generated/regions/EOTR_DrownedMire_Art.tscn
+          test -s godot/scenes/generated/regions/EOTR_HollowCitadel_Art.tscn
 
       - name: Run Godot C# gameplay and save smoke tests (no APK)
         shell: bash
