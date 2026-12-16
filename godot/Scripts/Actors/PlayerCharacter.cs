@@ -1,11 +1,12 @@
 using Godot;
+using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Actors;
 
-public partial class PlayerCharacter : CharacterBody3D
+public partial class PlayerCharacter : CharacterBody3D, IDamageable
 {
     [Export] public float WalkSpeed { get; set; } = 5.2f;
     [Export] public float SprintSpeed { get; set; } = 8.5f;
@@ -344,6 +345,14 @@ public partial class PlayerCharacter : CharacterBody3D
         _dodgeRemaining = DodgeDuration;
         _dodgeCooldownRemaining = .7f;
         _animationDriver.PlayAction("Dodge");
+    }
+
+    public bool IsAlive => GameState.Instance is not null && GameState.Instance.Health > 0;
+
+    public void ReceiveDamage(DamageInfo damage)
+    {
+        if (!IsAlive || damage.Amount <= 0) return;
+        TakeDamage(damage.Amount, damage.ResolveSourcePosition(this), damage.Source);
     }
 
     public void TakeDamage(float amount, Vector3 sourcePosition) =>
