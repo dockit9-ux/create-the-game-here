@@ -20,6 +20,7 @@ public partial class WorldRegionLoader : Node
     private PlayerCharacter? _player;
     private Node? _worldParent;
     private Node3D? _activeRegionRoot;
+    private Node3D? _candidateRegionRoot;
     private string _activeRegionId = "";
     private string _activeScenePath = "";
     private string _pendingRegionId = "";
@@ -63,7 +64,16 @@ public partial class WorldRegionLoader : Node
 
     public override void _Process(double delta)
     {
-        if (!_isLoading || string.IsNullOrEmpty(_pendingScenePath))
+        if (!_isLoading)
+            return;
+
+        if (_candidateRegionRoot is not null)
+        {
+            PollCandidateRegion();
+            return;
+        }
+
+        if (string.IsNullOrEmpty(_pendingScenePath))
             return;
 
         ResourceLoader.ThreadLoadStatus status =
@@ -186,21 +196,53 @@ public partial class WorldRegionLoader : Node
             return;
         }
 
-        _worldParent.AddChild(regionRoot);
-
-        // WorldBuilder is the preserved-source scene composer for Verdant Reach.
-        // Other region roots must provide their own authored region implementation.
-        if (regionRoot is WorldBuilder builder && !builder.EnvironmentReady)
+        if (regionRoot is not IWorldRegionScene)
         {
             regionRoot.QueueFree();
-            FailPending("The authored region scene did not finish building its original environment and collision.");
+            FailPending("The authored region root does not implement IWorldRegionScene readiness validation.");
             return;
         }
 
+        // Instantiation and scene-tree mutation happen on the main thread. The
+        // region's own original FBX dependencies continue importing asynchronously.
+        _worldParent.AddChild(regionRoot);
+        _candidateRegionRoot = regionRoot;
+        PollCandidateRegion();
+    }
+
+    private void PollCandidateRegion()
+    {
+        if (_candidateRegionRoot is null ||
+            !GodotObject.IsInstanceValid(_candidateRegionRoot))
+        {
+            FailPending("The candidate region root was freed before it became ready.");
+            return;
+        }
+
+        if (_candidateRegionRoot is not IWorldRegionScene readiness)
+        {
+            FailPending("The candidate region does not expose an authored readiness contract.");
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(readiness.EnvironmentLoadFailure))
+        {
+            FailPending(readiness.EnvironmentLoadFailure);
+            return;
+        }
+
+        if (!readiness.EnvironmentReady)
+            return;
+
+        Node3D readyRegion = _candidateRegionRoot;
+        _candidateRegionRoot = null;
+
+        // Do not unload the current region until the next authored region has
+        // imported its real meshes and collision and reports ready.
         if (_activeRegionRoot is not null && GodotObject.IsInstanceValid(_activeRegionRoot))
             _activeRegionRoot.QueueFree();
 
-        _activeRegionRoot = regionRoot;
+        _activeRegionRoot = readyRegion;
         _activeRegionId = _pendingRegionId;
         _activeScenePath = _pendingScenePath;
 
@@ -235,12 +277,23 @@ public partial class WorldRegionLoader : Node
     private void FailPending(string reason)
     {
         string failedRegion = _pendingRegionId;
+        bool wasInitialLoad = _initialLoad;
+        string previousRegion = _previousRegionId;
+        Vector3 previousPosition = _previousPlayerPosition;
+
+        if (_candidateRegionRoot is not null &&
+            GodotObject.IsInstanceValid(_candidateRegionRoot))
+            _candidateRegionRoot.QueueFree();
+        _candidateRegionRoot = null;
+
         ClearPending();
 
-        if (!_initialLoad && !string.IsNullOrEmpty(_previousRegionId))
+        // A failed transition preserves the old live region and rolls back only
+        // the region state that was tentatively changed by WorldService.
+        if (!wasInitialLoad && !string.IsNullOrEmpty(previousRegion))
         {
-            GameState.Instance.CurrentRegion = _previousRegionId;
-            GameState.Instance.PlayerPosition = _previousPlayerPosition;
+            GameState.Instance.CurrentRegion = previousRegion;
+            GameState.Instance.PlayerPosition = previousPosition;
         }
 
         SetPlayerLoadingState(false);
