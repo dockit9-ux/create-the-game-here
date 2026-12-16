@@ -1,42 +1,144 @@
 using Godot;
-using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.World;
 
-public partial class WorldBuilder : Node3D
+/// <summary>
+/// Builds the authored Verdant Reach region from the preserved Blender FBX batch.
+/// All four imported source resources are requested through threaded loading; no
+/// substitute terrain, foliage, encounters or placeholder art is generated.
+/// </summary>
+public partial class WorldBuilder : Node3D, IWorldRegionScene
 {
+    private const int ThreadLoadInProgress = 1;
+    private const int ThreadLoadFailed = 2;
+    private const int ThreadLoadLoaded = 3;
+
+    private const string EnvironmentLod0 =
+        "res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx";
+    private const string EnvironmentLod1 =
+        "res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx";
+    private const string EnvironmentLod2 =
+        "res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx";
+    private const string TerrainCollision =
+        "res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx";
+
+    private static readonly string[] RequiredSourceAssets =
+        [EnvironmentLod0, EnvironmentLod1, EnvironmentLod2, TerrainCollision];
+
+    private readonly Dictionary<string, PackedScene> _loadedSourceScenes = new();
     private RegionDefinition _region = null!;
+    private bool _importRequestsStarted;
+    private bool _compositionComplete;
 
     public bool EnvironmentReady { get; private set; }
+    public string EnvironmentLoadFailure { get; private set; } = "";
 
     public override void _Ready()
     {
         _region = GameCatalog.GetRegion(GameState.Instance.CurrentRegion);
         if (_region.Id != "verdant_reach")
         {
-            GD.PushError($"No original authored environment is present for region '{_region.Id}'. Region travel remains locked until its source assets are added.");
-            return;
-        }
-        if (!ResourceLoader.Exists("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx") ||
-            !ResourceLoader.Exists("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx"))
-        {
-            GD.PushError("Verdant Reach original LOD0 or terrain collision FBX is missing; refusing to create a substitute world.");
+            Fail($"No original authored environment is present for region '{_region.Id}'.");
             return;
         }
 
-        CreateRegionEnvironment();
-        if (!ImportOriginalTerrainCollision())
+        foreach (string path in RequiredSourceAssets)
         {
-            GD.PushError("Godot could not import the original Verdant Reach terrain collision FBX. No placeholder floor will be created.");
+            if (!ResourceLoader.Exists(path))
+            {
+                Fail($"Required original Blender/FBX source is missing: {path}");
+                return;
+            }
+        }
+
+        CreateRegionEnvironment();
+        BeginThreadedSourceImport();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_importRequestsStarted || _compositionComplete ||
+            !string.IsNullOrEmpty(EnvironmentLoadFailure))
+            return;
+
+        foreach (string path in RequiredSourceAssets)
+        {
+            if (_loadedSourceScenes.ContainsKey(path))
+                continue;
+
+            ResourceLoader.ThreadLoadStatus status =
+                ResourceLoader.LoadThreadedGetStatus(path);
+
+            switch ((int)status)
+            {
+                case ThreadLoadInProgress:
+                    return;
+
+                case ThreadLoadLoaded:
+                    if (ResourceLoader.LoadThreadedGet(path) is not PackedScene packed)
+                    {
+                        Fail($"Imported original source did not resolve to a PackedScene: {path}");
+                        return;
+                    }
+                    _loadedSourceScenes[path] = packed;
+                    break;
+
+                case ThreadLoadFailed:
+                default:
+                    Fail($"Godot failed to import/load original source asset: {path}");
+                    return;
+            }
+        }
+
+        if (_loadedSourceScenes.Count != RequiredSourceAssets.Length)
+            return;
+
+        ComposeOriginalRegion();
+    }
+
+    private void BeginThreadedSourceImport()
+    {
+        foreach (string path in RequiredSourceAssets)
+        {
+            Error request = ResourceLoader.LoadThreadedRequest(
+                path, "PackedScene", useSubThreads: false);
+
+            if (request != Error.Ok)
+            {
+                Fail($"Could not queue threaded import for '{path}': {request}");
+                return;
+            }
+        }
+
+        _importRequestsStarted = true;
+        SetProcess(true);
+    }
+
+    private void ComposeOriginalRegion()
+    {
+        if (_compositionComplete) return;
+
+        float detailScale = Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f);
+        AddOriginalLod(_loadedSourceScenes[EnvironmentLod0], 0, 42 * detailScale);
+        AddOriginalLod(_loadedSourceScenes[EnvironmentLod1], 42 * detailScale, 90 * detailScale);
+        AddOriginalLod(_loadedSourceScenes[EnvironmentLod2], 90 * detailScale, 190 * detailScale);
+
+        if (!ImportOriginalTerrainCollision(_loadedSourceScenes[TerrainCollision]))
+        {
+            Fail("Original Verdant Reach terrain collision contains no usable mesh collider.");
             return;
         }
-        ImportOriginalRegionLods();
+
         CreateOriginalWorldInteractions();
         CreateDiscoveryTriggers();
         SpawnRegionalEncounters();
+
+        _compositionComplete = true;
         EnvironmentReady = true;
+        SetProcess(false);
+        GD.Print("[EOTR] Original Verdant Reach environment, LODs and terrain collision are ready.");
     }
 
     private void CreateRegionEnvironment()
@@ -56,6 +158,7 @@ public partial class WorldBuilder : Node3D
         var worldEnvironment = new WorldEnvironment { Environment = environment };
         worldEnvironment.AddToGroup("world_environment");
         AddChild(worldEnvironment);
+
         var sun = new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-47, -28, 0),
@@ -64,31 +167,12 @@ public partial class WorldBuilder : Node3D
         };
         sun.AddToGroup("world_sun");
         AddChild(sun);
+
         MobilePerformanceProfile.Instance.Apply();
     }
 
-    private void ImportOriginalRegionLods()
+    private void AddOriginalLod(PackedScene packed, float rangeBegin, float rangeEnd)
     {
-        if (_region.Id != "verdant_reach") return;
-        float detailScale = Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f);
-        AddOriginalLod("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx", 0, 42 * detailScale);
-        AddOriginalLod("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx", 42 * detailScale, 90 * detailScale);
-        AddOriginalLod("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx", 90 * detailScale, 190 * detailScale);
-    }
-
-    private void AddOriginalLod(string path, float rangeBegin, float rangeEnd)
-    {
-        if (!ResourceLoader.Exists(path))
-        {
-            GD.PushWarning($"Original world LOD was not found: {path}");
-            return;
-        }
-        PackedScene? packed = GD.Load<PackedScene>(path);
-        if (packed is null)
-        {
-            GD.PushWarning($"Godot did not import original world LOD as a PackedScene: {path}");
-            return;
-        }
         Node3D model = packed.Instantiate<Node3D>();
         model.Name = $"OriginalRegionLOD_{(int)rangeBegin}";
         AddChild(model);
@@ -102,26 +186,24 @@ public partial class WorldBuilder : Node3D
             geometry.VisibilityRangeBegin = rangeBegin;
             geometry.VisibilityRangeEnd = rangeEnd;
         }
+
         foreach (Node child in node.GetChildren())
             SetVisibilityRange(child, rangeBegin, rangeEnd);
     }
 
-    private bool ImportOriginalTerrainCollision()
+    private bool ImportOriginalTerrainCollision(PackedScene packed)
     {
-        if (_region.Id != "verdant_reach") return false;
-        const string path = "res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx";
-        if (!ResourceLoader.Exists(path)) return false;
-        PackedScene? packed = GD.Load<PackedScene>(path);
-        if (packed is null) return false;
         Node3D collisionRoot = packed.Instantiate<Node3D>();
         collisionRoot.Name = "OriginalTerrainCollision";
         AddChild(collisionRoot);
+
         int generated = CreateOriginalTrimeshColliders(collisionRoot);
         if (generated <= 0)
         {
             collisionRoot.QueueFree();
             return false;
         }
+
         collisionRoot.Visible = false;
         return true;
     }
@@ -135,15 +217,17 @@ public partial class WorldBuilder : Node3D
             meshInstance.Visible = false;
             count++;
         }
+
         foreach (Node child in node.GetChildren())
             count += CreateOriginalTrimeshColliders(child);
+
         return count;
     }
 
     private void CreateOriginalWorldInteractions()
     {
-        // The original FBX batch contains the Forest Shrine, so only that authored landmark
-        // receives an interaction collider. No unmodelled chest, herb, door or lever is spawned.
+        // Only the original Forest Shrine is in the verified art batch. Other
+        // landmarks remain absent until their source scene/art is available.
         AddInteractable("ForestShrine", new Vector3(-2.4f, .3f, 1),
             WorldInteractable.InteractableKind.Shrine, "loc.verdant.shrine");
     }
@@ -178,7 +262,9 @@ public partial class WorldBuilder : Node3D
     {
         foreach (MapLocationDefinition location in GameCatalog.MapLocations)
         {
-            if (location.RegionId != _region.Id || location.Id != "loc.verdant.bridge") continue;
+            if (location.RegionId != _region.Id || location.Id != "loc.verdant.bridge")
+                continue;
+
             var trigger = new WorldLocationTrigger
             {
                 Name = "Discover_" + location.Id.Replace('.', '_'),
@@ -195,11 +281,20 @@ public partial class WorldBuilder : Node3D
 
     private void SpawnRegionalEncounters()
     {
-        // Original enemy and boss models are not included in the verified art batch.
-        // Their C# AI/combat logic remains ready, but no invisible actors or capsule stand-ins are spawned.
+        // The verified art batch does not contain production enemy/boss models.
+        // Combat actors remain disabled until those original assets are supplied.
         if (!ResourceLoader.Exists("res://art/enemies/verdant_riftling.fbx"))
-            GD.PushWarning("Original enemy art is not present yet; enemy encounters stay disabled rather than using generated placeholders.");
+            GD.PushWarning("Original Verdant Reach enemy art is missing; encounter remains gated.");
+
         if (!ResourceLoader.Exists("res://art/bosses/verdant_guardian.fbx"))
-            GD.PushWarning("Original Verdant Guardian model is not present yet; boss encounter stays disabled rather than using a capsule.");
+            GD.PushWarning("Original Verdant Guardian art is missing; boss encounter remains gated.");
+    }
+
+    private void Fail(string reason)
+    {
+        EnvironmentLoadFailure = reason;
+        EnvironmentReady = false;
+        SetProcess(false);
+        GD.PushError("[EOTR] Region composition failed: " + reason);
     }
 }
