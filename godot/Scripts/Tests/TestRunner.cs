@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 
@@ -11,6 +12,49 @@ public partial class TestRunner : Node
 
     public override void _Ready()
     {
+        var invalidDamage = new DamageInfo(
+            float.NaN,
+            new Vector3(float.PositiveInfinity, 0, 0),
+            new Vector3(float.NaN, 0, 0),
+            null,
+            isCritical: true);
+        Check(invalidDamage.Amount == 0 &&
+            invalidDamage.Point == Vector3.Zero &&
+            invalidDamage.Direction == Vector3.Zero &&
+            invalidDamage.IsCritical,
+            "damage_info_sanitizes_non_finite_values_and_preserves_critical_flag");
+
+        var normalizedDamage = new DamageInfo(
+            -5f, new Vector3(1, 2, 3), new Vector3(0, 0, -4), null);
+        Check(normalizedDamage.Amount == 0 &&
+            normalizedDamage.Point.IsEqualApprox(new Vector3(1, 2, 3)) &&
+            normalizedDamage.Direction.IsEqualApprox(Vector3.Back),
+            "damage_info_clamps_negative_amount_and_normalizes_direction");
+
+        Check(typeof(IDamageable).IsAssignableFrom(typeof(Actors.PlayerCharacter)) &&
+            typeof(IDamageable).IsAssignableFrom(typeof(Actors.EnemyCharacter)) &&
+            typeof(IDamageable).IsAssignableFrom(typeof(World.WorldDestructible)),
+            "player_enemy_and_destructible_implement_shared_damage_contract");
+
+        var damageTestParent = new Node3D { Name = "DamageContractTestParent" };
+        var damageTestSource = new Node3D { Name = "DamageContractTestSource" };
+        var damageTestEnemy = new Actors.EnemyCharacter
+        {
+            Name = "DamageContractTestEnemy",
+            Position = new Vector3(2, 0, 0)
+        };
+        AddChild(damageTestParent);
+        damageTestParent.AddChild(damageTestSource);
+        damageTestParent.AddChild(damageTestEnemy);
+        damageTestEnemy.Configure("riftling");
+        float healthBeforeDamageContract = damageTestEnemy.Health;
+        damageTestEnemy.ReceiveDamage(new DamageInfo(
+            5f, damageTestEnemy.GlobalPosition, Vector3.Right, damageTestSource));
+        Check(damageTestEnemy.Health < healthBeforeDamageContract &&
+            damageTestEnemy.IsAlive,
+            "damage_info_routes_through_enemy_receiver_and_preserves_liveness");
+        damageTestParent.Free();
+
         Check(GameCatalog.Regions.Count == 5, "five_world_regions");
         Check(GameCatalog.Weapons.Count == 7, "six_weapon_types_plus_training_weapon");
         Check(GameCatalog.Weapons.Values.Select(w => w.Style).Distinct().Count() == 6,
