@@ -254,7 +254,7 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     cube(parts, collection, name+"_Brow", (0,-.166,2.23*height), (.29,.035,.043), dark, "Head", .012)
 
     # Layered shoulder/arm segments, forearm guards and hand/claw silhouettes.
-    for side, sign in (("L",-1),("R",1)):
+    for side, sign in (("Left",-1),("Right",1)):
         shoulder=(sign*.34*chest_scale,0,1.76*height)
         elbow=(sign*.51*chest_scale,0,1.48*height)
         wrist=(sign*.63*chest_scale,0,1.20*height)
@@ -276,7 +276,7 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
                    (.026,.045,.062),dark,side+"Hand",12,8)
 
     # Articulated legs, kneecaps, greaves and feet.
-    for side,sign in (("L",-1),("R",1)):
+    for side,sign in (("Left",-1),("Right",1)):
         hip=(sign*.14,0,.98*height)
         knee=(sign*.15,0,.56*height)
         ankle=(sign*.15,0,.18*height)
@@ -355,16 +355,24 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
             torus(parts,collection,name+"_SatchelStrap",(0,-.025,1.35*height),.17,.022,trim,"Chest",(0,math.pi/2,0))
         if style in ("blacksmith","potter"):
             cube(parts,collection,name+"_WorkApron",(0,-.22,1.16*height),(.43,.045,.42),cloth,"Hips",.025)
-    # A readable signature prop is included in the skinned mesh and follows a hand socket.
-    cylinder(parts,collection,name+"_WeaponGrip",(.72,-.02,1.18),(.75,-.02,1.38),.032,dark,"RightHand",.03,8)
-    cylinder(parts,collection,name+"_WeaponGuard",(.65,-.02,1.38),(.85,-.02,1.38),.025,trim,"RightHand",.025,8)
-    if style in ("ranged","hunter"):
-        # bow limbs wrap the hand and are distinguishable from a sword.
-        cylinder(parts,collection,name+"_BowUpper",(.76,-.03,1.38),(.92,-.03,1.78),.032,trim,"RightHand",.008,8)
-        cylinder(parts,collection,name+"_BowLower",(.76,-.03,1.38),(.58,-.03,1.03),.032,trim,"RightHand",.008,8)
+    # Combat actors receive visible weapons; civilians carry tools, satchels or lanterns.
+    if family != "npc":
+        cylinder(parts,collection,name+"_WeaponGrip",(.72,-.02,1.18),(.75,-.02,1.38),.032,dark,"RightHand",.03,8)
+        cylinder(parts,collection,name+"_WeaponGuard",(.65,-.02,1.38),(.85,-.02,1.38),.025,trim,"RightHand",.025,8)
+        if style in ("ranged","hunter"):
+            cylinder(parts,collection,name+"_BowUpper",(.76,-.03,1.38),(.92,-.03,1.78),.032,trim,"RightHand",.008,8)
+            cylinder(parts,collection,name+"_BowLower",(.76,-.03,1.38),(.58,-.03,1.03),.032,trim,"RightHand",.008,8)
+        else:
+            cylinder(parts,collection,name+"_Blade",(.75,-.02,1.38),(.79,-.02,1.94),.068,armour,"RightHand",.008,8)
+            cylinder(parts,collection,name+"_BladeEnergy",(.785,-.08,1.43),(.81,-.08,1.88),.011,energy,"RightHand",.002,6)
+    elif style in ("scholar","scribe","watcher","ferryman"):
+        cylinder(parts,collection,name+"_WalkingStaff",(.72,-.02,.24),(.72,-.02,1.78),.038,trim,"RightHand",.025,8)
+        ico(parts,collection,name+"_StaffCharm",(.72,-.02,1.84),(.09,.09,.12),energy,"RightHand",2)
+    elif style in ("lantern",):
+        cylinder(parts,collection,name+"_LanternHandle",(.72,-.02,1.10),(.72,-.02,1.48),.025,trim,"RightHand",.025,8)
+        ico(parts,collection,name+"_Lantern",(.72,-.02,1.58),(.12,.12,.17),energy,"RightHand",2)
     else:
-        cylinder(parts,collection,name+"_Blade",(.75,-.02,1.38),(.79,-.02,1.94),.068,armour,"RightHand",.008,8)
-        cylinder(parts,collection,name+"_BladeEnergy",(.785,-.08,1.43),(.81,-.08,1.88),.011,energy,"RightHand",.002,6)
+        cube(parts,collection,name+"_HandTool",(.72,-.04,1.38),(.12,.08,.34),trim,"RightHand",.025)
 
     mesh=art.join_skinned_parts(parts,rig,"EOTR_"+name+"_SkinnedMesh")
     art.add_socket(rig,"WeaponSocket_R","RightHand")
@@ -381,7 +389,7 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
     filename_id=actor_id.replace(".","_")
     name=f"EOTR_{family.title()}_{filename_id}"
     rig,mesh,collection=create_actor_collection_actor(name,family,actor_id,palette,style,seed)
-    folder=output_dir / (family+"s")
+    folder=output_dir / {"enemy":"Enemies","boss":"Bosses","npc":"NPCs"}[family]
     folder.mkdir(parents=True,exist_ok=True)
     path=folder/(name+".fbx")
     selected=[rig,mesh]+[obj for obj in bpy.context.scene.objects if obj.type=="EMPTY" and obj.parent==rig]
