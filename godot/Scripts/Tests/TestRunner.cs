@@ -189,6 +189,51 @@ public partial class TestRunner : Node
                 "original_npc_rig_skin_and_dialogue_clips_" + npcId.Replace('.', '_'));
         }
 
+        Check(World.ActorSceneCatalog.AllProductionActorsAvailable() &&
+            World.ActorSceneCatalog.GetMissingProductionActors().Length == 0,
+            "all_28_original_rigged_actor_scenes_are_imported_and_registered");
+        Check(GameCatalog.Enemies.Count == 10 && GameCatalog.Bosses.Count == 5 &&
+            GameCatalog.NpcById.Count == 13 &&
+            World.RegionPopulationCatalog.TotalEnemySpawns == 30 &&
+            World.RegionPopulationCatalog.TotalNpcSpawns == 13,
+            "all_five_regions_have_catalogued_enemy_boss_and_npc_population");
+
+        string[] enemyClips =
+        [
+            "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
+            "HitReact", "Dodge", "Block", "Parry", "Jump", "Fall",
+            "Land", "Interact", "Cast"
+        ];
+        string[] bossClips =
+        [
+            "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
+            "HitReact", "Dodge", "Block", "Parry",
+            "Boss_Sweep", "Boss_Shockwave", "Boss_RiftProjectile"
+        ];
+        string[] npcClips =
+        [
+            "Idle", "Walk", "Run", "Talk", "Work", "Interact", "Victory", "Defeat"
+        ];
+
+        foreach (string enemyId in GameCatalog.Enemies.Keys.OrderBy(value => value, StringComparer.Ordinal))
+        {
+            Check(TestOriginalRiggedActorScene(
+                World.ActorSceneCatalog.EnemyScenePath(enemyId), enemyClips),
+                "original_enemy_rig_skin_and_combat_clips_" + enemyId);
+        }
+        foreach (BossDefinition bossDefinition in GameCatalog.Bosses)
+        {
+            Check(TestOriginalRiggedActorScene(
+                World.ActorSceneCatalog.BossScenePath(bossDefinition.Id), bossClips),
+                "original_boss_rig_skin_and_signature_clips_" + bossDefinition.Id.Replace('.', '_'));
+        }
+        foreach (string npcId in GameCatalog.NpcById.Keys.OrderBy(value => value, StringComparer.Ordinal))
+        {
+            Check(TestOriginalRiggedActorScene(
+                World.ActorSceneCatalog.NpcScenePath(npcId), npcClips),
+                "original_npc_rig_skin_and_dialogue_clips_" + npcId.Replace('.', '_'));
+        }
+
         var damageTestParent = new Node3D { Name = "DamageContractTestParent" };
         var damageTestSource = new Node3D { Name = "DamageContractTestSource" };
         var damageTestEnemy = new Actors.EnemyCharacter
@@ -1019,6 +1064,34 @@ public partial class TestRunner : Node
             world.CurrentWeather == originalWeather;
 
         return requestWasRaised && saveStateWasNotMutated;
+    }
+
+    private bool TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
+    {
+        var host = new Node3D { Name = "OriginalActorRuntimeAcceptanceHost" };
+        AddChild(host);
+
+        var visual = new Actors.OriginalActorVisual
+        {
+            Name = "OriginalActorAcceptanceVisual"
+        };
+        host.AddChild(visual);
+
+        bool loaded = visual.LoadOriginalScene(resourcePath, .2f);
+        bool valid = loaded && visual.IsLoaded &&
+            visual.MeshCount > 0 && visual.SkinCount > 0 &&
+            requiredClips.All(visual.HasClip) &&
+            visual.Play("Idle", restart: true);
+
+        if (!valid)
+        {
+            GD.PushError($"Original actor runtime acceptance failed: {resourcePath}; " +
+                $"loaded={loaded}; meshes={visual.MeshCount}; skins={visual.SkinCount}; " +
+                $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
+        }
+
+        host.Free();
+        return valid;
     }
 
     private bool TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
