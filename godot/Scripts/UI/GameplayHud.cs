@@ -55,13 +55,22 @@ public partial class GameplayHud : CanvasLayer
         root.MouseFilter = Control.MouseFilterEnum.Pass;
         AddChild(root);
 
+        var safeRoot = new Control
+        {
+            Name = "SafeAreaHUD",
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        safeRoot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        root.AddChild(safeRoot);
+        PremiumCanvasUIFactory.ApplySafeArea(safeRoot);
+
         var top = new VBoxContainer
         {
             Position = new Vector2(26, 20),
             CustomMinimumSize = new Vector2(300, 145)
         };
         top.AddThemeConstantOverride("separation", 4);
-        root.AddChild(top);
+        safeRoot.AddChild(top);
 
         _level = MakeLabel(LocaleService.Instance.Text("level") + " 1", 20);
         top.AddChild(_level);
@@ -82,7 +91,7 @@ public partial class GameplayHud : CanvasLayer
         _objective.AnchorBottom = .145f;
         _objective.HorizontalAlignment = HorizontalAlignment.Center;
         _objective.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        root.AddChild(_objective);
+        safeRoot.AddChild(_objective);
 
         _region = MakeLabel("", 17);
         _region.AnchorLeft = .72f;
@@ -90,7 +99,7 @@ public partial class GameplayHud : CanvasLayer
         _region.AnchorTop = .025f;
         _region.AnchorBottom = .08f;
         _region.HorizontalAlignment = HorizontalAlignment.Right;
-        root.AddChild(_region);
+        safeRoot.AddChild(_region);
 
         _transformStatus = MakeLabel("", 15);
         _transformStatus.AnchorLeft = .72f;
@@ -98,14 +107,14 @@ public partial class GameplayHud : CanvasLayer
         _transformStatus.AnchorTop = .09f;
         _transformStatus.AnchorBottom = .125f;
         _transformStatus.HorizontalAlignment = HorizontalAlignment.Right;
-        root.AddChild(_transformStatus);
+        safeRoot.AddChild(_transformStatus);
 
         _transformGauge = MakeBar(new Color(.55f,.30f,.92f), 230, 9);
         _transformGauge.AnchorLeft = .77f;
         _transformGauge.AnchorRight = .98f;
         _transformGauge.AnchorTop = .13f;
         _transformGauge.AnchorBottom = .15f;
-        root.AddChild(_transformGauge);
+        safeRoot.AddChild(_transformGauge);
 
         _bossName = MakeLabel("", 18);
         _bossName.AnchorLeft = .32f;
@@ -114,7 +123,7 @@ public partial class GameplayHud : CanvasLayer
         _bossName.AnchorBottom = .205f;
         _bossName.HorizontalAlignment = HorizontalAlignment.Center;
         _bossName.Visible = false;
-        root.AddChild(_bossName);
+        safeRoot.AddChild(_bossName);
 
         _bossHealth = MakeBar(new Color(.72f,.12f,.24f), 420, 12);
         _bossHealth.AnchorLeft = .34f;
@@ -122,7 +131,7 @@ public partial class GameplayHud : CanvasLayer
         _bossHealth.AnchorTop = .205f;
         _bossHealth.AnchorBottom = .225f;
         _bossHealth.Visible = false;
-        root.AddChild(_bossHealth);
+        safeRoot.AddChild(_bossHealth);
 
         _targetStatus = MakeLabel("", 16);
         _targetStatus.AnchorLeft = .30f;
@@ -130,7 +139,7 @@ public partial class GameplayHud : CanvasLayer
         _targetStatus.AnchorTop = .78f;
         _targetStatus.AnchorBottom = .83f;
         _targetStatus.HorizontalAlignment = HorizontalAlignment.Center;
-        root.AddChild(_targetStatus);
+        safeRoot.AddChild(_targetStatus);
 
         _interactionPrompt = MakeLabel("", 19);
         _interactionPrompt.AnchorLeft = .25f;
@@ -140,14 +149,14 @@ public partial class GameplayHud : CanvasLayer
         _interactionPrompt.HorizontalAlignment = HorizontalAlignment.Center;
         _interactionPrompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _interactionPrompt.Visible = false;
-        root.AddChild(_interactionPrompt);
+        safeRoot.AddChild(_interactionPrompt);
 
         _abilityStatus = MakeLabel("", 14);
         _abilityStatus.AnchorLeft = .02f;
         _abilityStatus.AnchorRight = .35f;
         _abilityStatus.AnchorTop = .84f;
         _abilityStatus.AnchorBottom = .96f;
-        root.AddChild(_abilityStatus);
+        safeRoot.AddChild(_abilityStatus);
 
         var mobile = new MobileControls();
         mobile.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
