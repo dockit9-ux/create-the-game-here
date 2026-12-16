@@ -581,7 +581,7 @@ public partial class CombatController : Node
             Vector3 offset = destructible.GlobalPosition - _owner.GlobalPosition;
             if (offset.Length() <= radius &&
                 (offset.LengthSquared() < .01f || forward.Dot(offset.Normalized()) >= -.1f))
-                destructible.ApplyDamage(damage, _owner.GlobalPosition);
+                destructible.ReceiveDamage(new DamageInfo(damage, destructible.GlobalPosition, (destructible.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
         }
     }
 }
