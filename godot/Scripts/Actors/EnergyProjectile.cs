@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Systems;
 using EchoesOfTheRift.World;
 
@@ -161,12 +162,12 @@ public partial class EnergyProjectile : Area3D, IPooledObject
 
         if (_hostile && body is PlayerCharacter player)
         {
-            player.TakeDamage(_damage, GlobalPosition, _source);
+            player.ReceiveDamage(new DamageInfo(_damage, GlobalPosition, _direction, _source));
             Despawn();
         }
         else if (!_hostile && body is EnemyCharacter enemy)
         {
-            enemy.TakeDamage(_damage, GlobalPosition);
+            enemy.ReceiveDamage(new DamageInfo(_damage, GlobalPosition, _direction, _source));
             if (_knockback > 0 && _direction.LengthSquared() > .001f)
                 enemy.ApplyKnockback(_direction, _knockback);
             if (_piercesRemaining > 0)
@@ -178,7 +179,7 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         }
         else if (!_hostile && body is WorldDestructible destructible)
         {
-            destructible.ApplyDamage(_damage);
+            destructible.ReceiveDamage(new DamageInfo(_damage, GlobalPosition, _direction, _source));
             Despawn();
         }
         else if (body is StaticBody3D)
