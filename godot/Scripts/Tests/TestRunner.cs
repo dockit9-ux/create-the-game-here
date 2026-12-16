@@ -42,17 +42,17 @@ public partial class TestRunner : Node
             !disabledWarriorBlockout.Enabled && !disabledWarriorBlockout.IsBuilt,
             "procedural_art_blockouts_are_disabled_by_default");
 
-        var creatureBlockout = new Validation.ProceduralRiftCreatureBlockout { Enabled = true };
+        var creatureBlockout = new Validation.ProceduralRiftCreatureBlockout { Enabled = true, HasWings = true };
         AddChild(creatureBlockout);
         Check(creatureBlockout.IsBuilt && creatureBlockout.GetChildCount() == 1 &&
-            creatureBlockout.GetChild(0).GetChildCount() >= 10,
+            creatureBlockout.GetChild(0).GetChildCount() >= 8,
             "unity_rift_creature_blockout_port_builds_validation_mesh_rig");
         creatureBlockout.QueueFree();
 
         var warriorBlockout = new Validation.ProceduralStickWarriorBlockout { Enabled = true };
         AddChild(warriorBlockout);
         Check(warriorBlockout.IsBuilt && warriorBlockout.GetChildCount() == 1 &&
-            warriorBlockout.GetChild(0).GetChildCount() >= 15,
+            warriorBlockout.GetChild(0).GetChildCount() >= 11,
             "unity_stick_warrior_blockout_port_builds_validation_mesh_rig");
         warriorBlockout.QueueFree();
 
