@@ -20,6 +20,9 @@ import bpy
 from mathutils import Vector
 
 PINNED_BLENDER = (5, 2, 5)
+# Populated by main() after the derived Blender tools path is added to sys.path.
+# Module-level helper functions resolve this shared source helper namespace.
+art = None
 
 ENEMIES = [
     ("riftling", "Riftling", (0.055, 0.08, 0.11, 1), (0.08, 0.88, 0.78, 1), (0.18, 0.36, 0.39, 1), "slender"),
@@ -420,6 +423,7 @@ def main():
     if current.name!="EOTR_Region_Expansion_Source.blend" or not current.is_file():
         raise RuntimeError("Run this expansion from the region-expanded Blender source, never an empty scene.")
     sys.path.insert(0,str((root/"Tools/Blender").resolve()))
+    global art
     import generate_eotr_assets as art
 
     rng=random.Random(args.seed)
