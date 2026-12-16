@@ -104,7 +104,7 @@ public partial class OriginalActorVisual : Node3D
     public bool Play(string canonicalName, bool restart = false, float speed = 1f)
     {
         if (_animationPlayer is null ||
-            !_clips.TryGetValue(canonicalName, out StringName importedName))
+            !_clips.TryGetValue(canonicalName, out var importedName))
             return false;
 
         if (!restart && string.Equals(CurrentClip, canonicalName, StringComparison.OrdinalIgnoreCase) &&
