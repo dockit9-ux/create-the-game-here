@@ -1094,34 +1094,6 @@ public partial class TestRunner : Node
         return valid;
     }
 
-    private bool TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
-    {
-        var host = new Node3D { Name = "OriginalActorRuntimeAcceptanceHost" };
-        AddChild(host);
-
-        var visual = new Actors.OriginalActorVisual
-        {
-            Name = "OriginalActorAcceptanceVisual"
-        };
-        host.AddChild(visual);
-
-        bool loaded = visual.LoadOriginalScene(resourcePath, .2f);
-        bool valid = loaded && visual.IsLoaded &&
-            visual.MeshCount > 0 && visual.SkinCount > 0 &&
-            requiredClips.All(visual.HasClip) &&
-            visual.Play("Idle", restart: true);
-
-        if (!valid)
-        {
-            GD.PushError($"Original actor runtime acceptance failed: {resourcePath}; " +
-                $"loaded={loaded}; meshes={visual.MeshCount}; skins={visual.SkinCount}; " +
-                $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
-        }
-
-        host.Free();
-        return valid;
-    }
-
     private bool TestGeneratedHeroScene(string resourcePath)
     {
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
