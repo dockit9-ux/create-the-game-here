@@ -280,7 +280,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _acceptButton = MakeButton("قبول المهمة", AcceptQuest);
         _declineButton = MakeButton("رفض", CloseDialogue);
         _closeButton = MakeButton("إغلاق", CloseDialogue);
-        _serviceButton = MakeButton("افتح المتجر", OpenNpcService);
+        _serviceButton = MakeButton("افتح المتجر", OnServiceButtonPressed);
         _serviceButton.Visible = CanOpenService;
         actions.AddChild(_nextButton);
         actions.AddChild(_acceptButton);
@@ -353,6 +353,11 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _closeButton!.Visible = false;
         _serviceButton!.Visible = CanOpenService;
         _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
+    }
+
+    private void OnServiceButtonPressed()
+    {
+        OpenNpcService();
     }
 
     public bool OpenNpcService()
