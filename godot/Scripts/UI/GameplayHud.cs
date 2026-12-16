@@ -169,15 +169,9 @@ public partial class GameplayHud : CanvasLayer
 
     private void AddHudButton(Control parent, string text, Vector2 position, Action action)
     {
-        var button = new Button
-        {
-            Text = text,
-            Position = position,
-            CustomMinimumSize = new Vector2(62, 50)
-        };
-        button.AddThemeFontSizeOverride("font_size", 23);
-        button.Pressed += action;
-        parent.AddChild(button);
+        Button button = PremiumCanvasUIFactory.CreateButton(
+            parent, "Hud_" + text, text, text, new Vector2(62, 50), action);
+        button.Position = position;
     }
 
     private static Label MakeLabel(string text, int fontSize)
