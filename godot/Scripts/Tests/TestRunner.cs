@@ -381,8 +381,9 @@ public partial class TestRunner : Node
             regionGate.GetPrompt(null!).Contains(LocaleService.Instance.IsRtl
                 ? "المستوى 3" : "level 3", StringComparison.OrdinalIgnoreCase),
             "region_gate_preserves_level_lock_prompt");
-        Check(!WorldService.Instance.HasOriginalEnvironment("ember_scar"),
-            "region_gate_does_not_unlock_missing_original_environment");
+        Check(WorldService.Instance.HasOriginalEnvironment("ember_scar") &&
+            !regionGate.CanInteract(null!),
+            "region_gate_stays_level_locked_when_original_region_art_is_available");
         regionGate.Free();
 
         var authoredSpawn = new World.RegionSpawnPoint
@@ -784,8 +785,12 @@ public partial class TestRunner : Node
             "world_cache_persistent_flag");
         Check(WorldPersistentState.Instance.IsCacheOpened("test_cache"),
             "world_cache_state_query");
-        Check(!WorldService.Instance.HasOriginalEnvironment("ember_scar"),
-            "regions_without_original_art_remain_locked");
+        Check(WorldService.Instance.HasOriginalEnvironment("verdant_reach") &&
+            WorldService.Instance.HasOriginalEnvironment("ember_scar") &&
+            WorldService.Instance.HasOriginalEnvironment("frostveil") &&
+            WorldService.Instance.HasOriginalEnvironment("drowned_mire") &&
+            WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
+            "all_five_regions_have_original_blender_assets_and_derived_godot_scenes");
 
         bool saved = SaveService.Instance.SaveSlot(2);
         Check(saved, "disk_save_slot_2");
