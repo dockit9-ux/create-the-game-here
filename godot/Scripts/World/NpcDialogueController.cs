@@ -24,7 +24,6 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private Button? _acceptButton;
     private Button? _declineButton;
     private Button? _closeButton;
-    private Button? _serviceButton;
 
     private NpcDefinition? _currentNpc;
     private PlayerCharacter? _player;
@@ -36,11 +35,6 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private OriginalActorVisual? _actorVisual;
 
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
-    public string ServiceRoleId =>
-        GameCatalog.NpcById.GetValueOrDefault(NpcId)?.ServiceRoleId ?? "";
-    public bool CanOpenService => !string.IsNullOrWhiteSpace(ServiceRoleId);
-    public bool IsServiceButtonVisible => _serviceButton is not null &&
-        GodotObject.IsInstanceValid(_serviceButton) && _serviceButton.Visible;
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
 
     public bool AttachOriginalVisual(string scenePath)
@@ -189,8 +183,6 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _nextButton!.Visible = false;
         _closeButton!.Visible = true;
         _closeButton.Text = english ? "Close" : "إغلاق";
-        _serviceButton!.Visible = CanOpenService;
-        _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
     }
 
     private void BuildDialogueInterface()
@@ -280,13 +272,10 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _acceptButton = MakeButton("قبول المهمة", AcceptQuest);
         _declineButton = MakeButton("رفض", CloseDialogue);
         _closeButton = MakeButton("إغلاق", CloseDialogue);
-        _serviceButton = MakeButton("افتح المتجر", OnServiceButtonPressed);
-        _serviceButton.Visible = CanOpenService;
         actions.AddChild(_nextButton);
         actions.AddChild(_acceptButton);
         actions.AddChild(_declineButton);
         actions.AddChild(_closeButton);
-        actions.AddChild(_serviceButton);
 
         LocaleService.Instance.ApplyDirection(panel);
     }
@@ -315,8 +304,6 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         if (_showingResult)
         {
             // Result text is set by AcceptQuest and must not be overwritten.
-            _serviceButton!.Visible = CanOpenService;
-            _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
             return;
         }
 
@@ -331,8 +318,6 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             _closeButton!.Visible = false;
             _acceptButton.Text = english ? "Accept" : "قبول المهمة";
             _declineButton.Text = english ? "Decline" : "رفض";
-            _serviceButton!.Visible = CanOpenService;
-            _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
             return;
         }
 
@@ -351,28 +336,6 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _acceptButton!.Visible = false;
         _declineButton!.Visible = false;
         _closeButton!.Visible = false;
-        _serviceButton!.Visible = CanOpenService;
-        _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
-    }
-
-    private void OnServiceButtonPressed()
-    {
-        OpenNpcService();
-    }
-
-    public bool OpenNpcService()
-    {
-        if (!IsDialogueActive || _currentNpc is null ||
-            string.IsNullOrWhiteSpace(_currentNpc.ServiceRoleId))
-            return false;
-
-        NpcDefinition npc = _currentNpc;
-        CloseDialogue();
-
-        bool opened = ShopService.Instance.OpenShop(npc.ServiceRoleId, npc.NameAr, npc.NameEn);
-        if (!opened)
-            GD.PushWarning($"Could not open the {npc.ServiceRoleId} service for NPC '{npc.Id}'.");
-        return opened;
     }
 
     public void CloseDialogue()
@@ -389,7 +352,6 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _acceptButton = null;
         _declineButton = null;
         _closeButton = null;
-        _serviceButton = null;
         _currentNpc = null;
         _player = null;
         _lineIndex = 0;
