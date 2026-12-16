@@ -14,10 +14,10 @@ Updated: 2026-12-16. Active branch: `feature/full-source-parity-no-apk`.
 
 - Four original hero transformation FBX files, Verdant Reach environment LOD0/1/2 and its terrain collision FBX are copied byte-for-byte from the original repository.
 - The original Blender source, generator and art manifest are preserved; the generator is never run during migration.
-- The checked original art tree has no production enemy/boss models, NPC models or final environment batches for Ember Scar, Frostveil, Drowned Mire and Hollow Citadel.
-- Those missing assets are not replaced with generated images, procedural 3D characters, placeholder environment meshes or capsule actors. The four regions remain blocked until original environments are added.
-- C# enemy/boss logic is authored, but the world builder does not spawn them until the appropriate original art is present.
-- NPC dialogue/catalogue logic is authored, but NPC population awaits verified original models.
+- Historical run-94 artifacts predate subsequent asset expansion. Current source tree now contains 52 FBX resources, including 28 rigged actors and four additional-region environment kits; all 28 actor scenes and five region environment scenes pass source-only CI validation. This is not yet visual/device production acceptance.
+- Missing detailed world interiors, props, audio, base-form hero and final material/visual polish are not replaced with capsules or graybox actor meshes. The five base region environments and actor kits are separate derived Blender outputs; the original master Blender source remains unchanged.
+- C# enemy/boss logic and 10/5 rigged model sets are now integrated. `RegionPopulationComposer` spawns and verifies them in all five regions; AI feel, baked navigation, boss arenas, attack/VFX balance and device QA remain.
+- NPC dialogue/catalogue logic and 13 Blender-derived NPC rigs are now integrated; run #135 verifies NPC actor creation in each of the five regions. Full quest-giver/merchant/trainer placement, shops, schedule/pathing and touchscreen QA remain.
 - The original hero animation clips must be checked after Godot's FBX importer runs; clip names, skeleton binding, materials and scale are not yet runtime-accepted.
 
 ## Gameplay parity still incomplete
@@ -84,22 +84,24 @@ Updated: 2026-12-16. Active branch: `feature/full-source-parity-no-apk`.
 - The latest ability port scales damage by active form and progression, separates the original attack area centers, implements the original forward arc, applies the Shadow Flash invulnerability window and uses a collision-swept dash, passes projectile pierce/knockback/lifetime and shows the delayed-impact warning. Actions run #75 accepted this code at CI level.
 - Latest fully verified APK is run #94: 131 C# smoke checks / 0 failures, ARM64 APK verified, SHA-256 `06e2dc61e52df3d9cc949400ec62086d892d6cf1fcd6480dd944777ffb6ad050`, size 47,074,829 bytes. Physical device installation remains pending.
 
-## Complete-package gap confirmed by run #94 archive inspection
+## Historical complete-package gap confirmed by run #94 archive inspection
 
-- The 47,074,829-byte APK is a debug build containing Godot's native Android runtime and .NET/Mono libraries. It does not yet contain the volume of production game art/audio/world content required by the master prompt.
+- The 47,074,829-byte APK from run #94 is a historical debug build; it predates the additional 16 region FBXs and 28 actor FBXs now in source. Those additions have only passed source-only CI and were not packaged.
 - Exactly 8 imported source art FBX resources were found in the archive: 4 hero form rigs and 4 Verdant Reach environment/collision resources.
-- There are no production enemy/boss/NPC models, no four remaining region environment batches and no game audio assets in the archive.
-- WorldBuilder composes Verdant Reach only, from the original FBX batch, and adds one Forest Shrine interaction plus one bridge discovery trigger. It does not spawn capsule substitute enemies/bosses. The enemy.tscn and boss.tscn resources still contain capsule visuals and are not accepted production art.
+- Run #94 archive contains no enemy/boss/NPC models, no additional-region environments and no game audio; this is a historical package fact only. Current source contains the rigs/region FBXs, but original/licensed music and SFX remain absent.
+- WorldBuilder now streams five region scenes and composes the region population through `RegionPopulationComposer`. Enemy/boss template scenes retain collision shapes only; all visible characters load the original Blender-derived rigged scenes. Detailed shrines/props, interiors, navigation and full interaction loops remain.
 - The existing 131 smoke checks do not provide an in-game playthrough or device acceptance.
 - The owner explicitly prohibited any new APK work, export or delivery until the complete game passes every master-prompt gate. Historical APKs are evidence only; the Android export workflow is now manual and fail-closed behind 16 acceptance gates.
 
 
 ## Current no-APK source validation and migration work (2026-12-16)
 
-- Latest completed source-validation run #95 passed 240 Python tests, the .NET 10 solution build, Godot resource import, automatic five-region art-scene generation and **161 C# tests / 0 failures**. Its final workflow step confirmed no APK was packaged.
-- Unity `Combat/DamageInfo.cs` was ported to `godot/Scripts/Combat/DamageInfo.cs` with a shared `IDamageable` receiver contract across player, enemy, boss, projectile and destructible damage paths. Full critical-hit/point/knockback behavior parity still needs gameplay acceptance.
-- Unity `WorldRegionLoader` now loads all five registered region wrappers through threaded `ResourceLoader`, waits for original mesh/collision readiness, then promotes the candidate and unloads the prior region. Region state is committed only after a successful load.
-- Verdant Reach plus Ember Scar, Frostveil, Drowned Mire and Hollow Citadel now have base environment FBX kits (LOD0/1/2 and terrain collision), wrapper scenes and automatically generated source-derived art scenes. CI validates each saved scene contains LOD0/1/2 and StaticBody3D/CollisionShape3D. Gate entry requests an authored spawn marker; fast travel preserves the chosen shrine coordinate; initial load preserves the saved player position.
-- This is five-base-environment integration, not a completed open world. Detailed caves/dungeon interiors, populated villages and shop interiors, visible shrine/merchant/quest-giver models, mechanisms, navigation, patrols, wildlife, production enemy/boss/NPC art, original audio and full region quest loops remain absent or partial.
-- Blender 5.2.5 read-only verification passed for the preserved master source and did not change its hashes. The four new region environment kits are in a separate derived Blender scene; original hero/Verdant `.blend` source remains unchanged.
-- Release manifest `Documentation/GODOT_RELEASE_ACCEPTANCE.json` still contains 16 required gates and all remain false. Do not enable APK export or mark any gate passed without real, traceable content/device/QA evidence.
+- Latest completed source-validation run #135 passed 240 Python tests, the .NET 10 solution build, Godot resource import, all 28 actor scene assertions and **201 Godot C# tests / 0 failures**. The final no-APK assertion passed.
+- The current source tree contains 52 FBX resources: four original hero forms, five region environment/collision kits (20 resources total including Verdant) and 28 rigged actor assets (10 enemies, 5 bosses, 13 NPCs). The original hero/Verdant master Blender source remains unchanged.
+- Godot Editor generates the 28 actor scenes. `OriginalActorVisual` loads their skinned meshes and AnimationPlayer; CI plays the required clips for every actor (16 enemy, 19 boss, 8 NPC clips).
+- `RegionPopulationComposer` is the single population implementation called by `WorldBuilder` and the acceptance tests. CI instantiated its real enemy/boss/NPC populations in all five source-derived region roots; all five tests passed.
+- Five region environment wrappers, original LOD0/1/2 and terrain collision, readiness-gated streaming and transactional gate/shrine travel remain integrated. The loader preserves the saved initial transform, uses authored gate spawn markers and preserves selected shrine travel coordinates.
+- This is five-base-environment plus live actor population integration, not a complete open world. Detailed caves/dungeon interiors, populated buildings and service interiors, visible POI props, moving platforms/traps/secrets, baked navigation, patrols/wildlife, complete regional quest chains, original/licensed audio, final base-form hero and visual/material polish remain partial or absent.
+- Blender 5.2.5 read-only validation passed for the preserved master source; the region and actor batches are in separate derived Blender outputs.
+- A non-fatal headless CI shutdown diagnostic remains (cached DummyRenderer/Jolt resources/RIDs, and an uninitialized EditorSettings ADB setting). Test exit code and assertions pass; shutdown cleanup is tracked separately.
+- Release manifest `Documentation/GODOT_RELEASE_ACCEPTANCE.json` still contains 16 required gates and all remain false. Do not enable APK export or mark any gate passed without traceable visual/device/content/QA evidence.
