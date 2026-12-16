@@ -92,28 +92,10 @@ public partial class MainMenuController : Control
 
     private Button AddButton(string key, Action action)
     {
-        var button = new Button
-        {
-            Name = key,
-            Text = LocaleService.Instance.Text(key),
-            CustomMinimumSize = new Vector2(350,50)
-        };
-        button.AddThemeFontSizeOverride("font_size", 21);
-        var normal = new StyleBoxFlat
-        {
-            BgColor = new Color(.08f,.18f,.28f,.95f),
-            BorderColor = new Color(.21f,.51f,.67f,.8f)
-        };
-        normal.SetBorderWidthAll(1);
-        normal.SetCornerRadiusAll(9);
-        var hover = (StyleBoxFlat)normal.Duplicate();
-        hover.BgColor = new Color(.10f,.32f,.45f,1);
-        button.AddThemeStyleboxOverride("normal", normal);
-        button.AddThemeStyleboxOverride("hover", hover);
-        button.AddThemeStyleboxOverride("pressed", hover);
-        button.Pressed += action;
-        _menu.AddChild(button);
-        return button;
+        string label = LocaleService.Instance.Text(key);
+        return PremiumCanvasUIFactory.CreateButton(
+            _menu, key, label, label, new Vector2(350, 50), action,
+            primary: key == "new_game");
     }
 
     private void RefreshText()
