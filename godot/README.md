@@ -19,7 +19,7 @@ Godot 4.8 C# Android export is documented as experimental. The project enables E
 
 The original four skinned hero FBXs and Verdant Reach LOD0/1/2/collision batch remain byte-preserved. Four additional region environment kits (16 FBXs) were created in a separate derivative Blender source scene and copied into `godot/art/regions/`; the original master `.blend` and original hero/Verdant assets were not rewritten. Blender 5.2.5 read-only validation verifies the original master scene and proves its hashes remain unchanged.
 
-The checked Godot art tree now contains 24 FBX resources and source-derived scenes for all five base region environments. Production enemy/boss/NPC models, authored shrine/merchant/quest-giver props, caves/dungeon interiors and original music/SFX assets are still absent. The runtime does not use capsule/primitive placeholders as production characters.
+The checked Godot art tree now contains 52 FBX resources: four original hero forms, 20 environment/collision resources for five regions, and 28 rigged actors (10 enemies, 5 bosses, 13 NPCs). The editor generates 4 hero scenes, 5 region art scenes and 28 actor scenes. `RegionPopulationComposer` loads these rigs into all five region roots. Base-form hero art, final facial/secondary animation and material polish, authored shrine/merchant/quest props, caves/dungeon interiors and original music/SFX remain incomplete. The runtime renders original actor rigs rather than capsule stand-ins.
 
 ## Current C# implementation
 
@@ -34,13 +34,13 @@ The source foundation includes:
 - Opt-in Arabic/English diagnostics overlay for averaged frame time, CPU/physics time, draw calls, memory, active enemies/bosses, pool counts and Godot pipeline-compilation counters (Canvas/Mesh/Surface/Draw/Specialization).
 - Main-menu warm-up instantiates the pooled energy projectile for one frame before storing it inactive, so Godot can observe its first surface pipeline before combat.
 
-This is an in-progress engine migration, not an accepted complete AAA game. The five base environment kits are integrated, but production enemy/boss/NPC models, populated villages and interiors, detailed caves/dungeons, original music/SFX, final Arabic typography, imported-rig gameplay QA and physical-device profiling remain outstanding.
+This is an in-progress engine migration, not an accepted complete AAA game. Five base environment kits and five live actor populations are integrated and headless-tested, but base-form hero art, dense villages/buildings/interiors, caves/dungeons, visible POI/service props, navigation, complete quest loops, original music/SFX, final Arabic typography, visual QA and physical-device profiling remain outstanding.
 
 ## Build and verification
 
-Current source-only validation: [GitHub Actions run #14](https://github.com/dockit9-ux/create-the-game-here/actions/runs/49888594695) passed **240 Python tests**, the .NET 10 solution build, Godot resource import and **141 C# tests / 0 failures**. The final workflow step confirmed no Android APK was packaged.
+Current source-only validation: [GitHub Actions run #135](https://github.com/dockit9-ux/create-the-game-here/actions/runs/49903643634) passed **240 Python tests**, .NET 10 build/import, all 28 rigged actor scenes, and **201 Godot C# tests / 0 failures**. All five live region-population tests passed; no APK was exported.
 
-Source validation workflow: `.github/workflows/godot-source-validation.yml`. It verifies preserved source, runs Python regressions, compiles the Godot C# solution, imports original FBX resources, generates and verifies five region art scenes, then runs the C# smoke suite **without exporting an APK**. Run #95 passed 240 Python tests and 161 Godot C# tests.
+Source validation workflow: `.github/workflows/godot-source-validation.yml`. It verifies preserved source, runs Python regressions, compiles the Godot C# solution, imports original FBX resources, generates 4 hero, 5 region and 28 actor scenes, checks all expected actor outputs, then runs the C# suite **without exporting an APK**. Run #135 passed 240 Python tests and 201 Godot C# tests and exercised live populations in all five regions.
 
 Android export workflow: `.github/workflows/godot-android.yml`. It has no automatic push or pull-request trigger. Manual execution requires an explicit final-acceptance confirmation and then runs `godot/tools/validate_release_gate.py` against `Documentation/GODOT_RELEASE_ACCEPTANCE.json` before installing the Android toolchain. Every required full-game gate must be passed with traceable evidence. The manifest is intentionally marked incomplete during migration, so APK export remains locked.
 
@@ -75,4 +75,4 @@ See Documentation/GODOT_RENDERING_AND_TECH_STACK.md for the feature matrix, mobi
 
 The 16-gate release manifest remains incomplete. The Android workflow is manually gated and must not export an APK until all full-game acceptance gates pass with traceable evidence. The original 31-section requirement coverage is tracked in [GODOT_MASTER_PROMPT_PARITY.md](../Documentation/GODOT_MASTER_PROMPT_PARITY.md). The older Unity-era matrix is retained as historical context. The current run-75 APK is debug/test only; Realme X2 Pro installation and profiling have not been completed.
 
-Historical run-94 APK content is obsolete as an asset inventory: 16 additional region FBXs and four derived region scenes were added after it, and run #95 verified all five region scene hierarchies without producing a package. Production enemy, boss and NPC models, authored interiors/POI props and game audio remain absent. No physical-device test has occurred. See `Documentation/GODOT_MASTER_PROMPT_PARITY.md`; this is source validation evidence, not a finished game.
+Historical run-94 APK content is obsolete as an asset inventory: the 16 additional region FBXs and 28 actor FBXs, plus their derived scenes, were added later and verified by source-only runs #95/#135; no new APK was packaged. Detailed interiors/POI props, base-form hero art, original/licensed audio and physical-device tests remain open. See `Documentation/GODOT_MASTER_PROMPT_PARITY.md`; this is source validation evidence, not a finished game.
