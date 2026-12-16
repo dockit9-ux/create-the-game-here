@@ -914,10 +914,12 @@ public partial class TestRunner : Node
         world.ActivatedShrines.Add(shrine.Id);
         string requestedRegion = "";
         Vector3 requestedPosition = Vector3.Zero;
-        Action<string, Vector3> observer = (region, position) =>
+        bool authoredSpawnWasRequested = true;
+        Action<string, Vector3, bool> observer = (region, position, useAuthoredSpawnPoint) =>
         {
             requestedRegion = region;
             requestedPosition = position;
+            authoredSpawnWasRequested = useAuthoredSpawnPoint;
         };
 
         world.RegionTransitionRequested += observer;
@@ -928,7 +930,8 @@ public partial class TestRunner : Node
 
         bool requestWasRaised = accepted &&
             requestedRegion == "verdant_reach" &&
-            requestedPosition.IsEqualApprox(destination);
+            requestedPosition.IsEqualApprox(destination) &&
+            !authoredSpawnWasRequested;
         bool saveStateWasNotMutated = state.CurrentRegion == originalRegion &&
             state.PlayerPosition.IsEqualApprox(originalPosition) &&
             world.CurrentWeather == originalWeather &&
