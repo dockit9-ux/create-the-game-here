@@ -17,7 +17,7 @@ collision_mask = 5
 scale = Vector3(1.5, 1.5, 1.5)
 script = ExtResource("1_boss")
 is_boss = true
-boss_id = "verdant_warden"
+boss_id = "boss.verdant_guardian"
 xp_reward = 260
 currency_reward = 180
 
