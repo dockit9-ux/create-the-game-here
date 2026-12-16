@@ -14,15 +14,6 @@ public partial class GameplayController : Node3D
     public override void _Ready()
     {
         Engine.MaxFps = GameState.Instance.TargetFrameRate;
-        var world = new WorldBuilder { Name = "World" };
-        AddChild(world);
-
-        if (!world.EnvironmentReady)
-        {
-            ShowWorldUnavailableDialog();
-            return;
-        }
-
         PackedScene? packedPlayer = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
         if (packedPlayer is null)
         {
@@ -37,6 +28,12 @@ public partial class GameplayController : Node3D
             : GameState.Instance.PlayerPosition;
         AddChild(player);
 
+        var regionLoader = new WorldRegionLoader { Name = "WorldRegionLoader" };
+        regionLoader.Configure(player);
+        regionLoader.RegionLoadFailed += OnRegionLoadFailed;
+        regionLoader.RegionLoadCompleted += OnRegionLoadCompleted;
+        AddChild(regionLoader);
+
         AddChild(new WorldAtmosphere { Name = "WorldAtmosphere" });
 
         var hud = new GameplayHud { Name = "GameplayHUD" };
@@ -44,6 +41,20 @@ public partial class GameplayController : Node3D
         hud.Setup(player);
 
         GameState.Instance.PlayerDefeated += OnPlayerDefeated;
+    }
+
+    private void OnRegionLoadFailed(string regionId, string reason)
+    {
+        GD.PushWarning($"Unable to enter region '{regionId}': {reason}");
+        if (_defeatDialogOpen) return;
+        _defeatDialogOpen = true;
+        ShowWorldUnavailableDialog();
+    }
+
+    private void OnRegionLoadCompleted(string regionId)
+    {
+        _defeatDialogOpen = false;
+        GD.Print($"[EOTR] Authored region '{regionId}' is loaded and ready.");
     }
 
     private void ShowWorldUnavailableDialog()
