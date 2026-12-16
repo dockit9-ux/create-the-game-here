@@ -281,7 +281,7 @@ public static class PremiumCanvasUIFactory
         return bar;
     }
 
-    public static void SetBar(Range bar, float normalizedValue)
+    public static void SetBar(Godot.Range bar, float normalizedValue)
     {
         ArgumentNullException.ThrowIfNull(bar);
         bar.MinValue = 0;
