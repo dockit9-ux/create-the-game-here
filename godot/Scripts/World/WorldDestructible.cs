@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 
@@ -9,7 +10,7 @@ namespace EchoesOfTheRift.World;
 /// attack windows; destruction is persistent and creates the original-style pickup
 /// as a separate interactable. The pickup is not granted until the player collects it.
 /// </summary>
-public partial class WorldDestructible : StaticBody3D
+public partial class WorldDestructible : StaticBody3D, IDamageable
 {
     [Export] public string PersistentId { get; set; } = "";
     [Export(PropertyHint.Range, "1,10000,1")] public float MaximumHealth { get; set; } = 35;
@@ -24,6 +25,13 @@ public partial class WorldDestructible : StaticBody3D
 
     public float CurrentHealth => _health;
     public bool IsBroken => _broken;
+    public bool IsAlive => !_broken && _health > 0;
+
+    public void ReceiveDamage(DamageInfo damage)
+    {
+        if (!IsAlive || damage.Amount <= 0) return;
+        ApplyDamage(damage.Amount, damage.ResolveSourcePosition(this));
+    }
 
     public override void _Ready()
     {
