@@ -53,6 +53,9 @@ AudioManager="*res://Scripts/Systems/AudioManager.cs"
 MobilePerformanceProfile="*res://Scripts/Systems/MobilePerformanceProfile.cs"
 RuntimeObjectPool="*res://Scripts/Systems/RuntimeObjectPool.cs"
 
+[editor_plugins]
+enabled=PackedStringArray("res://addons/eotr_art_pipeline/plugin.cfg")
+
 [input]
 move_left={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":65)]}
 move_right={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":68)]}
