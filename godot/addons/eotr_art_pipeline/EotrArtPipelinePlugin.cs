@@ -78,9 +78,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     private static bool AllOriginalSourcesImported()
     {
-        foreach ((_, string fileName, _) in Heroes)
+        foreach (var hero in Heroes)
         {
-            if (!ResourceLoader.Exists(HeroFolder + fileName, "PackedScene"))
+            if (!ResourceLoader.Exists(HeroFolder + hero.FileName, "PackedScene"))
                 return false;
         }
 
