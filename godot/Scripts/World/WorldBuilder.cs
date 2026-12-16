@@ -29,15 +29,27 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     private readonly Dictionary<string, PackedScene> _loadedSourceScenes = new();
     private RegionDefinition _region = null!;
+    private string _configuredRegionId = "";
     private bool _importRequestsStarted;
     private bool _compositionComplete;
 
     public bool EnvironmentReady { get; private set; }
     public string EnvironmentLoadFailure { get; private set; } = "";
 
+    public void ConfigureRegion(string regionId)
+    {
+        if (IsInsideTree())
+            throw new InvalidOperationException("Region must be configured before the scene enters the tree.");
+
+        _configuredRegionId = GameCatalog.NormalizeRegionId(regionId);
+    }
+
     public override void _Ready()
     {
-        _region = GameCatalog.GetRegion(GameState.Instance.CurrentRegion);
+        string regionId = string.IsNullOrWhiteSpace(_configuredRegionId)
+            ? GameState.Instance.CurrentRegion
+            : _configuredRegionId;
+        _region = GameCatalog.GetRegion(regionId);
         if (_region.Id != "verdant_reach")
         {
             Fail($"No original authored environment is present for region '{_region.Id}'.");
