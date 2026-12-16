@@ -247,7 +247,7 @@ public static class PremiumCanvasUIFactory
             Thickness = 6
         });
         if (changed is not null)
-            slider.ValueChanged += changed;
+            slider.ValueChanged += value => changed(value);
         parent.AddChild(slider);
         LocaleService.Instance?.ApplyDirection(slider);
         return slider;
@@ -286,7 +286,7 @@ public static class PremiumCanvasUIFactory
         ArgumentNullException.ThrowIfNull(bar);
         bar.MinValue = 0;
         bar.MaxValue = 1;
-        bar.Value = float.IsFinite(normalizedValue) ? Mathf.Clamp01(normalizedValue) : 0;
+        bar.Value = float.IsFinite(normalizedValue) ? Mathf.Clamp(normalizedValue, 0f, 1f) : 0;
     }
 
     public static string Localized(string arabic, string english)
