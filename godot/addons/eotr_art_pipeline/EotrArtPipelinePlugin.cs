@@ -130,7 +130,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 .Select(pattern => string.Format(pattern, region.ShortName))
                 .ToArray();
             bool anySourceExists = required.Any(fileName =>
-                Godot.FileAccess.FileExists(region.SourceFolder + fileName));
+                Godot.Godot.FileAccess.FileExists(region.SourceFolder + fileName));
             if (!anySourceExists)
                 continue;
 
@@ -303,7 +303,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         foreach (RegionArtSpec region in AdditionalRegions)
         {
             string sourceCheck = string.Format(RequiredRegionFiles[0], region.ShortName);
-            if (!Godot.FileAccess.FileExists(region.SourceFolder + sourceCheck))
+            if (!Godot.Godot.FileAccess.FileExists(region.SourceFolder + sourceCheck))
                 continue;
 
             if (BuildAdditionalRegionScene(region))
