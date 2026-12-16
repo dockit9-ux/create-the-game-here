@@ -1,6 +1,6 @@
 # ECHOES OF THE RIFT — Godot acceptance tracker
 
-Updated: 2026-12-14. Active work branch: `feature/godot-mobile-rendering-foundation`. Draft PR #2 targets `migration/godot-4.8-csharp`.
+Updated: 2026-12-16. Active work branch: `feature/full-source-parity-no-apk`, based on the preserved Godot feature branch. Historical draft PR #2 remains open on the earlier migration branch and is not merged.
 
 ## Verified CI evidence
 
@@ -9,12 +9,12 @@ Updated: 2026-12-14. Active work branch: `feature/godot-mobile-rendering-foundat
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
-| C# solution build | Godot .NET solution restore/build succeeded in run #94 | Passed |
-| Godot resource import | Headless Godot import completed in run #31 | Passed |
-| C# smoke suite | 131 passed, 0 failed in run #94 | Passed |
-| Android ARM64 debug export | Run #94 generated a 47,074,829-byte APK | Passed |
-| APK package checks | ZIP integrity, AndroidManifest and arm64-v8a ABI verified | Passed |
-| Managed C# runtime assembly | `EchoesOfTheRift.dll` found in Mono publish/arm64 payload | Passed |
+| C# solution build | Godot .NET 10 solution compiled in source-validation run #14 | Passed |
+| Godot resource import | Headless Godot import passed in source-validation run #14 | Passed |
+| C# smoke suite | **141 passed, 0 failed** in source-validation run #14 | Passed |
+| Android ARM64 debug export | Historical run #94 only; current source-validation workflow intentionally exports no APK | Historical evidence only |
+| APK package checks | Historical run #94 ZIP/manifest/ABI checks; no new package has been created under the owner’s no-APK instruction | Historical evidence only |
+| Managed C# runtime assembly | `EchoesOfTheRift.dll` found in historical run #94 payload | Historical evidence only |
 | Realme X2 Pro installation | No physical installation evidence | Pending |
 | Device stability and performance | No sustained FPS/frame-time, memory, thermal, battery or crash report | Pending |
 
@@ -28,6 +28,21 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 - Original Blender source scene, generator and manifest remain tracked unchanged. The generator is not executed during migration.
 - Not all 86 Unity runtime scripts have been ported. Port work is tracked module-by-module in `GODOT_SOURCE_PORT_LEDGER.md`.
 - Verified original art currently lacks production enemy/boss/NPC models and the four other region environments. These remain blockers; no capsule or procedural placeholder is accepted as production art.
+
+## Latest no-APK source validation (2026-12-16)
+
+- [Godot source-validation run #14](https://github.com/dockit9-ux/create-the-game-here/actions/runs/49888594695) passed.
+- Python regression suite: **240 passed**.
+- Godot C# solution build: passed.
+- Godot resource import: passed.
+- Godot C# gameplay/save tests: **141 passed / 0 failed**.
+- The final workflow assertion confirmed no APK was created.
+
+## Owner's mandatory delivery lock
+
+- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` lists 16 full-game release gates. All remain `passed: false` with no evidence until each requirement is actually completed and accepted.
+- `.github/workflows/godot-android.yml` has no automatic push or pull-request build trigger. A manual run also requires final-acceptance confirmation and a passing fail-closed validator before Android tooling is installed.
+- Historical APKs are evidence of engine export only. No APK is permitted as a deliverable until content, source parity, full gameplay, art, localization, performance, device tests and QA are complete.
 
 ## Gameplay acceptance still pending
 
@@ -82,5 +97,7 @@ Run #31 is retained as historical evidence for the NPC dialogue-session port. Ru
 - No production base-form hero asset, enemy, boss or NPC model batch is packaged.
 - No final region environments for Ember Scar, Frostveil, Drowned Mire or Hollow Citadel are packaged.
 - No game music or sound-effect files were found in the APK.
-- WorldBuilder creates the Verdant environment, one Forest Shrine interaction and one bridge location trigger. Enemy and boss encounters remain disabled until source models exist.
+- `WorldRegionLoader`, `RegionSceneCatalog` and `IWorldRegionScene` now provide asynchronous region-scene loading, candidate validation and safe promotion only after original assets/collision are ready. Verdant Reach is the only registered scene with source art; the other four are deliberately locked until their original scenes and asset batches exist.
+- `WorldBuilder` requests the four original Verdant FBX resources through threaded `ResourceLoader` loading before creating LODs and terrain collision. This is a source-validated streaming foundation, not a completed five-region world or a measured device performance result.
+- Only one authored Forest Shrine interaction and one bridge discovery trigger are connected. Enemy and boss encounters remain disabled until original models exist.
 - Debug APK size must not be interpreted as a completed AAA content package. See APK_CONTENT_AUDIT_RUN94.md.
