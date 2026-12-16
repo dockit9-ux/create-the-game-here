@@ -487,6 +487,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
             else
             {
                 AttackCooldown = AttackCooldownDuration;
+                RecoveryRemaining = Math.Max(RecoveryRemaining, .34);
+                PlayActorAnimation("Attack_Light", restart: true);
                 DealMeleeDamage(Target, direction);
             }
         }
@@ -533,6 +535,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         if (AttackCooldown <= 0)
         {
             AttackCooldown = AttackCooldownDuration;
+            RecoveryRemaining = Math.Max(RecoveryRemaining, .34);
+            PlayActorAnimation("Cast", restart: true);
             LaunchRangedProjectile(Target!);
         }
     }
@@ -555,6 +559,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
             return;
         }
 
+        RecoveryRemaining = Math.Max(RecoveryRemaining, .34);
         PlayerCharacter? victim = _pendingAttackTarget;
         Vector3 telegraphedPoint = _pendingAttackPoint;
         _pendingTelegraphedAttack = false;
