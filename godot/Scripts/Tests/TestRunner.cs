@@ -36,6 +36,29 @@ public partial class TestRunner : Node
             typeof(IDamageable).IsAssignableFrom(typeof(World.WorldDestructible)),
             "player_enemy_and_destructible_implement_shared_damage_contract");
 
+        Check(typeof(World.IWorldRegionScene).IsAssignableFrom(typeof(World.WorldBuilder)),
+            "world_builder_implements_authored_region_readiness_contract");
+        Check(World.RegionSceneCatalog.TryGetScenePath("verdant_reach", out string verdantScenePath) &&
+            verdantScenePath == "res://scenes/regions/verdant_reach.tscn" &&
+            ResourceLoader.Exists(verdantScenePath, "PackedScene"),
+            "verdant_reach_uses_registered_authored_region_scene");
+        Check(World.RegionSceneCatalog.TryGetScenePath("ember_scar", out string emberScenePath) &&
+            emberScenePath == "res://scenes/regions/ember_scar.tscn" &&
+            !WorldService.Instance.HasOriginalEnvironment("ember_scar"),
+            "missing_ember_scar_source_scene_keeps_region_locked");
+        Check(World.RegionSceneCatalog.TryGetScenePath("frostveil", out string frostScenePath) &&
+            frostScenePath == "res://scenes/regions/frostveil.tscn" &&
+            !WorldService.Instance.HasOriginalEnvironment("frostveil"),
+            "missing_frostveil_source_scene_keeps_region_locked");
+        Check(World.RegionSceneCatalog.TryGetScenePath("drowned_mire", out string mireScenePath) &&
+            mireScenePath == "res://scenes/regions/drowned_mire.tscn" &&
+            !WorldService.Instance.HasOriginalEnvironment("drowned_mire"),
+            "missing_drowned_mire_source_scene_keeps_region_locked");
+        Check(World.RegionSceneCatalog.TryGetScenePath("hollow_citadel", out string citadelScenePath) &&
+            citadelScenePath == "res://scenes/regions/hollow_citadel.tscn" &&
+            !WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
+            "missing_hollow_citadel_source_scene_keeps_region_locked");
+
         var damageTestParent = new Node3D { Name = "DamageContractTestParent" };
         var damageTestSource = new Node3D { Name = "DamageContractTestSource" };
         var damageTestEnemy = new Actors.EnemyCharacter
