@@ -1,0 +1,130 @@
+name: Blender 5.2.5 Original Source Validation — Read Only
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - "migration/**"
+      - main
+    paths:
+      - "Tools/Blender/Generated/Source/EOTR_Art_Source.blend"
+      - "Tools/Blender/validate_eotr_blend_source.py"
+      - "Tools/Blender/generate_eotr_assets.py"
+      - "godot/art/source/EOTR_Art_Source.blend"
+      - ".github/workflows/blender-source-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blender-source-readonly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-preserved-blend:
+    name: Open and inspect existing Blender source without regenerating it
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Python for independent manifest/hash checks
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache verified Blender 5.2.5 LTS archive
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/eotr-blender/blender-5.2.5-linux-x64.tar.xz
+          key: eotr-blender-5.2.5-linux-x64-archive
+
+      - name: Download and verify official Blender 5.2.5 LTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="5.2.5"
+          ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
+          WORK="$RUNNER_TEMP/eotr-blender"
+          mkdir -p "$WORK"
+
+          if [ ! -s "$WORK/$ARCHIVE" ]; then
+            DOWNLOADED=false
+            for BASE in \
+              "https://mirror.blender.org/release/Blender5.2" \
+              "https://download.blender.org/release/Blender5.2"; do
+              rm -f "$WORK/$ARCHIVE"
+              if curl --fail --location --retry 2 --retry-delay 2 \
+                    "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"; then
+                DOWNLOADED=true
+                break
+              fi
+            done
+            if [ "$DOWNLOADED" != "true" ]; then
+              echo "Unable to download the official Blender 5.2.5 archive."
+              exit 1
+            fi
+          fi
+
+          CHECKSUM_DOWNLOADED=false
+          for BASE in \
+            "https://mirror.blender.org/release/Blender5.2" \
+            "https://download.blender.org/release/Blender5.2"; do
+            rm -f "$WORK/blender-$VERSION.sha256"
+            if curl --fail --location --retry 2 --retry-delay 2 \
+                "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"; then
+              CHECKSUM_DOWNLOADED=true
+              break
+            fi
+          done
+          if [ "$CHECKSUM_DOWNLOADED" != "true" ]; then
+            echo "Unable to download Blender's published SHA-256 manifest."
+            exit 1
+          fi
+
+          grep -F "$ARCHIVE" "$WORK/blender-$VERSION.sha256" | head -n 1 > "$WORK/selected.sha256"
+          test -s "$WORK/selected.sha256"
+          (cd "$WORK" && sha256sum --check selected.sha256)
+
+          tar -xf "$WORK/$ARCHIVE" -C "$WORK"
+          BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
+          test -x "$BLENDER_BIN"
+          "$BLENDER_BIN" --version | head -n 1 | grep -F "Blender $VERSION"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+
+      - name: Record original source and Godot copy hashes before validation
+        id: source_hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum \
+            Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            godot/art/source/EOTR_Art_Source.blend \
+            > "$RUNNER_TEMP/eotr-source-before.sha256"
+          cmp -s \
+            Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            godot/art/source/EOTR_Art_Source.blend
+
+      - name: Open the saved Blender scene and validate rigs, NLA clips, sockets, LODs and collision (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/validate_eotr_blend_source.py
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            --python-exit-code 1 \
+            --python Tools/Blender/validate_eotr_blend_source.py
+
+      - name: Prove that validation did not rewrite either original .blend file
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check "$RUNNER_TEMP/eotr-source-before.sha256"
+          cmp -s \
+            Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            godot/art/source/EOTR_Art_Source.blend
+          echo "Blender source validation was read-only; both preserved .blend files remain byte-identical."
