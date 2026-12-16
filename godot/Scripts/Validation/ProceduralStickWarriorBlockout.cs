@@ -191,7 +191,7 @@ public partial class ProceduralStickWarriorBlockout : Node3D
         {
             AlbedoColor = baseColor,
             Roughness = .62f,
-            EmissionEnabled = emission.MaxR > .001f || emission.MaxG > .001f || emission.MaxB > .001f,
+            EmissionEnabled = emission.R > .001f || emission.G > .001f || emission.B > .001f,
             Emission = emission,
             EmissionEnergyMultiplier = 1.2f
         };
