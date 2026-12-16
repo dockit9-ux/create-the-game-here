@@ -10,6 +10,7 @@ namespace EchoesOfTheRift;
 public partial class GameplayController : Node3D
 {
     private bool _defeatDialogOpen;
+    private bool _worldLoadDialogOpen;
 
     public override void _Ready()
     {
@@ -46,14 +47,14 @@ public partial class GameplayController : Node3D
     private void OnRegionLoadFailed(string regionId, string reason)
     {
         GD.PushWarning($"Unable to enter region '{regionId}': {reason}");
-        if (_defeatDialogOpen) return;
-        _defeatDialogOpen = true;
+        if (_worldLoadDialogOpen) return;
+        _worldLoadDialogOpen = true;
         ShowWorldUnavailableDialog();
     }
 
     private void OnRegionLoadCompleted(string regionId)
     {
-        _defeatDialogOpen = false;
+        _worldLoadDialogOpen = false;
         GD.Print($"[EOTR] Authored region '{regionId}' is loaded and ready.");
     }
 
