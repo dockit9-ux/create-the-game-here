@@ -39,6 +39,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     public string ServiceRoleId =>
         GameCatalog.NpcById.GetValueOrDefault(NpcId)?.ServiceRoleId ?? "";
     public bool CanOpenService => !string.IsNullOrWhiteSpace(ServiceRoleId);
+    public bool IsServiceButtonVisible => _serviceButton is not null &&
+        GodotObject.IsInstanceValid(_serviceButton) && _serviceButton.Visible;
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
 
     public bool AttachOriginalVisual(string scenePath)
@@ -353,17 +355,19 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _serviceButton.Text = english ? "Open shop" : "افتح المتجر";
     }
 
-    private void OpenNpcService()
+    public bool OpenNpcService()
     {
         if (!IsDialogueActive || _currentNpc is null ||
             string.IsNullOrWhiteSpace(_currentNpc.ServiceRoleId))
-            return;
+            return false;
 
         NpcDefinition npc = _currentNpc;
         CloseDialogue();
 
-        if (!ShopService.Instance.OpenShop(npc.ServiceRoleId, npc.NameAr, npc.NameEn))
+        bool opened = ShopService.Instance.OpenShop(npc.ServiceRoleId, npc.NameAr, npc.NameEn);
+        if (!opened)
             GD.PushWarning($"Could not open the {npc.ServiceRoleId} service for NPC '{npc.Id}'.");
+        return opened;
     }
 
     public void CloseDialogue()
