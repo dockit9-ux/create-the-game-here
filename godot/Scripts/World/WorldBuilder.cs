@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 
@@ -124,12 +125,108 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();
 
+        if (!RegionPopulationCatalog.HasCompleteOriginalPopulation(_region.Id, out string[] missingActors))
+        {
+            Fail($"Original actor scenes are incomplete for '{_region.Id}': {string.Join(", ", missingActors)}.");
+            return;
+        }
+
+        if (!CreateOriginalRegionPopulation())
+        {
+            Fail($"Original enemy, boss or NPC population could not be instantiated for '{_region.Id}'.");
+            return;
+        }
+
         _compositionComplete = true;
         EnvironmentReady = true;
         SetProcess(false);
 
         GD.Print($"[EOTR][WORLD] Region '{_region.Id}' is ready from original art: " +
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, collisionShapes={collisionShapeCount}.");
+    }
+
+    private bool CreateOriginalRegionPopulation()
+    {
+        PackedScene? enemyTemplate = ResourceLoader.Load<PackedScene>("res://scenes/actors/enemy.tscn");
+        PackedScene? bossTemplate = ResourceLoader.Load<PackedScene>("res://scenes/actors/boss.tscn");
+        if (enemyTemplate is null || bossTemplate is null)
+        {
+            GD.PushError("[EOTR][WORLD] Enemy or boss controller scene is missing.");
+            return false;
+        }
+
+        foreach (EnemySpawnSpec spec in RegionPopulationCatalog.EnemiesFor(_region.Id))
+        {
+            if (!ActorSceneCatalog.HasEnemy(spec.ArchetypeId))
+                return false;
+
+            EnemyCharacter? enemy = enemyTemplate.Instantiate<EnemyCharacter>();
+            if (enemy is null)
+                return false;
+
+            enemy.ArchetypeId = spec.ArchetypeId;
+            enemy.Name = "Enemy_" + spec.ArchetypeId + "_" + GetChildCount();
+            enemy.Position = spec.Position;
+            Vector3 offset = spec.PatrolOffset;
+            enemy.ConfigurePatrol(
+            [
+                spec.Position + offset,
+                spec.Position - offset
+            ]);
+            AddChild(enemy);
+        }
+
+        BossDefinition? bossDefinition = RegionPopulationCatalog.BossFor(_region.Id);
+        if (bossDefinition is null || !ActorSceneCatalog.HasBoss(bossDefinition.Id))
+            return false;
+
+        if (!WorldService.Instance.CompletedBosses.Contains(bossDefinition.Id))
+        {
+            BossCharacter? boss = bossTemplate.Instantiate<BossCharacter>();
+            if (boss is null)
+                return false;
+
+            boss.BossId = bossDefinition.Id;
+            boss.Name = "Boss_" + bossDefinition.Id.Replace('.', '_');
+            MapLocationDefinition? bossLocation = GameCatalog.MapLocations.FirstOrDefault(location =>
+                location.RegionId == _region.Id && location.Kind == MapLocationKind.Boss);
+            boss.Position = bossLocation?.TravelPosition ?? new Vector3(0, .8f, 0);
+            AddChild(boss);
+        }
+
+        foreach (NpcSpawnSpec spec in RegionPopulationCatalog.NpcsFor(_region.Id))
+        {
+            string npcScenePath = ActorSceneCatalog.NpcScenePath(spec.NpcId);
+            if (!ActorSceneCatalog.HasNpc(spec.NpcId))
+                return false;
+
+            var npc = new NpcDialogueController
+            {
+                Name = "NPC_" + spec.NpcId.Replace('.', '_'),
+                NpcId = spec.NpcId,
+                Position = spec.Position,
+                CollisionLayer = 0,
+                CollisionMask = 1
+            };
+            npc.AddChild(new CollisionShape3D
+            {
+                Name = "DialogueInteractionRadius",
+                Shape = new SphereShape3D { Radius = 1.35f }
+            });
+
+            if (!npc.AttachOriginalVisual(npcScenePath))
+            {
+                npc.Free();
+                return false;
+            }
+
+            AddChild(npc);
+        }
+
+        GD.Print($"[EOTR][WORLD] Original population spawned for '{_region.Id}': " +
+            $"{RegionPopulationCatalog.EnemiesFor(_region.Id).Count} enemies, " +
+            $"boss={bossDefinition.Id}, {RegionPopulationCatalog.NpcsFor(_region.Id).Count} NPCs.");
+        return true;
     }
 
     private void CreateRegionEnvironment()
