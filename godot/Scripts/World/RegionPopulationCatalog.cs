@@ -10,6 +10,12 @@ public sealed record EnemySpawnSpec(
     float PatrolRadius = 3.5f);
 
 public sealed record NpcSpawnSpec(string NpcId, Vector3 Position);
+public sealed record ShopkeeperSpawnSpec(
+    string MerchantId,
+    string RoleId,
+    string NameArabic,
+    string NameEnglish,
+    Vector3 Position);
 
 /// <summary>
 /// Authored population plan for all five regions. Each entry maps to the original
@@ -101,6 +107,31 @@ public static class RegionPopulationCatalog
             ]
         };
 
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<ShopkeeperSpawnSpec>> ShopkeeperSpawns =
+        new Dictionary<string, IReadOnlyList<ShopkeeperSpawnSpec>>(StringComparer.Ordinal)
+        {
+            ["verdant_reach"] =
+            [
+                new("merchant.verdant.lina", "herbalist", "لينا العشّابة", "Lina, Herbalist", new(1.1f, .45f, -.4f))
+            ],
+            ["ember_scar"] =
+            [
+                new("merchant.ember.tarek", "blacksmith", "طارق حدّاد الرماد", "Tarek, Ashfall Blacksmith", new(1.1f, .45f, -.4f))
+            ],
+            ["frostveil"] =
+            [
+                new("merchant.frost.edda", "trader", "إدّا تاجرة الصقيع", "Edda, Frostholm Trader", new(1.1f, .45f, -.4f))
+            ],
+            ["drowned_mire"] =
+            [
+                new("merchant.mire.nour", "herbalist", "نور عشّابة المستنقع", "Nour, Mire Herbalist", new(1.1f, .45f, -.4f))
+            ],
+            ["hollow_citadel"] =
+            [
+                new("merchant.citadel.khal", "blacksmith", "خال حدّاد الحراسة", "Khal, Last Vigil Blacksmith", new(1.1f, .45f, -.4f))
+            ]
+        };
+
     public static IReadOnlyList<EnemySpawnSpec> EnemiesFor(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
@@ -112,6 +143,16 @@ public static class RegionPopulationCatalog
         string id = GameCatalog.NormalizeRegionId(regionId);
         return NpcSpawns.GetValueOrDefault(id) ?? Array.Empty<NpcSpawnSpec>();
     }
+
+    public static IReadOnlyList<ShopkeeperSpawnSpec> ShopkeepersFor(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        return ShopkeeperSpawns.GetValueOrDefault(id) ?? Array.Empty<ShopkeeperSpawnSpec>();
+    }
+
+    public static IReadOnlyList<string> AllMerchantIds =>
+        ShopkeeperSpawns.Values.SelectMany(items => items)
+            .Select(item => item.MerchantId).ToArray();
 
     public static BossDefinition? BossFor(string regionId)
     {
@@ -141,10 +182,17 @@ public static class RegionPopulationCatalog
         if (boss is null || !ActorSceneCatalog.HasBoss(boss.Id))
             absent.Add("boss:" + (boss?.Id ?? id));
 
+        foreach (ShopkeeperSpawnSpec shopkeeper in ShopkeepersFor(id))
+        {
+            if (!ActorSceneCatalog.HasMerchant(shopkeeper.MerchantId))
+                absent.Add("merchant:" + shopkeeper.MerchantId);
+        }
+
         missing = absent.Distinct(StringComparer.Ordinal).ToArray();
         return missing.Length == 0;
     }
 
     public static int TotalEnemySpawns => EnemySpawns.Values.Sum(items => items.Count);
     public static int TotalNpcSpawns => NpcSpawns.Values.Sum(items => items.Count);
+    public static int TotalShopkeeperSpawns => ShopkeeperSpawns.Values.Sum(items => items.Count);
 }
