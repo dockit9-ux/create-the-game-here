@@ -130,7 +130,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 .Select(pattern => string.Format(pattern, region.ShortName))
                 .ToArray();
             bool anySourceExists = required.Any(fileName =>
-                Godot.Godot.FileAccess.FileExists(region.SourceFolder + fileName));
+                Godot.FileAccess.FileExists(region.SourceFolder + fileName));
             if (!anySourceExists)
                 continue;
 
