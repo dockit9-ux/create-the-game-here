@@ -12,6 +12,9 @@ public partial class TestRunner : Node
 
     public override void _Ready()
     {
+        Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
+            "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
+
         var uiFactoryHost = new Control { Name = "PremiumUiFactoryTestHost" };
         AddChild(uiFactoryHost);
         CanvasLayer factoryCanvas = UI.PremiumCanvasUIFactory.CreateCanvas(
