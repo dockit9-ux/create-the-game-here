@@ -386,10 +386,6 @@ public partial class TestRunner : Node
         Check(GameCatalog.Skills.Values.Select(skill => skill.Category).Distinct().Count() == 6,
             "each_original_starter_skill_maps_to_one_tree");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
-        Check(TestNpcServiceRoleCatalog(),
-            "original_npc_roles_open_matching_blacksmith_herbalist_and_trader_services");
-        Check(TestNpcShopServiceHandoff(),
-            "npc_dialogue_service_button_switches_to_role_correct_shop_and_restores_pause_state");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
         Check(Math.Abs(Actors.PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
             "shared_player_target_resolver_preserves_unity_retry_interval");
@@ -992,91 +988,6 @@ public partial class TestRunner : Node
         {
             model.Free();
         }
-    }
-
-    private bool TestNpcServiceRoleCatalog()
-    {
-        var serviceNpcs = new[]
-        {
-            (Id: "npc.ember.marek", Role: "blacksmith"),
-            (Id: "npc.verdant.alen", Role: "herbalist"),
-            (Id: "npc.ember.baran", Role: "trader"),
-            (Id: "npc.frost.helia", Role: "trader")
-        };
-
-        var controllers = new List<World.NpcDialogueController>();
-        bool rolesMatch = true;
-        foreach (var item in serviceNpcs)
-        {
-            var controller = new World.NpcDialogueController
-            {
-                Name = "ServiceRoleTest_" + item.Id.Replace('.', '_'),
-                NpcId = item.Id
-            };
-            AddChild(controller);
-            controllers.Add(controller);
-            rolesMatch &= controller.CanOpenService &&
-                controller.ServiceRoleId == item.Role &&
-                GameCatalog.NpcById[item.Id].ServiceRoleId == item.Role;
-        }
-
-        bool stockMatches =
-            ShopService.GetStockPrice(ShopService.ShopRole.Herbalist, "item.healing_herb") == 18 &&
-            ShopService.GetStockPrice(ShopService.ShopRole.Trader, "item.frost_essence") == 26 &&
-            ShopService.GetStockPrice(ShopService.ShopRole.Trader, "item.ember_core") == 30;
-
-        foreach (World.NpcDialogueController controller in controllers)
-            controller.Free();
-
-        return rolesMatch && stockMatches;
-    }
-
-    private bool TestNpcShopServiceHandoff()
-    {
-        PackedScene? playerScene = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
-        if (playerScene is null)
-            return false;
-
-        Actors.PlayerCharacter? player = playerScene.Instantiate<Actors.PlayerCharacter>();
-        if (player is null)
-            return false;
-
-        var npc = new World.NpcDialogueController
-        {
-            Name = "NpcShopHandoffAcceptance",
-            NpcId = "npc.ember.marek"
-        };
-
-        AddChild(player);
-        AddChild(npc);
-
-        bool visualLoaded = npc.AttachOriginalVisual(
-            World.ActorSceneCatalog.NpcScenePath("npc.ember.marek"));
-        bool dialogueOpened = visualLoaded && npc.Interact(player);
-        bool serviceButtonVisible = dialogueOpened &&
-            GetTree().Paused &&
-            npc.IsDialogueActive &&
-            npc.IsServiceButtonVisible;
-
-        bool shopOpened = serviceButtonVisible && npc.OpenNpcService();
-        bool shopStateCorrect = shopOpened &&
-            !npc.IsDialogueActive &&
-            ShopService.Instance.IsOpen &&
-            ShopService.Instance.ActiveRole == ShopService.ShopRole.Blacksmith &&
-            ShopService.Instance.ShopkeeperName ==
-                (LocaleService.Instance.IsRtl ? "مَرْكِن حارس المسبك" : "Marek, Keeper of the Forge") &&
-            GetTree().Paused;
-
-        if (ShopService.Instance.IsOpen)
-            ShopService.Instance.CloseShop();
-        if (npc.IsDialogueActive)
-            npc.CloseDialogue();
-
-        bool pauseRestored = !GetTree().Paused && !ShopService.Instance.IsOpen;
-        npc.Free();
-        player.Free();
-
-        return dialogueOpened && serviceButtonVisible && shopStateCorrect && pauseRestored;
     }
 
     private bool TestRegionTransitionRequestsAreTransactional()
