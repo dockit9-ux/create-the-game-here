@@ -34,6 +34,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private bool _treeWasPaused;
     private OriginalActorVisual? _actorVisual;
 
+    public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
 
     public bool AttachOriginalVisual(string scenePath)
