@@ -88,31 +88,24 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             meshCount++;
             mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
 
+            // FBX source materials are already separate imported resources. Adjust
+            // their physical ranges in place rather than creating per-scene override
+            // materials; this preserves texture slots and avoids null override slots.
             for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = mesh.GetSurfaceOverrideMaterial(surface) ??
                     mesh.Mesh.SurfaceGetMaterial(surface);
-                if (source is not StandardMaterial3D standard)
-                    continue;
-
-                // Duplicate imported materials instead of mutating shared source resources.
-                if (mesh.GetSurfaceOverrideMaterial(surface) is null)
+                if (source is StandardMaterial3D standard)
                 {
-                    var local = (StandardMaterial3D)standard.Duplicate(true);
-                    local.ResourceLocalToScene = true;
-                    local.Metallic = Mathf.Clamp(local.Metallic, 0f, 1f);
-                    local.Roughness = Mathf.Clamp(local.Roughness, .15f, 1f);
-                    mesh.SetSurfaceOverrideMaterial(surface, local);
+                    standard.Metallic = Mathf.Clamp(standard.Metallic, 0f, 1f);
+                    standard.Roughness = Mathf.Clamp(standard.Roughness, .15f, 1f);
                 }
             }
 
             if (mesh.MaterialOverride is StandardMaterial3D overrideMaterial)
             {
-                var localOverride = (StandardMaterial3D)overrideMaterial.Duplicate(true);
-                localOverride.ResourceLocalToScene = true;
-                localOverride.Metallic = Mathf.Clamp(localOverride.Metallic, 0f, 1f);
-                localOverride.Roughness = Mathf.Clamp(localOverride.Roughness, .15f, 1f);
-                mesh.MaterialOverride = localOverride;
+                overrideMaterial.Metallic = Mathf.Clamp(overrideMaterial.Metallic, 0f, 1f);
+                overrideMaterial.Roughness = Mathf.Clamp(overrideMaterial.Roughness, .15f, 1f);
             }
         }
 
