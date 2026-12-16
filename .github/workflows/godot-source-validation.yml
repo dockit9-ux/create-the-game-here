@@ -90,6 +90,39 @@ jobs:
           test -s godot/scenes/generated/regions/EOTR_Frostveil_Art.tscn
           test -s godot/scenes/generated/regions/EOTR_DrownedMire_Art.tscn
           test -s godot/scenes/generated/regions/EOTR_HollowCitadel_Art.tscn
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("godot/scenes/generated/actors")
+          expected = {
+              "enemies": [
+                  "riftling", "stalker", "brute", "ranger", "wraith",
+                  "arcanist", "skyrake", "lurker", "elite_guard", "rift_hunter",
+              ],
+              "bosses": [
+                  "boss_verdant_guardian", "boss_ember_tyrant", "boss_frost_warden",
+                  "boss_mire_oracle", "boss_rift_sovereign",
+              ],
+              "npcs": [
+                  "npc_mira", "npc_rami", "npc_sahar", "npc_nabil",
+                  "npc_ember_marek", "npc_frost_eira", "npc_mire_salim",
+                  "npc_citadel_veyra", "npc_verdant_alen", "npc_ember_baran",
+                  "npc_frost_helia", "npc_mire_sada", "npc_citadel_orin",
+              ],
+          }
+          families = {"enemies": "Enemy", "bosses": "Boss", "npcs": "Npc"}
+          missing = []
+          for family, ids in expected.items():
+              for actor_id in ids:
+                  name = f"EOTR_{families[family]}_{actor_id}.tscn"
+                  path = root / family / name
+                  if not path.is_file() or path.stat().st_size < 256:
+                      missing.append(str(path))
+          if missing:
+              raise SystemExit("Missing source-derived actor scenes:\\n" + "\\n".join(missing))
+          total = sum(len(ids) for ids in expected.values())
+          print(f"Verified all {total} source-derived rigged actor scenes (10 enemies, 5 bosses, 13 NPCs).")
+          PY
 
       - name: Run Godot C# gameplay and save smoke tests (no APK)
         shell: bash
