@@ -103,6 +103,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
     private MeshInstance3D? _visual;
     private OriginalActorVisual? _actorVisual;
 
+    public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
     public bool HasPatrolRoute => PatrolWaypoints is not null && PatrolWaypoints.Count >= 2;
 
     public override void _Ready()
