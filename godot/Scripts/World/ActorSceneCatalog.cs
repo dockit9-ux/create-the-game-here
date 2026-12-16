@@ -19,6 +19,9 @@ public static class ActorSceneCatalog
     public static string NpcScenePath(string npcId) =>
         $"res://scenes/generated/actors/npcs/EOTR_Npc_{Normalize(npcId)}.tscn";
 
+    public static string MerchantScenePath(string merchantId) =>
+        $"res://scenes/generated/actors/merchants/EOTR_Merchant_{Normalize(merchantId)}.tscn";
+
     public static bool HasEnemy(string id) =>
         GameCatalog.Enemies.ContainsKey(id) &&
         ResourceLoader.Exists(EnemyScenePath(id), "PackedScene");
@@ -31,11 +34,15 @@ public static class ActorSceneCatalog
         GameCatalog.NpcById.ContainsKey(id) &&
         ResourceLoader.Exists(NpcScenePath(id), "PackedScene");
 
+    public static bool HasMerchant(string id) =>
+        ResourceLoader.Exists(MerchantScenePath(id), "PackedScene");
+
     public static bool AllProductionActorsAvailable()
     {
         return GameCatalog.Enemies.Keys.All(HasEnemy) &&
             GameCatalog.Bosses.All(boss => HasBoss(boss.Id)) &&
-            GameCatalog.NpcById.Keys.All(HasNpc);
+            GameCatalog.NpcById.Keys.All(HasNpc) &&
+            RegionPopulationCatalog.AllMerchantIds.All(HasMerchant);
     }
 
     public static string[] GetMissingProductionActors()
@@ -44,6 +51,7 @@ public static class ActorSceneCatalog
         missing.AddRange(GameCatalog.Enemies.Keys.Where(id => !HasEnemy(id)).Select(id => "enemy:" + id));
         missing.AddRange(GameCatalog.Bosses.Select(boss => boss.Id).Where(id => !HasBoss(id)).Select(id => "boss:" + id));
         missing.AddRange(GameCatalog.NpcById.Keys.Where(id => !HasNpc(id)).Select(id => "npc:" + id));
+        missing.AddRange(RegionPopulationCatalog.AllMerchantIds.Where(id => !HasMerchant(id)).Select(id => "merchant:" + id));
         return missing.ToArray();
     }
 
