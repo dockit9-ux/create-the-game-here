@@ -11,6 +11,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 {
     private const string MenuItem = "EOTR/Art/Validate Original Assets and Build Derived Scenes";
     private EotrScenePostImportPlugin? _postImport;
+    private EditorFileSystem? _editorFileSystem;
+    private bool _autoBuildPending;
+    private bool _autoBuildCompleted;
 
     private static readonly (string Form, string FileName, string SignatureClip)[] Heroes =
     [
@@ -30,16 +33,67 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         _postImport = new EotrScenePostImportPlugin();
         AddScenePostImportPlugin(_postImport, firstPriority: true);
         AddToolMenuItem(MenuItem, Callable.From(ValidateAndBuildDerivedScenes));
+
+        // Wait until Godot has finished the initial filesystem scan and FBX import.
+        // The first idle editor frame then builds scenes automatically from the
+        // original imported assets. This replaces Unity's OnPostprocessAllAssets flow.
+        _editorFileSystem = EditorInterface.Singleton.GetResourceFilesystem();
+        _autoBuildPending = true;
+        _autoBuildCompleted = false;
+        SetProcess(true);
     }
 
     public override void _ExitTree()
     {
+        SetProcess(false);
         RemoveToolMenuItem(MenuItem);
         if (_postImport is not null)
         {
             RemoveScenePostImportPlugin(_postImport);
             _postImport = null;
         }
+        _editorFileSystem = null;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_autoBuildPending || _autoBuildCompleted || _editorFileSystem is null)
+            return;
+
+        if (_editorFileSystem.IsScanning() || _editorFileSystem.IsImporting())
+            return;
+
+        if (!AllOriginalSourcesImported())
+            return;
+
+        _autoBuildPending = false;
+        ValidateAndBuildDerivedScenes();
+        _autoBuildCompleted = true;
+
+        // Make the newly saved derived scenes visible to the editor filesystem.
+        if (_editorFileSystem is not null)
+            _editorFileSystem.Scan();
+        SetProcess(false);
+    }
+
+    private static bool AllOriginalSourcesImported()
+    {
+        foreach ((_, string fileName, _) in Heroes)
+        {
+            if (!ResourceLoader.Exists(HeroFolder + fileName, "PackedScene"))
+                return false;
+        }
+
+        string[] environmentSources =
+        [
+            "EOTR_VerdantReach_Environment_LOD0.fbx",
+            "EOTR_VerdantReach_Environment_LOD1.fbx",
+            "EOTR_VerdantReach_Environment_LOD2.fbx",
+            "EOTR_VerdantReach_TerrainCollision.fbx"
+        ];
+
+        return environmentSources.All(fileName =>
+            ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene"));
     }
 
     private void ValidateAndBuildDerivedScenes()
