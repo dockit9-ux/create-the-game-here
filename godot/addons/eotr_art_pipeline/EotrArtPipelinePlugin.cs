@@ -531,7 +531,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             createdOrPreserved++;
         }
 
-        GD.Print($"[EOTR][ART] Verdant Reach derived scene contains {createdOrPreserved} original terrain collision shapes.");
+        GD.Print($"[EOTR][ART] Authored derived region scene contains {createdOrPreserved} original terrain collision shapes.");
         return createdOrPreserved;
     }
 
