@@ -165,6 +165,39 @@ public partial class TestRunner : Node
                 (missingPopulationActors.Length > 0 ? "_missing_" + string.Join("_", missingPopulationActors) : ""));
         }
 
+        foreach (RegionDefinition region in GameCatalog.Regions)
+        {
+            var populationHost = new Node3D { Name = "PopulationAcceptance_" + region.Id };
+            AddChild(populationHost);
+
+            bool composed = World.RegionPopulationComposer.TryCompose(
+                populationHost, region, out World.RegionPopulationSummary population, out string populationFailure);
+            Actors.EnemyCharacter[] spawnedEnemies = FindDescendants<Actors.EnemyCharacter>(populationHost)
+                .Where(actor => !actor.IsBoss).ToArray();
+            Actors.BossCharacter[] spawnedBosses = FindDescendants<Actors.BossCharacter>(populationHost).ToArray();
+            World.NpcDialogueController[] spawnedNpcs = FindDescendants<World.NpcDialogueController>(populationHost).ToArray();
+
+            BossDefinition? expectedBoss = World.RegionPopulationCatalog.BossFor(region.Id);
+            int expectedBossCount = expectedBoss is not null &&
+                !WorldService.Instance.CompletedBosses.Contains(expectedBoss.Id) ? 1 : 0;
+
+            bool populationMatches = composed &&
+                population.Enemies == World.RegionPopulationCatalog.EnemiesFor(region.Id).Count &&
+                population.Bosses == expectedBossCount &&
+                population.Npcs == World.RegionPopulationCatalog.NpcsFor(region.Id).Count &&
+                spawnedEnemies.Length == population.Enemies &&
+                spawnedBosses.Length == population.Bosses &&
+                spawnedNpcs.Length == population.Npcs;
+            bool everyActorUsesOriginalRig = spawnedEnemies.All(actor => actor.HasOriginalActorVisual) &&
+                spawnedBosses.All(actor => actor.HasOriginalActorVisual) &&
+                spawnedNpcs.All(actor => actor.HasOriginalActorVisual);
+
+            Check(populationMatches && everyActorUsesOriginalRig,
+                "live_region_population_spawns_rigged_enemy_boss_and_npc_actors_" + region.Id +
+                (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
+            populationHost.Free();
+        }
+
         string[] enemyClips =
         [
             "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
