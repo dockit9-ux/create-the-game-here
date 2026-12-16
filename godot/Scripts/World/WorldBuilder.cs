@@ -167,10 +167,12 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         Vector3 position = _region.Id switch
         {
             "verdant_reach" => new Vector3(0, 1, 0),
-            "ember_scar" => new Vector3(-18, .7f, -18),
-            "frostveil" => new Vector3(-18, .7f, -17),
-            "drowned_mire" => new Vector3(-18, .55f, -17),
-            "hollow_citadel" => new Vector3(-18, .8f, -18),
+            // Blender FBX export maps source (X, Y, Z-up) to Godot (X, Y-up, Z).
+            // The source spawn (-18, -18, height) therefore becomes (-18, height, +18).
+            "ember_scar" => new Vector3(-18, .7f, 18),
+            "frostveil" => new Vector3(-18, .7f, 17),
+            "drowned_mire" => new Vector3(-18, .55f, 17),
+            "hollow_citadel" => new Vector3(-18, .8f, 18),
             _ => new Vector3(0, 1, 0)
         };
 
