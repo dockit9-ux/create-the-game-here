@@ -1,6 +1,6 @@
 # Complete Unity C# and Editor-tool port audit
 
-Updated: 2026-12-14
+Updated: 2026-12-16
 Scope: every Unity Runtime C# source file and every Unity Editor C# tool present in the repository branch snapshot. This is an inventory, not a claim that the migration is complete.
 
 ## Status definitions
@@ -98,7 +98,7 @@ Scope: every Unity Runtime C# source file and every Unity Editor C# tool present
 | 82 | World/WorldPersistentState.cs | godot/Scripts/Systems/WorldPersistentState.cs | Equivalent present — cache/door/mechanism/drop/destructible persistence exists; full migration fixture tests remain. |
 | 83 | World/WorldRegionDefinition.cs | godot/Scripts/Core/GameCatalog.cs | Merged/partial — five region records exist; only one original environment is present. |
 | 84 | World/WorldRegionGate.cs | godot/Scripts/World/WorldInteractable.cs | Merged/partial — level and missing-environment checks exist; no real connected gate scenes for all regions. |
-| 85 | World/WorldRegionLoader.cs | godot/Scripts/Systems/WorldService.cs; godot/Scripts/World/WorldBuilder.cs | **Pending / partial** — region availability and entry checks exist, but async additive world streaming/load-unload is not implemented and four region scenes are absent. |
+| 85 | World/WorldRegionLoader.cs | godot/Scripts/World/WorldRegionLoader.cs; godot/Scripts/World/RegionSceneCatalog.cs; godot/Scripts/World/IWorldRegionScene.cs; godot/Scripts/World/WorldBuilder.cs; godot/Scripts/Systems/WorldService.cs | **Equivalent foundation present — full region parity pending.** Threaded scene and original FBX resource loading, readiness contract, rollback on failed transition, keep-old-until-new-ready promotion and authored scene registry are implemented. Only Verdant Reach has a region scene/source environment; the other four scenes, full additive five-region streaming/content and device validation remain pending. |
 | 86 | World/WorldShrineInteractable.cs | godot/Scripts/World/WorldInteractable.cs; godot/Scripts/UI/GameplayHud.cs | Merged/partial — shrine discovers site and opens regional map; actual authored shrines/fast travel across five regions are incomplete. |
 
 ## Unity Editor tools — 9 source files
@@ -114,6 +114,11 @@ Scope: every Unity Runtime C# source file and every Unity Editor C# tool present
 | 7 | RegionGrayboxSceneBuilder.cs | — | **Not ported by design** — Unity editor tool builds primitive graybox regions. It remains preserved and is not re-run because the owner requires original assets, not newly fabricated replacement regions. Its useful non-art data/placement logic still needs review for safe reuse. |
 | 8 | UnityAndroidBuild.cs | .github/workflows/godot-android.yml | Engine-specific workflow replaced by Godot export workflow; no Unity build is used after the owner's engine switch. |
 | 9 | ValidationSceneBuilder.cs | godot/scenes/test_runner.tscn; godot/Scripts/Tests/TestRunner.cs | Merged/partial — C# smoke runner exists; original validation scene's complete interactive test fixtures have not all been recreated. |
+
+## Current source-only validation evidence (2026-12-16)
+
+- Branch `feature/full-source-parity-no-apk`, commit `e4d4630`: 240 Python tests, .NET 10 build, Godot resource import, **141/0 C# tests**, and an explicit no-APK assertion all passed in [Actions run #14](https://github.com/dockit9-ux/create-the-game-here/actions/runs/49888594695).
+- This verifies source/build/import/smoke behavior only. It does not prove complete Unity parity, visual quality, five-region content or physical-device acceptance.
 
 ## Asset preservation facts
 
