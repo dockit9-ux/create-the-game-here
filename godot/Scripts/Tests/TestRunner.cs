@@ -269,6 +269,8 @@ public partial class TestRunner : Node
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
         Check(Math.Abs(Actors.PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
             "shared_player_target_resolver_preserves_unity_retry_interval");
+        Check(TestRegionTransitionRequestsAreTransactional(),
+            "fast_travel_request_does_not_mutate_saved_region_before_loader_commit");
 
         Check(TestPlayerSceneDependencies(),
             "player_scene_contains_every_required_runtime_component");
@@ -855,6 +857,47 @@ public partial class TestRunner : Node
         {
             model.Free();
         }
+    }
+
+    private bool TestRegionTransitionRequestsAreTransactional()
+    {
+        WorldService world = WorldService.Instance;
+        GameState state = GameState.Instance;
+        string originalRegion = state.CurrentRegion;
+        Vector3 originalPosition = state.PlayerPosition;
+        string originalWeather = world.CurrentWeather;
+        double originalTime = world.WorldTimeHours;
+
+        MapLocationDefinition? shrine = GameCatalog.MapLocations.FirstOrDefault(location =>
+            location.RegionId == "verdant_reach" &&
+            location.Kind == MapLocationKind.Shrine);
+        if (shrine is null)
+            return false;
+
+        world.ActivatedShrines.Add(shrine.Id);
+        string requestedRegion = "";
+        Vector3 requestedPosition = Vector3.Zero;
+        Action<string, Vector3> observer = (region, position) =>
+        {
+            requestedRegion = region;
+            requestedPosition = position;
+        };
+
+        world.RegionTransitionRequested += observer;
+        Vector3 destination = new(17, 2, -9);
+        bool accepted = world.FastTravel("verdant_reach", destination);
+        world.RegionTransitionRequested -= observer;
+        world.ActivatedShrines.Remove(shrine.Id);
+
+        bool requestWasRaised = accepted &&
+            requestedRegion == "verdant_reach" &&
+            requestedPosition.IsEqualApprox(destination);
+        bool saveStateWasNotMutated = state.CurrentRegion == originalRegion &&
+            state.PlayerPosition.IsEqualApprox(originalPosition) &&
+            world.CurrentWeather == originalWeather &&
+            Mathf.IsEqualApprox((float)world.WorldTimeHours, (float)originalTime);
+
+        return requestWasRaised && saveStateWasNotMutated;
     }
 
     private bool TestGeneratedHeroScene(string resourcePath)
