@@ -30,7 +30,7 @@ public partial class TestRunner : Node
         factoryButton.EmitSignal(BaseButton.SignalName.Pressed);
         float sliderValue = 0;
         HSlider factorySlider = UI.PremiumCanvasUIFactory.CreateSlider(
-            factoryPanel, "FactorySlider", 0, 1, .1, .2, value => sliderValue = value);
+            factoryPanel, "FactorySlider", 0, 1, .1, .2, value => sliderValue = (float)value);
         factorySlider.Value = .7;
         ProgressBar factoryBar = UI.PremiumCanvasUIFactory.CreateBar(
             factoryPanel, "FactoryBar", Colors.Cyan, new Vector2(180, 12));
