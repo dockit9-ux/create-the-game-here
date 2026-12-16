@@ -44,7 +44,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         var visual = new OriginalActorVisual
         {
             Name = "OriginalNpcVisual",
-            Position = new Vector3(0, -.35f, 0)
+            Position = Vector3.Zero
         };
         AddChild(visual);
         if (!visual.LoadOriginalScene(scenePath, .92f))
