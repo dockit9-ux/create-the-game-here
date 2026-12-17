@@ -43,8 +43,8 @@ REGIONS = (
 def parse_args():
     raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", default="Assets/EchoesOfTheRift/Art/Generated/Regions")
-    parser.add_argument("--source-dir", default="Tools/Blender/Generated/Source")
+    parser.add_argument("--output-dir", default="godot/art/regions")
+    parser.add_argument("--source-dir", default="godot/art/source")
     parser.add_argument("--seed", type=int, default=261216)
     return parser.parse_args(raw)
 
@@ -568,7 +568,7 @@ def main():
         })
         print(f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision")
 
-    expansion_blend=source_dir/"EOTR_Region_Expansion_Source.blend"
+    expansion_blend=source_dir/"EOTR_Region_Expansion_Godot_Source.blend"
     if hasattr(bpy.context.preferences.filepaths,"save_version"):
         bpy.context.preferences.filepaths.save_version=0
     backup=Path(str(expansion_blend)+".blend1")
@@ -580,18 +580,18 @@ def main():
         "project":"ECHOES OF THE RIFT",
         "pipeline":"Existing Blender master -> appended region collections -> FBX -> Godot 4.8",
         "blender_version":bpy.app.version_string,
-        "source_master":"Tools/Blender/Generated/Source/EOTR_Art_Source.blend",
+        "source_master":"godot/art/source/EOTR_Art_Source.blend",
         "source_master_was_modified":False,
         "license":"Original procedural region geometry appended in this repository; no external art assets used.",
         "regions":source_assets,
         "assets":records,
         "source_blend":{
-            "path":"Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend",
+            "path":"godot/art/source/EOTR_Region_Expansion_Godot_Source.blend",
             "size_bytes":expansion_blend.stat().st_size,
             "sha256":sha256(expansion_blend)
         }
     }
-    manifest_path=output/"EOTR_Region_Expansion_Manifest.json"
+    manifest_path=source_dir/"EOTR_Godot_Region_Expansion_Manifest.json"
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     if len(records)!=16:
         raise RuntimeError(f"Expected 16 new region FBX files (four per region); got {len(records)}.")
