@@ -301,7 +301,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ResolveCandidateSpawnTransform", loader)
         self.assertIn("requestedRotation: spawnRotation", loader)
         self.assertIn("_pendingPlayerRotation", loader)
-        self.assertIn("CommitRegionTransition(destinationRegion, destinationPosition, destinationRotation)", loader)
+        self.assertIn("CommitRegionTransition( destinationRegion, destinationPosition, destinationRotation)", loader.replace("\n", " "))
         self.assertIn("_player.GlobalBasis = new Basis(WorldService.NormalizeRotation(rotation))", loader)
         self.assertIn("WorldService.Instance.FastTravel(selected)", hud)
         self.assertIn("unity_world_map_location_definition_preserves_region_marker_travel_position_and_euler_rotation", runner)
