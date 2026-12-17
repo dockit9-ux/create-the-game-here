@@ -7,17 +7,23 @@ on:
       - migration/godot-4.8-csharp
     paths:
       - "godot/**"
+      - "Assets/EchoesOfTheRift/Art/Generated/**"
+      - "Tools/Blender/**"
       - "tests/**"
       - "Documentation/GODOT_*.md"
       - ".github/workflows/godot-source-validation.yml"
+      - ".github/workflows/blender-region-expansion.yml"
   pull_request:
     branches:
       - migration/godot-4.8-csharp
     paths:
       - "godot/**"
+      - "Assets/EchoesOfTheRift/Art/Generated/**"
+      - "Tools/Blender/**"
       - "tests/**"
       - "Documentation/GODOT_*.md"
       - ".github/workflows/godot-source-validation.yml"
+      - ".github/workflows/blender-region-expansion.yml"
   workflow_dispatch:
 
 permissions:
