@@ -39,7 +39,7 @@ public partial class GameState : Node
     public Vector3 PlayerPosition { get; set; } = new(0, 1, 0);
     public Quaternion PlayerRotation { get; set; } = Quaternion.Identity;
 
-    public string QualityPreset { get; set; } = "balanced";
+    public string QualityPreset { get; set; } = "medium";
     public int TargetFrameRate { get; set; } = 60;
     public float CameraSensitivity { get; set; } = .09f;
     public float ControlScale { get; set; } = 1f;
@@ -51,6 +51,11 @@ public partial class GameState : Node
     public bool VibrationEnabled { get; set; } = true;
     public bool ReducedCameraShake { get; set; } = true;
     public float RenderScale { get; set; } = .9f;
+    // 0=off, 1=2x MSAA, 2=4x MSAA, 3=8x MSAA, 4=FXAA, 5=SMAA.
+    public int AntiAliasingMode { get; set; } = 1;
+    public float TextureMipmapBias { get; set; } = .25f;
+    // Godot Viewport anisotropic level: 0=off, 1=2x, 2=4x, 3=8x, 4=16x.
+    public int AnisotropicFilteringLevel { get; set; } = 2;
     public int TextureMipmapLimit { get; set; } = 1;
     public bool ShadowsEnabled { get; set; } = true;
     public int ShadowQuality { get; set; } = 1;
@@ -247,6 +252,8 @@ public partial class GameState : Node
         MusicVolume = MusicVolume, EffectsVolume = EffectsVolume,
         AmbienceVolume = AmbienceVolume, VibrationEnabled = VibrationEnabled,
         ReducedCameraShake = ReducedCameraShake, RenderScale = RenderScale,
+        AntiAliasingMode = AntiAliasingMode, TextureMipmapBias = TextureMipmapBias,
+        AnisotropicFilteringLevel = AnisotropicFilteringLevel,
         TextureMipmapLimit = TextureMipmapLimit, ShadowsEnabled = ShadowsEnabled,
         ShadowQuality = ShadowQuality, ShadowDistance = ShadowDistance,
         LodDetailScale = LodDetailScale, SoftParticles = SoftParticles
@@ -288,7 +295,13 @@ public partial class GameState : Node
         if (s.Rotation is { Length: 4 })
             PlayerRotation = new Quaternion(s.Rotation[0], s.Rotation[1], s.Rotation[2], s.Rotation[3]).Normalized();
 
-        QualityPreset = s.QualityPreset is "performance" or "balanced" or "high" ? s.QualityPreset : "balanced";
+        QualityPreset = s.QualityPreset switch
+        {
+            "performance" => "low",
+            "balanced" => "medium",
+            "low" or "medium" or "high" or "ultra" => s.QualityPreset,
+            _ => "medium"
+        };
         TargetFrameRate = s.TargetFrameRate is 30 or 60 or 90 or 120 ? s.TargetFrameRate : 60;
         CameraSensitivity = Math.Clamp(s.CameraSensitivity, .02f, .3f);
         ControlScale = Math.Clamp(s.ControlScale, .7f, 1.5f);
@@ -300,6 +313,9 @@ public partial class GameState : Node
         VibrationEnabled = s.VibrationEnabled;
         ReducedCameraShake = s.ReducedCameraShake;
         RenderScale = Math.Clamp(s.RenderScale, .5f, 1.2f);
+        AntiAliasingMode = Math.Clamp(s.AntiAliasingMode, 0, 5);
+        TextureMipmapBias = Math.Clamp(s.TextureMipmapBias, -.5f, 2f);
+        AnisotropicFilteringLevel = Math.Clamp(s.AnisotropicFilteringLevel, 0, 4);
         TextureMipmapLimit = Math.Clamp(s.TextureMipmapLimit, 0, 4);
         ShadowsEnabled = s.ShadowsEnabled;
         ShadowQuality = Math.Clamp(s.ShadowQuality, 0, 2);
@@ -336,7 +352,7 @@ public sealed class PlayerSnapshot
     public string CurrentRegion { get; set; } = "verdant_reach";
     public float[] Position { get; set; } = [0, 1, 0];
     public float[] Rotation { get; set; } = [0, 0, 0, 1];
-    public string QualityPreset { get; set; } = "balanced";
+    public string QualityPreset { get; set; } = "medium";
     public int TargetFrameRate { get; set; } = 60;
     public float CameraSensitivity { get; set; } = .09f;
     public float ControlScale { get; set; } = 1f;
@@ -348,6 +364,9 @@ public sealed class PlayerSnapshot
     public bool VibrationEnabled { get; set; } = true;
     public bool ReducedCameraShake { get; set; } = true;
     public float RenderScale { get; set; } = .9f;
+    public int AntiAliasingMode { get; set; } = 1;
+    public float TextureMipmapBias { get; set; } = .25f;
+    public int AnisotropicFilteringLevel { get; set; } = 2;
     public int TextureMipmapLimit { get; set; } = 1;
     public bool ShadowsEnabled { get; set; } = true;
     public int ShadowQuality { get; set; } = 1;
