@@ -1,0 +1,119 @@
+import unittest
+
+ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
+
+
+def read(relative_path: str) -> str:
+    return (ROOT / relative_path).read_text(encoding="utf-8")
+
+
+class ProgressionSettingsMigrationTests(unittest.TestCase):
+    def test_unity_player_progression_contract_is_represented_by_godot_state_and_progression_service(self):
+        unity = read("Assets/EchoesOfTheRift/Runtime/Progression/PlayerProgression.cs")
+        godot = read("godot/Scripts/Systems/ProgressionService.cs")
+        state = read("godot/Scripts/Core/GameState.cs")
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        for api in (
+            "ExperienceForNextLevel", "AddExperience", "TryUpgradeAttribute",
+            "IsSkillUnlocked", "TryUnlockSkill", "Capture", "Restore",
+            "DamageMultiplier", "MovementMultiplier",
+        ):
+            self.assertIn(api, unity)
+
+        for api in (
+            "ExperienceForNextLevel", "AddExperience", "UpgradeAttribute",
+            "GetSkillUnlockState", "UnlockSkill", "Capture", "Restore",
+        ):
+            self.assertIn(api, godot)
+
+        self.assertIn("100L + Math.Max(0, current - 1) * 50L", godot)
+        self.assertIn("while (state.Level < 99", godot)
+        self.assertIn("SkillUnlockState.RequiresLevel", godot)
+        self.assertIn("SkillUnlockState.RequiresPrerequisite", godot)
+        self.assertIn("SkillUnlockState.RequiresSkillPoints", godot)
+        self.assertIn("state.ProgressionDamageMultiplier", state)
+        self.assertIn("1f + Strength * .02f", state)
+        self.assertIn("1f + Agility * .015f", state)
+        self.assertIn("RecalculateResourceMaximums", godot)
+        self.assertIn("Experience", state)
+        for attribute in ("Vitality", "Strength", "Agility", "Spirit"):
+            self.assertIn(attribute, state)
+
+        self.assertIn("six_skill_trees", runner)
+        self.assertIn("thirty_skills_across_six_full_trees", runner)
+        self.assertIn("all_skill_nodes_have_valid_level_cost_and_prerequisite_links", runner)
+        self.assertIn("thirty_skill_tree_nodes_apply_live_combat_defence_energy_and_mobility_effects", runner)
+        self.assertIn("TestFullSkillTreeModifiers", runner)
+        self.assertIn("class ProgressionSnapshot", godot)
+
+        for skill_field in (
+            "Id", "NameAr", "NameEn", "Category", "RequiredLevel",
+            "SkillPointCost", "PrerequisiteSkillId", "DamageMultiplier",
+            "MovementMultiplier", "MaximumHealthBonus", "MaximumEnergyBonus",
+            "DescriptionAr", "DescriptionEn",
+        ):
+            self.assertIn(skill_field, catalog)
+
+    def test_unity_audio_channel_and_settings_controller_use_godot_saved_audio_buses_and_mobile_profiles(self):
+        unity_channel = read("Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs")
+        unity_settings = read("Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs")
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        state = read("godot/Scripts/Core/GameState.cs")
+        profile = read("godot/Scripts/Systems/MobilePerformanceProfile.cs")
+        save = read("godot/Scripts/Systems/SaveService.cs")
+        menu = read("godot/Scripts/UI/MainMenuController.cs")
+        hud = read("godot/Scripts/UI/GameplayHud.cs")
+
+        self.assertIn("AudioLevelsChanged", unity_channel)
+        self.assertIn("SetAuthoredVolume", unity_channel)
+        self.assertIn("VolumeFor", unity_channel)
+        self.assertIn("Capture(GameSaveData data)", unity_settings)
+        self.assertIn("Restore(GameSaveData data)", unity_settings)
+        self.assertIn("SetQualityPreset", unity_settings)
+        self.assertIn("SetTargetFrameRate", unity_settings)
+        self.assertIn("SetCameraSensitivity", unity_settings)
+        self.assertIn("SetControlScale", unity_settings)
+        self.assertIn("SetLeftHandedLayout", unity_settings)
+        self.assertIn("SetVibration", unity_settings)
+        self.assertIn("SetReducedCameraShake", unity_settings)
+        self.assertIn("SetMusicVolume", unity_settings)
+        self.assertIn("SetEffectsVolume", unity_settings)
+        self.assertIn("SetAmbienceVolume", unity_settings)
+
+        for setting in (
+            "MasterVolume", "MusicVolume", "DialogueVolume", "EffectsVolume",
+            "AmbienceVolume", "TargetFrameRate", "CameraSensitivity",
+            "ControlScale", "LeftHandedLayout", "VibrationEnabled",
+            "ReducedCameraShake", "RenderScale", "TextureMipmapLimit",
+            "ShadowsEnabled", "ShadowQuality", "ShadowDistance", "LodDetailScale",
+        ):
+            self.assertIn(setting, state + save)
+
+        self.assertIn("ApplySavedVolumes", audio)
+        self.assertIn('SetBusVolume("Master"', audio)
+        self.assertIn('SetBusVolume("Music"', audio)
+        self.assertIn('SetBusVolume("SFX"', audio)
+        self.assertIn('SetBusVolume("Ambience"', audio)
+        self.assertIn('SetBusVolume("Dialogue"', audio)
+        self.assertIn("AudioServer.SetBusVolumeLinear", audio)
+        self.assertIn("public void SetVolume(string bus, float value)", audio)
+
+        for preset in ('"low"', '"medium"', '"high"', '"ultra"'):
+            self.assertIn(preset, profile)
+        self.assertIn("ConfigurePreset", profile)
+        self.assertIn("NotifySettingsChanged", state)
+        self.assertIn("OpenSettings", menu)
+        self.assertIn("OpenPauseSettings", hud)
+        self.assertIn("ApplyInGameSettings", hud)
+        self.assertIn("ApplySavedVolumes", save)
+
+        # Unity URP soft particles are intentionally superseded: Godot Mobile has
+        # no matching soft-particle quality switch and no UI control may expose a stub.
+        self.assertNotIn("SetSoftParticles", hud)
+        self.assertNotIn("SoftParticles", profile)
+
+
+if __name__ == "__main__":
+    unittest.main()
