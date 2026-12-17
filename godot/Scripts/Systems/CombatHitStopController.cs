@@ -45,7 +45,7 @@ public partial class CombatHitStopController : Node
 
         if (!_active)
         {
-            _previousTimeScale = Engine.TimeScale;
+            _previousTimeScale = (float)Engine.TimeScale;
             _active = true;
         }
 
