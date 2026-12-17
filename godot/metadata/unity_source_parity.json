@@ -118,12 +118,15 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/DamageInfo.cs",
-          "status": "partial",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Combat/DamageInfo.cs"
           ],
-          "parity_note": "A shared typed damage contract exists; source fields, validation and every receiver path need acceptance.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Accepted after direct source/destination comparison and Godot runtime tests covering NaN/Infinity sanitization, negative amount clamping, direction normalization and IDamageable implementation on player, enemy and destructible actors.",
+          "next_action": "No further action for this file; related combat-health and hit-resolution source files remain independently tracked.",
+          "evidence": [
+            "Documentation/PortEvidence/Runtime-Combat-DamageInfo.md"
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/EnergyResource.cs",
