@@ -20,6 +20,33 @@ public sealed record WeaponDefinition(string Id, string NameAr, string NameEn, s
     public float Active => LightActive;
     public float Recovery => LightRecovery;
     public string Style => Category;
+
+    /// <summary>
+    /// Safe factory for Unity ScriptableObject WeaponDefinition.Configure data.
+    /// Godot catalog entries remain immutable; external/imported definitions use
+    /// this boundary so malformed authored values cannot enter combat.
+    /// </summary>
+    public static WeaponDefinition CreateSafe(
+        string id, string nameAr, string nameEn, string category,
+        float lightDamage, float heavyDamage, float attackRadius,
+        float attackReach, float energyPerHit, int unlockCost, int upgradeCostBase)
+    {
+        static float Safe(float value, float fallback, float minimum) =>
+            float.IsFinite(value) ? Math.Max(minimum, value) : fallback;
+
+        return new WeaponDefinition(
+            string.IsNullOrWhiteSpace(id) ? "weapon.invalid" : id.Trim(),
+            nameAr ?? "", nameEn ?? "",
+            string.IsNullOrWhiteSpace(category) ? "single_sword" : category.Trim(),
+            Safe(lightDamage, .1f, .1f),
+            Safe(heavyDamage, .1f, .1f),
+            Safe(attackRadius, .2f, .2f),
+            Safe(attackReach, .1f, .1f),
+            Safe(energyPerHit, 0f, 0f),
+            .18f, .34f, .16f, .24f, .28f, .46f,
+            Math.Max(0, unlockCost),
+            Math.Max(1, upgradeCostBase));
+    }
 }
 public sealed record ArmourDefinition(string Id, string NameAr, string NameEn, float DamageReduction,
     float MaximumHealthBonus, int UnlockCost, int UpgradeCostBase, float HealthPerUpgrade,
@@ -32,7 +59,40 @@ public sealed record CraftingRecipe(string Id, string NameAr, string NameEn,
 public sealed record FormDefinition(string Id, string UnityId, string NameAr, string NameEn,
     float Duration, float EnergyCost, float DamageMultiplier, float SpeedMultiplier,
     float DefenseMultiplier, string UnlockBossId, float Cooldown = 8f,
-    Color AuraColor = default, string UniqueAbilityId = "");
+    Color AuraColor = default, string UniqueAbilityId = "")
+{
+    /// <summary>
+    /// Safe data boundary matching the original Unity TransformationDefinition
+    /// numeric and aura-channel clamping behavior.
+    /// </summary>
+    public static FormDefinition CreateSafe(
+        string id, string unityId, string nameAr, string nameEn,
+        float duration, float energyCost, float damageMultiplier,
+        float speedMultiplier, float defenseMultiplier, string unlockBossId,
+        Color auraColor, string uniqueAbilityId = "", float cooldown = 8f)
+    {
+        static float Safe(float value, float fallback, float minimum, float maximum) =>
+            float.IsFinite(value) ? Mathf.Clamp(value, minimum, maximum) : fallback;
+
+        Color safeAura = new(
+            Safe(auraColor.R, .15f, 0f, 1f),
+            Safe(auraColor.G, .9f, 0f, 1f),
+            Safe(auraColor.B, 0f, 0f, 1f),
+            Safe(auraColor.A, 1f, 0f, 1f));
+
+        return new FormDefinition(
+            id ?? "", unityId ?? "", nameAr ?? "", nameEn ?? "",
+            Safe(duration, 25f, 1f, 180f),
+            Safe(energyCost, 35f, 0f, 1000f),
+            Safe(damageMultiplier, 1f, .1f, 10f),
+            Safe(speedMultiplier, 1f, .1f, 5f),
+            Safe(defenseMultiplier, 1f, .1f, 5f),
+            unlockBossId ?? "",
+            Safe(cooldown, 8f, 0f, 180f),
+            safeAura,
+            uniqueAbilityId ?? "");
+    }
+}
 public sealed record AbilityDefinition(string Id, string UnityId, string NameAr, string NameEn,
     float EnergyCost, float Cooldown, float ForwardOffset, float Radius, float Damage, string Behavior,
     float ProjectileSpeed = 0, float DashDistance = 0, float Duration = 0,
@@ -80,6 +140,33 @@ public sealed record QuestDefinition(string Id, string NameAr, string NameEn, st
     public int Goal => Objectives.Sum(o => o.RequiredCount);
     public int Xp => ExperienceReward;
     public int Currency => CurrencyReward;
+
+    /// <summary>Safe Godot replacement for nullable Unity QuestDefinition.Configure input.</summary>
+    public static QuestDefinition CreateSafe(
+        string id, string nameAr, string descriptionAr,
+        IReadOnlyList<QuestObjectiveDefinition>? objectives,
+        int experienceReward, int currencyReward,
+        string nameEn, string descriptionEn)
+    {
+        var safeObjectives = (objectives ?? Array.Empty<QuestObjectiveDefinition>())
+            .Where(objective => objective is not null &&
+                !string.IsNullOrWhiteSpace(objective.Id) &&
+                !string.IsNullOrWhiteSpace(objective.SignalId))
+            .Select(objective => objective with
+            {
+                RequiredCount = Math.Max(1, objective.RequiredCount)
+            })
+            .ToArray();
+
+        return new QuestDefinition(
+            string.IsNullOrWhiteSpace(id) ? "quest.invalid" : id.Trim(),
+            string.IsNullOrWhiteSpace(nameAr) ? nameEn ?? "" : nameAr,
+            string.IsNullOrWhiteSpace(nameEn) ? nameAr ?? "" : nameEn,
+            descriptionAr ?? "", descriptionEn ?? "",
+            safeObjectives,
+            Math.Max(0, experienceReward),
+            Math.Max(0, currencyReward));
+    }
 }
 public sealed record DialogueLine(string Arabic, string English);
 
