@@ -14,6 +14,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     [Export] public string ItemId { get; set; } = "";
     [Export] public int ItemQuantity { get; set; } = 1;
     [Export] public int CurrencyReward { get; set; } = 18;
+    [Export] public bool StartsOpened { get; set; }
     [Export] public string RequiredKeyItemId { get; set; } = "item.ancient_key";
     [Export] public string DestinationRegionId { get; set; } = "ember_scar";
     [Export] public NodePath LinkedBridgePath { get; set; } = new();
@@ -55,8 +56,11 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         CollisionLayer = WorldInteractionLayers.Interactable;
         CollisionMask = 0;
         AddToGroup("interactables");
-        if (Kind == InteractableKind.Chest && WorldPersistentState.Instance.IsCacheOpened(Identifier))
+        if (Kind == InteractableKind.Chest &&
+            (StartsOpened || WorldPersistentState.Instance.IsCacheOpened(Identifier)))
+        {
             SetDisabledState();
+        }
         else if (Kind == InteractableKind.LockedDoor && WorldPersistentState.Instance.IsDoorOpened(Identifier))
             ApplyOpenDoorState();
         else if (Kind == InteractableKind.Resource && PersistentWorldDrop &&
