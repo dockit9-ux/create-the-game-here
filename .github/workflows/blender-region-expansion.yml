@@ -133,11 +133,16 @@ jobs:
 
           root = Path("Assets/EchoesOfTheRift/Art/Generated/Actors")
           manifest = json.loads((root / "EOTR_Actor_Expansion_Manifest.json").read_text())
-          expected_counts = {"enemy": 10, "boss": 5, "npc": 13}
+          expected_counts = {"enemy": 10, "boss": 5, "npc": 13, "merchant": 5}
+          actual_counts = {
+              family: sum(1 for actor in manifest["actors"] if actor["family"] == family)
+              for family in expected_counts
+          }
+          print("Original rigged actor manifest counts:", actual_counts)
           for family, expected in expected_counts.items():
               selected = [actor for actor in manifest["actors"] if actor["family"] == family]
-              assert len(selected) == expected, (family, len(selected))
-          assert len(manifest["actors"]) == sum(expected_counts.values()) == 28
+              assert len(selected) == expected, (family, len(selected), actual_counts)
+          assert len(manifest["actors"]) == sum(expected_counts.values()) == 33, actual_counts
 
           for actor in manifest["actors"]:
               path = root / actor["path"]
@@ -147,7 +152,7 @@ jobs:
               assert actor["vertices"] >= 700 and actor["triangles"] >= 1000, actor
               assert actor["bones"] >= 20, actor
               clips = set(actor["clips"])
-              if actor["family"] == "npc":
+              if actor["family"] in {"npc", "merchant"}:
                   assert {"Idle", "Walk", "Talk", "Work", "Interact"} <= clips, actor["id"]
               else:
                   assert {"Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact", "Dodge"} <= clips, actor["id"]
@@ -159,7 +164,7 @@ jobs:
           assert hashlib.sha256(source.read_bytes()).hexdigest() == manifest["source_blend"]["sha256"]
           original = Path("Tools/Blender/Generated/Source/EOTR_Art_Source.blend")
           assert original.is_file()
-          print("Verified 10 enemy rigs, 5 boss rigs, 13 NPC rigs, 28 FBX files and all hashes.")
+          print("Verified 10 enemy rigs, 5 boss rigs, 13 NPC rigs, 5 merchant rigs, 33 FBX files and all hashes.")
           PY
 
       - name: Validate all 16 new FBX assets, regions and hashes
@@ -256,12 +261,12 @@ jobs:
           for asset in actor_manifest["actors"]:
               source = actor_root / asset["path"]
               family = asset["family"]
-              destination_family = {"enemy": "enemies", "boss": "bosses", "npc": "npcs"}[family]
+              destination_family = {"enemy": "enemies", "boss": "bosses", "npc": "npcs", "merchant": "merchants"}[family]
               destination = actor_destination / destination_family / source.name
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(source, destination)
 
-          print("Copied 16 original regional and 28 original rigged actor FBX files into Godot.")
+          print("Copied 16 original regional and 33 original rigged actor FBX files into Godot.")
           PY
 
       - name: Run repository and source-preservation checks
@@ -284,7 +289,8 @@ jobs:
             godot/art/regions \
             godot/art/enemies \
             godot/art/bosses \
-            godot/art/npcs
+            godot/art/npcs \
+            godot/art/merchants
 
           if git diff --cached --quiet; then
             echo "All additive regional exports are already current."
