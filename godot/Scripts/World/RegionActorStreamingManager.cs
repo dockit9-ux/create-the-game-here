@@ -36,6 +36,20 @@ public partial class RegionActorStreamingManager : Node
     public int LastVisibleActorCount { get; private set; }
     public int LastSimulatedActorCount { get; private set; }
 
+    private bool IsActiveRegion
+    {
+        get
+        {
+            if (GetParent() is not WorldBuilder builder ||
+                WorldService.Instance is null ||
+                !GodotObject.IsInstanceValid(WorldService.Instance))
+                return false;
+
+            return GameCatalog.NormalizeRegionId(builder.ActiveRegionId) ==
+                GameCatalog.NormalizeRegionId(WorldService.Instance.CurrentRegion.Id);
+        }
+    }
+
     public override void _Ready()
     {
         ProcessPriority = 40;
@@ -47,7 +61,7 @@ public partial class RegionActorStreamingManager : Node
 
     public override void _Process(double delta)
     {
-        if (GetTree().Paused)
+        if (GetTree().Paused || !IsActiveRegion)
             return;
 
         if (_workerTaskId >= 0)
