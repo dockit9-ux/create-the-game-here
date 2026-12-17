@@ -705,7 +705,7 @@
           "status": "partial",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
           "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
@@ -716,7 +716,7 @@
           "status": "partial",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
           "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
@@ -727,7 +727,7 @@
           "status": "partial",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
           "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
@@ -738,7 +738,7 @@
           "status": "partial",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
           "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
@@ -749,7 +749,7 @@
           "status": "partial",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
           "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
@@ -760,7 +760,7 @@
           "status": "partial",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
           "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
