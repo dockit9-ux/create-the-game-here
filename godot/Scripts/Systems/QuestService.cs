@@ -16,7 +16,21 @@ public partial class QuestService : Node
     /// </summary>
     public Dictionary<string, int> SignalHistory { get; set; } = new(StringComparer.Ordinal);
 
-    public override void _EnterTree() => Instance = this;
+    public override void _EnterTree()
+    {
+        Instance = this;
+        QuestSignalBus.SignalPublished += OnSignalPublished;
+    }
+
+    public override void _ExitTree()
+    {
+        QuestSignalBus.SignalPublished -= OnSignalPublished;
+        if (Instance == this)
+            Instance = null!;
+    }
+
+    private void OnSignalPublished(string signalId, int amount) =>
+        AddProgressBySignal(signalId, amount);
 
     public bool Accept(string questId)
     {
