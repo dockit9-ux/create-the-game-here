@@ -16,6 +16,24 @@ public partial class TestRunner : Node
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        string[] dialogueGraphIssues = GameCatalog.GetDialogueGraphIssues();
+        Check(dialogueGraphIssues.Length == 0,
+            "all_bilingual_npc_dialogue_graphs_have_valid_entries_routes_conditions_and_effects");
+        if (dialogueGraphIssues.Length > 0)
+            GD.PushError("[EOTR][DIALOGUE] " + string.Join(" | ", dialogueGraphIssues));
+
+        const string dialogueStoryFlag = "test.dialogue.story_flag_roundtrip";
+        WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, false);
+        WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, true);
+        WorldSnapshot dialogueWorldSnapshot = WorldService.Instance.Capture();
+        WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, false);
+        WorldService.Instance.Restore(dialogueWorldSnapshot);
+        bool dialogueStoryFlagRestored =
+            WorldService.Instance.HasPersistentFlag(dialogueStoryFlag);
+        WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, false);
+        Check(dialogueStoryFlagRestored,
+            "branching_dialogue_story_consequences_survive_world_snapshot_save_restore");
+
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
         Check(AudioManager.Instance is not null &&
