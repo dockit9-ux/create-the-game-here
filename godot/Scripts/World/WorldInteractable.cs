@@ -195,6 +195,18 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             _ => false
         };
         _interacting = false;
+        if (result)
+        {
+            string cue = Kind switch
+            {
+                InteractableKind.Chest => "chest_open",
+                InteractableKind.Shrine => "discovery",
+                InteractableKind.Shopkeeper or InteractableKind.CraftingStation => "ui_confirm",
+                InteractableKind.RegionGate => "discovery",
+                _ => "ui_confirm"
+            };
+            AudioManager.Instance.PlayOneShot(cue, Kind == InteractableKind.Chest ? 1f : .62f);
+        }
         return result;
     }
 
