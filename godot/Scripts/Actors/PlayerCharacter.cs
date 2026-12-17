@@ -538,6 +538,63 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         }
     }
 
+    /// <summary>
+    /// Commits a newly loaded original form only after it exists. The current rig
+    /// remains visible when the requested scene cannot be loaded. Capsule/head
+    /// primitives are temporary Unity-era blockouts and are never shown beside
+    /// the imported hero rig.
+    /// </summary>
+    public static bool CommitExclusiveImportedForm(Node3D visualRoot, Node3D? nextModel)
+    {
+        if (!GodotObject.IsInstanceValid(visualRoot) || !visualRoot.IsInsideTree() ||
+            nextModel is null || !GodotObject.IsInstanceValid(nextModel))
+            return false;
+
+        if (nextModel.GetParent() is not null)
+            return false;
+
+        foreach (Node child in visualRoot.GetChildren())
+        {
+            string childName = child.Name.ToString();
+            if (childName.StartsWith("ImportedForm", StringComparison.Ordinal))
+            {
+                if (child is CanvasItem canvas)
+                    canvas.Visible = false;
+                if (child is Node3D spatial)
+                    spatial.Visible = false;
+                child.QueueFree();
+                continue;
+            }
+
+            // These are the temporary low-poly player blockout primitives.
+            if (childName is "BodyMesh" or "Head")
+            {
+                if (child is CanvasItem canvas)
+                    canvas.Visible = false;
+                if (child is Node3D spatial)
+                    spatial.Visible = false;
+            }
+        }
+
+        nextModel.Name = "ImportedForm_" +
+            nextModel.Name.Replace("ImportedForm_", "", StringComparison.Ordinal);
+        visualRoot.AddChild(nextModel);
+        nextModel.Visible = true;
+        return true;
+    }
+
+    public static int CountVisibleImportedForms(Node3D visualRoot)
+    {
+        if (!GodotObject.IsInstanceValid(visualRoot) || !visualRoot.IsInsideTree())
+            return 0;
+
+        return visualRoot.GetChildren()
+            .OfType<Node3D>()
+            .Count(child =>
+                child.Name.ToString().StartsWith("ImportedForm", StringComparison.Ordinal) &&
+                child.Visible);
+    }
+
     public void ApplyFormVisual(string formId)
     {
         string canonicalForm = GameCatalog.NormalizeFormId(formId);
@@ -547,10 +604,6 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             return;
         }
 
-        Node3D visual = GetNode<Node3D>("Visual");
-        foreach (Node child in visual.GetChildren())
-            if (child.Name.ToString().StartsWith("ImportedForm", StringComparison.Ordinal))
-                child.QueueFree();
         string suffix = canonicalForm switch
         {
             "wildheart_ascension" => "WildheartAscension",
@@ -560,21 +613,28 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             _ => throw new InvalidOperationException($"No visual mapping for validated form '{canonicalForm}'.")
         };
         string resourcePath = $"res://art/characters/EOTR_Hero_{suffix}.fbx";
-        if (!ResourceLoader.Exists(resourcePath)) return;
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
-        if (packed is null) return;
-        Node3D model = packed.Instantiate<Node3D>();
-        model.Name = "ImportedForm_" + suffix;
-        visual.AddChild(model);
+        if (!ResourceLoader.Exists(resourcePath))
+        {
+            GD.PushWarning($"[EOTR][FORM] Original hero form asset is missing; current visual is preserved: {resourcePath}");
+            return;
+        }
 
-        // The CapsuleMesh/SphereMesh in the scene are editor fallback geometry only.
-        // Hide them once the preserved Blender hero FBX is loaded so they never stack
-        // on top of or masquerade as the original authored protagonist.
-        if (visual.GetNodeOrNull<MeshInstance3D>("BodyMesh") is { } fallbackBody)
-            fallbackBody.Visible = false;
-        if (visual.GetNodeOrNull<MeshInstance3D>("Head") is { } fallbackHead)
-            fallbackHead.Visible = false;
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        Node3D? model = packed?.Instantiate<Node3D>();
+        if (model is null)
+        {
+            GD.PushWarning($"[EOTR][FORM] Original hero form scene failed to instantiate; current visual is preserved: {resourcePath}");
+            return;
+        }
+
+        model.Name = "ImportedForm_" + suffix;
+        Node3D visual = GetNode<Node3D>("Visual");
+        if (!CommitExclusiveImportedForm(visual, model))
+        {
+            model.QueueFree();
+            GD.PushError($"[EOTR][FORM] Could not atomically replace the current hero visual with '{suffix}'.");
+            return;
+        }
 
         _animationDriver.BindOriginalHero(model);
-    }
-}
+    }}
