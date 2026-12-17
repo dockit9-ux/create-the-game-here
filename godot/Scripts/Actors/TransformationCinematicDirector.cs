@@ -46,25 +46,25 @@ public partial class TransformationCinematicDirector : Node
                 new Color(1f, .27f, .055f, 1f),
                 new Color(1f, .73f, .16f, 1f),
                 -1.48f, 56f, 9.4f, 3.4f, 64, .82f,
-                "Transform_Wildheart", "Wildheart_Reveal", "Wildheart_Exit"),
+                "Transform", "Finisher_Wildheart", "Transform_End"),
             "astral_ascendant" => new(
                 formId,
                 new Color(.22f, .58f, 1f, 1f),
                 new Color(.76f, .42f, 1f, 1f),
                 1.92f, 51f, 10.2f, 3.8f, 72, .94f,
-                "Transform_Astral", "Astral_Reveal", "Astral_Exit"),
+                "Transform", "Technique_CelestialSpear", "Transform_End"),
             "rift_sovereign" => new(
                 formId,
                 new Color(.82f, .12f, 1f, 1f),
                 new Color(.18f, .88f, 1f, 1f),
                 2.55f, 47f, 12.5f, 4.8f, 88, 1.08f,
-                "Transform_Sovereign", "Sovereign_Reveal", "Sovereign_Exit"),
+                "Transform", "Ultimate_VoidImpact", "Transform_End"),
             _ => new(
                 "rift_awakening",
                 new Color(.035f, .88f, .88f, 1f),
                 new Color(.18f, .48f, 1f, 1f),
                 1.18f, 59f, 8.1f, 2.8f, 52, .72f,
-                "Transform_Rift", "Rift_Reveal", "Rift_Exit")
+                "Transform", "Technique_RiftBlast", "Transform_End")
         };
     }
 
