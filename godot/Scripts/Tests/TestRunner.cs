@@ -334,6 +334,36 @@ public partial class TestRunner : Node
             Mathf.IsEqualApprox(numericResourceProbe.MaxStamina, 100f) &&
             Mathf.IsEqualApprox(numericResourceProbe.Stamina, 70f),
             "unity_energy_stamina_and_health_numeric_safety_rejects_nan_and_infinity");
+        numericResourceProbe.SetMaximumEnergy(200f);
+        bool energyMaximumPreservesRatio =
+            Mathf.IsEqualApprox(numericResourceProbe.MaxEnergy, 200f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.Energy, 80f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.NormalizedEnergy, .4f);
+        numericResourceProbe.SetCurrentEnergy(60f);
+        bool energySetCurrentAndCanSpend =
+            Mathf.IsEqualApprox(numericResourceProbe.Energy, 60f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.NormalizedEnergy, .3f) &&
+            numericResourceProbe.CanSpendEnergy(0f) &&
+            !numericResourceProbe.CanSpendEnergy(-1f) &&
+            numericResourceProbe.CanSpendEnergy(59f);
+
+        numericResourceProbe.SetMaximumStamina(200f);
+        bool staminaMaximumPreservesRatio =
+            Mathf.IsEqualApprox(numericResourceProbe.MaxStamina, 200f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.Stamina, 140f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.NormalizedStamina, .7f);
+        numericResourceProbe.SetCurrentStamina(100f);
+        bool staminaSetCurrentAndCanSpend =
+            Mathf.IsEqualApprox(numericResourceProbe.Stamina, 100f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.NormalizedStamina, .5f) &&
+            !numericResourceProbe.IsStaminaExhausted &&
+            numericResourceProbe.CanSpendStamina(0f) &&
+            !numericResourceProbe.CanSpendStamina(-1f) &&
+            numericResourceProbe.CanSpendStamina(99f) &&
+            numericResourceProbe.SpendStamina(0f);
+        Check(energyMaximumPreservesRatio && energySetCurrentAndCanSpend &&
+            staminaMaximumPreservesRatio && staminaSetCurrentAndCanSpend,
+            "unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts");
         numericResourceProbe.Free();
 
         Check(typeof(IDamageable).IsAssignableFrom(typeof(Actors.PlayerCharacter)) &&
