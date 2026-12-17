@@ -1137,6 +1137,10 @@ public partial class TestRunner : Node
         Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
         Check(await TestDelayedPoolReleaseDoesNotReturnReusedLease(),
             "unity_delayed_pool_release_does_not_return_a_newer_reused_lease");
+        Check(SaveService.SlotCount == 3 && SaveService.CurrentSchemaVersion == 2,
+            "unity_save_service_preserves_three_slots_and_current_schema_contract");
+        Check(TestTransformationSaveIdentityAndInvalidValues(),
+            "unity_transformation_save_uses_form_identity_ignores_invalid_values_and_keeps_introductory_form_unlocked");
         int activeSlotBeforeInvalidSelection = SaveService.Instance.ActiveSlot;
         Check(!SaveService.Instance.SelectSlot(0) &&
             !SaveService.Instance.SelectSlot(4) &&
@@ -2140,6 +2144,57 @@ public partial class TestRunner : Node
         parent.QueueFree();
         return released && sameInstanceAndNewLease &&
             !staleReleaseResult && currentLeaseStillActive;
+    }
+
+    private bool TestTransformationSaveIdentityAndInvalidValues()
+    {
+        GameState state = GameState.Instance;
+        PlayerSnapshot original = state.Capture();
+        int notifications = 0;
+        void OnFormUnlocked(string _) => notifications++;
+
+        try
+        {
+            state.FormUnlocked += OnFormUnlocked;
+
+            PlayerSnapshot reordered = state.Capture();
+            reordered.UnlockedForms =
+            [
+                "rift_sovereign",
+                "wildheart_ascension",
+                "astral_ascendant"
+            ];
+            state.Restore(reordered);
+            bool identitySurvivesOrderIndependentRestore = state.UnlockedForms.SetEquals(
+                ["rift_sovereign", "wildheart_ascension", "astral_ascendant", "rift_awakening"]);
+
+            PlayerSnapshot corrupt = state.Capture();
+            corrupt.UnlockedForms =
+            [
+                "form.invalid",
+                "99",
+                "rift_awakening"
+            ];
+            state.Restore(corrupt);
+            bool invalidSavedFormsIgnored =
+                state.UnlockedForms.SetEquals(["rift_awakening"]);
+            bool invalidFormUnlockRejected = !state.UnlockForm("form.invalid");
+            bool restoreEmitsNoMilestoneNotification = notifications == 0;
+
+            PlayerSnapshot roundTrip = state.Capture();
+            state.Restore(roundTrip);
+            bool introductoryFormAlwaysUnlocked =
+                state.UnlockedForms.Contains("rift_awakening");
+
+            return identitySurvivesOrderIndependentRestore &&
+                invalidSavedFormsIgnored && invalidFormUnlockRejected &&
+                restoreEmitsNoMilestoneNotification && introductoryFormAlwaysUnlocked;
+        }
+        finally
+        {
+            state.FormUnlocked -= OnFormUnlocked;
+            state.Restore(original);
+        }
     }
 
     private bool TestTransformationMilestoneUnlockParity()
