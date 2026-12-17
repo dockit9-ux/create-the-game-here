@@ -56,10 +56,10 @@ Status vocabulary: **Verified in CI** means only the named CI/build/test evidenc
 - Current Godot scripts on `feature/full-source-parity-no-apk` at commit `e4d4630`: **51 C# files**. This is not a claim that all 86 Unity scripts have one-to-one complete Godot equivalents.
 - Original FBX assets preserved: **8** — four hero transformation models, Verdant Reach LOD0/1/2, and its separate terrain collision FBX.
 - Original Blender .blend, generator and manifest remain in the repository; the migration does not run the generator or overwrite the originals.
-- The current Godot tree contains 52 FBX resources: four original hero forms, five region environment/collision kits and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants). Base-form hero art, final visual polish, interiors/POI props and audio remain incomplete.
+- The current Godot tree contains 57 FBX resources: four original hero forms, 20 regional environment/collision resources, and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants). Base-form hero art, final visual polish, interiors/POI props and audio remain incomplete.
 - Unity runtime source remains at Assets/EchoesOfTheRift/ as the behavior reference. Editor-specific Unity APIs are adapted to Godot editor tools/CI; they are not copied into gameplay assemblies.
 
-## Latest source-only verification (2026-12-16; no APK)
+## Historical source-only verification (2026-12-16; no APK)
 
 - GitHub Actions source-validation run #14: https://github.com/dockit9-ux/create-the-game-here/actions/runs/49888594695
 - Python repository suite: **240 passed**.
@@ -84,7 +84,7 @@ Status vocabulary: **Verified in CI** means only the named CI/build/test evidenc
 
 ## Hard blockers and remaining production acceptance
 
-1. Final character art: the 28 enemy/boss/NPC FBX rigs are now integrated, but base-form hero art, unique facial/secondary motion, bespoke combat animation graphs, refined PBR/UV/materials, expressive silhouettes, final VFX and artistic review are still required. Do not equate a rig or passing import test with final AAA visual acceptance.
+1. Final character art: the 33 enemy/boss/NPC/merchant FBX rigs are now integrated, but base-form hero art, unique facial/secondary motion, bespoke combat animation graphs, refined PBR/UV/materials, expressive silhouettes, final VFX and artistic review are still required. Do not equate a rig or passing import test with final AAA visual acceptance.
 2. Full open world: five base environments and five live actor populations now exist, but authored caves/dungeon interiors, complete village/shop interiors, POI props, secret rooms, traversal/platform mechanisms, wildlife, navmeshes, patrol routes, regional quest loops and full playthrough remain.
 3. Animation/presentation: verify the four imported hero clip libraries in gameplay; author distinct six-weapon movesets, four cinematic transformations, boss-specific animations and all ability VFX/SFX.
 4. Gameplay parity: complete the remaining Unity C# source-to-Godot comparison, especially every world interaction, crafting/shop session, map/streaming, target selection, save compatibility and UI screen.
@@ -113,7 +113,7 @@ No completion percentage or AAA-complete claim is assigned from file counts or C
 
 ## Run #94 content-size explanation (historical physical package audit)
 
-The 47.07 MB APK is a historical Godot/.NET ARM64 debug package, not a measurement of final content volume. Its archive audit reflects the earlier run-94 package only: eight imported hero/Verdant art resources, no additional regions, no enemy/boss/NPC assets and no game audio. The 16 region FBXs and 28 rigged actor FBXs were added later and validated in source-only workflows (#95 and #135); they were never packaged. Run #135 verified live populations in all five source-derived region roots, but this does not certify a complete open world or device performance.
+The 47.07 MB APK is a historical Godot/.NET ARM64 debug package, not a measurement of final content volume. Its archive audit reflects the earlier run-94 package only: eight imported hero/Verdant art resources, no additional regions, no enemy/boss/NPC assets and no game audio. The 16 region FBXs and 33 rigged actor FBXs were added later and validated in source-only workflows (#95 and #135); they were never packaged. Run #135 verified live populations in all five source-derived region roots, but this does not certify a complete open world or device performance.
 
 ## Run #173 source-only validation, 33 rigged actors and five live shopkeepers (2026-12-17)
 
