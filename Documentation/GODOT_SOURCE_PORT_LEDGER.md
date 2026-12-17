@@ -28,7 +28,7 @@ The Unity C# files remain at Assets/EchoesOfTheRift/. They are the source of tru
 | Inventory / equipment / armour / items | InventoryService.cs, EquipmentService.cs, GameCatalog.cs | Partial: stacks, capacity, equipment, upgrade data and UI foundations exist; complete loot catalogue, visuals and balance remain. |
 | Localization / GameLocale | Core/LocaleService.cs | Partial: Arabic-first labels and English switching exist; fonts, glyph shaping and mixed-direction Android QA remain. |
 | Player / motor / target lock / targeting resolver | Actors/PlayerCharacter.cs, TargetLockController.cs, PlayerTargetResolver.cs | Third-person motor, camera-relative movement, lock-on and shared rate-limited player target resolution are adapted. Ability dash now uses collision-swept CharacterBody3D motion. Slopes, ledges, crowded target cycling, camera feel and physical input response still need regression tests. |
-| Progression / skills | ProgressionService.cs, GameCatalog.cs | Partial: XP/level/attributes and six starter skills exist; full skill-tree breadth and balance remain. |
+| Progression / skills | ProgressionService.cs, GameCatalog.cs, GameState.cs | Godot now has 30 linked skill nodes across six trees (5 each), with modifiers for damage, attack speed, critical chance, stamina, energy, abilities, transformations, defence, healing, parry and dodge. CI verifies tree count, per-tree node count, prerequisites and modifier application. Full gameplay balance and every node's real encounter/device acceptance remain. |
 | Quests / quest log / signals | QuestService.cs, NpcDialogueController.cs, RegionPopulationComposer.cs | 13 bilingual quest definitions, pause-safe dialogue/accept/decline, 13 NPC rigs, five merchant rigs and five-region population are integrated. Five added regional side quests pass end-to-end world-signal/reward tests. `SignalHistory` now records events before quest acceptance, seeds objectives on acceptance and persists through QuestSnapshot plus actual disk save/load. Remaining: full narrative/branching, longer quest chains, dialogue voice and in-world/device QA. |
 | Save / save data / player save controller | SaveService.cs, GameState.cs | Partial: three slots, checksummed/backup file strategy and Unity schema v1-v8 import path exist; device lifecycle and migration compatibility remain unverified. |
 | Settings / audio channels | AudioManager.cs, GameState.cs, MobilePerformanceProfile.cs | Partial: buses, saved levels and visual settings foundation exist; all options and device behavior require QA. |
@@ -118,7 +118,7 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Run #94: 131 passed / 0 failed, APK 47,074,829 bytes, SHA-256 06e2dc61e52df3d9cc949400ec62086d892d6cf1fcd6480dd944777ffb6ad050. CI pass does not mean Android device play acceptance.
 - Full run #94 APK inventory evidence is documented in Documentation/APK_CONTENT_AUDIT_RUN94.md.
 
-## Latest no-APK source and save checkpoint (2026-12-17)
+## Historical no-APK source and save checkpoint (2026-12-17)
 
 - Godot Actions [run #212](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50039504459): 240 Python tests, Godot 4.8 Mono/.NET 10 build, resource import, **209 C# tests / 0 failures**, and no APK export.
 - `QuestService.SignalHistory` now records positive progress events whether or not a quest is active. Accepting a quest reconciles the recorded counts, while legacy location discovery and mechanism flags are backfilled from `WorldService` / `WorldPersistentState` where safely available.
