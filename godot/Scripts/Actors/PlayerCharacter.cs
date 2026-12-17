@@ -21,6 +21,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     private Camera3D _camera = null!;
     private SpringArm3D _cameraArm = null!;
     private TransformationCinematicDirector _transformationDirector = null!;
+    private Tween? _cameraImpactTween;
     private CombatController _combat = null!;
     private TransformationController _transformation = null!;
     private HeroAnimationDriver _animationDriver = null!;
@@ -280,6 +281,48 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
 
     public void PlayCombatAction(bool heavy) =>
         _animationDriver.PlayAction(heavy ? "Attack_Heavy" : "Attack_Light");
+
+    /// <summary>
+    /// Short, additive third-person camera impulse for confirmed hits. The impulse is
+    /// deliberately local and returns to the authored camera pivot; it never changes
+    /// player physics or fights the transformation cinematic's camera ownership.
+    /// </summary>
+    public void TriggerCombatCameraImpact(float strength)
+    {
+        if (_transformationLocked || _cameraPivot is null ||
+            !GodotObject.IsInstanceValid(_cameraPivot) || !_cameraPivot.IsInsideTree())
+            return;
+
+        float amount = Mathf.Clamp(strength, 0f, .075f);
+        if (amount <= .001f)
+            return;
+
+        _cameraImpactTween?.Kill();
+        Vector3 homePosition = new(0f, 1.52f, 0f);
+        Vector3 homeRotation = _cameraPivot.Rotation;
+        Vector3 impulse = new(
+            (GD.Randf() - .5f) * amount * 1.8f,
+            (GD.Randf() - .5f) * amount,
+            (GD.Randf() - .5f) * amount * .42f);
+        Vector3 kickRotation = homeRotation + new Vector3(
+            -amount * 1.25f,
+            0f,
+            (GD.Randf() - .5f) * amount * 2.2f);
+
+        _cameraImpactTween = CreateTween();
+        _cameraImpactTween.SetTrans(Tween.TransitionType.Expo)
+            .SetEase(Tween.EaseType.Out);
+        _cameraImpactTween.TweenProperty(
+            _cameraPivot, new NodePath("position"), homePosition + impulse, .035f);
+        _cameraImpactTween.Parallel().TweenProperty(
+            _cameraPivot, new NodePath("rotation"), kickRotation, .035f);
+        _cameraImpactTween.SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        _cameraImpactTween.TweenProperty(
+            _cameraPivot, new NodePath("position"), homePosition, .18f);
+        _cameraImpactTween.Parallel().TweenProperty(
+            _cameraPivot, new NodePath("rotation"), homeRotation, .18f);
+    }
 
     public void PlayGuardAction() => _animationDriver.PlayAction("Block");
     public void PlayParryAction() => _animationDriver.PlayAction("Parry");
