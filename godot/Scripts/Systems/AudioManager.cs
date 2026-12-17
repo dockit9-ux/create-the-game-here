@@ -205,6 +205,7 @@ public partial class AudioManager : Node
 
     public void ApplySavedVolumes()
     {
+        SetBusVolume("Master", GameState.Instance.MasterVolume);
         SetBusVolume("Music", GameState.Instance.MusicVolume);
         SetBusVolume("SFX", GameState.Instance.EffectsVolume);
         SetBusVolume("Ambience", GameState.Instance.AmbienceVolume);
@@ -217,6 +218,9 @@ public partial class AudioManager : Node
         float volume = Math.Clamp(value, 0f, 1f);
         switch (bus)
         {
+            case "Master":
+                GameState.Instance.MasterVolume = volume;
+                break;
             case "Music":
                 GameState.Instance.MusicVolume = volume;
                 _musicGainTarget = volume <= .0001f ? 0f : .7f;
