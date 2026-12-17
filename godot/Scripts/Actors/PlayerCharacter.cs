@@ -302,6 +302,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
 
         _transformationLocked = true;
         _combat.SetBlocking(false);
+        AudioManager.Instance.BeginTransformationCinematic(6f);
 
         string target = GameCatalog.NormalizeFormId(targetFormId);
         if (string.IsNullOrEmpty(target))
@@ -360,6 +361,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _animationDriver.ReleaseActionLock();
         _animationDriver.PlayLocomotionClip("Idle");
         _cameraPivot.Position = new Vector3(0, 1.52f, 0);
+        AudioManager.Instance.EndTransformationCinematic();
     }
 
     public void Dodge(Vector3 direction)
@@ -371,6 +373,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _dodgeRemaining = DodgeDuration * GameState.Instance.ProgressionDodgeDistanceMultiplier;
         _dodgeCooldownRemaining = .7f * GameState.Instance.ProgressionDodgeCooldownMultiplier;
         _animationDriver.PlayAction("Dodge");
+        AudioManager.Instance.PlayOneShot("dodge", .74f);
     }
 
     public bool IsAlive => GameState.Instance is not null && GameState.Instance.Health > 0;
