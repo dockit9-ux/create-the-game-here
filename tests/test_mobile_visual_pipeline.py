@@ -99,6 +99,25 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("hasArmourPbr", test_runner)
         self.assertIn("hasEnergyPbr", test_runner)
 
+    def test_unity_quest_signal_bus_has_a_public_godot_event_bridge_and_saved_history(self):
+        unity_bus = read("Assets/EchoesOfTheRift/Runtime/Quests/QuestSignalBus.cs")
+        godot_bus = read("godot/Scripts/Systems/QuestSignalBus.cs")
+        quest_service = read("godot/Scripts/Systems/QuestService.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        for contract in ("SignalPublished", "void Publish(string signalId, int amount = 1)"):
+            self.assertIn(contract, unity_bus)
+            self.assertIn(contract, godot_bus)
+        self.assertIn("string.IsNullOrWhiteSpace(signalId)", godot_bus)
+        self.assertIn("amount <= 0", godot_bus)
+        self.assertIn("QuestSignalBus.SignalPublished += OnSignalPublished", quest_service)
+        self.assertIn("QuestSignalBus.SignalPublished -= OnSignalPublished", quest_service)
+        self.assertIn("OnSignalPublished(string signalId, int amount)", quest_service)
+        self.assertIn("AddProgressBySignal(signalId, amount)", quest_service)
+        self.assertIn("SignalHistory = new(SignalHistory, StringComparer.Ordinal)", quest_service)
+        self.assertIn("questBusHistoryRestored", runner)
+        self.assertIn("unity_quest_signal_bus_publish_routes_through_quest_service_and_survives_snapshot_restore", runner)
+
     def test_bilingual_npc_dialogue_graphs_are_conditional_and_persistent(self):
         catalog = read("godot/Scripts/Core/GameCatalog.cs")
         controller = read("godot/Scripts/World/NpcDialogueController.cs")
