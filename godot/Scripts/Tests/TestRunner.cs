@@ -404,6 +404,15 @@ public partial class TestRunner : Node
             dodgeFov > sprintFov && dodgeFov <= 77.2f,
             "dynamic_camera_fov_smoothly_scales_with_walk_sprint_and_dodge_without_idle_zoom");
 
+        Check(Math.Abs((float)Systems.CombatHitStopController.SanitizeDuration(.001) - .012f) < .001f &&
+            Math.Abs((float)Systems.CombatHitStopController.SanitizeDuration(2.0) - .095f) < .001f &&
+            Math.Abs((float)Systems.CombatHitStopController.SanitizeDuration(double.NaN) - .035f) < .001f,
+            "combat_hitstop_duration_is_bounded_and_non_finite_values_are_sanitized");
+        Check(Math.Abs(Systems.CombatHitStopController.SanitizeTimeScale(.01f) - .055f) < .001f &&
+            Math.Abs(Systems.CombatHitStopController.SanitizeTimeScale(1f) - .32f) < .001f &&
+            Math.Abs(Systems.CombatHitStopController.SanitizeTimeScale(float.NaN) - .11f) < .001f,
+            "combat_hitstop_time_scale_is_bounded_and_non_finite_values_are_sanitized");
+
         var damageTestParent = new Node3D { Name = "DamageContractTestParent" };
         var damageTestSource = new Node3D { Name = "DamageContractTestSource" };
         var damageTestEnemy = new Actors.EnemyCharacter
