@@ -137,8 +137,12 @@ def main() -> None:
     backdrop = (ROOT / "Scripts/UI/MainMenuBackdrop.cs").read_text(encoding="utf-8")
     require("EOTR_VerdantReach_Environment_LOD0.fbx" in backdrop, "menu uses original environment FBX")
     require("EOTR_Hero_RiftAwakening.fbx" in backdrop, "menu uses original hero FBX")
-    require("new MeshInstance3D" not in backdrop and "new CapsuleMesh" not in backdrop,
-            "menu does not generate substitute art")
+    require("AddOriginalModel(" in backdrop and
+            "new CapsuleMesh" not in backdrop and "new BoxMesh" not in backdrop and
+            "CreateSubstituteHero" not in backdrop and "CreateSubstituteEnvironment" not in backdrop,
+            "menu keeps original hero/environment FBX and limits generated geometry to additive light/particle presentation")
+    require("BuildAncientSourceLights" in backdrop and "BuildAmbientMotes" in backdrop,
+            "menu adds bounded atmosphere without replacing original world or character assets")
     world_builder = (ROOT / "Scripts/World/WorldBuilder.cs").read_text(encoding="utf-8")
     require("TemporaryRegionCollisionFallback" not in world_builder, "no generated floor substitute")
     require("CreateTemporaryFloorCollision" not in world_builder, "no fallback world collision")
