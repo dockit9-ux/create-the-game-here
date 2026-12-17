@@ -149,3 +149,13 @@ Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 - Remaining: unique final-quality animation graphs and transformation film direction, authored boss arenas and bespoke VFX, original/licensed music/SFX/voice, base hero/PBR/UV polish, detailed towns/interiors/dungeons/props/navigation, complete story arcs, Arabic shaping review, Realme X2 Pro touch/performance/thermal testing and a full start-to-finish playthrough.
 - Headless shutdown still reports EditorSettings Android path/shutdown configuration messages, PhysicsServer singleton teardown warnings and cached DummyRenderer/Jolt resource/RID reports after the test assertions pass. These are not being hidden or marked accepted; investigate cleanup and confirm they do not reproduce in a normal editor/device runtime.
 - Source-parity gate remains **0/86 Unity runtime files and 0/9 Unity Editor tools accepted as full behavioral parity**. The 16 release gates remain false; no APK was produced.
+
+
+## Original NPC 3D dialogue portraits and typewriter reveal (2026-12-17; run #290)
+
+- NPC dialogue lines now use a timed visible-character reveal in Arabic and English. The dialogue Tween is configured to continue while the world is paused; the first action completes the sentence, and the following action advances the conversation.
+- Dialogue UI loads the existing per-NPC generated PackedScene from `ActorSceneCatalog.NpcScenePath` into an isolated SubViewport. The portrait uses the original rig/skin/AnimationPlayer, a dedicated camera, environment and local lighting, and plays the existing Talk clip. It does not create a capsule, icon or substitute model.
+- If a required original portrait scene cannot load, the portrait is omitted; the conversation and quest flow remain available without inventing fallback art.
+- Run #290 [passed](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50069657082): 240 Python tests, Godot 4.8/.NET 10 build, resource import, **220 Godot tests / 0 failures**, and no-APK assertion. It also validates that all 13 catalogue NPCs have original generated portrait scenes available.
+- Remaining: verify portrait camera framing for different body proportions, face visibility and animation on device; check Arabic shaping and line reveal at phone resolution, portrait budget/overdraw, safe-area and touch reachability. The portrait is a single per-conversation viewport, not a recorded cinematic or voice-over.
+- The current narrative remains partial: complete story arcs/branching, voice acting, subtitle cinematics and full NPC quest playthrough have not been accepted. Headless renderer/Jolt/ObjectDB teardown diagnostics also remain.
