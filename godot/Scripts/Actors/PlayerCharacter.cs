@@ -18,7 +18,9 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     [Export] public float CameraSensitivity { get; set; } = .0032f;
 
     private Node3D _cameraPivot = null!;
+    private Camera3D _camera = null!;
     private SpringArm3D _cameraArm = null!;
+    private TransformationCinematicDirector _transformationDirector = null!;
     private CombatController _combat = null!;
     private TransformationController _transformation = null!;
     private HeroAnimationDriver _animationDriver = null!;
@@ -54,6 +56,12 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         AddToGroup("player");
         _cameraPivot = GetNode<Node3D>("CameraPivot");
         _cameraArm = GetNode<SpringArm3D>("CameraPivot/SpringArm3D");
+        _camera = GetNode<Camera3D>("CameraPivot/SpringArm3D/Camera3D");
+        _transformationDirector = new TransformationCinematicDirector
+        {
+            Name = "TransformationCinematicDirector"
+        };
+        AddChild(_transformationDirector);
         _combat = GetNode<CombatController>("CombatController");
         _transformation = GetNode<TransformationController>("TransformationController");
         _animationDriver = GetNode<HeroAnimationDriver>("HeroAnimationDriver");
@@ -291,37 +299,55 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     public void BeginTransformationSequence(string targetFormId)
     {
         if (_transformationLocked) return;
+
         _transformationLocked = true;
         _combat.SetBlocking(false);
-        _animationDriver.PlayAction("Transform");
-        float entryDuration = _animationDriver.GetClipLength("Transform", 1.25f);
+
+        string target = GameCatalog.NormalizeFormId(targetFormId);
+        if (string.IsNullOrEmpty(target))
+            target = "rift_awakening";
+
         int sequence = ++_transformationSequence;
         _finishTransformation = () => FinishTransformationCinematic(sequence);
-        var entryTimer = GetTree().CreateTimer(entryDuration);
-        entryTimer.Timeout += () =>
-        {
-            if (sequence != _transformationSequence ||
-                !GodotObject.IsInstanceValid(this) || !IsInsideTree()) return;
-            string target = GameCatalog.NormalizeFormId(targetFormId);
-            ApplyFormVisual(string.IsNullOrEmpty(target) ? "rift_awakening" : target);
-            _animationDriver.PlayAction("Transform_End", "Idle");
-            float exitDuration = _animationDriver.GetClipLength("Transform_End", .85f);
-            var exitTimer = GetTree().CreateTimer(exitDuration);
-            exitTimer.Timeout += () =>
+        TransformationCinematicDirector.FormCinematicProfile profile =
+            TransformationCinematicDirector.GetProfile(target);
+
+        // The imported animation library is tried with a form-specific clip first.
+        // Existing Blender clips remain the guaranteed fallback and are never replaced.
+        _animationDriver.PlayAction(profile.EntryClip, "Transform", "Awaken");
+
+        _transformationDirector.Play(
+            _cameraPivot,
+            _camera,
+            target,
+            revealForm: () =>
+            {
+                if (sequence != _transformationSequence ||
+                    !GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                    return;
+
+                ApplyFormVisual(target);
+                _animationDriver.PlayAction(profile.RevealClip, "Transform_End", "Idle");
+            },
+            finish: () =>
             {
                 if (sequence == _transformationSequence)
                     FinishTransformationCinematic(sequence);
-            };
-        };
+            });
     }
 
     public void SkipTransformationCinematic()
     {
         if (!_transformationLocked) return;
-        // Skipping cancels the remaining choreography, not the form change itself.
+
+        // Skip must still commit the unlocked form, then restore the camera and input.
         string targetForm = GameCatalog.NormalizeFormId(GameState.Instance.ActiveForm);
         ApplyFormVisual(string.IsNullOrEmpty(targetForm) ? "rift_awakening" : targetForm);
-        if (_finishTransformation is not null)
+        _animationDriver.ReleaseActionLock();
+
+        if (_transformationDirector is not null && _transformationDirector.IsRunning)
+            _transformationDirector.Skip();
+        else if (_finishTransformation is not null)
             _finishTransformation.Invoke();
     }
 
