@@ -704,6 +704,26 @@ public partial class TestRunner : Node
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
 
+        MapLocationDefinition safeTravelLocation = MapLocationDefinition.CreateSafe(
+            "loc.test.shrine",
+            "EmberScar",
+            "مزار الاختبار",
+            "Test Shrine",
+            MapLocationKind.Shrine,
+            new Vector3(1f, 2f, 3f),
+            new Vector3(4f, 5f, 6f),
+            new Vector3(0f, 72f, 0f),
+            supportsFastTravel: true);
+        Check(safeTravelLocation.RegionId == "ember_scar" &&
+            safeTravelLocation.SupportsFastTravel &&
+            safeTravelLocation.SafeTravelRotation.IsEqualApprox(
+                Quaternion.FromEuler(new Vector3(0f, Mathf.DegToRad(72f), 0f))),
+            "unity_world_map_location_definition_preserves_region_marker_travel_position_and_euler_rotation");
+        Check(GameCatalog.MapLocations
+            .Where(location => location.SupportsFastTravel)
+            .All(location => location.SafeTravelRotation.IsEqualApprox(Quaternion.Identity)),
+            "unity_zero_euler_shrine_rotation_maps_to_identity_in_godot");
+
         var spawnConfigureProbe = new World.RegionSpawnPoint();
         spawnConfigureProbe.Configure("EmberScar");
         bool spawnConfigurationParity = spawnConfigureProbe.RegionId == "ember_scar";
