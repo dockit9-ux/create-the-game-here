@@ -463,6 +463,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         {
             GameState.Instance.ApplyDamage(damage);
             PlayHitReaction();
+            TriggerCombatCameraImpact(.042f);
         }
     }
 
