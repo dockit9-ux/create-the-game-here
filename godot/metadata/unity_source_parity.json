@@ -5,7 +5,8 @@
   "policy": "Every preserved Unity runtime/editor C# file is individually inventoried. A Godot target is a mapping lead, not proof of behavior parity. No source item may be marked accepted without test evidence. APK/release remains blocked until every release gate passes. The source counts are live-inventory counts, not parity percentages.",
   "counts": {
     "unity_runtime_cs": 86,
-    "unity_editor_cs": 9
+    "unity_editor_cs": 9,
+    "unity_tests_cs": 7
   },
   "source_groups": [
     {
@@ -1044,6 +1045,121 @@
           "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
         }
       ]
+    },
+    {
+      "id": "unity_tests",
+      "source_root": "Assets/EchoesOfTheRift/Tests",
+      "expected_count": 7,
+      "items": [
+        {
+          "source": "Assets/EchoesOfTheRift/Tests/EditMode/CoreDataContractTests.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Tests/TestRunner.cs"
+          ],
+          "parity_note": "Original Unity test cases are inventoried and now have Godot-side runtime regression coverage for the matching contract. The cases listed below still require one-to-one assertion review and a successful Godot 4.8/.NET 10 test run before acceptance.",
+          "next_action": "Port each named NUnit/UnityTest assertion to a Godot TestRunner assertion, run the headless C# suite, and attach the exact passing test evidence before marking accepted.",
+          "original_test_cases": [
+            "DamageInfo_ClampsNegativeDamageAndNormalizesDirection",
+            "DamageInfo_UsesZeroDirectionForDegenerateVector",
+            "WeaponDefinition_ClampsInvalidConfigurationValues",
+            "QuestDefinition_HandlesNullObjectivesAndNegativeRewards",
+            "GameSaveData_UsesCurrentSchemaAndSafeCollectionDefaults",
+            "SaveService_RejectsInvalidSlotNumbersWithoutTouchingSaveFiles"
+          ]
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Tests/EditMode/QuestSaveIntegrityTests.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Tests/TestRunner.cs"
+          ],
+          "parity_note": "Original Unity test cases are inventoried and now have Godot-side runtime regression coverage for the matching contract. The cases listed below still require one-to-one assertion review and a successful Godot 4.8/.NET 10 test run before acceptance.",
+          "next_action": "Port each named NUnit/UnityTest assertion to a Godot TestRunner assertion, run the headless C# suite, and attach the exact passing test evidence before marking accepted.",
+          "original_test_cases": [
+            "Restore_DeduplicatesActiveQuestRecordsAndSaturatesLargeProgressSignals"
+          ]
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Tests/EditMode/ResourceNumericSafetyTests.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Tests/TestRunner.cs"
+          ],
+          "parity_note": "Original Unity test cases are inventoried and now have Godot-side runtime regression coverage for the matching contract. The cases listed below still require one-to-one assertion review and a successful Godot 4.8/.NET 10 test run before acceptance.",
+          "next_action": "Port each named NUnit/UnityTest assertion to a Godot TestRunner assertion, run the headless C# suite, and attach the exact passing test evidence before marking accepted.",
+          "original_test_cases": [
+            "DamageInfo_SanitizesNonFiniteAmountsAndVectors",
+            "EnergyResource_RejectsNonFiniteMutationsWithoutCorruptingState",
+            "StaminaResource_RejectsNonFiniteMutationsWithoutCorruptingState",
+            "CombatHealth_RejectsNonFiniteMutationsWithoutCorruptingState"
+          ]
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Tests/EditMode/TransformationUnlockSaveTests.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Tests/TestRunner.cs"
+          ],
+          "parity_note": "Original Unity test cases are inventoried and now have Godot-side runtime regression coverage for the matching contract. The cases listed below still require one-to-one assertion review and a successful Godot 4.8/.NET 10 test run before acceptance.",
+          "next_action": "Port each named NUnit/UnityTest assertion to a Godot TestRunner assertion, run the headless C# suite, and attach the exact passing test evidence before marking accepted.",
+          "original_test_cases": [
+            "RestoreAndCapture_UseFormIdentityNotCatalogueArrayOrder",
+            "RestoreCaptureAndUnlock_InvalidEnumValuesAreIgnoredSafely",
+            "Restore_AlwaysKeepsTheIntroductoryFormUnlocked",
+            "TransformationDefinition_ClampsNonFiniteStatsAndAuraChannels",
+            "BossVictory_UnlocksOnlyTheTransformationConfiguredForThatMilestone",
+            "UnlockForm_EmitsOneMilestoneNotificationAndRestoreEmitsNone",
+            "Restore_ReconcilesBossMilestonesWithTransformationUnlocks"
+          ]
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Tests/PlayMode/PlayerCombatHitWindowPlayModeTests.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Tests/TestRunner.cs"
+          ],
+          "parity_note": "Original Unity test cases are inventoried and now have Godot-side runtime regression coverage for the matching contract. The cases listed below still require one-to-one assertion review and a successful Godot 4.8/.NET 10 test run before acceptance.",
+          "next_action": "Port each named NUnit/UnityTest assertion to a Godot TestRunner assertion, run the headless C# suite, and attach the exact passing test evidence before marking accepted.",
+          "original_test_cases": [
+            "ActiveWindow_DetectsTargetEnteringTheHitVolumeAfterWindup",
+            "ActiveWindow_DeduplicatesMultipleCollidersForOneCharacter",
+            "SeparateAttackWindows_CanHitTheSameCharacterAgain",
+            "ActiveWindow_DoesNotDealDamageOrExpireWhilePaused"
+          ]
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Tests/PlayMode/RuntimeObjectPoolPlayModeTests.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Tests/TestRunner.cs"
+          ],
+          "parity_note": "Original Unity test cases are inventoried and now have Godot-side runtime regression coverage for the matching contract. The cases listed below still require one-to-one assertion review and a successful Godot 4.8/.NET 10 test run before acceptance.",
+          "next_action": "Port each named NUnit/UnityTest assertion to a Godot TestRunner assertion, run the headless C# suite, and attach the exact passing test evidence before marking accepted.",
+          "original_test_cases": [
+            "SpawnReleaseAndSpawn_ReusesTheSamePooledInstance",
+            "ReusedPrimitive_ReusesItsBossProjectileComponent",
+            "DelayedRelease_FromAnOldLeaseDoesNotReleaseAReusedInstance"
+          ]
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Tests/PlayMode/TransformationVisualSetPlayModeTests.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Tests/TestRunner.cs"
+          ],
+          "parity_note": "Original Unity test cases are inventoried and now have Godot-side runtime regression coverage for the matching contract. The cases listed below still require one-to-one assertion review and a successful Godot 4.8/.NET 10 test run before acceptance.",
+          "next_action": "Port each named NUnit/UnityTest assertion to a Godot TestRunner assertion, run the headless C# suite, and attach the exact passing test evidence before marking accepted.",
+          "original_test_cases": [
+            "Configure_UsesTheBaseHeroAndKeepsAllTransformationModelsHidden",
+            "ActivateForm_ShowsOnlyTheSelectedRigAndReturnsItsRenderers",
+            "ActivateForm_ExposesAnimatorFromOnlyTheCurrentlyActiveRig",
+            "SwitchingForms_HidesThePreviousRigWithoutDuplicatingVisibleCharacters",
+            "RestoreBaseVisual_HidesEveryFormAndRestoresTheOriginalHero",
+            "ActivateMissingForm_DoesNotHideTheCurrentCharacter"
+          ]
+        }
+      ]
     }
   ],
   "supplemental_sources": [
@@ -1065,6 +1181,24 @@
         "godot/addons/eotr_art_pipeline"
       ],
       "next_action": "Preserve original Blender source and record every authoring generator, derivative asset, hash and import validation."
+    },
+    {
+      "source": "Assets/EchoesOfTheRift/Tests/EditMode/EchoesOfTheRift.EditModeTests.asmdef",
+      "status": "superseded",
+      "godot_targets": [
+        "godot/EchoesOfTheRift.csproj",
+        "godot/Scripts/Tests/TestRunner.cs"
+      ],
+      "next_action": "The Unity Test Framework assembly definition is replaced by the Godot C# project and its headless TestRunner; retain this assembly source only for historical traceability, and verify the full test inventory before acceptance."
+    },
+    {
+      "source": "Assets/EchoesOfTheRift/Tests/PlayMode/EchoesOfTheRift.PlayModeTests.asmdef",
+      "status": "superseded",
+      "godot_targets": [
+        "godot/EchoesOfTheRift.csproj",
+        "godot/Scripts/Tests/TestRunner.cs"
+      ],
+      "next_action": "The Unity PlayMode assembly definition is replaced by runtime Godot scene tests; retain this file for historical traceability and accept only after all PlayMode contracts pass."
     }
   ]
 }
