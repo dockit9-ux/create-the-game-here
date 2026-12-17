@@ -2,16 +2,16 @@
   "schema_version": 1,
   "updated": "2026-12-17",
   "project": "ECHOES OF THE RIFT",
-  "policy": "Every preserved Unity runtime/editor C# file is individually inventoried. A Godot target is a mapping lead, not proof of behavior parity. No source item may be marked accepted without test evidence. APK/release remains blocked until every release gate passes.",
+  "policy": "Every preserved Unity runtime/editor C# file is individually inventoried. A Godot target is a mapping lead, not proof of behavior parity. No source item may be marked accepted without test evidence. APK/release remains blocked until every release gate passes. The source counts are live-inventory counts, not parity percentages.",
   "counts": {
-    "unity_runtime_cs": 87,
+    "unity_runtime_cs": 86,
     "unity_editor_cs": 9
   },
   "source_groups": [
     {
       "id": "unity_runtime",
       "source_root": "Assets/EchoesOfTheRift/Runtime",
-      "expected_count": 87,
+      "expected_count": 86,
       "items": [
         {
           "source": "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs",
@@ -921,17 +921,6 @@
             "godot/Scripts/World/RegionSceneCatalog.cs"
           ],
           "parity_note": "Five region definitions and scene catalogue exist; exact original fields, biome presentation, unlock and environment requirements need acceptance.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
-        },
-        {
-          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
-          "status": "partial",
-          "godot_targets": [
-            "godot/Scripts/World/WorldLocationTrigger.cs",
-            "godot/Scripts/World/RegionDiscoveryTrigger.cs",
-            "godot/Scripts/Systems/WorldPersistentState.cs"
-          ],
-          "parity_note": "Location discovery is represented; source trigger filtering, discovery UI and reload behavior need acceptance.",
           "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
         },
         {
