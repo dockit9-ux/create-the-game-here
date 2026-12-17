@@ -946,9 +946,23 @@ public partial class TestRunner : Node
             "environmental_slow_returns_to_normal_after_all_exits");
         slowTestPlayer.Free();
         var hazardDefaults = new World.EnvironmentalHazard();
-        Check(Math.Abs(hazardDefaults.TickInterval - .75f) < .001f,
-            "environmental_hazard_tick_matches_original_unity_interval");
+        bool hazardDefaultInterval = Math.Abs(hazardDefaults.TickInterval - .75f) < .001f;
+        hazardDefaults.Configure(8f, .75f);
+        bool unityHazardConfiguration = Math.Abs(hazardDefaults.DamagePerTick - 8f) < .001f &&
+            Math.Abs(hazardDefaults.TickInterval - .75f) < .001f &&
+            hazardDefaults.CollisionLayer == 0 && hazardDefaults.CollisionMask == 1;
+        hazardDefaults.Configure(-5f, .01f);
+        bool invalidHazardConfigurationClamped =
+            Math.Abs(hazardDefaults.DamagePerTick) < .001f &&
+            Math.Abs(hazardDefaults.TickInterval - .1f) < .001f;
+        hazardDefaults.Configure(float.NaN, float.PositiveInfinity);
+        bool nonFiniteHazardConfigurationSanitized =
+            Math.Abs(hazardDefaults.DamagePerTick) < .001f &&
+            Math.Abs(hazardDefaults.TickInterval - .75f) < .001f;
         hazardDefaults.Free();
+        Check(hazardDefaultInterval && unityHazardConfiguration &&
+            invalidHazardConfigurationClamped && nonFiniteHazardConfigurationSanitized,
+            "environmental_hazard_matches_unity_entry_tick_configuration_trigger_layers_and_numeric_clamps");
         Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
         Check(GameState.Instance.Language is "ar" or "en", "supported_saved_language");
 
