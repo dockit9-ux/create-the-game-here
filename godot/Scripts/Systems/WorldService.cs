@@ -11,6 +11,7 @@ public partial class WorldService : Node
     public event Action<string, Vector3, bool>? RegionTransitionRequested;
     /// <summary>Raised only after the destination scene has passed readiness checks and committed.</summary>
     public event Action<string>? RegionChanged;
+    public event Action<string>? RegionDiscovered;
     public event Action<string>? LocationDiscovered;
     public event Action<string>? MapOpenRequested;
     public HashSet<string> DiscoveredRegions { get; set; } = ["verdant_reach"];
@@ -139,8 +140,15 @@ public partial class WorldService : Node
             !DiscoveredRegions.Add(id))
             return false;
 
+        RegionDiscovered?.Invoke(id);
         SaveService.Instance.RequestAutosave();
         return true;
+    }
+
+    public bool IsRegionDiscovered(string regionId)
+    {
+        if (string.IsNullOrWhiteSpace(regionId)) return false;
+        return DiscoveredRegions.Contains(GameCatalog.NormalizeRegionId(regionId));
     }
 
     public void RequestMapOpen(string regionId)
@@ -150,11 +158,20 @@ public partial class WorldService : Node
             MapOpenRequested?.Invoke(id);
     }
 
+    public bool IsLocationDiscovered(string locationId) =>
+        !string.IsNullOrWhiteSpace(locationId) && DiscoveredLocations.Contains(locationId);
+
     public bool DiscoverLocation(string locationId)
     {
-        if (string.IsNullOrWhiteSpace(locationId) || !DiscoveredLocations.Add(locationId)) return false;
+        if (string.IsNullOrWhiteSpace(locationId) ||
+            !GameCatalog.MapLocations.Any(location =>
+                string.Equals(location.Id, locationId, StringComparison.Ordinal)) ||
+            !DiscoveredLocations.Add(locationId))
+            return false;
+
         LocationDiscovered?.Invoke(locationId);
-        QuestService.Instance.AddProgressBySignal("world.location_discovered." + locationId);
+        QuestSignalBus.Publish("world.location_discovered", 1);
+        QuestSignalBus.Publish("world.location_discovered." + locationId, 1);
         SaveService.Instance.RequestAutosave();
         return true;
     }
@@ -193,7 +210,7 @@ public partial class WorldService : Node
     public bool MarkBossDefeated(string bossId)
     {
         if (string.IsNullOrWhiteSpace(bossId) || !CompletedBosses.Add(bossId)) return false;
-        QuestService.Instance.AddProgressBySignal("combat.boss_defeated");
+        QuestSignalBus.Publish("combat.boss_defeated");
         foreach (FormDefinition form in GameCatalog.Forms.Values)
         {
             if (form.UnlockBossId == bossId)
@@ -203,16 +220,16 @@ public partial class WorldService : Node
         return true;
     }
 
-    public void RecordTreasureOpened() => QuestService.Instance.AddProgressBySignal("world.treasure_opened");
-    public void RecordMechanismActivated() => QuestService.Instance.AddProgressBySignal("world.mechanism_activated");
-    public void RecordObjectDestroyed() => QuestService.Instance.AddProgressBySignal("world.object_destroyed");
+    public void RecordTreasureOpened() => QuestSignalBus.Publish("world.treasure_opened");
+    public void RecordMechanismActivated() => QuestSignalBus.Publish("world.mechanism_activated");
+    public void RecordObjectDestroyed() => QuestSignalBus.Publish("world.object_destroyed");
 
     public void RecordResourceGathered(string itemId, int quantity)
     {
         string canonical = GameCatalog.NormalizeItemId(itemId);
         string bare = canonical.StartsWith("item.", StringComparison.Ordinal) ? canonical[5..] : canonical;
-        QuestService.Instance.AddProgressBySignal("world.resource_gathered", quantity);
-        QuestService.Instance.AddProgressBySignal("world.resource_gathered.item." + bare, quantity);
+        QuestSignalBus.Publish("world.resource_gathered", quantity);
+        QuestSignalBus.Publish("world.resource_gathered.item." + bare, quantity);
         string regionSuffix = CurrentRegion.Id switch
         {
             "ember_scar" => "ember",
@@ -221,7 +238,7 @@ public partial class WorldService : Node
             "hollow_citadel" => "citadel",
             _ => "verdant"
         };
-        QuestService.Instance.AddProgressBySignal(
+        QuestSignalBus.Publish(
             $"world.resource_gathered.region.{regionSuffix}.item.{bare}", quantity);
     }
 
