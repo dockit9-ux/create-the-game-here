@@ -122,13 +122,21 @@ def main() -> None:
         "art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx": "deb00a22a5fc9c7cfaf4b7a846debaf54e16728e",
         "art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx": "71d33134390e20d6d36c9d07b77a7ea866ca90e6",
         "art/source/EOTR_Art_Source.blend": "3bfbc0d0e2ab462a5bbe8fe39d9bc50211bb9e3a",
-        "art/source/generate_eotr_assets.py": "0ede70cf80865aae4717118f5449ba30bac27f01",
         "art/source/EOTR_Art_Manifest.json": "8f090f3329673d224f48d2211f65b05c7a47c876",
     }
     for relative_path, expected_sha in original_assets.items():
         path = ROOT / relative_path
         require(path.is_file(), f"original art source exists: {relative_path}")
         require(git_blob_sha1(path) == expected_sha, f"original art unchanged byte-for-byte: {relative_path}")
+
+    original_generator = ROOT.parent / "Tools/Blender/generate_eotr_assets.py"
+    require(original_generator.is_file(), "original Blender asset generator remains preserved under Tools/Blender")
+    require(
+        git_blob_sha1(original_generator) == "0ede70cf80865aae4717118f5449ba30bac27f01",
+        "original Blender generator unchanged byte-for-byte in its Unity source location",
+    )
+    godot_generator = ROOT / "art/source/generate_eotr_assets.py"
+    require(godot_generator.is_file(), "Godot-side path-adapted Blender generator exists separately")
 
     # The Godot runtime is C#; Blender and source scripts remain preserved but never run in CI.
     for path in (ROOT / "Scripts").rglob("*.gd"):
