@@ -9,9 +9,9 @@ Updated: 2026-12-17. Active work branch: `feature/full-source-parity-no-apk`, ba
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
-| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #202 | Passed |
-| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 33 actor scenes in run #202 | Passed |
-| C# smoke suite | **207 passed, 0 failed** in source-validation run #202 | Passed |
+| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #212 | Passed |
+| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 33 actor scenes in run #212 | Passed |
+| C# smoke suite | **209 passed, 0 failed** in source-validation run #212 | Passed |
 | Android ARM64 debug export | Historical run #94 only; current source-validation workflow intentionally exports no APK | Historical evidence only |
 | APK package checks | Historical run #94 ZIP/manifest/ABI checks; no new package has been created under the owner’s no-APK instruction | Historical evidence only |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in historical run #94 payload | Historical evidence only |
@@ -113,7 +113,7 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - Every additional region passed LOD0/1/2 and original terrain-collision checks. The final CI guard verified that no APK was packaged.
 - These results demonstrate source/import/headless population validation only. Final visual review, complete world/story, device performance and Realme X2 Pro QA remain pending.
 
-## Latest no-APK validation — active weather, five regional quests (2026-12-17)
+## Historical no-APK validation — active weather, five regional quests (2026-12-17)
 
 - [Godot Actions run #202](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50037121420) on commit `d509c5b4` passed: 240 Python tests, Godot 4.8 Mono/.NET 10 solution build, complete resource import, **207 Godot C# tests / 0 failures**, and final no-APK assertion.
 - Tests passed for all five bilingual regional side quests using discovery/resource/campfire/mechanism signals; rewards are claimed through the quest service. The Verdant side quest also reconciles an objective location discovered before the quest was accepted.
@@ -121,10 +121,18 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - Candidate region atmosphere/particles remain dormant until WorldRegionLoader commits the scene; only the committed region advances shared world time and emits weather.
 - Headless shutdown still prints resource/renderer/Jolt RID teardown diagnostics after the 207 assertions. These do not fail this validation job, but cleanup is still tracked and no device performance acceptance is implied.
 
-## Latest no-APK acceptance — run #202 (2026-12-17)
+## Historical no-APK acceptance — run #202 (2026-12-17)
 
 - [Run #202](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50037121420) passed on `d509c5b4`: 240 Python tests, Godot 4.8 Mono/.NET 10 build, resource import and 207 Godot C# tests / 0 failures.
 - The five bilingual side quests are tested end-to-end through their actual location/resource/campfire/mechanism signals and their rewards are claimed. Discovery-before-acceptance is explicitly covered.
 - Regional GPU weather rain/snow/Rift storm/clear transitions and bounded particle budgets passed. The code also supports blizzard, volcanic ash/embers, fog/toxic mist, wind and heat haze.
 - Candidate region atmosphere/particles do not progress or emit until the asynchronous world transition is committed; the committed region becomes the single world clock/weather driver.
 - No APK export occurred. Renderer/Jolt teardown diagnostics after test completion remain tracked; no Realme X2 Pro device performance or visual acceptance is implied.
+
+## Latest no-APK acceptance — run #212, durable quest history (2026-12-17)
+
+- [Godot Actions run #212](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50039504459) passed: 240 Python tests, Godot 4.8 Mono/.NET 10 solution build, complete resource import, **209 Godot C# tests / 0 failures**, and no-APK assertion.
+- Five regional side quests were completed using actual world events that occurred before and after quest acceptance. Signal-history save/restore and the actual disk `SaveSlot`/`LoadSlot` roundtrip both passed.
+- `QuestService.AddProgressBySignal` now persists a capped count per world signal, debounced through `SaveService.RequestAutosave`; accepting a quest reconciles the stored event counts. Legacy one-shot discoveries/mechanisms use world-state backfill where available.
+- The two exact known Godot 4.8 headless EditorSettings Android-setting shutdown messages are whitelisted; any other import error remains fatal.
+- This does not reconstruct historical resource event counts from old Unity saves that never stored them. Legacy files are retained and migrated, and existing world discovery/mechanism state is backfilled; device lifecycle and long-session persistence tests remain pending.
