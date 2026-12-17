@@ -21,9 +21,21 @@ public partial class WorldAtmosphere : Node
 
     public override void _Ready()
     {
-        if (GetTree().GetFirstNodeInGroup("world_environment") is WorldEnvironment worldEnvironment)
-            _environment = worldEnvironment.Environment;
-        _sun = GetTree().GetFirstNodeInGroup("world_sun") as DirectionalLight3D;
+        // A destination region is instantiated beside the old region before it is
+        // committed. Resolve lighting only inside this WorldBuilder, never globally,
+        // or the candidate could bind to the previous region's environment.
+        Node? regionRoot = GetParent();
+        if (regionRoot is not null)
+        {
+            foreach (Node child in regionRoot.GetChildren())
+            {
+                if (_environment is null && child is WorldEnvironment worldEnvironment)
+                    _environment = worldEnvironment.Environment;
+                if (_sun is null && child is DirectionalLight3D sun &&
+                    sun.IsInGroup("world_sun"))
+                    _sun = sun;
+            }
+        }
 
         WorldService.Instance.RegionChanged += OnRegionChanged;
         RefreshRegionPalette();
