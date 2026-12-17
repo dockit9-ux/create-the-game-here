@@ -60,6 +60,29 @@ public partial class TestRunner : Node
             "premium_ui_factory_sets_progress_and_localizes_arabic_english");
         uiFactoryHost.Free();
 
+        var weatherHost = new Node3D { Name = "RegionalWeatherFxTestHost" };
+        AddChild(weatherHost);
+        var weatherFx = new World.RegionalWeatherFx { Name = "RegionalWeatherFxUnderTest" };
+        weatherHost.AddChild(weatherFx);
+        weatherFx.ApplyWeatherProfile("rain");
+        bool rainProfile = weatherFx.ActiveProfile == "rain" &&
+            weatherFx.HasActiveParticles && weatherFx.ActiveParticleBudget > 0 &&
+            weatherFx.ActiveParticleBudget <= 420;
+        weatherFx.ApplyWeatherProfile("snow");
+        bool snowProfile = weatherFx.ActiveProfile == "snow" &&
+            weatherFx.HasActiveParticles && weatherFx.ActiveParticleBudget > 0 &&
+            weatherFx.ActiveParticleBudget <= 220;
+        weatherFx.ApplyWeatherProfile("rift_storm");
+        bool riftProfile = weatherFx.ActiveProfile == "rift_storm" &&
+            weatherFx.HasActiveParticles && weatherFx.ActiveParticleBudget > 0 &&
+            weatherFx.ActiveParticleBudget <= 270;
+        weatherFx.ApplyWeatherProfile("clear");
+        bool clearProfile = weatherFx.ActiveProfile == "clear" &&
+            !weatherFx.HasActiveParticles && weatherFx.ActiveParticleBudget == 0;
+        Check(rainProfile && snowProfile && riftProfile && clearProfile,
+            "regional_mobile_weather_profiles_switch_rain_snow_rift_storm_and_clear_with_bounded_gpu_particle_budgets");
+        weatherHost.Free();
+
         var invalidDamage = new DamageInfo(
             float.NaN,
             new Vector3(float.PositiveInfinity, 0, 0),
