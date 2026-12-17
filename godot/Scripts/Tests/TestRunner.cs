@@ -30,6 +30,11 @@ public partial class TestRunner : Node
             "opening_cinematic_uses_original_imported_hero_and_verdant_reach_environment_assets");
         Check(UI.MainMenuBackdrop.HasCinematicMenuAssets(),
             "main_menu_has_original_imported_hero_and_verdant_reach_environment_assets");
+        Check(
+            World.NpcDialogueController.CalculateTypewriterDuration(0) >= .35f &&
+            World.NpcDialogueController.CalculateTypewriterDuration(10) <= 2.2f &&
+            Math.Abs(World.NpcDialogueController.CalculateTypewriterDuration(1000) - 2.2f) < .001f,
+            "localized_dialogue_typewriter_uses_bounded_readable_reveal_duration");
 
         const string premiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
         Theme? premiumTheme = GD.Load<Theme>(premiumThemePath);
