@@ -50,14 +50,14 @@ public partial class PerformanceDiagnosticsOverlay : Control
         _panel = new PanelContainer
         {
             Visible = false,
-            CustomMinimumSize = new Vector2(330, 220),
+            CustomMinimumSize = new Vector2(360, 300),
             MouseFilter = MouseFilterEnum.Stop
         };
         _panel.SetAnchorsPreset(LayoutPreset.TopRight);
         _panel.OffsetLeft = -346;
         _panel.OffsetTop = 62;
         _panel.OffsetRight = -16;
-        _panel.OffsetBottom = 288;
+        _panel.OffsetBottom = 362;
         var style = new StyleBoxFlat
         {
             BgColor = new Color(.015f, .025f, .055f, .94f),
@@ -150,6 +150,23 @@ public partial class PerformanceDiagnosticsOverlay : Control
         int bosses = GetTree().GetNodeCountInGroup("bosses");
         int poolActive = RuntimeObjectPool.Instance?.ActiveCount ?? 0;
         int poolRetained = RuntimeObjectPool.Instance?.RetainedCount ?? 0;
+        RegionActorStreamingManager? streamer = GetTree()
+            .GetNodesInGroup("region_actor_streamers")
+            .OfType<RegionActorStreamingManager>()
+            .FirstOrDefault(manager => GodotObject.IsInstanceValid(manager));
+        int actorsTracked = streamer?.LastTrackedActorCount ?? 0;
+        int actorsVisible = streamer?.LastVisibleActorCount ?? 0;
+        int actorsSimulated = streamer?.LastSimulatedActorCount ?? 0;
+        int soundVoices = AudioManager.Instance?.ActiveSoundVoices ?? 0;
+        int dialogueVoices = AudioManager.Instance?.ActiveDialogueVoices ?? 0;
+        int audioUnderruns = (AudioManager.Instance?.MusicUnderruns ?? 0) +
+            (AudioManager.Instance?.AmbienceUnderruns ?? 0) +
+            (AudioManager.Instance?.SfxUnderruns ?? 0) +
+            (AudioManager.Instance?.DialogueUnderruns ?? 0);
+        bool hitStopActive = CombatHitStopController.Instance?.IsActive ?? false;
+        float managedMemoryMb = GC.GetTotalMemory(false) / (1024f * 1024f);
+        string qualityPreset = GameState.Instance.QualityPreset;
+        int targetFps = GameState.Instance.TargetFrameRate;
 
         _metrics.Text = english
             ? $"FPS: {fps:0.0}  |  Frame: {averageFrameSeconds * 1000:0.00} ms\n" +
@@ -159,6 +176,10 @@ public partial class PerformanceDiagnosticsOverlay : Control
               $"Pipeline specialization: {pipelineSpecialization:0}\n" +
               $"Static memory: {ToMegabytes(memoryBytes)}  |  Video memory: {ToMegabytes(videoBytes)}\n" +
               $"Enemies: {enemies}  |  Bosses: {bosses}\n" +
+              $"Actors tracked/visible/simulated: {actorsTracked}/{actorsVisible}/{actorsSimulated}\n" +
+              $"Audio voices SFX/Dialog: {soundVoices}/{dialogueVoices}  |  underruns: {audioUnderruns}\n" +
+              $"Hit-stop: {(hitStopActive ? "ACTIVE" : "off")}  |  GC: {managedMemoryMb:0.0} MB\n" +
+              $"Quality: {qualityPreset}  |  Target FPS: {targetFps}\n" +
               $"Pool active: {poolActive}  |  retained: {poolRetained}\n" +
               $"Region: {currentRegion}"
             : $"الإطارات: {fps:0.0}  |  زمن الإطار: {averageFrameSeconds * 1000:0.00} ms\n" +
@@ -168,6 +189,10 @@ public partial class PerformanceDiagnosticsOverlay : Control
               $"تحسين خطوط الرسم: {pipelineSpecialization:0}\n" +
               $"الذاكرة: {ToMegabytes(memoryBytes)}  |  ذاكرة الفيديو: {ToMegabytes(videoBytes)}\n" +
               $"الأعداء: {enemies}  |  الزعماء: {bosses}\n" +
+              $"الكائنات المتتبعة/المرئية/النشطة: {actorsTracked}/{actorsVisible}/{actorsSimulated}\n" +
+              $"قنوات الصوت مؤثرات/حوار: {soundVoices}/{dialogueVoices}  |  انقطاعات: {audioUnderruns}\n" +
+              $"Hit-stop: {(hitStopActive ? "نشط" : "متوقف")}  |  GC: {managedMemoryMb:0.0} MB\n" +
+              $"الجودة: {qualityPreset}  |  FPS المستهدف: {targetFps}\n" +
               $"Pool active: {poolActive}  |  retained: {poolRetained}\n" +
               $"المنطقة: {currentRegion}";
     }
