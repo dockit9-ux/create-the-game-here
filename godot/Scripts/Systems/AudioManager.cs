@@ -332,8 +332,10 @@ public partial class AudioManager : Node
 
         _transformationRemaining = 0;
         _scoreState = _combatRemaining > 0
-            ? ScoreState.Combat
-            : _stateBeforeTransformation;
+            ? (_stateBeforeTransformation == ScoreState.Boss ? ScoreState.Boss : ScoreState.Combat)
+            : (_stateBeforeTransformation is ScoreState.Combat or ScoreState.Boss
+                ? ScoreState.Explore
+                : _stateBeforeTransformation);
         _musicGainTarget = GameState.Instance.MusicVolume <= .0001f ? 0f : .7f;
     }
 
@@ -372,7 +374,8 @@ public partial class AudioManager : Node
         if (_combatRemaining > 0)
         {
             _combatRemaining = Math.Max(0, _combatRemaining - delta);
-            if (_combatRemaining <= 0 && _scoreState == ScoreState.Combat)
+            if (_combatRemaining <= 0 &&
+                _scoreState is ScoreState.Combat or ScoreState.Boss)
                 SetMusicState("explore", 3.5f);
         }
 
