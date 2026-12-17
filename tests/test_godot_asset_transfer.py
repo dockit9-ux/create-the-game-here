@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+TRANSFER_MANIFEST = ROOT / "godot/metadata/GODOT_ASSET_TRANSFER.json"
+
+
+def sha1(path: Path) -> str:
+    digest = hashlib.sha1()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+class GodotAssetTransferTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.manifest = json.loads(TRANSFER_MANIFEST.read_text(encoding="utf-8"))
+
+    def _verify_pairs(self, key: str, expected_count: int) -> None:
+        transfer = self.manifest["verified_binary_assets"][key]
+        self.assertEqual(transfer["unity_count"], expected_count)
+        self.assertEqual(transfer["godot_count"], expected_count)
+        self.assertEqual(transfer["byte_identical_count"], expected_count)
+        self.assertEqual(len(transfer["assets"]), expected_count)
+
+        source_paths = set()
+        destination_paths = set()
+        for entry in transfer["assets"]:
+            source = ROOT / entry.get("unity_path", entry.get("unity_source_path"))
+            destination = ROOT / entry["godot_path"]
+            self.assertTrue(source.is_file(), f"Missing Unity source: {source}")
+            self.assertTrue(destination.is_file(), f"Missing Godot copy: {destination}")
+            self.assertEqual(source.stat().st_size, entry["bytes"])
+            self.assertEqual(destination.stat().st_size, entry["bytes"])
+            self.assertEqual(sha1(source), entry["sha1"])
+            self.assertEqual(sha1(destination), entry["sha1"])
+            source_paths.add(source)
+            destination_paths.add(destination)
+
+        self.assertEqual(len(source_paths), expected_count)
+        self.assertEqual(len(destination_paths), expected_count)
+
+    def test_all_57_unity_fbx_assets_have_byte_identical_godot_copies(self):
+        self._verify_pairs("fbx", 57)
+
+    def test_all_three_blender_source_scenes_have_byte_identical_godot_copies(self):
+        self._verify_pairs("blender_sources", 3)
+
+    def test_unity_input_and_project_metadata_are_preserved_under_godot_metadata(self):
+        for entry in self.manifest["unity_configuration_mirrors"]:
+            source = ROOT / entry["source"]
+            target = ROOT / entry["target"]
+            self.assertTrue(source.is_file(), f"Missing Unity source metadata: {source}")
+            self.assertTrue(target.is_file(), f"Missing Godot-side reference copy: {target}")
+            self.assertEqual(source.read_bytes(), target.read_bytes())
+
+    def test_godot_blender_generators_do_not_write_into_unity_asset_paths(self):
+        for relative in self.manifest["blender_pipeline"]["godot_copies"]:
+            script = ROOT / relative
+            self.assertTrue(script.is_file(), f"Missing Godot Blender tool: {script}")
+            text = script.read_text(encoding="utf-8")
+            self.assertNotIn("Assets/EchoesOfTheRift/Art/Generated", text)
+            self.assertNotIn("Tools/Blender/Generated/Source", text)
+
+    def test_source_inventory_does_not_claim_absent_standalone_unity_assets(self):
+        inventory = self.manifest["source_asset_inventory"]
+        for group in (
+            "separate_texture_maps", "separate_material_files", "prefab_files",
+            "unity_scene_files", "audio_files",
+            "animation_controller_and_clip_files",
+        ):
+            self.assertTrue(inventory[group])
+            self.assertEqual(sum(inventory[group].values()), 0)
+
+    def test_code_parity_remains_separate_from_asset_mirroring(self):
+        code = self.manifest["unity_code_inventory"]
+        self.assertEqual(code["runtime_csharp"], 86)
+        self.assertEqual(code["editor_csharp"], 9)
+        self.assertEqual(code["test_csharp"], 7)
+        acceptance = code["runtime_and_editor_port_acceptance"]
+        self.assertEqual(acceptance["accepted"], 1)
+        self.assertEqual(acceptance["partial"], 94)
+
+
+if __name__ == "__main__":
+    unittest.main()
