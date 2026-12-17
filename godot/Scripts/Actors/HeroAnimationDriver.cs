@@ -33,6 +33,21 @@ public partial class HeroAnimationDriver : Node
     private string _lockedState = "";
     private string _locomotion = "Idle";
     private Vector2 _blendPosition;
+    private Skeleton3D? _boundSkeleton;
+    private TwoBoneIK3D? _footPlacementModifier;
+    private Node3D? _footTargetsRoot;
+    private PlayerCharacter? _ikPlayer;
+
+    private sealed class FootIkChain
+    {
+        public required Node3D Target { get; init; }
+        public required Node3D Pole { get; init; }
+        public required RayCast3D GroundProbe { get; init; }
+        public required int KneeBoneIndex { get; init; }
+        public required int FootBoneIndex { get; init; }
+    }
+
+    private readonly List<FootIkChain> _footIkChains = [];
 
     public IReadOnlyCollection<string> AvailableClips => _available;
     public bool HasOriginalAnimationRig =>
@@ -43,6 +58,12 @@ public partial class HeroAnimationDriver : Node
         _animationTree.Active;
     public bool HasAnimationTree => HasOriginalAnimationRig;
     public bool IsActionLocked => _actionLocked;
+    public bool HasFootPlacementIK =>
+        _footPlacementModifier is not null &&
+        GodotObject.IsInstanceValid(_footPlacementModifier) &&
+        _footPlacementModifier.Active &&
+        _footIkChains.Count == 2;
+    public int FootIkChainCount => _footIkChains.Count;
     public bool HasLocomotionBlendSpace =>
         LocomotionBlendPointCount == 5 && LocomotionNodeType == nameof(AnimationNodeBlendSpace2D);
     public int LocomotionBlendPointCount =>
@@ -71,6 +92,11 @@ public partial class HeroAnimationDriver : Node
         _animationTree?.QueueFree();
         _animationTree = null;
         _playback = null;
+        _footPlacementModifier = null;
+        _footTargetsRoot = null;
+        _boundSkeleton = null;
+        _ikPlayer = null;
+        _footIkChains.Clear();
         _animationPlayer = FindAnimationPlayer(originalModel);
         _clipNames.Clear();
         _available.Clear();
@@ -104,6 +130,7 @@ public partial class HeroAnimationDriver : Node
             return;
         }
 
+        SetupFootPlacementIK(originalModel);
         _playback!.Start(LocomotionState);
         SetBlendPosition(Vector2.Zero);
         GD.Print($"[EOTR] Original hero rig bound through AnimationTree: " +
@@ -186,6 +213,94 @@ public partial class HeroAnimationDriver : Node
         return true;
     }
 
+    private void SetupFootPlacementIK(Node3D originalModel)
+    {
+        _footIkChains.Clear();
+        _footPlacementModifier = null;
+        _boundSkeleton = FindDescendants<Skeleton3D>(originalModel)
+            .OrderByDescending(item => item.GetBoneCount())
+            .FirstOrDefault();
+        _ikPlayer = GetParent() as PlayerCharacter;
+
+        if (_boundSkeleton is null)
+            return;
+
+        string[,] boneNames =
+        {
+            { "LeftUpperLeg", "LeftLowerLeg", "LeftFoot" },
+            { "RightUpperLeg", "RightLowerLeg", "RightFoot" }
+        };
+
+        int[,] boneIndices = new int[2, 3];
+        for (int leg = 0; leg < 2; leg++)
+        {
+            for (int joint = 0; joint < 3; joint++)
+            {
+                boneIndices[leg, joint] = _boundSkeleton.FindBone(boneNames[leg, joint]);
+                if (boneIndices[leg, joint] < 0)
+                {
+                    GD.PushWarning($"[EOTR][IK] Original hero is missing bone '{boneNames[leg, joint]}'.");
+                    _boundSkeleton = null;
+                    return;
+                }
+            }
+        }
+
+        _footTargetsRoot = new Node3D { Name = "FootPlacementIKTargets" };
+        originalModel.AddChild(_footTargetsRoot);
+
+        var modifier = new TwoBoneIK3D
+        {
+            Name = "OriginalHeroTwoBoneFootIK",
+            SettingCount = 2,
+            Active = true,
+            Influence = .62f
+        };
+        _boundSkeleton.AddChild(modifier);
+        _boundSkeleton.Set("modifier_callback_mode_process", 0);
+
+        for (int leg = 0; leg < 2; leg++)
+        {
+            string side = leg == 0 ? "Left" : "Right";
+            var target = new Node3D { Name = side + "FootTarget" };
+            var pole = new Node3D { Name = side + "KneePole" };
+            _footTargetsRoot.AddChild(target);
+            _footTargetsRoot.AddChild(pole);
+
+            var groundProbe = new RayCast3D
+            {
+                Name = side + "FootGroundProbe",
+                TargetPosition = Vector3.Down * .78f,
+                CollisionMask = 1,
+                Enabled = true,
+                HitFromInside = true
+            };
+            target.AddChild(groundProbe);
+            if (_ikPlayer is not null && IsInstanceValid(_ikPlayer))
+                groundProbe.AddException(_ikPlayer);
+
+            modifier.SetRootBoneName(leg, boneNames[leg, 0]);
+            modifier.SetMiddleBoneName(leg, boneNames[leg, 1]);
+            modifier.SetEndBoneName(leg, boneNames[leg, 2]);
+            modifier.SetTargetNode(leg, modifier.GetPathTo(target));
+            modifier.SetPoleNode(leg, modifier.GetPathTo(pole));
+            modifier.SetUseVirtualEnd(leg, false);
+
+            _footIkChains.Add(new FootIkChain
+            {
+                Target = target,
+                Pole = pole,
+                GroundProbe = groundProbe,
+                KneeBoneIndex = boneIndices[leg, 1],
+                FootBoneIndex = boneIndices[leg, 2]
+            });
+        }
+
+        _footPlacementModifier = modifier;
+        GD.Print($"[EOTR][IK] Original hero foot placement configured: " +
+            $"{_footIkChains.Count} two-bone leg chains, source bones preserved.");
+    }
+
     private void AddBlendPoint(AnimationNodeBlendSpace2D blend, string canonicalName, Vector2 point)
     {
         if (_clipNames.TryGetValue(canonicalName, out StringName importedName))
@@ -225,6 +340,54 @@ public partial class HeroAnimationDriver : Node
                 return found;
         }
         return null;
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!HasFootPlacementIK || _boundSkeleton is null ||
+            _footPlacementModifier is null || _playback is null)
+            return;
+
+        string state = _playback.GetCurrentNode().ToString();
+        bool airborne = _blendPosition.Y > .15f ||
+            state is "Jump" or "Fall" or "Dodge" or "Transform" or "Transform_End";
+        if (_actionLocked || airborne)
+        {
+            _footPlacementModifier.Influence = 0f;
+            return;
+        }
+
+        _footPlacementModifier.Influence =
+            _blendPosition.X > .72f ? .28f : .62f;
+
+        Vector3 forward = _ikPlayer is not null && GodotObject.IsInstanceValid(_ikPlayer)
+            ? -_ikPlayer.GlobalBasis.Z
+            : -_boundSkeleton.GlobalBasis.Z;
+        forward.Y = 0;
+        if (forward.LengthSquared() < .001f)
+            forward = Vector3.Forward;
+        forward = forward.Normalized();
+
+        foreach (FootIkChain chain in _footIkChains)
+        {
+            Transform3D footPose = _boundSkeleton.GlobalTransform *
+                _boundSkeleton.GetBoneGlobalPose(chain.FootBoneIndex);
+            Transform3D kneePose = _boundSkeleton.GlobalTransform *
+                _boundSkeleton.GetBoneGlobalPose(chain.KneeBoneIndex);
+
+            chain.Target.GlobalPosition = footPose.Origin;
+            chain.GroundProbe.ForceRaycastUpdate();
+            if (chain.GroundProbe.IsColliding())
+            {
+                Vector3 groundPoint = chain.GroundProbe.GetCollisionPoint();
+                chain.Target.GlobalPosition = new Vector3(
+                    footPose.Origin.X,
+                    groundPoint.Y + .045f,
+                    footPose.Origin.Z);
+            }
+
+            chain.Pole.GlobalPosition = kneePose.Origin + forward * .34f;
+        }
     }
 
     public override void _Process(double delta)
