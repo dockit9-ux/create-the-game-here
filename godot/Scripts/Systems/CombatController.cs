@@ -21,6 +21,9 @@ public partial class CombatController : Node
     private bool _wideGreatswordSweep;
     private bool _spearThrust;
     private bool _energyRadialPulse;
+    private bool _attackIsCritical;
+
+    public bool AttackWasCritical => _attackIsCritical;
     private readonly HashSet<ulong> _hitTargets = new();
     private float _attackDamage;
     private float _attackRange;
@@ -75,9 +78,10 @@ public partial class CombatController : Node
         if (_phase == AttackPhase.Windup && _phaseTimer <= 0)
         {
             _phase = AttackPhase.Active;
-            _activeRemaining = _dualBladeSecondStrikePending
+            float attackSpeed = GameState.Instance.ProgressionAttackSpeedMultiplier;
+            _activeRemaining = (_dualBladeSecondStrikePending
                 ? _dualBladeStrikeWindow
-                : _heavyAttack ? CurrentWeapon.HeavyActive : CurrentWeapon.LightActive;
+                : _heavyAttack ? CurrentWeapon.HeavyActive : CurrentWeapon.LightActive) / attackSpeed;
             _scanClock = 0;
         }
         else if (_phase == AttackPhase.Active)
@@ -99,7 +103,7 @@ public partial class CombatController : Node
             _scanClock -= delta;
             if (_scanClock <= 0)
             {
-                _scanClock = .055;
+                _scanClock = .055 / GameState.Instance.ProgressionAttackSpeedMultiplier;
                 ScanAttackTargets();
             }
             if (_activeRemaining <= 0)
@@ -107,13 +111,16 @@ public partial class CombatController : Node
                 if (_dualBladeSecondStrikePending)
                 {
                     _dualBladeSecondStrikePending = false;
-                    _dualBladeSecondStrikeDelayRemaining = CombatTuning.DualBladeSecondStrikeDelaySeconds;
+                    _dualBladeSecondStrikeDelayRemaining =
+                        CombatTuning.DualBladeSecondStrikeDelaySeconds /
+                        GameState.Instance.ProgressionAttackSpeedMultiplier;
                     _activeRemaining = 0;
                 }
                 else
                 {
                     _phase = AttackPhase.Recovery;
-                    _phaseTimer = _heavyAttack ? CurrentWeapon.HeavyRecovery : CurrentWeapon.LightRecovery;
+                    _phaseTimer = (_heavyAttack ? CurrentWeapon.HeavyRecovery : CurrentWeapon.LightRecovery) /
+                        GameState.Instance.ProgressionAttackSpeedMultiplier;
                 }
             }
         }
@@ -206,10 +213,15 @@ public partial class CombatController : Node
         if (aerialAttack) contextMultiplier *= CombatTuning.AirborneAttackDamageMultiplier;
 
         float baseDamage = heavy ? weapon.HeavyDamage : weapon.LightDamage;
+        float transformationSkillMultiplier = string.IsNullOrEmpty(GameState.Instance.ActiveForm)
+            ? 1f : GameState.Instance.ProgressionTransformationDamageMultiplier;
+        float criticalChance = GameState.Instance.ProgressionCriticalChanceBonus;
+        _attackIsCritical = criticalChance > 0 && GD.Randf() < criticalChance;
         _attackDamage = baseDamage * comboMultiplier * chargeMultiplier * contextMultiplier *
             formMultiplier * GameState.Instance.ProgressionDamageMultiplier *
+            transformationSkillMultiplier *
             EquipmentService.Instance.WeaponDamageMultiplier(weapon.Id) *
-            _weaponEnhancementMultiplier;
+            _weaponEnhancementMultiplier * (_attackIsCritical ? 1.5f : 1f);
 
         _attackRange = weapon.AttackReach * (sprintAttack ? CombatTuning.SprintAttackReachMultiplier : 1f);
         _attackHeightOffset = aerialAttack ? CombatTuning.AerialAttackHeightOffset : 0f;
@@ -227,14 +239,15 @@ public partial class CombatController : Node
 
         _dualBladeSecondStrikePending = weapon.Style == "dual_blades" && !heavy;
         _dualBladeSecondStrikeDelayRemaining = 0;
-        _dualBladeStrikeWindow = weapon.LightActive * .5f;
+        float attackSpeed = GameState.Instance.ProgressionAttackSpeedMultiplier;
+        _dualBladeStrikeWindow = weapon.LightActive * .5f / attackSpeed;
         if (_dualBladeSecondStrikePending)
             _attackDamage *= CombatTuning.DualBladeStrikeDamageMultiplier;
 
         _phase = AttackPhase.Windup;
-        _phaseTimer = heavy
+        _phaseTimer = (heavy
             ? weapon.HeavyWindup * (1f + safeCharge * .55f)
-            : weapon.LightWindup;
+            : weapon.LightWindup) / attackSpeed;
         _owner.PlayCombatAction(heavy);
         return true;
     }
@@ -264,7 +277,9 @@ public partial class CombatController : Node
             if (node is not EnemyCharacter enemy || !GodotObject.IsInstanceValid(enemy)) continue;
             if (!IsWithinCurrentAttack(enemy.GlobalPosition, attackOrigin, forward)) continue;
             if (!_hitTargets.Add(enemy.GetInstanceId())) continue;
-            enemy.ReceiveDamage(new DamageInfo(_attackDamage, enemy.GlobalPosition, (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
+            enemy.ReceiveDamage(new DamageInfo(_attackDamage, enemy.GlobalPosition,
+                (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner,
+                isCritical: _attackIsCritical));
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
         }
 
@@ -273,7 +288,9 @@ public partial class CombatController : Node
             if (node is not WorldDestructible destructible || !GodotObject.IsInstanceValid(destructible)) continue;
             if (!IsWithinCurrentAttack(destructible.GlobalPosition, attackOrigin, forward)) continue;
             if (!_hitTargets.Add(destructible.GetInstanceId())) continue;
-            destructible.ReceiveDamage(new DamageInfo(_attackDamage, destructible.GlobalPosition, (destructible.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
+            destructible.ReceiveDamage(new DamageInfo(_attackDamage, destructible.GlobalPosition,
+                (destructible.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner,
+                isCritical: _attackIsCritical));
         }
     }
 
@@ -315,7 +332,8 @@ public partial class CombatController : Node
         if (!IsBlocking) return amount;
         ulong elapsed = Time.GetTicksMsec() - _blockStarted;
         if (!_perfectParryConsumed && _perfectParryWindow &&
-            elapsed <= (ulong)(CombatTuning.PerfectParryWindowSeconds * 1000))
+            elapsed <= (ulong)((CombatTuning.PerfectParryWindowSeconds +
+                GameState.Instance.ProgressionParryWindowBonus) * 1000))
         {
             _perfectParryConsumed = true;
             GameState.Instance.RestoreEnergy(12f);
@@ -382,7 +400,7 @@ public partial class CombatController : Node
             !GameState.Instance.SpendEnergy(ability.EnergyCost))
             return false;
 
-        _cooldowns[abilityId] = ability.Cooldown;
+        _cooldowns[abilityId] = ability.Cooldown * GameState.Instance.ProgressionAbilityCooldownMultiplier;
         _owner.PlayAbilityAction(abilityId);
 
         Vector3 forward = -_owner.GlobalBasis.Z;
@@ -391,8 +409,11 @@ public partial class CombatController : Node
         float formMultiplier = GameCatalog.Forms.TryGetValue(
             GameState.Instance.ActiveForm, out FormDefinition? form)
                 ? form.DamageMultiplier : 1f;
+        float transformationSkillMultiplier = string.IsNullOrEmpty(GameState.Instance.ActiveForm)
+            ? 1f : GameState.Instance.ProgressionTransformationDamageMultiplier;
         float damageMultiplier = AbilityTuning.CalculateDamageMultiplier(
-            formMultiplier, GameState.Instance.ProgressionDamageMultiplier);
+            formMultiplier,
+            GameState.Instance.ProgressionDamageMultiplier * transformationSkillMultiplier);
 
         switch (ability.Behavior)
         {
