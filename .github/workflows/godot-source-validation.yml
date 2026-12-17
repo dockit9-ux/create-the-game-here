@@ -65,7 +65,7 @@ jobs:
           blockers = evaluate_document(manifest)
           ready = not blockers
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"ready={'true' if ready else 'false'}\\n")
+              output.write(f"ready={'true' if ready else 'false'}\n")
           print(f"Engine compile/import/gameplay tests allowed: {ready}")
           print(f"Accepted release gates: {sum(1 for name in REQUIRED_GATES if isinstance(gates.get(name), dict) and gates[name].get('passed') is True)} / {len(REQUIRED_GATES)}")
           if not ready:
