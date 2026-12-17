@@ -72,4 +72,5 @@ interact={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":69)]}
 transform={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":84)]}
 ability_primary={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":81)]}
 ability_secondary={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":82)]}
+ability_cycle={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":89),Object(InputEventJoypadButton,"button_index":14)]}
 lock_on={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":76)]}
