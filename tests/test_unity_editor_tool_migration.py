@@ -24,7 +24,7 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
             self.assertIn(source_contract, source)
 
         for target_catalogue in (
-            "Weapons", "Armours", "Items", "CraftingRecipes", "Forms",
+            "Weapons", "Armours", "Items", "Recipes", "Forms",
             "Abilities", "Enemies", "Bosses", "Skills", "QuestList", "Quests",
             "Npcs", "Regions", "MapLocations",
         ):
@@ -157,7 +157,9 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         # There is no committed source font to copy; do not claim the TMP font import
         # has been replicated until a licensed Arabic-capable mobile font is included.
         self.assertEqual(font_files, [])
-        self.assertIn("Arabic", locale)
+        self.assertIn('CurrentLocale { get; private set; } = "ar"', locale)
+        self.assertIn("IsRtl => CurrentLocale == \"ar\"", locale)
+        self.assertIn("LayoutDirectionEnum.Rtl", locale)
         self.assertIn("shaping", read("Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md"))
 
     def test_graybox_scene_builder_is_superseded_by_original_art_region_world_builders(self):
@@ -210,7 +212,8 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         for family in ("World", "Quest", "Combat", "Save", "Hero", "Region"):
             self.assertIn(family, runner)
         self.assertIn("TestHeroAssetImport", runner)
-        self.assertIn("TestRegionPopulations", runner)
+        self.assertIn("all_five_regions_have_catalogued_enemy_boss_and_npc_population", runner)
+        self.assertIn("RegionPopulationComposer.TryCompose", runner)
 
 
 if __name__ == "__main__":
