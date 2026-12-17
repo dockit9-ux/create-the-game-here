@@ -8,6 +8,7 @@ public partial class GameState : Node
     public static GameState Instance { get; private set; } = null!;
 
     [Signal] public delegate void StateChangedEventHandler();
+    [Signal] public delegate void SettingsChangedEventHandler();
     [Signal] public delegate void PlayerDamagedEventHandler(float amount);
     [Signal] public delegate void PlayerDefeatedEventHandler();
 
@@ -77,6 +78,9 @@ public partial class GameState : Node
             EmitSignal(SignalName.StateChanged);
         }
     }
+
+    public void NotifySettingsChanged() =>
+        EmitSignal(SignalName.SettingsChanged);
 
     public void ApplyDamage(float amount)
     {
@@ -303,6 +307,7 @@ public partial class GameState : Node
         LodDetailScale = Math.Clamp(s.LodDetailScale, .5f, 2f);
         SoftParticles = s.SoftParticles;
         RecalculateResourceMaximums();
+        EmitSignal(SignalName.SettingsChanged);
         EmitSignal(SignalName.StateChanged);
     }
 }
