@@ -58,8 +58,9 @@ public partial class GameState : Node
         set
         {
             if (!IsFinite(value) || value < 1f) return;
+            float ratio = _maxEnergy > 0f ? _energy / _maxEnergy : 1f;
             _maxEnergy = value;
-            _energy = Math.Clamp(_energy, 0f, _maxEnergy);
+            _energy = Math.Clamp(ratio * _maxEnergy, 0f, _maxEnergy);
         }
     }
 
@@ -69,22 +70,37 @@ public partial class GameState : Node
         set { if (IsFinite(value)) _energy = Math.Clamp(value, 0f, _maxEnergy); }
     }
 
+    public float NormalizedEnergy => _maxEnergy > 0f
+        ? Math.Clamp(_energy / _maxEnergy, 0f, 1f)
+        : 0f;
+
     public float MaxStamina
     {
         get => _maxStamina;
         set
         {
             if (!IsFinite(value) || value < 1f) return;
+            float ratio = _maxStamina > 0f ? _stamina / _maxStamina : 1f;
             _maxStamina = value;
-            _stamina = Math.Clamp(_stamina, 0f, _maxStamina);
+            _stamina = Math.Clamp(ratio * _maxStamina, 0f, _maxStamina);
         }
     }
 
     public float Stamina
     {
         get => _stamina;
-        set { if (IsFinite(value)) _stamina = Math.Clamp(value, 0f, _maxStamina); }
+        set
+        {
+            if (!IsFinite(value)) return;
+            _stamina = Math.Clamp(value, 0f, _maxStamina);
+            _staminaRegenDelay = StaminaRegenerationDelay;
+        }
     }
+
+    public float NormalizedStamina => _maxStamina > 0f
+        ? Math.Clamp(_stamina / _maxStamina, 0f, 1f)
+        : 0f;
+    public bool IsStaminaExhausted => _stamina <= .0001f;
     public const float StaminaRegenerationRate = 24f;
     public const float StaminaRegenerationDelay = .85f;
 
@@ -191,17 +207,27 @@ public partial class GameState : Node
         EmitSignal(SignalName.StateChanged);
     }
 
-    public bool SpendEnergy(float amount)
+    public bool CanSpendEnergy(float amount)
     {
         if (!IsFinite(amount) || amount < 0) return false;
         float multiplier = ProgressionEnergyCostMultiplier;
         if (!IsFinite(multiplier) || multiplier < 0) return false;
         float adjustedCost = amount * multiplier;
-        if (!IsFinite(adjustedCost) || Energy < adjustedCost) return false;
+        return IsFinite(adjustedCost) && Energy + .0001f >= adjustedCost;
+    }
+
+    public bool SpendEnergy(float amount)
+    {
+        if (!CanSpendEnergy(amount)) return false;
+        if (amount <= 0f) return true;
+        float adjustedCost = amount * ProgressionEnergyCostMultiplier;
         Energy -= adjustedCost;
         EmitSignal(SignalName.StateChanged);
         return true;
     }
+
+    public void SetMaximumEnergy(float value) => MaxEnergy = value;
+    public void SetCurrentEnergy(float value) => Energy = value;
 
     public void RestoreEnergy(float amount)
     {
@@ -212,17 +238,34 @@ public partial class GameState : Node
         EmitSignal(SignalName.StateChanged);
     }
 
-    public bool SpendStamina(float amount)
+    public bool CanSpendStamina(float amount)
     {
         if (!IsFinite(amount) || amount < 0) return false;
         float multiplier = ProgressionStaminaCostMultiplier;
         if (!IsFinite(multiplier) || multiplier < 0) return false;
         float adjustedCost = amount * multiplier;
-        if (!IsFinite(adjustedCost) || Stamina < adjustedCost) return false;
-        Stamina -= adjustedCost;
+        return IsFinite(adjustedCost) && Stamina + .0001f >= adjustedCost;
+    }
+
+    public bool SpendStamina(float amount)
+    {
+        if (!CanSpendStamina(amount)) return false;
+        // Unity TrySpend(0) succeeds without touching the regeneration deadline.
+        if (amount <= 0f) return true;
+        float adjustedCost = amount * ProgressionStaminaCostMultiplier;
+        Stamina = Math.Max(0f, _stamina - adjustedCost);
         _staminaRegenDelay = StaminaRegenerationDelay;
         EmitSignal(SignalName.StateChanged);
         return true;
+    }
+
+    public void SetMaximumStamina(float value) => MaxStamina = value;
+
+    public void SetCurrentStamina(float value)
+    {
+        if (!IsFinite(value)) return;
+        Stamina = value;
+        EmitSignal(SignalName.StateChanged);
     }
 
     public void RecalculateResourceMaximums()
