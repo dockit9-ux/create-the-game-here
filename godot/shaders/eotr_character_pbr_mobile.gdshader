@@ -55,8 +55,8 @@ void fragment() {
     float grain = (micro - 0.5) * detail_strength;
     ALBEDO = base_color.rgb * albedo_texel.rgb * (0.96 + grain);
 
-    METALLIC = clamp(orm.b * surface_metallic, 0.0, 1.0);
-    ROUGHNESS = clamp(orm.g * surface_roughness + grain * 0.16, 0.05, 1.0);
+    METALLIC = clamp(orm.b, 0.0, 1.0);
+    ROUGHNESS = clamp(orm.g + grain * 0.16, 0.05, 1.0);
     AO = clamp(orm.r, 0.55, 1.0);
     AO_LIGHT_AFFECT = 0.52;
     SPECULAR = 0.58;
