@@ -25,6 +25,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     private Node3D? _originalArtRoot;
 
     public bool EnvironmentReady { get; private set; }
+    public int MobileReflectionProbeCount => GetChildren().OfType<ReflectionProbe>().Count();
     public string EnvironmentLoadFailure { get; private set; } = "";
     public string ActiveRegionId => _region?.Id ?? "";
 
@@ -121,6 +122,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         AddChild(artRoot);
         _originalArtRoot = artRoot;
 
+        CreateMobileReflectionProbes();
         ApplyRuntimeLodScale(artRoot, Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f));
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();
@@ -159,11 +161,24 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     private void CreateRegionEnvironment()
     {
+        Shader? skyShader = GD.Load<Shader>("res://shaders/eotr_procedural_sky.gdshader");
+        ShaderMaterial? skyMaterial = skyShader is null
+            ? null
+            : new ShaderMaterial { Shader = skyShader };
+
+        if (skyMaterial is null)
+            GD.PushError("[EOTR][SKY] Required mobile procedural sky shader is missing.");
+
         var environment = new Godot.Environment
         {
-            BackgroundMode = Godot.Environment.BGMode.Color,
+            BackgroundMode = skyMaterial is null
+                ? Godot.Environment.BGMode.Color
+                : Godot.Environment.BGMode.Sky,
             BackgroundColor = _region.FogColor.Darkened(.28f),
-            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            Sky = skyMaterial is null ? null : new Sky { SkyMaterial = skyMaterial },
+            AmbientLightSource = skyMaterial is null
+                ? Godot.Environment.AmbientSource.Color
+                : Godot.Environment.AmbientSource.Sky,
             AmbientLightColor = _region.AmbientColor,
             AmbientLightEnergy = .72f,
             FogEnabled = true,
@@ -190,6 +205,64 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         AddChild(new RegionalWeatherFx { Name = "RegionalWeatherFx" });
 
         MobilePerformanceProfile.Instance.Apply();
+    }
+
+    private void CreateMobileReflectionProbes()
+    {
+        if (MobileReflectionProbeCount > 0)
+            return;
+
+        // Two static captures keep the active region well below Mobile's limit
+        // of eight probes per mesh resource. UPDATE_ONCE avoids per-frame recapture.
+        Vector3[] anchors = _region.Id switch
+        {
+            "verdant_reach" =>
+            [
+                new Vector3(0f, 2.4f, 0f),
+                new Vector3(0f, 2.8f, 8.5f)
+            ],
+            "ember_scar" =>
+            [
+                new Vector3(-4.5f, 2.8f, 3.5f),
+                new Vector3(5f, 2.7f, -6f)
+            ],
+            "frostveil" =>
+            [
+                new Vector3(-3f, 2.6f, 4f),
+                new Vector3(5.5f, 2.6f, -5f)
+            ],
+            "drowned_mire" =>
+            [
+                new Vector3(-3.5f, 2.2f, 4f),
+                new Vector3(5f, 2.1f, -5.5f)
+            ],
+            "hollow_citadel" =>
+            [
+                new Vector3(-3.8f, 3f, 4.5f),
+                new Vector3(5.2f, 3f, -5.2f)
+            ],
+            _ => [new Vector3(0f, 2.5f, 0f), new Vector3(0f, 2.5f, 8f)]
+        };
+
+        for (int index = 0; index < anchors.Length; index++)
+        {
+            var probe = new ReflectionProbe
+            {
+                Name = $"MobileReflectionProbe_{_region.Id}_{index + 1}",
+                Position = anchors[index],
+                Size = new Vector3(18f, 9f, 18f),
+                Intensity = .72f,
+                MaxDistance = 34f,
+                UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
+                EnableShadows = false,
+                MeshLodThreshold = 1.35f
+            };
+            probe.AddToGroup("world_reflection_probe");
+            AddChild(probe);
+        }
+
+        GD.Print($"[EOTR][REFLECTION] {_region.Id}: " +
+            $"{MobileReflectionProbeCount} static mobile reflection captures configured.");
     }
 
     private void CreateAuthoredSpawnPoint()
