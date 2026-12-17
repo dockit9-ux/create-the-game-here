@@ -11,7 +11,7 @@ namespace EchoesOfTheRift.World;
 /// sequential localized lines, completed-quest dialogue, explicit quest choice,
 /// and a pause-safe UI that restores the previous tree pause state on close.
 /// </summary>
-public partial class NpcDialogueController : Area3D, IWorldInteractable
+public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegionStreamable
 {
     private static NpcDialogueController? ActiveSession;
 
@@ -35,6 +35,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private bool _showingResult;
     private bool _treeWasPaused;
     private OriginalActorVisual? _actorVisual;
+    private uint _streamCollisionLayer;
+    private uint _streamCollisionMask;
     private Tween? _dialogueTypingTween;
     private bool _dialogueTyping;
     private SubViewport? _portraitViewport;
@@ -67,9 +69,32 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
 
     public override void _Ready()
     {
+        _streamCollisionLayer = WorldInteractionLayers.Interactable;
+        _streamCollisionMask = 0;
         AddToGroup("interactables");
-        CollisionLayer = WorldInteractionLayers.Interactable;
-        CollisionMask = 0;
+        AddToGroup("npcs");
+        CollisionLayer = _streamCollisionLayer;
+        CollisionMask = _streamCollisionMask;
+    }
+
+    public Vector3 StreamWorldPosition => GlobalPosition;
+    public bool KeepStreamActive => IsDialogueActive;
+
+    public void SetStreamingState(bool visible, bool simulationEnabled)
+    {
+        if (IsDialogueActive)
+        {
+            visible = true;
+            simulationEnabled = true;
+        }
+
+        Visible = visible;
+        CollisionLayer = simulationEnabled ? _streamCollisionLayer : 0u;
+        CollisionMask = simulationEnabled ? _streamCollisionMask : 0u;
+        ProcessMode = simulationEnabled
+            ? ProcessModeEnum.Inherit
+            : ProcessModeEnum.Disabled;
+        _actorVisual?.SetAlwaysProcess(false);
     }
 
     public bool CanInteract(PlayerCharacter player) =>
