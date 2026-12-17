@@ -126,6 +126,43 @@ public static class RegionPopulationComposer
             created.Add(npc);
             if (!npc.HasOriginalActorVisual)
                 return Fail($"NPC '{spec.NpcId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
+
+            // Each villager receives a small authored patrol around their actual
+            // village/camp position, plus a compact night route near their home.
+            // A stable ID-derived phase prevents all NPCs following the same path.
+            float routePhase = (float)(spec.NpcId.Sum(character => (int)character) % 360) *
+                Mathf.Pi / 180f;
+            const float dayRadius = 1.55f;
+            const float nightRadius = .22f;
+            Vector3 home = npc.GlobalPosition;
+            Vector3 RoutePoint(float radius, float angle) =>
+                home + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+
+            var routine = new AmbientVillagerWanderBehaviour
+            {
+                Name = "AmbientRoutine_" + spec.NpcId.Replace('.', '_'),
+                MoveSpeed = spec.NpcId.Contains("nabil", StringComparison.Ordinal) ? .46f : .58f,
+                TurnSpeedDegrees = 250f,
+                PauseAtWaypointSeconds = 1.15f,
+                ArrivalDistance = .24f,
+                NightStartHour = 20f,
+                NightEndHour = 6f
+            };
+            npc.AddChild(routine);
+            routine.Configure(
+                [
+                    RoutePoint(dayRadius, routePhase),
+                    RoutePoint(dayRadius, routePhase + Mathf.Tau / 3f),
+                    RoutePoint(dayRadius, routePhase + Mathf.Tau * 2f / 3f)
+                ],
+                speed: routine.MoveSpeed,
+                rotationSpeed: 250f,
+                pauseSeconds: 1.15f,
+                nightRoute:
+                [
+                    RoutePoint(nightRadius, routePhase),
+                    RoutePoint(nightRadius, routePhase + Mathf.Pi)
+                ]);
             npcCount++;
         }
 
