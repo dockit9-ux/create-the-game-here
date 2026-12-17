@@ -1308,14 +1308,33 @@ public partial class TestRunner : Node
 
         try
         {
-            state.Level = 99;
-            progression.SkillPoints = 200;
             progression.UnlockedSkills.Clear();
+            progression.SkillPoints = 200;
 
+            state.Level = 1;
+            bool levelRequirementReported =
+                progression.GetSkillUnlockState("skill.physical.heavy_hands") ==
+                    SkillUnlockState.RequiresLevel;
+
+            state.Level = 99;
+            bool prerequisiteReported =
+                progression.GetSkillUnlockState("skill.physical.heavy_hands") ==
+                    SkillUnlockState.RequiresPrerequisite;
             bool prerequisiteBlocksEarlyUnlock =
                 !progression.UnlockSkill("skill.physical.heavy_hands");
+
             bool rootUnlocks = progression.UnlockSkill("skill.physical.power_strike");
+            bool insufficientPointsReported =
+                progression.GetSkillUnlockState("skill.physical.heavy_hands") ==
+                    SkillUnlockState.RequiresSkillPoints;
+            progression.SkillPoints = 200;
+            bool childReadyReported =
+                progression.GetSkillUnlockState("skill.physical.heavy_hands") ==
+                    SkillUnlockState.Ready;
             bool childUnlocks = progression.UnlockSkill("skill.physical.heavy_hands");
+            bool unlockedStateReported =
+                progression.GetSkillUnlockState("skill.physical.heavy_hands") ==
+                    SkillUnlockState.Unlocked;
 
             progression.UnlockedSkills.UnionWith(GameCatalog.Skills.Keys);
             state.RecalculateResourceMaximums();
@@ -1341,8 +1360,10 @@ public partial class TestRunner : Node
                 state.MaxHealth > state.BaseMaximumHealth &&
                 state.MaxEnergy > state.BaseMaximumEnergy;
 
-            return prerequisiteBlocksEarlyUnlock && rootUnlocks && childUnlocks &&
-                allThirtyUnlocked && liveModifiersAreApplied;
+            return levelRequirementReported && prerequisiteReported &&
+                prerequisiteBlocksEarlyUnlock && rootUnlocks &&
+                insufficientPointsReported && childReadyReported && childUnlocks &&
+                unlockedStateReported && allThirtyUnlocked && liveModifiersAreApplied;
         }
         finally
         {
