@@ -1584,7 +1584,18 @@ public partial class TestRunner : Node
                 driver.AvailableClips.Contains("Idle") &&
                 driver.AvailableClips.Contains("Walk") &&
                 driver.AvailableClips.Contains(uniqueClips[index]);
-            everySwitchUsesOneOriginalRig &= correctModel && correctAnimationTree;
+            bool invalidFormIsNonDestructive = true;
+            if (index == 0)
+            {
+                player.ApplyFormVisual("form.invalid");
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                invalidFormIsNonDestructive =
+                    HasSingleImportedHero(visual, suffixes[index]) &&
+                    driver.HasAnimationTree &&
+                    driver.AvailableClips.Contains(uniqueClips[index]);
+            }
+            everySwitchUsesOneOriginalRig &= correctModel &&
+                correctAnimationTree && invalidFormIsNonDestructive;
         }
 
         player.QueueFree();
