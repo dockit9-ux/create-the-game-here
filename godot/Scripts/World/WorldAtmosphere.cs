@@ -64,7 +64,9 @@ public partial class WorldAtmosphere : Node
         _daySky = region.AmbientColor.Darkened(.12f);
         _skyMaterial?.SetShaderParameter("day_zenith_color", _daySky.Lightened(.18f));
         _skyMaterial?.SetShaderParameter("day_horizon_color", region.AmbientColor.Lightened(.12f));
+        _skyMaterial?.SetShaderParameter("night_zenith_color", _nightSky.Darkened(.38f));
         _skyMaterial?.SetShaderParameter("night_horizon_color", _nightSky.Lightened(.08f));
+        _skyMaterial?.SetShaderParameter("twilight_color", region.FogColor.Lightened(.34f));
         _skyMaterial?.SetShaderParameter("sky_time_phase", region.Id.Sum(character => character) * .013f);
         ApplyTimeOfDay();
     }
