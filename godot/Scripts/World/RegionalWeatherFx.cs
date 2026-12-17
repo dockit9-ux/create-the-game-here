@@ -41,18 +41,42 @@ public partial class RegionalWeatherFx : Node3D
 
     public override void _Ready()
     {
-        _qualityScale = GameState.Instance.QualityPreset switch
-        {
-            "performance" => .55f,
-            "balanced" => .78f,
-            _ => 1f
-        };
+        _qualityScale = ResolveQualityScale();
+        GameState.Instance.SettingsChanged += OnSettingsChanged;
 
         _precipitation = CreateSystem("RegionalPrecipitation", 320);
         _secondary = CreateSystem("RegionalAtmosphere", 96);
         AddChild(_precipitation);
         AddChild(_secondary);
         ApplyWeatherProfile(IsActiveRegion ? WorldService.Instance.CurrentWeather : "clear");
+    }
+
+    private static float ResolveQualityScale() =>
+        GameState.Instance.QualityPreset switch
+        {
+            "performance" => .55f,
+            "balanced" => .78f,
+            _ => 1f
+        };
+
+    private void OnSettingsChanged()
+    {
+        float newScale = ResolveQualityScale();
+        if (Mathf.IsEqualApprox(newScale, _qualityScale))
+            return;
+
+        _qualityScale = newScale;
+        // Rebuild only this region's bounded weather emitters when the player
+        // changes quality. Candidate regions remain clear until committed.
+        ApplyWeatherProfile(IsActiveRegion
+            ? WorldService.Instance.CurrentWeather
+            : "clear");
+    }
+
+    public override void _ExitTree()
+    {
+        if (GameState.Instance is not null && GodotObject.IsInstanceValid(GameState.Instance))
+            GameState.Instance.SettingsChanged -= OnSettingsChanged;
     }
 
     public override void _Process(double delta)
