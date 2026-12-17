@@ -242,7 +242,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         int rewardItemCount,
         int currencyReward,
         string? bonusItemId = null,
-        int bonusItemCount = 0)
+        int bonusItemCount = 0,
+        bool startsOpened = false)
     {
         Identifier = stableId?.Trim() ?? "";
         ItemId = rewardItemId ?? "";
@@ -250,6 +251,13 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         CurrencyReward = Math.Max(0, currencyReward);
         BonusItemId = bonusItemId ?? "";
         BonusItemQuantity = Math.Max(0, bonusItemCount);
+        StartsOpened = startsOpened;
+        _cacheOpened = StartsOpened ||
+            (WorldPersistentState.Instance is not null &&
+             GodotObject.IsInstanceValid(WorldPersistentState.Instance) &&
+             WorldPersistentState.Instance.IsCacheOpened(Identifier));
+        if (_cacheOpened && IsInsideTree())
+            SetDisabledState();
     }
 
     /// <summary>Unity ResourceNodeInteractable.Configure equivalent.</summary>
