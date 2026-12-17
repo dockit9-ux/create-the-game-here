@@ -12,14 +12,77 @@ public partial class GameState : Node
     [Signal] public delegate void PlayerDamagedEventHandler(float amount);
     [Signal] public delegate void PlayerDefeatedEventHandler();
 
-    public float BaseMaximumHealth { get; set; } = 100;
-    public float MaxHealth { get; set; } = 100;
-    public float Health { get; set; } = 100;
-    public float BaseMaximumEnergy { get; set; } = 100;
-    public float MaxEnergy { get; set; } = 100;
-    public float Energy { get; set; } = 25;
-    public float MaxStamina { get; set; } = 100;
-    public float Stamina { get; set; } = 100;
+    private float _baseMaximumHealth = 100f;
+    private float _maxHealth = 100f;
+    private float _health = 100f;
+    private float _baseMaximumEnergy = 100f;
+    private float _maxEnergy = 100f;
+    private float _energy = 25f;
+    private float _maxStamina = 100f;
+    private float _stamina = 100f;
+
+    public float BaseMaximumHealth
+    {
+        get => _baseMaximumHealth;
+        set { if (IsFinite(value) && value >= 1f) _baseMaximumHealth = value; }
+    }
+
+    public float MaxHealth
+    {
+        get => _maxHealth;
+        set
+        {
+            if (!IsFinite(value) || value < 1f) return;
+            _maxHealth = value;
+            _health = Math.Clamp(_health, 0f, _maxHealth);
+        }
+    }
+
+    public float Health
+    {
+        get => _health;
+        set { if (IsFinite(value)) _health = Math.Clamp(value, 0f, _maxHealth); }
+    }
+
+    public float BaseMaximumEnergy
+    {
+        get => _baseMaximumEnergy;
+        set { if (IsFinite(value) && value >= 1f) _baseMaximumEnergy = value; }
+    }
+
+    public float MaxEnergy
+    {
+        get => _maxEnergy;
+        set
+        {
+            if (!IsFinite(value) || value < 1f) return;
+            _maxEnergy = value;
+            _energy = Math.Clamp(_energy, 0f, _maxEnergy);
+        }
+    }
+
+    public float Energy
+    {
+        get => _energy;
+        set { if (IsFinite(value)) _energy = Math.Clamp(value, 0f, _maxEnergy); }
+    }
+
+    public float MaxStamina
+    {
+        get => _maxStamina;
+        set
+        {
+            if (!IsFinite(value) || value < 1f) return;
+            _maxStamina = value;
+            _stamina = Math.Clamp(_stamina, 0f, _maxStamina);
+        }
+    }
+
+    public float Stamina
+    {
+        get => _stamina;
+        set { if (IsFinite(value)) _stamina = Math.Clamp(value, 0f, _maxStamina); }
+    }
     public const float StaminaRegenerationRate = 24f;
     public const float StaminaRegenerationDelay = .85f;
 
@@ -74,8 +137,14 @@ public partial class GameState : Node
         if (Instance == this) Instance = null!;
     }
 
+    private static bool IsFinite(float value) =>
+        !float.IsNaN(value) && !float.IsInfinity(value);
+
     public override void _Process(double delta)
     {
+        if (!double.IsFinite(delta) || delta <= 0)
+            return;
+
         if (_staminaRegenDelay > 0)
             _staminaRegenDelay = Math.Max(0, _staminaRegenDelay - delta);
         else if (Stamina < MaxStamina)
@@ -91,7 +160,7 @@ public partial class GameState : Node
 
     public void ApplyDamage(float amount)
     {
-        if (amount <= 0 || Health <= 0) return;
+        if (!IsFinite(amount) || amount <= 0 || Health <= 0) return;
         Health = Math.Max(0, Health - amount);
         EmitSignal(SignalName.PlayerDamaged, amount);
         EmitSignal(SignalName.StateChanged);
@@ -100,15 +169,20 @@ public partial class GameState : Node
 
     public void Heal(float amount)
     {
-        Health = Math.Min(MaxHealth,
-            Health + Math.Max(0, amount) * ProgressionHealingMultiplier);
+        if (!IsFinite(amount) || amount <= 0) return;
+        float multiplier = ProgressionHealingMultiplier;
+        if (!IsFinite(multiplier) || multiplier < 0) multiplier = 1f;
+        Health = Math.Min(MaxHealth, Health + amount * multiplier);
         EmitSignal(SignalName.StateChanged);
     }
 
     public bool SpendEnergy(float amount)
     {
-        float adjustedCost = Math.Max(0, amount) * ProgressionEnergyCostMultiplier;
-        if (amount < 0 || Energy < adjustedCost) return false;
+        if (!IsFinite(amount) || amount < 0) return false;
+        float multiplier = ProgressionEnergyCostMultiplier;
+        if (!IsFinite(multiplier) || multiplier < 0) return false;
+        float adjustedCost = amount * multiplier;
+        if (!IsFinite(adjustedCost) || Energy < adjustedCost) return false;
         Energy -= adjustedCost;
         EmitSignal(SignalName.StateChanged);
         return true;
@@ -116,15 +190,20 @@ public partial class GameState : Node
 
     public void RestoreEnergy(float amount)
     {
-        Energy = Math.Min(MaxEnergy,
-            Energy + Math.Max(0, amount) * ProgressionEnergyRegenerationMultiplier);
+        if (!IsFinite(amount) || amount <= 0) return;
+        float multiplier = ProgressionEnergyRegenerationMultiplier;
+        if (!IsFinite(multiplier) || multiplier < 0) multiplier = 1f;
+        Energy = Math.Min(MaxEnergy, Energy + amount * multiplier);
         EmitSignal(SignalName.StateChanged);
     }
 
     public bool SpendStamina(float amount)
     {
-        float adjustedCost = Math.Max(0, amount) * ProgressionStaminaCostMultiplier;
-        if (amount < 0 || Stamina < adjustedCost) return false;
+        if (!IsFinite(amount) || amount < 0) return false;
+        float multiplier = ProgressionStaminaCostMultiplier;
+        if (!IsFinite(multiplier) || multiplier < 0) return false;
+        float adjustedCost = amount * multiplier;
+        if (!IsFinite(adjustedCost) || Stamina < adjustedCost) return false;
         Stamina -= adjustedCost;
         _staminaRegenDelay = StaminaRegenerationDelay;
         EmitSignal(SignalName.StateChanged);
