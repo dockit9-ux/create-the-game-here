@@ -413,7 +413,7 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
     filename_id=actor_id.replace(".","_")
     name=f"EOTR_{family.title()}_{filename_id}"
     rig,mesh,collection=create_actor_collection_actor(name,family,actor_id,palette,style,seed)
-    folder=output_dir / {"enemy":"Enemies","boss":"Bosses","npc":"NPCs","merchant":"Merchants"}[family]
+    folder=output_dir / {"enemy":"enemies","boss":"bosses","npc":"npcs","merchant":"merchants"}[family]
     folder.mkdir(parents=True,exist_ok=True)
     path=folder/(name+".fbx")
     selected=[rig,mesh]+[obj for obj in bpy.context.scene.objects if obj.type=="EMPTY" and obj.parent==rig]
