@@ -10,6 +10,11 @@ public partial class QuestService : Node
     public event Action<string>? QuestCompleted;
     public Dictionary<string, QuestProgress> ActiveQuests { get; set; } = new();
     public HashSet<string> CompletedQuests { get; set; } = new();
+    /// <summary>
+    /// Durable world-event history. Objectives are not lost when the player
+    /// completes an event before meeting its quest giver.
+    /// </summary>
+    public Dictionary<string, int> SignalHistory { get; set; } = new(StringComparer.Ordinal);
 
     public override void _EnterTree() => Instance = this;
 
@@ -21,22 +26,30 @@ public partial class QuestService : Node
             return false;
         QuestProgress progress = new()
         {
-            ObjectiveProgress = definition.Objectives.ToDictionary(o => o.Id, _ => 0)
+            ObjectiveProgress = definition.Objectives.ToDictionary(
+                objective => objective.Id,
+                objective => Math.Min(objective.RequiredCount,
+                    SignalHistory.GetValueOrDefault(objective.SignalId)))
         };
         ActiveQuests[id] = progress;
 
-        // Discovery signals are intentionally one-shot and persisted by WorldService.
-        // A player who found a location before accepting its quest must not be soft-locked
-        // waiting for a BodyEntered event that will never fire again.
+        // Backfill one-shot events from world state for saves created before
+        // SignalHistory was introduced. New events are always reconciled above.
         const string discoveredPrefix = "world.location_discovered.";
         foreach (QuestObjectiveDefinition objective in definition.Objectives)
         {
-            if (!objective.SignalId.StartsWith(discoveredPrefix, StringComparison.Ordinal))
-                continue;
-
-            string locationId = objective.SignalId[discoveredPrefix.Length..];
-            if (WorldService.Instance.DiscoveredLocations.Contains(locationId))
-                progress.ObjectiveProgress[objective.Id] = objective.RequiredCount;
+            if (objective.SignalId.StartsWith(discoveredPrefix, StringComparison.Ordinal))
+            {
+                string locationId = objective.SignalId[discoveredPrefix.Length..];
+                if (WorldService.Instance.DiscoveredLocations.Contains(locationId))
+                    progress.ObjectiveProgress[objective.Id] = objective.RequiredCount;
+            }
+            else if (objective.SignalId == "world.mechanism_activated" &&
+                WorldPersistentState.Instance.ActivatedMechanismIds.Count > 0)
+            {
+                progress.ObjectiveProgress[objective.Id] = Math.Max(
+                    progress.ObjectiveProgress.GetValueOrDefault(objective.Id), 1);
+            }
         }
 
         progress.Completed = definition.Objectives.All(objective =>
@@ -62,6 +75,13 @@ public partial class QuestService : Node
     public int AddProgressBySignal(string signalId, int amount = 1)
     {
         if (string.IsNullOrWhiteSpace(signalId) || amount <= 0) return 0;
+
+        // Record the signal even when no quest is active. This lets future quest
+        // acceptance reconcile kills, resources, discoveries and world actions
+        // already performed during natural exploration.
+        long accumulated = (long)SignalHistory.GetValueOrDefault(signalId) + amount;
+        SignalHistory[signalId] = (int)Math.Clamp(accumulated, 0L, 100_000L);
+
         int changed = 0;
         foreach (string questId in ActiveQuests.Keys.ToArray())
         {
@@ -131,11 +151,16 @@ public partial class QuestService : Node
     public QuestSnapshot Capture() => new()
     {
         ActiveQuests = ActiveQuests.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
-        CompletedQuests = CompletedQuests.ToArray()
+        CompletedQuests = CompletedQuests.ToArray(),
+        SignalHistory = new(SignalHistory, StringComparer.Ordinal)
     };
 
     public void Restore(QuestSnapshot snapshot)
     {
+        SignalHistory = (snapshot.SignalHistory ?? new())
+            .Where(pair => !string.IsNullOrWhiteSpace(pair.Key) && pair.Value > 0)
+            .ToDictionary(pair => pair.Key,
+                pair => Math.Clamp(pair.Value, 0, 100_000), StringComparer.Ordinal);
         ActiveQuests = (snapshot.ActiveQuests ?? new())
             .Where(pair => GameCatalog.Quests.ContainsKey(GameCatalog.NormalizeQuestId(pair.Key)))
             .ToDictionary(pair => GameCatalog.NormalizeQuestId(pair.Key), pair => pair.Value.Clone());
@@ -155,6 +180,9 @@ public partial class QuestService : Node
 
     public void RestoreLegacy(string[] completedQuestIds, Dictionary<string, Dictionary<string, int>> activeProgress)
     {
+        // Legacy Unity save formats did not persist event history. Keep it empty;
+        // current world state is used for one-shot location/mechanism backfill.
+        SignalHistory = new(StringComparer.Ordinal);
         CompletedQuests = (completedQuestIds ?? []).Select(GameCatalog.NormalizeQuestId)
             .Where(GameCatalog.Quests.ContainsKey).ToHashSet();
         ActiveQuests.Clear();
@@ -191,4 +219,5 @@ public sealed class QuestSnapshot
 {
     public Dictionary<string, QuestProgress>? ActiveQuests { get; set; } = new();
     public string[]? CompletedQuests { get; set; } = [];
+    public Dictionary<string, int>? SignalHistory { get; set; } = new(StringComparer.Ordinal);
 }
