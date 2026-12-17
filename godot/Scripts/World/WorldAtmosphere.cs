@@ -10,7 +10,7 @@ namespace EchoesOfTheRift.World;
 /// </summary>
 public partial class WorldAtmosphere : Node
 {
-    [Export] public float DayLengthSeconds { get; set; } = 900f;
+    [Export] public float DayLengthSeconds { get; set; } = 1200f;
     [Export] public float WeatherChangeInterval { get; set; } = 35f;
 
     private Godot.Environment? _environment;
@@ -57,9 +57,26 @@ public partial class WorldAtmosphere : Node
         }
     }
 
-    private void RefreshRegionPalette()
+    /// <summary>Unity WorldAtmosphereController.Configure equivalent.</summary>
+    public void Configure(
+        DirectionalLight3D? directionalLight,
+        RegionDefinition region,
+        float dayDurationSeconds = 1200f)
     {
-        RegionDefinition region = WorldService.Instance.CurrentRegion;
+        if (directionalLight is not null && GodotObject.IsInstanceValid(directionalLight))
+            _sun = directionalLight;
+        DayLengthSeconds = float.IsFinite(dayDurationSeconds)
+            ? Math.Max(60f, dayDurationSeconds)
+            : 1200f;
+        ApplyRegion(region);
+    }
+
+    /// <summary>Unity WorldAtmosphereController.ApplyRegion equivalent.</summary>
+    public void ApplyRegion(RegionDefinition? region)
+    {
+        if (region is null)
+            return;
+
         _nightSky = region.FogColor.Darkened(.55f);
         _daySky = region.AmbientColor.Darkened(.12f);
         _skyMaterial?.SetShaderParameter("day_zenith_color", _daySky.Lightened(.18f));
@@ -70,6 +87,44 @@ public partial class WorldAtmosphere : Node
         _skyMaterial?.SetShaderParameter("sky_time_phase", region.Id.Sum(character => character) * .013f);
         ApplyTimeOfDay();
     }
+
+    /// <summary>Unity normalized 0..1 time-of-day API, backed by the persistent 24-hour world clock.</summary>
+    public void SetTimeOfDay(float normalizedTime)
+    {
+        if (!float.IsFinite(normalizedTime) ||
+            WorldService.Instance is null ||
+            !GodotObject.IsInstanceValid(WorldService.Instance))
+            return;
+
+        WorldService.Instance.WorldTimeHours = Mathf.PosMod(normalizedTime, 1f) * 24f;
+        ApplyTimeOfDay();
+        SaveService.Instance.RequestAutosave();
+    }
+
+    /// <summary>Unity WorldAtmosphereController.SetWeather equivalent.</summary>
+    public bool SetWeather(string weatherId)
+    {
+        if (!IsActiveRegion)
+            return false;
+        return WorldService.Instance.SetWeather(weatherId);
+    }
+
+    /// <summary>
+    /// Mobile counterpart to Unity ConfigureWeatherParticles. Godot uses one
+    /// bounded GPUParticles3D weather controller instead of dozens of authored
+    /// PC-oriented ParticleSystem bindings.
+    /// </summary>
+    public void ConfigureWeatherParticles(RegionalWeatherFx? weatherFx)
+    {
+        if (weatherFx is null || !GodotObject.IsInstanceValid(weatherFx))
+            return;
+        weatherFx.ApplyWeatherProfile(IsActiveRegion
+            ? WorldService.Instance.CurrentWeather
+            : "clear");
+    }
+
+    private void RefreshRegionPalette() =>
+        ApplyRegion(WorldService.Instance.CurrentRegion);
 
     private void OnRegionChanged(string _regionId)
     {
@@ -98,7 +153,7 @@ public partial class WorldAtmosphere : Node
             if (weather.Length > 1)
             {
                 string next = weather[GD.RandRange(0, weather.Length - 1)];
-                WorldService.Instance.CurrentWeather = next;
+                WorldService.Instance.SetWeather(next);
             }
         }
         ApplyTimeOfDay();
