@@ -223,6 +223,9 @@ public partial class MainMenuController : Control
         AddSlider(column!, LocaleService.Instance.IsRtl ? "الصوت الرئيسي" : "Master volume",
             0, 1, .05, GameState.Instance.MasterVolume,
             value => AudioManager.Instance.SetVolume("Master", (float)value));
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "صوت الحوار" : "Dialogue volume",
+            0, 1, .05, GameState.Instance.DialogueVolume,
+            value => AudioManager.Instance.SetVolume("Dialogue", (float)value));
         AddSectionTitle(column!, LocaleService.Instance.Text("quality"));
         foreach (string preset in new[] { "low", "medium", "high", "ultra" })
         {
