@@ -152,7 +152,8 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return false;
 
         GD.Print($"[EOTR][WORLD] Original population spawned for '{_region.Id}': " +
-            $"{population.Enemies} enemies, {population.Bosses} active boss, {population.Npcs} NPCs.");
+            $"{population.Enemies} enemies, {population.Bosses} active boss, " +
+            $"{population.Npcs} NPCs and {population.Shopkeepers} shopkeepers.");
         return true;
     }
 
