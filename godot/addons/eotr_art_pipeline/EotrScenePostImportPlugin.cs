@@ -277,17 +277,33 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 continue;
 
             string nodeName = mesh.Name.ToString();
-            bool isWater = nodeName.Contains("River", StringComparison.OrdinalIgnoreCase) ||
+            bool meshLooksLikeWater = nodeName.Contains("River", StringComparison.OrdinalIgnoreCase) ||
                 nodeName.Contains("Water", StringComparison.OrdinalIgnoreCase);
-            bool isWindFoliage = nodeName.Contains("Canopy", StringComparison.OrdinalIgnoreCase) ||
-                nodeName.Contains("FernBlade", StringComparison.OrdinalIgnoreCase);
-            if (!isWater && !isWindFoliage)
-                continue;
+            bool meshLooksLikeFoliage = nodeName.Contains("Canopy", StringComparison.OrdinalIgnoreCase) ||
+                nodeName.Contains("Fern", StringComparison.OrdinalIgnoreCase) ||
+                nodeName.Contains("Foliage", StringComparison.OrdinalIgnoreCase);
+            bool meshHasWater = false;
+            bool meshHasFoliage = false;
 
+            // Godot's FBX import can combine many Blender objects into a single
+            // MeshInstance3D with multiple material surfaces. Classify each imported
+            // surface by its authored Blender material/surface name as well as node name.
             for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
             {
                 Material? source = mesh.GetSurfaceOverrideMaterial(surface) ??
                     mesh.Mesh.SurfaceGetMaterial(surface);
+                string materialName = source?.ResourceName ?? "";
+                string surfaceName = mesh.Mesh.SurfaceGetName(surface).ToString();
+                string identity = $"{nodeName} {surfaceName} {materialName}";
+
+                bool isWater = meshLooksLikeWater ||
+                    identity.Contains("River_Enamel", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("Water", StringComparison.OrdinalIgnoreCase);
+                bool isWindFoliage = meshLooksLikeFoliage ||
+                    identity.Contains("Deep_Foliage", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("Forest_Canopy", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("Fern_Green", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("Leaf", StringComparison.OrdinalIgnoreCase);
 
                 if (isWater)
                 {
@@ -304,8 +320,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     }
                     mesh.SetSurfaceOverrideMaterial(surface, material);
                     waterSurfaces++;
+                    meshHasWater = true;
                     continue;
                 }
+
+                if (!isWindFoliage)
+                    continue;
 
                 var foliage = new ShaderMaterial { Shader = foliageShader };
                 if (source is StandardMaterial3D standardFoliage)
@@ -322,13 +342,16 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     }
                 }
                 foliage.SetShaderParameter("instance_phase",
-                    (float)((mesh.GetInstanceId() % 1009) * .00621));
+                    (float)((mesh.GetInstanceId() % 1009) * .00621 + surface * .173));
                 mesh.SetSurfaceOverrideMaterial(surface, foliage);
                 foliageSurfaces++;
+                meshHasFoliage = true;
             }
 
-            mesh.SetMeta("eotr_dynamic_wind", isWindFoliage);
-            mesh.SetMeta("eotr_animated_water", isWater);
+            if (meshHasFoliage)
+                mesh.SetMeta("eotr_dynamic_wind", true);
+            if (meshHasWater)
+                mesh.SetMeta("eotr_animated_water", true);
         }
 
         root.SetMeta("eotr_water_shader_surface_count", waterSurfaces);
