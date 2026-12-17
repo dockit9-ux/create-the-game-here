@@ -79,7 +79,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         ):
             self.assertNotIn(unsupported_setting, profile)
 
-    def test_original_hero_and_npc_materials_receive_mobile_body_armour_and_energy_pbr(self):
+    def test_original_character_surfaces_receive_mobile_pbr_and_preserve_channels(self):
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         shader = read("godot/shaders/eotr_character_pbr_mobile.gdshader")
         test_runner = read("godot/Scripts/Tests/TestRunner.cs")
@@ -96,8 +96,10 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("emission_pulse", shader)
         self.assertNotIn("SSS_STRENGTH", shader)
         self.assertIn("hasBodyPbr", test_runner)
-        self.assertIn("hasArmourPbr", test_runner)
-        self.assertIn("hasEnergyPbr", test_runner)
+        self.assertIn("authoredStandardSurfaceCount", test_runner)
+        self.assertIn("convertedMobilePbrSurfaceCount", test_runner)
+        self.assertIn("allOriginalSurfacesUseMobilePbr", test_runner)
+        self.assertIn("convertedMobilePbrSurfaceCount == authoredStandardSurfaceCount", test_runner)
 
     def test_unity_quest_signal_bus_has_a_public_godot_event_bridge_and_saved_history(self):
         unity_bus = read("Assets/EchoesOfTheRift/Runtime/Quests/QuestSignalBus.cs")
