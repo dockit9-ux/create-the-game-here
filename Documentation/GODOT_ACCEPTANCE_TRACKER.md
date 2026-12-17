@@ -9,9 +9,9 @@ Updated: 2026-12-17. Active work branch: `feature/full-source-parity-no-apk`, ba
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
-| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #225 | Passed |
-| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 33 actor scenes in run #225 | Passed |
-| C# smoke suite | **211 passed, 0 failed** in source-validation run #225 | Passed |
+| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #281 | Passed |
+| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 33 actor scenes in run #281 | Passed |
+| C# smoke suite | **218 passed, 0 failed** in source-validation run #281 | Passed |
 | Android ARM64 debug export | Historical run #94 only; current source-validation workflow intentionally exports no APK | Historical evidence only |
 | APK package checks | Historical run #94 ZIP/manifest/ABI checks; no new package has been created under the owner’s no-APK instruction | Historical evidence only |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in historical run #94 payload | Historical evidence only |
@@ -23,7 +23,7 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 ## Source and art preservation
 
 - Original Unity project source remains preserved under `Assets/EchoesOfTheRift/`; it is the migration reference and is not disposable.
-- Snapshot on 2026-12-17: 86 original Unity runtime C# scripts, 9 Unity Editor C# tools, and 60 Godot C# scripts. The Godot count is a file count only; it does not imply all 86 Unity runtime behaviors have full parity.
+- Snapshot on 2026-12-17: 86 original Unity runtime C# scripts, 9 Unity Editor C# tools, and 64 Godot C# files (61 runtime scripts and 3 editor add-on files). The Godot count is a file count only; it does not imply all 86 Unity runtime behaviors have full parity.
 - The Godot tree contains 57 FBX resources: 4 hero forms, 20 region LOD/collision resources across 5 regions, and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants). Original hero/Verdant source assets and the master Blender scene remain byte-preserved; additions are separate derived Blender outputs.
 - Original master Blender source scene, original generator and original manifest remain preserved; new region/actor/quest/weather derivatives are created by separate additive workflows and never overwrite the master source.
 - Not all 86 Unity runtime scripts have been ported. Port work is tracked module-by-module in `GODOT_SOURCE_PORT_LEDGER.md`.
@@ -153,3 +153,16 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - The same test confirms the source legacy file is retained, a new checksummed Godot envelope is written, and the converted slot can be loaded again. It backs up and restores any pre-existing test paths and all live service snapshots after the test.
 - The fixture exposed that equipment/skill maximum recalculation could inadvertently heal/refill a legacy player during migration. `ImportUnitySave` now recalculates maximum resources then restores the exact saved absolute Health/Energy/Stamina values, clamped only by the resulting maximums.
 - This remains a headless regression test, not proof of Android process-kill, cloud backup or long-session lifecycle acceptance. No APK was exported.
+
+## Latest cinematic presentation and combat feedback — run #281 (2026-12-17)
+
+- [Godot no-APK validation run #281](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50066935406), commit `f113f5c1`: source validator, all 86/9 inventory audit checks, 240 Python repository tests, Godot 4.8 Mono/.NET 10 build, resource import, **218 Godot C# tests / 0 failures**, and the final no-APK assertion all passed.
+- The main menu now stages the preserved Verdant Reach LOD0 and original Rift Awakening hero FBX in a 3D scene with a slow camera move, filmic/fog/glow lighting, five ancient-source lights and a bounded GPU mote layer. Decorative meshes/particles are additive presentation only; they do not replace source hero or environment geometry.
+- The opening cinematic now uses the original imported hero and Verdant Reach environment in a 3D SubViewport, animated camera movement, five source lights, atmospheric motes and five Arabic/English story captions. Its skip path transitions through a fade to gameplay.
+- Four form-specific transformation profiles now drive different aura colours, camera orbit/FOV, ring expansion, lighting and bounded particle bursts. Reveal callbacks use the corresponding original Blender/FBX signature clips; the cinematic restores camera/input state on completion or skip.
+- AudioManager now creates original procedural adaptive score, regional/weather ambience and 15 synthesized event cues through separate Music/SFX/Ambience streams. Hooks cover menu/opening/exploration/dialogue/combat/boss/transformation, combat attacks/impacts/critical/parry/dodge/abilities, UI, NPC dialogue, world interactions, discoveries, quest completion, boss phase and boss defeat.
+- Confirmed enemy hits now create floating 3D damage numbers with stronger critical presentation. Third-person camera impacts are short, return to their authored rest pose, are reduced by the existing accessibility setting, and are stopped before transformation camera choreography takes ownership.
+- BossReady now triggers a localized boss encounter banner and boss score; phase changes reinforce the boss cue, and removing the last boss restores the exploration score.
+- These changes are presentation/system foundations, not final AAA content acceptance. The procedural score is not a substitute for final composed/licensed music and recorded SFX/voice; the five base regions still need authored interiors/props/nav, the narrative needs full quest/story arcs and final cinematic content, and all art/audio/touch/performance must be reviewed on the Realme X2 Pro.
+- Headless shutdown still reports non-fatal EditorSettings/PhysicsServer/renderer/Jolt teardown diagnostics after the 218 passing assertions. They remain tracked; no claim of zero runtime errors or device stability is made.
+- Unity source parity remains **0/86 runtime and 0/9 Editor tools accepted as complete**. The project release manifest still has 16 false gates; no Android APK was exported.
