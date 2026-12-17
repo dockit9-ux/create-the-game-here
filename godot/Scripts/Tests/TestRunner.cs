@@ -312,6 +312,8 @@ public partial class TestRunner : Node
             criticalDamageNumber.FontSize >= 40 &&
             criticalDamageNumber.NoDepthTest,
             "critical_hits_create_high_visibility_billboard_damage_feedback");
+        if (criticalDamageNumber is not null && GodotObject.IsInstanceValid(criticalDamageNumber))
+            criticalDamageNumber.QueueFree();
         damageTestParent.Free();
 
         Check(GameCatalog.Regions.Count == 5, "five_world_regions");
@@ -1077,19 +1079,11 @@ public partial class TestRunner : Node
 
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
 
-        // Let short-lived presentation tweens (notably floating critical-damage
-        // labels) finish before cleanup. Then release every temporary test-scene
-        // child and allow the physics/render servers an additional frame window.
-        // This affects only the headless test runner, never the game runtime.
-        GetTree().CreateTimer(1.0).Timeout += () =>
-        {
-            foreach (Node child in GetChildren())
-                if (GodotObject.IsInstanceValid(child))
-                    child.QueueFree();
-
-            GetTree().CreateTimer(.15).Timeout += () =>
-                GetTree().Quit(_failed == 0 ? 0 : 1);
-        };
+        // Flush queued nodes, physics shapes and renderer instances before the
+        // headless test process exits. Short-lived presentation used by an assertion
+        // is freed explicitly immediately after that assertion.
+        GetTree().CreateTimer(.12).Timeout += () =>
+            GetTree().Quit(_failed == 0 ? 0 : 1);
     }
 
     private bool TestUnityLegacySaveV8Migration()
