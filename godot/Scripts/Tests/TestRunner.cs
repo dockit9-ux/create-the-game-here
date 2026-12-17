@@ -749,6 +749,8 @@ public partial class TestRunner : Node
             "blender_astral_has_original_rig_and_unique_technique");
         Check(await TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftSovereign.fbx", "Ultimate_VoidImpact"),
             "blender_sovereign_has_original_rig_and_unique_ultimate");
+        Check(await TestOriginalHeroFormVisualSwitching(),
+            "unity_transformation_visual_set_contract_preserved_by_original_godot_hero_rig_scene_switching");
         Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
             "original_verdant_environment_lod0_imports");
         Check(TestOriginalEnvironmentShaderImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
@@ -1519,6 +1521,81 @@ public partial class TestRunner : Node
                 File.WriteAllBytes(path, bytes);
             }
         }
+    }
+
+    private async Task<bool> TestOriginalHeroFormVisualSwitching()
+    {
+        PackedScene? packed = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
+        if (packed is null || !packed.CanInstantiate())
+            return false;
+
+        Actors.PlayerCharacter? player = packed.Instantiate<Actors.PlayerCharacter>();
+        if (player is null)
+            return false;
+
+        AddChild(player);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        Node3D visual = player.GetNode<Node3D>("Visual");
+        Actors.HeroAnimationDriver driver =
+            player.GetNode<Actors.HeroAnimationDriver>("HeroAnimationDriver");
+
+        bool originalBaseRigIsActive = HasSingleImportedHero(visual, "RiftAwakening") &&
+            driver.HasAnimationTree &&
+            driver.AvailableClips.Contains("Idle") &&
+            driver.AvailableClips.Contains("Walk") &&
+            driver.AvailableClips.Contains("Run");
+
+        string[] forms =
+        [
+            "wildheart_ascension",
+            "astral_ascendant",
+            "rift_sovereign",
+            "rift_awakening"
+        ];
+        string[] suffixes =
+        [
+            "WildheartAscension",
+            "AstralAscendant",
+            "RiftSovereign",
+            "RiftAwakening"
+        ];
+        string[] uniqueClips =
+        [
+            "Finisher_Wildheart",
+            "Technique_CelestialSpear",
+            "Ultimate_VoidImpact",
+            "Technique_RiftBlast"
+        ];
+
+        bool everySwitchUsesOneOriginalRig = true;
+        for (int index = 0; index < forms.Length; index++)
+        {
+            player.ApplyFormVisual(forms[index]);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            bool correctModel = HasSingleImportedHero(visual, suffixes[index]);
+            bool correctAnimationTree = driver.HasAnimationTree &&
+                driver.AvailableClips.Contains("Idle") &&
+                driver.AvailableClips.Contains("Walk") &&
+                driver.AvailableClips.Contains(uniqueClips[index]);
+            everySwitchUsesOneOriginalRig &= correctModel && correctAnimationTree;
+        }
+
+        player.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        return originalBaseRigIsActive && everySwitchUsesOneOriginalRig;
+    }
+
+    private static bool HasSingleImportedHero(Node3D visual, string expectedSuffix)
+    {
+        Node[] imported = visual.GetChildren()
+            .Where(child => child.Name.ToString().StartsWith(
+                "ImportedForm_", StringComparison.Ordinal))
+            .ToArray();
+        return imported.Length == 1 &&
+            imported[0].Name.ToString() == "ImportedForm_" + expectedSuffix &&
+            imported[0] is Node3D;
     }
 
     private async Task<bool> TestHeroAssetImport(string resourcePath, string uniqueClip)
