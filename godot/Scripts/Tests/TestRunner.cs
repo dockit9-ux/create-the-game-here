@@ -288,6 +288,8 @@ public partial class TestRunner : Node
                 World.ActorSceneCatalog.NpcScenePath(npcId), npcClips),
                 "original_npc_rig_skin_and_dialogue_clips_" + npcId.Replace('.', '_'));
         }
+        Check(GameCatalog.NpcById.Keys.All(World.NpcDialogueController.HasOriginalNpcPortrait),
+            "every_dialogue_character_has_an_original_rigged_3d_portrait_scene");
 
         Check(Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(true) - .42f) < .001f &&
             Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(false) - 1f) < .001f,
