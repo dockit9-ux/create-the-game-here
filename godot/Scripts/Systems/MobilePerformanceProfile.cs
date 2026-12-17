@@ -33,7 +33,6 @@ public partial class MobilePerformanceProfile : Node
                 state.ShadowsEnabled = false;
                 state.ShadowQuality = 0;
                 state.ShadowDistance = 20f;
-                state.SoftParticles = false;
                 break;
 
             case "balanced":
@@ -42,7 +41,6 @@ public partial class MobilePerformanceProfile : Node
                 state.ShadowsEnabled = true;
                 state.ShadowQuality = 1;
                 state.ShadowDistance = 38f;
-                state.SoftParticles = true;
                 break;
 
             case "high":
