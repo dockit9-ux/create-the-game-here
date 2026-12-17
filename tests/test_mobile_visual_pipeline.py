@@ -167,6 +167,26 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ETC2/ASTC mobile texture import compression is not enabled", validator)
         self.assertIn("Enforce complete-game release gates before any Android toolchain setup", android_workflow)
 
+    def test_android_diagnostics_reports_streaming_audio_hitstop_and_quality_budgets(self):
+        overlay = read("godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs")
+        streamer = read("godot/Scripts/World/RegionActorStreamingManager.cs")
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        hitstop = read("godot/Scripts/Systems/CombatHitStopController.cs")
+
+        for metric in (
+            "LastTrackedActorCount", "LastVisibleActorCount", "LastSimulatedActorCount",
+            "ActiveSoundVoices", "ActiveDialogueVoices", "MusicUnderruns",
+            "AmbienceUnderruns", "SfxUnderruns", "DialogueUnderruns",
+            "CombatHitStopController.Instance", "GC.GetTotalMemory",
+            "GameState.Instance.QualityPreset", "GameState.Instance.TargetFrameRate",
+        ):
+            self.assertIn(metric, overlay)
+        self.assertIn('"region_actor_streamers"', overlay)
+        self.assertIn('AddToGroup("region_actor_streamers")', streamer)
+        self.assertIn("IsActiveRegion", streamer)
+        self.assertIn("RestoreTimeScale", hitstop)
+        self.assertIn("DialogueUnderruns", audio)
+
     def test_original_procedural_audio_has_weather_specific_ambience_and_transition_cues(self):
         audio = read("godot/Scripts/Systems/AudioManager.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
