@@ -939,6 +939,43 @@ public partial class TestRunner : Node
             QuestService.Instance.CompletedQuests.Contains("quest.verdant.roots_that_remember"),
             "regional_side_quest_progresses_from_real_resource_and_discovery_signals_and_claims_reward");
 
+        bool CompleteRegionalQuest(string questId, params Action[] worldEvents)
+        {
+            if (!QuestService.Instance.Accept(questId)) return false;
+            foreach (Action worldEvent in worldEvents)
+                worldEvent();
+            bool completed = QuestService.Instance.ActiveQuests.TryGetValue(
+                questId, out QuestProgress? progress) && progress.Completed;
+            return completed && QuestService.Instance.ClaimReward(questId) &&
+                QuestService.Instance.CompletedQuests.Contains(questId);
+        }
+
+        string previousRegionForQuestTests = GameState.Instance.CurrentRegion;
+        GameState.Instance.CurrentRegion = "ember_scar";
+        bool baranQuestCompleted = CompleteRegionalQuest("quest.ember.ashen_pottery",
+            () => WorldService.Instance.DiscoverLocation("loc.ember.obsidian_mine"),
+            () => WorldService.Instance.RecordResourceGathered("item.ember_core", 2));
+
+        GameState.Instance.CurrentRegion = "frostveil";
+        bool heliaQuestCompleted = CompleteRegionalQuest("quest.frost.windward_records",
+            () => WorldService.Instance.DiscoverLocation("loc.frost.windward_observatory"),
+            () => WorldService.Instance.DiscoverLocation("loc.frost.blueglass_cavern"));
+
+        GameState.Instance.CurrentRegion = "drowned_mire";
+        bool sadaQuestCompleted = CompleteRegionalQuest("quest.mire.last_lantern",
+            () => QuestService.Instance.AddProgressBySignal("world.campfire_used"),
+            () => WorldService.Instance.DiscoverLocation("loc.mire.sunken_ferry"));
+
+        GameState.Instance.CurrentRegion = "hollow_citadel";
+        bool orinQuestCompleted = CompleteRegionalQuest("quest.citadel.names_in_ash",
+            () => WorldService.Instance.DiscoverLocation("loc.citadel.ashen_archive"),
+            () => WorldService.Instance.RecordMechanismActivated());
+        GameState.Instance.CurrentRegion = previousRegionForQuestTests;
+
+        Check(baranQuestCompleted && heliaQuestCompleted && sadaQuestCompleted &&
+            orinQuestCompleted && GameCatalog.Quests.Count == 13,
+            "all_five_regional_side_quests_complete_from_their_actual_world_events_and_claim_rewards");
+
         Check(EquipmentService.Instance.IsWeaponUnlocked("weapon.training_sword"),
             "starter_weapon_unlocked");
         Check(EquipmentService.Instance.IsArmourUnlocked("armour.traveler"),
