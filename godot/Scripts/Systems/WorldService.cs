@@ -8,7 +8,7 @@ public partial class WorldService : Node
 {
     public static WorldService Instance { get; private set; } = null!;
     /// <summary>Raised when a region has been requested but is not yet committed.</summary>
-    public event Action<string, Vector3, bool>? RegionTransitionRequested;
+    public event Action<string, Vector3, Quaternion, bool>? RegionTransitionRequested;
     /// <summary>Raised only after the destination scene has passed readiness checks and committed.</summary>
     public event Action<string>? RegionChanged;
     public event Action<string>? RegionDiscovered;
@@ -79,8 +79,12 @@ public partial class WorldService : Node
         if (RegionTransitionRequested is null)
             return false;
 
-        Vector3 requestedSpawn = RegionSpawnPosition(id);
-        RegionTransitionRequested.Invoke(id, requestedSpawn, true);
+        Transform3D authoredSpawn = RegionSpawnTransform(id);
+        RegionTransitionRequested.Invoke(
+            id,
+            authoredSpawn.Origin,
+            authoredSpawn.Basis.GetRotationQuaternion(),
+            true);
         return true;
     }
 
@@ -88,7 +92,11 @@ public partial class WorldService : Node
     /// Commits a destination only after WorldRegionLoader has made the authored
     /// scene ready. Failed transitions must never call this method.
     /// </summary>
-    public void CommitRegionTransition(string regionId, Vector3 spawnPosition)
+    public void CommitRegionTransition(string regionId, Vector3 spawnPosition) =>
+        CommitRegionTransition(regionId, spawnPosition, GameState.Instance.PlayerRotation);
+
+    public void CommitRegionTransition(
+        string regionId, Vector3 spawnPosition, Quaternion spawnRotation)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         if (!GameCatalog.Regions.Any(region => region.Id == id) ||
@@ -97,6 +105,7 @@ public partial class WorldService : Node
 
         GameState.Instance.CurrentRegion = id;
         GameState.Instance.PlayerPosition = spawnPosition;
+        GameState.Instance.PlayerRotation = NormalizeRotation(spawnRotation);
         if (DiscoveredRegions.Add(id))
             RegionDiscovered?.Invoke(id);
 
@@ -109,19 +118,19 @@ public partial class WorldService : Node
         SaveService.Instance.RequestAutosave();
     }
 
-    public Vector3 RegionSpawnPosition(string regionId)
+    public Transform3D RegionSpawnTransform(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         foreach (Node node in GetTree().GetNodesInGroup("region_spawn_points"))
         {
             if (node is RegionSpawnPoint spawnPoint &&
                 GameCatalog.NormalizeRegionId(spawnPoint.RegionId) == id)
-                return spawnPoint.GlobalPosition;
+                return spawnPoint.GlobalTransform;
         }
 
-        // Preserved fallback spawn coordinates are used only when a source-authored
-        // RegionSpawnPoint is not present in the currently loaded region scene.
-        return id switch
+        // Fallback positions are preserved from Unity. Authored Godot markers
+        // supply the full position and orientation whenever they are present.
+        Vector3 fallback = id switch
         {
             "verdant_reach" => new Vector3(0, 1, 0),
             "ember_scar" => new Vector3(-18, .7f, 18),
@@ -130,7 +139,15 @@ public partial class WorldService : Node
             "hollow_citadel" => new Vector3(-18, .8f, 18),
             _ => Vector3.Zero
         };
+        return new Transform3D(Basis.Identity, fallback);
     }
+
+    public Vector3 RegionSpawnPosition(string regionId) =>
+        RegionSpawnTransform(regionId).Origin;
+
+    public Quaternion RegionSpawnRotation(string regionId) =>
+        RegionSpawnTransform(regionId).Basis.GetRotationQuaternion();
+
 
     public bool DiscoverRegion(string regionId)
     {
@@ -194,7 +211,10 @@ public partial class WorldService : Node
             location.Kind == MapLocationKind.Shrine &&
             ActivatedShrines.Contains(location.Id));
 
-    public bool FastTravel(string regionId, Vector3 spawnPosition)
+    public bool FastTravel(string regionId, Vector3 spawnPosition) =>
+        FastTravel(regionId, spawnPosition, GameState.Instance.PlayerRotation);
+
+    public bool FastTravel(string regionId, Vector3 spawnPosition, Quaternion spawnRotation)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         if (!DiscoveredRegions.Contains(id) || !HasOriginalEnvironment(id) ||
@@ -204,8 +224,29 @@ public partial class WorldService : Node
         if (RegionTransitionRequested is null)
             return false;
 
-        RegionTransitionRequested.Invoke(id, spawnPosition, false);
+        RegionTransitionRequested.Invoke(id, spawnPosition, NormalizeRotation(spawnRotation), false);
         return true;
+    }
+
+    public bool FastTravel(MapLocationDefinition location)
+    {
+        if (location is null ||
+            !location.SupportsFastTravel ||
+            location.Kind != MapLocationKind.Shrine ||
+            !DiscoveredLocations.Contains(location.Id) ||
+            !ActivatedShrines.Contains(location.Id))
+            return false;
+
+        return FastTravel(location.RegionId, location.TravelPosition, location.TravelRotation);
+    }
+
+    public static Quaternion NormalizeRotation(Quaternion rotation)
+    {
+        if (!float.IsFinite(rotation.X) || !float.IsFinite(rotation.Y) ||
+            !float.IsFinite(rotation.Z) || !float.IsFinite(rotation.W) ||
+            rotation.LengthSquared() < .0001f)
+            return Quaternion.Identity;
+        return rotation.Normalized();
     }
 
     public bool MarkBossDefeated(string bossId)
