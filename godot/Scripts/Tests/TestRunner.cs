@@ -284,6 +284,10 @@ public partial class TestRunner : Node
                 "original_npc_rig_skin_and_dialogue_clips_" + npcId.Replace('.', '_'));
         }
 
+        Check(Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(true) - .42f) < .001f &&
+            Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(false) - 1f) < .001f,
+            "camera_impact_respects_reduced_camera_shake_accessibility_setting");
+
         var damageTestParent = new Node3D { Name = "DamageContractTestParent" };
         var damageTestSource = new Node3D { Name = "DamageContractTestSource" };
         var damageTestEnemy = new Actors.EnemyCharacter
@@ -297,10 +301,17 @@ public partial class TestRunner : Node
         damageTestEnemy.Configure("riftling");
         float healthBeforeDamageContract = damageTestEnemy.Health;
         damageTestEnemy.ReceiveDamage(new DamageInfo(
-            5f, damageTestEnemy.GlobalPosition, Vector3.Right, damageTestSource));
+            5f, damageTestEnemy.GlobalPosition, Vector3.Right, damageTestSource, isCritical: true));
         Check(damageTestEnemy.Health < healthBeforeDamageContract &&
             damageTestEnemy.IsAlive,
             "damage_info_routes_through_enemy_receiver_and_preserves_liveness");
+        Label3D? criticalDamageNumber = GetTree().CurrentScene?
+            .FindChild("CriticalDamageNumber", recursive: true, owned: false) as Label3D;
+        Check(criticalDamageNumber is not null &&
+            criticalDamageNumber.Billboard == BaseMaterial3D.BillboardModeEnum.Enabled &&
+            criticalDamageNumber.FontSize >= 40 &&
+            criticalDamageNumber.NoDepthTest,
+            "critical_hits_create_high_visibility_billboard_damage_feedback");
         damageTestParent.Free();
 
         Check(GameCatalog.Regions.Count == 5, "five_world_regions");
