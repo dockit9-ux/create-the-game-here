@@ -36,6 +36,30 @@ public partial class TestRunner : Node
             Math.Abs(World.NpcDialogueController.CalculateTypewriterDuration(1000) - 2.2f) < .001f,
             "localized_dialogue_typewriter_uses_bounded_readable_reveal_duration");
 
+        var performanceProfileProbe = new GameState { TargetFrameRate = 90 };
+        bool performanceConfigured =
+            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "performance") &&
+            performanceProfileProbe.QualityPreset == "performance" &&
+            Math.Abs(performanceProfileProbe.RenderScale - .70f) < .001f &&
+            !performanceProfileProbe.ShadowsEnabled &&
+            performanceProfileProbe.ShadowQuality == 0 &&
+            !performanceProfileProbe.SoftParticles;
+        bool balancedConfigured =
+            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "balanced") &&
+            performanceProfileProbe.ShadowsEnabled &&
+            performanceProfileProbe.ShadowQuality == 1 &&
+            performanceProfileProbe.SoftParticles;
+        bool highConfigured =
+            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "high") &&
+            Math.Abs(performanceProfileProbe.RenderScale - .98f) < .001f &&
+            performanceProfileProbe.ShadowQuality == 2 &&
+            performanceProfileProbe.TargetFrameRate == 90;
+        bool invalidPresetRejected =
+            !MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "ultra");
+        performanceProfileProbe.Free();
+        Check(performanceConfigured && balancedConfigured && highConfigured && invalidPresetRejected,
+            "mobile_quality_presets_apply_distinct_render_shadow_particle_profiles_without_overriding_user_fps_cap");
+
         const string premiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
         Theme? premiumTheme = GD.Load<Theme>(premiumThemePath);
         Check(ProjectSettings.GetSetting("gui/theme/custom", "").AsString() == premiumThemePath &&
