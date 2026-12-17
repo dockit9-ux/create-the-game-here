@@ -1,15 +1,15 @@
 # Unity-to-Godot source and asset port ledger
 
-Updated: 2026-12-14. This ledger deliberately distinguishes **preserved source** from **ported behavior**.
+Updated: 2026-12-17. This ledger deliberately distinguishes **preserved source** from **ported behavior**.
 
 ## Snapshot from the current repository tree
 
 | Source group | Present and preserved | Godot-side snapshot | Meaning |
 |---|---:|---:|---|
-| Unity runtime C# scripts | 86 | 47 Godot C# scripts | The original code is still in the repository; not all 86 source modules have a one-to-one completed Godot port. |
+| Unity runtime C# scripts | 86 | 60 Godot C# scripts | The original code is still preserved; 60 is a Godot file count, not 86/86 semantic parity. Each original module remains audited independently. |
 | Unity Editor C# tools | 9 | Engine-specific replacements are staged | UnityEditor APIs cannot be compiled as Godot gameplay scripts. Their useful operations must be recreated using Godot Editor plugins/tools or CI. |
-| Original FBX art | 8 | 8 byte-identical Godot-side copies | Four hero forms plus Verdant Reach LOD0/1/2 and terrain collision. |
-| Blender source files | .blend, generator, manifest | Preserved in godot/art/source/ | The source scene and generator remain unchanged; CI does not execute the generator. |
+| Original FBX art | 8 | 8 byte-identical original copies plus 49 additive Godot FBX derivatives | The active Godot tree has 57 FBX files: four hero forms, 20 region LOD/collision resources across five regions, and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants). |
+| Blender source files | original .blend, generator, manifest | Original master preserved; separate region/actor derivative .blend files added | The original source scene, generator and manifest remain unchanged. Additive authoring workflows produce derivative sources; destructive re-generation of the original master is prohibited. |
 
 The Unity C# files remain at Assets/EchoesOfTheRift/. They are the source of truth for behavior that still needs porting. This folder is not disposable legacy clutter.
 
@@ -29,27 +29,27 @@ The Unity C# files remain at Assets/EchoesOfTheRift/. They are the source of tru
 | Localization / GameLocale | Core/LocaleService.cs | Partial: Arabic-first labels and English switching exist; fonts, glyph shaping and mixed-direction Android QA remain. |
 | Player / motor / target lock / targeting resolver | Actors/PlayerCharacter.cs, TargetLockController.cs, PlayerTargetResolver.cs | Third-person motor, camera-relative movement, lock-on and shared rate-limited player target resolution are adapted. Ability dash now uses collision-swept CharacterBody3D motion. Slopes, ledges, crowded target cycling, camera feel and physical input response still need regression tests. |
 | Progression / skills | ProgressionService.cs, GameCatalog.cs | Partial: XP/level/attributes and six starter skills exist; full skill-tree breadth and balance remain. |
-| Quests / quest log / signals | QuestService.cs, NpcDialogueController.cs, RegionPopulationComposer.cs | Partial: multi-objective quest/reward state and dialogue records exist; 13 original Blender-derived NPC rigs are now populated across five region roots and verified with dialogue/idle clips. Complete regional quest chains, merchant/trainer sessions, voiced lines and end-to-end reward/branch QA remain. |
+| Quests / quest log / signals | QuestService.cs, NpcDialogueController.cs, RegionPopulationComposer.cs | 13 bilingual quest definitions, pause-safe dialogue/accept/decline, 13 NPC rigs, five merchant rigs and five-region population are integrated. Five added regional side quests pass end-to-end world-signal/reward tests. `SignalHistory` now records events before quest acceptance, seeds objectives on acceptance and persists through QuestSnapshot plus actual disk save/load. Remaining: full narrative/branching, longer quest chains, dialogue voice and in-world/device QA. |
 | Save / save data / player save controller | SaveService.cs, GameState.cs | Partial: three slots, checksummed/backup file strategy and Unity schema v1-v8 import path exist; device lifecycle and migration compatibility remain unverified. |
 | Settings / audio channels | AudioManager.cs, GameState.cs, MobilePerformanceProfile.cs | Partial: buses, saved levels and visual settings foundation exist; all options and device behavior require QA. |
 | Transformations / visual sets | TransformationController.cs, HeroAnimationDriver.cs, original FBX forms | Partial: four unlocks, model switch and generic entrance/exit clips exist; unique bespoke sequences and form-specific movesets remain. |
 | UI / main menu / HUD / cinematic | Scripts/UI/* and Godot scenes | Partial: menus, HUD, touch overlay and skippable opening exist; the full Unity premium Canvas screens and Arabic typography need parity review. |
-| World atmosphere / discovery / map / persistent state | WorldAtmosphere.cs, WorldService.cs, WorldPersistentState.cs, GameplayHud.cs | Partial: five-region metadata, weather/time, discovery/map and persistence exist; only authored Verdant content is connected. |
-| World interactables / hazards / destructibles | WorldInteractable.cs, EnvironmentalHazard.cs, WorldDestructible.cs, WorldLocationTrigger.cs | Partial: core classes exist; only a subset is connected to the preserved original Verdant scene. |
-| Region loader / region gates | WorldService.cs, WorldBuilder.cs | Partial: region metadata and locking exist; asynchronous connected-world streaming and the four missing environment batches remain. |
+| World atmosphere / discovery / map / persistent state | WorldAtmosphere.cs, RegionalWeatherFx.cs, WorldService.cs, WorldPersistentState.cs, GameplayHud.cs | Five-region time/weather/discovery/map/persistent state is integrated. RegionalWeatherFx supplies mobile-budgeted rain/snow/blizzard/ash/Rift/fog/wind/heat-haze particles. Candidate regions remain dormant until async commit; only the active region advances global time. Full map UI, visible POIs, weather audio/surface response and real-device review remain. |
+| World interactables / hazards / destructibles | WorldInteractable.cs, EnvironmentalHazard.cs, WorldDestructible.cs, WorldLocationTrigger.cs, ShopkeeperInteractable.cs | Core interaction contracts, five-region discovery markers, shrines, resources, doors, levers, bridges, hazards, destructibles, NPCs and five role-specific shopkeepers are integrated. Individual authored prop placement, full interior mechanisms and end-to-end touch QA remain. |
+| Region loader / region gates | WorldService.cs, WorldBuilder.cs, WorldRegionLoader.cs, RegionPopulationComposer.cs | Threaded readiness-gated loading of all five original/derived environment batches and live enemy/boss/NPC/merchant populations; gate entry and shrine travel use transactional commit semantics. Detailed interiors/navmesh, dense POI content, measured performance and device acceptance remain. |
 
 ## Unity runtime modules still requiring explicit port or parity acceptance
 
 These source files must remain preserved until their behavior is either deliberately superseded or implemented and tested in Godot:
 
 - Runtime/Art/ProceduralRiftCreature.cs, Runtime/Art/ProceduralStickWarrior.cs: original procedural-art helpers are preserved. They are **not** used to fabricate production hero/enemy art; the prompt requires authored original character models.
-- Runtime/Pooling/RuntimeObjectPool.cs: port/replace with a Godot C# pool for repeated projectiles, hit effects and transient combat UI; performance-critical.
+- Runtime/Pooling/RuntimeObjectPool.cs: Godot C# equivalent exists and is integrated with EnergyProjectile. Scene-keyed leases, bounded retention and reset hooks are smoke-tested; broader VFX/audio/AI reset coverage remains.
 - Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs: parity review against current Godot HUD; add actual frame-time, memory and pipeline-compilation reporting.
-- Runtime/NPCs/AmbientVillagerWanderBehaviour.cs: basic wander behavior and 13 original rigged NPCs are now present in regional population composition; pathfinding, crowd avoidance, schedules and populated village scene acceptance remain.
-- Runtime/NPCs/DialogueSession.cs, NPCDefinition.cs, NPCInteractable.cs: sequential pause-safe dialogue, completion lines, explicit quest accept/decline and 13 original NPC rigs are integrated into five-region population; full source-field parity, quest chains, merchant/trainer flows and physical interaction QA remain.
+- Runtime/NPCs/AmbientVillagerWanderBehaviour.cs: a basic wander behavior and five-region NPC population exist; navigation mesh/pathfinding, crowd avoidance, schedules, work routines, village density and device acceptance remain.
+- Runtime/NPCs/DialogueSession.cs, NPCDefinition.cs, NPCInteractable.cs: sequential pause-safe dialogue, completion lines, explicit quest accept/decline and 13 NPC rigs are integrated. Five additional regional side quests are event/reward tested; complete narrative branching, voice, schedules, source-field parity and touch QA remain.
 - Runtime/Crafting/CraftingRecipeDefinition.cs, CraftingStationInteractable.cs, PlayerCraftingController.cs: inventory service has recipe data and crafting logic; station detection, session UX and end-to-end scene wiring need parity tests.
-- Runtime/Shops/PlayerEquipmentShopController.cs, ShopkeeperInteractable.cs: equipment and shop data/UI foundations exist and NPC rigs can now populate regions; shopkeeper stock/session, buy/sell transaction validation and authored merchant scenes remain.
-- Runtime/World/AncientLeverInteractable.cs, AncientLockedDoorInteractable.cs, CampfireRestInteractable.cs, DestructibleWorldObject.cs, EnvironmentalHazard.cs, IWorldInteractable.cs, PlayerInteractor.cs, RegionDiscoveryTrigger.cs, RegionSpawnPoint.cs, ResourceNodeInteractable.cs, TreasureCache.cs, WorldMapController.cs, WorldMapDiscoveryTrigger.cs, WorldMapLocationDefinition.cs, WorldRegionGate.cs, WorldRegionLoader.cs, WorldShrineInteractable.cs: several concepts have Godot counterparts, but each interaction must be mapped and tested individually. Existing class presence alone does not prove parity.
+- Runtime/Shops/PlayerEquipmentShopController.cs, ShopkeeperInteractable.cs: five separate original skinned merchant rigs (11 clips each) are spawned in their regions; shopkeeper interaction opens ShopService, and service-level herbalist/blacksmith purchase/equip/upgrade checks pass. Full stock/loot/economy, trainer parity, merchant visuals/interiors and touch QA remain.
+- Runtime/World/AncientLeverInteractable.cs, AncientLockedDoorInteractable.cs, CampfireRestInteractable.cs, DestructibleWorldObject.cs, EnvironmentalHazard.cs, IWorldInteractable.cs, PlayerInteractor.cs, RegionDiscoveryTrigger.cs, RegionSpawnPoint.cs, ResourceNodeInteractable.cs, TreasureCache.cs, WorldMapController.cs, WorldMapDiscoveryTrigger.cs, WorldMapLocationDefinition.cs, WorldRegionGate.cs, WorldRegionLoader.cs, WorldShrineInteractable.cs: Godot counterparts exist across `WorldInteractable`, `WorldService`, `WorldPersistentState`, `WorldRegionLoader` and the HUD. Chest/resource/door/lever/shrine/discovery and gate behaviors have focused checks, but each original serialized field, event, scene placement and lifecycle path still needs source-by-source parity acceptance.
 - Any source file not named above still requires a source-to-Godot comparison before the migration can be marked complete. This ledger is not a license to delete or ignore a source module.
 
 ## Unity Editor tools: adapt intent, not UnityEditor code
@@ -65,7 +65,7 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 1. Never delete or overwrite Assets/EchoesOfTheRift/Runtime while behavior is still being ported.
 2. Never rename original item, weapon, skill, region, boss, quest or save identifiers without an explicit save migration.
 3. Preserve original Blender scene/generator/manifest and original FBX file bytes.
-4. Do not run the Blender generator as part of a Godot migration build.
+4. Do not run the original destructive Blender master generator as part of a Godot migration build. Separate additive derivative generators must retain their own `.blend` source and may never overwrite the original master.
 5. Do not fabricate missing production enemy/boss/NPC or four-region art with primitive or capsule substitutes.
 6. Mark each module Implemented, Tested, Partial, Unverified, Blocked or Not Started in the acceptance tracker.
 
@@ -98,7 +98,7 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - `BossCharacter.cs` now uses the shared virtual telegraph/resolve hooks inherited from `EnemyCharacter` while selecting boss-specific patterns and resolving melee, ground shockwave and Rift projectile attacks. Boss state and region quest signals are persisted through `WorldService`.
 - `CombatTuning.cs` and `BossTuning.cs` centralize migrated combat timing, weapon geometry and boss phase values so they can be regression-tested.
 - `AbilityTuning.cs` centralizes source-matched ability damage scaling, forward-arc rules and dash invulnerability; `CombatController.CastAbility` now ports all eight behavior branches more faithfully. Actions run #75 verified this increment with 116 passed / 0 failed, ARM64 export and APK integrity checks.
-- The Godot project tree now contains 58 C# scripts versus 86 preserved Unity runtime scripts; count is not one-to-one parity. Active branch run #135 is the latest no-APK source validation; historical Android package runs are not final-game delivery.
+- The active Godot tree contains 60 C# scripts versus 86 preserved Unity runtime scripts; this is not one-to-one semantic parity. Current no-APK source validation is run #212 (209 C# tests / 0 failures); historical Android packages are not final-game delivery.
 
 
 ## Latest verified parity/build checkpoint (2026-12-14)
@@ -112,8 +112,16 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 ## Latest repository and APK inventory (run #94)
 
 - Source snapshot: 86 Unity Runtime C# scripts preserved; 9 Unity Editor C# tools preserved; 47 Godot C# scripts. This count is not equivalent to a completed one-to-one port. Several source classes are merged into Godot services, while other modules have no complete Godot counterpart yet.
-- Current Godot art source tree: 52 FBX resources (4 original hero forms, 16 additional-region LOD/collision assets, 28 enemy/boss/NPC rigs and 4 Verdant environment/collision resources). The original hero/Verdant 8-file batch and master `.blend` remain byte-preserved; the additional assets are separate derivative Blender outputs.
+- Current Godot art source tree: 57 FBX resources (4 hero forms, 20 five-region LOD/collision resources, 33 rigged actors). The original eight FBXs and master `.blend` remain byte-identical; additional assets live in separate derivative Blender outputs.
 - Historical APK run #94 contains only eight imported art resources; it predates the 16 regional environment FBXs and 28 actor rigs, which were subsequently integrated and verified by no-APK source runs. No current APK is being packaged; game music/SFX assets remain absent.
 - `WorldBuilder` now uses one shared `RegionPopulationComposer` for all five regions. Run #135 verified live rigged enemy/boss/NPC instances in each region. Enemy/boss controller templates retain physics collision shapes only; rendered characters come from original imported Blender rigs, not capsule meshes.
 - Run #94: 131 passed / 0 failed, APK 47,074,829 bytes, SHA-256 06e2dc61e52df3d9cc949400ec62086d892d6cf1fcd6480dd944777ffb6ad050. CI pass does not mean Android device play acceptance.
 - Full run #94 APK inventory evidence is documented in Documentation/APK_CONTENT_AUDIT_RUN94.md.
+
+## Latest no-APK source and save checkpoint (2026-12-17)
+
+- Godot Actions [run #212](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50039504459): 240 Python tests, Godot 4.8 Mono/.NET 10 build, resource import, **209 C# tests / 0 failures**, and no APK export.
+- `QuestService.SignalHistory` now records positive progress events whether or not a quest is active. Accepting a quest reconciles the recorded counts, while legacy location discovery and mechanism flags are backfilled from `WorldService` / `WorldPersistentState` where safely available.
+- The five added regional quests were tested with events both before and after acceptance. Signal history passed a QuestSnapshot roundtrip and an actual SaveService slot 2 disk save/load roundtrip.
+- History changes request the existing 1.2-second debounced autosave. Old Unity saves did not contain arbitrary event history, so missing historical resource counts cannot be reconstructed; the source save is retained and only safe world-state backfills are used.
+- The no-APK import validator now accepts only the exact two known Godot 4.8 headless Android EditorSettings shutdown messages (one each at most). Other importer errors remain fatal.
