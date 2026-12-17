@@ -34,6 +34,22 @@ public partial class TestRunner : Node
         Check(dialogueStoryFlagRestored,
             "branching_dialogue_story_consequences_survive_world_snapshot_save_restore");
 
+        QuestSnapshot questSignalSnapshot = QuestService.Instance.Capture();
+        const string questBusSignal = "test.quest_signal_bus.port_roundtrip";
+        QuestSignalBus.Publish("", 9);
+        QuestSignalBus.Publish(questBusSignal, 2);
+        QuestSignalBus.Publish(questBusSignal, 0);
+        bool questBusDelivered =
+            QuestService.Instance.SignalHistory.GetValueOrDefault(questBusSignal) == 2;
+        QuestSnapshot questBusSavedSnapshot = QuestService.Instance.Capture();
+        QuestService.Instance.Restore(questSignalSnapshot);
+        QuestService.Instance.Restore(questBusSavedSnapshot);
+        bool questBusHistoryRestored =
+            QuestService.Instance.SignalHistory.GetValueOrDefault(questBusSignal) == 2;
+        QuestService.Instance.Restore(questSignalSnapshot);
+        Check(questBusDelivered && questBusHistoryRestored,
+            "unity_quest_signal_bus_publish_routes_through_quest_service_and_survives_snapshot_restore");
+
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
         Check(AudioManager.Instance is not null &&
