@@ -132,7 +132,14 @@ public partial class QuestService : Node
             progress.ObjectiveProgress.GetValueOrDefault(item.Id) >= item.RequiredCount);
         QuestUpdated?.Invoke(id);
         SaveService.Instance.RequestAutosave();
-        if (progress.Completed) QuestCompleted?.Invoke(id);
+        if (progress.Completed)
+        {
+            QuestCompleted?.Invoke(id);
+            // Unity's original QuestLog grants XP and currency immediately when
+            // the final objective is satisfied. Keep the Godot port behaviorally
+            // compatible instead of leaving a completed quest pending for a claim.
+            ClaimReward(id);
+        }
         return true;
     }
 
@@ -183,21 +190,56 @@ public partial class QuestService : Node
             .Where(pair => !string.IsNullOrWhiteSpace(pair.Key) && pair.Value > 0)
             .ToDictionary(pair => pair.Key,
                 pair => Math.Clamp(pair.Value, 0, 100_000), StringComparer.Ordinal);
-        ActiveQuests = (snapshot.ActiveQuests ?? new())
-            .Where(pair => GameCatalog.Quests.ContainsKey(GameCatalog.NormalizeQuestId(pair.Key)))
-            .ToDictionary(pair => GameCatalog.NormalizeQuestId(pair.Key), pair => pair.Value.Clone());
+
         CompletedQuests = (snapshot.CompletedQuests ?? [])
-            .Select(GameCatalog.NormalizeQuestId).Where(GameCatalog.Quests.ContainsKey).ToHashSet();
-        foreach (string done in CompletedQuests) ActiveQuests.Remove(done);
-        foreach ((string id, QuestProgress progress) in ActiveQuests)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(GameCatalog.NormalizeQuestId)
+            .Where(GameCatalog.Quests.ContainsKey)
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Unity's original QuestLog ignored duplicate active records after the
+        // first valid record. Use TryAdd semantics after ID normalization so
+        // legacy aliases cannot throw or create duplicate active quest instances.
+        var restored = new Dictionary<string, QuestProgress>(StringComparer.Ordinal);
+        foreach ((string rawId, QuestProgress? savedProgress) in snapshot.ActiveQuests ?? new())
         {
-            if (!GameCatalog.Quests.TryGetValue(id, out QuestDefinition? definition)) continue;
+            string id = GameCatalog.NormalizeQuestId(rawId);
+            if (string.IsNullOrWhiteSpace(rawId) ||
+                !GameCatalog.Quests.TryGetValue(id, out QuestDefinition? definition) ||
+                CompletedQuests.Contains(id) ||
+                restored.ContainsKey(id))
+                continue;
+
+            var progress = new QuestProgress
+            {
+                ObjectiveProgress = new(StringComparer.Ordinal),
+                Completed = false,
+                RewardClaimed = savedProgress?.RewardClaimed ?? false
+            };
+
             foreach (QuestObjectiveDefinition objective in definition.Objectives)
-                if (!progress.ObjectiveProgress.ContainsKey(objective.Id))
-                    progress.ObjectiveProgress[objective.Id] = 0;
-            progress.Completed = definition.Objectives.All(item =>
-                progress.ObjectiveProgress.GetValueOrDefault(item.Id) >= item.RequiredCount);
+            {
+                int value = Math.Clamp(
+                    savedProgress?.ObjectiveProgress?.GetValueOrDefault(objective.Id) ?? 0,
+                    0, Math.Max(0, objective.RequiredCount));
+                progress.ObjectiveProgress[objective.Id] = value;
+            }
+
+            progress.Completed = definition.Objectives.All(objective =>
+                progress.ObjectiveProgress.GetValueOrDefault(objective.Id) >= objective.RequiredCount);
+
+            // A previously claimed active record is inconsistent. Resolve it as
+            // completed so an imported/corrupt save cannot award it a second time.
+            if (progress.RewardClaimed)
+            {
+                CompletedQuests.Add(id);
+                continue;
+            }
+
+            restored.Add(id, progress);
         }
+
+        ActiveQuests = restored;
     }
 
     public void RestoreLegacy(string[] completedQuestIds, Dictionary<string, Dictionary<string, int>> activeProgress)
