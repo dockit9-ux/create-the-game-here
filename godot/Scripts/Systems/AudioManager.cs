@@ -413,7 +413,25 @@ public partial class AudioManager : Node
         string normalized = string.IsNullOrWhiteSpace(weatherId) ? "clear" : weatherId;
         if (_weatherId == normalized)
             return;
+
         _weatherId = normalized;
+        string cue = normalized switch
+        {
+            "clear" => "weather_clear",
+            "rain" => "weather_rain",
+            "snow" => "weather_snow",
+            "blizzard" => "weather_blizzard",
+            "volcanic_ash" => "weather_ash",
+            "rift_storm" => "weather_rift_storm",
+            "eclipse" => "weather_eclipse",
+            "fog" => "weather_fog",
+            "toxic_mist" => "weather_toxic_mist",
+            "wind" => "weather_wind",
+            "heat_haze" => "weather_heat_haze",
+            _ => ""
+        };
+        if (!string.IsNullOrEmpty(cue))
+            PlayOneShot(cue, normalized is "rift_storm" or "blizzard" or "volcanic_ash" ? .42f : .22f);
     }
 
     private void RefreshWeather(double delta)
@@ -575,32 +593,76 @@ public partial class AudioManager : Node
         };
         float weatherNoise = _weatherId switch
         {
-            "rain" => .13f,
-            "snow" or "blizzard" => .22f,
-            "rift_storm" or "volcanic_ash" or "toxic_mist" => .18f,
-            "wind" or "fog" => .12f,
-            _ => .055f
+            "rain" => .14f,
+            "snow" => .08f,
+            "blizzard" => .22f,
+            "rift_storm" or "volcanic_ash" => .19f,
+            "toxic_mist" => .13f,
+            "wind" or "fog" => .10f,
+            "heat_haze" => .035f,
+            _ => .025f
         };
 
         for (int i = 0; i < frames; i++)
         {
             double time = _ambienceClock;
-            float slowWind = Mathf.Sin((float)time * .17f) * .5f + .5f;
+            float t = (float)time;
+            float slowWind = Mathf.Sin(t * .17f) * .5f + .5f;
+            float gust = Mathf.Pow(slowWind, 2.2f);
             float lowDrone = Mathf.Sin((float)(time * Math.PI * 2.0 * baseFrequency)) * .12f;
             float harmonic = Mathf.Sin((float)(time * Math.PI * 2.0 * baseFrequency * 1.49)) * .035f;
-            float noise = NextNoise() * weatherNoise * (.42f + slowWind * .58f);
+            float noiseA = NextNoise();
+            float noiseB = NextNoise();
+            float noise = noiseA * weatherNoise * (.32f + gust * .68f);
+            float weatherLayer = _weatherId switch
+            {
+                "rain" =>
+                    noiseA * .055f + noiseB * .025f +
+                    Mathf.Sin(t * 37f + noiseB * 2.2f) * .012f +
+                    Mathf.Sin(t * 53f + noiseA) * .008f,
+                "snow" =>
+                    noiseA * .022f + Mathf.Sin(t * 1.25f) * .014f +
+                    Mathf.Sin(t * 2.8f + .8f) * .008f,
+                "blizzard" =>
+                    (noiseA * .12f + noiseB * .045f) * (.3f + gust * 1.3f) +
+                    Mathf.Sin(t * 2.4f) * .044f + Mathf.Sin(t * .63f) * .032f,
+                "volcanic_ash" =>
+                    noiseA * .055f + Mathf.Sin(t * 7.2f) * .025f +
+                    Mathf.Sin(t * 1.05f) * .038f + Mathf.Abs(noiseB) * .018f,
+                "rift_storm" =>
+                    (noiseA * .075f + noiseB * .035f) * (.45f + gust) +
+                    Mathf.Sin(t * 4.1f) * .05f + Mathf.Sin(t * .38f) * .045f,
+                "eclipse" =>
+                    noiseA * .02f + Mathf.Sin(t * .24f) * .048f +
+                    Mathf.Sin(t * .71f) * .019f,
+                "fog" =>
+                    noiseA * .012f + Mathf.Sin(t * .42f) * .015f +
+                    Mathf.Sin(t * .18f) * .011f,
+                "toxic_mist" =>
+                    noiseA * .03f + Mathf.Sin(t * 1.35f) * .021f +
+                    Mathf.Sin(t * .49f) * .017f,
+                "wind" =>
+                    noiseA * .045f * (.25f + gust) +
+                    Mathf.Sin(t * .53f) * .026f + Mathf.Sin(t * 1.9f) * .012f,
+                "heat_haze" =>
+                    Mathf.Sin(t * .82f) * .012f + Mathf.Sin(t * .21f) * .01f,
+                _ => noiseA * .006f + Mathf.Sin(t * .11f) * .004f
+            };
             float regionAccent = _regionId switch
             {
-                "verdant_reach" => Mathf.Sin((float)time * 2.7f) * .009f,
-                "ember_scar" => Mathf.Sin((float)time * 1.1f) * .04f,
-                "frostveil" => Mathf.Sin((float)time * 5.1f) * .012f,
-                "drowned_mire" => Mathf.Sin((float)time * 3.5f) * .021f,
-                "hollow_citadel" => Mathf.Sin((float)time * .43f) * .038f,
+                "verdant_reach" => Mathf.Sin(t * 2.7f) * .009f,
+                "ember_scar" => Mathf.Sin(t * 1.1f) * .04f,
+                "frostveil" => Mathf.Sin(t * 5.1f) * .012f,
+                "drowned_mire" => Mathf.Sin(t * 3.5f) * .021f,
+                "hollow_citadel" => Mathf.Sin(t * .43f) * .038f,
                 _ => 0f
             };
 
-            float sample = (lowDrone + harmonic + noise + regionAccent) * _ambienceGain;
-            _ambiencePlayback.PushFrame(new Vector2(sample * .96f, sample));
+            float sample = (lowDrone + harmonic + noise + weatherLayer + regionAccent) * _ambienceGain;
+            float stereoDrift = Mathf.Sin(t * .13f + baseFrequency) * .045f * _ambienceGain;
+            _ambiencePlayback.PushFrame(new Vector2(
+                Mathf.Clamp(sample - stereoDrift, -.8f, .8f),
+                Mathf.Clamp(sample + stereoDrift, -.8f, .8f)));
             _ambienceClock += secondsPerFrame;
         }
     }
@@ -702,6 +764,17 @@ public partial class AudioManager : Node
         _cueSamples["discovery"] = CreateSweep(.48f, 520f, 1460f, .42f, .025f, .84f);
         _cueSamples["dialogue_advance"] = CreateSweep(.075f, 620f, 420f, .14f, .006f, .22f);
         _cueSamples["dialogue_reveal"] = CreateSweep(.055f, 960f, 680f, .10f, .004f, .16f);
+        _cueSamples["weather_clear"] = CreateSweep(.24f, 980f, 620f, .08f, .02f, .12f);
+        _cueSamples["weather_rain"] = CreateSweep(.42f, 1120f, 360f, .06f, .28f, .20f);
+        _cueSamples["weather_snow"] = CreateSweep(.38f, 720f, 440f, .04f, .14f, .14f);
+        _cueSamples["weather_blizzard"] = CreateSweep(.68f, 180f, 48f, .34f, .44f, .42f);
+        _cueSamples["weather_ash"] = CreateSweep(.55f, 95f, 38f, .42f, .36f, .34f);
+        _cueSamples["weather_rift_storm"] = CreateSweep(.78f, 54f, 210f, .62f, .24f, .43f);
+        _cueSamples["weather_eclipse"] = CreateSweep(.64f, 42f, 128f, .5f, .18f, .28f);
+        _cueSamples["weather_fog"] = CreateSweep(.46f, 390f, 220f, .11f, .13f, .15f);
+        _cueSamples["weather_toxic_mist"] = CreateSweep(.52f, 260f, 74f, .22f, .25f, .22f);
+        _cueSamples["weather_wind"] = CreateSweep(.44f, 540f, 160f, .18f, .21f, .17f);
+        _cueSamples["weather_heat_haze"] = CreateSweep(.36f, 180f, 250f, .12f, .04f, .12f);
     }
 
     private float[] CreateSweep(
