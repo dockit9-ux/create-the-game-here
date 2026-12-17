@@ -72,7 +72,8 @@ public partial class GameState : Node
             _staminaRegenDelay = Math.Max(0, _staminaRegenDelay - delta);
         else if (Stamina < MaxStamina)
         {
-            Stamina = Math.Min(MaxStamina, Stamina + StaminaRegenerationRate * (float)delta);
+            Stamina = Math.Min(MaxStamina, Stamina +
+                StaminaRegenerationRate * ProgressionStaminaRegenerationMultiplier * (float)delta);
             EmitSignal(SignalName.StateChanged);
         }
     }
@@ -88,28 +89,32 @@ public partial class GameState : Node
 
     public void Heal(float amount)
     {
-        Health = Math.Min(MaxHealth, Health + Math.Max(0, amount));
+        Health = Math.Min(MaxHealth,
+            Health + Math.Max(0, amount) * ProgressionHealingMultiplier);
         EmitSignal(SignalName.StateChanged);
     }
 
     public bool SpendEnergy(float amount)
     {
-        if (amount < 0 || Energy < amount) return false;
-        Energy -= amount;
+        float adjustedCost = Math.Max(0, amount) * ProgressionEnergyCostMultiplier;
+        if (amount < 0 || Energy < adjustedCost) return false;
+        Energy -= adjustedCost;
         EmitSignal(SignalName.StateChanged);
         return true;
     }
 
     public void RestoreEnergy(float amount)
     {
-        Energy = Math.Min(MaxEnergy, Energy + Math.Max(0, amount));
+        Energy = Math.Min(MaxEnergy,
+            Energy + Math.Max(0, amount) * ProgressionEnergyRegenerationMultiplier);
         EmitSignal(SignalName.StateChanged);
     }
 
     public bool SpendStamina(float amount)
     {
-        if (amount < 0 || Stamina < amount) return false;
-        Stamina -= amount;
+        float adjustedCost = Math.Max(0, amount) * ProgressionStaminaCostMultiplier;
+        if (amount < 0 || Stamina < adjustedCost) return false;
+        Stamina -= adjustedCost;
         _staminaRegenDelay = StaminaRegenerationDelay;
         EmitSignal(SignalName.StateChanged);
         return true;
@@ -160,6 +165,66 @@ public partial class GameState : Node
             return Math.Max(1f, result);
         }
     }
+
+    private float SkillProduct(Func<SkillDefinition, float> selector)
+    {
+        float result = 1f;
+        foreach (string skillId in ProgressionService.Instance.UnlockedSkills)
+            if (GameCatalog.Skills.TryGetValue(skillId, out SkillDefinition? skill))
+                result *= selector(skill);
+        return result;
+    }
+
+    private float SkillSum(Func<SkillDefinition, float> selector)
+    {
+        float result = 0f;
+        foreach (string skillId in ProgressionService.Instance.UnlockedSkills)
+            if (GameCatalog.Skills.TryGetValue(skillId, out SkillDefinition? skill))
+                result += selector(skill);
+        return result;
+    }
+
+    public float ProgressionAttackSpeedMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.AttackSpeedMultiplier), 1f, 1.65f);
+
+    public float ProgressionStaminaCostMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.StaminaCostMultiplier), .55f, 1f);
+
+    public float ProgressionStaminaRegenerationMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.StaminaRegenerationMultiplier), 1f, 2f);
+
+    public float ProgressionDamageReductionBonus =>
+        Math.Clamp(SkillSum(skill => skill.DamageReductionBonus), 0f, .35f);
+
+    public float ProgressionAbilityCooldownMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.AbilityCooldownMultiplier), .60f, 1f);
+
+    public float ProgressionCriticalChanceBonus =>
+        Math.Clamp(SkillSum(skill => skill.CriticalChanceBonus), 0f, .40f);
+
+    public float ProgressionDodgeCooldownMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.DodgeCooldownMultiplier), .55f, 1f);
+
+    public float ProgressionHealingMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.HealingMultiplier), 1f, 2f);
+
+    public float ProgressionEnergyRegenerationMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.EnergyRegenerationMultiplier), 1f, 2.5f);
+
+    public float ProgressionTransformationDurationMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.TransformationDurationMultiplier), 1f, 1.75f);
+
+    public float ProgressionParryWindowBonus =>
+        Math.Clamp(SkillSum(skill => skill.ParryWindowBonus), 0f, .20f);
+
+    public float ProgressionEnergyCostMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.EnergyCostMultiplier), .55f, 1f);
+
+    public float ProgressionTransformationDamageMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.TransformationDamageMultiplier), 1f, 1.75f);
+
+    public float ProgressionDodgeDistanceMultiplier =>
+        Math.Clamp(SkillProduct(skill => skill.DodgeDistanceMultiplier), 1f, 1.75f);
 
     public PlayerSnapshot Capture() => new()
     {
