@@ -97,7 +97,8 @@ public partial class WorldService : Node
 
         GameState.Instance.CurrentRegion = id;
         GameState.Instance.PlayerPosition = spawnPosition;
-        DiscoveredRegions.Add(id);
+        if (DiscoveredRegions.Add(id))
+            RegionDiscovered?.Invoke(id);
 
         string[] weather = GameCatalog.GetRegion(id).Weather;
         CurrentWeather = weather.Length == 0
@@ -259,9 +260,20 @@ public partial class WorldService : Node
             .Select(GameCatalog.NormalizeRegionId)
             .Where(id => GameCatalog.Regions.Any(region => region.Id == id)).ToHashSet();
         if (DiscoveredRegions.Count == 0) DiscoveredRegions.Add("verdant_reach");
-        DiscoveredLocations = (snapshot.DiscoveredLocations ?? []).ToHashSet();
-        ActivatedShrines = (snapshot.ActivatedShrines ?? []).ToHashSet();
-        CompletedBosses = (snapshot.CompletedBosses ?? []).ToHashSet();
+        DiscoveredLocations = (snapshot.DiscoveredLocations ?? [])
+            .Where(id => GameCatalog.MapLocations.Any(location =>
+                string.Equals(location.Id, id, StringComparison.Ordinal)))
+            .ToHashSet(StringComparer.Ordinal);
+        ActivatedShrines = (snapshot.ActivatedShrines ?? [])
+            .Where(id => GameCatalog.MapLocations.Any(location =>
+                location.Id == id &&
+                location.Kind == MapLocationKind.Shrine &&
+                location.SupportsFastTravel))
+            .ToHashSet(StringComparer.Ordinal);
+        CompletedBosses = (snapshot.CompletedBosses ?? [])
+            .Where(id => GameCatalog.Bosses.Any(boss =>
+                string.Equals(boss.Id, id, StringComparison.Ordinal)))
+            .ToHashSet(StringComparer.Ordinal);
         PersistentFlags = new(snapshot.PersistentFlags ?? new());
         CurrentWeather = snapshot.CurrentWeather;
         WorldTimeHours = (float)(((snapshot.WorldTimeHours % 24) + 24) % 24);
@@ -274,7 +286,9 @@ public partial class WorldService : Node
             .Where(id => GameCatalog.Regions.Any(region => region.Id == id)).ToHashSet();
         if (DiscoveredRegions.Count == 0) DiscoveredRegions.Add("verdant_reach");
         DiscoveredLocations = (locations ?? [])
-            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Where(id => !string.IsNullOrWhiteSpace(id) &&
+                GameCatalog.MapLocations.Any(location =>
+                    string.Equals(location.Id, id, StringComparison.Ordinal)))
             .ToHashSet(StringComparer.Ordinal);
 
         // Unity v1-v8 stored shrine activation only as a discovered location.
