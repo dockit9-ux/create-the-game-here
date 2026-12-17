@@ -52,7 +52,7 @@ public sealed record RegionDefinition(string Id, string UnityId, string NameAr, 
             float.IsFinite(value.B) ? Mathf.Clamp(value.B, 0f, 1f) : fallback.B,
             float.IsFinite(value.A) ? Mathf.Clamp(value.A, 0f, 1f) : fallback.A);
 
-        string normalizedId = NormalizeRegionId(id);
+        string normalizedId = GameCatalog.NormalizeRegionId(id);
         RegionKind safeKind = Enum.IsDefined(kind) ? kind : RegionKind.EnchantedForest;
         WorldWeather safeWeather = Enum.IsDefined(defaultWeather) ? defaultWeather : WorldWeather.Clear;
         string biome = safeKind switch
