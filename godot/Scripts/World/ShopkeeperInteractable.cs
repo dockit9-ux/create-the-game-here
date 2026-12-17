@@ -29,8 +29,8 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable
     {
         ProcessMode = ProcessModeEnum.Always;
         AddToGroup("interactables");
-        CollisionLayer = 0;
-        CollisionMask = 1;
+        CollisionLayer = WorldInteractionLayers.Interactable;
+        CollisionMask = 0;
     }
 
     public bool AttachOriginalVisual()
