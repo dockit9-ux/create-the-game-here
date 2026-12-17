@@ -4,8 +4,9 @@ using EchoesOfTheRift.Core;
 namespace EchoesOfTheRift.Systems;
 
 /// <summary>
-/// Applies the saved Android quality profile to real Godot rendering settings.
-/// No FPS guarantee is made; target performance must be measured on the device.
+/// Applies the four saved Android quality tiers to Godot's Mobile renderer.
+/// The tiers are explicit resource budgets, not promises of a particular FPS.
+/// Device profiling remains the authority for sustainable quality on each phone.
 /// </summary>
 public partial class MobilePerformanceProfile : Node
 {
@@ -19,41 +20,74 @@ public partial class MobilePerformanceProfile : Node
         Apply();
     }
 
+    public static string NormalizePreset(string preset) =>
+        preset?.Trim().ToLowerInvariant() switch
+        {
+            "performance" or "low" => "low",
+            "balanced" or "medium" => "medium",
+            "high" => "high",
+            "ultra" => "ultra",
+            _ => ""
+        };
+
     public static bool ConfigurePreset(GameState state, string preset)
     {
-        if (state is null || preset is not ("performance" or "balanced" or "high"))
+        if (state is null)
             return false;
 
-        state.QualityPreset = preset;
-        switch (preset)
+        string normalized = NormalizePreset(preset);
+        if (string.IsNullOrEmpty(normalized))
+            return false;
+
+        state.QualityPreset = normalized;
+        switch (normalized)
         {
-            case "performance":
-                state.RenderScale = .70f;
-                state.LodDetailScale = .80f;
+            case "low":
+                state.RenderScale = .68f;
+                state.LodDetailScale = .78f;
                 state.ShadowsEnabled = false;
                 state.ShadowQuality = 0;
                 state.ShadowDistance = 20f;
+                state.AntiAliasingMode = 0;
+                state.TextureMipmapBias = .85f;
+                state.AnisotropicFilteringLevel = 1;
                 break;
 
-            case "balanced":
-                state.RenderScale = .85f;
+            case "medium":
+                state.RenderScale = .82f;
                 state.LodDetailScale = 1f;
                 state.ShadowsEnabled = true;
                 state.ShadowQuality = 1;
                 state.ShadowDistance = 38f;
+                state.AntiAliasingMode = 1;
+                state.TextureMipmapBias = .25f;
+                state.AnisotropicFilteringLevel = 2;
                 break;
 
             case "high":
-                state.RenderScale = .98f;
-                state.LodDetailScale = 1.25f;
+                state.RenderScale = .94f;
+                state.LodDetailScale = 1.22f;
+                state.ShadowsEnabled = true;
+                state.ShadowQuality = 1;
+                state.ShadowDistance = 58f;
+                state.AntiAliasingMode = 2;
+                state.TextureMipmapBias = 0f;
+                state.AnisotropicFilteringLevel = 3;
+                break;
+
+            case "ultra":
+                state.RenderScale = 1f;
+                state.LodDetailScale = 1.35f;
                 state.ShadowsEnabled = true;
                 state.ShadowQuality = 2;
-                state.ShadowDistance = 58f;
-                state.SoftParticles = true;
+                state.ShadowDistance = 72f;
+                state.AntiAliasingMode = 3;
+                state.TextureMipmapBias = -.25f;
+                state.AnisotropicFilteringLevel = 4;
                 break;
         }
 
-        // The preset controls visual cost, not the user's explicit FPS cap.
+        // The graphics tier does not silently override the owner's FPS limit.
         if (state.TargetFrameRate is not (30 or 60 or 90 or 120))
             state.TargetFrameRate = 60;
         return true;
@@ -61,41 +95,85 @@ public partial class MobilePerformanceProfile : Node
 
     public void Apply()
     {
-        if (!IsInsideTree() || GameState.Instance is null) return;
+        if (!IsInsideTree() || GameState.Instance is null)
+            return;
+
         GameState state = GameState.Instance;
+        string preset = NormalizePreset(state.QualityPreset);
+        if (string.IsNullOrEmpty(preset))
+        {
+            preset = "medium";
+            state.QualityPreset = preset;
+        }
 
         int targetFps = state.TargetFrameRate is 30 or 60 or 90 or 120
-            ? state.TargetFrameRate : 60;
+            ? state.TargetFrameRate
+            : 60;
         Engine.MaxFps = targetFps;
 
-        float scale = state.RenderScale;
-        if (state.QualityPreset == "performance")
-            scale = Math.Min(scale, .72f);
-        else if (state.QualityPreset == "balanced")
-            scale = Math.Min(scale, .88f);
-        else
-            scale = Math.Clamp(scale, .75f, 1f);
+        float scale = Math.Clamp(state.RenderScale, .55f, 1f);
+        scale = preset switch
+        {
+            "low" => Math.Min(scale, .72f),
+            "medium" => Math.Min(scale, .88f),
+            "high" => Math.Min(scale, .97f),
+            _ => scale
+        };
 
         Viewport viewport = GetTree().Root.GetViewport();
-        viewport.Scaling3DScale = Math.Clamp(scale, .55f, 1f);
+
+        // The Android project uses the Mobile renderer. Its portable scaling path
+        // is bilinear; Forward+-only FSR upscalers are deliberately not selected.
+        viewport.Set("scaling_3d_mode", 0);
+        viewport.Scaling3DScale = scale;
+
+        int antiAliasingMode = Math.Clamp(state.AntiAliasingMode, 0, 5);
+        int msaa = antiAliasingMode switch
+        {
+            1 => 1, // 2x MSAA
+            2 => 2, // 4x MSAA
+            3 => 3, // 8x MSAA
+            _ => 0
+        };
+        int screenSpaceAa = antiAliasingMode switch
+        {
+            4 => 1, // FXAA
+            5 => 2, // SMAA
+            _ => 0
+        };
+
+        viewport.Set("msaa_3d", msaa);
+        viewport.Set("screen_space_aa", screenSpaceAa);
+        viewport.Set("texture_mipmap_bias", Math.Clamp(state.TextureMipmapBias, -.5f, 2f));
+        viewport.Set("anisotropic_filtering_level",
+            Math.Clamp(state.AnisotropicFilteringLevel, 0, 4));
 
         foreach (Node node in GetTree().GetNodesInGroup("world_sun"))
         {
-            if (node is not DirectionalLight3D sun) continue;
+            if (node is not DirectionalLight3D sun)
+                continue;
+
             sun.ShadowEnabled = state.ShadowsEnabled && state.ShadowQuality > 0;
             sun.DirectionalShadowMaxDistance = Math.Clamp(state.ShadowDistance, 8f, 100f);
-            sun.DirectionalShadowMode = state.ShadowQuality >= 2
-                ? DirectionalLight3D.ShadowMode.Parallel2Splits
-                : DirectionalLight3D.ShadowMode.Orthogonal;
+            sun.DirectionalShadowMode = state.ShadowQuality switch
+            {
+                <= 0 => DirectionalLight3D.ShadowMode.Orthogonal,
+                1 => DirectionalLight3D.ShadowMode.Parallel2Splits,
+                _ => DirectionalLight3D.ShadowMode.Parallel4Splits
+            };
         }
 
-        GD.Print($"[EOTR] Android quality applied: {state.QualityPreset}, scale={viewport.Scaling3DScale:0.00}, fps target={targetFps}, shadows={state.ShadowsEnabled}");
+        GD.Print(
+            $"[EOTR] Android quality applied: {preset}, scale={viewport.Scaling3DScale:0.00}, " +
+            $"fps cap={targetFps}, msaa={msaa}, screenAA={screenSpaceAa}, " +
+            $"anisotropy={state.AnisotropicFilteringLevel}, shadows={state.ShadowsEnabled}.");
     }
 
     public override void _ExitTree()
     {
         if (GameState.Instance is not null && GodotObject.IsInstanceValid(GameState.Instance))
             GameState.Instance.SettingsChanged -= Apply;
-        if (Instance == this) Instance = null!;
+        if (Instance == this)
+            Instance = null!;
     }
 }
