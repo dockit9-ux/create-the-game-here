@@ -84,7 +84,6 @@ public partial class OpeningCinematic : Control
         _viewport = new SubViewport
         {
             Name = "CinematicWorld",
-            Size = new Vector2I(1280, 720),
             OwnWorld3D = true,
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
             HandleInputLocally = false
@@ -262,7 +261,7 @@ public partial class OpeningCinematic : Control
             Rings = 3,
             Material = material
         });
-        particles.SetDrawPasses(1);
+        particles.DrawPasses = 1;
         parent.AddChild(particles);
     }
 
