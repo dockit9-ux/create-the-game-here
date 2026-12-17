@@ -19,11 +19,31 @@ public partial class QuestService : Node
         if (!GameCatalog.Quests.TryGetValue(id, out QuestDefinition? definition) ||
             ActiveQuests.ContainsKey(id) || CompletedQuests.Contains(id))
             return false;
-        ActiveQuests[id] = new QuestProgress
+        QuestProgress progress = new()
         {
             ObjectiveProgress = definition.Objectives.ToDictionary(o => o.Id, _ => 0)
         };
+        ActiveQuests[id] = progress;
+
+        // Discovery signals are intentionally one-shot and persisted by WorldService.
+        // A player who found a location before accepting its quest must not be soft-locked
+        // waiting for a BodyEntered event that will never fire again.
+        const string discoveredPrefix = "world.location_discovered.";
+        foreach (QuestObjectiveDefinition objective in definition.Objectives)
+        {
+            if (!objective.SignalId.StartsWith(discoveredPrefix, StringComparison.Ordinal))
+                continue;
+
+            string locationId = objective.SignalId[discoveredPrefix.Length..];
+            if (WorldService.Instance.DiscoveredLocations.Contains(locationId))
+                progress.ObjectiveProgress[objective.Id] = objective.RequiredCount;
+        }
+
+        progress.Completed = definition.Objectives.All(objective =>
+            progress.ObjectiveProgress.GetValueOrDefault(objective.Id) >= objective.RequiredCount);
         QuestUpdated?.Invoke(id);
+        if (progress.Completed)
+            QuestCompleted?.Invoke(id);
         SaveService.Instance.RequestAutosave();
         return true;
     }
