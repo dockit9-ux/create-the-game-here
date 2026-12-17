@@ -39,6 +39,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private uint _streamCollisionMask;
     private Tween? _dialogueTypingTween;
     private bool _dialogueTyping;
+    private bool _ambientWalking;
     private SubViewport? _portraitViewport;
     private OriginalActorVisual? _portraitVisual;
 
@@ -95,6 +96,23 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             ? ProcessModeEnum.Inherit
             : ProcessModeEnum.Disabled;
         _actorVisual?.SetAlwaysProcess(false);
+    }
+
+    public void SetAmbientMovementAnimation(bool walking)
+    {
+        if (IsDialogueActive || _actorVisual is null ||
+            !GodotObject.IsInstanceValid(_actorVisual) || !_actorVisual.IsLoaded)
+            return;
+
+        if (_ambientWalking == walking &&
+            string.Equals(_actorVisual.CurrentClip, walking ? "Walk" : "Idle",
+                StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _ambientWalking = walking;
+        string clip = walking ? "Walk" : "Idle";
+        if (_actorVisual.HasClip(clip))
+            _actorVisual.Play(clip, restart: false);
     }
 
     public bool CanInteract(PlayerCharacter player) =>
@@ -157,6 +175,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         ActiveSession = this;
         AudioManager.Instance.SetMusicState("dialogue", 1.4f);
         AudioManager.Instance.PlayDialogueCue("dialogue_reveal", .7f);
+        _ambientWalking = false;
         _actorVisual?.Play("Talk", restart: true);
         _actorVisual?.SetAlwaysProcess(true);
         BuildDialogueInterface();
@@ -852,6 +871,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _portraitVisual?.SetAlwaysProcess(false);
         _portraitVisual = null;
         _portraitViewport = null;
+        _ambientWalking = false;
         _actorVisual?.Play("Idle", restart: true);
         _actorVisual?.SetAlwaysProcess(false);
         CanvasLayer? layer = _uiLayer;
