@@ -167,7 +167,7 @@ public partial class HeroAnimationDriver : Node
                 // AtEnd plus break_loop_at_end guarantees a one-shot can leave
                 // even when an imported source clip was accidentally marked looping.
                 machine.AddTransition(actionName, LocomotionState,
-                    CreateTransition(.14f, advanceMode: 2, switchMode: 2, breakLoop: true));
+                    CreateTransition(.14f, advanceMode: 1, switchMode: 2, breakLoop: true));
             }
             actionIndex++;
         }
