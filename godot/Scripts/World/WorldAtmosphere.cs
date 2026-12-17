@@ -25,10 +25,22 @@ public partial class WorldAtmosphere : Node
             _environment = worldEnvironment.Environment;
         _sun = GetTree().GetFirstNodeInGroup("world_sun") as DirectionalLight3D;
 
+        WorldService.Instance.RegionChanged += OnRegionChanged;
+        RefreshRegionPalette();
+    }
+
+    private void RefreshRegionPalette()
+    {
         RegionDefinition region = WorldService.Instance.CurrentRegion;
         _nightSky = region.FogColor.Darkened(.55f);
         _daySky = region.AmbientColor.Darkened(.12f);
         ApplyTimeOfDay();
+    }
+
+    private void OnRegionChanged(string _regionId)
+    {
+        _weatherClock = 0;
+        RefreshRegionPalette();
     }
 
     public override void _Process(double delta)
@@ -73,6 +85,11 @@ public partial class WorldAtmosphere : Node
             "rift_storm" => 1.6f,
             "volcanic_ash" => 1.55f,
             "blizzard" => 1.75f,
+            "toxic_mist" => 1.65f,
+            "eclipse" => 1.55f,
+            "heat_haze" => 1.22f,
+            "rain" => 1.10f,
+            "snow" => 1.18f,
             _ => 1f
         };
         _environment.FogEnabled = true;
@@ -85,5 +102,12 @@ public partial class WorldAtmosphere : Node
             _sun.LightEnergy = .04f + daylight * 1.18f;
             _sun.ShadowEnabled = daylight > .22f;
         }
+    }
+
+    public override void _ExitTree()
+    {
+        if (WorldService.Instance is not null &&
+            GodotObject.IsInstanceValid(WorldService.Instance))
+            WorldService.Instance.RegionChanged -= OnRegionChanged;
     }
 }
