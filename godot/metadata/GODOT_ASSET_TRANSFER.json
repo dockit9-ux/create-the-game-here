@@ -401,7 +401,11 @@
     "test_csharp": 7,
     "runtime_and_editor_port_acceptance": {
       "accepted": 1,
-      "partial": 94
+      "ported_pending_engine_verification": 13,
+      "partial": 81,
+      "total_runtime_and_editor": 95,
+      "tests": 7,
+      "note": "The mirrored binary assets are byte-identical. Code port statuses are tracked separately: one accepted source, thirteen directly compared ports awaiting the deferred Godot runtime suite, eighty-one partial sources, and seven original Unity test files still requiring one-to-one engine validation."
     },
     "note": "Source preservation and asset mirroring do not constitute semantic code parity. Runtime and Editor code require per-file port and behavior acceptance."
   },
