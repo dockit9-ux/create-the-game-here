@@ -80,7 +80,12 @@ public partial class QuestService : Node
         // acceptance reconcile kills, resources, discoveries and world actions
         // already performed during natural exploration.
         long accumulated = (long)SignalHistory.GetValueOrDefault(signalId) + amount;
-        SignalHistory[signalId] = (int)Math.Clamp(accumulated, 0L, 100_000L);
+        int recorded = (int)Math.Clamp(accumulated, 0L, 100_000L);
+        bool historyChanged = recorded != SignalHistory.GetValueOrDefault(signalId);
+        SignalHistory[signalId] = recorded;
+        if (historyChanged && SaveService.Instance is not null &&
+            GodotObject.IsInstanceValid(SaveService.Instance))
+            SaveService.Instance.RequestAutosave();
 
         int changed = 0;
         foreach (string questId in ActiveQuests.Keys.ToArray())
