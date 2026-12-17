@@ -183,8 +183,10 @@ public partial class SaveService : Node
         try
         {
             ImportUnitySave(unity);
-            SaveSlot(slot);
-            GD.Print($"[EOTR] Imported Unity save schema {unity.SchemaVersion} into Godot slot {slot}; source file retained.");
+            if (SaveSlot(slot))
+                GD.Print($"[EOTR] Imported Unity save schema {unity.SchemaVersion} into Godot slot {slot}; source file retained.");
+            else
+                GD.PushWarning($"[EOTR] Unity save schema {unity.SchemaVersion} was loaded into memory, but the migrated Godot slot could not be written. The original source file is retained for retry.");
             return true;
         }
         catch (Exception exception)
