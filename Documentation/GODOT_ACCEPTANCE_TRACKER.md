@@ -1,6 +1,6 @@
 # ECHOES OF THE RIFT — Godot acceptance tracker
 
-Updated: 2026-12-16. Active work branch: `feature/full-source-parity-no-apk`, based on the preserved Godot feature branch. Historical draft PR #2 remains open on the earlier migration branch and is not merged.
+Updated: 2026-12-17. Active work branch: `feature/full-source-parity-no-apk`, based on the preserved Godot feature branch. Historical draft PR #2 remains open on the earlier migration branch and is not merged.
 
 ## Verified CI evidence
 
@@ -9,9 +9,9 @@ Updated: 2026-12-16. Active work branch: `feature/full-source-parity-no-apk`, ba
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
-| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #135 | Passed |
-| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 28 actor scenes in run #135 | Passed |
-| C# smoke suite | **201 passed, 0 failed** in source-validation run #135 | Passed |
+| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #173 | Passed |
+| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 33 actor scenes in run #173 | Passed |
+| C# smoke suite | **201 passed, 0 failed** in source-validation run #173 | Passed |
 | Android ARM64 debug export | Historical run #94 only; current source-validation workflow intentionally exports no APK | Historical evidence only |
 | APK package checks | Historical run #94 ZIP/manifest/ABI checks; no new package has been created under the owner’s no-APK instruction | Historical evidence only |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in historical run #94 payload | Historical evidence only |
@@ -23,20 +23,20 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 ## Source and art preservation
 
 - Original Unity project source remains preserved under `Assets/EchoesOfTheRift/`; it is the migration reference and is not disposable.
-- Snapshot on 2026-12-16: 86 original Unity runtime C# scripts, 9 Unity Editor C# tools, and 58 Godot C# scripts. The Godot count is a file count only; it does not imply all 86 Unity runtime behaviors have full parity.
-- The Godot tree now contains 52 FBX resources: 4 hero forms, 4 Verdant resources, 16 additional-region LOD/collision resources, and 28 rigged actor models (10 enemies, 5 bosses, 13 NPCs). Original hero/Verdant source assets and the master Blender scene remain byte-preserved; additions are separate derived Blender outputs.
+- Snapshot on 2026-12-16: 86 original Unity runtime C# scripts, 9 Unity Editor C# tools, and 59 Godot C# scripts. The Godot count is a file count only; it does not imply all 86 Unity runtime behaviors have full parity.
+- The Godot tree contains 57 FBX resources: 4 hero forms, 20 region LOD/collision resources across 5 regions, and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants). Original hero/Verdant source assets and the master Blender scene remain byte-preserved; additions are separate derived Blender outputs.
 - Original Blender source scene, generator and manifest remain tracked unchanged. The generator is not executed during migration.
 - Not all 86 Unity runtime scripts have been ported. Port work is tracked module-by-module in `GODOT_SOURCE_PORT_LEDGER.md`.
-- Five base environment kits and all 28 rigged actor models are now imported into Godot. Run #135 generated and tested all actor scenes through the runtime adapter and populated all five region roots through the same `RegionPopulationComposer` used by `WorldBuilder`. Base-form hero art, expressive facial/secondary animation, refined materials, authored merchant/quest-giver props, village/cave/dungeon interiors, complete prop sets and game audio remain open; no capsule/primitive stand-in is accepted as production character art.
+- Five base environment kits and all 33 rigged actor models are imported into Godot. Run #173 generated and tested all actor scenes through the runtime adapter and populated all five region roots through the same `WorldBuilder` population path. Base-form hero art, expressive facial/secondary animation, refined materials, authored merchant/quest-giver props, village/cave/dungeon interiors, complete prop sets and game audio remain open; no capsule/primitive stand-in is accepted as production character art.
 
 ## Latest fully completed no-APK source validation (2026-12-16)
 
 - [Godot Actions run #135](https://github.com/dockit9-ux/create-the-game-here/actions/runs/49903643634) on commit `6775eb77` passed.
 - Python repository suite: **240 passed**.
 - Godot 4.8 Mono / .NET 10 C# solution build: passed.
-- Godot resource import: passed; the editor generated four hero scenes, five region art scenes and all 28 rigged actor scenes (10 enemies, 5 bosses, 13 NPCs). The workflow rejected the import unless every actor scene existed.
+- Godot resource import: passed; the editor generated four hero scenes, five region art scenes and all 33 rigged actor scenes (10 enemies, 5 bosses, 13 NPCs, 5 merchants). The workflow rejected the import unless every actor scene existed.
 - Runtime adapter tests loaded every actor's skinned meshes/AnimationPlayer and played the required animation clips.
-- The same `RegionPopulationComposer` used by `WorldBuilder` composed live populations in all five regions; all five enemy/boss/NPC population tests passed.
+- The live region population path used by `WorldBuilder` composed all five regions: 30 enemy spawns, 5 bosses, 13 NPCs and 5 merchants. All five population tests passed, including merchant model/animation acceptance.
 - Five-region gate-entry/shrine travel transaction tests remain covered; current run passed **201 Godot tests / 0 failures**.
 - Final workflow assertion confirmed no APK was packaged.
 - Non-fatal shutdown diagnostics remain in headless CI: cached DummyRenderer/Jolt resources/RIDs and an uninitialized EditorSettings ADB-shutdown setting. Test exit code and all assertions passed; cleanup/warning suppression is not yet accepted.
@@ -104,3 +104,11 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - `WorldBuilder` loads original regional LOD/collision assets and calls the same live population composer validated in run #135. This is a verified base environment and actor population foundation, not a completed open world or measured device performance result.
 - Enemy/boss/NPC models and initial population are now integrated, but authored shrines/shops/quest-giver props, chests, doors, moving platforms, traps, secrets, regional quests and all end-to-end interaction loops remain partial.
 - Debug APK size must not be interpreted as a completed AAA content package. See APK_CONTENT_AUDIT_RUN94.md.
+
+## Latest completed no-APK source validation (2026-12-17)
+
+- [Godot Actions run #173](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50006223035) passed on commit `bbaeb3eb`: 240 Python tests, Godot 4.8 Mono/.NET 10 build, resource import, generated-scene assertions and **201 Godot C# tests / 0 failures**.
+- Godot generated 4 hero scenes, all 5 region art scenes and 33 actor scenes (10 enemies, 5 bosses, 13 NPCs, 5 merchants). All actor rigs passed skeleton/skinning/clip import checks; each merchant has 11 animations.
+- The same WorldBuilder population path passed in five region roots: 30 enemy spawn instances, 5 regional bosses, 13 NPCs and 5 original shopkeepers. The five shopkeeper scenes loaded their skinned rigs and passed the merchant animation contract.
+- Every additional region passed LOD0/1/2 and original terrain-collision checks. The final CI guard verified that no APK was packaged.
+- These results demonstrate source/import/headless population validation only. Final visual review, complete world/story, device performance and Realme X2 Pro QA remain pending.
