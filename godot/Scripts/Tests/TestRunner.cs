@@ -1533,6 +1533,7 @@ public partial class TestRunner : Node
         if (player is null)
             return false;
 
+        PlayerSnapshot stateSnapshot = GameState.Instance.Capture();
         AddChild(player);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
@@ -1584,6 +1585,7 @@ public partial class TestRunner : Node
 
         player.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        GameState.Instance.Restore(stateSnapshot);
         return originalBaseRigIsActive && everySwitchUsesOneOriginalRig;
     }
 
@@ -2222,6 +2224,7 @@ public partial class TestRunner : Node
         QuestSnapshot questSnapshot = quests.Capture();
         PlayerSnapshot playerSnapshot = state.Capture();
         InventorySnapshot inventorySnapshot = inventory.Capture();
+        ProgressionSnapshot progressionSnapshot = ProgressionService.Instance.Capture();
 
         try
         {
@@ -2272,6 +2275,7 @@ public partial class TestRunner : Node
         {
             quests.Restore(questSnapshot);
             inventory.Restore(inventorySnapshot);
+            ProgressionService.Instance.Restore(progressionSnapshot);
             state.Restore(playerSnapshot);
         }
     }
