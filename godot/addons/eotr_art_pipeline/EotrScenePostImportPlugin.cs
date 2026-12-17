@@ -307,7 +307,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
                 if (isWater)
                 {
-                    var material = new ShaderMaterial { Shader = waterShader };
+                    var material = new ShaderMaterial { Shader = waterShader, ResourceName = "EOTR_MobileWater" };
                     if (source is StandardMaterial3D standardWater)
                     {
                         Color sourceColor = standardWater.AlbedoColor;
@@ -327,7 +327,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 if (!isWindFoliage)
                     continue;
 
-                var foliage = new ShaderMaterial { Shader = foliageShader };
+                var foliage = new ShaderMaterial { Shader = foliageShader, ResourceName = "EOTR_WindFoliage" };
                 if (source is StandardMaterial3D standardFoliage)
                 {
                     foliage.SetShaderParameter("base_color", standardFoliage.AlbedoColor);
