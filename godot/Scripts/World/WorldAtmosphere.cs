@@ -96,7 +96,7 @@ public partial class WorldAtmosphere : Node
             !GodotObject.IsInstanceValid(WorldService.Instance))
             return;
 
-        WorldService.Instance.WorldTimeHours = Mathf.PosMod(normalizedTime, 1f) * 24f;
+        WorldService.Instance.WorldTimeHours = (normalizedTime - MathF.Floor(normalizedTime)) * 24f;
         ApplyTimeOfDay();
         SaveService.Instance.RequestAutosave();
     }
