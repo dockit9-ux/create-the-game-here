@@ -155,20 +155,11 @@ public partial class HeroAnimationDriver : Node
                 new Vector2(320f + (actionIndex % 4) * 240f, (actionIndex / 4) * 140f));
             machine.AddTransition(LocomotionState, actionName, CreateTransition(.10f));
 
-            if (HeldActionStates.Contains(actionName))
-            {
-                // Held clips (guard, victory, defeat, transformation) have an
-                // explicit manual exit so release/skip always restores locomotion.
-                machine.AddTransition(actionName, LocomotionState,
-                    CreateTransition(.14f, advanceMode: 1, switchMode: 0));
-            }
-            else
-            {
-                // AtEnd plus break_loop_at_end guarantees a one-shot can leave
-                // even when an imported source clip was accidentally marked looping.
-                machine.AddTransition(actionName, LocomotionState,
-                    CreateTransition(.14f, advanceMode: 1, switchMode: 2, breakLoop: true));
-            }
+            // All action exits are explicitly travel-enabled and immediate.
+            // A one-shot action is returned by _Process only after its imported
+            // clip reaches the real end; held states wait for ReleaseActionLock.
+            machine.AddTransition(actionName, LocomotionState,
+                CreateTransition(.14f, advanceMode: 1, switchMode: 0));
             actionIndex++;
         }
 
@@ -242,16 +233,23 @@ public partial class HeroAnimationDriver : Node
             !GodotObject.IsInstanceValid(_playback))
             return;
 
-        // One-shot action states are wired to return to Locomotion at clip end.
-        // Clear the gameplay lock only after that state-machine transition occurs.
-        if (_playback.GetCurrentNode() == LocomotionState &&
-            !string.IsNullOrEmpty(_lockedState) &&
-            !HeldActionStates.Contains(_lockedState))
-        {
-            _actionLocked = false;
-            _lockedState = "";
-            _locomotion = "";
-        }
+        if (string.IsNullOrEmpty(_lockedState) ||
+            HeldActionStates.Contains(_lockedState) ||
+            _playback.GetCurrentNode().ToString() != _lockedState)
+            return;
+
+        // Imported Blender clips are allowed to keep their authored loop flags.
+        // A non-held action returns only when its actual animation playhead reaches
+        // the end; the outgoing state-machine transition is immediate and explicit.
+        float clipLength = _playback.GetCurrentLength();
+        float playPosition = _playback.GetCurrentPlayPosition();
+        if (clipLength <= 0f || playPosition < clipLength - .025f)
+            return;
+
+        _playback.Travel(LocomotionState);
+        _actionLocked = false;
+        _lockedState = "";
+        _locomotion = "";
     }
 
     public bool PlayAction(params string[] preferredClipNames)
@@ -349,7 +347,7 @@ public partial class HeroAnimationDriver : Node
         _lockedState = "";
         _locomotion = "";
         if (_playback is not null && GodotObject.IsInstanceValid(_playback))
-            _playback.Travel(LocomotionState);
+            _playback.Start(LocomotionState, reset: true);
     }
 
     public bool HasClip(string clipName) => ResolveClip(clipName) is not null;
