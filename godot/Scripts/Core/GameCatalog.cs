@@ -69,7 +69,8 @@ public sealed record QuestDefinition(string Id, string NameAr, string NameEn, st
 }
 public sealed record DialogueLine(string Arabic, string English);
 public sealed record NpcDefinition(string Id, string NameAr, string NameEn,
-    IReadOnlyList<DialogueLine> Dialogue, string QuestId, IReadOnlyList<DialogueLine> CompletionDialogue);
+    IReadOnlyList<DialogueLine> Dialogue, string QuestId, IReadOnlyList<DialogueLine> CompletionDialogue,
+    string Role = "villager");
 public sealed record MapLocationDefinition(string Id, string RegionId, string NameAr, string NameEn,
     MapLocationKind Kind, Vector3 MarkerPosition, Vector3 TravelPosition, bool SupportsFastTravel);
 
