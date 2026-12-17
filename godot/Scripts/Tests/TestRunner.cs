@@ -2072,30 +2072,48 @@ public partial class TestRunner : Node
 
         try
         {
+            const string questId = "quest.rift_hunt";
+            const string objectiveId = "rift_hunt.defeat_stalkers";
+            // The legacy Unity save can contain the same quest under a short alias
+            // and its canonical ID. The first valid record must win, not throw.
             quests.Restore(new QuestSnapshot
             {
-                ActiveQuests = new(),
+                ActiveQuests = new(StringComparer.Ordinal)
+                {
+                    ["rift_hunt"] = new QuestProgress
+                    {
+                        ObjectiveProgress = new(StringComparer.Ordinal) { [objectiveId] = 0 }
+                    },
+                    [questId] = new QuestProgress
+                    {
+                        ObjectiveProgress = new(StringComparer.Ordinal) { [objectiveId] = 1 }
+                    }
+                },
                 CompletedQuests = [],
                 SignalHistory = new()
             });
 
-            string questId = "quest.rift_hunt";
-            bool accepted = quests.Accept(questId);
+            bool duplicateRecordsSafelyDeduplicated =
+                quests.ActiveQuests.Count == 1 && quests.ActiveQuests.ContainsKey(questId);
+
+            int currencyBefore = state.Currency;
+            long experienceBefore = state.Experience;
             int changed = quests.AddProgressBySignal("combat.enemy_defeated", int.MaxValue);
+            QuestDefinition definition = GameCatalog.Quests[questId];
             bool saturated = quests.SignalHistory.GetValueOrDefault("combat.enemy_defeated") == 100_000 &&
                 quests.CompletedQuests.Contains(questId) &&
                 !quests.ActiveQuests.ContainsKey(questId);
 
-            int currencyBefore = state.Currency;
-            long experienceBefore = state.Experience;
-            bool claimedOnce = quests.ClaimReward(questId);
-            bool duplicateClaimRejected = !quests.ClaimReward(questId);
-            QuestDefinition definition = GameCatalog.Quests[questId];
-            bool rewardExact = state.Currency == currencyBefore + definition.CurrencyReward &&
+            bool rewardAutomaticallyGrantedOnce =
+                state.Currency == currencyBefore + definition.CurrencyReward &&
                 state.Experience == experienceBefore + definition.ExperienceReward;
+            bool duplicateClaimRejected = !quests.ClaimReward(questId);
+            bool furtherProgressRejected = quests.AddProgressBySignal(
+                "combat.enemy_defeated", int.MaxValue) == 0;
 
-            return accepted && changed == 1 && saturated &&
-                claimedOnce && duplicateClaimRejected && rewardExact;
+            return duplicateRecordsSafelyDeduplicated && changed == 1 &&
+                saturated && rewardAutomaticallyGrantedOnce &&
+                duplicateClaimRejected && furtherProgressRejected;
         }
         finally
         {
