@@ -2200,6 +2200,11 @@ public partial class TestRunner : Node
             state.Restore(corrupt);
             bool invalidSavedFormsIgnored =
                 state.UnlockedForms.SetEquals(["rift_awakening"]);
+            PlayerSnapshot noBaseForm = state.Capture();
+            noBaseForm.UnlockedForms = ["astral_ascendant"];
+            state.Restore(noBaseForm);
+            bool missingBaseFormIsReconciled =
+                state.UnlockedForms.SetEquals(["rift_awakening", "astral_ascendant"]);
             bool invalidFormUnlockRejected = !state.UnlockForm("form.invalid");
             bool restoreEmitsNoMilestoneNotification = notifications == 0;
 
@@ -2209,8 +2214,9 @@ public partial class TestRunner : Node
                 state.UnlockedForms.Contains("rift_awakening");
 
             return identitySurvivesOrderIndependentRestore &&
-                invalidSavedFormsIgnored && invalidFormUnlockRejected &&
-                restoreEmitsNoMilestoneNotification && introductoryFormAlwaysUnlocked;
+                invalidSavedFormsIgnored && missingBaseFormIsReconciled &&
+                invalidFormUnlockRejected && restoreEmitsNoMilestoneNotification &&
+                introductoryFormAlwaysUnlocked;
         }
         finally
         {
