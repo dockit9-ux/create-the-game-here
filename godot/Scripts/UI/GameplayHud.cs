@@ -34,6 +34,7 @@ public partial class GameplayHud : CanvasLayer
     private PanelContainer? _popupPanel;
     private Control? _bossEncounterOverlay;
     private Tween? _bossEncounterTween;
+    private readonly HashSet<BossCharacter> _trackedBosses = new();
     private double _refreshClock;
     private string _selectedMapRegionId = "";
 
@@ -61,8 +62,13 @@ public partial class GameplayHud : CanvasLayer
 
     private void OnBossReady(BossCharacter boss)
     {
-        if (!GodotObject.IsInstanceValid(boss) || !boss.IsInsideTree() ||
-            boss.IsDefeated || _bossEncounterOverlay is not null)
+        if (!GodotObject.IsInstanceValid(boss) || !boss.IsInsideTree() || boss.IsDefeated)
+            return;
+
+        if (_trackedBosses.Add(boss))
+            boss.BossPhaseChanged += OnBossPhaseChanged;
+
+        if (_bossEncounterOverlay is not null)
             return;
 
         _bossEncounterTween?.Kill();
@@ -162,11 +168,24 @@ public partial class GameplayHud : CanvasLayer
         _bossEncounterTween = tween;
     }
 
+    private void OnBossPhaseChanged(int phaseIndex)
+    {
+        if (phaseIndex <= 0)
+            return;
+
+        AudioManager.Instance.SetMusicState("boss", .65f);
+        AudioManager.Instance.PlayOneShot("boss_telegraph", .82f);
+        _player.TriggerCombatCameraImpact(.038f);
+    }
+
     private void OnBossRemoved(BossCharacter boss)
     {
-        if (!GodotObject.IsInstanceValid(boss))
-            return;
-        AudioManager.Instance.PlayOneShot("quest_complete", .68f);
+        if (_trackedBosses.Remove(boss) && GodotObject.IsInstanceValid(boss))
+            boss.BossPhaseChanged -= OnBossPhaseChanged;
+
+        AudioManager.Instance.PlayOneShot("quest_complete", .82f);
+        if (GetTree().GetNodesInGroup("bosses").Count == 0)
+            AudioManager.Instance.SetMusicState("explore", 2.8f);
     }
 
     private void BuildInterface()
@@ -948,6 +967,10 @@ public partial class GameplayHud : CanvasLayer
             _combat.CriticalStrikeLanded -= OnCriticalStrikeLanded;
         BossCharacter.BossReady -= OnBossReady;
         BossCharacter.BossRemoved -= OnBossRemoved;
+        foreach (BossCharacter boss in _trackedBosses)
+            if (GodotObject.IsInstanceValid(boss))
+                boss.BossPhaseChanged -= OnBossPhaseChanged;
+        _trackedBosses.Clear();
         _bossEncounterTween?.Kill();
         if (_bossEncounterOverlay is not null && GodotObject.IsInstanceValid(_bossEncounterOverlay))
             _bossEncounterOverlay.QueueFree();
