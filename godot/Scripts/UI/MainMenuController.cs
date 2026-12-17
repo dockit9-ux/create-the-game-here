@@ -221,7 +221,7 @@ public partial class MainMenuController : Control
             return;
 
         AddSectionTitle(column!, LocaleService.Instance.Text("quality"));
-        foreach (string preset in new[] { "performance", "balanced", "high" })
+        foreach (string preset in new[] { "low", "medium", "high", "ultra" })
         {
             var button = new Button { Text = LocaleService.Instance.Text(preset) };
             button.Pressed += () =>
@@ -271,8 +271,29 @@ public partial class MainMenuController : Control
                 GameState.Instance.ShadowDistance = (float)value;
                 ApplyPerformanceSettings();
             });
+        AddSlider(column!, LocaleService.Instance.Text("anti_aliasing"),
+            0, 5, 1, GameState.Instance.AntiAliasingMode,
+            value =>
+            {
+                GameState.Instance.AntiAliasingMode = (int)value;
+                ApplyPerformanceSettings();
+            });
+        AddSlider(column!, LocaleService.Instance.Text("texture_bias"),
+            -.5, 2, .25, GameState.Instance.TextureMipmapBias,
+            value =>
+            {
+                GameState.Instance.TextureMipmapBias = (float)value;
+                ApplyPerformanceSettings();
+            });
+        AddSlider(column!, LocaleService.Instance.Text("anisotropic_filtering"),
+            0, 4, 1, GameState.Instance.AnisotropicFilteringLevel,
+            value =>
+            {
+                GameState.Instance.AnisotropicFilteringLevel = (int)value;
+                ApplyPerformanceSettings();
+            });
         AddSlider(column!, LocaleService.Instance.IsRtl ? "معدل الإطارات المستهدف" : "Target frame rate",
-            30, 60, 30, GameState.Instance.TargetFrameRate,
+            30, 120, 30, GameState.Instance.TargetFrameRate,
             value =>
             {
                 GameState.Instance.TargetFrameRate = (int)value;
