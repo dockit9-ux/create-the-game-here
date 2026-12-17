@@ -2041,6 +2041,7 @@ public partial class TestRunner : Node
         GameState state = GameState.Instance;
         string originalRegion = state.CurrentRegion;
         Vector3 originalPosition = state.PlayerPosition;
+        Quaternion originalRotation = state.PlayerRotation;
         string originalWeather = world.CurrentWeather;
         double originalTime = world.WorldTimeHours;
 
@@ -2053,26 +2054,33 @@ public partial class TestRunner : Node
         world.ActivatedShrines.Add(shrine.Id);
         string requestedRegion = "";
         Vector3 requestedPosition = Vector3.Zero;
+        Quaternion requestedRotation = Quaternion.Identity;
         bool authoredSpawnWasRequested = true;
-        Action<string, Vector3, bool> observer = (region, position, useAuthoredSpawnPoint) =>
-        {
-            requestedRegion = region;
-            requestedPosition = position;
-            authoredSpawnWasRequested = useAuthoredSpawnPoint;
-        };
+        Action<string, Vector3, Quaternion, bool> observer =
+            (region, position, rotation, useAuthoredSpawnPoint) =>
+            {
+                requestedRegion = region;
+                requestedPosition = position;
+                requestedRotation = rotation;
+                authoredSpawnWasRequested = useAuthoredSpawnPoint;
+            };
 
         world.RegionTransitionRequested += observer;
         Vector3 destination = new(17, 2, -9);
-        bool accepted = world.FastTravel("verdant_reach", destination);
+        Quaternion destinationRotation =
+            Quaternion.FromEuler(new Vector3(0, Mathf.DegToRad(73f), 0));
+        bool accepted = world.FastTravel("verdant_reach", destination, destinationRotation);
         world.RegionTransitionRequested -= observer;
         world.ActivatedShrines.Remove(shrine.Id);
 
         bool requestWasRaised = accepted &&
             requestedRegion == "verdant_reach" &&
             requestedPosition.IsEqualApprox(destination) &&
+            requestedRotation.IsEqualApprox(destinationRotation) &&
             !authoredSpawnWasRequested;
         bool saveStateWasNotMutated = state.CurrentRegion == originalRegion &&
             state.PlayerPosition.IsEqualApprox(originalPosition) &&
+            state.PlayerRotation.IsEqualApprox(originalRotation) &&
             world.CurrentWeather == originalWeather &&
             Mathf.IsEqualApprox((float)world.WorldTimeHours, (float)originalTime);
 
@@ -2086,30 +2094,49 @@ public partial class TestRunner : Node
         int originalLevel = state.Level;
         string originalRegion = state.CurrentRegion;
         Vector3 originalPosition = state.PlayerPosition;
+        Quaternion originalRotation = state.PlayerRotation;
         string originalWeather = world.CurrentWeather;
+
+        var authoredMarker = new World.RegionSpawnPoint
+        {
+            Name = "RotatedAuthoredSpawnPointParityTest",
+            RegionId = "EmberScar",
+            Position = new Vector3(4.5f, 2.25f, 7.75f),
+            RotationDegrees = new Vector3(0f, 67f, 0f)
+        };
+        AddChild(authoredMarker);
 
         state.Level = Math.Max(originalLevel, GameCatalog.GetRegion("ember_scar").UnlockLevel);
         string requestedRegion = "";
         Vector3 requestedPosition = Vector3.Zero;
+        Quaternion requestedRotation = Quaternion.Identity;
         bool useAuthoredSpawnPoint = false;
-        Action<string, Vector3, bool> observer = (region, position, useAuthored) =>
-        {
-            requestedRegion = region;
-            requestedPosition = position;
-            useAuthoredSpawnPoint = useAuthored;
-        };
+        Action<string, Vector3, Quaternion, bool> observer =
+            (region, position, rotation, useAuthored) =>
+            {
+                requestedRegion = region;
+                requestedPosition = position;
+                requestedRotation = rotation;
+                useAuthoredSpawnPoint = useAuthored;
+            };
 
+        Transform3D authoredTransform = world.RegionSpawnTransform("ember_scar");
         world.RegionTransitionRequested += observer;
         bool accepted = world.EnterRegion("ember_scar");
         world.RegionTransitionRequested -= observer;
 
         state.Level = originalLevel;
+        authoredMarker.Free();
+
+        Quaternion expectedRotation = authoredTransform.Basis.GetRotationQuaternion();
         bool requestWasRaised = accepted &&
             requestedRegion == "ember_scar" &&
             useAuthoredSpawnPoint &&
-            requestedPosition.IsEqualApprox(world.RegionSpawnPosition("ember_scar"));
+            requestedPosition.IsEqualApprox(authoredTransform.Origin) &&
+            requestedRotation.IsEqualApprox(expectedRotation);
         bool saveStateWasNotMutated = state.CurrentRegion == originalRegion &&
             state.PlayerPosition.IsEqualApprox(originalPosition) &&
+            state.PlayerRotation.IsEqualApprox(originalRotation) &&
             world.CurrentWeather == originalWeather;
 
         return requestWasRaised && saveStateWasNotMutated;
