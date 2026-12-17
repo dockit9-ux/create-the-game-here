@@ -22,12 +22,14 @@ public partial class TestRunner : Node
             AudioManager.Instance.AvailableCueCount == 15 &&
             AudioManager.IsSupportedCue("transformation") &&
             AudioManager.IsSupportedCue("boss_telegraph"),
-            "original_procedural_audio_engine_builds_adaptive_score_and_fourteen_event_cues");
+            "original_procedural_audio_engine_builds_adaptive_score_and_fifteen_event_cues");
         Check(new[] { "menu", "opening", "explore", "dialogue", "combat", "boss", "transformation" }
             .All(AudioManager.IsSupportedMusicState),
             "adaptive_music_supports_every_presentation_and_gameplay_state");
         Check(UI.OpeningCinematic.HasOriginalCinematicAssets(),
             "opening_cinematic_uses_original_imported_hero_and_verdant_reach_environment_assets");
+        Check(UI.MainMenuBackdrop.HasCinematicMenuAssets(),
+            "main_menu_has_original_imported_hero_and_verdant_reach_environment_assets");
 
         const string premiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
         Theme? premiumTheme = GD.Load<Theme>(premiumThemePath);
