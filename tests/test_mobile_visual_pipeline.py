@@ -167,6 +167,23 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ETC2/ASTC mobile texture import compression is not enabled", validator)
         self.assertIn("Enforce complete-game release gates before any Android toolchain setup", android_workflow)
 
+    def test_mobile_third_person_camera_has_collision_zoom_and_dynamic_fov(self):
+        player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+        scene = read("godot/scenes/actors/player.tscn")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("SpringArm3D", scene)
+        self.assertIn("collision_mask = 1", scene)
+        self.assertIn("SetMobileZoomDelta", player)
+        self.assertIn("SpringLength = Mathf.Clamp", player)
+        self.assertIn("ComputeDynamicCameraFov", player)
+        self.assertIn("Mathf.Exp(-8.5f", player)
+        self.assertIn("horizontalSpeed", player)
+        self.assertIn("sprintExpansion", player)
+        self.assertIn("dodgeExpansion", player)
+        self.assertIn("camera_impact_respects_reduced_camera_shake_accessibility_setting", runner)
+        self.assertIn("dynamic_camera_fov_smoothly_scales_with_walk_sprint_and_dodge_without_idle_zoom", runner)
+
     def test_npc_day_night_routines_move_the_interactable_and_original_animation_rig(self):
         routine = read("godot/Scripts/World/AmbientVillagerWanderBehaviour.cs")
         npc = read("godot/Scripts/World/NpcDialogueController.cs")
