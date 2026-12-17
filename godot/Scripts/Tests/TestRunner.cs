@@ -20,10 +20,13 @@ public partial class TestRunner : Node
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
         Check(AudioManager.Instance is not null &&
             AudioManager.Instance.HasProceduralAudio &&
-            AudioManager.Instance.AvailableCueCount == 15 &&
+            AudioManager.Instance.ProceduralAudioReady &&
+            AudioManager.Instance.AvailableCueCount == 17 &&
+            AudioManager.IsSupportedCue("dialogue_advance") &&
+            AudioManager.IsSupportedCue("dialogue_reveal") &&
             AudioManager.IsSupportedCue("transformation") &&
             AudioManager.IsSupportedCue("boss_telegraph"),
-            "original_procedural_audio_engine_builds_adaptive_score_and_fifteen_event_cues");
+            "original_procedural_audio_engine_builds_adaptive_score_with_separate_dialogue_cue_channel");
         Check(new[] { "menu", "opening", "explore", "dialogue", "combat", "boss", "transformation" }
             .All(AudioManager.IsSupportedMusicState),
             "adaptive_music_supports_every_presentation_and_gameplay_state");
