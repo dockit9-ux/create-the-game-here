@@ -145,7 +145,7 @@ public partial class TestRunner : Node
             "generated_hollow_citadel_contains_lods_and_original_collision");
 
         Check(World.ActorSceneCatalog.AllProductionActorsAvailable() &&
-            World.ActorSceneCatalog.GetMissingProductionActors().Length == 0,
+            World.ActorSceneCatalog.GetMissingProductionActors().Length == 0 &&
             World.RegionPopulationCatalog.AllMerchantIds.Count == 5 &&
             World.RegionPopulationCatalog.AllMerchantIds.All(World.ActorSceneCatalog.HasMerchant),
             "all_33_original_rigged_actor_scenes_including_five_merchants_are_imported_and_registered");
