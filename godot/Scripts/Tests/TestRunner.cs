@@ -1335,15 +1335,22 @@ public partial class TestRunner : Node
                 };
                 heroRoot.AddChild(animationDriver);
                 animationDriver.BindOriginalHero(heroRoot);
-                animationTreeReady =
-                    animationDriver.HasOriginalAnimationRig &&
-                    animationDriver.HasAnimationTree &&
-                    animationDriver.HasLocomotionBlendSpace &&
-                    animationDriver.AnimationStateCount >= 12 &&
-                    animationDriver.HasClip("Idle") &&
-                    animationDriver.HasClip("Walk") &&
-                    animationDriver.HasClip("Run") &&
-                    animationDriver.PlayAction("Attack_Light");
+                bool hasOriginalTree = animationDriver.HasOriginalAnimationRig &&
+                    animationDriver.HasAnimationTree;
+                bool hasLocomotionBlend = animationDriver.HasLocomotionBlendSpace;
+                bool hasRequiredStates = animationDriver.AnimationStateCount >= 12;
+                bool hasBaseClips = animationDriver.HasClip("Idle") &&
+                    animationDriver.HasClip("Walk") && animationDriver.HasClip("Run");
+                bool attackActionStarts = animationDriver.PlayAction("Attack_Light");
+                animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
+                    hasRequiredStates && hasBaseClips && attackActionStarts;
+                GD.Print($"[EOTR][ANIMATION_TREE] rig={hasOriginalTree}; " +
+                    $"root={animationDriver.AnimationTreeRootType}; " +
+                    $"locomotion={animationDriver.LocomotionNodeType}; " +
+                    $"blendPoints={animationDriver.LocomotionBlendPointCount}; " +
+                    $"states={animationDriver.AnimationStateCount}; " +
+                    $"clips={hasBaseClips}; attack={attackActionStarts}; " +
+                    $"current={animationDriver.CurrentAnimationState}");
                 animationDriver.ReleaseActionLock();
                 animationTreeReady &= animationDriver.CurrentAnimationState == "Locomotion" ||
                     animationDriver.CurrentAnimationState == "Attack_Light";
