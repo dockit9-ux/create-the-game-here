@@ -167,6 +167,52 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ETC2/ASTC mobile texture import compression is not enabled", validator)
         self.assertIn("Enforce complete-game release gates before any Android toolchain setup", android_workflow)
 
+    def test_unity_edit_play_mode_test_sources_are_inventoried_and_ported_to_godot(self):
+        import json
+
+        manifest = json.loads(read("godot/metadata/unity_source_parity.json"))
+        release = json.loads(read("Documentation/GODOT_RELEASE_ACCEPTANCE.json"))
+        validator = read("godot/tools/validate_source_parity.py")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        game_state = read("godot/Scripts/Core/GameState.cs")
+        quest_service = read("godot/Scripts/Systems/QuestService.cs")
+        inventory = read("godot/Scripts/Systems/InventoryService.cs")
+
+        group = next((item for item in manifest["source_groups"] if item["id"] == "unity_tests"), None)
+        self.assertIsNotNone(group)
+        self.assertEqual(group["expected_count"], 7)
+        self.assertEqual(len(group["items"]), 7)
+        self.assertEqual(manifest["counts"]["unity_tests_cs"], 7)
+        self.assertEqual(sum(len(item["original_test_cases"]) for item in group["items"]), 31)
+
+        for item in group["items"]:
+            self.assertTrue(item["source"].startswith("Assets/EchoesOfTheRift/Tests/"))
+            self.assertEqual(item["status"], "partial")
+            self.assertTrue(item["godot_targets"])
+            self.assertTrue(item["next_action"])
+            self.assertTrue(item["parity_note"])
+            for target in item["godot_targets"]:
+                self.assertTrue((ROOT / target).is_file())
+
+        self.assertIn("unity_test_source_parity", release["gates"])
+        self.assertFalse(release["gates"]["unity_test_source_parity"]["passed"])
+        self.assertIn("unity_tests_cs", validator)
+        self.assertIn("tests_open", validator)
+
+        self.assertIn("unity_energy_stamina_and_health_numeric_safety_rejects_nan_and_infinity", runner)
+        self.assertIn("unity_save_service_rejects_invalid_slots_without_mutating_the_active_slot", runner)
+        self.assertIn("unity_quest_save_integrity_saturates_int_max_progress_and_grants_reward_once", runner)
+        self.assertIn("unity_delayed_pool_release_does_not_return_a_newer_reused_lease", runner)
+        self.assertIn("private async Task<bool> TestDelayedPoolReleaseDoesNotReturnReusedLease", runner)
+        self.assertIn("private bool TestQuestProgressSaturatesAndClaimsRewardOnce", runner)
+
+        self.assertIn("!IsFinite(amount)", game_state)
+        self.assertIn("!IsFinite(adjustedCost)", game_state)
+        self.assertIn("float.IsFinite(value)", game_state)
+        self.assertIn("long accumulated = (long)before + amount", quest_service)
+        self.assertIn("(long)GameState.Instance.Currency + amount", inventory)
+        self.assertIn("(long)price * quantity", inventory)
+
     def test_android_diagnostics_reports_streaming_audio_hitstop_and_quality_budgets(self):
         overlay = read("godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs")
         streamer = read("godot/Scripts/World/RegionActorStreamingManager.cs")
