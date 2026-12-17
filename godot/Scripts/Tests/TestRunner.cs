@@ -582,6 +582,8 @@ public partial class TestRunner : Node
             "blender_sovereign_has_original_rig_and_unique_ultimate");
         Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
             "original_verdant_environment_lod0_imports");
+        Check(TestOriginalEnvironmentShaderImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
+            "original_blender_river_and_foliage_receive_mobile_water_and_wind_shaders");
         Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx"),
             "original_verdant_environment_lod1_imports");
         Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx"),
@@ -1442,6 +1444,45 @@ public partial class TestRunner : Node
         finally
         {
             instance.QueueFree();
+        }
+    }
+
+    private bool TestOriginalEnvironmentShaderImport(string resourcePath)
+    {
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        if (packed is null)
+            return false;
+
+        Node model = packed.Instantiate();
+        try
+        {
+            MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(model).ToArray();
+            bool HasShader(MeshInstance3D mesh, string shaderPath)
+            {
+                for (int surface = 0; surface < (mesh.Mesh?.GetSurfaceCount() ?? 0); surface++)
+                {
+                    Material? material = mesh.GetSurfaceOverrideMaterial(surface);
+                    if (material is ShaderMaterial shaderMaterial &&
+                        shaderMaterial.Shader?.ResourcePath == shaderPath)
+                        return true;
+                }
+                return false;
+            }
+
+            bool water = meshes.Any(mesh =>
+                mesh.Name.ToString().Contains("River", StringComparison.OrdinalIgnoreCase) &&
+                HasShader(mesh, "res://shaders/eotr_water.gdshader"));
+            bool foliage = meshes.Any(mesh =>
+                (mesh.Name.ToString().Contains("Canopy", StringComparison.OrdinalIgnoreCase) ||
+                 mesh.Name.ToString().Contains("FernBlade", StringComparison.OrdinalIgnoreCase)) &&
+                HasShader(mesh, "res://shaders/eotr_foliage_wind.gdshader"));
+
+            GD.Print($"[EOTR][NATURE_SHADER] water={water}; foliage={foliage}; sourceMeshes={meshes.Length}");
+            return water && foliage;
+        }
+        finally
+        {
+            model.Free();
         }
     }
 
