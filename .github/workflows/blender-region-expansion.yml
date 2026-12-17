@@ -154,6 +154,8 @@ jobs:
               clips = set(actor["clips"])
               if actor["family"] in {"npc", "merchant"}:
                   assert {"Idle", "Walk", "Talk", "Work", "Interact"} <= clips, actor["id"]
+                  if actor["family"] == "merchant":
+                      assert {"Trade", "Present_Goods", "Restock"} <= clips, actor["id"]
               else:
                   assert {"Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact", "Dodge"} <= clips, actor["id"]
               if actor["family"] == "boss":
