@@ -263,14 +263,16 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     {
         Shader? waterShader = GD.Load<Shader>("res://shaders/eotr_water.gdshader");
         Shader? foliageShader = GD.Load<Shader>("res://shaders/eotr_foliage_wind.gdshader");
-        if (waterShader is null || foliageShader is null)
+        Shader? pbrShader = GD.Load<Shader>("res://shaders/eotr_triplanar_pbr.gdshader");
+        if (waterShader is null || foliageShader is null || pbrShader is null)
         {
-            GD.PushError("[EOTR][IMPORT] Required mobile water/foliage shader resource is missing.");
+            GD.PushError("[EOTR][IMPORT] Required mobile water, foliage or triplanar PBR shader resource is missing.");
             return;
         }
 
         int waterSurfaces = 0;
         int foliageSurfaces = 0;
+        int pbrSurfaces = 0;
         foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
         {
             if (mesh.Mesh is null)
@@ -323,6 +325,64 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     continue;
                 }
 
+                if (!isWindFoliage && source is StandardMaterial3D standardPbr)
+                {
+                    string pbrName = string.IsNullOrWhiteSpace(materialName)
+                        ? "Surface_" + surface
+                        : materialName;
+                    var pbr = new ShaderMaterial
+                    {
+                        Shader = pbrShader,
+                        ResourceName = "EOTR_PBR_" + pbrName
+                    };
+                    pbr.SetShaderParameter("base_color", standardPbr.AlbedoColor);
+                    pbr.SetShaderParameter("surface_metallic",
+                        Mathf.Clamp(standardPbr.Metallic, 0f, 1f));
+                    pbr.SetShaderParameter("surface_roughness",
+                        Mathf.Clamp(standardPbr.Roughness, .12f, 1f));
+                    pbr.SetShaderParameter("emission_color",
+                        standardPbr.EmissionEnabled ? standardPbr.Emission : Colors.Black);
+                    pbr.SetShaderParameter("emission_energy",
+                        standardPbr.EmissionEnabled
+                            ? standardPbr.EmissionEnergyMultiplier
+                            : 0f);
+
+                    float detailScale = materialName.Contains("Bark", StringComparison.OrdinalIgnoreCase)
+                        ? 7.4f
+                        : materialName.Contains("Terrain", StringComparison.OrdinalIgnoreCase)
+                            ? 1.45f
+                            : materialName.Contains("Bronze", StringComparison.OrdinalIgnoreCase)
+                                ? 5.8f
+                                : materialName.Contains("Crystal", StringComparison.OrdinalIgnoreCase)
+                                    ? 8.2f
+                                    : 3.6f;
+                    pbr.SetShaderParameter("detail_scale", detailScale);
+                    pbr.SetShaderParameter("detail_strength",
+                        materialName.Contains("Crystal", StringComparison.OrdinalIgnoreCase) ? .19f : .12f);
+                    pbr.SetShaderParameter("normal_strength",
+                        materialName.Contains("Bark", StringComparison.OrdinalIgnoreCase) ? .36f : .24f);
+
+                    if (standardPbr.AlbedoTexture is Texture2D albedo)
+                    {
+                        pbr.SetShaderParameter("albedo_texture", albedo);
+                        pbr.SetShaderParameter("use_albedo_texture", true);
+                    }
+                    if (standardPbr.OrmTexture is Texture2D orm)
+                    {
+                        pbr.SetShaderParameter("orm_texture", orm);
+                        pbr.SetShaderParameter("use_orm_texture", true);
+                    }
+                    if (standardPbr.NormalEnabled && standardPbr.NormalTexture is Texture2D normal)
+                    {
+                        pbr.SetShaderParameter("normal_texture", normal);
+                        pbr.SetShaderParameter("use_normal_texture", true);
+                    }
+
+                    mesh.SetSurfaceOverrideMaterial(surface, pbr);
+                    pbrSurfaces++;
+                    continue;
+                }
+
                 if (!isWindFoliage)
                     continue;
 
@@ -355,13 +415,14 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
         root.SetMeta("eotr_water_shader_surface_count", waterSurfaces);
         root.SetMeta("eotr_wind_foliage_surface_count", foliageSurfaces);
-        if (waterSurfaces == 0 || foliageSurfaces == 0)
+        root.SetMeta("eotr_triplanar_pbr_surface_count", pbrSurfaces);
+        if (waterSurfaces == 0 || foliageSurfaces == 0 || pbrSurfaces == 0)
         {
-            GD.PushWarning($"[EOTR][IMPORT] Environment shader coverage incomplete: water={waterSurfaces}, wind foliage={foliageSurfaces}.");
+            GD.PushWarning($"[EOTR][IMPORT] Environment shader coverage incomplete: water={waterSurfaces}, wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}.");
         }
         else
         {
-            GD.Print($"[EOTR][IMPORT] Mobile nature shaders assigned: water surfaces={waterSurfaces}, wind foliage surfaces={foliageSurfaces}.");
+            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces}, wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}.");
         }
     }
 
