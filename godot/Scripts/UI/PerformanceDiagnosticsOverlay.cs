@@ -1,6 +1,7 @@
 using Godot;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.UI;
 
