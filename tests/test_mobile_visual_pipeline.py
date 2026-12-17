@@ -167,6 +167,28 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ETC2/ASTC mobile texture import compression is not enabled", validator)
         self.assertIn("Enforce complete-game release gates before any Android toolchain setup", android_workflow)
 
+    def test_original_procedural_audio_has_weather_specific_ambience_and_transition_cues(self):
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        for weather in (
+            "clear", "rain", "snow", "blizzard", "volcanic_ash",
+            "rift_storm", "eclipse", "fog", "toxic_mist", "wind", "heat_haze",
+        ):
+            self.assertIn(f'"{weather}"', audio)
+        for cue in (
+            "weather_clear", "weather_rain", "weather_snow", "weather_blizzard",
+            "weather_ash", "weather_rift_storm", "weather_eclipse",
+            "weather_fog", "weather_toxic_mist", "weather_wind", "weather_heat_haze",
+        ):
+            self.assertIn(f'_cueSamples["{cue}"]', audio)
+            self.assertIn(f'AudioManager.IsSupportedCue("{cue}")', runner)
+
+        self.assertIn("float weatherLayer = _weatherId switch", audio)
+        self.assertIn("FillAmbienceBuffer", audio)
+        self.assertIn('SetBusVolume("Ambience"', audio)
+        self.assertIn("AudioManager.Instance.AvailableCueCount == 28", runner)
+
     def test_combat_hitstop_is_bounded_overlap_safe_and_restores_on_real_time(self):
         hitstop = read("godot/Scripts/Systems/CombatHitStopController.cs")
         project = read("godot/project.godot")
