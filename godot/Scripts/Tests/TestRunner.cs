@@ -1019,10 +1019,16 @@ public partial class TestRunner : Node
             WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
             "all_five_regions_have_original_blender_assets_and_derived_godot_scenes");
 
+        int worldSignalHistoryBeforeDiskSave =
+            QuestService.Instance.SignalHistory.GetValueOrDefault("world.campfire_used");
         bool saved = SaveService.Instance.SaveSlot(2);
         Check(saved, "disk_save_slot_2");
         Check(SaveService.Instance.HasSlot(2), "save_slot_integrity");
         Check(SaveService.Instance.LoadSlot(2), "disk_save_load_slot_2");
+        Check(worldSignalHistoryBeforeDiskSave > 0 &&
+            QuestService.Instance.SignalHistory.GetValueOrDefault("world.campfire_used") ==
+                worldSignalHistoryBeforeDiskSave,
+            "disk_save_roundtrip_preserves_world_signals_completed_before_quest_acceptance");
 
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
 
