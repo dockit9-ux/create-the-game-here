@@ -285,7 +285,7 @@ public partial class CombatController : Node
         {
             if (node is not EnemyCharacter enemy || !GodotObject.IsInstanceValid(enemy)) continue;
             if (!IsWithinCurrentAttack(enemy.GlobalPosition, attackOrigin, forward)) continue;
-            if (!_hitTargets.Add(enemy.GetInstanceId())) continue;
+            if (!TryRegisterHitTarget(_hitTargets, enemy.GetInstanceId())) continue;
             AudioManager.Instance.PlayOneShot(
                 _attackIsCritical ? "critical" : "hit",
                 _attackIsCritical ? .92f : .52f,
@@ -303,28 +303,49 @@ public partial class CombatController : Node
         {
             if (node is not WorldDestructible destructible || !GodotObject.IsInstanceValid(destructible)) continue;
             if (!IsWithinCurrentAttack(destructible.GlobalPosition, attackOrigin, forward)) continue;
-            if (!_hitTargets.Add(destructible.GetInstanceId())) continue;
+            if (!TryRegisterHitTarget(_hitTargets, destructible.GetInstanceId())) continue;
             destructible.ReceiveDamage(new DamageInfo(_attackDamage, destructible.GlobalPosition,
                 (destructible.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner,
                 isCritical: _attackIsCritical));
         }
     }
 
-    private bool IsWithinCurrentAttack(Vector3 targetPosition, Vector3 attackOrigin, Vector3 forward)
+    public static bool TryRegisterHitTarget(HashSet<ulong> windowTargets, ulong targetInstanceId) =>
+        windowTargets is not null && targetInstanceId != 0 && windowTargets.Add(targetInstanceId);
+
+    public static bool IsWithinAttackWindow(
+        Vector3 targetPosition,
+        Vector3 attackOrigin,
+        Vector3 forward,
+        float attackRange,
+        float attackRadius,
+        bool radialPulse,
+        bool wideGreatswordSweep,
+        bool spearThrust)
     {
         Vector3 offset = targetPosition - attackOrigin;
         float distance = offset.Length();
         if (distance < .05f) return true;
-        if (_energyRadialPulse)
-            return distance <= _attackRadius;
-        if (distance > _attackRange + _attackRadius)
+        if (radialPulse)
+            return distance <= Math.Max(.05f, attackRadius);
+        if (distance > Math.Max(0f, attackRange) + Math.Max(.05f, attackRadius))
             return false;
 
-        float minimumForwardDot = _wideGreatswordSweep ? -.18f :
-            _spearThrust ? .28f : -.08f;
-        return forward.Dot(offset / distance) >= minimumForwardDot;
+        float minimumForwardDot = wideGreatswordSweep ? -.18f :
+            spearThrust ? .28f : -.08f;
+        return forward.Normalized().Dot(offset / distance) >= minimumForwardDot;
     }
 
+    private bool IsWithinCurrentAttack(Vector3 targetPosition, Vector3 attackOrigin, Vector3 forward) =>
+        IsWithinAttackWindow(
+            targetPosition,
+            attackOrigin,
+            forward,
+            _attackRange,
+            _attackRadius,
+            _energyRadialPulse,
+            _wideGreatswordSweep,
+            _spearThrust);
     public void SetBlocking(bool value)
     {
         if (value && !IsBlocking)
