@@ -594,8 +594,15 @@ public partial class GameplayHud : CanvasLayer
                 SkillCategory.Defence => "الدفاع",
                 _ => "الحركة"
             };
-            AddSection(column, treeName);
-            foreach (SkillDefinition skill in GameCatalog.Skills.Values.Where(s => s.Category == category))
+            SkillDefinition[] treeSkills = GameCatalog.Skills.Values
+                .Where(skill => skill.Category == category)
+                .OrderBy(skill => skill.RequiredLevel)
+                .ThenBy(skill => skill.Id, StringComparer.Ordinal)
+                .ToArray();
+            int unlockedInTree = treeSkills.Count(skill =>
+                ProgressionService.Instance.UnlockedSkills.Contains(skill.Id));
+            AddSection(column, $"{treeName}  •  {unlockedInTree}/{treeSkills.Length}");
+            foreach (SkillDefinition skill in treeSkills)
             {
                 bool unlocked = ProgressionService.Instance.UnlockedSkills.Contains(skill.Id);
                 bool levelMet = GameState.Instance.Level >= skill.RequiredLevel;
