@@ -79,6 +79,51 @@ class MobileVisualPipelineTests(unittest.TestCase):
         ):
             self.assertNotIn(unsupported_setting, profile)
 
+    def test_bilingual_npc_dialogue_graphs_are_conditional_and_persistent(self):
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        controller = read("godot/Scripts/World/NpcDialogueController.cs")
+        world = read("godot/Scripts/Systems/WorldService.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        for contract in (
+            "DialogueConditionType", "DialogueEffectType",
+            "DialogueChoiceDefinition", "DialogueNodeDefinition",
+            "MiraDialogueGraph", "SaharDialogueGraph", "OrinDialogueGraph",
+            "GetDialogueGraphIssues",
+        ):
+            self.assertIn(contract, catalog)
+
+        for npc_graph in ("MiraDialogueGraph", "SaharDialogueGraph", "OrinDialogueGraph"):
+            self.assertIn(npc_graph, catalog)
+
+        for condition in (
+            "PersistentFlagSet", "PersistentFlagNotSet", "QuestActive",
+            "QuestCompleted", "HasItem", "LevelAtLeast", "RegionDiscovered",
+            "LocationDiscovered", "BossDefeated", "FormUnlocked",
+        ):
+            self.assertIn(condition, catalog)
+            self.assertIn("DialogueConditionType." + condition, controller)
+
+        for effect in (
+            "SetPersistentFlag", "ClearPersistentFlag", "GiveItem",
+            "RemoveItem", "AddCurrency", "AcceptQuest", "DiscoverLocation",
+        ):
+            self.assertIn(effect, catalog)
+            self.assertIn("DialogueEffectType." + effect, controller)
+
+        self.assertIn("RefreshBranchingDialogue", controller)
+        self.assertIn("RebuildDialogueChoices", controller)
+        self.assertIn("SelectDialogueChoice", controller)
+        self.assertIn("CanApplyDialogueEffects", controller)
+        self.assertIn("AdvanceGraphDialogue", controller)
+        self.assertIn("mira_trusted_return", controller)
+        self.assertIn("Completed-quest epilogues take priority", controller)
+        self.assertIn("HasPersistentFlag", world)
+        self.assertIn("SetPersistentFlag", world)
+        self.assertIn("PersistentFlags = new(PersistentFlags)", world)
+        self.assertIn("GetDialogueGraphIssues", runner)
+        self.assertIn("dialogueStoryFlagRestored", runner)
+
     def test_main_menu_contains_continue_new_load_settings_credits_and_exit(self):
         menu = read("godot/Scripts/UI/MainMenuController.cs")
         locale = read("godot/Scripts/Core/LocaleService.cs")
