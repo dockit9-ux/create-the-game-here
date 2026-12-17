@@ -75,6 +75,8 @@ public partial class PlayerInteractor : Node
 
     public void ClearTarget()
     {
+        if (_activeNode is null && _activeTarget is null && _currentPrompt.Length == 0)
+            return;
         _activeNode = null;
         _activeTarget = null;
         _currentPrompt = "";
@@ -188,9 +190,7 @@ public partial class PlayerInteractor : Node
 
     public override void _ExitTree()
     {
-        _activeNode = null;
-        _activeTarget = null;
-        _currentPrompt = "";
+        ClearTarget();
         _interactionQuery = null;
         _interactionSphere = null;
         _seenInteractables.Clear();
