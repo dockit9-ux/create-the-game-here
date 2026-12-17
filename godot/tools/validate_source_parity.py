@@ -151,7 +151,7 @@ def audit_supplemental(manifest: dict) -> None:
     print("PASS: supplemental Unity input and Blender sources are tracked.")
 
 
-def audit_release_lock(runtime_open: bool, editor_open: bool) -> None:
+def audit_release_lock(runtime_open: bool, editor_open: bool, tests_open: bool) -> None:
     release = load_json(RELEASE_PATH)
     gates = release.get("gates")
     if not isinstance(gates, dict):
@@ -159,10 +159,13 @@ def audit_release_lock(runtime_open: bool, editor_open: bool) -> None:
 
     runtime_gate = gates.get("unity_runtime_source_parity", {})
     editor_gate = gates.get("unity_editor_tool_parity", {})
+    tests_gate = gates.get("unity_test_source_parity", {})
     if runtime_open and runtime_gate.get("passed") is True:
         fail("Runtime parity gate cannot pass while any source file is partial or pending.")
     if editor_open and editor_gate.get("passed") is True:
         fail("Editor parity gate cannot pass while any tool is partial or pending.")
+    if tests_open and tests_gate.get("passed") is True:
+        fail("Unity test parity gate cannot pass while any original test file is partial or pending.")
     all_gates_passed = all(
         isinstance(gate, dict) and gate.get("passed") is True
         for gate in gates.values()
@@ -185,7 +188,7 @@ def main() -> int:
     if not isinstance(groups, list) or not isinstance(counts, dict):
         fail("Manifest must contain source_groups and counts.")
 
-    totals = {"unity_runtime": (0, 0, 0), "unity_editor": (0, 0, 0)}
+    totals = {"unity_runtime": (0, 0, 0), "unity_editor": (0, 0, 0), "unity_tests": (0, 0, 0)}
     for group in groups:
         result = audit_group(group)
         totals[group["id"]] = result
@@ -200,17 +203,24 @@ def main() -> int:
         counts.get("unity_editor_cs") == editor_count,
         "manifest editor count matches the live Unity source tree"
     )
+    tests_count, tests_accepted, tests_open_count = totals.get("unity_tests", (0, 0, 0))
+    require(
+        counts.get("unity_tests_cs") == tests_count,
+        "manifest Unity test count matches the live Unity test source tree"
+    )
 
     audit_supplemental(manifest)
     audit_release_lock(
         runtime_open=runtime_accepted != runtime_count or runtime_open_count > 0,
         editor_open=editor_accepted != editor_count or editor_open_count > 0,
+        tests_open=tests_accepted != tests_count or tests_open_count > 0,
     )
 
     print(
         "SOURCE PARITY SUMMARY: "
         f"runtime {runtime_accepted}/{runtime_count} accepted; "
-        f"editor {editor_accepted}/{editor_count} accepted."
+        f"editor {editor_accepted}/{editor_count} accepted; "
+        f"Unity tests {tests_accepted}/{tests_count} accepted."
     )
     print("A mapped or existing Godot file is not semantic parity acceptance.")
     return 0
