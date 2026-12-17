@@ -31,6 +31,7 @@ REQUIRED_GATES = (
     "full_playthrough_and_regression_qa",
     "android_device_acceptance",
     "final_release_security_and_packaging",
+    "unity_test_source_parity",
 )
 
 
