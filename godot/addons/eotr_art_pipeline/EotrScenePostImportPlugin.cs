@@ -310,7 +310,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     Shader = characterShader,
                     ResourceName = "EOTR_Character_" +
                         (isBody ? "Body_" : isEnergy ? "Energy_" : "Armour_") +
-                        string.IsNullOrWhiteSpace(materialName) ? "Surface" : materialName
+                        (string.IsNullOrWhiteSpace(materialName) ? "Surface" : materialName)
                 };
 
                 material.SetShaderParameter("base_color", standard.AlbedoColor);
