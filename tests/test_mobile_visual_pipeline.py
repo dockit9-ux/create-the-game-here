@@ -163,6 +163,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
         builder = read("godot/Scripts/World/WorldBuilder.cs")
 
         self.assertIn("WorkerThreadPool.AddTask", manager)
+        self.assertIn("private long _workerTaskId", manager)
+        self.assertNotIn(".DistanceSquared(", manager)
         self.assertIn("WorkerThreadPool.IsTaskCompleted", manager)
         self.assertIn("WorkerThreadPool.WaitForTaskCompletion", manager)
         self.assertIn("CalculateDistanceBudget", manager)
