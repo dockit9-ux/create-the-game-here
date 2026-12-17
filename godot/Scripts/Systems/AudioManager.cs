@@ -42,7 +42,7 @@ public partial class AudioManager : Node
     [
         "ui_confirm", "ui_back", "sword_light", "sword_heavy", "hit",
         "critical", "dodge", "parry", "ability", "transformation",
-        "quest_complete", "chest_open", "enemy_death", "boss_telegraph"
+        "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery"
     ];
 
     private static readonly int[][] ChordDegrees =
@@ -124,8 +124,10 @@ public partial class AudioManager : Node
             _regionId = GameCatalog.NormalizeRegionId(WorldService.Instance.CurrentRegion.Id);
             _weatherId = WorldService.Instance.CurrentWeather;
             WorldService.Instance.RegionChanged += OnRegionChanged;
+            WorldService.Instance.LocationDiscovered += OnLocationDiscovered;
         }
 
+        QuestService.Instance.QuestCompleted += OnQuestCompleted;
         _initialized = true;
         SetMusicState("menu", 1.8f);
         GD.Print($"[EOTR][AUDIO] Procedural score online: {_cueSamples.Count} original cues, " +
@@ -597,6 +599,7 @@ public partial class AudioManager : Node
         _cueSamples["chest_open"] = CreateSweep(.36f, 390f, 1280f, .22f, .08f, .74f);
         _cueSamples["enemy_death"] = CreateSweep(.27f, 180f, 58f, .3f, .38f, .76f);
         _cueSamples["boss_telegraph"] = CreateSweep(.7f, 72f, 196f, .82f, .1f, .86f);
+        _cueSamples["discovery"] = CreateSweep(.48f, 520f, 1460f, .42f, .025f, .84f);
     }
 
     private float[] CreateSweep(
@@ -666,11 +669,27 @@ public partial class AudioManager : Node
             SetMusicState("explore", 2.5f);
     }
 
+    private void OnQuestCompleted(string _questId)
+    {
+        PlayOneShot("quest_complete", .92f);
+    }
+
+    private void OnLocationDiscovered(string _locationId)
+    {
+        PlayOneShot("discovery", .78f);
+    }
+
     public override void _ExitTree()
     {
         if (WorldService.Instance is not null &&
             GodotObject.IsInstanceValid(WorldService.Instance))
+        {
             WorldService.Instance.RegionChanged -= OnRegionChanged;
+            WorldService.Instance.LocationDiscovered -= OnLocationDiscovered;
+        }
+        if (QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance))
+            QuestService.Instance.QuestCompleted -= OnQuestCompleted;
 
         _initialized = false;
         if (Instance == this)
