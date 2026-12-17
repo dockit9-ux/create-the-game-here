@@ -909,7 +909,7 @@ def main():
     hero_dir = output / "characters"
     environment_dir = output / "verdant_reach"
     source_dir = (Path.cwd() / args.source_dir).resolve()
-    collision_dir = environment_dir / "Collision"
+    collision_dir = environment_dir
     for folder in (hero_dir, environment_dir, collision_dir, source_dir):
         folder.mkdir(parents=True, exist_ok=True)
 
