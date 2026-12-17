@@ -55,6 +55,7 @@ public partial class OpeningCinematic : Control
     public override void _Ready()
     {
         ProcessMode = ProcessModeEnum.Always;
+        AudioManager.Instance.SetMusicState("opening", 2.8f);
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 
         BuildThreeDimensionalStage();
@@ -485,6 +486,7 @@ public partial class OpeningCinematic : Control
             return;
 
         _finished = true;
+        AudioManager.Instance.PlayOneShot("ui_back", .65f);
         _fadeTween?.Kill();
 
         Tween fadeOut = CreateTween();
