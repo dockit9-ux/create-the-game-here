@@ -23,7 +23,9 @@ public partial class LocaleService : Node
             ["region"]="المنطقة", ["quest"]="مهمة", ["locked"]="مغلق",
             ["first_objective"]="استكشف الغابة وابحث عن أول أثر للصدع.",
             ["loading"]="جارٍ تحميل العالم...", ["quality"]="جودة الرسوم",
-            ["performance"]="الأداء", ["balanced"]="متوازن", ["high"]="عالٍ",
+            ["low"]="منخفض", ["medium"]="متوسط", ["high"]="عالٍ", ["ultra"]="فائق",
+            ["anti_aliasing"]="مضاد التعرج", ["texture_bias"]="تحيز تفاصيل الخامات",
+            ["anisotropic_filtering"]="ترشيح الخامات المائل",
             ["saved"]="تم حفظ التقدم", ["save_failed"]="تعذر حفظ التقدم",
             ["defeated"]="لقد سقطت — استعد قواك وحاول مجددًا", ["interact_prompt"]="اضغط للتفاعل"
         },
@@ -40,7 +42,9 @@ public partial class LocaleService : Node
             ["region"]="Region", ["quest"]="Quest", ["locked"]="Locked",
             ["first_objective"]="Explore the forest and seek the first trace of the Rift.",
             ["loading"]="Loading world...", ["quality"]="Graphics quality",
-            ["performance"]="Performance", ["balanced"]="Balanced", ["high"]="High",
+            ["low"]="Low", ["medium"]="Medium", ["high"]="High", ["ultra"]="Ultra",
+            ["anti_aliasing"]="Anti-aliasing (0 Off, 1 2x MSAA, 2 4x MSAA, 3 8x MSAA, 4 FXAA, 5 SMAA)",
+            ["texture_bias"]="Texture mipmap bias", ["anisotropic_filtering"]="Anisotropic filtering (0–4)",
             ["saved"]="Progress saved", ["save_failed"]="Could not save progress",
             ["defeated"]="You have fallen — recover and try again", ["interact_prompt"]="Tap to interact"
         }
