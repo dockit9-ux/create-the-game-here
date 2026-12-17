@@ -94,8 +94,7 @@ jobs:
           key: godot-4.8-stable-mono-linux-x86_64-f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324
 
       - name: Download pinned Godot Mono editor on cache miss
-        if: steps.release-gate.outputs.ready == 'true'
-        if: steps.godot-mono-cache.outputs.cache-hit != 'true'
+        if: steps.release-gate.outputs.ready == 'true' && steps.godot-mono-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
