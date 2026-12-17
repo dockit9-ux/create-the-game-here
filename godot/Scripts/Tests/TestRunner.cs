@@ -580,6 +580,11 @@ public partial class TestRunner : Node
             "boss_milestone_unlock_requirements_match_unity");
         Check(TestTransformationMilestoneUnlockParity(),
             "unity_transformation_milestones_unlock_only_the_matching_form_once_and_restore_without_notifications");
+        Check(TestUnityCombatHitWindowPort(),
+            "unity_active_attack_window_accepts_entering_targets_deduplicates_colliders_and_resets_per_swing");
+        Check(TestUnityTransformationVisualSetPort(),
+            "unity_transformation_visual_set_keeps_one_original_rig_visible_and_preserves_current_rig_on_missing_form");
+
         Check(GameCatalog.Abilities.Count == 8, "eight_energy_techniques");
         Check(Math.Abs(AbilityTuning.DashInvulnerabilitySeconds - .18f) < .001f &&
             Math.Abs(AbilityTuning.GodotDashTravelSeconds - .18f) < .001f,
@@ -2166,6 +2171,80 @@ public partial class TestRunner : Node
         parent.QueueFree();
         return released && sameInstanceAndNewLease &&
             !staleReleaseResult && currentLeaseStillActive;
+    }
+
+    private bool TestUnityCombatHitWindowPort()
+    {
+        Vector3 origin = Vector3.Zero;
+        Vector3 forward = Vector3.Forward;
+        bool targetStartsOutside = !CombatController.IsWithinAttackWindow(
+            new Vector3(0f, 0f, -4f), origin, forward,
+            attackRange: 2f, attackRadius: .65f,
+            radialPulse: false, wideGreatswordSweep: false, spearThrust: false);
+        bool targetCanEnterDuringActiveWindow = CombatController.IsWithinAttackWindow(
+            new Vector3(0f, 0f, -1f), origin, forward,
+            attackRange: 2f, attackRadius: .65f,
+            radialPulse: false, wideGreatswordSweep: false, spearThrust: false);
+        bool rearTargetIsRejected = !CombatController.IsWithinAttackWindow(
+            new Vector3(0f, 0f, 1f), origin, forward,
+            attackRange: 2f, attackRadius: .65f,
+            radialPulse: false, wideGreatswordSweep: false, spearThrust: false);
+        bool radialPulseUsesItsOwnRadius = CombatController.IsWithinAttackWindow(
+            new Vector3(1f, 0f, 0f), origin, forward,
+            attackRange: .1f, attackRadius: 1.5f,
+            radialPulse: true, wideGreatswordSweep: false, spearThrust: false);
+
+        var firstWindow = new HashSet<ulong>();
+        bool firstColliderHits = CombatController.TryRegisterHitTarget(firstWindow, 42);
+        bool secondColliderForSameActorRejected =
+            !CombatController.TryRegisterHitTarget(firstWindow, 42);
+        bool aSecondActorMayBeHit = CombatController.TryRegisterHitTarget(firstWindow, 43);
+        firstWindow.Clear();
+        bool nextSwingMayHitSameActor = CombatController.TryRegisterHitTarget(firstWindow, 42);
+        bool invalidInstanceRejected = !CombatController.TryRegisterHitTarget(firstWindow, 0);
+
+        return targetStartsOutside && targetCanEnterDuringActiveWindow &&
+            rearTargetIsRejected && radialPulseUsesItsOwnRadius &&
+            firstColliderHits && secondColliderForSameActorRejected &&
+            aSecondActorMayBeHit && nextSwingMayHitSameActor && invalidInstanceRejected;
+    }
+
+    private bool TestUnityTransformationVisualSetPort()
+    {
+        var root = new Node3D { Name = "TransformationVisualSetPortTest" };
+        AddChild(root);
+
+        var body = new MeshInstance3D { Name = "BodyMesh" };
+        var head = new MeshInstance3D { Name = "Head" };
+        root.AddChild(body);
+        root.AddChild(head);
+
+        var baseHero = new Node3D { Name = "ImportedForm_RiftAwakening" };
+        bool baseActivated = Actors.PlayerCharacter.CommitExclusiveImportedForm(root, baseHero);
+        bool placeholdersHidden = !body.Visible && !head.Visible;
+        bool baseRigIsExclusive = baseActivated &&
+            baseHero.Visible &&
+            Actors.PlayerCharacter.CountVisibleImportedForms(root) == 1;
+
+        var wildheart = new Node3D { Name = "ImportedForm_WildheartAscension" };
+        bool wildheartActivated = Actors.PlayerCharacter.CommitExclusiveImportedForm(root, wildheart);
+        bool oldRigHidden = !baseHero.Visible;
+        bool selectedRigExclusive = wildheartActivated && wildheart.Visible &&
+            Actors.PlayerCharacter.CountVisibleImportedForms(root) == 1;
+
+        bool missingFormLeavesCurrentRig =
+            !Actors.PlayerCharacter.CommitExclusiveImportedForm(root, null) &&
+            wildheart.Visible &&
+            Actors.PlayerCharacter.CountVisibleImportedForms(root) == 1;
+
+        bool alreadyParentedModelRejected =
+            !Actors.PlayerCharacter.CommitExclusiveImportedForm(root, wildheart) &&
+            wildheart.Visible;
+
+        root.QueueFree();
+        return baseRigIsExclusive && placeholdersHidden &&
+            oldRigHidden && selectedRigExclusive &&
+            missingFormLeavesCurrentRig && alreadyParentedModelRejected;
     }
 
     private bool TestTransformationSaveIdentityAndInvalidValues()
