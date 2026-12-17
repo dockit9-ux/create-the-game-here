@@ -23,13 +23,13 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 ## Source and art preservation
 
 - Original Unity project source remains preserved under `Assets/EchoesOfTheRift/`; it is the migration reference and is not disposable.
-- Snapshot on 2026-12-16: 86 original Unity runtime C# scripts, 9 Unity Editor C# tools, and 59 Godot C# scripts. The Godot count is a file count only; it does not imply all 86 Unity runtime behaviors have full parity.
+- Snapshot on 2026-12-17: 86 original Unity runtime C# scripts, 9 Unity Editor C# tools, and 60 Godot C# scripts. The Godot count is a file count only; it does not imply all 86 Unity runtime behaviors have full parity.
 - The Godot tree contains 57 FBX resources: 4 hero forms, 20 region LOD/collision resources across 5 regions, and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants). Original hero/Verdant source assets and the master Blender scene remain byte-preserved; additions are separate derived Blender outputs.
 - Original Blender source scene, generator and manifest remain tracked unchanged. The generator is not executed during migration.
 - Not all 86 Unity runtime scripts have been ported. Port work is tracked module-by-module in `GODOT_SOURCE_PORT_LEDGER.md`.
 - Five base environment kits and all 33 rigged actor models are imported into Godot. Run #173 generated and tested all actor scenes through the runtime adapter and populated all five region roots through the same `WorldBuilder` population path. Base-form hero art, expressive facial/secondary animation, refined materials, authored merchant/quest-giver props, village/cave/dungeon interiors, complete prop sets and game audio remain open; no capsule/primitive stand-in is accepted as production character art.
 
-## Latest fully completed no-APK source validation (2026-12-16)
+## Historical source-only validation (2026-12-16)
 
 - [Godot Actions run #135](https://github.com/dockit9-ux/create-the-game-here/actions/runs/49903643634) on commit `6775eb77` passed.
 - Python repository suite: **240 passed**.
@@ -112,3 +112,11 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - The same WorldBuilder population path passed in five region roots: 30 enemy spawn instances, 5 regional bosses, 13 NPCs and 5 original shopkeepers. The five shopkeeper scenes loaded their skinned rigs and passed the merchant animation contract.
 - Every additional region passed LOD0/1/2 and original terrain-collision checks. The final CI guard verified that no APK was packaged.
 - These results demonstrate source/import/headless population validation only. Final visual review, complete world/story, device performance and Realme X2 Pro QA remain pending.
+
+## Latest no-APK validation — active weather, five regional quests (2026-12-17)
+
+- [Godot Actions run #202](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50037121420) on commit `d509c5b4` passed: 240 Python tests, Godot 4.8 Mono/.NET 10 solution build, complete resource import, **207 Godot C# tests / 0 failures**, and final no-APK assertion.
+- Tests passed for all five bilingual regional side quests using discovery/resource/campfire/mechanism signals; rewards are claimed through the quest service. The Verdant side quest also reconciles an objective location discovered before the quest was accepted.
+- Regional GPU particle profiles passed rain/snow/Rift storm/clear switching and bounded budget assertions. Current code also covers blizzard, volcanic ash/embers, fog/toxic mist, wind and heat haze.
+- Candidate region atmosphere/particles remain dormant until WorldRegionLoader commits the scene; only the committed region advances shared world time and emits weather.
+- Headless shutdown still prints resource/renderer/Jolt RID teardown diagnostics after the 207 assertions. These do not fail this validation job, but cleanup is still tracked and no device performance acceptance is implied.
