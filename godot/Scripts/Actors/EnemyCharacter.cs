@@ -538,6 +538,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
             AttackCooldown = AttackCooldownDuration;
             RecoveryRemaining = Math.Max(RecoveryRemaining, .34);
             PlayActorAnimation("Cast", restart: true);
+            AudioManager.Instance.PlayOneShot(IsBoss ? "boss_telegraph" : "ability", IsBoss ? .86f : .45f);
+            AudioManager.Instance.RaiseCombatAlert(IsBoss, IsBoss ? 24f : 14f);
             LaunchRangedProjectile(Target!);
         }
     }
@@ -549,6 +551,9 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         _telegraphClock = _attackTelegraphSeconds;
         AttackCooldown = AttackCooldownDuration;
         PlayActorAnimation(_heavyTelegraph ? "Attack_Heavy" : "Attack_Light", restart: true);
+        AudioManager.Instance.PlayOneShot(IsBoss ? "boss_telegraph" : "sword_heavy",
+            IsBoss ? 1f : .58f);
+        AudioManager.Instance.RaiseCombatAlert(IsBoss, IsBoss ? 24f : 14f);
         RefreshMaterial(true);
     }
 
@@ -625,6 +630,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
     private void DealMeleeDamage(PlayerCharacter victim, Vector3 direction)
     {
         if (!IsWithinMeleeArc(victim) || !HasClearLineOfSight(victim)) return;
+        AudioManager.Instance.PlayOneShot("hit", IsBoss ? .82f : .48f);
         victim.ReceiveDamage(new DamageInfo(AttackDamage, victim.GlobalPosition, direction, this));
     }
 
@@ -818,6 +824,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
     {
         if (_dead || amount <= 0) return;
         PlayActorAnimation("HitReact", restart: true);
+        AudioManager.Instance.PlayOneShot("hit", .36f);
         Health = Math.Max(0, Health - amount * _damageTakenMultiplier);
         if (sourcePosition != Vector3.Zero)
         {
@@ -834,6 +841,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         _dead = true;
         State = EnemyState.Dead;
         PlayActorAnimation("Defeat", restart: true);
+        AudioManager.Instance.PlayOneShot(IsBoss ? "boss_telegraph" : "enemy_death", IsBoss ? 1f : .76f);
         RemoveFromGroup("enemies");
         ProgressionService.Instance.AddExperience(XpReward);
         if (CurrencyReward > 0) InventoryService.Instance.AddCurrency(CurrencyReward);
