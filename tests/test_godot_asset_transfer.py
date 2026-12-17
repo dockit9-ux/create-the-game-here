@@ -42,7 +42,7 @@ class GodotAssetTransferTests(unittest.TestCase):
             self.assertEqual(source.stat().st_size, entry["bytes"])
             self.assertEqual(destination.stat().st_size, entry["bytes"])
             self.assertEqual(git_blob_sha1(source), entry["git_blob_sha1"])
-            self.assertEqual(git_blob_sha1(destination), entry["sha1"])
+            self.assertEqual(git_blob_sha1(destination), entry["git_blob_sha1"])
             source_paths.add(source)
             destination_paths.add(destination)
 
