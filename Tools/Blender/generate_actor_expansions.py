@@ -2,7 +2,7 @@
 """Append original rigged enemy, boss and NPC character kits to the EOTR Blender source.
 
 Input: Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
-Output: 28 separately rigged FBX actors plus a new editable Blender source copy.
+Output: 33 separately rigged enemy, boss, NPC and merchant FBX actors plus a new editable Blender source copy.
 This script imports the original hero rig/mesh/action helpers and never rewrites the
 original hero master or the already-exported region assets.
 """
@@ -199,6 +199,19 @@ def create_actor_actions(rig, family, flying=False):
             (15, neutral)])
         art.add_action(rig, "Victory", [(1, {"RightUpperArm":(-24,0,35)}),(9,{"RightUpperArm":(-78,0,22)}),(18,neutral)])
         art.add_action(rig, "Defeat", [(1,neutral),(10,{"Hips":(36,0,0),"Spine":(24,0,0)}),(18,{"Hips":(52,0,0),"Spine":(36,0,0)})])
+        if family == "merchant":
+            art.add_action(rig, "Trade", [
+                (1, {"Spine":(4,0,0),"RightUpperArm":(-24,0,-25),"RightLowerArm":(-25,0,6)}),
+                (8, {"Spine":(7,0,0),"RightUpperArm":(-43,0,-12),"RightLowerArm":(-38,0,10)}),
+                (16, {"Spine":(4,0,0),"RightUpperArm":(-24,0,-25),"RightLowerArm":(-25,0,6)})], cyclic=True)
+            art.add_action(rig, "Present_Goods", [
+                (1, {"Spine":(5,0,0),"LeftUpperArm":(-18,0,25)}),
+                (8, {"Spine":(-4,0,0),"LeftUpperArm":(-70,0,12),"LeftLowerArm":(-34,0,8)}),
+                (16, {"Spine":(5,0,0),"LeftUpperArm":(-18,0,25)})])
+            art.add_action(rig, "Restock", [
+                (1, {"Spine":(15,0,0),"RightUpperArm":(-32,0,-18),"LeftUpperArm":(-22,0,18)}),
+                (9, {"Spine":(8,0,0),"RightUpperArm":(-56,0,-8),"LeftUpperArm":(-46,0,8)}),
+                (17, {"Spine":(15,0,0),"RightUpperArm":(-32,0,-18),"LeftUpperArm":(-22,0,18)})], cyclic=True)
         return
 
     art.add_action(rig, "Attack_Light", [
