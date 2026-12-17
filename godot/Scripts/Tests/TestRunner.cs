@@ -1388,6 +1388,8 @@ public partial class TestRunner : Node
                 bool hasRequiredStates = animationDriver.AnimationStateCount >= 12;
                 bool hasBaseClips = animationDriver.HasClip("Idle") &&
                     animationDriver.HasClip("Walk") && animationDriver.HasClip("Run");
+                bool hasOriginalFootIk = animationDriver.HasFootPlacementIK &&
+                    animationDriver.FootIkChainCount == 2;
                 bool attackActionStarts = animationDriver.PlayAction("Attack_Light");
                 if (attackActionStarts)
                 {
@@ -1407,14 +1409,16 @@ public partial class TestRunner : Node
                     animationDriver.CurrentAnimationState == "Locomotion" &&
                     !animationDriver.IsActionLocked;
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
-                    hasRequiredStates && hasBaseClips && attackActionStarts &&
-                    attackStateReached && attackLockHeld && locomotionRestored;
+                    hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
+                    attackActionStarts && attackStateReached && attackLockHeld &&
+                    locomotionRestored;
                 GD.Print($"[EOTR][ANIMATION_TREE] rig={hasOriginalTree}; " +
                     $"root={animationDriver.AnimationTreeRootType}; " +
                     $"locomotion={animationDriver.LocomotionNodeType}; " +
                     $"blendPoints={animationDriver.LocomotionBlendPointCount}; " +
                     $"states={animationDriver.AnimationStateCount}; " +
-                    $"clips={hasBaseClips}; attackRequest={attackActionStarts}; " +
+                    $"clips={hasBaseClips}; footIk={hasOriginalFootIk}/" +
+                    $"{animationDriver.FootIkChainCount}; attackRequest={attackActionStarts}; " +
                     $"attackReached={attackStateReached}; lockHeld={attackLockHeld}; " +
                     $"restored={locomotionRestored}; current={animationDriver.CurrentAnimationState}");
                 if (!animationTreeReady)
