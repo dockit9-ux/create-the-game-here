@@ -58,7 +58,7 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
 
     def test_source_audits_and_python_regression_tests_run_before_engine_compile(self):
         self.assertLess(
-            self.workflow.index("Audit all 86 Unity runtime and 9 editor source files against Godot"),
+            self.workflow.index("Audit all 86 Unity runtime, 9 editor tools and 7 EditMode/PlayMode test sources against Godot"),
             self.workflow.index("Restore and compile Godot C# solution"),
         )
         self.assertLess(
