@@ -637,4 +637,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         }
 
         _animationDriver.BindOriginalHero(model);
-    }}
+    }
+
+    /// <summary>The introductory Rift Awakening FBX is the preserved base-form hero rig.</summary>
+    public void RestoreBaseVisual() => ApplyFormVisual("rift_awakening");
+}
