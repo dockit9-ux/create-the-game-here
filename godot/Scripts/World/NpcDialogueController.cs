@@ -33,6 +33,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private bool _showingResult;
     private bool _treeWasPaused;
     private OriginalActorVisual? _actorVisual;
+    private Tween? _dialogueTypingTween;
+    private bool _dialogueTyping;
 
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
@@ -146,6 +148,14 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     {
         if (!IsDialogueActive || _offeringQuest || _showingResult) return;
 
+        // The first tap completes the current sentence; a second tap advances the story.
+        if (_dialogueTyping)
+        {
+            FinishDialogueTyping();
+            AudioManager.Instance.PlayOneShot("ui_confirm", .35f);
+            return;
+        }
+
         _lineIndex++;
         if (_lineIndex < ActiveLines.Count)
         {
@@ -170,13 +180,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         string questId = GameCatalog.NormalizeQuestId(_currentNpc.QuestId);
         bool accepted = QuestService.Instance.Accept(questId);
         bool english = LocaleService.Instance.CurrentLocale == "en";
-        _lineLabel!.Text = accepted
+        ShowDialogueLine(accepted
             ? (english
                 ? "Quest accepted. Check your objective tracker."
                 : "قُبلت المهمة. راقب هدفك في سجل المهمات.")
             : (english
                 ? "This quest is already active or completed."
-                : "هذه المهمة مقبولة أو مكتملة بالفعل.");
+                : "هذه المهمة مقبولة أو مكتملة بالفعل."), animate: false);
 
         _offeringQuest = false;
         _showingResult = true;
@@ -300,6 +310,60 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         return button;
     }
 
+    public static float CalculateTypewriterDuration(int characterCount) =>
+        Mathf.Clamp(Math.Max(0, characterCount) * .022f, .35f, 2.2f);
+
+    private void ShowDialogueLine(string text, bool animate)
+    {
+        if (_lineLabel is null || !GodotObject.IsInstanceValid(_lineLabel))
+            return;
+
+        _dialogueTypingTween?.Kill();
+        _dialogueTypingTween = null;
+        _dialogueTyping = false;
+        _lineLabel.Text = text;
+
+        if (!animate)
+        {
+            _lineLabel.VisibleCharacters = -1;
+            return;
+        }
+
+        int characterCount = _lineLabel.GetTotalCharacterCount();
+        if (characterCount <= 1)
+        {
+            _lineLabel.VisibleCharacters = -1;
+            return;
+        }
+
+        _lineLabel.VisibleCharacters = 0;
+        _dialogueTyping = true;
+        _dialogueTypingTween = CreateTween();
+        _dialogueTypingTween.SetPauseMode(Tween.TweenPauseMode.Process)
+            .SetTrans(Tween.TransitionType.Linear);
+        _dialogueTypingTween.TweenProperty(
+            _lineLabel,
+            new NodePath("visible_characters"),
+            characterCount,
+            CalculateTypewriterDuration(characterCount));
+        _dialogueTypingTween.TweenCallback(Callable.From(() =>
+        {
+            if (_lineLabel is not null && GodotObject.IsInstanceValid(_lineLabel))
+                _lineLabel.VisibleCharacters = -1;
+            _dialogueTyping = false;
+            _dialogueTypingTween = null;
+        }));
+    }
+
+    private void FinishDialogueTyping()
+    {
+        _dialogueTypingTween?.Kill();
+        _dialogueTypingTween = null;
+        _dialogueTyping = false;
+        if (_lineLabel is not null && GodotObject.IsInstanceValid(_lineLabel))
+            _lineLabel.VisibleCharacters = -1;
+    }
+
     private void RefreshDialogueInterface()
     {
         if (_currentNpc is null || _speakerLabel is null || _lineLabel is null) return;
@@ -315,9 +379,9 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
 
         if (_offeringQuest)
         {
-            _lineLabel.Text = english
+            ShowDialogueLine(english
                 ? "Will you accept this quest?"
-                : "هل تقبل هذه المهمة؟";
+                : "هل تقبل هذه المهمة؟", animate: false);
             _nextButton!.Visible = false;
             _acceptButton!.Visible = true;
             _declineButton!.Visible = true;
@@ -335,7 +399,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         }
 
         DialogueLine line = lines[Math.Clamp(_lineIndex, 0, lines.Count - 1)];
-        _lineLabel.Text = english ? line.English : line.Arabic;
+        ShowDialogueLine(english ? line.English : line.Arabic, animate: true);
 
         _nextButton!.Visible = true;
         _nextButton.Text = english ? "Next" : "التالي";
@@ -348,6 +412,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     {
         if (!IsDialogueActive) return;
 
+        FinishDialogueTyping();
         _actorVisual?.Play("Idle", restart: true);
         _actorVisual?.SetAlwaysProcess(false);
         CanvasLayer? layer = _uiLayer;
