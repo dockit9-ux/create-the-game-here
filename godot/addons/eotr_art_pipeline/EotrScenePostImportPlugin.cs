@@ -101,6 +101,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             return "actor_boss";
         if (sourcePath.StartsWith("res://art/npcs/", StringComparison.Ordinal))
             return "actor_npc";
+        if (sourcePath.StartsWith("res://art/merchants/", StringComparison.Ordinal))
+            return "actor_merchant";
 
         return "none";
     }
@@ -221,6 +223,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         string[] requiredClips = family switch
         {
             "npc" => ["Idle", "Walk", "Talk", "Work", "Interact"],
+            "merchant" => ["Idle", "Walk", "Run", "Talk", "Work", "Interact",
+                "Trade", "Present_Goods", "Restock"],
             "boss" => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
                 "HitReact", "Dodge", "Boss_Sweep", "Boss_Shockwave", "Boss_RiftProjectile"],
             _ => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
