@@ -24,10 +24,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private Button? _acceptButton;
     private Button? _declineButton;
     private Button? _closeButton;
+    private VBoxContainer? _choiceContainer;
 
     private NpcDefinition? _currentNpc;
     private PlayerCharacter? _player;
     private int _lineIndex;
+    private string _dialogueNodeId = "";
     private bool _usingCompletedQuestDialogue;
     private bool _offeringQuest;
     private bool _showingResult;
@@ -103,6 +105,10 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _currentNpc = npc;
         _player = player;
         _lineIndex = 0;
+        _dialogueNodeId = npc.DialogueGraph is not null &&
+            npc.DialogueGraph.ContainsKey(npc.DialogueEntryNodeId)
+                ? npc.DialogueEntryNodeId
+                : "";
         _offeringQuest = false;
         _showingResult = false;
         _treeWasPaused = tree.Paused;
@@ -155,6 +161,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         {
             FinishDialogueTyping();
             AudioManager.Instance.PlayDialogueCue("dialogue_advance", .55f);
+            return;
+        }
+
+        if (_currentNpc?.DialogueGraph is not null && !string.IsNullOrEmpty(_dialogueNodeId))
+        {
+            AdvanceGraphDialogue();
             return;
         }
 
@@ -259,6 +271,15 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         };
         conversationRow.AddThemeConstantOverride("separation", 14);
         content.AddChild(conversationRow);
+
+        _choiceContainer = new VBoxContainer
+        {
+            Name = "DialogueBranchChoices",
+            Visible = false,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        _choiceContainer.AddThemeConstantOverride("separation", 8);
+        content.AddChild(_choiceContainer);
 
         Control? portraitFrame = BuildOriginalNpcPortrait(viewport);
         if (portraitFrame is not null)
@@ -541,6 +562,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             return;
         }
 
+        if (_currentNpc.DialogueGraph is not null &&
+            !string.IsNullOrWhiteSpace(_dialogueNodeId))
+        {
+            RefreshBranchingDialogue(english);
+            return;
+        }
+
         IReadOnlyList<DialogueLine> lines = ActiveLines;
         if (lines.Count == 0)
         {
@@ -556,6 +584,227 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _acceptButton!.Visible = false;
         _declineButton!.Visible = false;
         _closeButton!.Visible = false;
+    }
+
+    private void RefreshBranchingDialogue(bool english)
+    {
+        if (_currentNpc?.DialogueGraph is null ||
+            !_currentNpc.DialogueGraph.TryGetValue(_dialogueNodeId, out DialogueNodeDefinition? node))
+        {
+            CloseDialogue();
+            return;
+        }
+
+        ShowDialogueLine(english ? node.Line.English : node.Line.Arabic, animate: true);
+        IReadOnlyList<DialogueChoiceDefinition> visibleChoices = node.Choices
+            .Where(IsDialogueChoiceAvailable)
+            .ToArray();
+        RebuildDialogueChoices(visibleChoices, english);
+
+        _nextButton!.Visible = visibleChoices.Count == 0;
+        _nextButton.Text = english
+            ? (node.EndsConversation ? "Continue" : "Next")
+            : (node.EndsConversation ? "متابعة" : "التالي");
+        _acceptButton!.Visible = false;
+        _declineButton!.Visible = false;
+        _closeButton!.Visible = false;
+    }
+
+    private void RebuildDialogueChoices(
+        IReadOnlyList<DialogueChoiceDefinition> choices, bool english)
+    {
+        if (_choiceContainer is null || !GodotObject.IsInstanceValid(_choiceContainer))
+            return;
+
+        foreach (Node child in _choiceContainer.GetChildren())
+            child.QueueFree();
+
+        _choiceContainer.Visible = choices.Count > 0;
+        foreach (DialogueChoiceDefinition choice in choices)
+        {
+            var button = MakeButton(
+                english ? choice.English : choice.Arabic,
+                () => SelectDialogueChoice(choice.Id));
+            button.Name = "DialogueChoice_" + choice.Id;
+            button.CustomMinimumSize = new Vector2(0, 46);
+            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+            _choiceContainer.AddChild(button);
+        }
+    }
+
+    private bool IsDialogueChoiceAvailable(DialogueChoiceDefinition choice) =>
+        choice.Conditions.All(EvaluateDialogueCondition);
+
+    private static bool EvaluateDialogueCondition(DialogueCondition condition)
+    {
+        return condition.Type switch
+        {
+            DialogueConditionType.PersistentFlagSet =>
+                WorldService.Instance.HasPersistentFlag(condition.Value),
+            DialogueConditionType.PersistentFlagNotSet =>
+                !WorldService.Instance.HasPersistentFlag(condition.Value),
+            DialogueConditionType.QuestActive =>
+                QuestService.Instance.ActiveQuests.ContainsKey(
+                    GameCatalog.NormalizeQuestId(condition.Value)),
+            DialogueConditionType.QuestCompleted =>
+                QuestService.Instance.CompletedQuests.Contains(
+                    GameCatalog.NormalizeQuestId(condition.Value)),
+            DialogueConditionType.HasItem =>
+                InventoryService.Instance.Count(condition.Value) >= Math.Max(1, condition.Amount),
+            DialogueConditionType.LevelAtLeast =>
+                GameState.Instance.Level >= Math.Max(1, condition.Amount),
+            DialogueConditionType.RegionDiscovered =>
+                WorldService.Instance.DiscoveredRegions.Contains(
+                    GameCatalog.NormalizeRegionId(condition.Value)),
+            DialogueConditionType.LocationDiscovered =>
+                WorldService.Instance.DiscoveredLocations.Contains(condition.Value),
+            DialogueConditionType.BossDefeated =>
+                WorldService.Instance.CompletedBosses.Contains(condition.Value),
+            DialogueConditionType.FormUnlocked =>
+                GameState.Instance.UnlockedForms.Contains(condition.Value),
+            _ => false
+        };
+    }
+
+    private void SelectDialogueChoice(string choiceId)
+    {
+        if (!IsDialogueActive || _currentNpc?.DialogueGraph is null ||
+            !_currentNpc.DialogueGraph.TryGetValue(_dialogueNodeId, out DialogueNodeDefinition? node))
+            return;
+
+        DialogueChoiceDefinition? choice = node.Choices.FirstOrDefault(item => item.Id == choiceId);
+        if (choice is null || !IsDialogueChoiceAvailable(choice) ||
+            !CanApplyDialogueEffects(choice.Effects))
+        {
+            RefreshDialogueInterface();
+            return;
+        }
+
+        // The game tree is paused for the dialogue. All effects are prevalidated
+        // before the first mutation, making a selected story choice transactional
+        // with respect to quest, inventory, world flags and location discovery.
+        foreach (DialogueEffect effect in choice.Effects)
+        {
+            if (!ApplyDialogueEffect(effect))
+            {
+                GD.PushError($"[EOTR][DIALOGUE] Prevalidated effect failed: {effect.Type}/{effect.Value}.");
+                RefreshDialogueInterface();
+                return;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(choice.NextNodeId) ||
+            !_currentNpc.DialogueGraph.ContainsKey(choice.NextNodeId))
+        {
+            GD.PushError($"[EOTR][DIALOGUE] Choice '{choice.Id}' points to a missing story node.");
+            CloseDialogue();
+            return;
+        }
+
+        _dialogueNodeId = choice.NextNodeId;
+        AudioManager.Instance.PlayDialogueCue("dialogue_reveal", .65f);
+        RefreshDialogueInterface();
+    }
+
+    private bool CanApplyDialogueEffects(IReadOnlyList<DialogueEffect> effects)
+    {
+        foreach (DialogueEffect effect in effects)
+        {
+            int amount = Math.Max(1, effect.Amount);
+            bool allowed = effect.Type switch
+            {
+                DialogueEffectType.SetPersistentFlag or DialogueEffectType.ClearPersistentFlag =>
+                    !string.IsNullOrWhiteSpace(effect.Value),
+                DialogueEffectType.GiveItem =>
+                    effect.Amount > 0 && InventoryService.Instance.CanAddItem(effect.Value, effect.Amount),
+                DialogueEffectType.RemoveItem =>
+                    effect.Amount > 0 && InventoryService.Instance.Count(effect.Value) >= effect.Amount,
+                DialogueEffectType.AddCurrency =>
+                    effect.Amount >= 0 && GameState.Instance.Currency <= int.MaxValue - effect.Amount,
+                DialogueEffectType.AcceptQuest =>
+                    GameCatalog.Quests.ContainsKey(GameCatalog.NormalizeQuestId(effect.Value)) &&
+                    !QuestService.Instance.ActiveQuests.ContainsKey(GameCatalog.NormalizeQuestId(effect.Value)) &&
+                    !QuestService.Instance.CompletedQuests.Contains(GameCatalog.NormalizeQuestId(effect.Value)),
+                DialogueEffectType.DiscoverLocation =>
+                    GameCatalog.MapLocations.Any(location => location.Id == effect.Value) &&
+                    !WorldService.Instance.DiscoveredLocations.Contains(effect.Value),
+                _ => false
+            };
+            if (!allowed)
+                return false;
+        }
+        return true;
+    }
+
+    private bool ApplyDialogueEffect(DialogueEffect effect)
+    {
+        int amount = Math.Max(0, effect.Amount);
+        return effect.Type switch
+        {
+            DialogueEffectType.SetPersistentFlag =>
+                WorldService.Instance.SetPersistentFlag(effect.Value),
+            DialogueEffectType.ClearPersistentFlag =>
+                WorldService.Instance.SetPersistentFlag(effect.Value, false) ||
+                !WorldService.Instance.HasPersistentFlag(effect.Value),
+            DialogueEffectType.GiveItem =>
+                InventoryService.Instance.AddItem(effect.Value, amount),
+            DialogueEffectType.RemoveItem =>
+                InventoryService.Instance.RemoveItem(effect.Value, amount),
+            DialogueEffectType.AddCurrency =>
+                AddDialogueCurrency(amount),
+            DialogueEffectType.AcceptQuest =>
+                QuestService.Instance.Accept(effect.Value),
+            DialogueEffectType.DiscoverLocation =>
+                WorldService.Instance.DiscoverLocation(effect.Value),
+            _ => false
+        };
+    }
+
+    private static bool AddDialogueCurrency(int amount)
+    {
+        InventoryService.Instance.AddCurrency(amount);
+        return true;
+    }
+
+    private void AdvanceGraphDialogue()
+    {
+        if (_currentNpc?.DialogueGraph is null ||
+            !_currentNpc.DialogueGraph.TryGetValue(_dialogueNodeId, out DialogueNodeDefinition? node))
+        {
+            CloseDialogue();
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(node.NextNodeId))
+        {
+            if (!_currentNpc.DialogueGraph.ContainsKey(node.NextNodeId))
+            {
+                GD.PushError($"[EOTR][DIALOGUE] Node '{node.Id}' points to missing node '{node.NextNodeId}'.");
+                CloseDialogue();
+                return;
+            }
+            _dialogueNodeId = node.NextNodeId;
+            RefreshDialogueInterface();
+            return;
+        }
+
+        if (node.EndsConversation)
+        {
+            if (node.OfferQuestOnEnd && CanOfferQuest())
+            {
+                _offeringQuest = true;
+                RefreshDialogueInterface();
+                return;
+            }
+            CloseDialogue();
+            return;
+        }
+
+        if (node.Choices.Count == 0)
+        {
+            GD.PushError($"[EOTR][DIALOGUE] Node '{node.Id}' has no choices, next node or end condition.");
+            CloseDialogue();
+        }
     }
 
     public void CloseDialogue()
@@ -574,6 +823,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _speakerLabel = null;
         _lineLabel = null;
         _nextButton = null;
+        _choiceContainer = null;
+        _dialogueNodeId = "";
         _acceptButton = null;
         _declineButton = null;
         _closeButton = null;
