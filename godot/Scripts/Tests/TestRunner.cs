@@ -1045,6 +1045,8 @@ public partial class TestRunner : Node
             QuestService.Instance.SignalHistory.GetValueOrDefault("world.campfire_used") ==
                 worldSignalHistoryBeforeDiskSave,
             "disk_save_roundtrip_preserves_world_signals_completed_before_quest_acceptance");
+        Check(TestUnityLegacySaveV8Migration(),
+            "unity_schema_v8_real_save_file_migrates_all_progression_inventory_quest_world_and_mobile_settings_without_losing_source");
 
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
 
@@ -1052,6 +1054,153 @@ public partial class TestRunner : Node
         // before the headless process exits and reports resource/RID diagnostics.
         GetTree().CreateTimer(.12).Timeout += () =>
             GetTree().Quit(_failed == 0 ? 0 : 1);
+    }
+
+    private bool TestUnityLegacySaveV8Migration()
+    {
+        const int slot = 3;
+        const string fixtureResourcePath = "res://tests/fixtures/unity_save_schema_v8_full.json";
+        using FileAccess? fixture = FileAccess.Open(fixtureResourcePath, FileAccess.ModeFlags.Read);
+        if (fixture is null)
+        {
+            GD.PushError("Unity schema-v8 fixture is missing: " + fixtureResourcePath);
+            return false;
+        }
+
+        string fixtureJson = fixture.GetAsText();
+        string userData = OS.GetUserDataDir();
+        string saveDirectory = Path.Combine(userData, "saves");
+        string legacyPath = Path.Combine(userData, "echoes-save-slot-" + slot + ".json");
+        string[] temporaryPaths =
+        [
+            legacyPath,
+            legacyPath + ".bak",
+            Path.Combine(saveDirectory, "slot_" + slot + ".json"),
+            Path.Combine(saveDirectory, "slot_" + slot + ".json.bak"),
+            Path.Combine(saveDirectory, "slot_" + slot + ".json.tmp")
+        ];
+
+        var originalFiles = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        foreach (string path in temporaryPaths)
+            if (File.Exists(path))
+                originalFiles[path] = File.ReadAllBytes(path);
+
+        PlayerSnapshot originalPlayer = GameState.Instance.Capture();
+        ProgressionSnapshot originalProgression = ProgressionService.Instance.Capture();
+        EquipmentSnapshot originalEquipment = EquipmentService.Instance.Capture();
+        InventorySnapshot originalInventory = InventoryService.Instance.Capture();
+        QuestSnapshot originalQuests = QuestService.Instance.Capture();
+        WorldSnapshot originalWorld = WorldService.Instance.Capture();
+        WorldObjectSnapshot originalWorldObjects = WorldPersistentState.Instance.Capture();
+
+        try
+        {
+            foreach (string path in temporaryPaths)
+                if (File.Exists(path))
+                    File.Delete(path);
+
+            Directory.CreateDirectory(userData);
+            Directory.CreateDirectory(saveDirectory);
+            File.WriteAllText(legacyPath, fixtureJson);
+
+            bool imported = SaveService.Instance.LoadSlot(slot);
+            bool sourceRetained = File.Exists(legacyPath);
+            string migratedSlotPath = Path.Combine(saveDirectory, "slot_" + slot + ".json");
+            bool migratedEnvelopeExists = SaveService.Instance.HasSlot(slot) &&
+                File.Exists(migratedSlotPath);
+
+            GameState state = GameState.Instance;
+            bool mappedPlayerAndSettings =
+                state.CurrentRegion == "ember_scar" &&
+                state.PlayerPosition.IsEqualApprox(new Vector3(-14.5f, 2.75f, 19.25f)) &&
+                state.PlayerRotation.IsEqualApprox(new Quaternion(0, .7071068f, 0, .7071068f).Normalized()) &&
+                state.Level == 17 && state.Experience == 12345 &&
+                state.Currency == 4321 &&
+                state.Vitality == 5 && state.Strength == 6 &&
+                state.Agility == 7 && state.Spirit == 8 &&
+                Math.Abs(state.Health - 144f) < .01f &&
+                Math.Abs(state.Energy - 86f) < .01f &&
+                Math.Abs(state.Stamina - 73f) < .01f &&
+                state.QualityPreset == "high" && state.TargetFrameRate == 60 &&
+                Math.Abs(state.CameraSensitivity - .12f) < .001f &&
+                Math.Abs(state.ControlScale - 1.2f) < .001f &&
+                state.LeftHandedLayout && !state.VibrationEnabled &&
+                !state.ReducedCameraShake &&
+                Math.Abs(state.MusicVolume - .45f) < .001f &&
+                Math.Abs(state.EffectsVolume - .65f) < .001f &&
+                Math.Abs(state.AmbienceVolume - .35f) < .001f &&
+                Math.Abs(state.RenderScale - .82f) < .001f &&
+                state.TextureMipmapLimit == 2 && state.ShadowQuality == 2 &&
+                Math.Abs(state.ShadowDistance - 50f) < .001f &&
+                Math.Abs(state.LodDetailScale - 1.25f) < .001f &&
+                state.SoftParticles;
+
+            bool mappedInventoryAndEquipment =
+                state.EquippedWeapon == "weapon.greatsword" &&
+                state.EquippedArmour == "armour.emberplate" &&
+                EquipmentService.Instance.IsWeaponUnlocked("weapon.greatsword") &&
+                EquipmentService.Instance.IsArmourUnlocked("armour.emberplate") &&
+                EquipmentService.Instance.WeaponUpgrades.GetValueOrDefault("weapon.greatsword") == 2 &&
+                EquipmentService.Instance.ArmourUpgrades.GetValueOrDefault("armour.emberplate") == 1 &&
+                InventoryService.Instance.Count("item.ember_core") == 3 &&
+                InventoryService.Instance.Count("item.rift_shard") == 7;
+
+            bool mappedProgressAndWorld =
+                ProgressionService.Instance.SkillPoints == 6 &&
+                ProgressionService.Instance.UnlockedSkills.Contains("skill.physical.power_strike") &&
+                ProgressionService.Instance.UnlockedSkills.Contains("skill.weapon.discipline") &&
+                state.UnlockedForms.Contains("wildheart_ascension") &&
+                QuestService.Instance.CompletedQuests.Contains("quest.first_echoes") &&
+                QuestService.Instance.ActiveQuests.TryGetValue("quest.rift_hunt", out QuestProgress? hunt) &&
+                hunt.ObjectiveProgress.GetValueOrDefault("rift_hunt.defeat_stalkers") == 1 &&
+                WorldService.Instance.CompletedBosses.Contains("boss.verdant_guardian") &&
+                WorldService.Instance.DiscoveredRegions.Contains("ember_scar") &&
+                WorldService.Instance.ActivatedShrines.Contains("loc.verdant.shrine") &&
+                WorldService.Instance.ActivatedShrines.Contains("loc.ember.shrine") &&
+                WorldService.Instance.HasFastTravelShrineInRegion("ember_scar") &&
+                WorldPersistentState.Instance.IsCacheOpened("verdant.cache.fixture") &&
+                WorldPersistentState.Instance.IsDoorOpened("verdant.door.fixture") &&
+                WorldPersistentState.Instance.IsMechanismActivated("verdant.bridge.lever.fixture") &&
+                WorldPersistentState.Instance.IsObjectDestroyed("verdant.barrel.fixture") &&
+                WorldPersistentState.Instance.IsWorldDropCollected("verdant.drop.fixture");
+
+            bool modernEnvelopeReloads = migratedEnvelopeExists &&
+                SaveService.Instance.LoadSlot(slot) &&
+                GameState.Instance.CurrentRegion == "ember_scar" &&
+                InventoryService.Instance.Count("item.ember_core") == 3 &&
+                WorldService.Instance.HasFastTravelShrineInRegion("ember_scar");
+
+            return imported && sourceRetained && migratedEnvelopeExists &&
+                mappedPlayerAndSettings && mappedInventoryAndEquipment &&
+                mappedProgressAndWorld && modernEnvelopeReloads;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("Unity schema-v8 migration fixture failed: " + exception);
+            return false;
+        }
+        finally
+        {
+            // Restore runtime services before restoring any user files touched by the test.
+            ProgressionService.Instance.Restore(originalProgression);
+            EquipmentService.Instance.Restore(originalEquipment);
+            InventoryService.Instance.Restore(originalInventory);
+            QuestService.Instance.Restore(originalQuests);
+            WorldService.Instance.Restore(originalWorld);
+            WorldPersistentState.Instance.Restore(originalWorldObjects);
+            GameState.Instance.Restore(originalPlayer);
+            LocaleService.Instance.SetLanguage(GameState.Instance.Language);
+            AudioManager.Instance.ApplySavedVolumes();
+
+            foreach (string path in temporaryPaths)
+                if (File.Exists(path))
+                    File.Delete(path);
+            foreach ((string path, byte[] bytes) in originalFiles)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, bytes);
+            }
+        }
     }
 
     private bool TestHeroAssetImport(string resourcePath, string uniqueClip)
