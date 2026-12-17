@@ -414,6 +414,13 @@ public static class GameCatalog
                     new("mira_ask_mark", "ما أصل هذه العلامة؟", "Where did the mark come from?", "mira_mark", [], []),
                     new("mira_accept_path", "أريد أن أساعد الغابة", "I want to help the forest", "mira_offer", [], [])
                 ]),
+            new("mira_trusted_return",
+                new("لقد عدت. بعد ما شاركتني به، أستطيع أن أريك ما أخفاه الحراس عن بقية أهل الغابة.",
+                    "You have returned. After what you shared with me, I can show you what the wardens hid from the rest of the forest."),
+                [
+                    new("mira_return_mark", "أرني سجل الحراس", "Show me the wardens' record", "mira_mark", [], []),
+                    new("mira_return_offer", "لنؤمّن الطريق أولاً", "Let us secure the path first", "mira_offer", [], [])
+                ]),
             new("mira_warning",
                 new("الصدع لا يطلب شيئاً بصوت واحد. إنه يعرض عليك ما تريد سماعه، ثم يتركك تدفع الثمن.",
                     "The Rift does not ask for one thing in one voice. It offers what you want to hear, then leaves you to pay the price."),
@@ -691,6 +698,11 @@ public static class GameCatalog
             {
                 if (!string.Equals(key, node.Id, StringComparison.Ordinal))
                     issues.Add($"{npc.Id}: graph key '{key}' does not match node id '{node.Id}'.");
+                if (node.Line is null)
+                {
+                    issues.Add($"{npc.Id}/{node.Id}: dialogue node has no localized line.");
+                    continue;
+                }
                 if (string.IsNullOrWhiteSpace(node.Line.Arabic) ||
                     string.IsNullOrWhiteSpace(node.Line.English))
                     issues.Add($"{npc.Id}/{node.Id}: both Arabic and English dialogue lines are required.");
@@ -721,6 +733,20 @@ public static class GameCatalog
                     {
                         if (!Enum.IsDefined(condition.Type))
                             issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: unknown condition type.");
+                        if (condition.Type is DialogueConditionType.PersistentFlagSet or
+                            DialogueConditionType.PersistentFlagNotSet or
+                            DialogueConditionType.LevelAtLeast or
+                            DialogueConditionType.RegionDiscovered or
+                            DialogueConditionType.LocationDiscovered or
+                            DialogueConditionType.BossDefeated or
+                            DialogueConditionType.FormUnlocked)
+                        {
+                            if (string.IsNullOrWhiteSpace(condition.Value) &&
+                                condition.Type != DialogueConditionType.LevelAtLeast)
+                                issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: condition value is required.");
+                            if (condition.Type == DialogueConditionType.LevelAtLeast && condition.Amount < 1)
+                                issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: level condition must be positive.");
+                        }
                         if (condition.Type == DialogueConditionType.HasItem &&
                             (!Items.ContainsKey(NormalizeItemId(condition.Value)) || condition.Amount <= 0))
                             issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: item condition is invalid.");
@@ -736,6 +762,14 @@ public static class GameCatalog
                     {
                         if (!Enum.IsDefined(effect.Type))
                             issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: unknown effect type.");
+                        if (effect.Type is DialogueEffectType.SetPersistentFlag or
+                            DialogueEffectType.ClearPersistentFlag)
+                        {
+                            if (string.IsNullOrWhiteSpace(effect.Value))
+                                issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: persistent flag effect requires a value.");
+                        }
+                        if (effect.Type == DialogueEffectType.AddCurrency && effect.Amount < 0)
+                            issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: currency effect cannot be negative.");
                         if ((effect.Type == DialogueEffectType.GiveItem ||
                              effect.Type == DialogueEffectType.RemoveItem) &&
                             (!Items.ContainsKey(NormalizeItemId(effect.Value)) || effect.Amount <= 0))
