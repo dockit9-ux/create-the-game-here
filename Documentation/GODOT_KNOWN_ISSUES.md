@@ -27,9 +27,9 @@ Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 - Four transformation unlocks/costs/timers, original FBX switching and skip-safe generic entry/exit choreography are authored; unique cinematic sequences and complete form-specific movesets remain pending.
 - Five boss records and phase escalation exist; boss models, signature attacks, arenas and runtime acceptance are blocked/pending.
 - NavigationAgent3D components exist, but no baked NavigationRegion3D navigation mesh is in the verified original art set.
-- Inventory, crafting, equipment, upgrades, six original starter skills, quest definitions and thirteen NPC dialogue records are wired to C# services and UI foundations. Merchant population, full loot economy, end-to-end quest scenes and runtime balance are pending.
+- Inventory, crafting, equipment, upgrades, six original starter skills, thirteen NPC dialogue records and five additional regional side quests are wired to C# services and tested through their world signals. Merchant buy/sell/economy parity, full loot economy, longer quest chains and runtime balance remain.
 - Door/lever/bridge/treasure/resource/campfire/destructible/hazard classes exist; only the original shrine and bridge discovery are connected to the verified Verdant Reach scene.
-- Day/night and weather-driven lighting/fog exist. Rain/snow/ash particles, weather ground response and environment audio remain pending.
+- Day/night and weather-driven lighting/fog exist. Regional GPU particles now cover rain/snow/blizzard/ash/Rift/fog/wind/heat haze and are profile-tested; wet/snow/ash surface response, original/licensed weather audio, full cloud/sky polish and phone GPU/thermal tests remain pending.
 - Three-slot saves, checksum/backup logic and Unity schema-v1–v8 import are authored but unverified on device. Legacy Unity package data-path compatibility requires confirmation.
 
 ## Mobile and production acceptance
@@ -106,10 +106,18 @@ Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 - A non-fatal headless CI shutdown diagnostic remains (cached DummyRenderer/Jolt resources/RIDs, and an uninitialized EditorSettings ADB setting). Test exit code and assertions pass; shutdown cleanup is tracked separately.
 - Release manifest `Documentation/GODOT_RELEASE_ACCEPTANCE.json` still contains 16 required gates and all remain false. Do not enable APK export or mark any gate passed without traceable visual/device/content/QA evidence.
 
-## Latest no-APK source validation and 33-actor integration (2026-12-17)
+## Historical no-APK source validation and 33-actor integration (2026-12-17)
 
 - Godot source-validation [run #173](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50006223035) passed 240 Python tests, the Godot 4.8 Mono/.NET 10 build, resource import, derived scene assertions and **201 Godot C# tests / 0 failures**. No APK was exported.
 - The current source tree contains 57 Godot FBX resources: four hero forms, 20 regional LOD/collision resources across five regions, and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants).
 - Blender 5.2.5 run #7 generated 16 region FBXs and 33 actor FBXs in derivative .blend sources. The original Blender master, generator inputs and original eight FBXs remain hash-verified and unchanged.
 - Godot Editor created 4 hero scenes, 5 region scenes and 33 actor scenes. Import validation found 20-bone skinned rigs with the required animation clips; each merchant has 11 clips including Trade, Present_Goods and Restock.
 - Runtime population tests passed in all five regions: 30 enemy placements, 5 active regional bosses, 13 NPCs and 5 shopkeepers. Detailed authored world content, final visual art review, quest chains, audio, Arabic font/device review and Realme X2 Pro profiling remain incomplete.
+
+## Latest regional weather and side-quest update (2026-12-17)
+
+- `RegionalWeatherFx` now provides quality-scaled, bounded GPU particle profiles for rain, snow, blizzard, volcanic ash/embers, Rift storms/eclipse, fog/toxic mist, wind and heat haze. The controller follows the player so effects remain local and uses lower particle budgets for Performance/Balanced profiles.
+- Every `WorldBuilder` creates its own WorldAtmosphere and RegionalWeatherFx. A candidate region stays dormant while asynchronously prepared; only after WorldRegionLoader commits does it advance the shared day/weather clock or emit particles. This prevents duplicate world-time advancement during overlapping region loads.
+- Five additional bilingual NPC side quests are connected to actual discovery/resource/campfire/mechanism signals. QuestService reconciles already-discovered one-shot locations when a quest is accepted later. CI tests completion/reward for all five quests.
+- Run #202 [Godot no-APK validation](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50037121420) passed 240 Python tests, Godot/.NET build, resource import and **207 Godot C# tests / 0 failed**. No APK was exported.
+- Remaining weather acceptance: original/license-cleared thunder/rain/wind audio, wet/snow/ash surface response, high-quality fog/cloud effects and real-device GPU/thermal testing. The current particles are a tested mobile presentation layer, not final AAA visual sign-off.
