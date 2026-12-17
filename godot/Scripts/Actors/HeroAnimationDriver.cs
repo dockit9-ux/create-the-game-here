@@ -42,6 +42,7 @@ public partial class HeroAnimationDriver : Node
         GodotObject.IsInstanceValid(_animationTree) &&
         _animationTree.Active;
     public bool HasAnimationTree => HasOriginalAnimationRig;
+    public bool IsActionLocked => _actionLocked;
     public bool HasLocomotionBlendSpace =>
         LocomotionBlendPointCount == 5 && LocomotionNodeType == nameof(AnimationNodeBlendSpace2D);
     public int LocomotionBlendPointCount =>
