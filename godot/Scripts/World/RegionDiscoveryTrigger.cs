@@ -24,11 +24,18 @@ public partial class RegionDiscoveryTrigger : Area3D
             GameCatalog.NormalizeRegionId(RegionId));
     }
 
+    /// <summary>Runtime configuration counterpart of Unity RegionDiscoveryTrigger.Configure.</summary>
+    public void Configure(string regionId)
+    {
+        RegionId = GameCatalog.NormalizeRegionId(regionId);
+        _fired = WorldService.Instance.IsRegionDiscovered(RegionId);
+    }
+
     public bool DiscoverNow()
     {
         if (_fired || string.IsNullOrWhiteSpace(RegionId)) return false;
         _fired = WorldService.Instance.DiscoverRegion(RegionId) ||
-            WorldService.Instance.DiscoveredRegions.Contains(GameCatalog.NormalizeRegionId(RegionId));
+            WorldService.Instance.IsRegionDiscovered(RegionId);
         return _fired;
     }
 
