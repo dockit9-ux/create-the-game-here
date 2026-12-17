@@ -1,5 +1,6 @@
 using Godot;
 using EchoesOfTheRift.Actors;
+using EchoesOfTheRift.Combat;
 
 namespace EchoesOfTheRift.World;
 
@@ -104,7 +105,13 @@ public partial class EnvironmentalHazard : Area3D
         if (damage <= 0f || !player.IsAlive)
             return;
 
-        player.TakeDamage(damage, GlobalPosition);
+        Vector3 incomingDirection = player.GlobalPosition - GlobalPosition;
+        incomingDirection.Y = 0f;
+        player.ReceiveDamage(new DamageInfo(
+            damage,
+            GlobalPosition,
+            incomingDirection,
+            this));
     }
 
     private void OnBodyExited(Node3D body)
