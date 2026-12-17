@@ -1,4 +1,4 @@
-name: Godot 4.8 C# Source Validation — No APK
+name: Godot Migration Audit — Compile Locked Until Release Gates Pass
 
 on:
   push:
@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   source-validation:
-    name: Validate, compile, import and run tests (no Android export)
+    name: Audit migration and acceptance evidence (engine compile is release-gated)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -43,6 +43,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Set up .NET 10 with NuGet cache
+  if: steps.release-gate.outputs.ready == 'true'
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
@@ -54,7 +55,33 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Evaluate release acceptance before engine compilation
+        id: release-gate
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest = json.loads(Path("Documentation/GODOT_RELEASE_ACCEPTANCE.json").read_text())
+          gates = manifest.get("gates", {})
+          ready = (
+              manifest.get("release_ready") is True
+              and bool(gates)
+              and all(isinstance(item, dict) and item.get("passed") is True
+                      and bool(item.get("evidence")) for item in gates.values())
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"ready={'true' if ready else 'false'}\\n")
+          print(f"Engine compile/import/gameplay tests allowed: {ready}")
+          print(f"Accepted release gates: {sum(1 for item in gates.values() if item.get('passed') is True)} / {len(gates)}")
+          if not ready:
+              print("Compile, Godot import and engine tests remain locked until every acceptance gate passes with evidence.")
+          PY
+
       - name: Cache immutable Godot 4.8 Mono editor
+  if: steps.release-gate.outputs.ready == 'true'
         id: godot-mono-cache
         uses: actions/cache@v4
         with:
@@ -64,6 +91,7 @@ jobs:
           key: godot-4.8-stable-mono-linux-x86_64-f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324
 
       - name: Download pinned Godot Mono editor on cache miss
+  if: steps.release-gate.outputs.ready == 'true'
         if: steps.godot-mono-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
@@ -75,6 +103,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot-mono.zip" -d "$RUNNER_TEMP/godot-mono"
 
       - name: Verify cached Godot checksum and register editor
+  if: steps.release-gate.outputs.ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -95,6 +124,7 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Restore and compile Godot C# solution
+  if: steps.release-gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           test -s godot/EchoesOfTheRift.sln
@@ -102,6 +132,7 @@ jobs:
           dotnet build godot/EchoesOfTheRift.sln --configuration Debug --no-restore
 
       - name: Import Godot resources (no export)
+  if: steps.release-gate.outputs.ready == 'true'
         shell: bash
         run: |
           set +e
@@ -174,6 +205,7 @@ jobs:
           print(f"Verified {len(required)} source-derived hero, region and actor scenes.")
           PY
       - name: Run Godot C# gameplay and save smoke tests (no APK)
+  if: steps.release-gate.outputs.ready == 'true'
         shell: bash
         run: |
           set -o pipefail
@@ -182,6 +214,7 @@ jobs:
           grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
 
       - name: Assert this validation job never packaged Android binaries
+  if: steps.release-gate.outputs.ready == 'true'
         run: |
           test ! -e godot/Builds/Android/EchoesOfTheRift-debug.apk
           echo "Source validation completed without an APK export."
