@@ -234,6 +234,39 @@ public partial class TestRunner : Node
             normalizedDamage.Direction.IsEqualApprox(Vector3.Forward),
             "damage_info_clamps_negative_amount_and_normalizes_direction");
 
+        var numericResourceProbe = new GameState
+        {
+            MaxHealth = 100f,
+            Health = 65f,
+            MaxEnergy = 100f,
+            Energy = 40f,
+            MaxStamina = 100f,
+            Stamina = 70f
+        };
+        bool nonFiniteMutationsRejected =
+            !numericResourceProbe.SpendEnergy(float.NaN) &&
+            !numericResourceProbe.SpendEnergy(float.PositiveInfinity) &&
+            !numericResourceProbe.SpendEnergy(float.NegativeInfinity) &&
+            !numericResourceProbe.SpendStamina(float.NaN) &&
+            !numericResourceProbe.SpendStamina(float.PositiveInfinity);
+        numericResourceProbe.RestoreEnergy(float.NaN);
+        numericResourceProbe.RestoreEnergy(float.PositiveInfinity);
+        numericResourceProbe.Heal(float.NaN);
+        numericResourceProbe.ApplyDamage(float.PositiveInfinity);
+        numericResourceProbe.Health = float.NaN;
+        numericResourceProbe.MaxEnergy = float.PositiveInfinity;
+        numericResourceProbe.Energy = float.NaN;
+        numericResourceProbe.MaxStamina = float.NegativeInfinity;
+        numericResourceProbe.Stamina = float.PositiveInfinity;
+        Check(nonFiniteMutationsRejected &&
+            Mathf.IsEqualApprox(numericResourceProbe.Health, 65f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.MaxEnergy, 100f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.Energy, 40f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.MaxStamina, 100f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.Stamina, 70f),
+            "unity_energy_stamina_and_health_numeric_safety_rejects_nan_and_infinity");
+        numericResourceProbe.Free();
+
         Check(typeof(IDamageable).IsAssignableFrom(typeof(Actors.PlayerCharacter)) &&
             typeof(IDamageable).IsAssignableFrom(typeof(Actors.EnemyCharacter)) &&
             typeof(IDamageable).IsAssignableFrom(typeof(World.WorldDestructible)),
@@ -1011,6 +1044,18 @@ public partial class TestRunner : Node
             invalidHazardConfigurationClamped && nonFiniteHazardConfigurationSanitized,
             "environmental_hazard_matches_unity_entry_tick_configuration_trigger_layers_and_numeric_clamps");
         Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
+        Check(await TestDelayedPoolReleaseDoesNotReturnReusedLease(),
+            "unity_delayed_pool_release_does_not_return_a_newer_reused_lease");
+        int activeSlotBeforeInvalidSelection = SaveService.Instance.ActiveSlot;
+        Check(!SaveService.Instance.SelectSlot(0) &&
+            !SaveService.Instance.SelectSlot(4) &&
+            !SaveService.Instance.SaveSlot(0) &&
+            !SaveService.Instance.LoadSlot(4) &&
+            !SaveService.Instance.HasSlot(0) &&
+            SaveService.Instance.ActiveSlot == activeSlotBeforeInvalidSelection,
+            "unity_save_service_rejects_invalid_slots_without_mutating_the_active_slot");
+        Check(TestQuestProgressSaturatesAndClaimsRewardOnce(),
+            "unity_quest_save_integrity_saturates_int_max_progress_and_grants_reward_once");
         Check(GameState.Instance.Language is "ar" or "en", "supported_saved_language");
 
         int shardsBeforeInventoryTransaction = InventoryService.Instance.Count("item.rift_shard");
@@ -1879,6 +1924,98 @@ public partial class TestRunner : Node
         return separator >= 0 && separator < clipName.Length - 1
             ? clipName[(separator + 1)..]
             : clipName;
+    }
+
+    private async Task<bool> TestDelayedPoolReleaseDoesNotReturnReusedLease()
+    {
+        var template = new Node3D { Name = "DelayedPoolLeaseTest" };
+        var packed = new PackedScene();
+        Error packResult = packed.Pack(template);
+        template.Free();
+        if (packResult != Error.Ok)
+            return false;
+
+        var parent = new Node3D { Name = "DelayedPoolLeaseParent" };
+        AddChild(parent);
+        RuntimeObjectPool pool = RuntimeObjectPool.Instance;
+        Node3D? first = pool.Rent<Node3D>("tests/old-lease-safe", packed, parent);
+        if (first is null)
+        {
+            parent.QueueFree();
+            return false;
+        }
+
+        ulong originalId = first.GetInstanceId();
+        int originalLease = pool.GetLeaseId(first);
+        Task<bool> staleRelease = pool.ReturnAfterAsync(first, .08);
+        bool released = pool.Return(first);
+        Node3D? reused = pool.Rent<Node3D>("tests/old-lease-safe", packed, parent);
+        if (reused is null)
+        {
+            parent.QueueFree();
+            return false;
+        }
+
+        int newLease = pool.GetLeaseId(reused);
+        bool sameInstanceAndNewLease =
+            reused.GetInstanceId() == originalId &&
+            newLease > 0 && newLease != originalLease;
+
+        bool staleReleaseResult = await staleRelease;
+        bool currentLeaseStillActive =
+            GodotObject.IsInstanceValid(reused) &&
+            pool.GetLeaseId(reused) == newLease &&
+            reused.GetParent() == parent &&
+            pool.ActiveCount > 0;
+
+        pool.Return(reused);
+        parent.QueueFree();
+        return released && sameInstanceAndNewLease &&
+            !staleReleaseResult && currentLeaseStillActive;
+    }
+
+    private bool TestQuestProgressSaturatesAndClaimsRewardOnce()
+    {
+        QuestService quests = QuestService.Instance;
+        GameState state = GameState.Instance;
+        InventoryService inventory = InventoryService.Instance;
+        QuestSnapshot questSnapshot = quests.Capture();
+        PlayerSnapshot playerSnapshot = state.Capture();
+        InventorySnapshot inventorySnapshot = inventory.Capture();
+
+        try
+        {
+            quests.Restore(new QuestSnapshot
+            {
+                ActiveQuests = new(),
+                CompletedQuests = [],
+                SignalHistory = new()
+            });
+
+            string questId = "quest.rift_hunt";
+            bool accepted = quests.Accept(questId);
+            int changed = quests.AddProgressBySignal("combat.enemy_defeated", int.MaxValue);
+            bool saturated = quests.SignalHistory.GetValueOrDefault("combat.enemy_defeated") == 100_000 &&
+                quests.CompletedQuests.Contains(questId) &&
+                !quests.ActiveQuests.ContainsKey(questId);
+
+            int currencyBefore = state.Currency;
+            long experienceBefore = state.Experience;
+            bool claimedOnce = quests.ClaimReward(questId);
+            bool duplicateClaimRejected = !quests.ClaimReward(questId);
+            QuestDefinition definition = GameCatalog.Quests[questId];
+            bool rewardExact = state.Currency == currencyBefore + definition.CurrencyReward &&
+                state.Experience == experienceBefore + definition.ExperienceReward;
+
+            return accepted && changed == 1 && saturated &&
+                claimedOnce && duplicateClaimRejected && rewardExact;
+        }
+        finally
+        {
+            quests.Restore(questSnapshot);
+            inventory.Restore(inventorySnapshot);
+            state.Restore(playerSnapshot);
+        }
     }
 
     private bool TestPoolReuse()
