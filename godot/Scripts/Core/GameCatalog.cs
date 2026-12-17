@@ -82,9 +82,59 @@ public sealed record QuestDefinition(string Id, string NameAr, string NameEn, st
     public int Currency => CurrencyReward;
 }
 public sealed record DialogueLine(string Arabic, string English);
+
+public enum DialogueConditionType
+{
+    PersistentFlagSet,
+    PersistentFlagNotSet,
+    QuestActive,
+    QuestCompleted,
+    HasItem,
+    LevelAtLeast,
+    RegionDiscovered,
+    LocationDiscovered,
+    BossDefeated,
+    FormUnlocked
+}
+
+public enum DialogueEffectType
+{
+    SetPersistentFlag,
+    ClearPersistentFlag,
+    GiveItem,
+    RemoveItem,
+    AddCurrency,
+    AcceptQuest,
+    DiscoverLocation
+}
+
+public sealed record DialogueCondition(
+    DialogueConditionType Type, string Value = "", int Amount = 0);
+
+public sealed record DialogueEffect(
+    DialogueEffectType Type, string Value = "", int Amount = 0);
+
+public sealed record DialogueChoiceDefinition(
+    string Id,
+    string Arabic,
+    string English,
+    string NextNodeId,
+    IReadOnlyList<DialogueCondition> Conditions,
+    IReadOnlyList<DialogueEffect> Effects);
+
+public sealed record DialogueNodeDefinition(
+    string Id,
+    DialogueLine Line,
+    IReadOnlyList<DialogueChoiceDefinition> Choices,
+    string NextNodeId = "",
+    bool EndsConversation = false,
+    bool OfferQuestOnEnd = true);
+
 public sealed record NpcDefinition(string Id, string NameAr, string NameEn,
     IReadOnlyList<DialogueLine> Dialogue, string QuestId, IReadOnlyList<DialogueLine> CompletionDialogue,
-    string Role = "villager");
+    string Role = "villager",
+    IReadOnlyDictionary<string, DialogueNodeDefinition>? DialogueGraph = null,
+    string DialogueEntryNodeId = "");
 public sealed record MapLocationDefinition(string Id, string RegionId, string NameAr, string NameEn,
     MapLocationKind Kind, Vector3 MarkerPosition, Vector3 TravelPosition, bool SupportsFastTravel);
 
@@ -340,6 +390,122 @@ public static class GameCatalog
     public static readonly IReadOnlyDictionary<string, QuestDefinition> Quests =
         new ReadOnlyDictionary<string, QuestDefinition>(QuestList.ToDictionary(q => q.Id));
 
+    private static IReadOnlyDictionary<string, DialogueNodeDefinition> BuildDialogueGraph(
+        params DialogueNodeDefinition[] nodes) =>
+        new ReadOnlyDictionary<string, DialogueNodeDefinition>(
+            nodes.ToDictionary(node => node.Id, StringComparer.Ordinal));
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> MiraDialogueGraph =
+        BuildDialogueGraph(
+            new("mira_intro",
+                new("قبل أن نبدأ، أريد أن أعرف كيف وصلت إلى هنا. هل سمعت صوت الصدع؟",
+                    "Before we begin, I need to know how you reached us. Did you hear the Rift speaking?"),
+                [
+                    new("mira_trust", "أخبرها بما سمعته", "Tell her what you heard", "mira_truth",
+                        [new(DialogueConditionType.PersistentFlagNotSet, "story.mira.trust")],
+                        [new(DialogueEffectType.SetPersistentFlag, "story.mira.trust")]),
+                    new("mira_question", "اسألها عمّا يريده الصدع", "Ask what the Rift wants", "mira_warning", [], []),
+                    new("mira_leave", "لست مستعداً للكلام الآن", "I am not ready to talk", "mira_wait", [], [])
+                ]),
+            new("mira_truth",
+                new("إذن لم يكن الصوت وهماً. الصدع يعرف العلامة التي تحملها، لكنه لا يعرف ما ستختار أن تفعله بها.",
+                    "Then the voice was real. The Rift knows the mark you carry, but it does not know what you will choose to do with it."),
+                [
+                    new("mira_ask_mark", "ما أصل هذه العلامة؟", "Where did the mark come from?", "mira_mark", [], []),
+                    new("mira_accept_path", "أريد أن أساعد الغابة", "I want to help the forest", "mira_offer", [], [])
+                ]),
+            new("mira_warning",
+                new("الصدع لا يطلب شيئاً بصوت واحد. إنه يعرض عليك ما تريد سماعه، ثم يتركك تدفع الثمن.",
+                    "The Rift does not ask for one thing in one voice. It offers what you want to hear, then leaves you to pay the price."),
+                [
+                    new("mira_prepare", "سأتعلم كيف أواجهه", "I will learn how to face it", "mira_offer", [], []),
+                    new("mira_wait", "أحتاج إلى وقت", "I need more time", "mira_wait", [], [])
+                ]),
+            new("mira_mark",
+                new("كانت العلامة على حراس الأطلال قبل أن يولد هذا الجيل. سأخبرك بما نعرفه، لكن عليك أولاً أن تثبت أنك لن تهرب.",
+                    "The mark belonged to the ruin wardens long before this generation. I will tell you what we know, but first you must prove you will not run."),
+                [], "mira_offer"),
+            new("mira_offer",
+                new("هناك مخلوقات تحاصر الطريق وصندوق قديم يحمل مؤناً. ساعدني على تأمينهما، وسأكشف لك أول سجلّ للعلامة.",
+                    "Creatures are closing in on the path, and an old cache holds supplies. Secure both, and I will show you the first record of the mark."),
+                [], "", true, true),
+            new("mira_wait",
+                new("سأبقى هنا. عندما تكون مستعداً، عد إليّ؛ فالغابة لا تنسى من يحاول حمايتها.",
+                    "I will remain here. When you are ready, return to me. The forest remembers those who try to protect it."),
+                [], "", true, false)
+        );
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> SaharDialogueGraph =
+        BuildDialogueGraph(
+            new("sahar_intro",
+                new("لا أدرس الشظايا من بعيد. كل عينة تحمل ذاكرة مختلفة، وبعضها يغيّر من يلمسها.",
+                    "I cannot study the shards from a distance. Every sample carries a different memory, and some change whoever touches them."),
+                [
+                    new("sahar_show_sample", "أعطها شظية لتحليلها", "Give her a shard to examine", "sahar_sample",
+                        [
+                            new(DialogueConditionType.HasItem, "item.rift_shard", 1),
+                            new(DialogueConditionType.PersistentFlagNotSet, "story.sahar.sample_examined")
+                        ],
+                        [
+                            new(DialogueEffectType.RemoveItem, "item.rift_shard", 1),
+                            new(DialogueEffectType.AddCurrency, "", 18),
+                            new(DialogueEffectType.SetPersistentFlag, "story.sahar.sample_examined")
+                        ]),
+                    new("sahar_ask_origin", "اسألها عن مصدر الشظايا", "Ask where the shards come from", "sahar_origin", [], []),
+                    new("sahar_leave", "اتركها تتابع بحثها", "Let her continue researching", "sahar_exit", [], [])
+                ]),
+            new("sahar_sample",
+                new("هذه ليست شظية عادية. نمطها يطابق نقشاً في عمق الأطلال. خذ المقابل، لكن لا تجمع عينات أخرى دون حذر.",
+                    "This is no ordinary shard. Its pattern matches an inscription deep in the ruins. Take this payment, but do not gather more samples carelessly."),
+                [], "", true, true),
+            new("sahar_origin",
+                new("أظن أن الشظايا ليست حجارة؛ إنها أجزاء من ذاكرة مكان انقسم إلى خمس مناطق. لا أملك الدليل الكامل بعد.",
+                    "I suspect the shards are not stones. They are fragments of a memory belonging to a place split into five regions. I do not have the full proof yet."),
+                [], "sahar_offer"),
+            new("sahar_offer",
+                new("أحتاج عينتين من الغابة لأقارن النمط. إن ساعدتني، فسأشاركك ما تكشفه سجلات الأطلال.",
+                    "I need two samples from the forest to compare the pattern. Help me, and I will share what the ruin records reveal."),
+                [], "", true, true),
+            new("sahar_exit",
+                new("سأعود إلى سجلاتي. لا تلمس الشظايا البنفسجية بيدك العارية.",
+                    "I will return to my records. Do not touch the violet shards with your bare hands."),
+                [], "", true, false)
+        );
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> OrinDialogueGraph =
+        BuildDialogueGraph(
+            new("orin_intro",
+                new("السجل يكتب نفسه أحياناً. هل رأيت اسماً يختفي من العالم ثم يعود؟",
+                    "The ledger sometimes writes itself. Have you seen a name disappear from the world, then return?"),
+                [
+                    new("orin_record", "أخبره بما عثرت عليه في الأطلال", "Tell him what you found in the ruins", "orin_record",
+                        [new(DialogueConditionType.PersistentFlagSet, "story.mira.trust")], 
+                        [new(DialogueEffectType.SetPersistentFlag, "story.orin.shared_record")]),
+                    new("orin_boss", "اسأله عن سيد الصدع", "Ask about the Rift Sovereign", "orin_sovereign",
+                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign")], []),
+                    new("orin_leave", "لا تشاركه أسرارك", "Keep your secrets", "orin_exit", [], [])
+                ]),
+            new("orin_record",
+                new("إذن ما قرأته صحيح. سأفتح لك هامش السجل المحظور؛ لكنه لن يظهر على الخريطة حتى تكتشف أرشيف الرماد.",
+                    "Then what you read is true. I will open the margin of the forbidden ledger, but it will not appear on your map until you discover the Ashen Archive."),
+                [
+                    new("orin_accept_record", "افتح السجل المحظور", "Open the forbidden ledger", "orin_revelation", [],
+                        [new(DialogueEffectType.SetPersistentFlag, "story.orin.forbidden_ledger")])
+                ]),
+            new("orin_sovereign",
+                new("لقد أسقطته، لكن هذا لا يعني أن الصدع مات. اسمه كان مكتوباً قبل وجود القلعة.",
+                    "You defeated it, but that does not mean the Rift has died. Its name was written before the citadel existed."),
+                [], "", true, false),
+            new("orin_revelation",
+                new("في الهامش تاريخ لم يحدث بعد، واسم البطل الذي سيمنع تكراره. لم يعد بإمكاني إخفاء هذه الصفحة.",
+                    "In the margin is a date that has not happened yet, and the name of the hero who will prevent it from repeating. I can no longer hide this page."),
+                [], "", true, false),
+            new("orin_exit",
+                new("الأسرار لا تُفرض على أحد. عد عندما تريد أن تتشارك ما تعرفه.",
+                    "Secrets cannot be forced from anyone. Return when you wish to share what you know."),
+                [], "", true, false)
+        );
+
     public static readonly IReadOnlyList<NpcDefinition> Npcs =
     [
         new("npc.mira", "ميرا حارسة الأطلال", "Mira, Keeper of the Ruins",
@@ -347,7 +513,8 @@ public static class GameCatalog
              new("اهزم مخلوقين من مخلوقات الصدع وافتح الصندوق القديم؛ فقد تركت لك فيه مورداً يساعدك.", "Defeat two Rift creatures and open the ancient cache; I left supplies there to help you."),
              new("هذه أولى خطواتك. لا تثق بكل ما تسمعه من الصدع.", "This is only your first step. Do not trust everything you hear from the Rift.")],
             "quest.first_echoes",
-            [new("لقد فعلتها. عادت همسات الغابة هادئة، وصار الطريق بين الأطلال أكثر أماناً.", "You did it. The forest whispers have quieted, and the path through the ruins is safer now.")]),
+            [new("لقد فعلتها. عادت همسات الغابة هادئة، وصار الطريق بين الأطلال أكثر أماناً.", "You did it. The forest whispers have quieted, and the path through the ruins is safer now.")],
+            "villager", MiraDialogueGraph, "mira_intro"),
         new("npc.rami", "رامي صياد الصدع", "Rami, Rift Hunter",
             [new("انحسر الخطر الأول، لكنه لم ينتهِ. ما زالت آثار المخلوقات تظهر قرب الممر الشمالي.", "The first threat has faded, but it is not over. Creature tracks still appear near the northern pass."),
              new("أحتاج منك صيد مخلوقين آخرين. لا تقترب منهما دون استعداد.", "I need you to hunt two more creatures. Do not approach them unprepared.")],
@@ -357,7 +524,8 @@ public static class GameCatalog
             [new("الشظايا التي تتساقط من الصدع تحمل نمطاً لا أفهمه بعد.", "The shards falling from the Rift carry a pattern I do not yet understand."),
              new("اجمع شظيتين نظيفتين من الغابة وسأكافئك على العينة.", "Gather two clean shards from the forest and I will reward you for the samples.")],
             "quest.shards_for_scholar",
-            [new("هذه العينات ستساعدني على فهم الشظايا. لقد منحت البحث بداية لم تكن أملكها.", "These samples will help me understand the shards. You have given my research a start I did not have.")]),
+            [new("هذه العينات ستساعدني على فهم الشظايا. لقد منحت البحث بداية لم تكن أملكها.", "These samples will help me understand the shards. You have given my research a start I did not have.")],
+            "villager", SaharDialogueGraph, "sahar_intro"),
         new("npc.nabil", "نبيل رسام الخرائط", "Nabil, Cartographer",
             [new("هناك جسر حجري قديم في الشمال، لكنه غاب عن الخرائط الجديدة.", "There is an ancient stone bridge to the north, but it has vanished from the newer maps."),
              new("اعثر عليه وأعد لي وصفاً للطريق. أحتاج إلى تحديث خريطتي.", "Find it and bring me a description of the route. I need to update my map.")],
@@ -407,7 +575,8 @@ public static class GameCatalog
             [new("أسماء الحراس تختفي من السجل كلما دق الجرس، حتى اسمي رأيته يمحى أمامي.", "The watcher's names vanish whenever the bell rings. I watched my own name disappear."),
              new("ابحث في أرشيف الرماد وفعّل آلية الختم. أريد أن أعرف من يكتب التاريخ هنا.", "Search the Ashen Archive and activate the seal mechanism. I need to know who writes history here.")],
             "quest.citadel.names_in_ash",
-            [new("عادت الأسماء، لكن الصفحة الأخيرة تحمل اسمك وتاريخاً لم يأتِ بعد.", "The names have returned, but the final page bears your name and a date that has not yet come.")])
+            [new("عادت الأسماء، لكن الصفحة الأخيرة تحمل اسمك وتاريخاً لم يأتِ بعد.", "The names have returned, but the final page bears your name and a date that has not yet come.")],
+            "villager", OrinDialogueGraph, "orin_intro")
     ];
 
     public static readonly IReadOnlyList<MapLocationDefinition> MapLocations =
