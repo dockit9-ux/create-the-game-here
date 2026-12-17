@@ -887,7 +887,12 @@ public partial class TestRunner : Node
         Check(GameCatalog.Quests.Count == 13 && sideQuestDataIsComplete,
             "five_bilingual_regional_side_quests_are_bound_to_real_npcs_and_world_signals");
 
+        WorldService.Instance.DiscoveredLocations.Add("loc.verdant.rootbound_cavern");
         bool alenQuestAccepted = QuestService.Instance.Accept("quest.verdant.roots_that_remember");
+        bool priorDiscoveryWasReconciled =
+            QuestService.Instance.ActiveQuests.TryGetValue(
+                "quest.verdant.roots_that_remember", out QuestProgress? alenInitialProgress) &&
+            alenInitialProgress.ObjectiveProgress.GetValueOrDefault("alen.find_cavern") == 1;
         int herbsGathered = QuestService.Instance.AddProgressBySignal(
             "world.resource_gathered.item.healing_herb", 2);
         int cavernDiscovered = QuestService.Instance.AddProgressBySignal(
@@ -897,7 +902,8 @@ public partial class TestRunner : Node
             alenProgress.Completed;
         bool alenQuestRewardClaimed = QuestService.Instance.ClaimReward(
             "quest.verdant.roots_that_remember");
-        Check(alenQuestAccepted && herbsGathered == 1 && cavernDiscovered == 1 &&
+        Check(alenQuestAccepted && priorDiscoveryWasReconciled &&
+            herbsGathered == 1 && cavernDiscovered == 0 &&
             alenQuestReady && alenQuestRewardClaimed &&
             QuestService.Instance.CompletedQuests.Contains("quest.verdant.roots_that_remember"),
             "regional_side_quest_progresses_from_real_resource_and_discovery_signals_and_claims_reward");
