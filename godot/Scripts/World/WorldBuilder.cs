@@ -184,6 +184,11 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         sun.AddToGroup("world_sun");
         AddChild(sun);
 
+        // These systems are created inside the candidate region before it becomes
+        // active, so weather/sky and particle budgets are ready at the same commit.
+        AddChild(new WorldAtmosphere { Name = "WorldAtmosphere" });
+        AddChild(new RegionalWeatherFx { Name = "RegionalWeatherFx" });
+
         MobilePerformanceProfile.Instance.Apply();
     }
 
