@@ -35,6 +35,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private OriginalActorVisual? _actorVisual;
     private Tween? _dialogueTypingTween;
     private bool _dialogueTyping;
+    private SubViewport? _portraitViewport;
+    private OriginalActorVisual? _portraitVisual;
 
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
@@ -246,6 +248,31 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         content.AddThemeConstantOverride("separation", 12);
         panel.AddChild(content);
 
+        // Render the actual imported NPC rig in a small independent 3D viewport.
+        // If the original character scene is unavailable, omit the portrait rather
+        // than inserting a capsule, icon or generated substitute.
+        var conversationRow = new HBoxContainer
+        {
+            Name = "DialogueConversationRow",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        conversationRow.AddThemeConstantOverride("separation", 14);
+        content.AddChild(conversationRow);
+
+        Control? portraitFrame = BuildOriginalNpcPortrait(viewport);
+        if (portraitFrame is not null)
+            conversationRow.AddChild(portraitFrame);
+
+        var dialogueColumn = new VBoxContainer
+        {
+            Name = "DialogueTextColumn",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        dialogueColumn.AddThemeConstantOverride("separation", 8);
+        conversationRow.AddChild(dialogueColumn);
+
         _speakerLabel = new Label
         {
             Name = "Speaker",
@@ -254,21 +281,22 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         };
         _speakerLabel.AddThemeFontSizeOverride("font_size", 24);
         _speakerLabel.AddThemeColorOverride("font_color", new Color(.80f, .91f, 1f));
-        content.AddChild(_speakerLabel);
+        dialogueColumn.AddChild(_speakerLabel);
 
         var separator = new HSeparator();
-        content.AddChild(separator);
+        dialogueColumn.AddChild(separator);
 
         _lineLabel = new Label
         {
             Name = "DialogueLine",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             VerticalAlignment = VerticalAlignment.Center
         };
         _lineLabel.AddThemeFontSizeOverride("font_size", 20);
         _lineLabel.AddThemeColorOverride("font_color", new Color(.96f, .97f, 1f));
-        content.AddChild(_lineLabel);
+        dialogueColumn.AddChild(_lineLabel);
 
         var actions = new GridContainer
         {
@@ -290,6 +318,128 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         actions.AddChild(_closeButton);
 
         LocaleService.Instance.ApplyDirection(panel);
+    }
+
+    public static bool HasOriginalNpcPortrait(string npcId) =>
+        GameCatalog.NpcById.ContainsKey(npcId) && ActorSceneCatalog.HasNpc(npcId);
+
+    private Control? BuildOriginalNpcPortrait(Vector2 viewportSize)
+    {
+        if (_currentNpc is null ||
+            !HasOriginalNpcPortrait(_currentNpc.Id))
+            return null;
+
+        float portraitWidth = Mathf.Clamp(viewportSize.X * .28f, 88f, 138f);
+        float portraitHeight = Mathf.Clamp(viewportSize.Y * .23f, 126f, 162f);
+        var frame = new PanelContainer
+        {
+            Name = "OriginalNpcPortraitFrame",
+            CustomMinimumSize = new Vector2(portraitWidth, portraitHeight),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        var frameStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(.012f, .028f, .055f, .98f),
+            BorderColor = new Color(.27f, .62f, .82f, .88f)
+        };
+        frameStyle.SetBorderWidthAll(2);
+        frameStyle.SetCornerRadiusAll(10);
+        frame.AddThemeStyleboxOverride("panel", frameStyle);
+
+        var container = new SubViewportContainer
+        {
+            Name = "OriginalNpcPortraitViewportContainer",
+            Stretch = true,
+            StretchShrink = 1,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill
+        };
+        frame.AddChild(container);
+
+        _portraitViewport = new SubViewport
+        {
+            Name = "OriginalNpcPortraitViewport",
+            Size = new Vector2I(320, 420),
+            OwnWorld3D = true,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
+            HandleInputLocally = false,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        container.AddChild(_portraitViewport);
+
+        var stage = new Node3D
+        {
+            Name = "OriginalNpcPortraitStage",
+            ProcessMode = ProcessModeEnum.Always
+        };
+        _portraitViewport.AddChild(stage);
+
+        var environment = new Godot.Environment
+        {
+            BackgroundMode = Godot.Environment.BGMode.Color,
+            BackgroundColor = new Color(.012f, .028f, .054f),
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            AmbientLightColor = new Color(.50f, .64f, .78f),
+            AmbientLightEnergy = .82f,
+            TonemapMode = Godot.Environment.ToneMapper.Filmic
+        };
+        stage.AddChild(new WorldEnvironment
+        {
+            Name = "PortraitEnvironment",
+            Environment = environment
+        });
+
+        var camera = new Camera3D
+        {
+            Name = "OriginalNpcPortraitCamera",
+            Position = new Vector3(0f, 1.18f, 3.35f),
+            Fov = 35f,
+            Current = true
+        };
+        stage.AddChild(camera);
+        camera.LookAt(new Vector3(0f, 1.02f, 0f), Vector3.Up);
+
+        stage.AddChild(new DirectionalLight3D
+        {
+            Name = "PortraitKeyLight",
+            RotationDegrees = new Vector3(-28f, -24f, 0f),
+            LightColor = new Color(.88f, .94f, 1f),
+            LightEnergy = 1.35f,
+            ShadowEnabled = false
+        });
+        stage.AddChild(new OmniLight3D
+        {
+            Name = "PortraitRimLight",
+            Position = new Vector3(1.45f, 1.85f, -.7f),
+            LightColor = new Color(.18f, .62f, .98f),
+            LightEnergy = 1.15f,
+            OmniRange = 4.2f,
+            ShadowEnabled = false
+        });
+
+        _portraitVisual = new OriginalActorVisual
+        {
+            Name = "OriginalNpcPortraitRig",
+            Position = Vector3.Zero,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        stage.AddChild(_portraitVisual);
+
+        if (!_portraitVisual.LoadOriginalScene(ActorSceneCatalog.NpcScenePath(_currentNpc.Id), .92f))
+        {
+            _portraitVisual.QueueFree();
+            _portraitVisual = null;
+            _portraitViewport.QueueFree();
+            _portraitViewport = null;
+            frame.QueueFree();
+            return null;
+        }
+
+        _portraitVisual.SetAlwaysProcess(true);
+        _portraitVisual.Play("Talk", restart: true);
+        return frame;
     }
 
     private static Button MakeButton(string text, Action action)
@@ -413,6 +563,10 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         if (!IsDialogueActive) return;
 
         FinishDialogueTyping();
+        _portraitVisual?.Stop();
+        _portraitVisual?.SetAlwaysProcess(false);
+        _portraitVisual = null;
+        _portraitViewport = null;
         _actorVisual?.Play("Idle", restart: true);
         _actorVisual?.SetAlwaysProcess(false);
         CanvasLayer? layer = _uiLayer;
