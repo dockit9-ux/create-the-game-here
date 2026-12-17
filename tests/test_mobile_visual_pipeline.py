@@ -188,6 +188,48 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ETC2/ASTC mobile texture import compression is not enabled", validator)
         self.assertIn("Enforce complete-game release gates before any Android toolchain setup", android_workflow)
 
+    def test_unity_data_contract_factories_and_mobile_save_defaults_are_ported(self):
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("public static WeaponDefinition CreateSafe", catalog)
+        self.assertIn("public static QuestDefinition CreateSafe", catalog)
+        self.assertIn("public static FormDefinition CreateSafe", catalog)
+        self.assertIn("Safe(lightDamage, .1f, .1f)", catalog)
+        self.assertIn("Safe(attackRadius, .2f, .2f)", catalog)
+        self.assertIn("objectives ?? Array.Empty<QuestObjectiveDefinition>()", catalog)
+        self.assertIn("Math.Max(0, experienceReward)", catalog)
+        self.assertIn("Safe(duration, 25f, 1f, 180f)", catalog)
+        self.assertIn("Safe(energyCost, 35f, 0f, 1000f)", catalog)
+        self.assertIn("Safe(auraColor.R, .15f, 0f, 1f)", catalog)
+        for check in (
+            "unity_weapon_definition_invalid_configuration_is_clamped_in_godot_data_factory",
+            "unity_quest_definition_null_objectives_and_negative_rewards_are_safely_normalized",
+            "unity_transformation_definition_nonfinite_stats_and_aura_channels_are_sanitized",
+            "unity_save_data_safe_collection_defaults_and_mobile_target_frame_rate_are_preserved",
+        ):
+            self.assertIn(check, runner)
+
+    def test_unity_combat_window_and_transformation_visual_set_contracts_are_ported(self):
+        combat = read("godot/Scripts/Systems/CombatController.cs")
+        player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("TryRegisterHitTarget", combat)
+        self.assertIn("IsWithinAttackWindow", combat)
+        self.assertIn("_hitTargets.Clear()", combat)
+        self.assertIn("IsWithinAttackWindow(", combat[combat.index("private bool IsWithinCurrentAttack"):])
+        self.assertIn("CommitExclusiveImportedForm", player)
+        self.assertIn("CountVisibleImportedForms", player)
+        self.assertIn('childName is "BodyMesh" or "Head"', player)
+        self.assertIn("RestoreBaseVisual() => ApplyFormVisual", player)
+        self.assertIn("current visual is preserved", player)
+        for check in (
+            "unity_active_attack_window_accepts_entering_targets_deduplicates_colliders_and_resets_per_swing",
+            "unity_transformation_visual_set_keeps_one_original_rig_visible_and_preserves_current_rig_on_missing_form",
+        ):
+            self.assertIn(check, runner)
+
     def test_unity_edit_play_mode_test_sources_are_inventoried_and_ported_to_godot(self):
         import json
 
