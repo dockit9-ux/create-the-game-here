@@ -918,7 +918,8 @@ public partial class TestRunner : Node
         Check(GameCatalog.Quests.Count == 13 && sideQuestDataIsComplete,
             "five_bilingual_regional_side_quests_are_bound_to_real_npcs_and_world_signals");
 
-        WorldService.Instance.DiscoveredLocations.Add("loc.verdant.rootbound_cavern");
+        bool alenCavernWasDiscoveredEarly =
+            WorldService.Instance.DiscoverLocation("loc.verdant.rootbound_cavern");
         bool alenQuestAccepted = QuestService.Instance.Accept("quest.verdant.roots_that_remember");
         bool priorDiscoveryWasReconciled =
             QuestService.Instance.ActiveQuests.TryGetValue(
@@ -933,7 +934,7 @@ public partial class TestRunner : Node
             alenProgress.Completed;
         bool alenQuestRewardClaimed = QuestService.Instance.ClaimReward(
             "quest.verdant.roots_that_remember");
-        Check(alenQuestAccepted && priorDiscoveryWasReconciled &&
+        Check(alenCavernWasDiscoveredEarly && alenQuestAccepted && priorDiscoveryWasReconciled &&
             herbsGathered == 1 && cavernDiscovered == 0 &&
             alenQuestReady && alenQuestRewardClaimed &&
             QuestService.Instance.CompletedQuests.Contains("quest.verdant.roots_that_remember"),
@@ -952,29 +953,38 @@ public partial class TestRunner : Node
 
         string previousRegionForQuestTests = GameState.Instance.CurrentRegion;
         GameState.Instance.CurrentRegion = "ember_scar";
+        WorldService.Instance.RecordResourceGathered("item.ember_core", 2);
         bool baranQuestCompleted = CompleteRegionalQuest("quest.ember.ashen_pottery",
-            () => WorldService.Instance.DiscoverLocation("loc.ember.obsidian_mine"),
-            () => WorldService.Instance.RecordResourceGathered("item.ember_core", 2));
+            () => WorldService.Instance.DiscoverLocation("loc.ember.obsidian_mine"));
 
         GameState.Instance.CurrentRegion = "frostveil";
+        WorldService.Instance.DiscoverLocation("loc.frost.windward_observatory");
         bool heliaQuestCompleted = CompleteRegionalQuest("quest.frost.windward_records",
-            () => WorldService.Instance.DiscoverLocation("loc.frost.windward_observatory"),
             () => WorldService.Instance.DiscoverLocation("loc.frost.blueglass_cavern"));
 
         GameState.Instance.CurrentRegion = "drowned_mire";
+        QuestService.Instance.AddProgressBySignal("world.campfire_used");
         bool sadaQuestCompleted = CompleteRegionalQuest("quest.mire.last_lantern",
-            () => QuestService.Instance.AddProgressBySignal("world.campfire_used"),
             () => WorldService.Instance.DiscoverLocation("loc.mire.sunken_ferry"));
 
         GameState.Instance.CurrentRegion = "hollow_citadel";
+        WorldService.Instance.RecordMechanismActivated();
         bool orinQuestCompleted = CompleteRegionalQuest("quest.citadel.names_in_ash",
-            () => WorldService.Instance.DiscoverLocation("loc.citadel.ashen_archive"),
-            () => WorldService.Instance.RecordMechanismActivated());
+            () => WorldService.Instance.DiscoverLocation("loc.citadel.ashen_archive"));
         GameState.Instance.CurrentRegion = previousRegionForQuestTests;
 
         Check(baranQuestCompleted && heliaQuestCompleted && sadaQuestCompleted &&
             orinQuestCompleted && GameCatalog.Quests.Count == 13,
             "all_five_regional_side_quests_complete_from_their_actual_world_events_and_claim_rewards");
+
+        var signalHistorySnapshot = QuestService.Instance.Capture();
+        int savedCampfireSignals = signalHistorySnapshot.SignalHistory?
+            .GetValueOrDefault("world.campfire_used") ?? 0;
+        QuestService.Instance.SignalHistory.Clear();
+        QuestService.Instance.Restore(signalHistorySnapshot);
+        Check(savedCampfireSignals > 0 &&
+            QuestService.Instance.SignalHistory.GetValueOrDefault("world.campfire_used") == savedCampfireSignals,
+            "pre_quest_world_signal_history_survives_quest_snapshot_save_restore");
 
         Check(EquipmentService.Instance.IsWeaponUnlocked("weapon.training_sword"),
             "starter_weapon_unlocked");
