@@ -3,6 +3,16 @@ using EchoesOfTheRift.Core;
 
 namespace EchoesOfTheRift.Systems;
 
+public enum SkillUnlockState
+{
+    Unknown,
+    Unlocked,
+    RequiresLevel,
+    RequiresPrerequisite,
+    RequiresSkillPoints,
+    Ready
+}
+
 public partial class ProgressionService : Node
 {
     public static ProgressionService Instance { get; private set; } = null!;
@@ -32,15 +42,26 @@ public partial class ProgressionService : Node
         SaveService.Instance.RequestAutosave();
     }
 
-    public bool UnlockSkill(string skillId)
+    public SkillUnlockState GetSkillUnlockState(string skillId)
     {
-        if (!GameCatalog.Skills.TryGetValue(skillId, out SkillDefinition? skill) ||
-            UnlockedSkills.Contains(skillId) ||
-            GameState.Instance.Level < skill.RequiredLevel ||
-            SkillPoints < skill.SkillPointCost)
-            return false;
+        if (!GameCatalog.Skills.TryGetValue(skillId, out SkillDefinition? skill))
+            return SkillUnlockState.Unknown;
+        if (UnlockedSkills.Contains(skillId))
+            return SkillUnlockState.Unlocked;
+        if (GameState.Instance.Level < skill.RequiredLevel)
+            return SkillUnlockState.RequiresLevel;
         if (!string.IsNullOrEmpty(skill.PrerequisiteSkillId) &&
             !UnlockedSkills.Contains(skill.PrerequisiteSkillId))
+            return SkillUnlockState.RequiresPrerequisite;
+        if (SkillPoints < skill.SkillPointCost)
+            return SkillUnlockState.RequiresSkillPoints;
+        return SkillUnlockState.Ready;
+    }
+
+    public bool UnlockSkill(string skillId)
+    {
+        if (GetSkillUnlockState(skillId) != SkillUnlockState.Ready ||
+            !GameCatalog.Skills.TryGetValue(skillId, out SkillDefinition? skill))
             return false;
 
         SkillPoints -= skill.SkillPointCost;
