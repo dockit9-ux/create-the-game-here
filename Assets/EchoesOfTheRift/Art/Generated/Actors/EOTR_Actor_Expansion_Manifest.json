@@ -8,7 +8,8 @@
   "counts": {
     "enemies": 10,
     "bosses": 5,
-    "npcs": 13
+    "npcs": 13,
+    "merchants": 5
   },
   "actors": [
     {
@@ -40,7 +41,7 @@
         "Walk"
       ],
       "style": "slender",
-      "sha256": "009ae242a08c979b21f5b41ef021f12c696ebe56d12ce574e670a4a081e6cee8"
+      "sha256": "991caff293b2eb3f9dafac39825450a9e4faecaa99a70467c4333f5b2c41c000"
     },
     {
       "id": "stalker",
@@ -71,7 +72,7 @@
         "Walk"
       ],
       "style": "predator",
-      "sha256": "428796004e3f698e2cd1609109f2e441e6e4a69fc22d2eb69da10eb828ec34cc"
+      "sha256": "bb84eb75f049fd99cff5868935a890aed11e769ccbb87d1018a69d0f6658a92b"
     },
     {
       "id": "brute",
@@ -102,7 +103,7 @@
         "Walk"
       ],
       "style": "heavy",
-      "sha256": "2c321c3e77c7cfd4cb71d469df7afd5102c0a4324ae252cd53da42ebd8691945"
+      "sha256": "6563a4d358de8807c071bf94900e2c661ec8ec3a22bee92f6f3d5c774342d968"
     },
     {
       "id": "ranger",
@@ -133,7 +134,7 @@
         "Walk"
       ],
       "style": "ranged",
-      "sha256": "6982df5cc38ed0deac72c1fce00f8f9165f91c03a13943565495cf8320db76e7"
+      "sha256": "85286fd58a2ac93ed159140dc12e516f47e7addaed28f6b23cd626ab4a6ad464"
     },
     {
       "id": "wraith",
@@ -164,7 +165,7 @@
         "Walk"
       ],
       "style": "spectral",
-      "sha256": "6150ab7d99246dd5e7fe0bb2ebe8e4ee0b27d02e29c6d12985489da620486ce3"
+      "sha256": "ae39d34c9989f832ca1b68fbd1194cd8017d2d26032b1ca385caf910a9a0aa7b"
     },
     {
       "id": "arcanist",
@@ -195,7 +196,7 @@
         "Walk"
       ],
       "style": "caster",
-      "sha256": "ba1b523ad3fa116b80ed0ee732257964bf7434cc22a7dd5998386c62ad1d6019"
+      "sha256": "f0975b6390b56cbcc69cf550ccf7681e4a915383374d43a084994cf2f0bdef21"
     },
     {
       "id": "skyrake",
@@ -226,7 +227,7 @@
         "Walk"
       ],
       "style": "winged",
-      "sha256": "be915b5ffeee94ca9e90654e8334b141ad4f054325178de5ee939eb94002d2aa"
+      "sha256": "351bb42395aa7025c28e7a02c6f767f4bc42daa10c7cdef051aca6951dcfb2a8"
     },
     {
       "id": "lurker",
@@ -257,7 +258,7 @@
         "Walk"
       ],
       "style": "burrow",
-      "sha256": "e017bf180178d168c7fc6a831589e62487cd37546b1459c3cfafd69a56f733ff"
+      "sha256": "91b73abc2332ea7d5b20322bfa9e084a2645362b97431d897d237de7735b109d"
     },
     {
       "id": "elite_guard",
@@ -288,7 +289,7 @@
         "Walk"
       ],
       "style": "armoured",
-      "sha256": "ab8c2a4d808d1e672966a4181c93801beec9de0d11d83d792c3cf2f953cbedd6"
+      "sha256": "cd7463a43eae2696eb0128b280004bd55267530084faa56dfd120a79c1e24bd8"
     },
     {
       "id": "rift_hunter",
@@ -319,7 +320,7 @@
         "Walk"
       ],
       "style": "corrupted",
-      "sha256": "b7600bb74b35ff18ea4ddc2781b47283612f559b5344ef5f324e618f4043637c"
+      "sha256": "f70e8386e38ea9be70e1edcf067f678fc9597d7fd5ded703c6acde39b3ceea78"
     },
     {
       "id": "boss.verdant_guardian",
@@ -353,7 +354,7 @@
         "Walk"
       ],
       "style": "colossus",
-      "sha256": "f43f00ef805519c6fb40211baaf00f298197cf1a5ad324ec7fe88e1518a45e20"
+      "sha256": "de48d616e81745e745ff060607a86d09a867afa8834145a887b88521d5b6dec5"
     },
     {
       "id": "boss.ember_tyrant",
@@ -387,7 +388,7 @@
         "Walk"
       ],
       "style": "infernal",
-      "sha256": "ef8df66c5c8c1eef9001e2e89f7e2f027100bf420df8af4bb315f06c853b0cf3"
+      "sha256": "14c8ff3749146cb014833f0e3b40f88b30131d5b505562cc809bc05c3a160bc5"
     },
     {
       "id": "boss.frost_warden",
@@ -421,7 +422,7 @@
         "Walk"
       ],
       "style": "glacial",
-      "sha256": "dfabb631ce4a51ac81cf3cf8a7851ca8daab656ea44e9549c8d816e2e8984aaf"
+      "sha256": "a7bb85880094b9c2293775633e65c822327766f96fcb7411e83351dda113bfb4"
     },
     {
       "id": "boss.mire_oracle",
@@ -455,7 +456,7 @@
         "Walk"
       ],
       "style": "oracle",
-      "sha256": "885f985f8c2676a16b87304d3ccdbe4c8206f91958474a1976157c65b5ec5b1f"
+      "sha256": "ed92070f878d084a9a5a1f175a8acb66c15f1011a47e58834759e6020374b0f9"
     },
     {
       "id": "boss.rift_sovereign",
@@ -489,7 +490,7 @@
         "Walk"
       ],
       "style": "sovereign",
-      "sha256": "32ad8399b94a0dcccc9412e712846c62bd38da9f7b0a6440e5669625fc27f620"
+      "sha256": "9525a7d3dd93acd48902896b528ff095f28a762f3107b3ed406678a2d5a6e9c0"
     },
     {
       "id": "npc.mira",
@@ -512,7 +513,7 @@
         "Work"
       ],
       "style": "keeper",
-      "sha256": "74e44ee247ce87d9bcbef140ec74fdf52fbb8d88ddf512f67efc1c075a2b25fc"
+      "sha256": "50248a37f318347845cb59bd1329f67d6fe598e2b87fe7b715726f0bb2f24e1b"
     },
     {
       "id": "npc.rami",
@@ -535,7 +536,7 @@
         "Work"
       ],
       "style": "hunter",
-      "sha256": "fffdcc9849497439968666e3a69538d291a23e3ebeaa1f5ed4b57a23cff52e2b"
+      "sha256": "90afc395b6cf5f495465724b5c5c6d664fcff6281cc46a8c5ca37c4769124e45"
     },
     {
       "id": "npc.sahar",
@@ -558,7 +559,7 @@
         "Work"
       ],
       "style": "scholar",
-      "sha256": "0bcbe32d66b11ded93a7654db3f317f80af278bd5b9c8f229b5676dd50e6b14c"
+      "sha256": "9d663d725b5869eec14686cd317978f06942b39078558307ed261ca4636bdc56"
     },
     {
       "id": "npc.nabil",
@@ -581,7 +582,7 @@
         "Work"
       ],
       "style": "cartographer",
-      "sha256": "b61c60e6c2f7696b3bc86faf0280e62da306c54580cb0018ea894a035c6b5d83"
+      "sha256": "457d38f3eaaeef9c4e12b13f7f7e3f78903f17117623a9a371e091d3c6031ad2"
     },
     {
       "id": "npc.ember.marek",
@@ -604,7 +605,7 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "29fd9efb5d7ba907bdf5d539386af02794f7d36e10ec88646fcb68ef57471031"
+      "sha256": "12fe8b083cb2dcb8cbaab4d169ed0b18f5d6e1376f7d2629a5cb52739b5c6465"
     },
     {
       "id": "npc.frost.eira",
@@ -627,7 +628,7 @@
         "Work"
       ],
       "style": "watcher",
-      "sha256": "1a0c395ba5c7c2aae1cb586dcfcf5c1edfff262f150d7e66281424bdd78c28ee"
+      "sha256": "042865c0649811f29c3691b524fe04081c20a7c6c828c7440f3d213a69388bba"
     },
     {
       "id": "npc.mire.salim",
@@ -650,7 +651,7 @@
         "Work"
       ],
       "style": "ferryman",
-      "sha256": "2ed319b3a05fbf553c7ef883a2862486b349b83d52e3917f73745a0e2b1b8e77"
+      "sha256": "3de693e1d5b1f7c821b78930184611f198743db30c74194c46757447e3f8d1c1"
     },
     {
       "id": "npc.citadel.veyra",
@@ -673,7 +674,7 @@
         "Work"
       ],
       "style": "keeper",
-      "sha256": "535509b6e8d93773f863c500c0ecaaca32ebf803003ee0fd28e6294d8dfec55f"
+      "sha256": "72c58874d5cf43af3645a228d431e354d7d68106c5a2d71dfc702ee18e03a1d2"
     },
     {
       "id": "npc.verdant.alen",
@@ -696,7 +697,7 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "72cd1419107e2bdc08f0672d03edbed9431c199b55f51be569b5d28aece030f9"
+      "sha256": "38e166d550ecb9f80f4790076b5a262d320b3a9db3f89f9c5ec2c74f42775c51"
     },
     {
       "id": "npc.ember.baran",
@@ -719,7 +720,7 @@
         "Work"
       ],
       "style": "potter",
-      "sha256": "dfab94b78c429645e9b3cfa651b8a2a0ee7f7011c309fec063868f8b5822f219"
+      "sha256": "595c59734c09048980c27f3566d919b1e027827f84dca37ff4cdec79848b1b61"
     },
     {
       "id": "npc.frost.helia",
@@ -742,7 +743,7 @@
         "Work"
       ],
       "style": "weaver",
-      "sha256": "019a8ac91505eed2497962f79ace52b4c0648ba339865165d3c5cfec02251fe9"
+      "sha256": "ef161853247ce78c43029e85d1e35dad5d2cfcecbdd4729563b8de58c011416c"
     },
     {
       "id": "npc.mire.sada",
@@ -765,7 +766,7 @@
         "Work"
       ],
       "style": "lantern",
-      "sha256": "46248e6c25bdba4dae3556d7ae80c6a55b28ba195c4dbece9c50be3bafa5890f"
+      "sha256": "e457bc5c4cbcc1bfa41cca73cc6ccb17353ac9b33251dd304f28d3ee1f8cbf0e"
     },
     {
       "id": "npc.citadel.orin",
@@ -788,12 +789,127 @@
         "Work"
       ],
       "style": "scribe",
-      "sha256": "0058994cc8b3f50d82910a23e0cace6700345ea7a62212f229987dbca6c649cb"
+      "sha256": "d839299d229907e9428619c167665ed0622db588acc24e10943a7304b780ad8e"
+    },
+    {
+      "id": "merchant.verdant.lina",
+      "name": "EOTR_Merchant_merchant_verdant_lina",
+      "display": "Lina",
+      "family": "merchant",
+      "path": "Merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
+      "vertices": 6230,
+      "triangles": 12264,
+      "bones": 20,
+      "deforming_bones": 19,
+      "clips": [
+        "Defeat",
+        "Idle",
+        "Interact",
+        "Run",
+        "Talk",
+        "Victory",
+        "Walk",
+        "Work"
+      ],
+      "style": "herbalist",
+      "sha256": "d40fba39f04a0c35a3bc9374597d6412f6e90dc5360958ace8b4d5c4d4585e95"
+    },
+    {
+      "id": "merchant.ember.tarek",
+      "name": "EOTR_Merchant_merchant_ember_tarek",
+      "display": "Tarek",
+      "family": "merchant",
+      "path": "Merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
+      "vertices": 6344,
+      "triangles": 12472,
+      "bones": 20,
+      "deforming_bones": 19,
+      "clips": [
+        "Defeat",
+        "Idle",
+        "Interact",
+        "Run",
+        "Talk",
+        "Victory",
+        "Walk",
+        "Work"
+      ],
+      "style": "blacksmith",
+      "sha256": "05bc8d3f4a0540ed8981e80d982232a72aa4eb14c54461f41aa85c2f01036429"
+    },
+    {
+      "id": "merchant.frost.edda",
+      "name": "EOTR_Merchant_merchant_frost_edda",
+      "display": "Edda",
+      "family": "merchant",
+      "path": "Merchants/EOTR_Merchant_merchant_frost_edda.fbx",
+      "vertices": 5974,
+      "triangles": 11752,
+      "bones": 20,
+      "deforming_bones": 19,
+      "clips": [
+        "Defeat",
+        "Idle",
+        "Interact",
+        "Run",
+        "Talk",
+        "Victory",
+        "Walk",
+        "Work"
+      ],
+      "style": "trader",
+      "sha256": "20df2de42d1709ebf41c68aa1a76031a5e0f0e149fd31172ddf8206cd5ccb544"
+    },
+    {
+      "id": "merchant.mire.nour",
+      "name": "EOTR_Merchant_merchant_mire_nour",
+      "display": "Nour",
+      "family": "merchant",
+      "path": "Merchants/EOTR_Merchant_merchant_mire_nour.fbx",
+      "vertices": 6230,
+      "triangles": 12264,
+      "bones": 20,
+      "deforming_bones": 19,
+      "clips": [
+        "Defeat",
+        "Idle",
+        "Interact",
+        "Run",
+        "Talk",
+        "Victory",
+        "Walk",
+        "Work"
+      ],
+      "style": "herbalist",
+      "sha256": "156ba5ca21323d1faf0df8211009d19109a9a51a6281252c7a2d99003dae3f85"
+    },
+    {
+      "id": "merchant.citadel.khal",
+      "name": "EOTR_Merchant_merchant_citadel_khal",
+      "display": "Khal",
+      "family": "merchant",
+      "path": "Merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
+      "vertices": 6344,
+      "triangles": 12472,
+      "bones": 20,
+      "deforming_bones": 19,
+      "clips": [
+        "Defeat",
+        "Idle",
+        "Interact",
+        "Run",
+        "Talk",
+        "Victory",
+        "Walk",
+        "Work"
+      ],
+      "style": "blacksmith",
+      "sha256": "8f427f0b63e40cf9dc2993a166a05cba50355f6a2f334c216c71ab178407dedc"
     }
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend",
-    "size_bytes": 9319713,
-    "sha256": "cdf7171981a64911f8d8e8f619f8ead250c6dd3c3f00ae64f69a90b111ef7208"
+    "size_bytes": 10133223,
+    "sha256": "cc83100b1d1a01fce6907c0dd60df0ae75eb98527f28215c6427fa093f7df75b"
   }
 }
