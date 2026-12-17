@@ -1,0 +1,97 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(relative):
+    return (ROOT / relative).read_text(encoding="utf-8")
+
+
+class MobileVisualPipelineTests(unittest.TestCase):
+    def test_procedural_day_night_sky_contains_day_twilight_cloud_and_star_layers(self):
+        shader = read("godot/shaders/eotr_procedural_sky.gdshader")
+        atmosphere = read("godot/Scripts/World/WorldAtmosphere.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        for uniform in (
+            "day_zenith_color", "night_zenith_color", "twilight_color",
+            "sun_direction", "daylight", "twilight", "cloud_coverage",
+            "cloud_opacity", "star_intensity",
+        ):
+            self.assertIn(uniform, shader)
+            self.assertIn(uniform, atmosphere)
+        self.assertIn("BackgroundMode = Godot.Environment.BGMode.Sky", builder)
+        self.assertIn('GD.Load<Shader>("res://shaders/eotr_procedural_sky.gdshader")', builder)
+        self.assertIn("shader_type sky", shader)
+        self.assertIn("void sky()", shader)
+
+    def test_mobile_regions_use_bounded_once_only_reflection_probes(self):
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        quality = read("godot/Scripts/Systems/MobilePerformanceProfile.cs")
+        self.assertIn("CreateMobileReflectionProbes()", builder)
+        self.assertIn("ReflectionProbe.UpdateModeEnum.Once", builder)
+        self.assertIn('probe.AddToGroup("world_reflection_probe")', builder)
+        self.assertIn("MobileReflectionProbeCount", builder)
+        self.assertIn("world_reflection_probe", quality)
+        self.assertIn("probe.Visible = preset != \"low\"", quality)
+        self.assertIn("new Vector3(18f, 9f, 18f)", builder)
+
+    def test_original_environment_material_surfaces_receive_water_foliage_and_pbr_shaders(self):
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        water = read("godot/shaders/eotr_water.gdshader")
+        foliage = read("godot/shaders/eotr_foliage_wind.gdshader")
+        pbr = read("godot/shaders/eotr_triplanar_pbr.gdshader")
+        for shader_path in (
+            "eotr_water.gdshader",
+            "eotr_foliage_wind.gdshader",
+            "eotr_triplanar_pbr.gdshader",
+        ):
+            self.assertIn(shader_path, importer)
+        self.assertIn("River_Enamel", importer)
+        self.assertIn("Deep_Foliage", importer)
+        self.assertIn("Forest_Canopy", importer)
+        self.assertIn("Fern_Green", importer)
+        self.assertIn("EOTR_River_MobileWater", importer)
+        self.assertIn("EOTR_WindFoliage", importer)
+        self.assertIn("EOTR_PBR_", importer)
+        for source_map in ("AlbedoTexture", "OrmTexture", "NormalTexture"):
+            self.assertIn(source_map, importer)
+        for channel in ("METALLIC", "ROUGHNESS", "AO", "NORMAL_MAP"):
+            self.assertIn(channel, pbr)
+        self.assertIn("triplanar_noise", pbr)
+        self.assertIn("wave_amplitude", water)
+        self.assertIn("wind_strength", foliage)
+
+    def test_android_project_stays_on_mobile_renderer_and_never_enables_forward_plus_only_features(self):
+        project = read("godot/project.godot")
+        profile = read("godot/Scripts/Systems/MobilePerformanceProfile.cs")
+        self.assertIn('renderer/rendering_method="mobile"', project)
+        self.assertIn('renderer/rendering_method.mobile="mobile"', project)
+        self.assertIn("msaa_3d", profile)
+        self.assertIn("screen_space_aa", profile)
+        self.assertIn("anisotropic_filtering_level", profile)
+        for unsupported_setting in (
+            "ssao_enabled", "ssil_enabled", "sdfgi_enabled",
+            "voxel_gi", "volumetric_fog_enabled", "ssr_enabled",
+        ):
+            self.assertNotIn(unsupported_setting, profile)
+
+    def test_main_menu_contains_continue_new_load_settings_credits_and_exit(self):
+        menu = read("godot/Scripts/UI/MainMenuController.cs")
+        locale = read("godot/Scripts/Core/LocaleService.cs")
+        for action in (
+            'AddButton("continue"', 'AddButton("new_game"', 'AddButton("load"',
+            'AddButton("settings"', 'AddButton("credits"', 'AddButton("exit"',
+        ):
+            self.assertIn(action, menu)
+        self.assertIn("OpenLoadSelection", menu)
+        self.assertIn("SaveService.Instance.LoadSlot(selectedSlot)", menu)
+        self.assertIn('GetTree().ChangeSceneToFile("res://scenes/gameplay.tscn")', menu)
+        self.assertIn('["load"]="تحميل لعبة"', locale)
+        self.assertIn('["exit"]="خروج"', locale)
+        self.assertIn('["load"]="Load Game"', locale)
+        self.assertIn('["exit"]="Exit"', locale)
+
+
+if __name__ == "__main__":
+    unittest.main()
