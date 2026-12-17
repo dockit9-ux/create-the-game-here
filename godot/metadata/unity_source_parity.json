@@ -131,25 +131,31 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/EnergyResource.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
-            "godot/Scripts/Core/GameState.cs",
-            "godot/Scripts/Systems/ProgressionService.cs",
-            "godot/Scripts/Systems/CombatController.cs"
+            "godot/Scripts/Core/GameState.cs"
           ],
-          "parity_note": "Resource attributes and spending exist; regeneration, action cancellation, caps and migration behavior need comparison.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Unity maximum/current/restore/spend/set-current/set-maximum semantics are ported into GameState, including finite-value rejection and percentage-preserving maximum changes. Engine verification remains deferred.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "evidence": [
+            "Godot GameState now provides Energy, MaxEnergy, NormalizedEnergy, CanSpendEnergy, SpendEnergy, RestoreEnergy, SetMaximumEnergy and SetCurrentEnergy.",
+            "Godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts.",
+            "Godot/Scripts/Tests/TestRunner.cs: unity_energy_stamina_and_health_numeric_safety_rejects_nan_and_infinity."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/StaminaResource.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
-            "godot/Scripts/Core/GameState.cs",
-            "godot/Scripts/Systems/ProgressionService.cs",
-            "godot/Scripts/Systems/CombatController.cs"
+            "godot/Scripts/Core/GameState.cs"
           ],
-          "parity_note": "Resource attributes and spending exist; regeneration, action cancellation, caps and migration behavior need comparison.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Unity stamina maximum/current/normalized/exhaustion/can-spend/restore/regeneration-delay behavior is represented by GameState, including ratio preservation and zero-cost operations that do not start a regeneration delay. Engine verification remains deferred.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "evidence": [
+            "Godot GameState now provides Stamina, MaxStamina, NormalizedStamina, IsStaminaExhausted, CanSpendStamina, SpendStamina, SetMaximumStamina and SetCurrentStamina.",
+            "Godot GameState preserves the 24/sec regeneration rate and 0.85 sec post-spend delay.",
+            "Godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs",
@@ -384,47 +390,62 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
-            "godot/Scripts/Systems/QuestService.cs",
-            "godot/Scripts/Core/GameCatalog.cs",
-            "godot/Scripts/World/NpcDialogueController.cs"
+            "godot/Scripts/Core/GameCatalog.cs"
           ],
-          "parity_note": "Multi-objective quests, signal history and dialogue are represented; all original quest chains, failure/branching rules and reward edge cases remain partial.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Unity objective and quest definitions are represented as immutable typed Godot records with localized text, multiple signal objectives, required counts and rewards; authored quest catalog validation and completion tests cover the data contract. Engine verification remains deferred.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "evidence": [
+            "Godot GameCatalog defines QuestObjectiveDefinition and QuestDefinition records plus CreateSafe normalization.",
+            "Godot/Scripts/Tests/TestRunner.cs checks eight-region quest content/objectives, objective signal progress, reward claiming and overflow saturation.",
+            "Python test_quest_save_integrity.py verifies the original quest/save contract against the Godot implementation."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
-            "godot/Scripts/Systems/QuestService.cs",
-            "godot/Scripts/Core/GameCatalog.cs",
-            "godot/Scripts/World/NpcDialogueController.cs"
+            "godot/Scripts/Systems/QuestService.cs"
           ],
-          "parity_note": "Multi-objective quests, signal history and dialogue are represented; all original quest chains, failure/branching rules and reward edge cases remain partial.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "The original active/completed quest log, objective progress, localized journal, acceptance and save/restore responsibilities are consolidated into QuestService and QuestSnapshot. Engine verification remains deferred.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "evidence": [
+            "Godot QuestService provides Accept, IsActive/active dictionary, completed set, AddProgress, AddProgressBySignal, GetJournalLines, Capture, Restore and RestoreLegacy.",
+            "Godot/Scripts/Tests/TestRunner.cs covers objective accumulation, completion, one-time rewards and snapshot restoration.",
+            "Python test_quest_save_integrity.py validates quest state persistence and migrations."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestSignalBus.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
-            "godot/Scripts/Systems/QuestService.cs",
-            "godot/Scripts/Core/GameCatalog.cs",
-            "godot/Scripts/World/NpcDialogueController.cs"
+            "godot/Scripts/Systems/QuestSignalBus.cs",
+            "godot/Scripts/Systems/QuestService.cs"
           ],
-          "parity_note": "Multi-objective quests, signal history and dialogue are represented; all original quest chains, failure/branching rules and reward edge cases remain partial.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "The original static signal bus and publication event are ported as a dedicated typed Godot QuestSignalBus which records into QuestService and preserves signal history across snapshots.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "evidence": [
+            "Godot/Scripts/Systems/QuestSignalBus.cs preserves static Publish and SignalPublished routing.",
+            "Godot/Scripts/Tests/TestRunner.cs: unity_quest_signal_bus_publish_routes_through_quest_service_and_survives_snapshot_restore.",
+            "Godot/Scripts/Systems/QuestService.cs Capture/Restore preserves SignalHistory."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/Systems/SaveService.cs",
             "godot/Scripts/Core/GameState.cs",
             "godot/Scripts/Systems/WorldPersistentState.cs"
           ],
-          "parity_note": "Three save slots, checksums, backup and Unity schema migration have CI coverage; process-kill recovery, corrupt backups and Android lifecycle acceptance remain.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Unity schema-v8 save data is converted through an explicit Godot UnitySaveData compatibility DTO into versioned Player/Progression/Inventory/Equipment/Quest/World/WorldObject snapshots, with checksums and backups. Engine verification and process-kill/device recovery remain deferred.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "evidence": [
+            "Godot SaveService contains UnitySaveData conversion and NormalizeSchema migration path.",
+            "Python tests test_v6_save_migrates_to_v8_without_skipping_older_migrations and test_godot_asset_transfer/quest-save suites.",
+            "Godot SaveService maintains slot validation, checksums, backup payloads and three slots."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs",
@@ -932,25 +953,35 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/WorldMapLocationDefinition.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/Core/GameCatalog.cs",
-            "godot/Scripts/Systems/WorldService.cs",
-            "godot/Scripts/World/WorldRegionLoader.cs",
-            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+            "godot/Scripts/World/WorldLocationTrigger.cs",
+            "godot/Scripts/UI/WorldMapCanvas.cs"
           ],
-          "parity_note": "Region/location catalogue and shrine travel exist; a fully spatial world-map/minimap experience and every marker/filter/fast-travel UI behavior remain partial.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Unity map-location serialized fields and Configure semantics are represented by MapLocationDefinition.CreateSafe and typed region/location catalogues; Euler fast-travel rotation is normalized into a safe quaternion. The trigger accepts the definition plus discovery service.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "evidence": [
+            "Godot MapLocationDefinition.CreateSafe preserves id, region, Arabic/English names, kind, marker/travel positions and fast-travel eligibility.",
+            "Godot MapLocationDefinition.SafeTravelRotation normalizes invalid/zero quaternions to identity.",
+            "Godot WorldLocationTrigger Configure overload mirrors the original definition/discovery setup."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/WorldRegionDefinition.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/Core/GameCatalog.cs",
-            "godot/Scripts/World/RegionSceneCatalog.cs"
+            "godot/Scripts/World/RegionSceneCatalog.cs",
+            "godot/Scripts/World/WorldBuilder.cs"
           ],
-          "parity_note": "Five region definitions and scene catalogue exist; exact original fields, biome presentation, unlock and environment requirements need acceptance.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Unity region ScriptableObject data (ID, localized names, scene, kind, unlock level, fog/ambient color, weather and density) is represented by typed region catalogue records and the Godot region scene catalogue. Scene availability and source-asset presence are independently validated.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "evidence": [
+            "Godot RegionDefinition.CreateSafe retains the Unity region fields and normalizes defaults.",
+            "Godot RegionSceneCatalog maps all five regions to wrapper/art scenes and original FBX input groups.",
+            "Latest region parity test validates kind, scene name, default weather and safe Configure factory."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Art/ProceduralRiftCreature.cs",
