@@ -1479,11 +1479,10 @@ public partial class TestRunner : Node
                 for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
                 {
                     Material? material = mesh.GetSurfaceOverrideMaterial(surface);
-                    string surfaceName = mesh.Mesh.SurfaceGetName(surface).ToString();
                     if (material is ShaderMaterial shaderMaterial &&
                         shaderMaterial.Shader?.ResourcePath == shaderPath &&
-                        (mesh.Name.ToString().Contains(nameToken, StringComparison.OrdinalIgnoreCase) ||
-                         surfaceName.Contains(nameToken, StringComparison.OrdinalIgnoreCase)))
+                        (shaderMaterial.ResourceName.Contains(nameToken, StringComparison.OrdinalIgnoreCase) ||
+                         mesh.Name.ToString().Contains(nameToken, StringComparison.OrdinalIgnoreCase)))
                         return true;
                 }
                 return false;
@@ -1498,8 +1497,8 @@ public partial class TestRunner : Node
 
             string surfaceReport = string.Join(" | ", meshes.SelectMany(mesh =>
                 Enumerable.Range(0, mesh.Mesh?.GetSurfaceCount() ?? 0).Select(surface =>
-                    $"{mesh.Name}/{mesh.Mesh!.SurfaceGetName(surface)}/" +
-                    $"{(mesh.GetSurfaceOverrideMaterial(surface) as ShaderMaterial)?.Shader?.ResourcePath ?? "no-shader"}")));
+                    $"{mesh.Name}/{mesh.Mesh!.SurfaceGetMaterial(surface)?.ResourceName ?? "no-source-material"}/" +
+                    $"{(mesh.GetSurfaceOverrideMaterial(surface) as ShaderMaterial)?.ResourceName ?? "no-shader"}")));
             GD.Print($"[EOTR][NATURE_SHADER] water={water}; foliage={foliage}; " +
                 $"sourceMeshes={meshes.Length}; surfaces={surfaceReport}");
             return water && foliage;
