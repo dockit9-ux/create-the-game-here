@@ -401,11 +401,11 @@
     "test_csharp": 7,
     "runtime_and_editor_port_acceptance": {
       "accepted": 1,
-      "ported_pending_engine_verification": 13,
-      "partial": 81,
+      "ported_pending_engine_verification": 21,
+      "partial": 73,
       "total_runtime_and_editor": 95,
       "tests": 7,
-      "note": "The mirrored binary assets are byte-identical. Code port statuses are tracked separately: one accepted source, thirteen directly compared ports awaiting the deferred Godot runtime suite, eighty-one partial sources, and seven original Unity test files still requiring one-to-one engine validation."
+      "note": "Binary asset parity: 57/57 FBX and 3/3 Blender scene sources are byte-identical; four original Blender authoring tools are preserved with Godot path-adapted copies. Code parity: one Runtime source accepted, thirteen Runtime sources and eight Editor tools directly ported pending deferred Godot runtime verification, seventy-three Runtime/Editor sources remain partial (72 Runtime + the Arabic-font-dependent Premium UI editor source), and seven original Unity test source files/31 test methods have Godot-side coverage pending one-to-one engine acceptance."
     },
     "note": "Source preservation and asset mirroring do not constitute semantic code parity. Runtime and Editor code require per-file port and behavior acceptance."
   },
