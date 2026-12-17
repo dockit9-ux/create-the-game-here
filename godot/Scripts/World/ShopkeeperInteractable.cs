@@ -20,6 +20,10 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable
     private bool _talking;
 
     public bool HasOriginalActorVisual => _visual?.IsLoaded == true;
+    public bool HasCompleteShopAnimationLibrary => _visual is not null &&
+        _visual.HasClip("Idle") && _visual.HasClip("Talk") &&
+        _visual.HasClip("Trade") && _visual.HasClip("Present_Goods") &&
+        _visual.HasClip("Restock");
 
     public override void _Ready()
     {
@@ -92,7 +96,7 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable
             return false;
 
         _talking = true;
-        _visual?.Play("Talk", restart: true);
+        _visual?.Play("Trade", restart: true);
         return true;
     }
 
