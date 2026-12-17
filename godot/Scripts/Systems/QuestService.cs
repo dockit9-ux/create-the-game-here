@@ -107,8 +107,11 @@ public partial class QuestService : Node
             return false;
         QuestObjectiveDefinition? objective = definition.Objectives.FirstOrDefault(item => item.Id == objectiveId);
         if (objective is null) return false;
-        int before = progress.ObjectiveProgress.GetValueOrDefault(objectiveId);
-        int after = Math.Min(objective.RequiredCount, Math.Max(0, before + amount));
+        int before = Math.Clamp(
+            progress.ObjectiveProgress.GetValueOrDefault(objectiveId), 0, objective.RequiredCount);
+        long accumulated = (long)before + amount;
+        int after = (int)Math.Clamp(
+            accumulated, 0L, Math.Max(0L, objective.RequiredCount));
         if (after == before) return false;
         progress.ObjectiveProgress[objectiveId] = after;
         progress.Completed = definition.Objectives.All(item =>
