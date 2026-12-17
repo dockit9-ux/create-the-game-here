@@ -118,7 +118,7 @@ jobs:
 
       - name: Validate preserved Unity and Godot migration source
         run: python3 godot/tools/validate_project.py
-      - name: Audit all 86 Unity runtime and 9 editor source files against Godot
+      - name: Audit all 86 Unity runtime, 9 editor tools and 7 EditMode/PlayMode test sources against Godot
         run: python3 godot/tools/validate_source_parity.py
 
       - name: Run repository and release-gate regression tests
