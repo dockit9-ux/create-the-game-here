@@ -226,6 +226,18 @@ public sealed record MapLocationDefinition(string Id, string RegionId, string Na
     MapLocationKind Kind, Vector3 MarkerPosition, Vector3 TravelPosition, bool SupportsFastTravel,
     Quaternion TravelRotation = default)
 {
+    /// <summary>
+    /// Unity serializes Euler angles, including all-zero angles. Existing Godot
+    /// catalogue entries use the optional default quaternion, so interpret an
+    /// unset/degenerate value as identity rather than forwarding a zero quaternion.
+    /// </summary>
+    public Quaternion SafeTravelRotation =>
+        float.IsFinite(TravelRotation.X) && float.IsFinite(TravelRotation.Y) &&
+        float.IsFinite(TravelRotation.Z) && float.IsFinite(TravelRotation.W) &&
+        TravelRotation.LengthSquared() >= .0001f
+            ? TravelRotation.Normalized()
+            : Quaternion.Identity;
+
     /// <summary>Unity WorldMapLocationDefinition.Configure equivalent.</summary>
     public static MapLocationDefinition CreateSafe(
         string id,
