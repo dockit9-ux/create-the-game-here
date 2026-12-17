@@ -10,10 +10,19 @@ public partial class WorldLocationTrigger : Area3D
     private bool _fired;
 
     /// <summary>Runtime configuration counterpart of Unity WorldMapDiscoveryTrigger.Configure.</summary>
-    public void Configure(MapLocationDefinition? location)
+    public void Configure(MapLocationDefinition? location) =>
+        Configure(location, WorldService.Instance);
+
+    /// <summary>
+    /// Godot equivalent of Unity WorldMapDiscoveryTrigger.Configure(definition, discovery).
+    /// The service parameter keeps the trigger independently testable and lets region
+    /// builders bind it before the autoload scene becomes the active context.
+    /// </summary>
+    public void Configure(MapLocationDefinition? location, WorldService? discoveryService)
     {
         LocationId = location?.Id ?? "";
-        _fired = WorldService.Instance.IsLocationDiscovered(LocationId);
+        WorldService service = discoveryService ?? WorldService.Instance;
+        _fired = service.IsLocationDiscovered(LocationId);
     }
 
     public void Configure(string locationId)
