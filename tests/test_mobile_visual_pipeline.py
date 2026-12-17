@@ -144,6 +144,43 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("GetDialogueGraphIssues", runner)
         self.assertIn("dialogueStoryFlagRestored", runner)
 
+    def test_android_texture_import_uses_etc2_astc_and_has_export_validation(self):
+        project = read("godot/project.godot")
+        validator = read("godot/addons/eotr_art_pipeline/MobileProjectConfigurationValidator.cs")
+        android_workflow = read(".github/workflows/godot-android.yml")
+
+        self.assertIn("textures/vram_compression/import_etc2_astc=true", project)
+        self.assertIn("rendering/textures/vram_compression/import_etc2_astc", validator)
+        self.assertIn("ETC2/ASTC mobile texture import compression is not enabled", validator)
+        self.assertIn("Enforce complete-game release gates before any Android toolchain setup", android_workflow)
+
+    def test_worker_thread_actor_distance_streaming_preserves_interactive_actors(self):
+        manager = read("godot/Scripts/World/RegionActorStreamingManager.cs")
+        interface = read("godot/Scripts/World/IRegionStreamable.cs")
+        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+        npc = read("godot/Scripts/World/NpcDialogueController.cs")
+        merchant = read("godot/Scripts/World/ShopkeeperInteractable.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+
+        self.assertIn("WorkerThreadPool.AddTask", manager)
+        self.assertIn("WorkerThreadPool.IsTaskCompleted", manager)
+        self.assertIn("WorkerThreadPool.WaitForTaskCompletion", manager)
+        self.assertIn("CalculateDistanceBudget", manager)
+        self.assertIn("immutable value data", manager)
+        self.assertIn("InstanceId", manager)
+        self.assertIn("IRegionStreamable", interface)
+        self.assertIn("SetStreamingState(bool visible, bool simulationEnabled)", interface)
+        self.assertIn("KeepStreamActive => IsBoss", enemy)
+        self.assertIn('AddToGroup("npcs")', npc)
+        self.assertIn("KeepStreamActive => IsDialogueActive", npc)
+        self.assertIn('AddToGroup("shopkeepers")', merchant)
+        self.assertIn("KeepStreamActive => _talking || ShopService.Instance.IsOpen", merchant)
+        self.assertIn("CollisionLayer = simulationEnabled ? _streamCollisionLayer : 0u", enemy)
+        self.assertIn("ProcessModeEnum.Disabled", enemy)
+        self.assertIn("RegionActorStreamingManager", builder)
+        self.assertIn("FullSimulationRadius = 38f", builder)
+        self.assertIn("VisibilityRadius = 72f", builder)
+
     def test_in_game_pause_menu_exposes_full_mobile_settings_and_remains_paused(self):
         hud = read("godot/Scripts/UI/GameplayHud.cs")
 
