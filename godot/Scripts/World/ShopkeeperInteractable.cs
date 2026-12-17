@@ -9,7 +9,7 @@ namespace EchoesOfTheRift.World;
 /// merchant scene and delegates pricing, stock, transactions and equipment
 /// upgrades to the migrated ShopService.
 /// </summary>
-public partial class ShopkeeperInteractable : Area3D, IWorldInteractable
+public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegionStreamable
 {
     [Export] public string MerchantId { get; set; } = "";
     [Export] public string RoleId { get; set; } = "blacksmith";
@@ -18,6 +18,8 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable
 
     private OriginalActorVisual? _visual;
     private bool _talking;
+    private uint _streamCollisionLayer;
+    private uint _streamCollisionMask;
 
     public bool HasOriginalActorVisual => _visual?.IsLoaded == true;
     public bool HasCompleteShopAnimationLibrary => _visual is not null &&
@@ -27,10 +29,34 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable
 
     public override void _Ready()
     {
+        _streamCollisionLayer = WorldInteractionLayers.Interactable;
+        _streamCollisionMask = 0;
         ProcessMode = ProcessModeEnum.Always;
         AddToGroup("interactables");
-        CollisionLayer = WorldInteractionLayers.Interactable;
-        CollisionMask = 0;
+        AddToGroup("shopkeepers");
+        CollisionLayer = _streamCollisionLayer;
+        CollisionMask = _streamCollisionMask;
+    }
+
+    public Vector3 StreamWorldPosition => GlobalPosition;
+    public bool KeepStreamActive => _talking || ShopService.Instance.IsOpen;
+
+    public void SetStreamingState(bool visible, bool simulationEnabled)
+    {
+        if (KeepStreamActive)
+        {
+            visible = true;
+            simulationEnabled = true;
+        }
+
+        Visible = visible;
+        CollisionLayer = simulationEnabled ? _streamCollisionLayer : 0u;
+        CollisionMask = simulationEnabled ? _streamCollisionMask : 0u;
+        ProcessMode = simulationEnabled
+            ? ProcessModeEnum.Always
+            : ProcessModeEnum.Disabled;
+        // Inherit the merchant state so distant AnimationPlayers stop ticking.
+        _visual?.SetAlwaysProcess(false);
     }
 
     public bool AttachOriginalVisual()
