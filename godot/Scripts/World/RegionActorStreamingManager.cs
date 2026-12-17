@@ -52,6 +52,7 @@ public partial class RegionActorStreamingManager : Node
 
     public override void _Ready()
     {
+        AddToGroup("region_actor_streamers");
         ProcessPriority = 40;
         SetProcess(true);
         GD.Print($"[EOTR][STREAM] Actor streaming ready: " +
