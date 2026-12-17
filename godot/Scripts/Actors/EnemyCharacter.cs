@@ -817,7 +817,51 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
     public void ReceiveDamage(DamageInfo damage)
     {
         if (!IsAlive || damage.Amount <= 0) return;
+        SpawnDamageFeedback(damage);
         TakeDamage(damage.Amount, damage.ResolveSourcePosition(this));
+    }
+
+    private void SpawnDamageFeedback(DamageInfo damage)
+    {
+        Node? presentationRoot = GetTree().CurrentScene;
+        if (presentationRoot is null || !GodotObject.IsInstanceValid(presentationRoot))
+            return;
+
+        var number = new Label3D
+        {
+            Name = damage.IsCritical ? "CriticalDamageNumber" : "DamageNumber",
+            Text = Mathf.RoundToInt(damage.Amount).ToString(
+                System.Globalization.CultureInfo.InvariantCulture),
+            FontSize = damage.IsCritical ? 42 : 30,
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            NoDepthTest = true,
+            Shaded = false,
+            DoubleSided = true,
+            PixelSize = .009f,
+            OutlineSize = 10,
+            OutlineModulate = new Color(.008f, .015f, .035f, .96f),
+            Modulate = damage.IsCritical
+                ? new Color(1f, .78f, .20f, 1f)
+                : new Color(.92f, .97f, 1f, 1f)
+        };
+
+        presentationRoot.AddChild(number);
+        Vector3 start = damage.Point == Vector3.Zero
+            ? GlobalPosition + Vector3.Up * 2.1f
+            : damage.Point + Vector3.Up * 1.45f;
+        number.GlobalPosition = start;
+        number.Rotation = new Vector3(0f, GD.Randf() * .16f - .08f, 0f);
+
+        float side = (GD.Randf() - .5f) * (damage.IsCritical ? .5f : .3f);
+        float height = damage.IsCritical ? 1.05f : .78f;
+        Tween rise = number.CreateTween();
+        rise.SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        rise.TweenProperty(number, new NodePath("global_position"),
+            start + new Vector3(side, height, 0f), .72f);
+        rise.Parallel().TweenProperty(number, new NodePath("modulate:a"),
+            0f, .72f).SetDelay(.2f);
+        rise.TweenCallback(Callable.From(number.QueueFree));
     }
 
     public virtual void TakeDamage(float amount, Vector3 sourcePosition)
