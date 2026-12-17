@@ -10,7 +10,7 @@ namespace EchoesOfTheRift.World;
 /// population. Both WorldBuilder and the headless acceptance suite use this
 /// exact composer; missing original rigs fail the whole candidate region.
 /// </summary>
-public readonly record struct RegionPopulationSummary(int Enemies, int Bosses, int Npcs);
+public readonly record struct RegionPopulationSummary(int Enemies, int Bosses, int Npcs, int Shopkeepers);
 
 public static class RegionPopulationComposer
 {
@@ -45,6 +45,7 @@ public static class RegionPopulationComposer
         int enemyCount = 0;
         int bossCount = 0;
         int npcCount = 0;
+        int shopkeeperCount = 0;
 
         foreach (EnemySpawnSpec spec in RegionPopulationCatalog.EnemiesFor(region.Id))
         {
@@ -128,9 +129,45 @@ public static class RegionPopulationComposer
             npcCount++;
         }
 
-        summary = new RegionPopulationSummary(enemyCount, bossCount, npcCount);
+        foreach (ShopkeeperSpawnSpec spec in RegionPopulationCatalog.ShopkeepersFor(region.Id))
+        {
+            if (!ActorSceneCatalog.HasMerchant(spec.MerchantId))
+                return Fail($"Missing original merchant scene '{spec.MerchantId}'.", created, out summary, out failure);
+
+            var merchant = new ShopkeeperInteractable
+            {
+                Name = "Shopkeeper_" + spec.MerchantId.Replace('.', '_'),
+                MerchantId = spec.MerchantId,
+                RoleId = spec.RoleId,
+                NameArabic = spec.NameArabic,
+                NameEnglish = spec.NameEnglish,
+                Position = ResolveNpcGroundPosition(regionRoot, spec.Position),
+                CollisionLayer = 0,
+                CollisionMask = 1
+            };
+            merchant.AddChild(new CollisionShape3D
+            {
+                Name = "ShopkeeperInteractionRadius",
+                Position = new Vector3(0, 1.0f, 0),
+                Shape = new SphereShape3D { Radius = 1.55f }
+            });
+
+            if (!merchant.AttachOriginalVisual())
+            {
+                merchant.Free();
+                return Fail($"Shopkeeper '{spec.MerchantId}' could not load its original rigged visual.", created, out summary, out failure);
+            }
+
+            regionRoot.AddChild(merchant);
+            created.Add(merchant);
+            if (!merchant.HasOriginalActorVisual)
+                return Fail($"Shopkeeper '{spec.MerchantId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
+            shopkeeperCount++;
+        }
+
+        summary = new RegionPopulationSummary(enemyCount, bossCount, npcCount, shopkeeperCount);
         GD.Print($"[EOTR][WORLD] Original region population accepted for '{region.Id}': " +
-            $"{enemyCount} enemies, {bossCount} active boss, {npcCount} NPCs.");
+            $"{enemyCount} enemies, {bossCount} active boss, {npcCount} NPCs, {shopkeeperCount} shopkeepers.");
         return true;
     }
 
