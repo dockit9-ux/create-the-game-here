@@ -57,7 +57,21 @@ public sealed record BossDefinition(string Id, string RegionId, string NameAr, s
 public sealed record SkillDefinition(string Id, string NameAr, string NameEn, SkillCategory Category,
     int RequiredLevel, int SkillPointCost, string PrerequisiteSkillId, float DamageMultiplier,
     float MovementMultiplier, float MaximumHealthBonus, float MaximumEnergyBonus,
-    string DescriptionAr, string DescriptionEn);
+    string DescriptionAr, string DescriptionEn,
+    float AttackSpeedMultiplier = 1f,
+    float StaminaCostMultiplier = 1f,
+    float StaminaRegenerationMultiplier = 1f,
+    float DamageReductionBonus = 0f,
+    float AbilityCooldownMultiplier = 1f,
+    float CriticalChanceBonus = 0f,
+    float DodgeCooldownMultiplier = 1f,
+    float HealingMultiplier = 1f,
+    float EnergyRegenerationMultiplier = 1f,
+    float TransformationDurationMultiplier = 1f,
+    float ParryWindowBonus = 0f,
+    float EnergyCostMultiplier = 1f,
+    float TransformationDamageMultiplier = 1f,
+    float DodgeDistanceMultiplier = 1f);
 public sealed record QuestObjectiveDefinition(string Id, string SignalId, string DescriptionAr,
     string DescriptionEn, int RequiredCount);
 public sealed record QuestDefinition(string Id, string NameAr, string NameEn, string DescriptionAr,
@@ -214,12 +228,47 @@ public static class GameCatalog
     public static readonly IReadOnlyDictionary<string, SkillDefinition> Skills =
         new ReadOnlyDictionary<string, SkillDefinition>(new Dictionary<string, SkillDefinition>
         {
+            // PHYSICAL COMBAT — five linked nodes: raw force, speed and finishers.
             ["skill.physical.power_strike"] = new("skill.physical.power_strike", "ضربة حاسمة", "Mighty Strike", SkillCategory.PhysicalCombat, 1, 1, "", 1.05f, 1, 0, 0, "تزيد ضرر الضربات المباشرة.", "Increases direct attack damage."),
+            ["skill.physical.heavy_hands"] = new("skill.physical.heavy_hands", "قبضة المدمّر", "Heavy Hands", SkillCategory.PhysicalCombat, 4, 1, "skill.physical.power_strike", 1.07f, 1, 0, 0, "تضاعف قوة الضربات الثقيلة.", "Increases heavy-attack damage.", StaminaCostMultiplier: .97f),
+            ["skill.physical.flowing_combo"] = new("skill.physical.flowing_combo", "سلسلة منسابة", "Flowing Combo", SkillCategory.PhysicalCombat, 8, 2, "skill.physical.heavy_hands", 1.02f, 1, 0, 0, "تسرّع نوافذ الهجوم وتزيد ضرر السلاسل.", "Speeds attack windows and strengthens combo chains.", AttackSpeedMultiplier: 1.08f),
+            ["skill.physical.executioner"] = new("skill.physical.executioner", "ضربة الإعدام", "Executioner", SkillCategory.PhysicalCombat, 14, 2, "skill.physical.flowing_combo", 1, 1, 0, 0, "تمنح فرصة إضافية للضربات الحرجة.", "Adds a chance to land critical strikes.", CriticalChanceBonus: .07f),
+            ["skill.physical.unbroken_assault"] = new("skill.physical.unbroken_assault", "هجوم لا ينكسر", "Unbroken Assault", SkillCategory.PhysicalCombat, 22, 3, "skill.physical.executioner", 1.09f, 1, 0, 0, "يزيد الضرر ويقلل كلفة جهد الهجوم.", "Increases damage while reducing stamina costs.", StaminaCostMultiplier: .94f),
+
+            // WEAPON MASTERY — weapon discipline, precision and attack rhythm.
             ["skill.weapon.discipline"] = new("skill.weapon.discipline", "إتقان السلاح", "Weapon Discipline", SkillCategory.WeaponMastery, 2, 1, "", 1.08f, 1, 0, 0, "تحسن إتقانك لكل أنواع الأسلحة.", "Improves damage with all weapon types."),
+            ["skill.weapon.edge_precision"] = new("skill.weapon.edge_precision", "حدّ دقيق", "Edge Precision", SkillCategory.WeaponMastery, 7, 1, "skill.weapon.discipline", 1, 1, 0, 0, "ترفع دقة الضربات وفرصة الإصابة الحرجة.", "Improves precision and critical-strike chance.", CriticalChanceBonus: .04f),
+            ["skill.weapon.weapon_rhythm"] = new("skill.weapon.weapon_rhythm", "إيقاع السلاح", "Weapon Rhythm", SkillCategory.WeaponMastery, 12, 2, "skill.weapon.edge_precision", 1, 1, 0, 0, "تقلل زمن التحضير والتعافي بين الضربات.", "Reduces attack wind-up and recovery.", AttackSpeedMultiplier: 1.06f),
+            ["skill.weapon.heavy_training"] = new("skill.weapon.heavy_training", "تدريب الأسلحة الثقيلة", "Heavy Weapon Conditioning", SkillCategory.WeaponMastery, 18, 2, "skill.weapon.weapon_rhythm", 1.04f, 1, 0, 0, "تقلل الجهد المستهلك في القتال المسلح.", "Reduces exertion spent on weapon attacks.", StaminaCostMultiplier: .90f),
+            ["skill.weapon.master_of_arms"] = new("skill.weapon.master_of_arms", "سيّد الأسلحة", "Master of Arms", SkillCategory.WeaponMastery, 28, 3, "skill.weapon.heavy_training", 1.12f, 1, 0, 0, "تجمع بين الضرر والسرعة في جميع الأسلحة.", "Combines damage and speed across every weapon.", AttackSpeedMultiplier: 1.04f),
+
+            // ENERGY TECHNIQUES — capacity, efficiency, regeneration and cooldown.
             ["skill.energy.flow"] = new("skill.energy.flow", "تدفق الطاقة", "Energy Flow", SkillCategory.EnergyTechniques, 2, 1, "", 1, 1, 0, 20, "تزيد الحد الأقصى لطاقة الصدع.", "Increases maximum Rift energy."),
-            ["skill.transformation.resonance"] = new("skill.transformation.resonance", "رنين التحول", "Transformation Resonance", SkillCategory.TransformationMastery, 4, 2, "skill.energy.flow", 1.08f, 1, 0, 0, "تقوي أثر التحولات وتتطلب تدفق الطاقة.", "Strengthens transformations; requires Energy Flow."),
+            ["skill.energy.efficient_channel"] = new("skill.energy.efficient_channel", "قناة مقتصدة", "Efficient Channel", SkillCategory.EnergyTechniques, 6, 1, "skill.energy.flow", 1, 1, 0, 0, "تقلل الطاقة اللازمة لإطلاق التقنيات.", "Reduces the energy cost of abilities.", EnergyCostMultiplier: .92f),
+            ["skill.energy.rapid_channel"] = new("skill.energy.rapid_channel", "قناة متسارعة", "Rapid Channel", SkillCategory.EnergyTechniques, 11, 2, "skill.energy.efficient_channel", 1, 1, 0, 12, "تزيد استعادة طاقة الصدع.", "Improves Rift-energy recovery.", EnergyRegenerationMultiplier: 1.18f),
+            ["skill.energy.arc_mastery"] = new("skill.energy.arc_mastery", "إتقان القوس الطاقي", "Arc Mastery", SkillCategory.EnergyTechniques, 18, 2, "skill.energy.rapid_channel", 1, 1, 0, 0, "تقلل زمن إعادة تجهيز التقنيات.", "Reduces ability cooldowns.", AbilityCooldownMultiplier: .92f),
+            ["skill.energy.void_reservoir"] = new("skill.energy.void_reservoir", "خزان الفراغ", "Void Reservoir", SkillCategory.EnergyTechniques, 30, 3, "skill.energy.arc_mastery", 1, 1, 0, 28, "يوسّع مخزون الطاقة ويجعل التقنيات أكفأ.", "Expands energy reserves and improves ability efficiency.", EnergyCostMultiplier: .95f),
+
+            // TRANSFORMATION MASTERY — stronger, longer and more efficient forms.
+            ["skill.transformation.resonance"] = new("skill.transformation.resonance", "رنين التحول", "Transformation Resonance", SkillCategory.TransformationMastery, 4, 2, "skill.energy.flow", 1, 1, 0, 0, "تقوي ضرر التحولات وتتطلب تدفق الطاقة.", "Strengthens transformation damage; requires Energy Flow.", TransformationDamageMultiplier: 1.08f),
+            ["skill.transformation.extended_form"] = new("skill.transformation.extended_form", "امتداد الهيئة", "Extended Form", SkillCategory.TransformationMastery, 10, 1, "skill.transformation.resonance", 1, 1, 0, 0, "تطيل مدة بقاء التحول.", "Extends transformation duration.", TransformationDurationMultiplier: 1.15f),
+            ["skill.transformation.adaptive_form"] = new("skill.transformation.adaptive_form", "هيئة متكيّفة", "Adaptive Form", SkillCategory.TransformationMastery, 17, 2, "skill.transformation.extended_form", 1, 1.05f, 0, 0, "تحسن حركة البطل وقوة التحول معاً.", "Improves movement and transformation power.", TransformationDamageMultiplier: 1.06f),
+            ["skill.transformation.sovereign_form"] = new("skill.transformation.sovereign_form", "هيئة السيادة", "Sovereign Form", SkillCategory.TransformationMastery, 26, 3, "skill.transformation.adaptive_form", 1, 1, 0, 0, "تزيد ضرر التحولات وتقلل كلفة تفعيلها.", "Increases form damage and reduces activation cost.", TransformationDamageMultiplier: 1.12f, EnergyCostMultiplier: .96f),
+            ["skill.transformation.rift_convergence"] = new("skill.transformation.rift_convergence", "تجلّي الصدع", "Rift Convergence", SkillCategory.TransformationMastery, 40, 4, "skill.transformation.sovereign_form", 1, 1, 0, 16, "تطيل التحول وتزيد قوته وتسرّع تقنياته.", "Extends and empowers forms while accelerating techniques.", TransformationDurationMultiplier: 1.12f, TransformationDamageMultiplier: 1.10f, AbilityCooldownMultiplier: .96f),
+
+            // DEFENCE — health, mitigation, recovery and parry mastery.
             ["skill.defence.stalwart"] = new("skill.defence.stalwart", "الثبات", "Stalwart Defence", SkillCategory.Defence, 1, 1, "", 1, 1, 25, 0, "تزيد الحد الأقصى للصحة.", "Increases maximum health."),
-            ["skill.mobility.wind_step"] = new("skill.mobility.wind_step", "خطوة الريح", "Wind Step", SkillCategory.Mobility, 1, 1, "", 1, 1.08f, 0, 0, "تحسن سرعة الحركة والتنقل.", "Improves movement speed and mobility.")
+            ["skill.defence.iron_skin"] = new("skill.defence.iron_skin", "جلد فولاذي", "Iron Skin", SkillCategory.Defence, 6, 1, "skill.defence.stalwart", 1, 1, 0, 0, "تخفف الضرر الواصل من الأعداء.", "Reduces incoming damage.", DamageReductionBonus: .04f),
+            ["skill.defence.second_wind"] = new("skill.defence.second_wind", "النَفَس الثاني", "Second Wind", SkillCategory.Defence, 12, 2, "skill.defence.iron_skin", 1, 1, 0, 0, "تزيد فاعلية الشفاء واستعادة العافية.", "Improves all healing received.", HealingMultiplier: 1.18f),
+            ["skill.defence.perfect_guard"] = new("skill.defence.perfect_guard", "حارس اللحظة", "Perfect Guard", SkillCategory.Defence, 20, 2, "skill.defence.second_wind", 1, 1, 0, 0, "يوسّع نافذة الصد المثالي.", "Widens the perfect-parry timing window.", ParryWindowBonus: .07f),
+            ["skill.defence.bulwark"] = new("skill.defence.bulwark", "حصن الصدع", "Rift Bulwark", SkillCategory.Defence, 32, 3, "skill.defence.perfect_guard", 1, 1, 45, 0, "تزيد الصحة وتمنح تخفيفاً إضافياً للضرر.", "Adds health and further damage mitigation.", DamageReductionBonus: .05f),
+
+            // MOBILITY — faster traversal, longer dodges and sustained exertion.
+            ["skill.mobility.wind_step"] = new("skill.mobility.wind_step", "خطوة الريح", "Wind Step", SkillCategory.Mobility, 1, 1, "", 1, 1.08f, 0, 0, "تحسن سرعة الحركة والتنقل.", "Improves movement speed and mobility."),
+            ["skill.mobility.light_feet"] = new("skill.mobility.light_feet", "خطوات خفيفة", "Light Feet", SkillCategory.Mobility, 6, 1, "skill.mobility.wind_step", 1, 1.02f, 0, 0, "تقلل فترة الانتظار بين مراوغاتك.", "Reduces the cooldown between dodges.", DodgeCooldownMultiplier: .90f),
+            ["skill.mobility.long_stride"] = new("skill.mobility.long_stride", "خطوة بعيدة", "Long Stride", SkillCategory.Mobility, 12, 2, "skill.mobility.light_feet", 1, 1.04f, 0, 0, "تزيد مسافة المراوغة وسرعة اجتياز العالم.", "Extends dodge distance and traversal speed.", DodgeDistanceMultiplier: 1.18f),
+            ["skill.mobility.tireless"] = new("skill.mobility.tireless", "لا يعرف التعب", "Tireless", SkillCategory.Mobility, 19, 2, "skill.mobility.long_stride", 1, 1, 0, 0, "يسرّع استعادة القدرة على التحمل ويقلل استهلاكها.", "Improves stamina recovery and reduces exertion costs.", StaminaRegenerationMultiplier: 1.20f, StaminaCostMultiplier: .95f),
+            ["skill.mobility.phantom_step"] = new("skill.mobility.phantom_step", "خطوة الشبح", "Phantom Step", SkillCategory.Mobility, 30, 3, "skill.mobility.tireless", 1, 1.06f, 0, 0, "تضاعف كفاءة المراوغة وتقلل زمن انتظارها.", "Greatly improves dodge range and recovery.", DodgeCooldownMultiplier: .82f, DodgeDistanceMultiplier: 1.15f)
         });
 
     public static readonly IReadOnlyList<string> SkillTrees =
