@@ -84,6 +84,11 @@
       "passed": false,
       "evidence": [],
       "notes": "Only after all other gates: release signing, manifest/ABI verification and final artifact checks."
+    },
+    "unity_test_source_parity": {
+      "passed": false,
+      "evidence": [],
+      "notes": "All seven original Unity EditMode/PlayMode C# test files and their 31 test methods must have one-to-one Godot regression equivalents, with a successful Godot C# test run recorded before release acceptance."
     }
   }
 }
