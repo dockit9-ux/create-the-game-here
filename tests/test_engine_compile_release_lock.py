@@ -73,9 +73,11 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
         self.assertNotIn("gradle assemble", self.workflow.lower())
 
         android_workflow = (ROOT / ".github/workflows/godot-android.yml").read_text(encoding="utf-8")
-        self.assertIn("validate_release_gate.py", android_workflow)
-        self.assertIn("REQUIRED_GATES", android_workflow)
-        self.assertIn("release_ready", android_workflow)
+        release_validator = (ROOT / "godot/tools/validate_release_gate.py").read_text(encoding="utf-8")
+        self.assertIn("godot/tools/validate_release_gate.py", android_workflow)
+        self.assertIn("REQUIRED_GATES", release_validator)
+        self.assertIn("release_ready", release_validator)
+        self.assertIn("final_acceptance_confirmed", android_workflow)
 
 
 if __name__ == "__main__":
