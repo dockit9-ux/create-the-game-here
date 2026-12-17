@@ -79,6 +79,27 @@ class MobileVisualPipelineTests(unittest.TestCase):
         ):
             self.assertNotIn(unsupported_setting, profile)
 
+    def test_original_hero_and_npc_materials_receive_mobile_body_armour_and_energy_pbr(self):
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        shader = read("godot/shaders/eotr_character_pbr_mobile.gdshader")
+        test_runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("ApplyOriginalCharacterMaterials(scene)", importer)
+        self.assertIn("eotr_character_pbr_mobile.gdshader", importer)
+        self.assertIn("EOTR_Character_Body_", importer)
+        self.assertIn("EOTR_Character_Armour_", importer)
+        self.assertIn("EOTR_Character_Energy_", importer)
+        for source_channel in ("AlbedoTexture", "OrmTexture", "NormalTexture"):
+            self.assertIn(source_channel, importer)
+        self.assertIn("BACKLIGHT = backlight_color.rgb * backlight_strength", shader)
+        self.assertIn("RIM_TINT", shader)
+        self.assertIn("METALLIC = clamp(orm.b", shader)
+        self.assertIn("emission_pulse", shader)
+        self.assertNotIn("SSS_STRENGTH", shader)
+        self.assertIn("hasBodyPbr", test_runner)
+        self.assertIn("hasArmourPbr", test_runner)
+        self.assertIn("hasEnergyPbr", test_runner)
+
     def test_bilingual_npc_dialogue_graphs_are_conditional_and_persistent(self):
         catalog = read("godot/Scripts/Core/GameCatalog.cs")
         controller = read("godot/Scripts/World/NpcDialogueController.cs")
