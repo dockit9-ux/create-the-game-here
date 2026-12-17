@@ -86,9 +86,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
 
         self.assertIn("ApplyOriginalCharacterMaterials(scene)", importer)
         self.assertIn("eotr_character_pbr_mobile.gdshader", importer)
-        self.assertIn("EOTR_Character_Body_", importer)
-        self.assertIn("EOTR_Character_Armour_", importer)
-        self.assertIn("EOTR_Character_Energy_", importer)
+        self.assertIn('string materialCategory = isBody ? "Body" : isEnergy ? "Energy" : "Armour"', importer)
+        self.assertIn('$"EOTR_Character_{materialCategory}_{sourceMaterialName}"', importer)
         for source_channel in ("AlbedoTexture", "OrmTexture", "NormalTexture"):
             self.assertIn(source_channel, importer)
         self.assertIn("BACKLIGHT = backlight_color.rgb * backlight_strength", shader)
