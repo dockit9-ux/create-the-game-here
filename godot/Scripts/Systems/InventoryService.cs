@@ -112,21 +112,28 @@ public partial class InventoryService : Node
     public void AddCurrency(int amount)
     {
         if (amount == 0) return;
-        GameState.Instance.Currency = Math.Max(0, GameState.Instance.Currency + amount);
+        long total = (long)GameState.Instance.Currency + amount;
+        GameState.Instance.Currency = (int)Math.Clamp(total, 0L, int.MaxValue);
         GameState.Instance.EmitSignal(GameState.SignalName.StateChanged);
         SaveService.Instance.RequestAutosave();
     }
 
     public bool Buy(string itemId, int price, int quantity = 1)
     {
-        if (price < 0 || quantity <= 0 || !CanAddItem(itemId, quantity) ||
-            GameState.Instance.Currency < price * quantity)
+        if (price < 0 || quantity <= 0 ||
+            !CanAddItem(itemId, quantity))
             return false;
-        GameState.Instance.Currency -= price * quantity;
+
+        long totalPrice = (long)price * quantity;
+        if (totalPrice > int.MaxValue || GameState.Instance.Currency < totalPrice)
+            return false;
+
+        GameState.Instance.Currency -= (int)totalPrice;
         bool added = AddItem(itemId, quantity);
         if (!added)
         {
-            GameState.Instance.Currency += price * quantity;
+            GameState.Instance.Currency = (int)Math.Min(
+                int.MaxValue, (long)GameState.Instance.Currency + totalPrice);
             return false;
         }
         GameState.Instance.EmitSignal(GameState.SignalName.StateChanged);
