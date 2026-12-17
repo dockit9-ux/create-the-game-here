@@ -27,6 +27,8 @@ public partial class GameplayHud : CanvasLayer
     private Label _targetStatus = null!;
     private Label _interactionPrompt = null!;
     private Label _bossName = null!;
+    private Label _criticalHitFeedback = null!;
+    private float _criticalFeedbackRemaining;
 
     private Control? _pausePanel;
     private PanelContainer? _popupPanel;
@@ -44,6 +46,7 @@ public partial class GameplayHud : CanvasLayer
         GameState.Instance.Connect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
         WorldService.Instance.RegionChanged += OnRegionChanged;
         WorldService.Instance.MapOpenRequested += OnMapOpenRequested;
+        _combat.CriticalStrikeLanded += OnCriticalStrikeLanded;
         RefreshBars();
         RefreshStatus();
     }
@@ -141,6 +144,17 @@ public partial class GameplayHud : CanvasLayer
         _targetStatus.HorizontalAlignment = HorizontalAlignment.Center;
         safeRoot.AddChild(_targetStatus);
 
+        _criticalHitFeedback = MakeLabel("", 31);
+        _criticalHitFeedback.AnchorLeft = .34f;
+        _criticalHitFeedback.AnchorRight = .66f;
+        _criticalHitFeedback.AnchorTop = .37f;
+        _criticalHitFeedback.AnchorBottom = .44f;
+        _criticalHitFeedback.HorizontalAlignment = HorizontalAlignment.Center;
+        _criticalHitFeedback.AddThemeColorOverride("font_color", new Color(1f, .78f, .22f));
+        _criticalHitFeedback.AddThemeFontSizeOverride("font_size", 31);
+        _criticalHitFeedback.Visible = false;
+        safeRoot.AddChild(_criticalHitFeedback);
+
         _interactionPrompt = MakeLabel("", 19);
         _interactionPrompt.AnchorLeft = .25f;
         _interactionPrompt.AnchorRight = .75f;
@@ -212,10 +226,29 @@ public partial class GameplayHud : CanvasLayer
 
     public override void _Process(double delta)
     {
+        if (_criticalFeedbackRemaining > 0)
+        {
+            _criticalFeedbackRemaining = Math.Max(0, _criticalFeedbackRemaining - (float)delta);
+            if (_criticalFeedbackRemaining <= 0 && GodotObject.IsInstanceValid(_criticalHitFeedback))
+                _criticalHitFeedback.Visible = false;
+        }
+
         _refreshClock += delta;
         if (_refreshClock < .2) return;
         _refreshClock = 0;
         RefreshStatus();
+    }
+
+    private void OnCriticalStrikeLanded()
+    {
+        if (_criticalHitFeedback is null || !GodotObject.IsInstanceValid(_criticalHitFeedback))
+            return;
+
+        _criticalHitFeedback.Text = LocaleService.Instance.CurrentLocale == "en"
+            ? "CRITICAL HIT!"
+            : "ضربة حرجة!";
+        _criticalHitFeedback.Visible = true;
+        _criticalFeedbackRemaining = .85f;
     }
 
     private void RefreshBars()
@@ -739,6 +772,8 @@ public partial class GameplayHud : CanvasLayer
     {
         if (GodotObject.IsInstanceValid(GameState.Instance))
             GameState.Instance.Disconnect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
+        if (_combat is not null && GodotObject.IsInstanceValid(_combat))
+            _combat.CriticalStrikeLanded -= OnCriticalStrikeLanded;
         if (WorldService.Instance is not null)
         {
             WorldService.Instance.RegionChanged -= OnRegionChanged;
