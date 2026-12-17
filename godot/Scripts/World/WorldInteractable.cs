@@ -137,7 +137,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.Shrine when WorldService.Instance.DiscoveredLocations.Contains(Identifier) =>
                 english ? "Open fast-travel map" : "افتح خريطة السفر السريع",
             InteractableKind.Shrine => english ? "Discover ancient shrine" : "اكتشف المزار القديم",
-            InteractableKind.Chest when WorldPersistentState.Instance.IsCacheOpened(Identifier) => "",
+            InteractableKind.Chest when _cacheOpened => "",
             InteractableKind.Chest when !CanAcceptChestRewards() =>
                 english ? "Inventory full — make room first" : "الحقيبة ممتلئة — أفرغ مساحة أولاً",
             InteractableKind.Chest => english ? "Open treasure cache" : "افتح الصندوق",
@@ -226,6 +226,14 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         }
         return result;
     }
+
+    /// <summary>Unity WorldRegionGate.Configure equivalent.</summary>
+    public void Configure(RegionDefinition destination) =>
+        ConfigureRegionGate(destination);
+
+    /// <summary>Unity WorldShrineInteractable.Configure equivalent.</summary>
+    public void Configure(MapLocationDefinition location) =>
+        ConfigureShrine(location);
 
     /// <summary>Unity WorldRegionGate.Configure equivalent.</summary>
     public void ConfigureRegionGate(RegionDefinition destination) =>
