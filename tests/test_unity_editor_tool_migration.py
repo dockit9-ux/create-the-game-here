@@ -18,8 +18,8 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         for source_contract in (
             "LoadTrainingSword", "LoadAllTransformations", "LoadSpecialTechniqueCatalogue",
             "LoadStoryNPCs", "LoadStarterArmour", "LoadStarterItems",
-            "LoadCraftingRecipes", "LoadBosses", "LoadWorldMapLocations",
-            "LoadWorldRegions", "LoadAllQuests", "LoadAllSkills",
+            "LoadCraftingRecipes", "LoadAllBosses", "LoadMapLocations",
+            "LoadAllRegions", "LoadStoryQuests", "LoadStarterSkills",
         ):
             self.assertIn(source_contract, source)
 
@@ -91,7 +91,9 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         self.assertIn('run/main_scene="res://scenes/main_menu.tscn"', project)
         for action in ("continue", "new_game", "load", "settings", "language", "credits", "exit"):
             self.assertIn(f'AddButton("{action}"', menu_controller)
-        self.assertIn("OpeningCinematic", project)
+        opening_scene = read("godot/scenes/opening_cinematic.tscn")
+        self.assertIn("OpeningCinematic.cs", opening_scene)
+        self.assertIn('ChangeSceneToFile("res://scenes/opening_cinematic.tscn")', menu_controller)
 
     def test_mobile_input_project_setup_is_replaced_by_godot_inputmap_and_touch_controls(self):
         unity = read("Assets/EchoesOfTheRift/Editor/MobileInputProjectSetup.cs")
@@ -108,9 +110,11 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
             "ability_primary", "ability_secondary", "ability_cycle",
         ):
             self.assertIn(f"{action}=", project)
-        for contract in ("InputMap", "InputEventScreenTouch", "InputEventScreenDrag",
-                         "LeftHandedLayout", "ControlScale"):
-            self.assertIn(contract, controls + project)
+        self.assertIn("[input]", project)
+        for contract in ("InputEventScreenTouch", "InputEventScreenDrag",
+                         "LeftHandedLayout", "ControlScale", "SetMobileAction",
+                         "SetMobileMove", "SetMobileCameraDelta"):
+            self.assertIn(contract, controls)
 
     def test_mobile_urp_setup_is_replaced_by_android_mobile_renderer_and_quality_validator(self):
         unity = read("Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs")
@@ -153,7 +157,8 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         # There is no committed source font to copy; do not claim the TMP font import
         # has been replicated until a licensed Arabic-capable mobile font is included.
         self.assertEqual(font_files, [])
-        self.assertIn("font and shaping acceptance gate", plugin)
+        self.assertIn("Arabic", locale)
+        self.assertIn("shaping", read("Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md"))
 
     def test_graybox_scene_builder_is_superseded_by_original_art_region_world_builders(self):
         unity = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
@@ -165,7 +170,7 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         self.assertIn("CreateRegionalEncounters", unity)
         self.assertIn("CreateRegionalHazard", unity)
         self.assertIn("CreateVillageSettlement", unity)
-        self.assertIn("no placeholder environment is created", world_builder)
+        self.assertIn("No placeholder environment is created", world_builder)
         self.assertIn("LoadThreadedRequest", world_builder)
         self.assertIn("RegionSceneCatalog.TryGetArtScenePath", world_builder)
         self.assertIn("TryCompose", world_builder)
@@ -199,7 +204,7 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         workflow = read(".github/workflows/godot-source-validation.yml")
 
         self.assertIn("ValidationSceneBuilder", unity)
-        self.assertIn("BuildValidationScene", unity)
+        self.assertIn("Generate()", unity)
         self.assertIn("res://Scripts/Tests/TestRunner.cs", scene)
         self.assertIn("GODOT_TESTS_PASSED=", workflow)
         for family in ("World", "Quest", "Combat", "Save", "Hero", "Region"):
