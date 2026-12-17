@@ -24,6 +24,7 @@ public partial class CombatController : Node
     private bool _attackIsCritical;
 
     public bool AttackWasCritical => _attackIsCritical;
+    public event Action? CriticalStrikeLanded;
     private readonly HashSet<ulong> _hitTargets = new();
     private float _attackDamage;
     private float _attackRange;
@@ -280,6 +281,8 @@ public partial class CombatController : Node
             enemy.ReceiveDamage(new DamageInfo(_attackDamage, enemy.GlobalPosition,
                 (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner,
                 isCritical: _attackIsCritical));
+            if (_attackIsCritical)
+                CriticalStrikeLanded?.Invoke();
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
         }
 
