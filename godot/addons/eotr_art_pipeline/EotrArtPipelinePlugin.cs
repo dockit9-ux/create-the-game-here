@@ -167,21 +167,22 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene")))
             return false;
 
-        // Newly added regions are optional until their original .fbx batch exists.
-        // Once any source file is present, all four source resources must import.
+        // All five worlds are now release-required: each must contain its
+        // original LOD0/1/2 and terrain collision batch before any derived art
+        // scenes are generated. Missing source files never silently skip a region.
         foreach (RegionArtSpec region in AdditionalRegions)
         {
             string[] required = RequiredRegionFiles
                 .Select(pattern => string.Format(pattern, region.ShortName))
                 .ToArray();
-            bool anySourceExists = required.Any(fileName =>
-                GodotFileAccess.FileExists(region.SourceFolder + fileName));
-            if (!anySourceExists)
-                continue;
 
             if (!required.All(fileName =>
+                GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
                 ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")))
+            {
+                GD.PushError($"[EOTR][ART] Original FBX source batch is incomplete for required region '{region.Id}'.");
                 return false;
+            }
         }
 
         foreach (ActorArtSpec actor in ActorAssets)
