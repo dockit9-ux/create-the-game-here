@@ -51,7 +51,10 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             ValidateHeroRig(scene, profile["hero:".Length..]);
         else if (profile.StartsWith("environment_lod", StringComparison.Ordinal) ||
                  profile.StartsWith("region_lod", StringComparison.Ordinal))
+        {
             ApplyLodProfile(scene, profile);
+            ApplyOriginalEnvironmentShaders(scene);
+        }
         else if (profile.StartsWith("actor_", StringComparison.Ordinal))
             ValidateActorRig(scene, profile);
         else if (profile == "terrain_collision")
@@ -254,6 +257,90 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         GD.Print($"[EOTR][IMPORT] {family} actor passed production rig policy: " +
             $"{skeleton!.GetBoneCount()} bones, {clips.Count} clips, " +
             $"{Descendants<MeshInstance3D>(root).Count(mesh => mesh.Mesh is not null)} mesh.");
+    }
+
+    private static void ApplyOriginalEnvironmentShaders(Node root)
+    {
+        Shader? waterShader = GD.Load<Shader>("res://shaders/eotr_water.gdshader");
+        Shader? foliageShader = GD.Load<Shader>("res://shaders/eotr_foliage_wind.gdshader");
+        if (waterShader is null || foliageShader is null)
+        {
+            GD.PushError("[EOTR][IMPORT] Required mobile water/foliage shader resource is missing.");
+            return;
+        }
+
+        int waterSurfaces = 0;
+        int foliageSurfaces = 0;
+        foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
+        {
+            if (mesh.Mesh is null)
+                continue;
+
+            string nodeName = mesh.Name.ToString();
+            bool isWater = nodeName.Contains("River", StringComparison.OrdinalIgnoreCase) ||
+                nodeName.Contains("Water", StringComparison.OrdinalIgnoreCase);
+            bool isWindFoliage = nodeName.Contains("Canopy", StringComparison.OrdinalIgnoreCase) ||
+                nodeName.Contains("FernBlade", StringComparison.OrdinalIgnoreCase);
+            if (!isWater && !isWindFoliage)
+                continue;
+
+            for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = mesh.GetSurfaceOverrideMaterial(surface) ??
+                    mesh.Mesh.SurfaceGetMaterial(surface);
+
+                if (isWater)
+                {
+                    var material = new ShaderMaterial { Shader = waterShader };
+                    if (source is StandardMaterial3D standardWater)
+                    {
+                        Color sourceColor = standardWater.AlbedoColor;
+                        material.SetShaderParameter("deep_water_color", sourceColor.Darkened(.72f));
+                        material.SetShaderParameter("shallow_water_color", sourceColor);
+                        material.SetShaderParameter("water_metallic",
+                            Mathf.Clamp(standardWater.Metallic, .25f, .78f));
+                        material.SetShaderParameter("water_roughness",
+                            Mathf.Clamp(standardWater.Roughness, .08f, .32f));
+                    }
+                    mesh.SetSurfaceOverrideMaterial(surface, material);
+                    waterSurfaces++;
+                    continue;
+                }
+
+                var foliage = new ShaderMaterial { Shader = foliageShader };
+                if (source is StandardMaterial3D standardFoliage)
+                {
+                    foliage.SetShaderParameter("base_color", standardFoliage.AlbedoColor);
+                    foliage.SetShaderParameter("foliage_metallic",
+                        Mathf.Clamp(standardFoliage.Metallic, 0f, .12f));
+                    foliage.SetShaderParameter("foliage_roughness",
+                        Mathf.Clamp(standardFoliage.Roughness, .45f, 1f));
+                    if (standardFoliage.AlbedoTexture is Texture2D albedo)
+                    {
+                        foliage.SetShaderParameter("albedo_texture", albedo);
+                        foliage.SetShaderParameter("use_albedo_texture", true);
+                    }
+                }
+                foliage.SetShaderParameter("instance_phase",
+                    (float)((mesh.GetInstanceId() % 1009) * .00621));
+                mesh.SetSurfaceOverrideMaterial(surface, foliage);
+                foliageSurfaces++;
+            }
+
+            mesh.SetMeta("eotr_dynamic_wind", isWindFoliage);
+            mesh.SetMeta("eotr_animated_water", isWater);
+        }
+
+        root.SetMeta("eotr_water_shader_surface_count", waterSurfaces);
+        root.SetMeta("eotr_wind_foliage_surface_count", foliageSurfaces);
+        if (waterSurfaces == 0 || foliageSurfaces == 0)
+        {
+            GD.PushWarning($"[EOTR][IMPORT] Environment shader coverage incomplete: water={waterSurfaces}, wind foliage={foliageSurfaces}.");
+        }
+        else
+        {
+            GD.Print($"[EOTR][IMPORT] Mobile nature shaders assigned: water surfaces={waterSurfaces}, wind foliage surfaces={foliageSurfaces}.");
+        }
     }
 
     private static void ApplyLodProfile(Node root, string profile)
