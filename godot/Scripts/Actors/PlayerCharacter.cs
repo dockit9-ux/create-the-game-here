@@ -540,16 +540,24 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
 
     public void ApplyFormVisual(string formId)
     {
+        string canonicalForm = GameCatalog.NormalizeFormId(formId);
+        if (!GameCatalog.Forms.ContainsKey(canonicalForm))
+        {
+            GD.PushWarning($"[EOTR] Ignoring unknown transformation visual ID '{formId}'.");
+            return;
+        }
+
         Node3D visual = GetNode<Node3D>("Visual");
         foreach (Node child in visual.GetChildren())
             if (child.Name.ToString().StartsWith("ImportedForm", StringComparison.Ordinal))
                 child.QueueFree();
-        string suffix = formId switch
+        string suffix = canonicalForm switch
         {
             "wildheart_ascension" => "WildheartAscension",
             "astral_ascendant" => "AstralAscendant",
             "rift_sovereign" => "RiftSovereign",
-            _ => "RiftAwakening"
+            "rift_awakening" => "RiftAwakening",
+            _ => throw new InvalidOperationException($"No visual mapping for validated form '{canonicalForm}'.")
         };
         string resourcePath = $"res://art/characters/EOTR_Hero_{suffix}.fbx";
         if (!ResourceLoader.Exists(resourcePath)) return;
