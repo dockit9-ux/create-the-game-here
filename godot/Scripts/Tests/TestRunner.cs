@@ -60,6 +60,16 @@ public partial class TestRunner : Node
         Check(performanceConfigured && balancedConfigured && highConfigured && invalidPresetRejected,
             "mobile_quality_presets_apply_distinct_render_shadow_particle_profiles_without_overriding_user_fps_cap");
 
+        var settingsSignalProbe = new GameState();
+        int settingsNotificationCount = 0;
+        settingsSignalProbe.SettingsChanged += () => settingsNotificationCount++;
+        settingsSignalProbe.NotifySettingsChanged();
+        settingsSignalProbe.EmitSignal(GameState.SignalName.StateChanged);
+        bool settingsSignalsAreSeparated = settingsNotificationCount == 1;
+        settingsSignalProbe.Free();
+        Check(settingsSignalsAreSeparated,
+            "render_profile_listens_only_to_settings_notifications_not_frequent_gameplay_state_changes");
+
         const string premiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
         Theme? premiumTheme = GD.Load<Theme>(premiumThemePath);
         Check(ProjectSettings.GetSetting("gui/theme/custom", "").AsString() == premiumThemePath &&
