@@ -13,6 +13,7 @@ public partial class MainMenuController : Control
     public override void _Ready()
     {
         LocaleService.Instance.LanguageChanged += RefreshText;
+        AudioManager.Instance.SetMusicState("menu", 2.2f);
         Build();
     }
 
@@ -95,7 +96,12 @@ public partial class MainMenuController : Control
     {
         string label = LocaleService.Instance.Text(key);
         return PremiumCanvasUIFactory.CreateButton(
-            _menu, key, label, label, new Vector2(350, 50), action,
+            _menu, key, label, label, new Vector2(350, 50),
+            () =>
+            {
+                AudioManager.Instance.PlayOneShot("ui_confirm", .75f);
+                action();
+            },
             primary: key == "new_game");
     }
 
