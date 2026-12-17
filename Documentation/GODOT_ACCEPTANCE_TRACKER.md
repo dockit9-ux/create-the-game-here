@@ -136,3 +136,11 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - `QuestService.AddProgressBySignal` now persists a capped count per world signal, debounced through `SaveService.RequestAutosave`; accepting a quest reconciles the stored event counts. Legacy one-shot discoveries/mechanisms use world-state backfill where available.
 - The two exact known Godot 4.8 headless EditorSettings Android-setting shutdown messages are whitelisted; any other import error remains fatal.
 - This does not reconstruct historical resource event counts from old Unity saves that never stored them. Legacy files are retained and migrated, and existing world discovery/mechanism state is backfilled; device lifecycle and long-session persistence tests remain pending.
+
+## Latest no-APK acceptance — run #212 (2026-12-17)
+
+- [Run #212](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50039504459) passed 240 Python tests, the Godot 4.8 Mono/.NET 10 solution build, full resource import, **209 Godot C# tests / 0 failures**, and the final no-APK assertion.
+- `QuestService.SignalHistory` now records events even before a quest is active; quest acceptance reconciles objective progress, and changes request the existing debounced autosave.
+- Tests passed for all five regional quests with pre-acceptance events, QuestSnapshot capture/restore, and the actual SaveService disk slot save/load roundtrip.
+- The two exact headless EditorSettings Android-setting diagnostics are the only import-shutdown errors allowed; any other or duplicate error remains fatal.
+- Older Unity save files cannot reconstruct generic historical resource events they did not store; safe world discovery/mechanism backfills are used, source files remain retained, and phone/process-lifecycle tests remain pending.
