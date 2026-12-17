@@ -90,25 +90,35 @@ jobs:
           GODOT_IMPORT_EXIT=${PIPESTATUS[0]}
           set -e
 
-          # Godot 4.8's headless Android platform can emit this single EditorSettings
-          # shutdown_adb_on_exit diagnostic after completing all imports. Accept it
-          # only when it is the sole ERROR and all required derived scenes exist.
+          # Godot 4.8 headless import may emit these two EditorSettings diagnostics
+          # while Android export settings are queried during editor shutdown. They
+          # are accepted only as exact known messages, at most once each, and only
+          # after all required imported FBX-derived scenes are confirmed below.
           python3 - "$RUNNER_TEMP/godot-import.log" "$GODOT_IMPORT_EXIT" <<'PY'
-          import re
           import sys
           from pathlib import Path
 
           log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
           exit_code = int(sys.argv[2])
           errors = [line for line in log if "ERROR:" in line]
-          allowed = 'ERROR: EditorSettings not instantiated yet when getting setting "export/android/shutdown_adb_on_exit".'
+          allowed = {
+              'ERROR: EditorSettings not instantiated yet when getting setting "export/android/android_sdk_path".',
+              'ERROR: EditorSettings not instantiated yet when getting setting "export/android/shutdown_adb_on_exit".',
+          }
 
+          unexpected = [line for line in errors if line not in allowed]
+          duplicates = [message for message in allowed if errors.count(message) > 1]
+          if unexpected or duplicates:
+              raise SystemExit(
+                  f"Godot import emitted unexpected errors or duplicate EditorSettings diagnostics: "
+                  f"unexpected={unexpected}, duplicates={duplicates}, all={errors}"
+              )
+          if exit_code != 0 and not errors:
+              raise SystemExit(
+                  f"Godot import exited {exit_code} without one of the two isolated known EditorSettings diagnostics."
+              )
           if errors:
-              if len(errors) != 1 or allowed not in errors[0]:
-                  raise SystemExit(f"Godot import emitted unexpected errors: {errors}")
-              print("Accepted only the known post-import headless EditorSettings diagnostic.")
-          elif exit_code != 0:
-              raise SystemExit(f"Godot import exited {exit_code} without the known isolated EditorSettings diagnostic.")
+              print("Accepted only the exact, isolated Godot headless EditorSettings Android-setting diagnostics.")
 
           required = [
               "godot/scenes/generated/characters/EOTR_Hero_RiftAwakening.tscn",
