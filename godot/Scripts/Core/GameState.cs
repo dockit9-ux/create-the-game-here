@@ -385,7 +385,12 @@ public partial class GameState : Node
         if (!GameCatalog.Forms.ContainsKey(ActiveForm)) ActiveForm = "";
         UnlockedForms = (s.UnlockedForms ?? ["rift_awakening"])
             .Select(GameCatalog.NormalizeFormId).Where(GameCatalog.Forms.ContainsKey).ToHashSet();
-        if (UnlockedForms.Count == 0) UnlockedForms.Add("rift_awakening");
+        // The introductory form is a permanent base-game entitlement. An old,
+        // edited or partially-corrupt save must never lock the player out of
+        // every transformation by omitting it from the serialized collection.
+        UnlockedForms.Add("rift_awakening");
+        if (!UnlockedForms.Contains(ActiveForm))
+            ActiveForm = "";
 
         CurrentRegion = GameCatalog.NormalizeRegionId(s.CurrentRegion);
         if (!GameCatalog.Regions.Any(r => r.Id == CurrentRegion)) CurrentRegion = "verdant_reach";
