@@ -79,7 +79,7 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
         )
         for name in protected_steps:
             with self.subTest(step=name):
-                self.assertNotIn("if: steps.release-gate.outputs.ready", self.step_block(name))
+                self.assertIn("if: steps.release-gate.outputs.ready == 'true'", self.step_block(name))
 
     def test_workflow_never_contains_an_android_export_command(self):
         self.assertNotIn("--export-debug", self.workflow)
