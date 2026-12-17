@@ -144,7 +144,14 @@ public partial class HeroAnimationDriver : Node
                 new Vector2(320f + (actionIndex % 4) * 240f, (actionIndex / 4) * 140f));
             machine.AddTransition(LocomotionState, actionName, CreateTransition(.10f));
 
-            if (!HeldActionStates.Contains(actionName))
+            if (HeldActionStates.Contains(actionName))
+            {
+                // Held clips (guard, victory, defeat, transformation) have an
+                // explicit manual exit so release/skip always restores locomotion.
+                machine.AddTransition(actionName, LocomotionState,
+                    CreateTransition(.14f, advanceMode: 1, switchMode: 0));
+            }
+            else
             {
                 // AtEnd plus break_loop_at_end guarantees a one-shot can leave
                 // even when an imported source clip was accidentally marked looping.
