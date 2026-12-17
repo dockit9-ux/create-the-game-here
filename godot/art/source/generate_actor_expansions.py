@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Append original rigged enemy, boss and NPC character kits to the EOTR Blender source.
 
-Input: Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
+Input: godot/art/source/EOTR_Region_Expansion_Godot_Source.blend
 Output: 33 separately rigged enemy, boss, NPC and merchant FBX actors plus a new editable Blender source copy.
 This script imports the original hero rig/mesh/action helpers and never rewrites the
 original hero master or the already-exported region assets.
@@ -73,8 +73,8 @@ NPCS = [
 def parse_args():
     raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", default="Assets/EchoesOfTheRift/Art/Generated/Actors")
-    parser.add_argument("--source-dir", default="Tools/Blender/Generated/Source")
+    parser.add_argument("--output-dir", default="godot/art")
+    parser.add_argument("--source-dir", default="godot/art/source")
     parser.add_argument("--seed", type=int, default=261216)
     return parser.parse_args(raw)
 
@@ -441,9 +441,9 @@ def main():
         raise RuntimeError(f"Expected Blender {PINNED_BLENDER}, got {tuple(bpy.app.version)}")
     root=Path.cwd().resolve()
     current=Path(bpy.data.filepath).resolve()
-    if current.name!="EOTR_Region_Expansion_Source.blend" or not current.is_file():
+    if current.name!="EOTR_Region_Expansion_Godot_Source.blend" or not current.is_file():
         raise RuntimeError("Run this expansion from the region-expanded Blender source, never an empty scene.")
-    sys.path.insert(0,str((root/"Tools/Blender").resolve()))
+    sys.path.insert(0,str((root/"godot/art/source").resolve()))
     global art
     import generate_eotr_assets as art
 
@@ -463,7 +463,7 @@ def main():
     for index,(actor_id,display,base,accent,metal,style) in enumerate(MERCHANTS):
         export_actor(actor_id,display,"merchant",(base,accent,metal),style,output,args.seed+300+index,records)
 
-    source_blend=source_dir/"EOTR_Actor_Expansion_Source.blend"
+    source_blend=source_dir/"EOTR_Actor_Expansion_Godot_Source.blend"
     if hasattr(bpy.context.preferences.filepaths,"save_version"):
         bpy.context.preferences.filepaths.save_version=0
     backup=Path(str(source_blend)+".blend1")
@@ -474,18 +474,18 @@ def main():
         "project":"ECHOES OF THE RIFT",
         "pipeline":"Existing Blender region source -> rigged actors -> FBX -> Godot 4.8",
         "blender_version":bpy.app.version_string,
-        "source_region_master":"Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend",
+        "source_region_master":"godot/art/source/EOTR_Region_Expansion_Godot_Source.blend",
         "source_region_master_modified":False,
         "license":"Original procedural rigged character geometry authored for this repository.",
         "counts":{"enemies":len(ENEMIES),"bosses":len(BOSSES),"npcs":len(NPCS),"merchants":len(MERCHANTS)},
         "actors":records,
         "source_blend":{
-            "path":"Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend",
+            "path":"godot/art/source/EOTR_Actor_Expansion_Godot_Source.blend",
             "size_bytes":source_blend.stat().st_size,
             "sha256":sha256(source_blend)
         }
     }
-    manifest_path=output/"EOTR_Actor_Expansion_Manifest.json"
+    manifest_path=source_dir/"EOTR_Godot_Actor_Expansion_Manifest.json"
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 
     expected=len(ENEMIES)+len(BOSSES)+len(NPCS)+len(MERCHANTS)
