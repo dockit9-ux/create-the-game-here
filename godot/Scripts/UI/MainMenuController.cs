@@ -285,13 +285,6 @@ public partial class MainMenuController : Control
             GameState.Instance.VibrationEnabled, value => GameState.Instance.VibrationEnabled = value);
         AddToggle(column!, LocaleService.Instance.IsRtl ? "تقليل اهتزاز الكاميرا" : "Reduced camera shake",
             GameState.Instance.ReducedCameraShake, value => GameState.Instance.ReducedCameraShake = value);
-        AddToggle(column!, LocaleService.Instance.IsRtl ? "الجسيمات الناعمة" : "Soft particles",
-            GameState.Instance.SoftParticles, value =>
-            {
-                GameState.Instance.SoftParticles = value;
-                ApplyPerformanceSettings();
-            });
-
         AddOverlayBackButton(column!);
     }
 
