@@ -37,26 +37,45 @@ public partial class TestRunner : Node
             "localized_dialogue_typewriter_uses_bounded_readable_reveal_duration");
 
         var performanceProfileProbe = new GameState { TargetFrameRate = 90 };
-        bool performanceConfigured =
-            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "performance") &&
-            performanceProfileProbe.QualityPreset == "performance" &&
-            Math.Abs(performanceProfileProbe.RenderScale - .70f) < .001f &&
+        bool lowConfigured =
+            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "low") &&
+            performanceProfileProbe.QualityPreset == "low" &&
+            Math.Abs(performanceProfileProbe.RenderScale - .68f) < .001f &&
             !performanceProfileProbe.ShadowsEnabled &&
-            performanceProfileProbe.ShadowQuality == 0;
-        bool balancedConfigured =
-            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "balanced") &&
+            performanceProfileProbe.ShadowQuality == 0 &&
+            performanceProfileProbe.AntiAliasingMode == 0;
+        bool mediumConfigured =
+            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "medium") &&
+            performanceProfileProbe.QualityPreset == "medium" &&
+            Math.Abs(performanceProfileProbe.RenderScale - .82f) < .001f &&
             performanceProfileProbe.ShadowsEnabled &&
-            performanceProfileProbe.ShadowQuality == 1;
+            performanceProfileProbe.ShadowQuality == 1 &&
+            performanceProfileProbe.AntiAliasingMode == 1;
         bool highConfigured =
             MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "high") &&
-            Math.Abs(performanceProfileProbe.RenderScale - .98f) < .001f &&
-            performanceProfileProbe.ShadowQuality == 2 &&
+            Math.Abs(performanceProfileProbe.RenderScale - .94f) < .001f &&
+            performanceProfileProbe.ShadowQuality == 1 &&
+            performanceProfileProbe.AntiAliasingMode == 2 &&
+            performanceProfileProbe.AnisotropicFilteringLevel == 3 &&
             performanceProfileProbe.TargetFrameRate == 90;
+        bool ultraConfigured =
+            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "ultra") &&
+            Math.Abs(performanceProfileProbe.RenderScale - 1f) < .001f &&
+            performanceProfileProbe.ShadowQuality == 2 &&
+            performanceProfileProbe.AntiAliasingMode == 3 &&
+            performanceProfileProbe.AnisotropicFilteringLevel == 4 &&
+            performanceProfileProbe.TargetFrameRate == 90;
+        bool legacyAliasesPreserved =
+            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "performance") &&
+            performanceProfileProbe.QualityPreset == "low" &&
+            MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "balanced") &&
+            performanceProfileProbe.QualityPreset == "medium";
         bool invalidPresetRejected =
-            !MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "ultra");
+            !MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "cinematic");
         performanceProfileProbe.Free();
-        Check(performanceConfigured && balancedConfigured && highConfigured && invalidPresetRejected,
-            "mobile_quality_presets_apply_distinct_render_shadow_particle_profiles_without_overriding_user_fps_cap");
+        Check(lowConfigured && mediumConfigured && highConfigured && ultraConfigured &&
+            legacyAliasesPreserved && invalidPresetRejected,
+            "four_mobile_quality_tiers_apply_distinct_render_shadow_aa_texture_and_anisotropic_profiles_and_preserve_fps_cap");
 
         var settingsSignalProbe = new GameState();
         int settingsNotificationCount = 0;
@@ -1306,11 +1325,38 @@ public partial class TestRunner : Node
             bool hasHumanoidRig = skeletons.Any(skeleton => skeleton.GetBoneCount() >= 18);
             bool hasClipLibrary = players.Count > 0 && clips.Length >= 19;
 
+            bool animationTreeReady = false;
+            if (model is Node3D heroRoot)
+            {
+                AddChild(heroRoot);
+                var animationDriver = new Actors.HeroAnimationDriver
+                {
+                    Name = "AnimationTreeAcceptanceDriver"
+                };
+                heroRoot.AddChild(animationDriver);
+                animationDriver.BindOriginalHero(heroRoot);
+                animationTreeReady =
+                    animationDriver.HasOriginalAnimationRig &&
+                    animationDriver.HasAnimationTree &&
+                    animationDriver.HasLocomotionBlendSpace &&
+                    animationDriver.AnimationStateCount >= 12 &&
+                    animationDriver.HasClip("Idle") &&
+                    animationDriver.HasClip("Walk") &&
+                    animationDriver.HasClip("Run") &&
+                    animationDriver.PlayAction("Attack_Light");
+                animationDriver.ReleaseActionLock();
+                animationTreeReady &= animationDriver.CurrentAnimationState == "Locomotion" ||
+                    animationDriver.CurrentAnimationState == "Attack_Light";
+                if (!animationTreeReady)
+                    GD.PushError($"AnimationTree/BlendSpace2D acceptance failed for {resourcePath}.");
+            }
+
             GD.Print($"[EOTR][FBX] {resourcePath}: skeletons={skeletons.Count}, " +
                 $"maxBones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
-                $"animationClips={clips.Length}, unique={hasUniqueClip}");
+                $"animationClips={clips.Length}, unique={hasUniqueClip}, animationTree={animationTreeReady}");
 
-            return hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat && hasUniqueClip;
+            return hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat &&
+                hasUniqueClip && animationTreeReady;
         }
         finally
         {
