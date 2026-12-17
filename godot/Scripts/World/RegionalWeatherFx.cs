@@ -25,6 +25,20 @@ public partial class RegionalWeatherFx : Node3D
         (_precipitation?.Emitting == true ? _precipitation.Amount : 0) +
         (_secondary?.Emitting == true ? _secondary.Amount : 0);
 
+    private bool IsActiveRegion
+    {
+        get
+        {
+            if (GetParent() is not WorldBuilder builder ||
+                WorldService.Instance is null ||
+                !GodotObject.IsInstanceValid(WorldService.Instance))
+                return false;
+
+            return GameCatalog.NormalizeRegionId(builder.ActiveRegionId) ==
+                GameCatalog.NormalizeRegionId(WorldService.Instance.CurrentRegion.Id);
+        }
+    }
+
     public override void _Ready()
     {
         _qualityScale = GameState.Instance.QualityPreset switch
@@ -38,11 +52,19 @@ public partial class RegionalWeatherFx : Node3D
         _secondary = CreateSystem("RegionalAtmosphere", 96);
         AddChild(_precipitation);
         AddChild(_secondary);
-        ApplyWeatherProfile(WorldService.Instance.CurrentWeather);
+        ApplyWeatherProfile(IsActiveRegion ? WorldService.Instance.CurrentWeather : "clear");
     }
 
     public override void _Process(double delta)
     {
+        // Candidate region effects are kept dormant until the loader commits them.
+        if (!IsActiveRegion)
+        {
+            if (_precipitation is not null) _precipitation.Emitting = false;
+            if (_secondary is not null) _secondary.Emitting = false;
+            return;
+        }
+
         if (_player is null || !GodotObject.IsInstanceValid(_player) || !_player.IsInsideTree())
             _player = GetTree().GetFirstNodeInGroup("player") as PlayerCharacter;
 
