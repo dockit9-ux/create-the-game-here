@@ -48,7 +48,10 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         scene.SetMeta("eotr_import_mesh_count", meshCount);
 
         if (profile.StartsWith("hero:", StringComparison.Ordinal))
+        {
+            ApplyOriginalCharacterMaterials(scene);
             ValidateHeroRig(scene, profile["hero:".Length..]);
+        }
         else if (profile.StartsWith("environment_lod", StringComparison.Ordinal) ||
                  profile.StartsWith("region_lod", StringComparison.Ordinal))
         {
@@ -56,7 +59,10 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             ApplyOriginalEnvironmentShaders(scene);
         }
         else if (profile.StartsWith("actor_", StringComparison.Ordinal))
+        {
+            ApplyOriginalCharacterMaterials(scene);
             ValidateActorRig(scene, profile);
+        }
         else if (profile == "terrain_collision")
             ApplyTerrainCollisionProfile(scene);
     }
@@ -257,6 +263,122 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         GD.Print($"[EOTR][IMPORT] {family} actor passed production rig policy: " +
             $"{skeleton!.GetBoneCount()} bones, {clips.Count} clips, " +
             $"{Descendants<MeshInstance3D>(root).Count(mesh => mesh.Mesh is not null)} mesh.");
+    }
+
+    private static void ApplyOriginalCharacterMaterials(Node root)
+    {
+        Shader? characterShader = GD.Load<Shader>(
+            "res://shaders/eotr_character_pbr_mobile.gdshader");
+        if (characterShader is null)
+        {
+            GD.PushError("[EOTR][CHARACTER_MATERIAL] Mobile character PBR shader is missing.");
+            return;
+        }
+
+        int bodySurfaces = 0;
+        int armourSurfaces = 0;
+        int energySurfaces = 0;
+        int untouchedSurfaces = 0;
+
+        foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
+        {
+            if (mesh.Mesh is null)
+                continue;
+
+            for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = mesh.GetSurfaceOverrideMaterial(surface) ??
+                    mesh.Mesh.SurfaceGetMaterial(surface);
+                if (source is not StandardMaterial3D standard)
+                {
+                    untouchedSurfaces++;
+                    continue;
+                }
+
+                string materialName = standard.ResourceName;
+                string identity = $"{mesh.Name} {materialName}";
+                bool isBody = identity.Contains("Body", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("Skin", StringComparison.OrdinalIgnoreCase);
+                bool isEnergy = identity.Contains("Energy", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("Aura", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("Glow", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("RiftCore", StringComparison.OrdinalIgnoreCase);
+                bool isArmour = !isBody && !isEnergy;
+
+                var material = new ShaderMaterial
+                {
+                    Shader = characterShader,
+                    ResourceName = "EOTR_Character_" +
+                        (isBody ? "Body_" : isEnergy ? "Energy_" : "Armour_") +
+                        string.IsNullOrWhiteSpace(materialName) ? "Surface" : materialName
+                };
+
+                material.SetShaderParameter("base_color", standard.AlbedoColor);
+                material.SetShaderParameter("surface_metallic",
+                    Mathf.Clamp(standard.Metallic, 0f, 1f));
+                material.SetShaderParameter("surface_roughness",
+                    Mathf.Clamp(standard.Roughness, .12f, 1f));
+                material.SetShaderParameter("detail_scale",
+                    isBody ? 4.4f : isEnergy ? 9.2f : 7.4f);
+                material.SetShaderParameter("detail_strength",
+                    isBody ? .055f : isEnergy ? .12f : .10f);
+                material.SetShaderParameter("normal_strength",
+                    standard.NormalEnabled ? .34f : .18f);
+                material.SetShaderParameter("backlight_color",
+                    isBody ? new Color(.92f, .46f, .34f) : standard.AlbedoColor.Lightened(.12f));
+                material.SetShaderParameter("backlight_strength", isBody ? .18f : 0f);
+                material.SetShaderParameter("rim_strength", isEnergy ? .34f : isBody ? .10f : .16f);
+                material.SetShaderParameter("rim_tint", isBody ? .74f : .92f);
+                material.SetShaderParameter("emission_color",
+                    standard.EmissionEnabled ? standard.Emission : standard.AlbedoColor);
+                material.SetShaderParameter("emission_strength",
+                    isEnergy
+                        ? Math.Max(.45f, standard.EmissionEnabled
+                            ? standard.EmissionEnergyMultiplier
+                            : .9f)
+                        : standard.EmissionEnabled
+                            ? standard.EmissionEnergyMultiplier
+                            : 0f);
+                material.SetShaderParameter("emission_pulse", isEnergy ? .19f : 0f);
+                material.SetShaderParameter("pulse_speed", isEnergy ? 1.55f : 1.0f);
+                material.SetShaderParameter("instance_phase",
+                    (float)((mesh.GetInstanceId() % 1009) * .00621 + surface * .173));
+
+                // Retain every authored texture channel; only the shading model changes.
+                if (standard.AlbedoTexture is Texture2D albedo)
+                {
+                    material.SetShaderParameter("albedo_texture", albedo);
+                    material.SetShaderParameter("use_albedo_texture", true);
+                }
+                if (standard.OrmTexture is Texture2D orm)
+                {
+                    material.SetShaderParameter("orm_texture", orm);
+                    material.SetShaderParameter("use_orm_texture", true);
+                }
+                if (standard.NormalEnabled && standard.NormalTexture is Texture2D normal)
+                {
+                    material.SetShaderParameter("normal_texture", normal);
+                    material.SetShaderParameter("use_normal_texture", true);
+                }
+
+                mesh.SetSurfaceOverrideMaterial(surface, material);
+                if (isBody) bodySurfaces++;
+                else if (isEnergy) energySurfaces++;
+                else if (isArmour) armourSurfaces++;
+            }
+        }
+
+        root.SetMeta("eotr_character_body_surfaces", bodySurfaces);
+        root.SetMeta("eotr_character_armour_surfaces", armourSurfaces);
+        root.SetMeta("eotr_character_energy_surfaces", energySurfaces);
+        root.SetMeta("eotr_character_material_surfaces_untouched", untouchedSurfaces);
+
+        if (bodySurfaces + armourSurfaces + energySurfaces == 0)
+            GD.PushWarning("[EOTR][CHARACTER_MATERIAL] No StandardMaterial3D source surfaces were converted.");
+        else
+            GD.Print($"[EOTR][CHARACTER_MATERIAL] Mobile character PBR assigned: " +
+                $"body={bodySurfaces}, armour={armourSurfaces}, energy={energySurfaces}, " +
+                $"unsupported-source={untouchedSurfaces}.");
     }
 
     private static void ApplyOriginalEnvironmentShaders(Node root)
