@@ -390,10 +390,10 @@
     "godot_copies": [
       "godot/art/source/generate_eotr_assets.py",
       "godot/art/source/generate_region_expansions.py",
-      "godot/art/source/generate_actor_expansions.py",
-      "godot/art/source/validate_eotr_blend_source.py"
+      "godot/art/source/generate_actor_expansions.py"
     ],
-    "note": "Godot-side generation scripts are path-adapted and must write only into godot/art; Unity-side source scripts remain untouched."
+    "note": "Godot-side generation scripts are path-adapted to write only into godot/art and to save derived .blend files without overwriting preserved source masters. Unity-side source scripts remain untouched.",
+    "read_only_validator": "godot/art/source/validate_eotr_blend_source.py"
   },
   "unity_code_inventory": {
     "runtime_csharp": 86,
