@@ -9,9 +9,9 @@ Updated: 2026-12-17. Active work branch: `feature/full-source-parity-no-apk`, ba
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
-| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #281 | Passed |
-| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 33 actor scenes in run #281 | Passed |
-| C# smoke suite | **218 passed, 0 failed** in source-validation run #281 | Passed |
+| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #290 | Passed |
+| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 33 actor scenes in run #290 | Passed |
+| C# smoke suite | **220 passed, 0 failed** in source-validation run #290 | Passed |
 | Android ARM64 debug export | Historical run #94 only; current source-validation workflow intentionally exports no APK | Historical evidence only |
 | APK package checks | Historical run #94 ZIP/manifest/ABI checks; no new package has been created under the owner’s no-APK instruction | Historical evidence only |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in historical run #94 payload | Historical evidence only |
@@ -166,3 +166,13 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - These changes are presentation/system foundations, not final AAA content acceptance. The procedural score is not a substitute for final composed/licensed music and recorded SFX/voice; the five base regions still need authored interiors/props/nav, the narrative needs full quest/story arcs and final cinematic content, and all art/audio/touch/performance must be reviewed on the Realme X2 Pro.
 - Headless shutdown still reports non-fatal EditorSettings/PhysicsServer/renderer/Jolt teardown diagnostics after the 218 passing assertions. They remain tracked; no claim of zero runtime errors or device stability is made.
 - Unity source parity remains **0/86 runtime and 0/9 Editor tools accepted as complete**. The project release manifest still has 16 false gates; no Android APK was exported.
+
+
+## Latest NPC dialogue presentation — run #290 (2026-12-17)
+
+- [Godot no-APK validation run #290](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50069657082), commit `6d8b0c3a`: source validator, 86/9 source-inventory audit, 240 Python tests, Godot 4.8 Mono/.NET 10 solution build, complete resource import, **220 Godot C# tests / 0 failures**, and final no-APK assertion all passed.
+- NPC dialogue now uses a pause-safe typewriter reveal for Arabic and English lines. The first tap completes the current sentence; the next tap advances. Closing the session cancels the reveal tween and restores the original game pause state.
+- The dialogue panel now displays the actual Blender-derived, rigged NPC scene in an independent 3D viewport with a dedicated camera, key/rim lights and Talk animation. The portrait is omitted rather than replaced by a placeholder if the original NPC scene is unavailable.
+- CI now checks that all catalogue NPCs have their original rigged portrait scenes available. This is resource and code acceptance; the portrait framing, text shaping, touch size and animation appearance still need visual review on the Realme X2 Pro.
+- The typewriter/portrait additions do not change NPC dialogue data, quest acceptance/progression or save format. The narrative itself, full voice acting, story branching and final cinematic arcs remain incomplete.
+- Headless shutdown renderer/Jolt/ObjectDB resource diagnostics remain tracked. No APK was produced; the 16 final release gates remain false and Unity source parity is still 0/86 runtime + 0/9 editor tools accepted as complete.
