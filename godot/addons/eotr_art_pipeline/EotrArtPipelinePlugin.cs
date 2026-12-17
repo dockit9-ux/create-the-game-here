@@ -466,7 +466,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         ];
         string[] requiredClips = actor.Family switch
         {
-            "npc" or "merchant" => ["Idle", "Walk", "Run", "Talk", "Work", "Interact", "Victory", "Defeat"],
+            "npc" => ["Idle", "Walk", "Run", "Talk", "Work", "Interact", "Victory", "Defeat"],
+            "merchant" => ["Idle", "Walk", "Run", "Talk", "Work", "Interact", "Victory", "Defeat",
+                "Trade", "Present_Goods", "Restock"],
             "boss" => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact",
                 "Dodge", "Block", "Parry", "Boss_Sweep", "Boss_Shockwave", "Boss_RiftProjectile"],
             _ => ["Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact",
