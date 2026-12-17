@@ -618,7 +618,15 @@ public partial class GameplayHud : CanvasLayer
 
         foreach (SkillCategory category in Enum.GetValues<SkillCategory>())
         {
-            string treeName = english ? category.ToString() : category switch
+            string treeName = english ? category switch
+            {
+                SkillCategory.PhysicalCombat => "Physical Combat",
+                SkillCategory.WeaponMastery => "Weapon Mastery",
+                SkillCategory.EnergyTechniques => "Energy Techniques",
+                SkillCategory.TransformationMastery => "Transformation Mastery",
+                SkillCategory.Defence => "Defence",
+                _ => "Mobility"
+            } : category switch
             {
                 SkillCategory.PhysicalCombat => "القتال الجسدي",
                 SkillCategory.WeaponMastery => "إتقان الأسلحة",
@@ -637,32 +645,72 @@ public partial class GameplayHud : CanvasLayer
             AddSection(column, $"{treeName}  •  {unlockedInTree}/{treeSkills.Length}");
             foreach (SkillDefinition skill in treeSkills)
             {
-                bool unlocked = ProgressionService.Instance.UnlockedSkills.Contains(skill.Id);
-                bool levelMet = GameState.Instance.Level >= skill.RequiredLevel;
-                bool prereqMet = string.IsNullOrEmpty(skill.PrerequisiteSkillId) ||
-                    ProgressionService.Instance.UnlockedSkills.Contains(skill.PrerequisiteSkillId);
-                bool canUnlock = !unlocked && levelMet && prereqMet &&
-                    ProgressionService.Instance.SkillPoints >= skill.SkillPointCost;
+                SkillUnlockState unlockState =
+                    ProgressionService.Instance.GetSkillUnlockState(skill.Id);
+                bool canUnlock = unlockState == SkillUnlockState.Ready;
                 string name = english ? skill.NameEn : skill.NameAr;
                 string description = english ? skill.DescriptionEn : skill.DescriptionAr;
                 var row = new VBoxContainer();
                 row.AddChild(MakeLabel(
-                    $"{name} — {description}  ({(english ? "Level" : "المستوى")} {skill.RequiredLevel}, {skill.SkillPointCost} SP)",
+                    $"{name} — {description}",
                     15));
+
+                if (!string.IsNullOrEmpty(skill.PrerequisiteSkillId) &&
+                    GameCatalog.Skills.TryGetValue(skill.PrerequisiteSkillId, out SkillDefinition? prerequisite))
+                {
+                    string prerequisiteName = english ? prerequisite.NameEn : prerequisite.NameAr;
+                    row.AddChild(MakeLabel(
+                        english ? $"Requires: {prerequisiteName}" : $"تتطلب: {prerequisiteName}",
+                        12));
+                }
+
+                row.AddChild(MakeLabel(
+                    $"{(english ? "Level" : "المستوى")} {skill.RequiredLevel}  •  " +
+                    $"{skill.SkillPointCost} {(english ? "skill points" : "نقاط مهارة")}",
+                    12));
+
+                string status = unlockState switch
+                {
+                    SkillUnlockState.Unlocked => english ? "✓ Unlocked" : "✓ مفتوحة",
+                    SkillUnlockState.Ready => english ? "Ready to unlock" : "جاهزة للفتح",
+                    SkillUnlockState.RequiresLevel => english
+                        ? $"Requires level {skill.RequiredLevel}"
+                        : $"تتطلب المستوى {skill.RequiredLevel}",
+                    SkillUnlockState.RequiresPrerequisite => english
+                        ? "Unlock the prerequisite first"
+                        : "افتح المهارة السابقة أولاً",
+                    SkillUnlockState.RequiresSkillPoints => english
+                        ? $"Need {skill.SkillPointCost} skill points"
+                        : $"تحتاج {skill.SkillPointCost} نقاط مهارة",
+                    _ => english ? "Unknown skill" : "مهارة غير معروفة"
+                };
+                var statusLabel = MakeLabel(status, 13);
+                statusLabel.AddThemeColorOverride("font_color",
+                    unlockState == SkillUnlockState.Unlocked ? new Color(.50f, .88f, .66f) :
+                    unlockState == SkillUnlockState.Ready ? new Color(.70f, .83f, 1f) :
+                    new Color(.72f, .75f, .82f));
+                row.AddChild(statusLabel);
+
                 var button = new Button
                 {
-                    Text = unlocked ? (english ? "Unlocked" : "مفتوحة")
-                        : canUnlock ? (english ? "Unlock Skill" : "فتح المهارة")
-                        : (english ? "Requirements not met" : "المتطلبات غير مكتملة"),
-                    Disabled = unlocked || !canUnlock
+                    Text = unlockState switch
+                    {
+                        SkillUnlockState.Unlocked => english ? "Unlocked" : "مفتوحة",
+                        SkillUnlockState.Ready => english ? "Unlock Skill" : "فتح المهارة",
+                        _ => english ? "Locked" : "مغلقة"
+                    },
+                    Disabled = !canUnlock,
+                    CustomMinimumSize = new Vector2(0, 42)
                 };
                 string selectedSkill = skill.Id;
                 button.Pressed += () =>
                 {
-                    ProgressionService.Instance.UnlockSkill(selectedSkill);
-                    ClosePopup();
-                    ToggleSkills();
-                    RefreshBars();
+                    if (ProgressionService.Instance.UnlockSkill(selectedSkill))
+                    {
+                        ClosePopup();
+                        ToggleSkills();
+                        RefreshBars();
+                    }
                 };
                 row.AddChild(button);
                 column.AddChild(row);
