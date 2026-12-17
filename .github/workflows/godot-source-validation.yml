@@ -103,12 +103,12 @@ jobs:
           errors = [line for line in log if "ERROR:" in line]
           allowed = 'ERROR: EditorSettings not instantiated yet when getting setting "export/android/shutdown_adb_on_exit".'
 
-          if exit_code != 0:
+          if errors:
               if len(errors) != 1 or allowed not in errors[0]:
-                  raise SystemExit(f"Godot import exited {exit_code} with unexpected errors: {errors}")
+                  raise SystemExit(f"Godot import emitted unexpected errors: {errors}")
               print("Accepted only the known post-import headless EditorSettings diagnostic.")
-          elif errors:
-              raise SystemExit(f"Godot import emitted unexpected errors: {errors}")
+          elif exit_code != 0:
+              raise SystemExit(f"Godot import exited {exit_code} without the known isolated EditorSettings diagnostic.")
 
           required = [
               "godot/scenes/generated/characters/EOTR_Hero_RiftAwakening.tscn",
