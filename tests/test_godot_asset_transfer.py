@@ -68,6 +68,13 @@ class GodotAssetTransferTests(unittest.TestCase):
             text = script.read_text(encoding="utf-8")
             self.assertNotIn("Assets/EchoesOfTheRift/Art/Generated", text)
             self.assertNotIn("Tools/Blender/Generated/Source", text)
+            self.assertIn('default="godot/art', text)
+
+        validator = ROOT / self.manifest["blender_pipeline"]["read_only_validator"]
+        self.assertTrue(validator.is_file())
+        validator_text = validator.read_text(encoding="utf-8")
+        self.assertIn("/godot/art/source/EOTR_Art_Source.blend", validator_text)
+        self.assertIn("/Tools/Blender/Generated/Source/EOTR_Art_Source.blend", validator_text)
 
     def test_source_inventory_does_not_claim_absent_standalone_unity_assets(self):
         inventory = self.manifest["source_asset_inventory"]
