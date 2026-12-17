@@ -15,6 +15,11 @@ public partial class TestRunner : Node
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
+            "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
+        Check(UI.OpeningCinematic.HasOriginalCinematicAssets(),
+            "opening_cinematic_uses_original_imported_hero_and_verdant_reach_environment_assets");
+
         const string premiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
         Theme? premiumTheme = GD.Load<Theme>(premiumThemePath);
         Check(ProjectSettings.GetSetting("gui/theme/custom", "").AsString() == premiumThemePath &&
