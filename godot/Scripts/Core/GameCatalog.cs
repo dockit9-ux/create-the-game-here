@@ -6,9 +6,100 @@ namespace EchoesOfTheRift.Core;
 public enum InventoryKind { Consumable, Material, KeyItem, QuestItem }
 public enum MapLocationKind { Shrine, Landmark, Quest, Boss, LockedArea, Cave, Secret, Dungeon, Village }
 public enum SkillCategory { PhysicalCombat, WeaponMastery, EnergyTechniques, TransformationMastery, Defence, Mobility }
+public enum RegionKind { EnchantedForest, VolcanicWastes, FrozenHighlands, CursedSwamp, RiftCitadel }
+public enum WorldWeather { Clear, Rain, Fog, Storm, Snow, Blizzard, VolcanicAsh, RiftStorm }
 
 public sealed record RegionDefinition(string Id, string UnityId, string NameAr, string NameEn, int UnlockLevel,
-    string Biome, string[] Weather, Color FogColor, Color AmbientColor, float FogDensity);
+    string Biome, string[] Weather, Color FogColor, Color AmbientColor, float FogDensity,
+    RegionKind Kind = RegionKind.EnchantedForest,
+    WorldWeather DefaultWeather = WorldWeather.Clear,
+    string SceneName = "")
+{
+    public string DefaultWeatherId => DefaultWeather switch
+    {
+        WorldWeather.Clear => "clear",
+        WorldWeather.Rain => "rain",
+        WorldWeather.Fog => "fog",
+        WorldWeather.Storm => "rift_storm",
+        WorldWeather.Snow => "snow",
+        WorldWeather.Blizzard => "blizzard",
+        WorldWeather.VolcanicAsh => "volcanic_ash",
+        WorldWeather.RiftStorm => "rift_storm",
+        _ => "clear"
+    };
+
+    /// <summary>
+    /// Port of WorldRegionDefinition.Configure: preserves the Unity region ID,
+    /// display names, scene identity, biome kind, unlock threshold, environment
+    /// palette, default weather and fog density in one validated immutable record.
+    /// </summary>
+    public static RegionDefinition CreateSafe(
+        string id,
+        string arabicName,
+        string englishName,
+        string sceneName,
+        RegionKind kind,
+        int unlockLevel,
+        Color fogColor,
+        Color ambientColor,
+        WorldWeather defaultWeather,
+        float fogDensity,
+        string[]? weatherProfiles = null)
+    {
+        static Color SafeColor(Color value, Color fallback) => new(
+            float.IsFinite(value.R) ? Mathf.Clamp(value.R, 0f, 1f) : fallback.R,
+            float.IsFinite(value.G) ? Mathf.Clamp(value.G, 0f, 1f) : fallback.G,
+            float.IsFinite(value.B) ? Mathf.Clamp(value.B, 0f, 1f) : fallback.B,
+            float.IsFinite(value.A) ? Mathf.Clamp(value.A, 0f, 1f) : fallback.A);
+
+        string normalizedId = NormalizeRegionId(id);
+        RegionKind safeKind = Enum.IsDefined(kind) ? kind : RegionKind.EnchantedForest;
+        WorldWeather safeWeather = Enum.IsDefined(defaultWeather) ? defaultWeather : WorldWeather.Clear;
+        string biome = safeKind switch
+        {
+            RegionKind.EnchantedForest => "forest",
+            RegionKind.VolcanicWastes => "volcanic",
+            RegionKind.FrozenHighlands => "snow",
+            RegionKind.CursedSwamp => "swamp",
+            RegionKind.RiftCitadel => "rift",
+            _ => "forest"
+        };
+        string[] safeProfiles = (weatherProfiles ?? [DefaultWeatherId(safeWeather)])
+            .Where(profile => !string.IsNullOrWhiteSpace(profile))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (safeProfiles.Length == 0)
+            safeProfiles = [DefaultWeatherId(safeWeather)];
+
+        return new RegionDefinition(
+            normalizedId,
+            string.IsNullOrWhiteSpace(id) ? "" : id.Trim(),
+            arabicName ?? "",
+            string.IsNullOrWhiteSpace(englishName) ? id ?? "" : englishName.Trim(),
+            Math.Max(1, unlockLevel),
+            biome,
+            safeProfiles,
+            SafeColor(fogColor, new Color(.20f, .30f, .25f)),
+            SafeColor(ambientColor, new Color(.30f, .35f, .30f)),
+            float.IsFinite(fogDensity) ? Math.Max(0f, fogDensity) : .006f,
+            safeKind,
+            safeWeather,
+            string.IsNullOrWhiteSpace(sceneName) ? normalizedId : sceneName.Trim());
+    }
+
+    private static string DefaultWeatherId(WorldWeather weather) => weather switch
+    {
+        WorldWeather.Clear => "clear",
+        WorldWeather.Rain => "rain",
+        WorldWeather.Fog => "fog",
+        WorldWeather.Storm => "rift_storm",
+        WorldWeather.Snow => "snow",
+        WorldWeather.Blizzard => "blizzard",
+        WorldWeather.VolcanicAsh => "volcanic_ash",
+        WorldWeather.RiftStorm => "rift_storm",
+        _ => "clear"
+    };
+}
 public sealed record WeaponDefinition(string Id, string NameAr, string NameEn, string Category,
     float LightDamage, float HeavyDamage, float AttackRadius, float AttackReach, float EnergyPerHit,
     float LightWindup, float HeavyWindup, float LightActive, float HeavyActive,
@@ -279,15 +370,20 @@ public static class GameCatalog
     private static readonly RegionDefinition[] RegionData =
     [
         new("verdant_reach", "VerdantReach", "فيردانت ريتش", "Verdant Reach", 1, "forest", ["clear", "rain", "fog", "wind"],
-            new(.20f,.40f,.28f), new(.34f,.42f,.38f), .006f),
+            new(.20f,.40f,.28f), new(.34f,.42f,.38f), .006f,
+            RegionKind.EnchantedForest, WorldWeather.Clear, "VerdantReach"),
         new("ember_scar", "EmberScar", "ندبة الجمر", "Ember Scar", 3, "volcanic", ["volcanic_ash", "heat_haze", "rift_storm"],
-            new(.34f,.12f,.08f), new(.28f,.17f,.14f), .018f),
+            new(.34f,.12f,.08f), new(.28f,.17f,.14f), .018f,
+            RegionKind.VolcanicWastes, WorldWeather.VolcanicAsh, "EmberScar"),
         new("frostveil", "Frostveil", "ستار الصقيع", "Frostveil", 6, "snow", ["snow", "blizzard", "clear"],
-            new(.42f,.60f,.72f), new(.40f,.48f,.57f), .012f),
+            new(.42f,.60f,.72f), new(.40f,.48f,.57f), .012f,
+            RegionKind.FrozenHighlands, WorldWeather.Snow, "Frostveil"),
         new("drowned_mire", "DrownedMire", "المستنقع الغارق", "Drowned Mire", 9, "swamp", ["fog", "rain", "toxic_mist"],
-            new(.18f,.28f,.20f), new(.22f,.28f,.23f), .025f),
+            new(.18f,.28f,.20f), new(.22f,.28f,.23f), .025f,
+            RegionKind.CursedSwamp, WorldWeather.Fog, "DrownedMire"),
         new("hollow_citadel", "HollowCitadel", "القلعة الجوفاء", "Hollow Citadel", 12, "rift", ["rift_storm", "eclipse", "clear"],
-            new(.20f,.12f,.30f), new(.18f,.14f,.23f), .028f)
+            new(.20f,.12f,.30f), new(.18f,.14f,.23f), .028f,
+            RegionKind.RiftCitadel, WorldWeather.RiftStorm, "HollowCitadel")
     ];
     public static readonly IReadOnlyList<RegionDefinition> Regions = new ReadOnlyCollection<RegionDefinition>(RegionData);
 
