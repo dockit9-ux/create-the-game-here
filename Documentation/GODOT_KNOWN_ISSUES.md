@@ -114,10 +114,17 @@ Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 - Godot Editor created 4 hero scenes, 5 region scenes and 33 actor scenes. Import validation found 20-bone skinned rigs with the required animation clips; each merchant has 11 clips including Trade, Present_Goods and Restock.
 - Runtime population tests passed in all five regions: 30 enemy placements, 5 active regional bosses, 13 NPCs and 5 shopkeepers. Detailed authored world content, final visual art review, quest chains, audio, Arabic font/device review and Realme X2 Pro profiling remain incomplete.
 
-## Latest regional weather and side-quest update (2026-12-17)
+## Historical regional weather and side-quest update (2026-12-17)
 
 - `RegionalWeatherFx` now provides quality-scaled, bounded GPU particle profiles for rain, snow, blizzard, volcanic ash/embers, Rift storms/eclipse, fog/toxic mist, wind and heat haze. The controller follows the player so effects remain local and uses lower particle budgets for Performance/Balanced profiles.
 - Every `WorldBuilder` creates its own WorldAtmosphere and RegionalWeatherFx. A candidate region stays dormant while asynchronously prepared; only after WorldRegionLoader commits does it advance the shared day/weather clock or emit particles. This prevents duplicate world-time advancement during overlapping region loads.
-- Five additional bilingual NPC side quests are connected to actual discovery/resource/campfire/mechanism signals. QuestService reconciles already-discovered one-shot locations when a quest is accepted later. CI tests completion/reward for all five quests.
+- Five additional bilingual NPC side quests are connected to actual discovery/resource/campfire/mechanism signals. QuestService now persists pre-acceptance signal history, reconciles it on quest acceptance, and requests debounced autosave; snapshot and disk roundtrip tests are present.
 - Run #202 [Godot no-APK validation](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50037121420) passed 240 Python tests, Godot/.NET build, resource import and **207 Godot C# tests / 0 failed**. No APK was exported.
 - Remaining weather acceptance: original/license-cleared thunder/rain/wind audio, wet/snow/ash surface response, high-quality fog/cloud effects and real-device GPU/thermal testing. The current particles are a tested mobile presentation layer, not final AAA visual sign-off.
+
+## Persistent quest-event history and disk save acceptance (2026-12-17)
+
+- `QuestService.SignalHistory` stores event counts independently of active quest sessions. `Accept` seeds objective counts from history; pre-acceptance location/mechanism state also has safe world-state backfill for legacy saves.
+- Signal-history changes request the SaveService debounce, and `QuestSnapshot` serializes/restores the event map as an optional backward-compatible property. Legacy Unity save files cannot provide generic historical resource-event counts that were never stored.
+- [Run #212](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50039504459) passed **209 Godot C# tests / 0 failures**, including pre-acceptance quest signals, snapshot restore, and actual slot-2 disk save/load verification; no APK was exported.
+- Remaining: real Android pause/termination/process-kill validation, old Unity fixture migration for every schema, and long-session data durability on the target device.
