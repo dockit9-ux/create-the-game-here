@@ -13,6 +13,7 @@ public partial class WorldService : Node
     public event Action<string>? RegionChanged;
     public event Action<string>? RegionDiscovered;
     public event Action<string>? LocationDiscovered;
+    public event Action<string>? WeatherChanged;
     public event Action<string>? MapOpenRequested;
     public HashSet<string> DiscoveredRegions { get; set; } = ["verdant_reach"];
     public HashSet<string> DiscoveredLocations { get; set; } = new();
@@ -24,6 +25,29 @@ public partial class WorldService : Node
 
     public override void _EnterTree() => Instance = this;
     public RegionDefinition CurrentRegion => GameCatalog.GetRegion(GameState.Instance.CurrentRegion);
+
+    public bool SetWeather(string weatherId)
+    {
+        string normalized = string.IsNullOrWhiteSpace(weatherId)
+            ? "clear"
+            : weatherId.Trim().ToLowerInvariant();
+        string[] supported =
+        [
+            "clear", "rain", "fog", "storm", "snow", "blizzard",
+            "volcanic_ash", "rift_storm", "eclipse", "toxic_mist",
+            "wind", "heat_haze"
+        ];
+        if (!supported.Contains(normalized, StringComparer.Ordinal))
+            return false;
+        if (string.Equals(CurrentWeather, normalized, StringComparison.Ordinal))
+            return false;
+
+        CurrentWeather = normalized;
+        AudioManager.Instance?.SetWeather(normalized);
+        WeatherChanged?.Invoke(normalized);
+        SaveService.Instance.RequestAutosave();
+        return true;
+    }
 
     public bool HasPersistentFlag(string flagId) =>
         !string.IsNullOrWhiteSpace(flagId) &&
@@ -109,10 +133,10 @@ public partial class WorldService : Node
         if (DiscoveredRegions.Add(id))
             RegionDiscovered?.Invoke(id);
 
-        string[] weather = GameCatalog.GetRegion(id).Weather;
-        CurrentWeather = weather.Length == 0
-            ? "clear"
-            : weather[(int)GD.RandRange(0, weather.Length - 1)];
+        // Unity WorldAtmosphereController.ApplyRegion starts with the
+        // region asset's DefaultWeather. Godot's atmosphere then cycles through
+        // that region's additional Weather profiles after the configured interval.
+        SetWeather(GameCatalog.GetRegion(id).DefaultWeatherId);
 
         RegionChanged?.Invoke(id);
         SaveService.Instance.RequestAutosave();
