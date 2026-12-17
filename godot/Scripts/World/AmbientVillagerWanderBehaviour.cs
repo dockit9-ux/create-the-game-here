@@ -33,6 +33,22 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
     public bool IsMoving => _isMoving;
     public bool IsUsingNightRoute => _usingNightRoute;
 
+    private bool IsActiveRegion
+    {
+        get
+        {
+            if (_npc is null)
+                return true;
+            if (_npc.GetParent() is not WorldBuilder builder ||
+                WorldService.Instance is null ||
+                !GodotObject.IsInstanceValid(WorldService.Instance))
+                return false;
+
+            return GameCatalog.NormalizeRegionId(builder.ActiveRegionId) ==
+                GameCatalog.NormalizeRegionId(WorldService.Instance.CurrentRegion.Id);
+        }
+    }
+
     public override void _Ready()
     {
         _mover = GetParent() as Node3D ?? this;
@@ -48,6 +64,12 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
         if (!_routeReady || !HasRoute || _mover is null ||
             !GodotObject.IsInstanceValid(_mover) || !_mover.IsInsideTree() || delta <= 0)
             return;
+
+        if (!IsActiveRegion)
+        {
+            SetMoving(false);
+            return;
+        }
 
         if (_npc is not null && (!_npc.IsInsideTree() || _npc.IsDialogueActive))
         {
