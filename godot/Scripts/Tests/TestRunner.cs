@@ -429,6 +429,22 @@ public partial class TestRunner : Node
             "thirty_skill_tree_nodes_apply_live_combat_defence_energy_and_mobility_effects");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
+
+        WorldSnapshot worldBeforeLegacyShrineTest = WorldService.Instance.Capture();
+        WorldService.Instance.RestoreLegacy(
+            ["VerdantReach", "EmberScar"],
+            ["loc.verdant.shrine", "loc.ember.shrine", "loc.verdant.bridge"],
+            []);
+        bool legacyShrinesRemainFastTravelEnabled =
+            WorldService.Instance.ActivatedShrines.SetEquals(
+                ["loc.verdant.shrine", "loc.ember.shrine"]) &&
+            WorldService.Instance.HasFastTravelShrineInRegion("verdant_reach") &&
+            WorldService.Instance.HasFastTravelShrineInRegion("ember_scar") &&
+            !WorldService.Instance.ActivatedShrines.Contains("loc.verdant.bridge");
+        WorldService.Instance.Restore(worldBeforeLegacyShrineTest);
+        Check(legacyShrinesRemainFastTravelEnabled,
+            "unity_legacy_discovered_shrines_are_backfilled_as_activated_fast_travel_without_promoting_landmarks");
+
         Check(Math.Abs(Actors.PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
             "shared_player_target_resolver_preserves_unity_retry_interval");
         Check(TestRegionTransitionRequestsAreTransactional(),
