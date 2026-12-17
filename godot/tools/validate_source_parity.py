@@ -146,7 +146,7 @@ def audit_supplemental(manifest: dict) -> None:
         if not isinstance(next_action, str) or not next_action.strip():
             fail(f"{source}: supplemental source needs a next_action.")
         for target in targets:
-            if not (ROOT / target).is_file():
+            if not (ROOT / target).exists():
                 fail(f"{source}: supplemental target does not exist: {target}")
     print("PASS: supplemental Unity input and Blender sources are tracked.")
 
