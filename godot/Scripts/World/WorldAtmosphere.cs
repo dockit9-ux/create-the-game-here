@@ -14,6 +14,7 @@ public partial class WorldAtmosphere : Node
     [Export] public float WeatherChangeInterval { get; set; } = 35f;
 
     private Godot.Environment? _environment;
+    private ShaderMaterial? _skyMaterial;
     private DirectionalLight3D? _sun;
     private double _weatherClock;
     private Color _nightSky;
@@ -37,6 +38,7 @@ public partial class WorldAtmosphere : Node
             }
         }
 
+        _skyMaterial = _environment?.Sky?.SkyMaterial as ShaderMaterial;
         WorldService.Instance.RegionChanged += OnRegionChanged;
         RefreshRegionPalette();
     }
@@ -60,6 +62,10 @@ public partial class WorldAtmosphere : Node
         RegionDefinition region = WorldService.Instance.CurrentRegion;
         _nightSky = region.FogColor.Darkened(.55f);
         _daySky = region.AmbientColor.Darkened(.12f);
+        _skyMaterial?.SetShaderParameter("day_zenith_color", _daySky.Lightened(.18f));
+        _skyMaterial?.SetShaderParameter("day_horizon_color", region.AmbientColor.Lightened(.12f));
+        _skyMaterial?.SetShaderParameter("night_horizon_color", _nightSky.Lightened(.08f));
+        _skyMaterial?.SetShaderParameter("sky_time_phase", region.Id.Sum(character => character) * .013f);
         ApplyTimeOfDay();
     }
 
@@ -108,6 +114,27 @@ public partial class WorldAtmosphere : Node
 
         _environment.BackgroundColor = _nightSky.Lerp(_daySky, daylight);
         _environment.AmbientLightColor = region.FogColor.Darkened(.2f).Lerp(region.AmbientColor, daylight);
+
+        string weather = WorldService.Instance.CurrentWeather;
+        float cloudCoverage = weather switch
+        {
+            "clear" => .22f,
+            "wind" => .34f,
+            "heat_haze" => .28f,
+            "rain" => .76f,
+            "snow" => .68f,
+            "blizzard" => .92f,
+            "fog" or "toxic_mist" => .86f,
+            "volcanic_ash" => .88f,
+            "rift_storm" or "eclipse" => .96f,
+            _ => .38f
+        };
+        _skyMaterial?.SetShaderParameter("daylight", daylight);
+        _skyMaterial?.SetShaderParameter("twilight", twilight);
+        _skyMaterial?.SetShaderParameter("cloud_coverage", cloudCoverage);
+        _skyMaterial?.SetShaderParameter("cloud_opacity", .48f + cloudCoverage * .40f);
+        _skyMaterial?.SetShaderParameter("star_intensity", (1f - daylight) * (1f - twilight * .6f));
+        _skyMaterial?.SetShaderParameter("atmosphere_haze", Math.Clamp(region.FogDensity * 32f, .12f, .82f));
         _environment.AmbientLightEnergy = .16f + daylight * .62f + twilight * .08f;
 
         float weatherFog = WorldService.Instance.CurrentWeather switch
@@ -130,6 +157,7 @@ public partial class WorldAtmosphere : Node
         if (_sun is not null)
         {
             _sun.RotationDegrees = new Vector3(-((hour - 6f) / 24f) * 360f, -28f, 0);
+            _skyMaterial?.SetShaderParameter("sun_direction", -_sun.GlobalBasis.Z.Normalized());
             _sun.LightEnergy = .04f + daylight * 1.18f;
             _sun.ShadowEnabled = daylight > .22f;
         }
