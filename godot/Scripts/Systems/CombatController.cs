@@ -250,6 +250,11 @@ public partial class CombatController : Node
             ? weapon.HeavyWindup * (1f + safeCharge * .55f)
             : weapon.LightWindup) / attackSpeed;
         _owner.PlayCombatAction(heavy);
+        AudioManager.Instance.RaiseCombatAlert();
+        AudioManager.Instance.PlayOneShot(
+            weapon.Style == "bow" ? "ability" : heavy ? "sword_heavy" : "sword_light",
+            heavy ? 1f : .68f,
+            (_comboStep - 2) * .12f);
         return true;
     }
 
@@ -278,6 +283,10 @@ public partial class CombatController : Node
             if (node is not EnemyCharacter enemy || !GodotObject.IsInstanceValid(enemy)) continue;
             if (!IsWithinCurrentAttack(enemy.GlobalPosition, attackOrigin, forward)) continue;
             if (!_hitTargets.Add(enemy.GetInstanceId())) continue;
+            AudioManager.Instance.PlayOneShot(
+                _attackIsCritical ? "critical" : "hit",
+                _attackIsCritical ? .92f : .52f,
+                Math.Clamp((enemy.GlobalPosition.X - _owner.GlobalPosition.X) * .035f, -0.7f, 0.7f));
             enemy.ReceiveDamage(new DamageInfo(_attackDamage, enemy.GlobalPosition,
                 (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner,
                 isCritical: _attackIsCritical));
@@ -341,6 +350,8 @@ public partial class CombatController : Node
             _perfectParryConsumed = true;
             GameState.Instance.RestoreEnergy(12f);
             _owner.PlayParryAction();
+            AudioManager.Instance.PlayOneShot("parry", .88f);
+            AudioManager.Instance.RaiseCombatAlert();
             return 0;
         }
         return amount * .35f;
@@ -405,6 +416,8 @@ public partial class CombatController : Node
 
         _cooldowns[abilityId] = ability.Cooldown * GameState.Instance.ProgressionAbilityCooldownMultiplier;
         _owner.PlayAbilityAction(abilityId);
+        AudioManager.Instance.PlayOneShot("ability", 1f);
+        AudioManager.Instance.RaiseCombatAlert();
 
         Vector3 forward = -_owner.GlobalBasis.Z;
         Vector3 forwardCenter = _owner.GlobalPosition + forward * ability.ForwardOffset;
