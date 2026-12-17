@@ -540,7 +540,7 @@ public partial class GameplayHud : CanvasLayer
                     // Fast travel is asynchronous across region scenes. The
                     // WorldRegionLoader commits the selected shrine position only
                     // after the destination scene and its original assets are ready.
-                    if (WorldService.Instance.FastTravel(selected.RegionId, selected.TravelPosition))
+                    if (WorldService.Instance.FastTravel(selected))
                         ClosePopup();
                 };
                 row.AddChild(travel);
