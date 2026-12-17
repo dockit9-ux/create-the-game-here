@@ -53,6 +53,98 @@ class WorldPersistenceTests(unittest.TestCase):
         self.assertIn("explicitMapTriggerConfigurationParity", runner)
         self.assertIn("unity_region_spawn_and_discovery_components_preserve_runtime_configure_contracts", runner)
 
+    def test_six_unity_world_interactables_are_consolidated_into_typed_godot_actions(self):
+        treasure = read("Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs")
+        door = read("Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs")
+        lever = read("Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs")
+        campfire = read("Assets/EchoesOfTheRift/Runtime/World/CampfireRestInteractable.cs")
+        resource = read("Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs")
+        shrine = read("Assets/EchoesOfTheRift/Runtime/World/WorldShrineInteractable.cs")
+
+        godot = read("godot/Scripts/World/WorldInteractable.cs")
+        state = read("godot/Scripts/Systems/WorldPersistentState.cs")
+        world = read("godot/Scripts/Systems/WorldService.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        # TreasureCache: atomic item grants, rollback, resource rewards, durable flag and quest event.
+        self.assertIn("CanAcceptRewards", treasure)
+        self.assertIn("TryRemoveItem", treasure)
+        self.assertIn("MarkCacheOpened", treasure)
+        self.assertIn("health.Restore(healingReward)", treasure)
+        self.assertIn("resource.Restore(energyReward)", treasure)
+        self.assertIn('QuestSignalBus.Publish("world.treasure_opened", 1)', treasure)
+        self.assertIn("InteractableKind.Chest", godot)
+        self.assertIn("private bool OpenCache()", godot)
+        self.assertIn("CanAcceptChestRewards", godot)
+        self.assertIn("MarkCacheOpened", godot)
+        self.assertIn("TreasureCache.Configure", godot)
+
+        # AncientLockedDoor: the key is checked but not consumed; opening is animated,
+        # solid collision is disabled, trigger areas are retained and open state is saved.
+        self.assertIn("inventory.Count(keyItemId) <= 0", door)
+        self.assertIn("StartCoroutine(OpenDoor(interactor))", door)
+        self.assertIn("!doorColliders[index].isTrigger", door)
+        self.assertIn("MarkDoorOpened", door)
+        self.assertIn("InteractableKind.LockedDoor", godot)
+        self.assertIn("private bool OpenLockedDoor()", godot)
+        self.assertIn("the key is checked but not consumed", godot)
+        self.assertIn("SetDoorSolidCollisionEnabled", godot)
+        self.assertIn("ApplyOpenDoorState", godot)
+
+        # AncientLever: linked bridge restore + timed movement + stable activated flag.
+        self.assertIn("IsMechanismActivated", lever)
+        self.assertIn("bridge.position = bridgeRestPosition + raisedOffset", lever)
+        self.assertIn("Mathf.SmoothStep", lever)
+        self.assertIn("MarkMechanismActivated", lever)
+        self.assertIn("InteractableKind.Lever", godot)
+        self.assertIn("private bool ActivateLever()", godot)
+        self.assertIn("BridgeRaiseOffset", godot)
+        self.assertIn("ConfigureLever", godot)
+
+        # Campfire: restores precisely its configured health/energy/stamina amounts.
+        self.assertIn("health.Restore(healthRestore)", campfire)
+        self.assertIn("energy.Restore(energyRestore)", campfire)
+        self.assertIn("stamina.Restore(staminaRestore)", campfire)
+        self.assertIn('QuestSignalBus.Publish("world.campfire_used", 1)', campfire)
+        self.assertIn("InteractableKind.Campfire", godot)
+        self.assertIn("private bool RestAtCampfire()", godot)
+        self.assertIn("ConfigureCampfire", godot)
+        self.assertIn("campfire_restores_only_original_configured_amounts", runner)
+
+        # ResourceNode: capacity gate, exact quantity, visibility/collision, optional
+        # respawn vs persistent drop, and additional objective signal.
+        self.assertIn("inventory.CanAddItem(itemId, quantity)", resource)
+        self.assertIn("TryAddItem(itemId, quantity)", resource)
+        self.assertIn("SetVisible(false)", resource)
+        self.assertIn("isPersistentDrop", resource)
+        self.assertIn("additionalQuestSignalId", resource)
+        self.assertIn("InteractableKind.Resource", godot)
+        self.assertIn("private bool GatherResource()", godot)
+        self.assertIn("ConfigureResource", godot)
+        self.assertIn("SetResourceVisible", godot)
+        self.assertIn("unity_resource_node_configure_preserves_locale_quantity_persistence_and_extra_quest_signal", runner)
+        self.assertIn("persistent_resource_drop_is_saved_to_world_state", runner)
+
+        # Shrine: discovers the location and opens the regional map, without healing.
+        self.assertIn("MarkLocationDiscovered(location.LocationId)", shrine)
+        self.assertIn("OpenMapForRegion(location.RegionId)", shrine)
+        self.assertIn("InteractableKind.Shrine", godot)
+        self.assertIn("private bool UseShrine(PlayerCharacter player)", godot)
+        self.assertIn("RequestMapOpen(location.RegionId)", godot)
+        self.assertIn("shrine_discovers_location_and_opens_regional_map", runner)
+        self.assertIn("shrine_does_not_replace_campfire_rest_behavior", runner)
+
+        # All persistent flags are included in the same save snapshot contract.
+        for source_state in (
+            "IsCacheOpened", "MarkCacheOpened",
+            "IsDoorOpened", "MarkDoorOpened",
+            "IsMechanismActivated", "MarkMechanismActivated",
+            "IsWorldDropCollected", "MarkWorldDropCollected",
+        ):
+            self.assertIn(source_state, state)
+        self.assertIn("world.treasure_opened", world)
+        self.assertIn("RecordMechanismActivated", world)
+
     def test_world_interactables_mark_and_restore_stable_ids(self):
         chest = read("Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs")
         door = read("Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs")
