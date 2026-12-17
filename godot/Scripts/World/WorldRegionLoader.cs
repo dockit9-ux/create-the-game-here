@@ -26,6 +26,7 @@ public partial class WorldRegionLoader : Node
     private string _pendingRegionId = "";
     private string _pendingScenePath = "";
     private Vector3 _pendingPlayerPosition;
+    private Quaternion _pendingPlayerRotation = Quaternion.Identity;
     private bool _useAuthoredSpawnPoint;
     private bool _isLoading;
     private bool _initialLoad;
@@ -112,7 +113,11 @@ public partial class WorldRegionLoader : Node
         return BeginLoad(GameState.Instance.CurrentRegion, initialLoad: true);
     }
 
-    private void OnRegionTransitionRequested(string regionId, Vector3 spawnPosition, bool useAuthoredSpawnPoint)
+    private void OnRegionTransitionRequested(
+        string regionId,
+        Vector3 spawnPosition,
+        Quaternion spawnRotation,
+        bool useAuthoredSpawnPoint)
     {
         if (_isLoading)
         {
@@ -120,10 +125,19 @@ public partial class WorldRegionLoader : Node
             return;
         }
 
-        BeginLoad(regionId, initialLoad: false, requestedPosition: spawnPosition, useAuthoredSpawnPoint: useAuthoredSpawnPoint);
+        BeginLoad(
+            regionId,
+            initialLoad: false,
+            requestedPosition: spawnPosition,
+            requestedRotation: spawnRotation,
+            useAuthoredSpawnPoint: useAuthoredSpawnPoint);
     }
 
-    private bool BeginLoad(string regionId, bool initialLoad, Vector3? requestedPosition = null,
+    private bool BeginLoad(
+        string regionId,
+        bool initialLoad,
+        Vector3? requestedPosition = null,
+        Quaternion? requestedRotation = null,
         bool useAuthoredSpawnPoint = false)
     {
         string normalized = GameCatalog.NormalizeRegionId(regionId);
@@ -153,9 +167,12 @@ public partial class WorldRegionLoader : Node
             scenePath == _activeScenePath)
         {
             Vector3 sameRegionPosition = requestedPosition ?? GameState.Instance.PlayerPosition;
-            RestorePlayerAfterLoad(sameRegionPosition);
+            Quaternion sameRegionRotation = WorldService.NormalizeRotation(
+                requestedRotation ?? GameState.Instance.PlayerRotation);
+            RestorePlayerAfterLoad(sameRegionPosition, sameRegionRotation);
             if (!initialLoad)
-                WorldService.Instance.CommitRegionTransition(normalized, sameRegionPosition);
+                WorldService.Instance.CommitRegionTransition(
+                    normalized, sameRegionPosition, sameRegionRotation);
             RegionLoadCompleted?.Invoke(normalized);
             return true;
         }
@@ -164,6 +181,8 @@ public partial class WorldRegionLoader : Node
         _pendingRegionId = normalized;
         _pendingScenePath = scenePath;
         _pendingPlayerPosition = requestedPosition ?? GameState.Instance.PlayerPosition;
+        _pendingPlayerRotation = WorldService.NormalizeRotation(
+            requestedRotation ?? GameState.Instance.PlayerRotation);
         _useAuthoredSpawnPoint = useAuthoredSpawnPoint;
         _isLoading = true;
 
@@ -250,9 +269,17 @@ public partial class WorldRegionLoader : Node
         bool commitRegion = !_initialLoad;
         // Initial load must restore the exact saved transform. A region gate may
         // use its authored spawn marker, while fast travel uses its chosen shrine.
-        Vector3 destinationPosition = commitRegion && _useAuthoredSpawnPoint
-            ? ResolveCandidateSpawn(readyRegion, destinationRegion, _pendingPlayerPosition)
-            : _pendingPlayerPosition;
+        Vector3 destinationPosition = _pendingPlayerPosition;
+        Quaternion destinationRotation = _pendingPlayerRotation;
+        if (commitRegion && _useAuthoredSpawnPoint)
+        {
+            (destinationPosition, destinationRotation) =
+                ResolveCandidateSpawnTransform(
+                    readyRegion,
+                    destinationRegion,
+                    _pendingPlayerPosition,
+                    _pendingPlayerRotation);
+        }
 
         // The requested scene and all of its original meshes/collision are now
         // accepted. Keep the previous region alive until this exact point.
@@ -264,29 +291,38 @@ public partial class WorldRegionLoader : Node
         _activeScenePath = _pendingScenePath;
 
         if (commitRegion)
-            WorldService.Instance.CommitRegionTransition(destinationRegion, destinationPosition);
+        {
+            WorldService.Instance.CommitRegionTransition(
+                destinationRegion, destinationPosition, destinationRotation);
+        }
         else
+        {
             GameState.Instance.PlayerPosition = destinationPosition;
+            GameState.Instance.PlayerRotation = destinationRotation;
+        }
 
-        RestorePlayerAfterLoad(destinationPosition);
+        RestorePlayerAfterLoad(destinationPosition, destinationRotation);
 
         string completedRegion = _activeRegionId;
         ClearPending();
         RegionLoadCompleted?.Invoke(completedRegion);
     }
 
-    private static Vector3 ResolveCandidateSpawn(Node3D candidate,
-        string regionId, Vector3 fallback)
+    private static (Vector3 Position, Quaternion Rotation) ResolveCandidateSpawnTransform(
+        Node3D candidate,
+        string regionId,
+        Vector3 fallbackPosition,
+        Quaternion fallbackRotation)
     {
         string normalized = GameCatalog.NormalizeRegionId(regionId);
         foreach (Node node in Descendants(candidate))
         {
             if (node is RegionSpawnPoint spawn &&
                 GameCatalog.NormalizeRegionId(spawn.RegionId) == normalized)
-                return spawn.GlobalPosition;
+                return (spawn.GlobalPosition, spawn.GlobalBasis.GetRotationQuaternion());
         }
 
-        return fallback;
+        return (fallbackPosition, WorldService.NormalizeRotation(fallbackRotation));
     }
 
     private static IEnumerable<Node> Descendants(Node root)
@@ -299,12 +335,13 @@ public partial class WorldRegionLoader : Node
         }
     }
 
-    private void RestorePlayerAfterLoad(Vector3 position)
+    private void RestorePlayerAfterLoad(Vector3 position, Quaternion rotation)
     {
         if (_player is null || !GodotObject.IsInstanceValid(_player))
             return;
 
         _player.GlobalPosition = position;
+        _player.GlobalBasis = new Basis(WorldService.NormalizeRotation(rotation));
         SetPlayerLoadingState(false);
     }
 
@@ -356,6 +393,7 @@ public partial class WorldRegionLoader : Node
         _pendingRegionId = "";
         _pendingScenePath = "";
         _pendingPlayerPosition = Vector3.Zero;
+        _pendingPlayerRotation = Quaternion.Identity;
         _useAuthoredSpawnPoint = false;
     }
 }
