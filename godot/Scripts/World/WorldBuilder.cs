@@ -139,6 +139,14 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
+        AddChild(new RegionActorStreamingManager
+        {
+            Name = "RegionActorStreamingManager",
+            FullSimulationRadius = 38f,
+            VisibilityRadius = 72f,
+            UpdateIntervalSeconds = .45f
+        });
+
         _compositionComplete = true;
         EnvironmentReady = true;
         SetProcess(false);
