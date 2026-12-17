@@ -507,6 +507,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             Math.Clamp(skillDamageMultiplier, .5f, 1f);
         if (damage > 0)
         {
+            CombatHitStopController.Instance?.RequestHitStop(.046, .095f);
             GameState.Instance.ApplyDamage(damage);
             PlayHitReaction();
             TriggerCombatCameraImpact(.042f);
