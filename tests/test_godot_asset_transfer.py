@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import hashlib
+import subprocess
 import json
 from pathlib import Path
 import unittest
@@ -10,12 +10,14 @@ ROOT = Path(__file__).resolve().parents[1]
 TRANSFER_MANIFEST = ROOT / "godot/metadata/GODOT_ASSET_TRANSFER.json"
 
 
-def sha1(path: Path) -> str:
-    digest = hashlib.sha1()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def git_blob_sha1(path: Path) -> str:
+    result = subprocess.run(
+        ["git", "hash-object", str(path)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip()
 
 
 class GodotAssetTransferTests(unittest.TestCase):
@@ -39,8 +41,8 @@ class GodotAssetTransferTests(unittest.TestCase):
             self.assertTrue(destination.is_file(), f"Missing Godot copy: {destination}")
             self.assertEqual(source.stat().st_size, entry["bytes"])
             self.assertEqual(destination.stat().st_size, entry["bytes"])
-            self.assertEqual(sha1(source), entry["sha1"])
-            self.assertEqual(sha1(destination), entry["sha1"])
+            self.assertEqual(git_blob_sha1(source), entry["sha1"])
+            self.assertEqual(git_blob_sha1(destination), entry["sha1"])
             source_paths.add(source)
             destination_paths.add(destination)
 
