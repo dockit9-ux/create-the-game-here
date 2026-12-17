@@ -144,6 +144,31 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("GetDialogueGraphIssues", runner)
         self.assertIn("dialogueStoryFlagRestored", runner)
 
+    def test_in_game_pause_menu_exposes_full_mobile_settings_and_remains_paused(self):
+        hud = read("godot/Scripts/UI/GameplayHud.cs")
+
+        self.assertIn("OpenPauseSettings", hud)
+        self.assertIn('Text = LocaleService.Instance.Text("settings")', hud)
+        self.assertIn("settings.Pressed += OpenPauseSettings", hud)
+        self.assertIn("ClosePauseSettings", hud)
+        self.assertIn("The parent Pause menu remains open; never resume the world here.", hud)
+        self.assertIn("GetTree().Paused = true;", hud[hud.index("private void ClosePauseSettings"):hud.index("private void TogglePause")])
+
+        for setting in (
+            "Master volume", "Music", "Dialogue", "Sound effects", "Ambience",
+            "3D render scale", "Shadow quality", "Shadow distance",
+            "Anti-aliasing", "Texture mipmap bias", "Anisotropic filtering",
+            "Target FPS", "Camera sensitivity", "Touch control size",
+            "Left-handed layout", "Haptic feedback", "Reduced camera shake",
+        ):
+            self.assertIn(setting, hud)
+
+        self.assertIn("MobilePerformanceProfile.ConfigurePreset", hud)
+        self.assertIn("GameState.Instance.NotifySettingsChanged()", hud)
+        self.assertIn('AudioManager.Instance.SetVolume("Dialogue"', hud)
+        self.assertIn("SaveService.Instance.RequestAutosave()", hud)
+        self.assertIn("if (GetTree().Paused) GetTree().Paused = false;", hud)
+
     def test_main_menu_contains_continue_new_load_settings_credits_and_exit(self):
         menu = read("godot/Scripts/UI/MainMenuController.cs")
         locale = read("godot/Scripts/Core/LocaleService.cs")
