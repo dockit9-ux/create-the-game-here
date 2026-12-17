@@ -1,0 +1,1078 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-17",
+  "project": "ECHOES OF THE RIFT",
+  "policy": "Every preserved Unity runtime/editor C# file is individually inventoried. A Godot target is a mapping lead, not proof of behavior parity. No source item may be marked accepted without test evidence. APK/release remains blocked until every release gate passes.",
+  "counts": {
+    "unity_runtime_cs": 87,
+    "unity_editor_cs": 9
+  },
+  "source_groups": [
+    {
+      "id": "unity_runtime",
+      "source_root": "Assets/EchoesOfTheRift/Runtime",
+      "expected_count": 87,
+      "items": [
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/AI/EnemyBrain.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Actors/EnemyCharacter.cs",
+            "godot/Scripts/Actors/PlayerTargetResolver.cs",
+            "godot/Scripts/World/RegionPopulationComposer.cs"
+          ],
+          "parity_note": "Enemy targeting and AI are represented, but encounter behavior, navigation, avoidance, patrol and balance still need end-to-end parity.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Abilities/AbilityDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Systems/AbilityTuning.cs"
+          ],
+          "parity_note": "Ability data and tuning are represented; each original field and unlock/cooldown edge case needs comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Abilities/PlayerAbilityCaster.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/CombatController.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs"
+          ],
+          "parity_note": "Ability execution is represented in C#; all source behavior, animation, effects, resource costs and interruptions need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Abilities/RiftAbilityProjectile.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Actors/EnergyProjectile.cs",
+            "godot/Scripts/Systems/RuntimeObjectPool.cs"
+          ],
+          "parity_note": "Projectile behavior and pooling are represented; collision, lifecycle, piercing, impact and reset parity need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Bosses/BossBrain.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Actors/BossCharacter.cs",
+            "godot/Scripts/Actors/BossTuning.cs"
+          ],
+          "parity_note": "Boss AI and tuning are represented; all transitions, telegraphs, phases, recovery and arena behavior need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Bosses/BossDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Actors/BossTuning.cs"
+          ],
+          "parity_note": "Boss catalog data exists; every original field and region association needs comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Bosses/BossProgression.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/WorldService.cs",
+            "godot/Scripts/Systems/ProgressionService.cs"
+          ],
+          "parity_note": "Boss completion and unlock behavior is represented; reward, repeat, persistence and migration edge cases need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Bosses/BossRiftProjectile.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Actors/EnergyProjectile.cs",
+            "godot/Scripts/Combat/DamageInfo.cs"
+          ],
+          "parity_note": "Shared projectile/damage paths exist; boss-specific damage, telegraph and collision parity still needs proof.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Camera/OrbitCameraRig.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Actors/PlayerCharacter.cs",
+            "godot/scenes/actors/player.tscn"
+          ],
+          "parity_note": "Orbit camera behavior is integrated with the player; collision, shoulder offsets, sensitivity, obstruction recovery and touch feel need device acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Combat/CombatHealth.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs",
+            "godot/Scripts/Actors/EnemyCharacter.cs",
+            "godot/Scripts/Actors/BossCharacter.cs"
+          ],
+          "parity_note": "Health and damage paths exist; invulnerability, death, healing, clamping, events and all actor lifecycle edges need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Combat/DamageInfo.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Combat/DamageInfo.cs"
+          ],
+          "parity_note": "A shared typed damage contract exists; source fields, validation and every receiver path need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Combat/EnergyResource.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Systems/ProgressionService.cs",
+            "godot/Scripts/Systems/CombatController.cs"
+          ],
+          "parity_note": "Resource attributes and spending exist; regeneration, action cancellation, caps and migration behavior need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Combat/StaminaResource.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Systems/ProgressionService.cs",
+            "godot/Scripts/Systems/CombatController.cs"
+          ],
+          "parity_note": "Resource attributes and spending exist; regeneration, action cancellation, caps and migration behavior need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Systems/CombatTuning.cs",
+            "godot/Scripts/Systems/CombatController.cs"
+          ],
+          "parity_note": "Six weapon styles and per-style timing/geometry are represented; all source weapon properties, attack windows and upgrade interactions need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingRecipeDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Systems/CraftingService.cs"
+          ],
+          "parity_note": "Recipe data and crafting service exist; full recipe inventory, prerequisites, costs and output parity need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingStationInteractable.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldInteractable.cs",
+            "godot/Scripts/Systems/CraftingService.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "Crafting opens through a generic world interaction and service/UI foundation; station-specific state, all recipe flows and end-to-end touch interaction remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Crafting/PlayerCraftingController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldInteractable.cs",
+            "godot/Scripts/Systems/CraftingService.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "Crafting opens through a generic world interaction and service/UI foundation; station-specific state, all recipe flows and end-to-end touch interaction remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "Engine diagnostics are represented; presentation, sampling accuracy and sustained target-device measurements remain unaccepted.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Input/MobileTouchInput.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/MobileControls.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs",
+            "godot/project.godot"
+          ],
+          "parity_note": "Touch movement/actions/camera/zoom exist; simultaneous multi-touch, safe areas, cancellation, orientation changes and device-specific conflicts need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Inventory/ArmourDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Systems/InventoryService.cs",
+            "godot/Scripts/Systems/EquipmentService.cs"
+          ],
+          "parity_note": "Item and armour catalogues/services exist; original catalogue fields, stack rules, rarity and all item behavior need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Inventory/InventoryItemDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Systems/InventoryService.cs",
+            "godot/Scripts/Systems/EquipmentService.cs"
+          ],
+          "parity_note": "Item and armour catalogues/services exist; original catalogue fields, stack rules, rarity and all item behavior need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerEquipment.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/EquipmentService.cs",
+            "godot/Scripts/Core/GameState.cs"
+          ],
+          "parity_note": "Equipment and upgrades are represented; every slot rule, derived stat and save migration edge case needs acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Inventory/PlayerInventory.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/InventoryService.cs",
+            "godot/Scripts/Systems/CraftingService.cs",
+            "godot/Scripts/Systems/ShopService.cs"
+          ],
+          "parity_note": "Inventory, crafting and commerce services exist; capacity, transaction atomicity, drops, stack merging and all consumers need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Localization/GameLocale.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/LocaleService.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "Arabic/English switching and direction helpers exist; font coverage, Arabic shaping, mixed-direction text and full-content parity remain open.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/NPCs/AmbientVillagerWanderBehaviour.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/AmbientVillagerWanderBehaviour.cs",
+            "godot/Scripts/World/RegionPopulationComposer.cs"
+          ],
+          "parity_note": "Ambient wander behavior and region population exist; navigation, crowd density, avoidance and device performance need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/NPCs/DialogueSession.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/NpcDialogueController.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/World/RegionPopulationComposer.cs"
+          ],
+          "parity_note": "Bilingual NPC records and sequential dialogue/quest choice are represented; full branching, services, persistence and narrative parity remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/NPCs/NPCDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/NpcDialogueController.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/World/RegionPopulationComposer.cs"
+          ],
+          "parity_note": "Bilingual NPC records and sequential dialogue/quest choice are represented; full branching, services, persistence and narrative parity remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/NPCs/NPCInteractable.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/NpcDialogueController.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/World/RegionPopulationComposer.cs"
+          ],
+          "parity_note": "Bilingual NPC records and sequential dialogue/quest choice are represented; full branching, services, persistence and narrative parity remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Player/LockOnTargeting.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/TargetLockController.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs"
+          ],
+          "parity_note": "Target lock is represented; cycling, occlusion, retargeting and multi-target combat behavior need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Player/PlayerCombatController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/CombatController.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs"
+          ],
+          "parity_note": "Player combat is represented; every input buffer, interruption, hit frame and action lock needs behavioral comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Player/PlayerTargetResolver.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Actors/PlayerTargetResolver.cs"
+          ],
+          "parity_note": "A rate-limited shared target resolver exists; null/death/scene-transition/lifecycle behavior needs acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Player/ThirdPersonPlayerMotor.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Actors/PlayerCharacter.cs",
+            "godot/scenes/actors/player.tscn"
+          ],
+          "parity_note": "Third-person movement is represented; slopes, steps, ledges, knockback, motion feel and all mobile cases remain unaccepted.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Pooling/RuntimeObjectPool.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/RuntimeObjectPool.cs",
+            "godot/Scripts/Actors/EnergyProjectile.cs"
+          ],
+          "parity_note": "Lease-safe pooling exists; every original pool consumer, reset contract and stress behavior still needs comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Progression/PlayerProgression.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/ProgressionService.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Core/GameState.cs"
+          ],
+          "parity_note": "Level/XP and six skill trees with 30 nodes are represented; all original curves, prerequisites, modifiers and save compatibility need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Progression/SkillDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/ProgressionService.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Core/GameState.cs"
+          ],
+          "parity_note": "Level/XP and six skill trees with 30 nodes are represented; all original curves, prerequisites, modifiers and save compatibility need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/QuestService.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/World/NpcDialogueController.cs"
+          ],
+          "parity_note": "Multi-objective quests, signal history and dialogue are represented; all original quest chains, failure/branching rules and reward edge cases remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/QuestService.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/World/NpcDialogueController.cs"
+          ],
+          "parity_note": "Multi-objective quests, signal history and dialogue are represented; all original quest chains, failure/branching rules and reward edge cases remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestSignalBus.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/QuestService.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/World/NpcDialogueController.cs"
+          ],
+          "parity_note": "Multi-objective quests, signal history and dialogue are represented; all original quest chains, failure/branching rules and reward edge cases remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Save/GameSaveData.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/SaveService.cs",
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs"
+          ],
+          "parity_note": "Three save slots, checksums, backup and Unity schema migration have CI coverage; process-kill recovery, corrupt backups and Android lifecycle acceptance remain.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Save/PlayerSaveController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/SaveService.cs",
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs"
+          ],
+          "parity_note": "Three save slots, checksums, backup and Unity schema migration have CI coverage; process-kill recovery, corrupt backups and Android lifecycle acceptance remain.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Save/SaveService.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/SaveService.cs",
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs"
+          ],
+          "parity_note": "Three save slots, checksums, backup and Unity schema migration have CI coverage; process-kill recovery, corrupt backups and Android lifecycle acceptance remain.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Settings/AudioChannelSource.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/AudioManager.cs",
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Systems/MobilePerformanceProfile.cs"
+          ],
+          "parity_note": "Audio buses and mobile settings foundations exist; all original setting fields, persistence, UI wiring and device behavior need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/AudioManager.cs",
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Systems/MobilePerformanceProfile.cs"
+          ],
+          "parity_note": "Audio buses and mobile settings foundations exist; all original setting fields, persistence, UI wiring and device behavior need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Shops/PlayerEquipmentShopController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/ShopService.cs",
+            "godot/Scripts/World/ShopkeeperInteractable.cs",
+            "godot/Scripts/World/RegionPopulationComposer.cs"
+          ],
+          "parity_note": "Five rigged merchants and a shop service exist; stock/economy parity, all transactions, refresh and quest/service edge cases remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Shops/ShopkeeperInteractable.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/ShopService.cs",
+            "godot/Scripts/World/ShopkeeperInteractable.cs",
+            "godot/Scripts/World/RegionPopulationComposer.cs"
+          ],
+          "parity_note": "Five rigged merchants and a shop service exist; stock/economy parity, all transactions, refresh and quest/service edge cases remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/TransformationController.cs",
+            "godot/Scripts/Actors/HeroAnimationDriver.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs"
+          ],
+          "parity_note": "Four form records, unlocks and generic transitions exist; unique form movesets, authored cinematics, sockets, effects and source presentation remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/TransformationController.cs",
+            "godot/Scripts/Actors/HeroAnimationDriver.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs"
+          ],
+          "parity_note": "Four form records, unlocks and generic transitions exist; unique form movesets, authored cinematics, sockets, effects and source presentation remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationVisualSet.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/TransformationController.cs",
+            "godot/Scripts/Actors/HeroAnimationDriver.cs",
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs"
+          ],
+          "parity_note": "Four form records, unlocks and generic transitions exist; unique form movesets, authored cinematics, sockets, effects and source presentation remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/BasicGameplayHUD.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "HUD panels exist; visual hierarchy, responsive layout, input feedback and all information states need final UI acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/MainMenuBackdropController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/MainMenuBackdrop.cs",
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/scenes/main_menu.tscn"
+          ],
+          "parity_note": "Menu and backdrop are represented; production logo, scene polish, transitions, sound and complete navigation need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/MainMenuController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/MainMenuBackdrop.cs",
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/scenes/main_menu.tscn"
+          ],
+          "parity_note": "Menu and backdrop are represented; production logo, scene polish, transitions, sound and complete navigation need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/MobileTouchControlsOverlay.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/MobileControls.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "Touch overlay is represented; complete safe-area, accessibility, left-handed and real-device acceptance remains.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/OpeningCinematicController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/OpeningCinematic.cs",
+            "godot/scenes/opening_cinematic.tscn"
+          ],
+          "parity_note": "Skippable opening flow exists; authored cinematic shots, voice, subtitle timing and final presentation remain.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/PlayerInventoryOverlay.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/Scripts/Systems/InventoryService.cs",
+            "godot/Scripts/Systems/QuestService.cs"
+          ],
+          "parity_note": "Inventory and quest journal screens are represented by shared Godot UI; every filter, detail, action and empty/error state needs parity testing.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/QuestJournalOverlay.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/Scripts/Systems/InventoryService.cs",
+            "godot/Scripts/Systems/QuestService.cs"
+          ],
+          "parity_note": "Inventory and quest journal screens are represented by shared Godot UI; every filter, detail, action and empty/error state needs parity testing.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/PremiumCanvasUIFactory.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "Reusable safe-area-aware UI primitives exist; complete theme states, animation, localization and accessibility need final acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/PremiumCraftingShopCanvasView.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/Scripts/UI/OpeningCinematic.cs",
+            "godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs"
+          ],
+          "parity_note": "Unity's separated Canvas views are consolidated into Godot Control-tree builders. Screen-by-screen behavior, map semantics, responsive layout and visual acceptance must be verified separately.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/PremiumDiagnosticsCanvasView.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/Scripts/UI/OpeningCinematic.cs",
+            "godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs"
+          ],
+          "parity_note": "Unity's separated Canvas views are consolidated into Godot Control-tree builders. Screen-by-screen behavior, map semantics, responsive layout and visual acceptance must be verified separately.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/Scripts/UI/OpeningCinematic.cs",
+            "godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs"
+          ],
+          "parity_note": "Unity's separated Canvas views are consolidated into Godot Control-tree builders. Screen-by-screen behavior, map semantics, responsive layout and visual acceptance must be verified separately.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/PremiumInventoryJournalCanvasView.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/Scripts/UI/OpeningCinematic.cs",
+            "godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs"
+          ],
+          "parity_note": "Unity's separated Canvas views are consolidated into Godot Control-tree builders. Screen-by-screen behavior, map semantics, responsive layout and visual acceptance must be verified separately.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/PremiumMainMenuCanvasView.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/Scripts/UI/OpeningCinematic.cs",
+            "godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs"
+          ],
+          "parity_note": "Unity's separated Canvas views are consolidated into Godot Control-tree builders. Screen-by-screen behavior, map semantics, responsive layout and visual acceptance must be verified separately.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/PremiumOpeningCinematicCanvasView.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/Scripts/UI/OpeningCinematic.cs",
+            "godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs"
+          ],
+          "parity_note": "Unity's separated Canvas views are consolidated into Godot Control-tree builders. Screen-by-screen behavior, map semantics, responsive layout and visual acceptance must be verified separately.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/UI/PremiumWorldMapCanvasView.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/Scripts/UI/GameplayHud.cs",
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/Scripts/UI/OpeningCinematic.cs",
+            "godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs"
+          ],
+          "parity_note": "Unity's separated Canvas views are consolidated into Godot Control-tree builders. Screen-by-screen behavior, map semantics, responsive layout and visual acceptance must be verified separately.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldInteractable.cs",
+            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldService.cs"
+          ],
+          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldInteractable.cs",
+            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldService.cs"
+          ],
+          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/CampfireRestInteractable.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldInteractable.cs",
+            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldService.cs"
+          ],
+          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldInteractable.cs",
+            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldService.cs"
+          ],
+          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldInteractable.cs",
+            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldService.cs"
+          ],
+          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldShrineInteractable.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldInteractable.cs",
+            "godot/Scripts/World/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldService.cs"
+          ],
+          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldDestructible.cs",
+            "godot/Scripts/Combat/DamageInfo.cs"
+          ],
+          "parity_note": "Destructible damage integration exists; hit feedback, drops, persistence and collision restoration need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/EnvironmentalHazard.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/EnvironmentalHazard.cs"
+          ],
+          "parity_note": "Hazard component exists; all source damage/status/timing and environmental lifecycle behavior need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/IWorldInteractable.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/IWorldInteractable.cs"
+          ],
+          "parity_note": "Interaction interface exists; source contract and every implementer need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/PlayerInteractor.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/PlayerInteractor.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs"
+          ],
+          "parity_note": "Target selection, prompts and dispatch exist; occlusion, prioritization and touch accessibility need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/RegionDiscoveryTrigger.cs",
+            "godot/Scripts/World/WorldLocationTrigger.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs"
+          ],
+          "parity_note": "Discovery triggers and persistent flags exist; all discovery requirements, map filtering and restore cases remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/RegionDiscoveryTrigger.cs",
+            "godot/Scripts/World/WorldLocationTrigger.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs"
+          ],
+          "parity_note": "Discovery triggers and persistent flags exist; all discovery requirements, map filtering and restore cases remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/RegionSpawnPoint.cs",
+            "godot/Scripts/World/WorldRegionLoader.cs",
+            "godot/Scripts/World/RegionSceneCatalog.cs"
+          ],
+          "parity_note": "Asynchronous region loading and spawn policy exist; navigation, rollback, repeated transitions and physical-device streaming need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldRegionGate.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/RegionSpawnPoint.cs",
+            "godot/Scripts/World/WorldRegionLoader.cs",
+            "godot/Scripts/World/RegionSceneCatalog.cs"
+          ],
+          "parity_note": "Asynchronous region loading and spawn policy exist; navigation, rollback, repeated transitions and physical-device streaming need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldRegionLoader.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/RegionSpawnPoint.cs",
+            "godot/Scripts/World/WorldRegionLoader.cs",
+            "godot/Scripts/World/RegionSceneCatalog.cs"
+          ],
+          "parity_note": "Asynchronous region loading and spawn policy exist; navigation, rollback, repeated transitions and physical-device streaming need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldAtmosphereController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldAtmosphere.cs",
+            "godot/Scripts/World/RegionalWeatherFx.cs"
+          ],
+          "parity_note": "Time of day, regional lighting/fog and weather profiles are implemented; sound, surface response and final visual/device acceptance remain.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldService.cs"
+          ],
+          "parity_note": "Discovery, shrine, mechanism and world flag persistence exist; all original state fields and save migration cases need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Systems/WorldPersistentState.cs",
+            "godot/Scripts/Systems/WorldService.cs"
+          ],
+          "parity_note": "Discovery, shrine, mechanism and world flag persistence exist; all original state fields and save migration cases need comparison.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Systems/WorldService.cs",
+            "godot/Scripts/World/WorldRegionLoader.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "Region/location catalogue and shrine travel exist; a fully spatial world-map/minimap experience and every marker/filter/fast-travel UI behavior remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldMapLocationDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/Systems/WorldService.cs",
+            "godot/Scripts/World/WorldRegionLoader.cs",
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "Region/location catalogue and shrine travel exist; a fully spatial world-map/minimap experience and every marker/filter/fast-travel UI behavior remain partial.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldRegionDefinition.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/Scripts/World/RegionSceneCatalog.cs"
+          ],
+          "parity_note": "Five region definitions and scene catalogue exist; exact original fields, biome presentation, unlock and environment requirements need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldLocationTrigger.cs",
+            "godot/Scripts/World/RegionDiscoveryTrigger.cs",
+            "godot/Scripts/Systems/WorldPersistentState.cs"
+          ],
+          "parity_note": "Location discovery is represented; source trigger filtering, discovery UI and reload behavior need acceptance.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Art/ProceduralRiftCreature.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Actors/OriginalActorVisual.cs",
+            "godot/Scripts/World/RegionPopulationComposer.cs"
+          ],
+          "parity_note": "The Unity script explicitly describes a temporary primitive blockout. Godot now imports original skinned enemy actor art; verify no blockout geometry or behavior is still required.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Runtime/Art/ProceduralStickWarrior.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Actors/HeroAnimationDriver.cs",
+            "godot/Scripts/Actors/PlayerCharacter.cs"
+          ],
+          "parity_note": "The Unity script explicitly describes a temporary primitive player blockout. Imported transformation rigs exist, but final base-form hero art and attachment/animation parity remain incomplete.",
+          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+        }
+      ]
+    },
+    {
+      "id": "unity_editor",
+      "source_root": "Assets/EchoesOfTheRift/Editor",
+      "expected_count": 9,
+      "items": [
+        {
+          "source": "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/Core/GameCatalog.cs",
+            "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs"
+          ],
+          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
+          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Editor/GeneratedArtAssetPostprocessor.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs",
+            "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs"
+          ],
+          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
+          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/MainMenuController.cs",
+            "godot/scenes/main_menu.tscn"
+          ],
+          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
+          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Editor/MobileInputProjectSetup.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/project.godot",
+            "godot/Scripts/UI/MobileControls.cs"
+          ],
+          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
+          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/project.godot",
+            "godot/addons/eotr_art_pipeline/MobileProjectConfigurationValidator.cs",
+            "godot/Scripts/Systems/MobilePerformanceProfile.cs"
+          ],
+          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
+          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Editor/PremiumUiProjectSetup.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+          ],
+          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
+          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/Scripts/World/WorldBuilder.cs",
+            "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs"
+          ],
+          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
+          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs",
+          "status": "partial",
+          "godot_targets": [
+            ".github/workflows/godot-android.yml",
+            ".github/workflows/godot-source-validation.yml"
+          ],
+          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
+          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+        },
+        {
+          "source": "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs",
+          "status": "partial",
+          "godot_targets": [
+            "godot/scenes/test_runner.tscn",
+            "godot/Scripts/Tests/TestRunner.cs"
+          ],
+          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
+          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+        }
+      ]
+    }
+  ],
+  "supplemental_sources": [
+    {
+      "source": "Assets/EchoesOfTheRift/Input/PlayerControls.inputactions",
+      "status": "partial",
+      "godot_targets": [
+        "godot/project.godot",
+        "godot/Scripts/UI/MobileControls.cs"
+      ],
+      "next_action": "Compare every original action, binding, interaction and processor with Godot InputMap and touch controls."
+    },
+    {
+      "source": "Tools/Blender",
+      "status": "partial",
+      "godot_targets": [
+        "godot/art/source",
+        "godot/tools",
+        "godot/addons/eotr_art_pipeline"
+      ],
+      "next_action": "Preserve original Blender source and record every authoring generator, derivative asset, hash and import validation."
+    }
+  ]
+}
