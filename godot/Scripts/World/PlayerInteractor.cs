@@ -15,7 +15,10 @@ public partial class PlayerInteractor : Node
     [Export(PropertyHint.Range, "0.05,1,0.05")]
     public float ScanInterval { get; set; } = .15f;
 
+    [Export] public NodePath InteractionOriginPath { get; set; } = new();
+
     private PlayerCharacter _owner = null!;
+    private Node3D? _interactionOrigin;
     private Node? _activeNode;
     private IWorldInteractable? _activeTarget;
     private string _currentPrompt = "";
@@ -33,6 +36,9 @@ public partial class PlayerInteractor : Node
     public override void _Ready()
     {
         _owner = GetParent<PlayerCharacter>();
+        _interactionOrigin = string.IsNullOrWhiteSpace(InteractionOriginPath.ToString())
+            ? _owner
+            : GetNodeOrNull<Node3D>(InteractionOriginPath) ?? _owner;
         _interactionSphere = new SphereShape3D
         {
             Radius = Math.Max(.1f, InteractionRadius)
@@ -49,6 +55,32 @@ public partial class PlayerInteractor : Node
         _interactionQuery.Exclude = excludedRids;
     }
 
+    /// <summary>
+    /// Godot counterpart of Unity Configure(InputActionAsset, MobileTouchInput, origin).
+    /// InputMap and MobileControls dispatch into PlayerCharacter; this method keeps
+    /// the authored origin and scan budget configurable without a Unity Input package.
+    /// </summary>
+    public void Configure(Node3D? origin, float radius = 2.4f, float scanInterval = .15f)
+    {
+        _interactionOrigin = origin is not null && GodotObject.IsInstanceValid(origin)
+            ? origin
+            : _owner;
+        InteractionRadius = float.IsFinite(radius) ? Math.Max(.1f, radius) : 2.4f;
+        ScanInterval = float.IsFinite(scanInterval) ? Math.Max(.05f, scanInterval) : .15f;
+        if (_interactionSphere is not null)
+            _interactionSphere.Radius = InteractionRadius;
+        _scanClock = ScanInterval;
+        RefreshTarget(ScanInterval, force: true);
+    }
+
+    public void ClearTarget()
+    {
+        _activeNode = null;
+        _activeTarget = null;
+        _currentPrompt = "";
+        PromptChanged?.Invoke(_currentPrompt);
+    }
+
     public void RefreshTarget(float delta, bool force = false)
     {
         _scanClock += Math.Max(0, delta);
@@ -61,7 +93,10 @@ public partial class PlayerInteractor : Node
         string closestPrompt = "";
         float bestDistanceSquared = Math.Max(.1f, InteractionRadius);
         bestDistanceSquared *= bestDistanceSquared;
-        Vector3 origin = _owner.GlobalPosition;
+        Vector3 origin = _interactionOrigin is not null &&
+            GodotObject.IsInstanceValid(_interactionOrigin)
+                ? _interactionOrigin.GlobalPosition
+                : _owner.GlobalPosition;
 
         if (_interactionSphere is null || _interactionQuery is null)
             return;
