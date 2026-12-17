@@ -293,7 +293,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("Quaternion SafeTravelRotation", catalog)
         self.assertIn("Quaternion.FromEuler(safeEuler)", catalog)
         self.assertIn("TravelRotation.Normalized()", catalog)
-        self.assertIn("RegionTransitionRequested?.Invoke(id, spawnPosition, NormalizeRotation(spawnRotation), false)", world)
+        self.assertIn("RegionTransitionRequested.Invoke(id, spawnPosition, NormalizeRotation(spawnRotation), false)", world.replace("\\n", " "))
         self.assertIn("FastTravel(MapLocationDefinition location)", world)
         self.assertIn("location.SafeTravelRotation", world)
         self.assertIn("DiscoverLocation(locationId)", world)
