@@ -39,11 +39,22 @@ public partial class TestRunner : Node
         Check(AudioManager.Instance is not null &&
             AudioManager.Instance.HasProceduralAudio &&
             AudioManager.Instance.ProceduralAudioReady &&
-            AudioManager.Instance.AvailableCueCount == 17 &&
+            AudioManager.Instance.AvailableCueCount == 28 &&
             AudioManager.IsSupportedCue("dialogue_advance") &&
             AudioManager.IsSupportedCue("dialogue_reveal") &&
             AudioManager.IsSupportedCue("transformation") &&
-            AudioManager.IsSupportedCue("boss_telegraph"),
+            AudioManager.IsSupportedCue("boss_telegraph") &&
+            AudioManager.IsSupportedCue("weather_rain") &&
+            AudioManager.IsSupportedCue("weather_snow") &&
+            AudioManager.IsSupportedCue("weather_blizzard") &&
+            AudioManager.IsSupportedCue("weather_ash") &&
+            AudioManager.IsSupportedCue("weather_rift_storm") &&
+            AudioManager.IsSupportedCue("weather_eclipse") &&
+            AudioManager.IsSupportedCue("weather_fog") &&
+            AudioManager.IsSupportedCue("weather_toxic_mist") &&
+            AudioManager.IsSupportedCue("weather_wind") &&
+            AudioManager.IsSupportedCue("weather_heat_haze") &&
+            AudioManager.IsSupportedCue("weather_clear"),
             "original_procedural_audio_engine_builds_adaptive_score_with_separate_dialogue_cue_channel");
         int activeSfxBeforeDialogueCue = AudioManager.Instance.ActiveSoundVoices;
         AudioManager.Instance.PlayDialogueCue("dialogue_reveal", .5f);
