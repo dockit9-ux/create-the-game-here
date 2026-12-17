@@ -33,7 +33,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('probe.AddToGroup("world_reflection_probe")', builder)
         self.assertIn("MobileReflectionProbeCount", builder)
         self.assertIn("world_reflection_probe", quality)
-        self.assertIn("probe.Visible = preset != \"low\"", quality)
+        self.assertIn("bool reflectionsEnabled = preset != \"low\"", quality)
+        self.assertIn("probe.Visible = reflectionsEnabled", quality)
         self.assertIn("new Vector3(18f, 9f, 18f)", builder)
 
     def test_original_environment_material_surfaces_receive_water_foliage_and_pbr_shaders(self):
