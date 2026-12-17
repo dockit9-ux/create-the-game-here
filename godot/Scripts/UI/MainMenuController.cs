@@ -220,6 +220,9 @@ public partial class MainMenuController : Control
         if (!ShowOverlay(LocaleService.Instance.Text("settings"), new Vector2(450,610), out VBoxContainer? column))
             return;
 
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "الصوت الرئيسي" : "Master volume",
+            0, 1, .05, GameState.Instance.MasterVolume,
+            value => AudioManager.Instance.SetVolume("Master", (float)value));
         AddSectionTitle(column!, LocaleService.Instance.Text("quality"));
         foreach (string preset in new[] { "low", "medium", "high", "ultra" })
         {
