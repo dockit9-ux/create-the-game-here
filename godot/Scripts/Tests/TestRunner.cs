@@ -1324,6 +1324,7 @@ public partial class TestRunner : Node
                 !progression.UnlockSkill("skill.physical.heavy_hands");
 
             bool rootUnlocks = progression.UnlockSkill("skill.physical.power_strike");
+            progression.SkillPoints = 0;
             bool insufficientPointsReported =
                 progression.GetSkillUnlockState("skill.physical.heavy_hands") ==
                     SkillUnlockState.RequiresSkillPoints;
