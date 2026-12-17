@@ -45,6 +45,7 @@ public partial class WorldRegionLoader : Node
 
     public override void _Ready()
     {
+        AddToGroup("world_region_loaders");
         _worldParent = GetParent();
         if (_worldParent is null || _player is null)
         {
