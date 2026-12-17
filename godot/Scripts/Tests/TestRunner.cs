@@ -862,6 +862,46 @@ public partial class TestRunner : Node
             "completed_quest_persisted");
         Check(!QuestService.Instance.Accept("quest.first_echoes"), "completed_quest_cannot_repeat");
 
+        var regionalSideQuests = new (string NpcId, string QuestId, string[] Signals)[]
+        {
+            ("npc.verdant.alen", "quest.verdant.roots_that_remember",
+                ["world.resource_gathered.item.healing_herb", "world.location_discovered.loc.verdant.rootbound_cavern"]),
+            ("npc.ember.baran", "quest.ember.ashen_pottery",
+                ["world.location_discovered.loc.ember.obsidian_mine", "world.resource_gathered.region.ember.item.ember_core"]),
+            ("npc.frost.helia", "quest.frost.windward_records",
+                ["world.location_discovered.loc.frost.windward_observatory", "world.location_discovered.loc.frost.blueglass_cavern"]),
+            ("npc.mire.sada", "quest.mire.last_lantern",
+                ["world.campfire_used", "world.location_discovered.loc.mire.sunken_ferry"]),
+            ("npc.citadel.orin", "quest.citadel.names_in_ash",
+                ["world.location_discovered.loc.citadel.ashen_archive", "world.mechanism_activated"])
+        };
+
+        bool sideQuestDataIsComplete = regionalSideQuests.All(entry =>
+            GameCatalog.NpcById.TryGetValue(entry.NpcId, out NpcDefinition? npc) &&
+            npc.QuestId == entry.QuestId &&
+            GameCatalog.Quests.TryGetValue(entry.QuestId, out QuestDefinition? quest) &&
+            quest.Objectives.Count == 2 &&
+            quest.Objectives.Select(objective => objective.SignalId)
+                .SequenceEqual(entry.Signals) &&
+            quest.ExperienceReward > 0 && quest.CurrencyReward > 0);
+        Check(GameCatalog.Quests.Count == 13 && sideQuestDataIsComplete,
+            "five_bilingual_regional_side_quests_are_bound_to_real_npcs_and_world_signals");
+
+        bool alenQuestAccepted = QuestService.Instance.Accept("quest.verdant.roots_that_remember");
+        int herbsGathered = QuestService.Instance.AddProgressBySignal(
+            "world.resource_gathered.item.healing_herb", 2);
+        int cavernDiscovered = QuestService.Instance.AddProgressBySignal(
+            "world.location_discovered.loc.verdant.rootbound_cavern");
+        bool alenQuestReady = QuestService.Instance.ActiveQuests.TryGetValue(
+            "quest.verdant.roots_that_remember", out QuestProgress? alenProgress) &&
+            alenProgress.Completed;
+        bool alenQuestRewardClaimed = QuestService.Instance.ClaimReward(
+            "quest.verdant.roots_that_remember");
+        Check(alenQuestAccepted && herbsGathered == 1 && cavernDiscovered == 1 &&
+            alenQuestReady && alenQuestRewardClaimed &&
+            QuestService.Instance.CompletedQuests.Contains("quest.verdant.roots_that_remember"),
+            "regional_side_quest_progresses_from_real_resource_and_discovery_signals_and_claims_reward");
+
         Check(EquipmentService.Instance.IsWeaponUnlocked("weapon.training_sword"),
             "starter_weapon_unlocked");
         Check(EquipmentService.Instance.IsArmourUnlocked("armour.traveler"),
