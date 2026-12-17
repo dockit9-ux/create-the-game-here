@@ -727,69 +727,97 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/AncientLeverInteractable.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
             "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
-          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Consolidated into Lever action: ConfigureLever binds a linked bridge and stable ID, timed easing raises the bridge, persistent mechanism state restores bridge elevation on scene load, and mechanism quest signal is emitted.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner and verify the animated interactions and persistence in actual Godot scenes before accepting this source.",
+          "evidence": [
+            "tests/test_world_persistence.py::test_six_unity_world_interactables_are_consolidated_into_typed_godot_actions compares Configure/linked bridge/tween/restore.",
+            "TestRunner: saved_lever_mechanism_restores_linked_bridge_transform.",
+            "WorldPersistentState saves activated mechanism IDs."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/Systems/WorldPersistentState.cs",
-            "godot/Scripts/Systems/WorldService.cs"
+            "godot/Scripts/Systems/WorldPersistentState.cs"
           ],
-          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Consolidated into typed LockedDoor action: the key is checked but deliberately not consumed, the door rotates with a tween, collision disable filters out trigger/Area3D shapes, persistent opened state restores the open pose, and checkpoint/quest signal are issued.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner and verify the animated interactions and persistence in actual Godot scenes before accepting this source.",
+          "evidence": [
+            "tests/test_world_persistence.py::test_six_unity_world_interactables_are_consolidated_into_typed_godot_actions compares key handling, animation, collider filtering and persistent state.",
+            "TestRunner: ancient_door_defaults_match_original_unity_timing; opened_door_disables_solid_collision_but_preserves_trigger_area.",
+            "WorldPersistentState captures opened door IDs."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/CampfireRestInteractable.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/Systems/WorldPersistentState.cs",
-            "godot/Scripts/Systems/WorldService.cs"
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Systems/QuestService.cs"
           ],
-          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Consolidated into Campfire action with serialized finite-safe health/energy/stamina restore values, only interactable while one resource is not full, checkpoint and world.campfire_used objective signal.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner and verify the animated interactions and persistence in actual Godot scenes before accepting this source.",
+          "evidence": [
+            "tests/test_world_persistence.py::test_six_unity_world_interactables_are_consolidated_into_typed_godot_actions compares all three restore channels and signal.",
+            "TestRunner: campfire_restores_only_original_configured_amounts and shrine_does_not_replace_campfire_rest_behavior.",
+            "WorldInteractable.ConfigureCampfire clamps invalid and negative configured restore values."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/ResourceNodeInteractable.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
             "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
-          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Consolidated into Resource action: inventory capacity preflight, exact gather quantity, localized prompt, hide/show meshes and collision, optional timed respawn for temporary nodes, stable world-drop persistence for permanent resources, general/item-specific and additional quest signals.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner and verify the animated interactions and persistence in actual Godot scenes before accepting this source.",
+          "evidence": [
+            "tests/test_world_persistence.py::test_six_unity_world_interactables_are_consolidated_into_typed_godot_actions compares configure/gather/respawn/drop signal behavior.",
+            "TestRunner: unity_resource_node_configure_preserves_locale_quantity_persistence_and_extra_quest_signal; persistent_resource_drop_is_saved_to_world_state; persistent_world_drop_stays_collected_after_scene_reload.",
+            "WorldPersistentState stores collected world-drop IDs."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/Systems/WorldPersistentState.cs",
-            "godot/Scripts/Systems/WorldService.cs"
+            "godot/Scripts/Systems/WorldPersistentState.cs"
           ],
-          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Consolidated into the typed Chest interactable, including capacity preflight for primary/bonus rewards, rollback if a grant fails, currency/heal/energy rewards, stable opened-cache persistence, checkpoint, and treasure quest signal.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner and verify the animated interactions and persistence in actual Godot scenes before accepting this source.",
+          "evidence": [
+            "tests/test_world_persistence.py::test_six_unity_world_interactables_are_consolidated_into_typed_godot_actions compares Unity Configure/CanAcceptRewards/Interact/rollback against Godot OpenCache.",
+            "TestRunner: treasure_defaults_match_original_unity_rewards, unity_treasure_cache_configure_preserves_reward_and_starts_opened_contract, unity_treasure_cache_starts_opened_disables_interaction_without_a_persistent_id.",
+            "WorldPersistentState preserves cache opened IDs in WorldSnapshot."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/WorldShrineInteractable.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/WorldInteractable.cs",
-            "godot/Scripts/Systems/WorldPersistentState.cs",
-            "godot/Scripts/Systems/WorldService.cs"
+            "godot/Scripts/Systems/WorldService.cs",
+            "godot/Scripts/UI/WorldMapCanvas.cs"
           ],
-          "parity_note": "A typed generic interaction host covers these interaction kinds; source-specific persistence, rewards, animations, feedback and edge cases need separate behavioral tests.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Consolidated into Shrine action: Configure binds a typed map-location record, it refuses during region transition, discovery state changes once, then the correct regional map is opened; fast travel remains tied to the discovered location.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner and verify the animated interactions and persistence in actual Godot scenes before accepting this source.",
+          "evidence": [
+            "tests/test_world_persistence.py::test_six_unity_world_interactables_are_consolidated_into_typed_godot_actions compares Configure/discovery/map routing.",
+            "TestRunner: shrine_discovers_location_and_opens_regional_map and shrine_does_not_replace_campfire_rest_behavior.",
+            "WorldService owns location-discovery events and WorldMapCanvas only presents discovered locations."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/DestructibleWorldObject.cs",
