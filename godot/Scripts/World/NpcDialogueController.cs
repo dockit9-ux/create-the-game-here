@@ -66,8 +66,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     public override void _Ready()
     {
         AddToGroup("interactables");
-        CollisionLayer = 0;
-        CollisionMask = 1;
+        CollisionLayer = WorldInteractionLayers.Interactable;
+        CollisionMask = 0;
     }
 
     public bool CanInteract(PlayerCharacter player) =>
