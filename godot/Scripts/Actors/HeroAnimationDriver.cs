@@ -42,8 +42,18 @@ public partial class HeroAnimationDriver : Node
         GodotObject.IsInstanceValid(_animationTree) &&
         _animationTree.Active;
     public bool HasAnimationTree => HasOriginalAnimationRig;
-    public bool HasLocomotionBlendSpace => _animationTree?.TreeRoot is AnimationNodeStateMachine machine &&
-        machine.GetNode(LocomotionState) is AnimationNodeBlendSpace2D;
+    public bool HasLocomotionBlendSpace =>
+        LocomotionBlendPointCount == 5 && LocomotionNodeType == nameof(AnimationNodeBlendSpace2D);
+    public int LocomotionBlendPointCount =>
+        _animationTree?.TreeRoot is AnimationNodeStateMachine root &&
+        root.GetNode(LocomotionState) is AnimationNodeBlendSpace2D blend
+            ? blend.GetBlendPointCount()
+            : 0;
+    public string AnimationTreeRootType => _animationTree?.TreeRoot?.GetType().Name ?? "";
+    public string LocomotionNodeType =>
+        _animationTree?.TreeRoot is AnimationNodeStateMachine root
+            ? root.GetNode(LocomotionState)?.GetType().Name ?? ""
+            : "";
     public int AnimationStateCount =>
         _animationTree?.TreeRoot is AnimationNodeStateMachine machine
             ? machine.GetNodeList().Count
