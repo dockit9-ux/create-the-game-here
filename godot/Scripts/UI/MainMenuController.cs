@@ -297,10 +297,9 @@ public partial class MainMenuController : Control
 
     private static void ApplyPerformanceSettings()
     {
-        if (MobilePerformanceProfile.Instance is not null &&
-            GodotObject.IsInstanceValid(MobilePerformanceProfile.Instance))
-            MobilePerformanceProfile.Instance.Apply();
-        else
+        GameState.Instance.NotifySettingsChanged();
+        if (MobilePerformanceProfile.Instance is null ||
+            !GodotObject.IsInstanceValid(MobilePerformanceProfile.Instance))
             Engine.MaxFps = GameState.Instance.TargetFrameRate;
     }
 
