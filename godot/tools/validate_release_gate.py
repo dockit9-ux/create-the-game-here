@@ -17,6 +17,7 @@ MANIFEST_PATH = ROOT / "Documentation" / "GODOT_RELEASE_ACCEPTANCE.json"
 REQUIRED_GATES = (
     "unity_runtime_source_parity",
     "unity_editor_tool_parity",
+    "unity_test_source_parity",
     "original_blender_and_asset_integrity",
     "complete_hero_and_character_art",
     "five_complete_regions_and_world_streaming",
