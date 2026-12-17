@@ -1,6 +1,6 @@
 # Godot migration known issues
 
-Updated: 2026-12-16. Active branch: `feature/full-source-parity-no-apk`.
+Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 
 ## Toolchain and build acceptance
 
@@ -14,10 +14,10 @@ Updated: 2026-12-16. Active branch: `feature/full-source-parity-no-apk`.
 
 - Four original hero transformation FBX files, Verdant Reach environment LOD0/1/2 and its terrain collision FBX are copied byte-for-byte from the original repository.
 - The original Blender source, generator and art manifest are preserved; the generator is never run during migration.
-- Historical run-94 artifacts predate subsequent asset expansion. Current source tree now contains 52 FBX resources, including 28 rigged actors and four additional-region environment kits; all 28 actor scenes and five region environment scenes pass source-only CI validation. This is not yet visual/device production acceptance.
+- Historical run-94 artifacts predate subsequent asset expansion. Current source tree contains 57 Godot FBX resources: four hero forms, 20 regional environment/collision resources and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants). All 33 actor scenes and five region scenes passed source-only CI import in run #173. This is not final visual/device production acceptance.
 - Missing detailed world interiors, props, audio, base-form hero and final material/visual polish are not replaced with capsules or graybox actor meshes. The five base region environments and actor kits are separate derived Blender outputs; the original master Blender source remains unchanged.
-- C# enemy/boss logic and 10/5 rigged model sets are now integrated. `RegionPopulationComposer` spawns and verifies them in all five regions; AI feel, baked navigation, boss arenas, attack/VFX balance and device QA remain.
-- NPC dialogue/catalogue logic and 13 Blender-derived NPC rigs are now integrated; run #135 verifies NPC actor creation in each of the five regions. Full quest-giver/merchant/trainer placement, shops, schedule/pathing and touchscreen QA remain.
+- C# enemy/boss logic and the 10 enemy / 5 boss rigged sets are integrated. The WorldBuilder population path spawned and verified 30 enemy placements and five regional bosses across all five regions; AI feel, baked navigation, boss arenas, attack/VFX balance and device QA remain.
+- NPC dialogue/catalogue logic, 13 NPC rigs and five merchant rigs are integrated. Run #173 verifies all five NPC/merchant population sets. Merchant controllers load their 11-clip original rigs and open the existing ShopService; complete economy/stock, service interiors, authored shop visuals and touchscreen QA remain.
 - The original hero animation clips must be checked after Godot's FBX importer runs; clip names, skeleton binding, materials and scale are not yet runtime-accepted.
 
 ## Gameplay parity still incomplete
@@ -42,7 +42,7 @@ Updated: 2026-12-16. Active branch: `feature/full-source-parity-no-apk`.
 
 ## Strict asset and cost policy
 
-- No generated character, creature, environment, texture, animation, logo, music or image asset is part of this migration.
+- New assets are authored in Blender derivative source files: 16 regional environment/LOD/collision FBXs and 33 rigged actor FBXs. They are original procedural Blender-authored meshes, not final AAA sculpted art. No external commercial-game assets were copied; original source .blend and original eight FBXs remain unchanged.
 - No paid asset services, paid workers, paid runners, TinyFish, payment card, Codespaces or pay-as-you-go service is used.
 - Standard GitHub-hosted Actions only; if included free allowance is exhausted, stop instead of enabling billing or overages.
 
@@ -94,14 +94,22 @@ Updated: 2026-12-16. Active branch: `feature/full-source-parity-no-apk`.
 - The owner explicitly prohibited any new APK work, export or delivery until the complete game passes every master-prompt gate. Historical APKs are evidence only; the Android export workflow is now manual and fail-closed behind 16 acceptance gates.
 
 
-## Current no-APK source validation and migration work (2026-12-16)
+## Historical no-APK source validation and migration work (2026-12-16)
 
-- Latest completed source-validation run #135 passed 240 Python tests, the .NET 10 solution build, Godot resource import, all 28 actor scene assertions and **201 Godot C# tests / 0 failures**. The final no-APK assertion passed.
-- The current source tree contains 52 FBX resources: four original hero forms, five region environment/collision kits (20 resources total including Verdant) and 28 rigged actor assets (10 enemies, 5 bosses, 13 NPCs). The original hero/Verdant master Blender source remains unchanged.
-- Godot Editor generates the 28 actor scenes. `OriginalActorVisual` loads their skinned meshes and AnimationPlayer; CI plays the required clips for every actor (16 enemy, 19 boss, 8 NPC clips).
-- `RegionPopulationComposer` is the single population implementation called by `WorldBuilder` and the acceptance tests. CI instantiated its real enemy/boss/NPC populations in all five source-derived region roots; all five tests passed.
+- Historical run #135 passed 240 Python tests, the .NET 10 solution build, Godot resource import, all 28 actor scene assertions and 201 Godot C# tests / 0 failures.
+- The current source tree contains 57 FBX resources: four hero forms, 20 region environment/collision resources, and 33 actor assets (10 enemies, 5 bosses, 13 NPCs, 5 merchants). The original Blender master source remains unchanged.
+- Godot Editor generates all 33 actor scenes. `OriginalActorVisual` loads their skinned meshes and AnimationPlayer; CI plays the required clips for every actor (16 enemy, 19 boss, 8 NPC clips).
+- `RegionPopulationComposer` is the single population implementation called by `WorldBuilder` and the acceptance tests. CI instantiated its real enemy/boss/NPC/merchant populations in all five source-derived region roots; all five tests passed.
 - Five region environment wrappers, original LOD0/1/2 and terrain collision, readiness-gated streaming and transactional gate/shrine travel remain integrated. The loader preserves the saved initial transform, uses authored gate spawn markers and preserves selected shrine travel coordinates.
 - This is five-base-environment plus live actor population integration, not a complete open world. Detailed caves/dungeon interiors, populated buildings and service interiors, visible POI props, moving platforms/traps/secrets, baked navigation, patrols/wildlife, complete regional quest chains, original/licensed audio, final base-form hero and visual/material polish remain partial or absent.
 - Blender 5.2.5 read-only validation passed for the preserved master source; the region and actor batches are in separate derived Blender outputs.
 - A non-fatal headless CI shutdown diagnostic remains (cached DummyRenderer/Jolt resources/RIDs, and an uninitialized EditorSettings ADB setting). Test exit code and assertions pass; shutdown cleanup is tracked separately.
 - Release manifest `Documentation/GODOT_RELEASE_ACCEPTANCE.json` still contains 16 required gates and all remain false. Do not enable APK export or mark any gate passed without traceable visual/device/content/QA evidence.
+
+## Latest no-APK source validation and 33-actor integration (2026-12-17)
+
+- Godot source-validation [run #173](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50006223035) passed 240 Python tests, the Godot 4.8 Mono/.NET 10 build, resource import, derived scene assertions and **201 Godot C# tests / 0 failures**. No APK was exported.
+- The current source tree contains 57 Godot FBX resources: four hero forms, 20 regional LOD/collision resources across five regions, and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants).
+- Blender 5.2.5 run #7 generated 16 region FBXs and 33 actor FBXs in derivative .blend sources. The original Blender master, generator inputs and original eight FBXs remain hash-verified and unchanged.
+- Godot Editor created 4 hero scenes, 5 region scenes and 33 actor scenes. Import validation found 20-bone skinned rigs with the required animation clips; each merchant has 11 clips including Trade, Present_Goods and Restock.
+- Runtime population tests passed in all five regions: 30 enemy placements, 5 active regional bosses, 13 NPCs and 5 shopkeepers. Detailed authored world content, final visual art review, quest chains, audio, Arabic font/device review and Realme X2 Pro profiling remain incomplete.
