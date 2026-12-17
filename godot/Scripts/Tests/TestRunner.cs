@@ -1,4 +1,5 @@
 using Godot;
+using System.Threading.Tasks;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
@@ -10,7 +11,7 @@ public partial class TestRunner : Node
     private int _passed;
     private int _failed;
 
-    public override void _Ready()
+    public override async void _Ready()
     {
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
@@ -541,13 +542,13 @@ public partial class TestRunner : Node
 
         Check(TestPlayerSceneDependencies(),
             "player_scene_contains_every_required_runtime_component");
-        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftAwakening.fbx", "Technique_RiftBlast"),
+        Check(await TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftAwakening.fbx", "Technique_RiftBlast"),
             "blender_rift_awakening_has_original_rig_and_clips");
-        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_WildheartAscension.fbx", "Finisher_Wildheart"),
+        Check(await TestHeroAssetImport("res://art/characters/EOTR_Hero_WildheartAscension.fbx", "Finisher_Wildheart"),
             "blender_wildheart_has_original_rig_and_unique_finisher");
-        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_AstralAscendant.fbx", "Technique_CelestialSpear"),
+        Check(await TestHeroAssetImport("res://art/characters/EOTR_Hero_AstralAscendant.fbx", "Technique_CelestialSpear"),
             "blender_astral_has_original_rig_and_unique_technique");
-        Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftSovereign.fbx", "Ultimate_VoidImpact"),
+        Check(await TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftSovereign.fbx", "Ultimate_VoidImpact"),
             "blender_sovereign_has_original_rig_and_unique_ultimate");
         Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
             "original_verdant_environment_lod0_imports");
@@ -1293,7 +1294,7 @@ public partial class TestRunner : Node
         }
     }
 
-    private bool TestHeroAssetImport(string resourcePath, string uniqueClip)
+    private async Task<bool> TestHeroAssetImport(string resourcePath, string uniqueClip)
     {
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         if (packed is null)
@@ -1342,18 +1343,34 @@ public partial class TestRunner : Node
                 bool hasBaseClips = animationDriver.HasClip("Idle") &&
                     animationDriver.HasClip("Walk") && animationDriver.HasClip("Run");
                 bool attackActionStarts = animationDriver.PlayAction("Attack_Light");
+                if (attackActionStarts)
+                {
+                    // State-machine requests are evaluated by the physics AnimationMixer.
+                    // Wait for that real processing boundary instead of reading the "Start"
+                    // state synchronously in the same _Ready callback.
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+                bool attackStateReached =
+                    animationDriver.CurrentAnimationState == "Attack_Light";
+                bool attackLockHeld = animationDriver.IsActionLocked;
+                animationDriver.ReleaseActionLock();
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                bool locomotionRestored =
+                    animationDriver.CurrentAnimationState == "Locomotion" &&
+                    !animationDriver.IsActionLocked;
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
-                    hasRequiredStates && hasBaseClips && attackActionStarts;
+                    hasRequiredStates && hasBaseClips && attackActionStarts &&
+                    attackStateReached && attackLockHeld && locomotionRestored;
                 GD.Print($"[EOTR][ANIMATION_TREE] rig={hasOriginalTree}; " +
                     $"root={animationDriver.AnimationTreeRootType}; " +
                     $"locomotion={animationDriver.LocomotionNodeType}; " +
                     $"blendPoints={animationDriver.LocomotionBlendPointCount}; " +
                     $"states={animationDriver.AnimationStateCount}; " +
-                    $"clips={hasBaseClips}; attack={attackActionStarts}; " +
-                    $"current={animationDriver.CurrentAnimationState}");
-                animationDriver.ReleaseActionLock();
-                animationTreeReady &= animationDriver.CurrentAnimationState == "Locomotion" ||
-                    animationDriver.CurrentAnimationState == "Attack_Light";
+                    $"clips={hasBaseClips}; attackRequest={attackActionStarts}; " +
+                    $"attackReached={attackStateReached}; lockHeld={attackLockHeld}; " +
+                    $"restored={locomotionRestored}; current={animationDriver.CurrentAnimationState}");
                 if (!animationTreeReady)
                     GD.PushError($"AnimationTree/BlendSpace2D acceptance failed for {resourcePath}.");
             }
