@@ -270,7 +270,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("private bool TestQuestProgressSaturatesAndClaimsRewardOnce", runner)
 
         self.assertIn("!IsFinite(amount)", game_state)
-        self.assertIn("!IsFinite(adjustedCost)", game_state)
+        self.assertIn("return IsFinite(adjustedCost) &&", game_state)
         self.assertIn("float.IsFinite(value)", game_state)
         self.assertIn("long accumulated = (long)before + amount", quest_service)
         self.assertIn("(long)GameState.Instance.Currency + amount", inventory)
