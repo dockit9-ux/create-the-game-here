@@ -1457,27 +1457,37 @@ public partial class TestRunner : Node
         try
         {
             MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(model).ToArray();
-            bool HasShader(MeshInstance3D mesh, string shaderPath)
+            bool HasShaderSurface(MeshInstance3D mesh, string shaderPath, string nameToken)
             {
-                for (int surface = 0; surface < (mesh.Mesh?.GetSurfaceCount() ?? 0); surface++)
+                if (mesh.Mesh is null)
+                    return false;
+
+                for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
                 {
                     Material? material = mesh.GetSurfaceOverrideMaterial(surface);
+                    string surfaceName = mesh.Mesh.SurfaceGetName(surface).ToString();
                     if (material is ShaderMaterial shaderMaterial &&
-                        shaderMaterial.Shader?.ResourcePath == shaderPath)
+                        shaderMaterial.Shader?.ResourcePath == shaderPath &&
+                        (mesh.Name.ToString().Contains(nameToken, StringComparison.OrdinalIgnoreCase) ||
+                         surfaceName.Contains(nameToken, StringComparison.OrdinalIgnoreCase)))
                         return true;
                 }
                 return false;
             }
 
             bool water = meshes.Any(mesh =>
-                mesh.Name.ToString().Contains("River", StringComparison.OrdinalIgnoreCase) &&
-                HasShader(mesh, "res://shaders/eotr_water.gdshader"));
+                HasShaderSurface(mesh, "res://shaders/eotr_water.gdshader", "River"));
             bool foliage = meshes.Any(mesh =>
-                (mesh.Name.ToString().Contains("Canopy", StringComparison.OrdinalIgnoreCase) ||
-                 mesh.Name.ToString().Contains("FernBlade", StringComparison.OrdinalIgnoreCase)) &&
-                HasShader(mesh, "res://shaders/eotr_foliage_wind.gdshader"));
+                HasShaderSurface(mesh, "res://shaders/eotr_foliage_wind.gdshader", "Canopy") ||
+                HasShaderSurface(mesh, "res://shaders/eotr_foliage_wind.gdshader", "Fern") ||
+                HasShaderSurface(mesh, "res://shaders/eotr_foliage_wind.gdshader", "Foliage"));
 
-            GD.Print($"[EOTR][NATURE_SHADER] water={water}; foliage={foliage}; sourceMeshes={meshes.Length}");
+            string surfaceReport = string.Join(" | ", meshes.SelectMany(mesh =>
+                Enumerable.Range(0, mesh.Mesh?.GetSurfaceCount() ?? 0).Select(surface =>
+                    $"{mesh.Name}/{mesh.Mesh!.SurfaceGetName(surface)}/" +
+                    $"{(mesh.GetSurfaceOverrideMaterial(surface) as ShaderMaterial)?.Shader?.ResourcePath ?? "no-shader"}")));
+            GD.Print($"[EOTR][NATURE_SHADER] water={water}; foliage={foliage}; " +
+                $"sourceMeshes={meshes.Length}; surfaces={surfaceReport}");
             return water && foliage;
         }
         finally
