@@ -76,6 +76,7 @@ public partial class OpeningCinematic : Control
         {
             Name = "Cinematic3D",
             Stretch = true,
+            StretchShrink = 2,
             MouseFilter = MouseFilterEnum.Ignore
         };
         viewportContainer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -205,10 +206,40 @@ public partial class OpeningCinematic : Control
         for (int i = 0; i < sourceColors.Length; i++)
         {
             float angle = Mathf.Tau * i / sourceColors.Length;
+            Vector3 position = new(
+                Mathf.Cos(angle) * 5.4f,
+                1.6f + Mathf.Sin(angle * 2f) * .45f,
+                -5.5f + Mathf.Sin(angle) * 2f);
+
+            var material = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+                BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+                AlbedoColor = new Color(sourceColors[i].R, sourceColors[i].G, sourceColors[i].B, .9f),
+                EmissionEnabled = true,
+                Emission = sourceColors[i],
+                EmissionEnergyMultiplier = 2.2f
+            };
+            var sourceOrb = new MeshInstance3D
+            {
+                Name = "AncientSourceOrb_" + (i + 1),
+                Position = position,
+                Mesh = new SphereMesh
+                {
+                    Radius = .24f,
+                    Height = .48f,
+                    RadialSegments = 16,
+                    Rings = 8,
+                    Material = material
+                }
+            };
+            parent.AddChild(sourceOrb);
+
             var source = new OmniLight3D
             {
-                Name = "AncientSource_" + (i + 1),
-                Position = new Vector3(Mathf.Cos(angle) * 5.4f, 1.6f, -5.5f + Mathf.Sin(angle) * 2f),
+                Name = "AncientSourceLight_" + (i + 1),
+                Position = position,
                 LightColor = sourceColors[i],
                 LightEnergy = .85f,
                 OmniRange = 5.8f,
@@ -454,7 +485,6 @@ public partial class OpeningCinematic : Control
             return;
 
         _finished = true;
-        _skip?.SetPressedNoSignal(true);
         _fadeTween?.Kill();
 
         Tween fadeOut = CreateTween();
