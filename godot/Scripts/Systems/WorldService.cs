@@ -234,8 +234,23 @@ public partial class WorldService : Node
             .Select(GameCatalog.NormalizeRegionId)
             .Where(id => GameCatalog.Regions.Any(region => region.Id == id)).ToHashSet();
         if (DiscoveredRegions.Count == 0) DiscoveredRegions.Add("verdant_reach");
-        DiscoveredLocations = (locations ?? []).ToHashSet();
-        CompletedBosses = (completedBosses ?? []).ToHashSet();
+        DiscoveredLocations = (locations ?? [])
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Unity v1-v8 stored shrine activation only as a discovered location.
+        // Godot separates discovery from fast-travel activation, so backfill only
+        // locations that the source catalogue identifies as fast-travel shrines.
+        ActivatedShrines = DiscoveredLocations
+            .Where(id => GameCatalog.MapLocations.Any(location =>
+                location.Id == id &&
+                location.Kind == MapLocationKind.Shrine &&
+                location.SupportsFastTravel))
+            .ToHashSet(StringComparer.Ordinal);
+
+        CompletedBosses = (completedBosses ?? [])
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .ToHashSet(StringComparer.Ordinal);
     }
 }
 public sealed class WorldSnapshot
