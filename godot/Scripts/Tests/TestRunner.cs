@@ -777,6 +777,68 @@ public partial class TestRunner : Node
             "generated_sovereign_scene_is_loadable");
         Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
             "generated_verdant_scene_contains_three_lods_and_original_collision");
+        WeaponDefinition safeWeapon = WeaponDefinition.CreateSafe(
+            "weapon.test", "رمح اختبار", "Test Spear", "spear",
+            -1f, -2f, 0f, 0f, -5f, -10, 0);
+        Check(safeWeapon.Id == "weapon.test" &&
+            safeWeapon.Category == "spear" &&
+            Mathf.IsEqualApprox(safeWeapon.LightDamage, .1f) &&
+            Mathf.IsEqualApprox(safeWeapon.HeavyDamage, .1f) &&
+            Mathf.IsEqualApprox(safeWeapon.AttackRadius, .2f) &&
+            Mathf.IsEqualApprox(safeWeapon.AttackReach, .1f) &&
+            Mathf.IsEqualApprox(safeWeapon.EnergyPerHit, 0f) &&
+            safeWeapon.UnlockCost == 0 && safeWeapon.UpgradeCostBase == 1,
+            "unity_weapon_definition_invalid_configuration_is_clamped_in_godot_data_factory");
+
+        QuestDefinition safeQuest = QuestDefinition.CreateSafe(
+            "quest.test", "مهمة اختبار", "وصف", null,
+            -50, -10, "Test Quest", "Description");
+        Check(safeQuest.Id == "quest.test" &&
+            safeQuest.Objectives.Count == 0 &&
+            safeQuest.ExperienceReward == 0 &&
+            safeQuest.CurrencyReward == 0,
+            "unity_quest_definition_null_objectives_and_negative_rewards_are_safely_normalized");
+
+        FormDefinition safeForm = FormDefinition.CreateSafe(
+            "form.test", "UnityTestForm", "تحول اختبار", "Test Form",
+            float.NaN, float.PositiveInfinity, float.NaN,
+            float.NegativeInfinity, float.NaN, "boss.test",
+            new Color(float.NaN, float.PositiveInfinity, -.5f, float.NegativeInfinity));
+        Check(Mathf.IsEqualApprox(safeForm.Duration, 25f) &&
+            Mathf.IsEqualApprox(safeForm.EnergyCost, 35f) &&
+            Mathf.IsEqualApprox(safeForm.DamageMultiplier, 1f) &&
+            Mathf.IsEqualApprox(safeForm.SpeedMultiplier, 1f) &&
+            Mathf.IsEqualApprox(safeForm.DefenseMultiplier, 1f) &&
+            Mathf.IsEqualApprox(safeForm.AuraColor.R, .15f) &&
+            Mathf.IsEqualApprox(safeForm.AuraColor.G, .9f) &&
+            Mathf.IsEqualApprox(safeForm.AuraColor.B, 0f) &&
+            Mathf.IsEqualApprox(safeForm.AuraColor.A, 1f),
+            "unity_transformation_definition_nonfinite_stats_and_aura_channels_are_sanitized");
+
+        var defaultPlayerSave = new PlayerSnapshot();
+        var defaultInventorySave = new InventorySnapshot();
+        var defaultEquipmentSave = new EquipmentSnapshot();
+        var defaultQuestSave = new QuestSnapshot();
+        var defaultWorldSave = new WorldSnapshot();
+        var defaultWorldObjectsSave = new WorldObjectSnapshot();
+        Check(defaultPlayerSave.UnlockedForms is not null &&
+            defaultPlayerSave.Position is { Length: 3 } &&
+            defaultPlayerSave.Rotation is { Length: 4 } &&
+            defaultPlayerSave.TargetFrameRate == 60 &&
+            defaultInventorySave.Items is not null &&
+            defaultEquipmentSave.UnlockedWeapons is not null &&
+            defaultEquipmentSave.UnlockedArmours is not null &&
+            defaultEquipmentSave.WeaponUpgrades is not null &&
+            defaultEquipmentSave.ArmourUpgrades is not null &&
+            defaultQuestSave.ActiveQuests is not null &&
+            defaultQuestSave.CompletedQuests is not null &&
+            defaultWorldSave.DiscoveredRegions is not null &&
+            defaultWorldSave.DiscoveredLocations is not null &&
+            defaultWorldObjectsSave.OpenedCacheIds is not null &&
+            defaultWorldObjectsSave.OpenedDoorIds is not null &&
+            defaultWorldObjectsSave.ActivatedMechanismIds is not null,
+            "unity_save_data_safe_collection_defaults_and_mobile_target_frame_rate_are_preserved");
+
         Check(GameCatalog.Weapons.ContainsKey("weapon.training_sword"), "starter_training_sword_data");
         Check(GameCatalog.Armours.ContainsKey("armour.traveler"), "starter_armour_data");
         Check(GameCatalog.Items.ContainsKey("item.ancient_key"), "ancient_key_item_data");
