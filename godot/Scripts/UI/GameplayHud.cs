@@ -193,7 +193,12 @@ public partial class GameplayHud : CanvasLayer
     private void AddHudButton(Control parent, string text, Vector2 position, Action action)
     {
         Button button = PremiumCanvasUIFactory.CreateButton(
-            parent, "Hud_" + text, text, text, new Vector2(62, 50), action);
+            parent, "Hud_" + text, text, text, new Vector2(62, 50),
+            () =>
+            {
+                AudioManager.Instance.PlayOneShot("ui_confirm", .55f);
+                action();
+            });
         button.Position = position;
     }
 
@@ -769,6 +774,7 @@ public partial class GameplayHud : CanvasLayer
 
     private void TogglePause()
     {
+        AudioManager.Instance.PlayOneShot("ui_confirm", .65f);
         if (_pausePanel is not null && GodotObject.IsInstanceValid(_pausePanel))
         {
             _pausePanel.QueueFree();
