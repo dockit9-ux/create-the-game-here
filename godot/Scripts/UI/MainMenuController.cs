@@ -75,10 +75,12 @@ public partial class MainMenuController : Control
         _continueButton = AddButton("continue", ContinueGame);
         _continueButton.Disabled = !SaveService.Instance.HasAnySave();
         AddButton("new_game", NewGame);
+        AddButton("load", OpenLoadSelection);
         AddButton("save_slot", OpenSlotSelection);
         AddButton("settings", OpenSettings);
         AddButton("language", LocaleService.Instance.ToggleLanguage);
         AddButton("credits", ShowCredits);
+        AddButton("exit", ExitGame);
 
         var version = new Label
         {
@@ -110,7 +112,7 @@ public partial class MainMenuController : Control
         if (!IsInsideTree()) return;
         foreach (Node child in _menu.GetChildren())
             if (child is Button button &&
-                button.Name.ToString() is "continue" or "new_game" or "save_slot" or "settings" or "language" or "credits")
+                button.Name.ToString() is "continue" or "new_game" or "load" or "save_slot" or "settings" or "language" or "credits" or "exit")
                 button.Text = LocaleService.Instance.Text(button.Name);
         if (_menu.GetNodeOrNull<Label>("GameTitle") is Label title)
             title.Text = LocaleService.Instance.Text("game_title");
@@ -182,6 +184,48 @@ public partial class MainMenuController : Control
             SaveService.Instance.SelectSlot(slot);
             GetTree().ChangeSceneToFile("res://scenes/gameplay.tscn");
         }
+    }
+
+    private void OpenLoadSelection()
+    {
+        if (!ShowOverlay(LocaleService.Instance.Text("load"), new Vector2(430, 430), out VBoxContainer? column))
+            return;
+
+        for (int slot = 1; slot <= SaveService.SlotCount; slot++)
+        {
+            int selectedSlot = slot;
+            bool exists = SaveService.Instance.HasSlot(slot);
+            string slotLabel = LocaleService.Instance.IsRtl ? $"الخانة {slot}" : $"Slot {slot}";
+            string stateLabel = exists
+                ? (LocaleService.Instance.IsRtl ? "تحميل الحفظ" : "Load saved progress")
+                : (LocaleService.Instance.IsRtl ? "لا يوجد حفظ" : "No save data");
+            var loadButton = new Button
+            {
+                Name = "LoadSlot_" + slot,
+                Text = $"{slotLabel} — {stateLabel}",
+                Disabled = !exists,
+                CustomMinimumSize = new Vector2(340, 48)
+            };
+            loadButton.Pressed += () =>
+            {
+                if (!SaveService.Instance.LoadSlot(selectedSlot))
+                    return;
+
+                SaveService.Instance.SelectSlot(selectedSlot);
+                CloseOverlay();
+                GetTree().ChangeSceneToFile("res://scenes/gameplay.tscn");
+            };
+            column!.AddChild(loadButton);
+        }
+
+        AddOverlayBackButton(column!);
+        LocaleService.Instance.ApplyDirection(_overlayPanel!);
+    }
+
+    private void ExitGame()
+    {
+        CloseOverlay();
+        GetTree().Quit();
     }
 
     private void OpenSlotSelection()
