@@ -2,6 +2,7 @@ using Godot;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Actors;
 
@@ -12,7 +13,7 @@ public enum EnemyState { Idle, Roaming, Chasing, Attacking, Dead }
 /// The ten original enemy families keep distinct movement, aggro, range, telegraph,
 /// projectile, roaming, flying, ambush, elite and corrupted-regeneration behaviors.
 /// </summary>
-public partial class EnemyCharacter : CharacterBody3D, IDamageable
+public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStreamable
 {
     private static readonly float[] AvoidanceAngles = [0, 25, -25, 50, -50, 75, -75, 105, -105, 145, -145, 180];
 
@@ -102,12 +103,16 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
     private NavigationAgent3D? _navigation;
     private MeshInstance3D? _visual;
     private OriginalActorVisual? _actorVisual;
+    private uint _streamCollisionLayer;
+    private uint _streamCollisionMask;
 
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
     public bool HasPatrolRoute => PatrolWaypoints is not null && PatrolWaypoints.Count >= 2;
 
     public override void _Ready()
     {
+        _streamCollisionLayer = CollisionLayer;
+        _streamCollisionMask = CollisionMask;
         AddToGroup("enemies");
         _homePosition = GlobalPosition;
         _roamDestination = _homePosition;
@@ -125,6 +130,31 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         Target = PlayerTargetResolver.Resolve(GetTree());
         RefreshMaterial();
         PlayActorAnimation("Idle", restart: true);
+    }
+
+    public Vector3 StreamWorldPosition => GlobalPosition;
+    public bool KeepStreamActive => IsBoss;
+
+    public void SetStreamingState(bool visible, bool simulationEnabled)
+    {
+        if (_dead || !GodotObject.IsInstanceValid(this))
+            return;
+
+        if (IsBoss)
+        {
+            visible = true;
+            simulationEnabled = true;
+        }
+
+        Visible = visible;
+        CollisionLayer = simulationEnabled ? _streamCollisionLayer : 0u;
+        CollisionMask = simulationEnabled ? _streamCollisionMask : 0u;
+        ProcessMode = simulationEnabled
+            ? ProcessModeEnum.Inherit
+            : ProcessModeEnum.Disabled;
+        // Preserve normal parent-controlled animation; a dormant actor must not
+        // keep its imported AnimationPlayer running independently.
+        _actorVisual?.SetAlwaysProcess(false);
     }
 
     private bool AttachOriginalActorVisual()
