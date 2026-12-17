@@ -293,8 +293,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 Material? source = mesh.GetSurfaceOverrideMaterial(surface) ??
                     mesh.Mesh.SurfaceGetMaterial(surface);
                 string materialName = source?.ResourceName ?? "";
-                string surfaceName = mesh.Mesh.SurfaceGetName(surface).ToString();
-                string identity = $"{nodeName} {surfaceName} {materialName}";
+                string identity = $"{nodeName} {materialName}";
 
                 bool isWater = meshLooksLikeWater ||
                     identity.Contains("River_Enamel", StringComparison.OrdinalIgnoreCase) ||
