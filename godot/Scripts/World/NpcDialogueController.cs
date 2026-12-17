@@ -118,6 +118,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             !string.IsNullOrWhiteSpace(npc.QuestId) &&
             QuestService.Instance.CompletedQuests.Contains(questId) &&
             npc.CompletionDialogue.Count > 0;
+        // Completed-quest epilogues take priority over the first-encounter graph.
+        _dialogueNodeId = !_usingCompletedQuestDialogue &&
+            npc.DialogueGraph is not null &&
+            npc.DialogueGraph.ContainsKey(npc.DialogueEntryNodeId)
+                ? npc.DialogueEntryNodeId
+                : "";
 
         ActiveSession = this;
         AudioManager.Instance.SetMusicState("dialogue", 1.4f);
@@ -742,7 +748,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         return effect.Type switch
         {
             DialogueEffectType.SetPersistentFlag =>
-                WorldService.Instance.SetPersistentFlag(effect.Value),
+                WorldService.Instance.SetPersistentFlag(effect.Value) ||
+                WorldService.Instance.HasPersistentFlag(effect.Value),
             DialogueEffectType.ClearPersistentFlag =>
                 WorldService.Instance.SetPersistentFlag(effect.Value, false) ||
                 !WorldService.Instance.HasPersistentFlag(effect.Value),
