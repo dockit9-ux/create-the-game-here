@@ -215,7 +215,7 @@ public partial class WorldService : Node
         foreach (FormDefinition form in GameCatalog.Forms.Values)
         {
             if (form.UnlockBossId == bossId)
-                GameState.Instance.UnlockedForms.Add(form.Id);
+                GameState.Instance.UnlockForm(form.Id);
         }
         SaveService.Instance.RequestAutosave();
         return true;
@@ -277,6 +277,7 @@ public partial class WorldService : Node
         PersistentFlags = new(snapshot.PersistentFlags ?? new());
         CurrentWeather = snapshot.CurrentWeather;
         WorldTimeHours = (float)(((snapshot.WorldTimeHours % 24) + 24) % 24);
+        ReconcileBossTransformationUnlocks();
     }
 
     public void RestoreLegacy(string[] regions, string[] locations, string[] completedBosses)
@@ -304,6 +305,18 @@ public partial class WorldService : Node
         CompletedBosses = (completedBosses ?? [])
             .Where(id => !string.IsNullOrWhiteSpace(id))
             .ToHashSet(StringComparer.Ordinal);
+        ReconcileBossTransformationUnlocks();
+    }
+
+    private void ReconcileBossTransformationUnlocks()
+    {
+        // Completed boss milestones are authoritative in Unity saves too.
+        // Restoring progress must grant the same forms as defeating the boss live,
+        // but must not emit unlock notifications or create another save event.
+        foreach (FormDefinition form in GameCatalog.Forms.Values)
+            if (!string.IsNullOrWhiteSpace(form.UnlockBossId) &&
+                CompletedBosses.Contains(form.UnlockBossId))
+                GameState.Instance.UnlockedForms.Add(form.Id);
     }
 }
 public sealed class WorldSnapshot
