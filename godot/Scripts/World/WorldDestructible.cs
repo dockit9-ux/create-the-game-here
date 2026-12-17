@@ -23,6 +23,23 @@ public partial class WorldDestructible : StaticBody3D, IDamageable
     private bool _broken;
     private bool _dropSpawned;
 
+    /// <summary>Unity DestructibleWorldObject.Configure equivalent for runtime-authored props.</summary>
+    public void Configure(
+        string itemId,
+        string arabicName,
+        string englishName,
+        int quantity,
+        string? stableId = null)
+    {
+        LootItemId = itemId ?? "";
+        LootNameArabic = arabicName ?? "مورد";
+        LootNameEnglish = englishName ?? "Resource";
+        LootQuantity = Math.Clamp(quantity, 1, 99);
+        if (!string.IsNullOrWhiteSpace(stableId))
+            PersistentId = stableId.Trim();
+        _health = Math.Max(1f, float.IsFinite(MaximumHealth) ? MaximumHealth : 35f);
+    }
+
     public float CurrentHealth => _health;
     public bool IsBroken => _broken;
     public bool IsAlive => !_broken && _health > 0;
@@ -37,7 +54,11 @@ public partial class WorldDestructible : StaticBody3D, IDamageable
     {
         CollisionLayer = 4;
         CollisionMask = 1;
-        _health = Math.Max(1, MaximumHealth);
+        MaximumHealth = float.IsFinite(MaximumHealth)
+            ? Math.Max(1f, MaximumHealth)
+            : 35f;
+        LootQuantity = Math.Clamp(LootQuantity, 1, 99);
+        _health = MaximumHealth;
         AddToGroup("destructibles");
 
         if (WorldPersistentState.Instance.IsObjectDestroyed(PersistentId))
