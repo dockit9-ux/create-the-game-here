@@ -187,6 +187,15 @@ public partial class WorldService : Node
             !DiscoveredLocations.Add(locationId))
             return false;
 
+        // Unity WorldDiscoveryState has one location-discovery flag. A shrine
+        // authored as a fast-travel point becomes travel-eligible as soon as its
+        // discovery trigger fires; no extra hidden activation action exists.
+        if (GameCatalog.MapLocations.Any(location =>
+            location.Id == locationId &&
+            location.Kind == MapLocationKind.Shrine &&
+            location.SupportsFastTravel))
+            ActivatedShrines.Add(locationId);
+
         LocationDiscovered?.Invoke(locationId);
         QuestSignalBus.Publish("world.location_discovered", 1);
         QuestSignalBus.Publish("world.location_discovered." + locationId, 1);
@@ -237,7 +246,7 @@ public partial class WorldService : Node
             !ActivatedShrines.Contains(location.Id))
             return false;
 
-        return FastTravel(location.RegionId, location.TravelPosition, location.TravelRotation);
+        return FastTravel(location.RegionId, location.TravelPosition, location.SafeTravelRotation);
     }
 
     public static Quaternion NormalizeRotation(Quaternion rotation)
