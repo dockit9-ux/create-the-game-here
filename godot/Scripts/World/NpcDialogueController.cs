@@ -110,6 +110,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             npc.CompletionDialogue.Count > 0;
 
         ActiveSession = this;
+        AudioManager.Instance.SetMusicState("dialogue", 1.4f);
+        AudioManager.Instance.PlayOneShot("ui_confirm", .7f);
         _actorVisual?.Play("Talk", restart: true);
         _actorVisual?.SetAlwaysProcess(true);
         BuildDialogueInterface();
@@ -290,7 +292,11 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             ProcessMode = ProcessModeEnum.Always
         };
         button.AddThemeFontSizeOverride("font_size", 17);
-        button.Pressed += action;
+        button.Pressed += () =>
+        {
+            AudioManager.Instance.PlayOneShot("ui_confirm", .62f);
+            action();
+        };
         return button;
     }
 
@@ -361,6 +367,9 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
 
         if (ActiveSession == this) ActiveSession = null;
         if (GodotObject.IsInstanceValid(layer)) layer.QueueFree();
+        if (AudioManager.Instance.CurrentMusicState == "dialogue")
+            AudioManager.Instance.SetMusicState("explore", 1.4f);
+        AudioManager.Instance.PlayOneShot("ui_back", .55f);
 
         if (IsInsideTree())
             GetTree().Paused = _treeWasPaused;
