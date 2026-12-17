@@ -129,14 +129,28 @@ def main() -> None:
         require(path.is_file(), f"original art source exists: {relative_path}")
         require(git_blob_sha1(path) == expected_sha, f"original art unchanged byte-for-byte: {relative_path}")
 
-    original_generator = ROOT.parent / "Tools/Blender/generate_eotr_assets.py"
-    require(original_generator.is_file(), "original Blender asset generator remains preserved under Tools/Blender")
-    require(
-        git_blob_sha1(original_generator) == "0ede70cf80865aae4717118f5449ba30bac27f01",
-        "original Blender generator unchanged byte-for-byte in its Unity source location",
-    )
-    godot_generator = ROOT / "art/source/generate_eotr_assets.py"
-    require(godot_generator.is_file(), "Godot-side path-adapted Blender generator exists separately")
+    original_blender_tools = {
+        "generate_eotr_assets.py": "0ede70cf80865aae4717118f5449ba30bac27f01",
+        "generate_region_expansions.py": "4a7a59d2381b420348722495d2c1949ce3b63a49",
+        "generate_actor_expansions.py": "d88415cdae1cb392309154ba47acc42750ba6734",
+        "validate_eotr_blend_source.py": "cd9343381f5308a3a947eb73a585ab03cdc5442b",
+    }
+    for filename, expected_sha in original_blender_tools.items():
+        original_tool = ROOT.parent / "Tools/Blender" / filename
+        require(original_tool.is_file(), f"original Blender authoring tool preserved: {filename}")
+        require(
+            git_blob_sha1(original_tool) == expected_sha,
+            f"original Blender authoring tool unchanged byte-for-byte: {filename}",
+        )
+
+    adapted_tools = {
+        "generate_eotr_assets.py",
+        "generate_region_expansions.py",
+        "generate_actor_expansions.py",
+    }
+    for filename in adapted_tools:
+        godot_tool = ROOT / "art/source" / filename
+        require(godot_tool.is_file(), f"Godot-side path-adapted Blender tool exists: {filename}")
 
     # The Godot runtime is C#; Blender and source scripts remain preserved but never run in CI.
     for path in (ROOT / "Scripts").rglob("*.gd"):
