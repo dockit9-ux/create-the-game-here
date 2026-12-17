@@ -200,8 +200,10 @@ public partial class TestRunner : Node
                 spawnedBosses.All(actor => actor.HasOriginalActorVisual) &&
                 spawnedNpcs.All(actor => actor.HasOriginalActorVisual) &&
                 spawnedShopkeepers.All(actor => actor.HasOriginalActorVisual);
+            bool everyMerchantHasShopAnimations = spawnedShopkeepers.All(
+                actor => actor.HasCompleteShopAnimationLibrary);
 
-            Check(populationMatches && everyActorUsesOriginalRig,
+            Check(populationMatches && everyActorUsesOriginalRig && everyMerchantHasShopAnimations,
                 "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
             populationHost.Free();
