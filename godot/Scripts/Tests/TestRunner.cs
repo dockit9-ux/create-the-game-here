@@ -1077,10 +1077,19 @@ public partial class TestRunner : Node
 
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
 
-        // Allow queued nodes, physics shapes and renderer instances to flush
-        // before the headless process exits and reports resource/RID diagnostics.
-        GetTree().CreateTimer(.12).Timeout += () =>
-            GetTree().Quit(_failed == 0 ? 0 : 1);
+        // Let short-lived presentation tweens (notably floating critical-damage
+        // labels) finish before cleanup. Then release every temporary test-scene
+        // child and allow the physics/render servers an additional frame window.
+        // This affects only the headless test runner, never the game runtime.
+        GetTree().CreateTimer(1.0).Timeout += () =>
+        {
+            foreach (Node child in GetChildren())
+                if (GodotObject.IsInstanceValid(child))
+                    child.QueueFree();
+
+            GetTree().CreateTimer(.15).Timeout += () =>
+                GetTree().Quit(_failed == 0 ? 0 : 1);
+        };
     }
 
     private bool TestUnityLegacySaveV8Migration()
