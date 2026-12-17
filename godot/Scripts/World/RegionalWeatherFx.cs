@@ -52,11 +52,13 @@ public partial class RegionalWeatherFx : Node3D
     }
 
     private static float ResolveQualityScale() =>
-        GameState.Instance.QualityPreset switch
+        MobilePerformanceProfile.NormalizePreset(GameState.Instance.QualityPreset) switch
         {
-            "performance" => .55f,
-            "balanced" => .78f,
-            _ => 1f
+            "low" => .45f,
+            "medium" => .65f,
+            "high" => .84f,
+            "ultra" => 1f,
+            _ => .65f
         };
 
     private void OnSettingsChanged()
