@@ -34,15 +34,17 @@ public partial class AudioManager : Node
 
     private const int MixRate = 22050;
     private const int VoiceCount = 8;
+    private const int DialogueVoiceCount = 4;
     private const float MusicBufferSeconds = .42f;
     private const float AmbienceBufferSeconds = .32f;
 
-    private static readonly string[] Buses = ["Music", "SFX", "Ambience"];
+    private static readonly string[] Buses = ["Music", "SFX", "Ambience", "Dialogue"];
     private static readonly string[] CueIds =
     [
         "ui_confirm", "ui_back", "sword_light", "sword_heavy", "hit",
         "critical", "dodge", "parry", "ability", "transformation",
-        "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery"
+        "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery",
+        "dialogue_advance", "dialogue_reveal"
     ];
 
     private static readonly int[][] ChordDegrees =
@@ -60,16 +62,21 @@ public partial class AudioManager : Node
     private readonly Dictionary<string, float[]> _cueSamples = new(StringComparer.Ordinal);
     private readonly Voice[] _voices = Enumerable.Range(0, VoiceCount)
         .Select(_ => new Voice()).ToArray();
+    private readonly Voice[] _dialogueVoices = Enumerable.Range(0, DialogueVoiceCount)
+        .Select(_ => new Voice()).ToArray();
 
     private AudioStreamGenerator? _musicGenerator;
     private AudioStreamGenerator? _ambienceGenerator;
     private AudioStreamGenerator? _sfxGenerator;
+    private AudioStreamGenerator? _dialogueGenerator;
     private AudioStreamGeneratorPlayback? _musicPlayback;
     private AudioStreamGeneratorPlayback? _ambiencePlayback;
     private AudioStreamGeneratorPlayback? _sfxPlayback;
+    private AudioStreamGeneratorPlayback? _dialoguePlayback;
     private AudioStreamPlayer? _musicPlayer;
     private AudioStreamPlayer? _ambiencePlayer;
     private AudioStreamPlayer? _sfxPlayer;
+    private AudioStreamPlayer? _dialoguePlayer;
 
     private ScoreState _scoreState = ScoreState.Menu;
     private ScoreState _stateBeforeTransformation = ScoreState.Explore;
@@ -87,15 +94,18 @@ public partial class AudioManager : Node
     private float _musicFadeSeconds = 2f;
     private uint _noiseState = 0xA341316Cu;
     private int _voiceCursor;
+    private int _dialogueVoiceCursor;
     private int _sfxUnderrunCount;
     private int _musicUnderrunCount;
     private int _ambienceUnderrunCount;
+    private int _dialogueUnderrunCount;
     private bool _initialized;
 
     public bool ProceduralAudioReady =>
         _musicPlayback is not null &&
         _ambiencePlayback is not null &&
-        _sfxPlayback is not null;
+        _sfxPlayback is not null &&
+        _dialoguePlayback is not null;
 
     public bool HasProceduralAudio => _initialized;
     public int AvailableCueCount => _cueSamples.Count;
@@ -103,9 +113,11 @@ public partial class AudioManager : Node
     public string CurrentRegionId => _regionId;
     public string CurrentWeatherId => _weatherId;
     public int ActiveSoundVoices => _voices.Count(voice => voice.Active);
+    public int ActiveDialogueVoices => _dialogueVoices.Count(voice => voice.Active);
     public int MusicUnderruns => _musicUnderrunCount;
     public int AmbienceUnderruns => _ambienceUnderrunCount;
     public int SfxUnderruns => _sfxUnderrunCount;
+    public int DialogueUnderruns => _dialogueUnderrunCount;
 
     public override void _EnterTree() => Instance = this;
 
@@ -168,6 +180,14 @@ public partial class AudioManager : Node
         };
         _sfxPlayer = CreateGeneratorPlayer("OriginalPolyphonicSfx", _sfxGenerator, "SFX");
         _sfxPlayback = _sfxPlayer.GetStreamPlayback() as AudioStreamGeneratorPlayback;
+
+        _dialogueGenerator = new AudioStreamGenerator
+        {
+            MixRate = MixRate,
+            BufferLength = .22f
+        };
+        _dialoguePlayer = CreateGeneratorPlayer("OriginalDialogueCues", _dialogueGenerator, "Dialogue");
+        _dialoguePlayback = _dialoguePlayer.GetStreamPlayback() as AudioStreamGeneratorPlayback;
     }
 
     private AudioStreamPlayer CreateGeneratorPlayer(
@@ -201,6 +221,7 @@ public partial class AudioManager : Node
         FillMusicBuffer();
         FillAmbienceBuffer();
         FillSfxBuffer();
+        FillDialogueBuffer();
     }
 
     public void ApplySavedVolumes()
@@ -209,6 +230,7 @@ public partial class AudioManager : Node
         SetBusVolume("Music", GameState.Instance.MusicVolume);
         SetBusVolume("SFX", GameState.Instance.EffectsVolume);
         SetBusVolume("Ambience", GameState.Instance.AmbienceVolume);
+        SetBusVolume("Dialogue", GameState.Instance.DialogueVolume);
         _musicGainTarget = GameState.Instance.MusicVolume <= .0001f ? 0f : .7f;
         _ambienceGainTarget = GameState.Instance.AmbienceVolume <= .0001f ? 0f : .34f;
     }
@@ -227,6 +249,9 @@ public partial class AudioManager : Node
                 break;
             case "SFX":
                 GameState.Instance.EffectsVolume = volume;
+                break;
+            case "Dialogue":
+                GameState.Instance.DialogueVolume = volume;
                 break;
             case "Ambience":
                 GameState.Instance.AmbienceVolume = volume;
@@ -273,6 +298,35 @@ public partial class AudioManager : Node
 
         // If all channels are busy, replace the voice nearest to completion.
         voice ??= _voices.OrderBy(item => item.Samples.Length - item.Cursor).First();
+        voice.Samples = samples;
+        voice.Cursor = 0;
+        voice.Gain = Math.Clamp(gain, 0f, 2.5f);
+        voice.Pan = Math.Clamp(pan, -1f, 1f);
+        voice.Active = true;
+        return true;
+    }
+
+    public bool PlayDialogueCue(string cueId, float gain = 1f, float pan = 0f)
+    {
+        if (!_cueSamples.TryGetValue(cueId, out float[]? samples) ||
+            GameState.Instance.DialogueVolume <= .0001f)
+            return false;
+
+        Voice? voice = null;
+        for (int offset = 0; offset < _dialogueVoices.Length; offset++)
+        {
+            int index = (_dialogueVoiceCursor + offset) % _dialogueVoices.Length;
+            if (!_dialogueVoices[index].Active)
+            {
+                voice = _dialogueVoices[index];
+                _dialogueVoiceCursor = (index + 1) % _dialogueVoices.Length;
+                break;
+            }
+        }
+
+        voice ??= _dialogueVoices
+            .OrderBy(item => item.Samples.Length - item.Cursor)
+            .First();
         voice.Samples = samples;
         voice.Cursor = 0;
         voice.Gain = Math.Clamp(gain, 0f, 2.5f);
@@ -590,6 +644,45 @@ public partial class AudioManager : Node
         }
     }
 
+    private void FillDialogueBuffer()
+    {
+        if (_dialoguePlayback is null || GameState.Instance.DialogueVolume <= .0001f)
+            return;
+
+        int frames = _dialoguePlayback.GetFramesAvailable();
+        if (frames <= 0)
+        {
+            _dialogueUnderrunCount += _dialoguePlayback.GetSkips();
+            return;
+        }
+
+        float dialogueScale = GameState.Instance.DialogueVolume;
+        for (int i = 0; i < frames; i++)
+        {
+            float left = 0f;
+            float right = 0f;
+            foreach (Voice voice in _dialogueVoices)
+            {
+                if (!voice.Active)
+                    continue;
+
+                if (voice.Cursor >= voice.Samples.Length)
+                {
+                    voice.Active = false;
+                    continue;
+                }
+
+                float sample = voice.Samples[voice.Cursor++] * voice.Gain * dialogueScale;
+                left += sample * (voice.Pan > 0 ? 1f - voice.Pan : 1f);
+                right += sample * (voice.Pan < 0 ? 1f + voice.Pan : 1f);
+            }
+
+            _dialoguePlayback.PushFrame(new Vector2(
+                Mathf.Clamp(left, -.85f, .85f),
+                Mathf.Clamp(right, -.85f, .85f)));
+        }
+    }
+
     private void BuildOriginalSoundCueLibrary()
     {
         _cueSamples["ui_confirm"] = CreateSweep(.12f, 920f, 610f, .16f, .02f, .7f);
@@ -607,6 +700,8 @@ public partial class AudioManager : Node
         _cueSamples["enemy_death"] = CreateSweep(.27f, 180f, 58f, .3f, .38f, .76f);
         _cueSamples["boss_telegraph"] = CreateSweep(.7f, 72f, 196f, .82f, .1f, .86f);
         _cueSamples["discovery"] = CreateSweep(.48f, 520f, 1460f, .42f, .025f, .84f);
+        _cueSamples["dialogue_advance"] = CreateSweep(.075f, 620f, 420f, .14f, .006f, .22f);
+        _cueSamples["dialogue_reveal"] = CreateSweep(.055f, 960f, 680f, .10f, .004f, .16f);
     }
 
     private float[] CreateSweep(
