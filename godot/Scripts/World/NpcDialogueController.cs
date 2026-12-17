@@ -124,6 +124,10 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             npc.DialogueGraph.ContainsKey(npc.DialogueEntryNodeId)
                 ? npc.DialogueEntryNodeId
                 : "";
+        if (!_usingCompletedQuestDialogue && npc.Id == "npc.mira" &&
+            WorldService.Instance.HasPersistentFlag("story.mira.trust") &&
+            npc.DialogueGraph?.ContainsKey("mira_trusted_return") == true)
+            _dialogueNodeId = "mira_trusted_return";
 
         ActiveSession = this;
         AudioManager.Instance.SetMusicState("dialogue", 1.4f);
