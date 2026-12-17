@@ -296,7 +296,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("RegionTransitionRequested.Invoke(id, spawnPosition, NormalizeRotation(spawnRotation), false)", world.replace("\n", " "))
         self.assertIn("FastTravel(MapLocationDefinition location)", world)
         self.assertIn("location.SafeTravelRotation", world)
-        self.assertIn("DiscoverLocation(locationId)", world)
+        self.assertIn("!DiscoveredLocations.Add(locationId)", world)
         self.assertIn("ActivatedShrines.Add(locationId)", world)
         self.assertIn("ResolveCandidateSpawnTransform", loader)
         self.assertIn("requestedRotation: spawnRotation", loader)
@@ -349,7 +349,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertNotIn("TeleportTo", enter_region)
         map_travel = hud[hud.index("private void OpenWorldMapForRegion"):hud.index("private void OpenPauseSettings")]
         self.assertNotIn("_player.TeleportTo(selected.TravelPosition)", map_travel)
-        self.assertIn("if (WorldService.Instance.FastTravel(selected.RegionId, selected.TravelPosition))", map_travel)
+        self.assertIn("if (WorldService.Instance.FastTravel(selected))", map_travel)
 
         self.assertIn("unity_treasure_cache_configure_preserves_reward_and_starts_opened_contract", runner)
         self.assertIn("unity_resource_node_configure_preserves_locale_quantity_persistence_and_extra_quest_signal", runner)
