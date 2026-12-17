@@ -395,6 +395,15 @@ public partial class TestRunner : Node
             Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(false) - 1f) < .001f,
             "camera_impact_respects_reduced_camera_shake_accessibility_setting");
 
+        float idleFov = Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 0f, 8.5f, true, false);
+        float walkFov = Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 5.2f, 8.5f, false, false);
+        float sprintFov = Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 8.5f, 8.5f, true, false);
+        float dodgeFov = Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 8.5f, 8.5f, true, true);
+        Check(Math.Abs(idleFov - 70f) < .001f &&
+            walkFov > idleFov && sprintFov > walkFov &&
+            dodgeFov > sprintFov && dodgeFov <= 77.2f,
+            "dynamic_camera_fov_smoothly_scales_with_walk_sprint_and_dodge_without_idle_zoom");
+
         var damageTestParent = new Node3D { Name = "DamageContractTestParent" };
         var damageTestSource = new Node3D { Name = "DamageContractTestSource" };
         var damageTestEnemy = new Actors.EnemyCharacter
