@@ -13,7 +13,7 @@ public partial class LocaleService : Node
         ["ar"] = new()
         {
             ["game_title"]="أصداء الصدع", ["subtitle"]="رحلة إلى قلب المجهول",
-            ["new_game"]="لعبة جديدة", ["continue"]="متابعة", ["settings"]="الإعدادات",
+            ["new_game"]="لعبة جديدة", ["continue"]="متابعة", ["load"]="تحميل لعبة", ["exit"]="خروج", ["settings"]="الإعدادات",
             ["language"]="اللغة", ["credits"]="الاعتمادات", ["back"]="عودة", ["save_slot"]="خانة الحفظ",
             ["objective"]="الهدف الحالي", ["health"]="الصحة", ["energy"]="الطاقة",
             ["stamina"]="التحمل", ["level"]="المستوى", ["save"]="حفظ",
@@ -32,7 +32,7 @@ public partial class LocaleService : Node
         ["en"] = new()
         {
             ["game_title"]="ECHOES OF THE RIFT", ["subtitle"]="A journey into the unknown",
-            ["new_game"]="New Game", ["continue"]="Continue", ["settings"]="Settings",
+            ["new_game"]="New Game", ["continue"]="Continue", ["load"]="Load Game", ["exit"]="Exit", ["settings"]="Settings",
             ["language"]="Language", ["credits"]="Credits", ["back"]="Back", ["save_slot"]="Save Slot",
             ["objective"]="Current Objective", ["health"]="Health", ["energy"]="Energy",
             ["stamina"]="Stamina", ["level"]="Level", ["save"]="Save",
