@@ -167,6 +167,25 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ETC2/ASTC mobile texture import compression is not enabled", validator)
         self.assertIn("Enforce complete-game release gates before any Android toolchain setup", android_workflow)
 
+    def test_combat_hitstop_is_bounded_overlap_safe_and_restores_on_real_time(self):
+        hitstop = read("godot/Scripts/Systems/CombatHitStopController.cs")
+        project = read("godot/project.godot")
+        player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("CombatHitStopController", project)
+        self.assertIn("ProcessModeEnum.Always", hitstop)
+        self.assertIn("Time.GetTicksUsec()", hitstop)
+        self.assertIn("Math.Max(_restoreAtMicroseconds, requestedDeadline)", hitstop)
+        self.assertIn("Engine.TimeScale = Math.Min(_previousTimeScale, requestedScale)", hitstop)
+        self.assertIn("Engine.TimeScale = _previousTimeScale", hitstop)
+        self.assertIn("if (_active)\n            RestoreTimeScale();", hitstop)
+        self.assertIn("RequestHitStop(.046", player)
+        self.assertIn("RequestHitStop(", enemy)
+        self.assertIn("SanitizeDuration", runner)
+        self.assertIn("SanitizeTimeScale", runner)
+
     def test_mobile_third_person_camera_has_collision_zoom_and_dynamic_fov(self):
         player = read("godot/Scripts/Actors/PlayerCharacter.cs")
         scene = read("godot/scenes/actors/player.tscn")
