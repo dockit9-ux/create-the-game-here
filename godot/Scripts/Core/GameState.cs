@@ -45,6 +45,7 @@ public partial class GameState : Node
     public float ControlScale { get; set; } = 1f;
     public bool LeftHandedLayout { get; set; }
     public string Language { get; set; } = "ar";
+    public float MasterVolume { get; set; } = 1f;
     public float MusicVolume { get; set; } = .8f;
     public float EffectsVolume { get; set; } = 1f;
     public float AmbienceVolume { get; set; } = .8f;
@@ -249,6 +250,7 @@ public partial class GameState : Node
         QualityPreset = QualityPreset, TargetFrameRate = TargetFrameRate,
         CameraSensitivity = CameraSensitivity, ControlScale = ControlScale,
         LeftHandedLayout = LeftHandedLayout, Language = Language,
+        MasterVolume = MasterVolume,
         MusicVolume = MusicVolume, EffectsVolume = EffectsVolume,
         AmbienceVolume = AmbienceVolume, VibrationEnabled = VibrationEnabled,
         ReducedCameraShake = ReducedCameraShake, RenderScale = RenderScale,
@@ -307,6 +309,7 @@ public partial class GameState : Node
         ControlScale = Math.Clamp(s.ControlScale, .7f, 1.5f);
         LeftHandedLayout = s.LeftHandedLayout;
         Language = s.Language is "en" or "1" ? "en" : "ar";
+        MasterVolume = Math.Clamp(s.MasterVolume, 0, 1);
         MusicVolume = Math.Clamp(s.MusicVolume, 0, 1);
         EffectsVolume = Math.Clamp(s.EffectsVolume, 0, 1);
         AmbienceVolume = Math.Clamp(s.AmbienceVolume, 0, 1);
@@ -358,6 +361,7 @@ public sealed class PlayerSnapshot
     public float ControlScale { get; set; } = 1f;
     public bool LeftHandedLayout { get; set; }
     public string Language { get; set; } = "ar";
+    public float MasterVolume { get; set; } = 1f;
     public float MusicVolume { get; set; } = .8f;
     public float EffectsVolume { get; set; } = 1f;
     public float AmbienceVolume { get; set; } = .8f;
