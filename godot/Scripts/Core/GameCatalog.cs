@@ -223,7 +223,44 @@ public sealed record NpcDefinition(string Id, string NameAr, string NameEn,
     IReadOnlyDictionary<string, DialogueNodeDefinition>? DialogueGraph = null,
     string DialogueEntryNodeId = "");
 public sealed record MapLocationDefinition(string Id, string RegionId, string NameAr, string NameEn,
-    MapLocationKind Kind, Vector3 MarkerPosition, Vector3 TravelPosition, bool SupportsFastTravel);
+    MapLocationKind Kind, Vector3 MarkerPosition, Vector3 TravelPosition, bool SupportsFastTravel,
+    Quaternion TravelRotation = default)
+{
+    /// <summary>Unity WorldMapLocationDefinition.Configure equivalent.</summary>
+    public static MapLocationDefinition CreateSafe(
+        string id,
+        string regionId,
+        string arabicName,
+        string englishName,
+        MapLocationKind kind,
+        Vector3 markerPosition,
+        Vector3 travelPosition,
+        Vector3 travelEulerAngles,
+        bool supportsFastTravel)
+    {
+        static Vector3 SafeVector(Vector3 value, Vector3 fallback) =>
+            float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z)
+                ? value
+                : fallback;
+
+        Vector3 safeEuler = SafeVector(travelEulerAngles, Vector3.Zero);
+        Quaternion rotation = Quaternion.FromEuler(safeEuler).Normalized();
+        if (!float.IsFinite(rotation.X) || !float.IsFinite(rotation.Y) ||
+            !float.IsFinite(rotation.Z) || !float.IsFinite(rotation.W))
+            rotation = Quaternion.Identity;
+
+        return new MapLocationDefinition(
+            string.IsNullOrWhiteSpace(id) ? "location.invalid" : id.Trim(),
+            GameCatalog.NormalizeRegionId(regionId ?? ""),
+            arabicName ?? "",
+            string.IsNullOrWhiteSpace(englishName) ? arabicName ?? "" : englishName.Trim(),
+            kind,
+            SafeVector(markerPosition, Vector3.Zero),
+            SafeVector(travelPosition, Vector3.Zero),
+            supportsFastTravel && kind == MapLocationKind.Shrine,
+            rotation);
+    }
+}
 
 public static class GameCatalog
 {
