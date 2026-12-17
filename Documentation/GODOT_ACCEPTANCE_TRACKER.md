@@ -120,3 +120,11 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - Regional GPU particle profiles passed rain/snow/Rift storm/clear switching and bounded budget assertions. Current code also covers blizzard, volcanic ash/embers, fog/toxic mist, wind and heat haze.
 - Candidate region atmosphere/particles remain dormant until WorldRegionLoader commits the scene; only the committed region advances shared world time and emits weather.
 - Headless shutdown still prints resource/renderer/Jolt RID teardown diagnostics after the 207 assertions. These do not fail this validation job, but cleanup is still tracked and no device performance acceptance is implied.
+
+## Latest no-APK acceptance — run #202 (2026-12-17)
+
+- [Run #202](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50037121420) passed on `d509c5b4`: 240 Python tests, Godot 4.8 Mono/.NET 10 build, resource import and 207 Godot C# tests / 0 failures.
+- The five bilingual side quests are tested end-to-end through their actual location/resource/campfire/mechanism signals and their rewards are claimed. Discovery-before-acceptance is explicitly covered.
+- Regional GPU weather rain/snow/Rift storm/clear transitions and bounded particle budgets passed. The code also supports blizzard, volcanic ash/embers, fog/toxic mist, wind and heat haze.
+- Candidate region atmosphere/particles do not progress or emit until the asynchronous world transition is committed; the committed region becomes the single world clock/weather driver.
+- No APK export occurred. Renderer/Jolt teardown diagnostics after test completion remain tracked; no Realme X2 Pro device performance or visual acceptance is implied.
