@@ -287,6 +287,7 @@ public partial class CombatController : Node
                 _attackIsCritical ? "critical" : "hit",
                 _attackIsCritical ? .92f : .52f,
                 Math.Clamp((enemy.GlobalPosition.X - _owner.GlobalPosition.X) * .035f, -0.7f, 0.7f));
+            _owner.TriggerCombatCameraImpact(_attackIsCritical ? .052f : _heavyAttack ? .034f : .018f);
             enemy.ReceiveDamage(new DamageInfo(_attackDamage, enemy.GlobalPosition,
                 (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner,
                 isCritical: _attackIsCritical));
@@ -416,6 +417,7 @@ public partial class CombatController : Node
 
         _cooldowns[abilityId] = ability.Cooldown * GameState.Instance.ProgressionAbilityCooldownMultiplier;
         _owner.PlayAbilityAction(abilityId);
+        _owner.TriggerCombatCameraImpact(ability.Behavior is "RadialBurst" or "DelayedImpact" ? .036f : .022f);
         AudioManager.Instance.PlayOneShot("ability", 1f);
         AudioManager.Instance.RaiseCombatAlert();
 
