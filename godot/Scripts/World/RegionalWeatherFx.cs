@@ -12,8 +12,8 @@ namespace EchoesOfTheRift.World;
 /// </summary>
 public partial class RegionalWeatherFx : Node3D
 {
-    private GPUParticles3D? _precipitation;
-    private GPUParticles3D? _secondary;
+    private GpuParticles3D? _precipitation;
+    private GpuParticles3D? _secondary;
     private PlayerCharacter? _player;
     private string _activeProfile = "";
     private float _qualityScale = 1f;
@@ -150,7 +150,7 @@ public partial class RegionalWeatherFx : Node3D
         }
     }
 
-    private GPUParticles3D CreateSystem(string nodeName, int amount) => new()
+    private GpuParticles3D CreateSystem(string nodeName, int amount) => new()
     {
         Name = nodeName,
         Amount = amount,
@@ -161,7 +161,7 @@ public partial class RegionalWeatherFx : Node3D
         CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
     };
 
-    private void Configure(GPUParticles3D system, int amount, float lifetime, Mesh mesh,
+    private void Configure(GpuParticles3D system, int amount, float lifetime, Mesh mesh,
         Color color, Vector3 direction, float spread, Vector3 gravity,
         float velocityMin, float velocityMax, float scaleMin, float scaleMax,
         Vector3 emissionExtents, bool emission = false)
