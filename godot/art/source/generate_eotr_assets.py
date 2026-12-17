@@ -5,7 +5,7 @@ Pinned authoring tool: Blender 5.2.5 LTS.
 This script uses only Blender's bundled Python API and original procedural geometry.
 Run:
   blender --background --factory-startup --python Tools/Blender/generate_eotr_assets.py -- \
-    --output-dir Assets/EchoesOfTheRift/Art/Generated
+    --output-dir godot/art --source-dir godot/art/source
 """
 from __future__ import annotations
 
@@ -37,7 +37,8 @@ FORM_SPECS = (
 def parse_args():
     raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", default="Assets/EchoesOfTheRift/Art/Generated")
+    parser.add_argument("--output-dir", default="godot/art")
+    parser.add_argument("--source-dir", default="godot/art/source")
     parser.add_argument("--seed", type=int, default=260611)
     return parser.parse_args(raw)
 
@@ -905,9 +906,9 @@ def main():
             (PINNED_BLENDER, tuple(bpy.app.version)))
     random.seed(args.seed)
     output = Path(args.output_dir).resolve()
-    hero_dir = output / "Characters"
-    environment_dir = output / "Environment"
-    source_dir = (Path.cwd() / "Tools/Blender/Generated/Source").resolve()
+    hero_dir = output / "characters"
+    environment_dir = output / "verdant_reach"
+    source_dir = (Path.cwd() / args.source_dir).resolve()
     collision_dir = environment_dir / "Collision"
     for folder in (hero_dir, environment_dir, collision_dir, source_dir):
         folder.mkdir(parents=True, exist_ok=True)
@@ -921,10 +922,10 @@ def main():
 
     manifest = {
         "project": "ECHOES OF THE RIFT",
-        "pipeline": "Blender -> FBX -> Unity ModelImporter -> Prefab/Animator/LODGroup",
+        "pipeline": "Blender -> FBX -> Godot 4.8 FBX importer -> source-derived scenes",
         "blender_version": bpy.app.version_string,
         "license": "Original procedural geometry authored for this repository; no external art assets used.",
-        "units": "1 Blender unit = 1 metre; Z-up source, FBX exported Y-up for Unity",
+        "units": "1 Blender unit = 1 metre; Z-up source, FBX exported Y-up for Godot",
         "assets": [],
     }
 
@@ -986,8 +987,8 @@ def main():
     # Avoid retaining Blender's editor backup next to the authoritative source scene.
     if hasattr(bpy.context.preferences.filepaths, "save_version"):
         bpy.context.preferences.filepaths.save_version = 0
-    blend_path = source_dir / "EOTR_Art_Source.blend"
-    backup_blend_path = source_dir / "EOTR_Art_Source.blend1"
+    blend_path = source_dir / "EOTR_Art_Godot_Derived_Source.blend"
+    backup_blend_path = source_dir / "EOTR_Art_Godot_Derived_Source.blend1"
     if backup_blend_path.exists():
         backup_blend_path.unlink()
 
@@ -999,7 +1000,7 @@ def main():
         "sha256": sha256(blend_path),
     }
 
-    manifest_path = output / "EOTR_Art_Manifest.json"
+    manifest_path = output / "EOTR_Godot_Art_Manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     required = [hero_dir / (item[1] + ".fbx") for item in FORM_SPECS]
