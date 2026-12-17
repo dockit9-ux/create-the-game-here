@@ -95,8 +95,8 @@ class GodotAssetTransferTests(unittest.TestCase):
         self.assertEqual(code["test_csharp"], 7)
         acceptance = code["runtime_and_editor_port_acceptance"]
         self.assertEqual(acceptance["accepted"], 1)
-        self.assertEqual(acceptance["ported_pending_engine_verification"], 13)
-        self.assertEqual(acceptance["partial"], 81)
+        self.assertEqual(acceptance["ported_pending_engine_verification"], 21)
+        self.assertEqual(acceptance["partial"], 73)
         self.assertEqual(
             acceptance["accepted"] + acceptance["ported_pending_engine_verification"] +
             acceptance["partial"],
