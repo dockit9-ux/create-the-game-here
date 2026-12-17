@@ -1225,11 +1225,11 @@ public partial class TestRunner : Node
             "quest_first_objective_second_kill");
         Check(QuestService.Instance.AddProgressBySignal("world.treasure_opened") == 1,
             "quest_second_objective_signal");
-        Check(QuestService.Instance.ActiveQuests["quest.first_echoes"].Completed,
-            "multi_objective_completion_state");
-        Check(QuestService.Instance.ClaimReward("quest.first_echoes"), "quest_reward_once");
-        Check(QuestService.Instance.CompletedQuests.Contains("quest.first_echoes"),
-            "completed_quest_persisted");
+        Check(!QuestService.Instance.ActiveQuests.ContainsKey("quest.first_echoes") &&
+            QuestService.Instance.CompletedQuests.Contains("quest.first_echoes"),
+            "multi_objective_completion_auto_claims_and_persists_completed_quest");
+        Check(!QuestService.Instance.ClaimReward("quest.first_echoes"),
+            "unity_quest_log_rejects_a_second_manual_reward_claim");
         Check(!QuestService.Instance.Accept("quest.first_echoes"), "completed_quest_cannot_repeat");
 
         var regionalSideQuests = new (string NpcId, string QuestId, string[] Signals)[]
