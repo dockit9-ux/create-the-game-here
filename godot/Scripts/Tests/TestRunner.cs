@@ -1060,7 +1060,8 @@ public partial class TestRunner : Node
     {
         const int slot = 3;
         const string fixtureResourcePath = "res://tests/fixtures/unity_save_schema_v8_full.json";
-        using FileAccess? fixture = FileAccess.Open(fixtureResourcePath, FileAccess.ModeFlags.Read);
+        Godot.FileAccess? fixture = Godot.FileAccess.Open(
+            fixtureResourcePath, Godot.FileAccess.ModeFlags.Read);
         if (fixture is null)
         {
             GD.PushError("Unity schema-v8 fixture is missing: " + fixtureResourcePath);
@@ -1068,6 +1069,7 @@ public partial class TestRunner : Node
         }
 
         string fixtureJson = fixture.GetAsText();
+        fixture.Close();
         string userData = OS.GetUserDataDir();
         string saveDirectory = Path.Combine(userData, "saves");
         string legacyPath = Path.Combine(userData, "echoes-save-slot-" + slot + ".json");
