@@ -57,6 +57,9 @@ public partial class CombatController : Node
             : "spiral_core";
 
     public bool IsBlocking { get; private set; }
+    public bool IsAttackWindowActive => _phase == AttackPhase.Active;
+    public bool IsAttackIdle => _phase == AttackPhase.Idle;
+    public float LastAttackDamage => _attackDamage;
 
     public override void _Ready() => _owner = GetParent<PlayerCharacter>();
 
