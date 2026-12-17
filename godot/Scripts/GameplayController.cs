@@ -15,6 +15,8 @@ public partial class GameplayController : Node3D
     public override void _Ready()
     {
         Engine.MaxFps = GameState.Instance.TargetFrameRate;
+        AudioManager.Instance.SetRegion(GameState.Instance.CurrentRegion);
+        AudioManager.Instance.SetMusicState("explore", 2.8f);
         PackedScene? packedPlayer = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
         if (packedPlayer is null)
         {
