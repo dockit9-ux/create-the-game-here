@@ -32,7 +32,8 @@ public partial class TransformationController : Node
             GameState.Instance.UnlockedForms.Contains(GameState.Instance.ActiveForm))
         {
             ActiveForm = GameState.Instance.ActiveForm;
-            _remaining = GameCatalog.Forms[ActiveForm].Duration;
+            _remaining = GameCatalog.Forms[ActiveForm].Duration *
+                GameState.Instance.ProgressionTransformationDurationMultiplier;
         }
     }
 
@@ -69,8 +70,10 @@ public partial class TransformationController : Node
         ActiveForm = formId;
         _selectedIndex = Array.IndexOf(FormOrder, formId);
         GameState.Instance.ActiveForm = formId;
-        _remaining = form.Duration;
-        _cooldownRemaining = Math.Max(0, form.Cooldown);
+        _remaining = form.Duration *
+            GameState.Instance.ProgressionTransformationDurationMultiplier;
+        _cooldownRemaining = Math.Max(0,
+            form.Cooldown * GameState.Instance.ProgressionAbilityCooldownMultiplier);
         _owner.BeginTransformationSequence(formId);
         EmitSignal(SignalName.FormChanged, formId);
         SaveService.Instance.RequestAutosave();
