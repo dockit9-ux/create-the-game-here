@@ -1012,54 +1012,79 @@
       "items": [
         {
           "source": "Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/Core/GameCatalog.cs",
             "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs"
           ],
-          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
-          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+          "parity_note": "The Unity ScriptableObject bootstrap catalogue has a Godot-native immutable typed catalogue for weapons, forms, abilities, skills, quests, NPCs, items, armour, crafting recipes, bosses, regions and map locations. Godot factories validate unsafe data; Arabic/English authored content remains in Godot records.",
+          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "evidence": [
+            "tests/test_unity_editor_tool_migration.py::test_game_data_bootstrapper_is_represented_by_the_godot_catalogue compares all original bootstrap operations and key data identities against GameCatalog.",
+            "godot/Scripts/Core/GameCatalog.cs exposes Weapons, Armours, Items, Recipes, Forms, Abilities, Enemies, Bosses, Skills, QuestList/Quests, Npcs, Regions and MapLocations.",
+            "Godot TestRunner validates boss/region/quest/NPC data and dialogue graph integrity."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/GeneratedArtAssetPostprocessor.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs",
             "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs"
           ],
-          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
-          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+          "parity_note": "Unity model import preprocessing, rig/clip checks, LOD and terrain collision policies are replaced by an EditorScenePostImportPlugin with four hero rigs, actor families, region LOD0/1/2, terrain collision, original material channel retention and mobile shader routing. Source files are preserved untouched.",
+          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "evidence": [
+            "tests/test_unity_editor_tool_migration.py::test_generated_art_postprocessor_is_replaced_by_godot_import_plugin compares Unity postprocessors and Godot import profiles.",
+            "godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs implements ResolveProfile, ValidateHeroRig, ValidateActorRig, ApplyLodProfile, ApplyTerrainCollisionProfile, PBR/material routing.",
+            "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs builds source-derived hero, region and actor scenes from imported FBX."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/UI/MainMenuController.cs",
             "godot/scenes/main_menu.tscn"
           ],
-          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
-          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+          "parity_note": "Unity startup scene generation/build-index ordering is replaced by authored Godot main_menu.tscn and opening_cinematic.tscn, configured as Godot main scene, with save-slot-aware Continue/Load/New Game and opening cinematic transition.",
+          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "evidence": [
+            "tests/test_unity_editor_tool_migration.py::test_main_menu_scene_builder_is_replaced_by_authored_godot_startup_scenes compares Unity startup builder and Godot scene/control routing.",
+            "godot/scenes/main_menu.tscn and godot/scenes/opening_cinematic.tscn are authored scene files.",
+            "MainMenuController routes New Game to opening_cinematic.tscn; OpeningCinematic routes to gameplay.tscn."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/MobileInputProjectSetup.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/project.godot",
             "godot/Scripts/UI/MobileControls.cs"
           ],
-          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
-          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+          "parity_note": "Unity Input System-only project setup is replaced by Godot project InputMap actions plus MobileControls screen-touch, screen-drag, virtual stick, camera swipe, pinch zoom, multi-touch action buttons, cancellation and left-handed layout.",
+          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "evidence": [
+            "tests/test_unity_editor_tool_migration.py::test_mobile_input_project_setup_is_replaced_by_godot_inputmap_and_touch_controls compares the source setup and Godot touch actions.",
+            "godot/project.godot defines movement, jump, sprint, combat, interaction, transformation and ability input actions.",
+            "godot/Scripts/UI/MobileControls.cs handles InputEventScreenTouch/InputEventScreenDrag, simultaneous pointers, safe area, virtual stick, camera and pinch."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/MobileUrpProjectSetup.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/project.godot",
             "godot/addons/eotr_art_pipeline/MobileProjectConfigurationValidator.cs",
             "godot/Scripts/Systems/MobilePerformanceProfile.cs"
           ],
-          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
-          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+          "parity_note": "Unity URP asset creation is intentionally superseded rather than copied: the Android project uses Godot Mobile renderer, ETC2/ASTC texture import, validated input/physics settings and four live Low/Medium/High/Ultra mobile profiles. Unsupported Forward+ desktop effects are explicitly excluded.",
+          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "evidence": [
+            "tests/test_unity_editor_tool_migration.py::test_mobile_urp_setup_is_replaced_by_android_mobile_renderer_and_quality_validator compares the original URP platform gate and mobile renderer replacement.",
+            "godot/project.godot selects renderer/rendering_method=mobile and import_etc2_astc.",
+            "MobileProjectConfigurationValidator validates Android configuration; MobilePerformanceProfile applies four mobile quality presets, shadow/AA/LOD/reflection budgets."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/PremiumUiProjectSetup.cs",
@@ -1067,38 +1092,57 @@
           "godot_targets": [
             "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
           ],
-          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
-          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+          "parity_note": "Godot Premium Theme, safe-area responsive controls, RTL direction and interface builders replace Unity TextMeshPro UI setup. The repository contains no Arabic-capable font asset; verified shaping/ligature/font coverage is still missing.",
+          "next_action": "Add a licensed redistributable Arabic-capable TTF/OTF font, assign it to the Godot mobile Theme, then verify shaping, mixed RTL/LTR, punctuation, clipping and screenshots on the Android target device.",
+          "evidence": [
+            "tests/test_unity_editor_tool_migration.py::test_premium_ui_setup_has_a_godot_theme_replacement_but_preserves_open_arabic_font_gap confirms Godot Theme/UI replacement and explicitly scans for absent font binaries.",
+            "Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md records the missing redistributable Arabic font and required physical Android shaping/layout checks."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/WorldBuilder.cs",
             "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs"
           ],
-          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
-          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+          "parity_note": "The Unity primitive/graybox scene generator is superseded by five Godot region wrappers which load original FBX-derived region scenes asynchronously, validate geometry/collision and spawn catalogued original hero-adjacent actors, bosses, NPCs and merchants. No graybox is accepted as final world art.",
+          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "evidence": [
+            "tests/test_unity_editor_tool_migration.py::test_graybox_scene_builder_is_superseded_by_original_art_region_world_builders compares Unity generated scene categories with original-art Godot builders.",
+            "godot/Scripts/World/WorldBuilder.cs uses LoadThreadedRequest and rejects missing authored geometry/collision.",
+            "RegionSceneCatalog maps five original region art scenes; RegionPopulationComposer populates 30 enemies, five bosses, 13 NPCs and five shopkeepers."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/UnityAndroidBuild.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             ".github/workflows/godot-android.yml",
             ".github/workflows/godot-source-validation.yml"
           ],
-          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
-          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+          "parity_note": "Unity BuildPipeline/Android PlayerSettings is superseded by a Godot ARM64 Android workflow using Godot 4.8 Mono/.NET 10 and pinned Android SDK/NDK/export templates. Export requires a manual final-acceptance confirmation and all release manifest gates, with no APK in source validation.",
+          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "evidence": [
+            "tests/test_unity_editor_tool_migration.py::test_unity_android_build_tool_is_replaced_by_release_gated_godot_android_workflow verifies the Unity build path is replaced by the locked Android workflow.",
+            "github workflow godot-android.yml confirms final_acceptance_confirmed, validation before toolchain setup, Godot Android export template verification and ARM64 ABI check.",
+            "godot/tools/validate_release_gate.py enforces the full release acceptance manifest."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/scenes/test_runner.tscn",
             "godot/Scripts/Tests/TestRunner.cs"
           ],
-          "parity_note": "Godot/CI equivalents exist, but the original editor operation must be compared, preserved or explicitly superseded and tested.",
-          "next_action": "Record the exact original operation, verify the Godot editor-plugin/CI equivalent, and add an automated check or documented reason before accepting."
+          "parity_note": "The Unity graybox validation scene generator is superseded by a Godot-native headless TestRunner scene that exercises gameplay, world discovery, quest/save persistence, actor rig import, combat, input configuration and region population. It does not become the player-facing scene.",
+          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "evidence": [
+            "tests/test_unity_editor_tool_migration.py::test_validation_scene_builder_is_replaced_by_godot_headless_test_runner_scene compares original Unity validation setup and Godot TestRunner scene.",
+            "godot/scenes/test_runner.tscn instantiates Scripts/Tests/TestRunner.cs.",
+            "godot/Scripts/Tests/TestRunner.cs contains region catalogue/population, source asset import, combat, save, dialogue and resource tests."
+          ]
         }
       ]
     },
