@@ -125,3 +125,11 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - The five added regional quests were tested with events both before and after acceptance. Signal history passed a QuestSnapshot roundtrip and an actual SaveService slot 2 disk save/load roundtrip.
 - History changes request the existing 1.2-second debounced autosave. Old Unity saves did not contain arbitrary event history, so missing historical resource counts cannot be reconstructed; the source save is retained and only safe world-state backfills are used.
 - The no-APK import validator now accepts only the exact two known Godot 4.8 headless Android EditorSettings shutdown messages (one each at most). Other importer errors remain fatal.
+
+## Enforced per-file source parity gate (2026-12-17)
+
+- `godot/metadata/unity_source_parity.json` inventories every preserved Unity runtime C# script and every Unity Editor C# tool individually: **86 runtime files and 9 editor tools**.
+- Each inventory row records a concrete Godot destination, an honest `partial`/`pending` state, a parity note and a required next action. A destination mapping is explicitly **not** accepted behavioral parity.
+- `godot/tools/validate_source_parity.py` compares the manifest against the live Unity source tree, rejects duplicate or omitted source files, checks every mapped Godot destination, requires evidence before an item can be accepted, and prevents the release manifest from claiming source parity while any item remains open.
+- `.github/workflows/godot-source-validation.yml` runs this audit as part of the normal source-only CI. It does not export an APK.
+- At this checkpoint, **0/86 runtime files and 0/9 editor tools are accepted as complete parity**. The mapped items remain partial until each behavior and its edge cases are tested. Existing 16 final release gates remain locked.
