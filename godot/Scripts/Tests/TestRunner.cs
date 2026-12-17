@@ -578,6 +578,8 @@ public partial class TestRunner : Node
             GameCatalog.Forms["astral_ascendant"].UnlockBossId == "boss.frost_warden" &&
             GameCatalog.Forms["rift_sovereign"].UnlockBossId == "boss.mire_oracle",
             "boss_milestone_unlock_requirements_match_unity");
+        Check(TestTransformationMilestoneUnlockParity(),
+            "unity_transformation_milestones_unlock_only_the_matching_form_once_and_restore_without_notifications");
         Check(GameCatalog.Abilities.Count == 8, "eight_energy_techniques");
         Check(Math.Abs(AbilityTuning.DashInvulnerabilitySeconds - .18f) < .001f &&
             Math.Abs(AbilityTuning.GodotDashTravelSeconds - .18f) < .001f,
@@ -2059,6 +2061,81 @@ public partial class TestRunner : Node
         parent.QueueFree();
         return released && sameInstanceAndNewLease &&
             !staleReleaseResult && currentLeaseStillActive;
+    }
+
+    private bool TestTransformationMilestoneUnlockParity()
+    {
+        GameState state = GameState.Instance;
+        WorldService world = WorldService.Instance;
+        QuestSnapshot questSnapshot = QuestService.Instance.Capture();
+        PlayerSnapshot playerSnapshot = state.Capture();
+        WorldSnapshot worldSnapshot = world.Capture();
+
+        void OnFormUnlocked(string formId)
+        {
+            unlockedNotifications++;
+            lastUnlockedForm = formId;
+        }
+
+        int unlockedNotifications = 0;
+        string lastUnlockedForm = "";
+
+        try
+        {
+            state.UnlockedForms = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "rift_awakening"
+            };
+            world.Restore(new WorldSnapshot
+            {
+                DiscoveredRegions = ["verdant_reach"],
+                CompletedBosses = [],
+                WorldTimeHours = 9
+            });
+            state.FormUnlocked += OnFormUnlocked;
+
+            bool guardianRecorded = world.MarkBossDefeated("boss.verdant_guardian");
+            bool guardianDuplicateRejected = !world.MarkBossDefeated("boss.verdant_guardian");
+            bool onlyWildheartUnlocked =
+                state.UnlockedForms.SetEquals(["rift_awakening", "wildheart_ascension"]);
+            bool oneUnlockNotification = unlockedNotifications == 1 &&
+                lastUnlockedForm == "wildheart_ascension";
+
+            state.UnlockedForms = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "rift_awakening"
+            };
+            world.Restore(new WorldSnapshot
+            {
+                DiscoveredRegions = ["verdant_reach"],
+                CompletedBosses = ["boss.frost_warden"],
+                WorldTimeHours = 9
+            });
+            bool modernSaveReconcilesBossMilestone =
+                state.UnlockedForms.SetEquals(["rift_awakening", "astral_ascendant"]);
+            bool modernRestoreEmitsNoUnlockNotification = unlockedNotifications == 1;
+
+            state.UnlockedForms = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "rift_awakening"
+            };
+            world.RestoreLegacy(["VerdantReach"], [], ["boss.mire_oracle"]);
+            bool unityLegacySaveReconcilesBossMilestone =
+                state.UnlockedForms.SetEquals(["rift_awakening", "rift_sovereign"]);
+            bool legacyRestoreEmitsNoUnlockNotification = unlockedNotifications == 1;
+
+            return guardianRecorded && guardianDuplicateRejected &&
+                onlyWildheartUnlocked && oneUnlockNotification &&
+                modernSaveReconcilesBossMilestone && modernRestoreEmitsNoUnlockNotification &&
+                unityLegacySaveReconcilesBossMilestone && legacyRestoreEmitsNoUnlockNotification;
+        }
+        finally
+        {
+            state.FormUnlocked -= OnFormUnlocked;
+            world.Restore(worldSnapshot);
+            state.Restore(playerSnapshot);
+            QuestService.Instance.Restore(questSnapshot);
+        }
     }
 
     private bool TestQuestProgressSaturatesAndClaimsRewardOnce()
