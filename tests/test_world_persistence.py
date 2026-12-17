@@ -33,6 +33,26 @@ class WorldPersistenceTests(unittest.TestCase):
         self.assertIn("worldPersistentState?.Capture(data)", source)
         self.assertIn("worldPersistentState?.Restore(data)", source)
 
+    def test_world_discovery_trigger_configure_contracts_match_unity_sources(self):
+        region_spawn_unity = read("Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs")
+        region_trigger_unity = read("Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs")
+        location_trigger_unity = read("Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs")
+        region_spawn_godot = read("godot/Scripts/World/RegionSpawnPoint.cs")
+        region_trigger_godot = read("godot/Scripts/World/RegionDiscoveryTrigger.cs")
+        location_trigger_godot = read("godot/Scripts/World/WorldLocationTrigger.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("public void Configure(string id)", region_spawn_unity)
+        self.assertIn("public void Configure(string regionId)", region_spawn_godot)
+        self.assertIn("public void Configure(string id)", region_trigger_unity)
+        self.assertIn("public void Configure(string regionId)", region_trigger_godot)
+        self.assertIn("public void Configure(WorldMapLocationDefinition definition, WorldDiscoveryState discovery)", location_trigger_unity)
+        self.assertIn("public void Configure(MapLocationDefinition? location, WorldService? discoveryService)", location_trigger_godot)
+        self.assertIn("public bool DiscoverNow()", region_trigger_godot)
+        self.assertIn("public bool DiscoverNow()", location_trigger_godot)
+        self.assertIn("explicitMapTriggerConfigurationParity", runner)
+        self.assertIn("unity_region_spawn_and_discovery_components_preserve_runtime_configure_contracts", runner)
+
     def test_world_interactables_mark_and_restore_stable_ids(self):
         chest = read("Assets/EchoesOfTheRift/Runtime/World/TreasureCache.cs")
         door = read("Assets/EchoesOfTheRift/Runtime/World/AncientLockedDoorInteractable.cs")
