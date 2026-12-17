@@ -11,7 +11,7 @@ public partial class SaveService : Node
 {
     public static SaveService Instance { get; private set; } = null!;
     public const int SlotCount = 3;
-    private const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 2;
     private const string LegacySlotPrefix = "echoes-save-slot-";
     private const string LegacySingleSave = "echoes-save.json";
     private bool _autosaveRequested;
