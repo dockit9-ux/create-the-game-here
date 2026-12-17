@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 8,
+  "currentRegion": "EmberScar",
+  "playerPosition": { "x": -14.5, "y": 2.75, "z": 19.25 },
+  "playerRotation": { "x": 0.0, "y": 0.7071068, "z": 0.0, "w": 0.7071068 },
+  "playerLevel": 17,
+  "experience": 12345,
+  "skillPoints": 6,
+  "vitality": 5,
+  "strength": 6,
+  "agility": 7,
+  "spirit": 8,
+  "health": 144.0,
+  "energy": 86.0,
+  "stamina": 73.0,
+  "equippedWeaponId": "weapon.greatsword",
+  "equippedArmourId": "armour.emberplate",
+  "unlockedWeaponIds": [
+    "weapon.training_sword",
+    "weapon.greatsword"
+  ],
+  "unlockedArmourIds": [
+    "armour.traveler",
+    "armour.emberplate"
+  ],
+  "weaponUpgrades": [
+    { "weaponId": "weapon.greatsword", "level": 2 }
+  ],
+  "armourUpgrades": [
+    { "armourId": "armour.emberplate", "level": 1 }
+  ],
+  "inventoryItemIds": [ "item.iron_ore" ],
+  "inventoryStacks": [
+    { "itemId": "item.ember_core", "quantity": 3 },
+    { "itemId": "item.rift_shard", "quantity": 7 }
+  ],
+  "currency": 4321,
+  "languageIndex": 1,
+  "unlockedTransformationIds": [
+    "form.rift_awakening",
+    "form.wildheart_ascension"
+  ],
+  "unlockedSkillIds": [
+    "skill.physical.power_strike",
+    "skill.weapon.discipline"
+  ],
+  "completedQuestIds": [ "quest.first_echoes" ],
+  "activeQuestProgress": [
+    {
+      "questId": "quest.rift_hunt",
+      "objectives": [
+        { "objectiveId": "rift_hunt.defeat_stalkers", "progress": 1 }
+      ]
+    }
+  ],
+  "completedBossIds": [ "boss.verdant_guardian" ],
+  "discoveredRegionIds": [ "VerdantReach", "EmberScar" ],
+  "discoveredLocationIds": [
+    "loc.verdant.shrine",
+    "loc.ember.shrine",
+    "loc.ember.crater"
+  ],
+  "openedCacheIds": [ "verdant.cache.fixture" ],
+  "openedDoorIds": [ "verdant.door.fixture" ],
+  "activatedMechanismIds": [ "verdant.bridge.lever.fixture" ],
+  "destroyedObjectIds": [ "verdant.barrel.fixture" ],
+  "collectedWorldDropIds": [ "verdant.drop.fixture" ],
+  "qualityPreset": 2,
+  "targetFrameRate": 60,
+  "cameraSensitivity": 0.12,
+  "controlScale": 1.2,
+  "leftHandedLayout": true,
+  "vibrationEnabled": false,
+  "reducedCameraShake": false,
+  "musicVolume": 0.45,
+  "soundEffectsVolume": 0.65,
+  "ambienceVolume": 0.35,
+  "renderScale": 0.82,
+  "textureMipmapLimit": 2,
+  "shadowsEnabled": true,
+  "shadowQuality": 2,
+  "shadowDistance": 50.0,
+  "lodDetailScale": 1.25,
+  "softParticles": true
+}
