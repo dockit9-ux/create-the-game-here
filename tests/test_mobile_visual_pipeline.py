@@ -180,6 +180,11 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("RegionActorStreamingManager", builder)
         self.assertIn("FullSimulationRadius = 38f", builder)
         self.assertIn("VisibilityRadius = 72f", builder)
+        self.assertIn("_managedInstanceIds", manager)
+        self.assertIn("node.SetStreamingState(true, true)", manager)
+        exit_body = manager[manager.index("public override void _ExitTree"):]
+        self.assertIn("foreach (ulong instanceId in _managedInstanceIds)", exit_body)
+        self.assertNotIn('GetNodesInGroup(group)', exit_body)
 
     def test_in_game_pause_menu_exposes_full_mobile_settings_and_remains_paused(self):
         hud = read("godot/Scripts/UI/GameplayHud.cs")
