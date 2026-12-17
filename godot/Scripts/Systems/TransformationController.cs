@@ -80,13 +80,8 @@ public partial class TransformationController : Node
         return true;
     }
 
-    public bool Unlock(string formId)
-    {
-        if (!GameCatalog.Forms.ContainsKey(formId)) return false;
-        bool added = GameState.Instance.UnlockedForms.Add(formId);
-        if (added) SaveService.Instance.RequestAutosave();
-        return added;
-    }
+    public bool Unlock(string formId) =>
+        GameState.Instance.UnlockForm(formId);
 
     public void Deactivate()
     {
