@@ -44,7 +44,10 @@ public partial class AudioManager : Node
         "ui_confirm", "ui_back", "sword_light", "sword_heavy", "hit",
         "critical", "dodge", "parry", "ability", "transformation",
         "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery",
-        "dialogue_advance", "dialogue_reveal"
+        "dialogue_advance", "dialogue_reveal",
+        "weather_clear", "weather_rain", "weather_snow", "weather_blizzard",
+        "weather_ash", "weather_rift_storm", "weather_eclipse", "weather_fog",
+        "weather_toxic_mist", "weather_wind", "weather_heat_haze"
     ];
 
     private static readonly int[][] ChordDegrees =
