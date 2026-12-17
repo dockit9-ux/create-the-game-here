@@ -810,36 +810,51 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/RegionDiscoveryTrigger.cs",
             "godot/Scripts/World/WorldLocationTrigger.cs",
             "godot/Scripts/Systems/WorldPersistentState.cs"
           ],
-          "parity_note": "Discovery triggers and persistent flags exist; all discovery requirements, map filtering and restore cases remain partial.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "The original Configure(string), one-shot discovery rule, known-region validation and RegionDiscovered event are ported to an Area3D using WorldService. Direct engine test remains deferred.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner after the remaining migration work is complete; only then promote this item to accepted.",
+          "evidence": [
+            "Source and Godot methods compared: Configure, DiscoverNow, body-entered player gate.",
+            "Godot/Scripts/Tests/TestRunner.cs: unity_region_discovery_state_emits_one_region_discovered_event_and_persists_discovery.",
+            "Godot/Scripts/Tests/TestRunner.cs: unity_region_spawn_and_discovery_components_preserve_runtime_configure_contracts."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/RegionDiscoveryTrigger.cs",
             "godot/Scripts/World/WorldLocationTrigger.cs",
             "godot/Scripts/Systems/WorldPersistentState.cs"
           ],
-          "parity_note": "Discovery triggers and persistent flags exist; all discovery requirements, map filtering and restore cases remain partial.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "The original location definition/discovery-state Configure contract, one-shot discovery, and broad plus location-specific quest signals are ported to WorldLocationTrigger + WorldService. Runtime engine verification remains deferred.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner after the remaining migration work is complete; only then promote this item to accepted.",
+          "evidence": [
+            "Godot WorldLocationTrigger supports Configure(MapLocationDefinition), Configure(MapLocationDefinition, WorldService), Configure(string) and DiscoverNow.",
+            "Godot/Scripts/Tests/TestRunner.cs: unity_world_map_discovery_trigger_emits_broad_and_location_specific_quest_signals_once.",
+            "Godot/Scripts/Tests/TestRunner.cs: unity_region_spawn_and_discovery_components_preserve_runtime_configure_contracts checks the explicit discovery service overload."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/World/RegionSpawnPoint.cs",
             "godot/Scripts/World/WorldRegionLoader.cs",
             "godot/Scripts/World/RegionSceneCatalog.cs"
           ],
-          "parity_note": "Asynchronous region loading and spawn policy exist; navigation, rollback, repeated transitions and physical-device streaming need acceptance.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "The original serialized RegionId and Configure(string) contract are ported to a Marker3D, normalized through the Godot region catalogue, and used by authored spawn transform resolution. Godot TestRunner covers direct Configure behavior.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner after the remaining migration work is complete; only then promote this item to accepted.",
+          "evidence": [
+            "Source and Godot API compared: RegionId + Configure(string) preserved with canonical ID normalization.",
+            "Godot/Scripts/Tests/TestRunner.cs: unity_region_spawn_and_discovery_components_preserve_runtime_configure_contracts checks EmberScar -> ember_scar.",
+            "Godot/Scripts/Systems/WorldService.cs resolves the authored region marker position and rotation."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/WorldRegionGate.cs",
@@ -875,23 +890,33 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/WorldDiscoveryState.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
-          "parity_note": "Discovery, shrine, mechanism and world flag persistence exist; all original state fields and save migration cases need comparison.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "The original known-region/location validation, duplicate-safe discovery, discovery events and save/restore collections are consolidated in the Godot WorldService and WorldSnapshot. The Godot snapshot carries extra weather, shrine and persistent progression state; direct engine verification remains deferred.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner after the remaining migration work is complete; only then promote this item to accepted.",
+          "evidence": [
+            "Godot/Scripts/Systems/WorldService.cs exposes RegionDiscovered and LocationDiscovered, catalog validation and duplicate-safe DiscoverRegion/DiscoverLocation.",
+            "Godot/Scripts/Systems/WorldService.cs Capture, Restore and RestoreLegacy retain validated discovered region/location IDs.",
+            "Godot/Scripts/Tests/TestRunner.cs covers discovery events, duplicate suppression, quest signals and world snapshot roundtrip."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/WorldPersistentState.cs",
-          "status": "partial",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/Systems/WorldPersistentState.cs",
             "godot/Scripts/Systems/WorldService.cs"
           ],
-          "parity_note": "Discovery, shrine, mechanism and world flag persistence exist; all original state fields and save migration cases need comparison.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "All five original persistent world-object categories (opened caches, opened doors, activated mechanisms, destroyed objects and collected world drops) are implemented by Godot WorldPersistentState with capture/restore and duplicate-safe marking. Runtime scene tests cover restored levers, doors, drops and destructibles; engine run remains deferred.",
+          "next_action": "Run the deferred Godot 4.8/.NET 10 TestRunner after the remaining migration work is complete; only then promote this item to accepted.",
+          "evidence": [
+            "Godot/Scripts/Systems/WorldPersistentState.cs preserves all five Is/Mark APIs and snapshot fields.",
+            "Godot/Scripts/Tests/TestRunner.cs: saved_lever_mechanism_restores_linked_bridge_transform and opened_door_disables_solid_collision_but_preserves_trigger_area.",
+            "Godot/Scripts/Tests/TestRunner.cs: persistent_resource_drop_is_saved_to_world_state, persistent_world_drop_stays_collected_after_scene_reload and destroyed_object_does_not_duplicate_collected_drop_after_reload."
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/World/WorldMapController.cs",
