@@ -20,6 +20,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     private Node3D _cameraPivot = null!;
     private Camera3D _camera = null!;
     private SpringArm3D _cameraArm = null!;
+    private float _baseCameraFov = 70f;
     private TransformationCinematicDirector _transformationDirector = null!;
     private Tween? _cameraImpactTween;
     private CombatController _combat = null!;
@@ -58,6 +59,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _cameraPivot = GetNode<Node3D>("CameraPivot");
         _cameraArm = GetNode<SpringArm3D>("CameraPivot/SpringArm3D");
         _camera = GetNode<Camera3D>("CameraPivot/SpringArm3D/Camera3D");
+        _baseCameraFov = _camera.Fov;
         _transformationDirector = new TransformationCinematicDirector
         {
             Name = "TransformationCinematicDirector"
@@ -76,6 +78,44 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             GlobalRotation = GameState.Instance.PlayerRotation.GetEuler();
         ApplyFormVisual(string.IsNullOrEmpty(GameState.Instance.ActiveForm)
             ? "rift_awakening" : GameState.Instance.ActiveForm);
+    }
+
+    public static float ComputeDynamicCameraFov(
+        float baseFov, float horizontalSpeed, float maximumSpeed,
+        bool sprinting, bool dodging)
+    {
+        float safeBase = float.IsFinite(baseFov) ? Mathf.Clamp(baseFov, 45f, 100f) : 70f;
+        float safeMaximum = float.IsFinite(maximumSpeed)
+            ? Math.Max(.1f, maximumSpeed)
+            : 8.5f;
+        float safeSpeed = float.IsFinite(horizontalSpeed)
+            ? Math.Max(0f, horizontalSpeed)
+            : 0f;
+        float movement = Mathf.Clamp(safeSpeed / safeMaximum, 0f, 1f);
+        float sprintExpansion = sprinting ? 5.0f : 1.35f;
+        float dodgeExpansion = dodging ? 2.1f : 0f;
+        return Mathf.Clamp(safeBase + movement * sprintExpansion + dodgeExpansion,
+            safeBase, safeBase + 7.2f);
+    }
+
+    public override void _Process(double deltaValue)
+    {
+        if (_camera is null || !GodotObject.IsInstanceValid(_camera) ||
+            !_camera.IsInsideTree() || _transformationLocked || deltaValue <= 0)
+            return;
+
+        float horizontalSpeed = new Vector2(Velocity.X, Velocity.Z).Length();
+        bool dodging = _dodgeRemaining > 0 || _abilityDashRemaining > 0;
+        float targetFov = ComputeDynamicCameraFov(
+            _baseCameraFov,
+            horizontalSpeed,
+            SprintSpeed,
+            IsSprinting,
+            dodging);
+
+        // Exponential smoothing is stable across 30/60/90/120 FPS mobile caps.
+        float blend = 1f - Mathf.Exp(-8.5f * (float)deltaValue);
+        _camera.Fov = Mathf.Lerp(_camera.Fov, targetFov, blend);
     }
 
     public override void _UnhandledInput(InputEvent inputEvent)
