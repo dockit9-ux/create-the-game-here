@@ -19,6 +19,48 @@ public partial class MobilePerformanceProfile : Node
         Apply();
     }
 
+    public static bool ConfigurePreset(GameState state, string preset)
+    {
+        if (state is null || preset is not ("performance" or "balanced" or "high"))
+            return false;
+
+        state.QualityPreset = preset;
+        switch (preset)
+        {
+            case "performance":
+                state.RenderScale = .70f;
+                state.LodDetailScale = .80f;
+                state.ShadowsEnabled = false;
+                state.ShadowQuality = 0;
+                state.ShadowDistance = 20f;
+                state.SoftParticles = false;
+                break;
+
+            case "balanced":
+                state.RenderScale = .85f;
+                state.LodDetailScale = 1f;
+                state.ShadowsEnabled = true;
+                state.ShadowQuality = 1;
+                state.ShadowDistance = 38f;
+                state.SoftParticles = true;
+                break;
+
+            case "high":
+                state.RenderScale = .98f;
+                state.LodDetailScale = 1.25f;
+                state.ShadowsEnabled = true;
+                state.ShadowQuality = 2;
+                state.ShadowDistance = 58f;
+                state.SoftParticles = true;
+                break;
+        }
+
+        // The preset controls visual cost, not the user's explicit FPS cap.
+        if (state.TargetFrameRate is not (30 or 60 or 90 or 120))
+            state.TargetFrameRate = 60;
+        return true;
+    }
+
     public void Apply()
     {
         if (!IsInsideTree() || GameState.Instance is null) return;
