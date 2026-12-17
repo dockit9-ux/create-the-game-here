@@ -137,8 +137,7 @@ public partial class GameState : Node
         if (Instance == this) Instance = null!;
     }
 
-    private static bool IsFinite(float value) =>
-        !float.IsNaN(value) && !float.IsInfinity(value);
+    private static bool IsFinite(float value) => float.IsFinite(value);
 
     public override void _Process(double delta)
     {
