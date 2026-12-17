@@ -177,7 +177,7 @@ public partial class TransformationCinematicDirector : Node
         };
         _effectRoot.AddChild(light);
 
-        GPUParticles3D particles = CreateBurstParticles(profile);
+        GpuParticles3D particles = CreateBurstParticles(profile);
         particles.Name = "TransformationEnergyParticles";
         particles.Position = new Vector3(0, 1.05f, 0);
         _effectRoot.AddChild(particles);
@@ -235,7 +235,7 @@ public partial class TransformationCinematicDirector : Node
         };
     }
 
-    private static GPUParticles3D CreateBurstParticles(FormCinematicProfile profile)
+    private static GpuParticles3D CreateBurstParticles(FormCinematicProfile profile)
     {
         var process = new ParticleProcessMaterial
         {
@@ -273,7 +273,7 @@ public partial class TransformationCinematicDirector : Node
             Material = particleMaterial
         };
 
-        var particles = new GPUParticles3D
+        var particles = new GpuParticles3D
         {
             Amount = profile.ParticleCount,
             Lifetime = 1.35f,
