@@ -226,21 +226,9 @@ public partial class MainMenuController : Control
             var button = new Button { Text = LocaleService.Instance.Text(preset) };
             button.Pressed += () =>
             {
-                GameState.Instance.QualityPreset = preset;
-                GameState.Instance.RenderScale = preset switch
-                {
-                    "performance" => .7f,
-                    "high" => .98f,
-                    _ => .85f
-                };
-                GameState.Instance.LodDetailScale = preset switch
-                {
-                    "performance" => .8f,
-                    "high" => 1.25f,
-                    _ => 1f
-                };
-                GameState.Instance.TargetFrameRate = preset == "performance" ? 60 : 60;
-                Engine.MaxFps = GameState.Instance.TargetFrameRate;
+                if (!MobilePerformanceProfile.ConfigurePreset(GameState.Instance, preset))
+                    return;
+                ApplyPerformanceSettings();
                 SaveService.Instance.RequestAutosave();
             };
             column!.AddChild(button);
@@ -261,12 +249,34 @@ public partial class MainMenuController : Control
         AddSlider(column!, LocaleService.Instance.IsRtl ? "حجم أزرار اللمس" : "Touch control size",
             .7, 1.5, .05, GameState.Instance.ControlScale,
             value => GameState.Instance.ControlScale = (float)value);
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "دقة العرض ثلاثي الأبعاد" : "3D render scale",
+            .55, 1, .05, GameState.Instance.RenderScale,
+            value =>
+            {
+                GameState.Instance.RenderScale = (float)value;
+                ApplyPerformanceSettings();
+            });
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "جودة الظلال" : "Shadow quality",
+            0, 2, 1, GameState.Instance.ShadowQuality,
+            value =>
+            {
+                GameState.Instance.ShadowQuality = (int)value;
+                GameState.Instance.ShadowsEnabled = value > 0;
+                ApplyPerformanceSettings();
+            });
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "مسافة الظلال" : "Shadow distance",
+            8, 100, 4, GameState.Instance.ShadowDistance,
+            value =>
+            {
+                GameState.Instance.ShadowDistance = (float)value;
+                ApplyPerformanceSettings();
+            });
         AddSlider(column!, LocaleService.Instance.IsRtl ? "معدل الإطارات المستهدف" : "Target frame rate",
             30, 60, 30, GameState.Instance.TargetFrameRate,
             value =>
             {
                 GameState.Instance.TargetFrameRate = (int)value;
-                Engine.MaxFps = (int)value;
+                ApplyPerformanceSettings();
             });
 
         AddToggle(column!, LocaleService.Instance.IsRtl ? "واجهة اليد اليسرى" : "Left-handed layout",
@@ -275,8 +285,23 @@ public partial class MainMenuController : Control
             GameState.Instance.VibrationEnabled, value => GameState.Instance.VibrationEnabled = value);
         AddToggle(column!, LocaleService.Instance.IsRtl ? "تقليل اهتزاز الكاميرا" : "Reduced camera shake",
             GameState.Instance.ReducedCameraShake, value => GameState.Instance.ReducedCameraShake = value);
+        AddToggle(column!, LocaleService.Instance.IsRtl ? "الجسيمات الناعمة" : "Soft particles",
+            GameState.Instance.SoftParticles, value =>
+            {
+                GameState.Instance.SoftParticles = value;
+                ApplyPerformanceSettings();
+            });
 
         AddOverlayBackButton(column!);
+    }
+
+    private static void ApplyPerformanceSettings()
+    {
+        if (MobilePerformanceProfile.Instance is not null &&
+            GodotObject.IsInstanceValid(MobilePerformanceProfile.Instance))
+            MobilePerformanceProfile.Instance.Apply();
+        else
+            Engine.MaxFps = GameState.Instance.TargetFrameRate;
     }
 
     private bool ShowOverlay(string title, Vector2 size, out VBoxContainer? column)
