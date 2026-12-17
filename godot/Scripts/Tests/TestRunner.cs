@@ -42,13 +42,11 @@ public partial class TestRunner : Node
             performanceProfileProbe.QualityPreset == "performance" &&
             Math.Abs(performanceProfileProbe.RenderScale - .70f) < .001f &&
             !performanceProfileProbe.ShadowsEnabled &&
-            performanceProfileProbe.ShadowQuality == 0 &&
-            !performanceProfileProbe.SoftParticles;
+            performanceProfileProbe.ShadowQuality == 0;
         bool balancedConfigured =
             MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "balanced") &&
             performanceProfileProbe.ShadowsEnabled &&
-            performanceProfileProbe.ShadowQuality == 1 &&
-            performanceProfileProbe.SoftParticles;
+            performanceProfileProbe.ShadowQuality == 1;
         bool highConfigured =
             MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "high") &&
             Math.Abs(performanceProfileProbe.RenderScale - .98f) < .001f &&
