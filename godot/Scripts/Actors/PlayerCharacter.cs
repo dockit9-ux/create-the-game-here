@@ -293,7 +293,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             !GodotObject.IsInstanceValid(_cameraPivot) || !_cameraPivot.IsInsideTree())
             return;
 
-        float amount = Mathf.Clamp(strength, 0f, .075f);
+        float accessibilityScale = GameState.Instance.ReducedCameraShake ? .42f : 1f;
+        float amount = Mathf.Clamp(strength * accessibilityScale, 0f, .075f);
         if (amount <= .001f)
             return;
 
@@ -344,6 +345,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         if (_transformationLocked) return;
 
         _transformationLocked = true;
+        _cameraImpactTween?.Kill();
+        _cameraPivot.Position = new Vector3(0f, 1.52f, 0f);
         _combat.SetBlocking(false);
         AudioManager.Instance.BeginTransformationCinematic(6f);
 
