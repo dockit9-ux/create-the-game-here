@@ -306,7 +306,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
                 if (isWater)
                 {
-                    var material = new ShaderMaterial { Shader = waterShader, ResourceName = "EOTR_MobileWater" };
+                    var material = new ShaderMaterial { Shader = waterShader, ResourceName = "EOTR_River_MobileWater" };
                     if (source is StandardMaterial3D standardWater)
                     {
                         Color sourceColor = standardWater.AlbedoColor;
