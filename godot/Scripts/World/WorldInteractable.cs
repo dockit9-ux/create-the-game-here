@@ -39,6 +39,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     [Export] public string ShopkeeperNameArabic { get; set; } = "حداد";
     [Export] public string ShopkeeperNameEnglish { get; set; } = "Blacksmith";
     private bool _interacting;
+    private bool _cacheOpened;
     private bool _doorOpening;
     private bool _leverMoving;
     private bool _resourceDepleted;
@@ -56,10 +57,12 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         CollisionLayer = WorldInteractionLayers.Interactable;
         CollisionMask = 0;
         AddToGroup("interactables");
-        if (Kind == InteractableKind.Chest &&
-            (StartsOpened || WorldPersistentState.Instance.IsCacheOpened(Identifier)))
+        if (Kind == InteractableKind.Chest)
         {
-            SetDisabledState();
+            _cacheOpened = StartsOpened ||
+                WorldPersistentState.Instance.IsCacheOpened(Identifier);
+            if (_cacheOpened)
+                SetDisabledState();
         }
         else if (Kind == InteractableKind.LockedDoor && WorldPersistentState.Instance.IsDoorOpened(Identifier))
             ApplyOpenDoorState();
@@ -105,8 +108,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.Shrine => !RegionTransitionInProgress &&
                 GameCatalog.MapLocations.Any(location =>
                     location.Id == Identifier && location.Kind == MapLocationKind.Shrine),
-            InteractableKind.Chest => !WorldPersistentState.Instance.IsCacheOpened(Identifier) &&
-                CanAcceptChestRewards(),
+            InteractableKind.Chest => !_cacheOpened && CanAcceptChestRewards(),
             InteractableKind.Resource => CanAcceptResource(),
             InteractableKind.Campfire => NeedsCampfireRest(),
             InteractableKind.LockedDoor => !_doorOpening &&
@@ -383,7 +385,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 
     private bool OpenCache()
     {
-        if (WorldPersistentState.Instance.IsCacheOpened(Identifier) || !CanAcceptChestRewards())
+        if (_cacheOpened || !CanAcceptChestRewards())
             return false;
 
         InventoryService inventory = InventoryService.Instance;
@@ -410,6 +412,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 
         // Commit persistent world state only after every configured reward is delivered.
         WorldPersistentState.Instance.MarkCacheOpened(Identifier);
+        _cacheOpened = true;
         WorldService.Instance.RecordTreasureOpened();
         CacheOpened?.Invoke();
         SetDisabledState();
