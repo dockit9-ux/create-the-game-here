@@ -20,7 +20,9 @@ class MobileVisualPipelineTests(unittest.TestCase):
         ):
             self.assertIn(uniform, shader)
             self.assertIn(uniform, atmosphere)
-        self.assertIn("BackgroundMode = Godot.Environment.BGMode.Sky", builder)
+        self.assertIn("BackgroundMode = skyMaterial is null", builder)
+        self.assertIn("Godot.Environment.BGMode.Sky", builder)
+        self.assertIn("new Sky { SkyMaterial = skyMaterial }", builder)
         self.assertIn('GD.Load<Shader>("res://shaders/eotr_procedural_sky.gdshader")', builder)
         self.assertIn("shader_type sky", shader)
         self.assertIn("void sky()", shader)
