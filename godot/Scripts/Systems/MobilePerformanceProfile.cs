@@ -163,6 +163,15 @@ public partial class MobilePerformanceProfile : Node
             };
         }
 
+        // Reflection probes are captured once per authored region. Keep them
+        // available from Medium upward; Low removes their GPU cost completely.
+        bool reflectionsEnabled = preset != "low";
+        foreach (Node node in GetTree().GetNodesInGroup("world_reflection_probe"))
+        {
+            if (node is ReflectionProbe probe)
+                probe.Visible = reflectionsEnabled;
+        }
+
         GD.Print(
             $"[EOTR] Android quality applied: {preset}, scale={viewport.Scaling3DScale:0.00}, " +
             $"fps cap={targetFps}, msaa={msaa}, screenAA={screenSpaceAa}, " +
