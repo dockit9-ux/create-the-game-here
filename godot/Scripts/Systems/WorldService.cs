@@ -24,6 +24,28 @@ public partial class WorldService : Node
     public override void _EnterTree() => Instance = this;
     public RegionDefinition CurrentRegion => GameCatalog.GetRegion(GameState.Instance.CurrentRegion);
 
+    public bool HasPersistentFlag(string flagId) =>
+        !string.IsNullOrWhiteSpace(flagId) &&
+        PersistentFlags.GetValueOrDefault(flagId);
+
+    public bool SetPersistentFlag(string flagId, bool value = true)
+    {
+        if (string.IsNullOrWhiteSpace(flagId))
+            return false;
+
+        bool previous = PersistentFlags.GetValueOrDefault(flagId);
+        if (previous == value)
+            return false;
+
+        if (value)
+            PersistentFlags[flagId] = true;
+        else
+            PersistentFlags.Remove(flagId);
+
+        SaveService.Instance.RequestAutosave();
+        return true;
+    }
+
     public bool UnlockRegion(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
