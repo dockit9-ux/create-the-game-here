@@ -393,9 +393,17 @@ public partial class TestRunner : Node
             .Select(p => p.Style).Distinct().Count() == 3,
             "original_boss_sweep_shockwave_projectile_styles");
         Check(GameCatalog.SkillTrees.Count == 6, "six_skill_trees");
-        Check(GameCatalog.Skills.Count == 6, "six_original_starter_skills");
-        Check(GameCatalog.Skills.Values.Select(skill => skill.Category).Distinct().Count() == 6,
-            "each_original_starter_skill_maps_to_one_tree");
+        Check(GameCatalog.Skills.Count == 30, "thirty_skills_across_six_full_trees");
+        Check(Enum.GetValues<SkillCategory>().All(category =>
+            GameCatalog.Skills.Values.Count(skill => skill.Category == category) == 5),
+            "each_of_six_skill_trees_contains_five_linked_nodes");
+        Check(GameCatalog.Skills.Values.All(skill =>
+            skill.RequiredLevel >= 1 && skill.SkillPointCost >= 1 &&
+            (string.IsNullOrEmpty(skill.PrerequisiteSkillId) ||
+                GameCatalog.Skills.ContainsKey(skill.PrerequisiteSkillId))),
+            "all_skill_nodes_have_valid_level_cost_and_prerequisite_links");
+        Check(TestFullSkillTreeModifiers(),
+            "thirty_skill_tree_nodes_apply_live_combat_defence_energy_and_mobility_effects");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
         Check(Math.Abs(Actors.PlayerTargetResolver.LookupRetrySeconds - .75) < .001,
@@ -1044,6 +1052,60 @@ public partial class TestRunner : Node
         finally
         {
             model.Free();
+        }
+    }
+
+    private bool TestFullSkillTreeModifiers()
+    {
+        ProgressionService progression = ProgressionService.Instance;
+        GameState state = GameState.Instance;
+        ProgressionSnapshot progressionSnapshot = progression.Capture();
+        PlayerSnapshot playerSnapshot = state.Capture();
+        int originalLevel = state.Level;
+
+        try
+        {
+            state.Level = 99;
+            progression.SkillPoints = 200;
+            progression.UnlockedSkills.Clear();
+
+            bool prerequisiteBlocksEarlyUnlock =
+                !progression.UnlockSkill("skill.physical.heavy_hands");
+            bool rootUnlocks = progression.UnlockSkill("skill.physical.power_strike");
+            bool childUnlocks = progression.UnlockSkill("skill.physical.heavy_hands");
+
+            progression.UnlockedSkills.UnionWith(GameCatalog.Skills.Keys);
+            state.RecalculateResourceMaximums();
+
+            bool allThirtyUnlocked = progression.UnlockedSkills.Count == 30;
+            bool liveModifiersAreApplied =
+                state.ProgressionDamageMultiplier > 1f &&
+                state.ProgressionMovementMultiplier > 1f &&
+                state.ProgressionAttackSpeedMultiplier > 1f &&
+                state.ProgressionStaminaCostMultiplier < 1f &&
+                state.ProgressionStaminaRegenerationMultiplier > 1f &&
+                state.ProgressionDamageReductionBonus > 0f &&
+                state.ProgressionAbilityCooldownMultiplier < 1f &&
+                state.ProgressionCriticalChanceBonus > 0f &&
+                state.ProgressionDodgeCooldownMultiplier < 1f &&
+                state.ProgressionHealingMultiplier > 1f &&
+                state.ProgressionEnergyRegenerationMultiplier > 1f &&
+                state.ProgressionTransformationDurationMultiplier > 1f &&
+                state.ProgressionParryWindowBonus > 0f &&
+                state.ProgressionEnergyCostMultiplier < 1f &&
+                state.ProgressionTransformationDamageMultiplier > 1f &&
+                state.ProgressionDodgeDistanceMultiplier > 1f &&
+                state.MaxHealth > state.BaseMaximumHealth &&
+                state.MaxEnergy > state.BaseMaximumEnergy;
+
+            return prerequisiteBlocksEarlyUnlock && rootUnlocks && childUnlocks &&
+                allThirtyUnlocked && liveModifiersAreApplied;
+        }
+        finally
+        {
+            state.Level = originalLevel;
+            state.Restore(playerSnapshot);
+            progression.Restore(progressionSnapshot);
         }
     }
 
