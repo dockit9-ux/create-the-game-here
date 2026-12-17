@@ -674,6 +674,85 @@ public static class GameCatalog
     public static WeaponDefinition GetWeapon(string id) =>
         Weapons.GetValueOrDefault(NormalizeWeaponId(id)) ?? Weapons["weapon.training_sword"];
 
+    public static string[] GetDialogueGraphIssues()
+    {
+        var issues = new List<string>();
+        foreach (NpcDefinition npc in Npcs.Where(item => item.DialogueGraph is not null))
+        {
+            IReadOnlyDictionary<string, DialogueNodeDefinition> graph = npc.DialogueGraph!;
+            if (string.IsNullOrWhiteSpace(npc.DialogueEntryNodeId) ||
+                !graph.ContainsKey(npc.DialogueEntryNodeId))
+            {
+                issues.Add($"{npc.Id}: missing entry node '{npc.DialogueEntryNodeId}'.");
+                continue;
+            }
+
+            foreach ((string key, DialogueNodeDefinition node) in graph)
+            {
+                if (!string.Equals(key, node.Id, StringComparison.Ordinal))
+                    issues.Add($"{npc.Id}: graph key '{key}' does not match node id '{node.Id}'.");
+                if (string.IsNullOrWhiteSpace(node.Line.Arabic) ||
+                    string.IsNullOrWhiteSpace(node.Line.English))
+                    issues.Add($"{npc.Id}/{node.Id}: both Arabic and English dialogue lines are required.");
+
+                if (!string.IsNullOrWhiteSpace(node.NextNodeId) &&
+                    !graph.ContainsKey(node.NextNodeId))
+                    issues.Add($"{npc.Id}/{node.Id}: next node '{node.NextNodeId}' does not exist.");
+
+                if (node.EndsConversation && !string.IsNullOrWhiteSpace(node.NextNodeId))
+                    issues.Add($"{npc.Id}/{node.Id}: a terminal node cannot also auto-advance.");
+
+                if (!node.EndsConversation && string.IsNullOrWhiteSpace(node.NextNodeId) &&
+                    node.Choices.Count == 0)
+                    issues.Add($"{npc.Id}/{node.Id}: node has no choices, next node or terminal outcome.");
+
+                var choiceIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (DialogueChoiceDefinition choice in node.Choices)
+                {
+                    if (string.IsNullOrWhiteSpace(choice.Id) || !choiceIds.Add(choice.Id))
+                        issues.Add($"{npc.Id}/{node.Id}: choice ids must be non-empty and unique.");
+                    if (string.IsNullOrWhiteSpace(choice.Arabic) ||
+                        string.IsNullOrWhiteSpace(choice.English))
+                        issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: choice labels must be bilingual.");
+                    if (!graph.ContainsKey(choice.NextNodeId))
+                        issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: destination '{choice.NextNodeId}' does not exist.");
+
+                    foreach (DialogueCondition condition in choice.Conditions)
+                    {
+                        if (!Enum.IsDefined(condition.Type))
+                            issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: unknown condition type.");
+                        if (condition.Type == DialogueConditionType.HasItem &&
+                            (!Items.ContainsKey(NormalizeItemId(condition.Value)) || condition.Amount <= 0))
+                            issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: item condition is invalid.");
+                        if (condition.Type == DialogueConditionType.QuestActive ||
+                            condition.Type == DialogueConditionType.QuestCompleted)
+                        {
+                            if (!Quests.ContainsKey(NormalizeQuestId(condition.Value)))
+                                issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: quest condition '{condition.Value}' is invalid.");
+                        }
+                    }
+
+                    foreach (DialogueEffect effect in choice.Effects)
+                    {
+                        if (!Enum.IsDefined(effect.Type))
+                            issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: unknown effect type.");
+                        if ((effect.Type == DialogueEffectType.GiveItem ||
+                             effect.Type == DialogueEffectType.RemoveItem) &&
+                            (!Items.ContainsKey(NormalizeItemId(effect.Value)) || effect.Amount <= 0))
+                            issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: item effect is invalid.");
+                        if (effect.Type == DialogueEffectType.AcceptQuest &&
+                            !Quests.ContainsKey(NormalizeQuestId(effect.Value)))
+                            issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: quest effect '{effect.Value}' is invalid.");
+                        if (effect.Type == DialogueEffectType.DiscoverLocation &&
+                            !MapLocations.Any(location => location.Id == effect.Value))
+                            issues.Add($"{npc.Id}/{node.Id}/{choice.Id}: location effect '{effect.Value}' is invalid.");
+                    }
+                }
+            }
+        }
+        return issues.ToArray();
+    }
+
     public static readonly IReadOnlyDictionary<string, NpcDefinition> NpcById =
         new ReadOnlyDictionary<string, NpcDefinition>(Npcs.ToDictionary(n => n.Id));
 }
