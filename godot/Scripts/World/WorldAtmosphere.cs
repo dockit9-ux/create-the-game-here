@@ -41,6 +41,20 @@ public partial class WorldAtmosphere : Node
         RefreshRegionPalette();
     }
 
+    private bool IsActiveRegion
+    {
+        get
+        {
+            if (GetParent() is not WorldBuilder builder ||
+                WorldService.Instance is null ||
+                !GodotObject.IsInstanceValid(WorldService.Instance))
+                return false;
+
+            return GameCatalog.NormalizeRegionId(builder.ActiveRegionId) ==
+                GameCatalog.NormalizeRegionId(WorldService.Instance.CurrentRegion.Id);
+        }
+    }
+
     private void RefreshRegionPalette()
     {
         RegionDefinition region = WorldService.Instance.CurrentRegion;
@@ -51,12 +65,17 @@ public partial class WorldAtmosphere : Node
 
     private void OnRegionChanged(string _regionId)
     {
+        if (!IsActiveRegion) return;
         _weatherClock = 0;
         RefreshRegionPalette();
     }
 
     public override void _Process(double delta)
     {
+        // A candidate WorldBuilder is prepared alongside the active region.
+        // Only the region committed by WorldService may advance global time/weather.
+        if (!IsActiveRegion) return;
+
         if (DayLengthSeconds > 0)
         {
             WorldService.Instance.WorldTimeHours =
