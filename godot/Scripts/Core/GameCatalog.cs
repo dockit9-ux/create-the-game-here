@@ -513,6 +513,158 @@ public static class GameCatalog
                 [], "", true, false)
         );
 
+    private static IReadOnlyDictionary<string, DialogueNodeDefinition> BuildQuestDialogueGraph(
+        string prefix,
+        DialogueLine introduction,
+        DialogueLine lore,
+        DialogueLine offer,
+        DialogueLine farewell,
+        string storyFlag)
+    {
+        string introId = prefix + "_intro";
+        string loreId = prefix + "_lore";
+        string offerId = prefix + "_offer";
+        string exitId = prefix + "_exit";
+
+        return BuildDialogueGraph(
+            new(introId, introduction,
+            [
+                new(prefix + "_ask", "أخبرني بالمزيد", "Tell me more", loreId, [], []),
+                new(prefix + "_promise", "سأساعدك في هذا الأمر", "I will help you with this", offerId,
+                    [new(DialogueConditionType.PersistentFlagNotSet, storyFlag)],
+                    [new(DialogueEffectType.SetPersistentFlag, storyFlag)]),
+                new(prefix + "_decline", "سأعود لاحقاً", "I will return later", exitId, [], [])
+            ]),
+            new(loreId, lore,
+            [
+                new(prefix + "_lore_accept", "حسناً، لنبدأ", "All right, let us begin", offerId, [],
+                    [new(DialogueEffectType.SetPersistentFlag, storyFlag)]),
+                new(prefix + "_lore_decline", "أحتاج إلى بعض الوقت", "I need some time", exitId, [], [])
+            ]),
+            new(offerId, offer, [], "", true, true),
+            new(exitId, farewell, [], "", true, false));
+    }
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> RamiDialogueGraph =
+        BuildQuestDialogueGraph("rami",
+            new("آثار الصدع لا تسير عشوائياً. هناك من يوجّه المخلوقات نحو الممر الشمالي.",
+                "Rift tracks do not wander at random. Something is directing the creatures toward the northern pass."),
+            new("رأيت آثاراً مزدوجة قرب برج المراقبة. أحد الصيادين عاد، لكنه نسي الطريق الذي سلكه.",
+                "I found paired tracks near the watchtower. One hunter returned, but forgot the route he had taken."),
+            new("اصطد المخلوقات التي تسد الممر، ثم عد إليّ. أريد أن أعرف من يقودها.",
+                "Hunt the creatures blocking the pass, then return. I need to know what is leading them."),
+            new("لا تتبع الآثار وحدك. الصياد الجيد يعرف متى يعود إلى المخيم.",
+                "Do not follow the tracks alone. A good hunter knows when to return to camp."),
+            "story.rami.contract");
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> NabilDialogueGraph =
+        BuildQuestDialogueGraph("nabil",
+            new("الخريطة لا تكذب، لكنها لا تقول كل شيء. الجسر القديم موجود، غير أن مدخله يتحرك مع المد.",
+                "Maps do not lie, but they never tell the whole story. The ancient bridge exists, yet its entrance shifts with the tide."),
+            new("وجدت حجراً يحمل علامة الجسر عند ضفة النهر. إذا اكتشفت موقعه، سأثبت الطريق على الخريطة.",
+                "I found a stone bearing the bridge mark by the riverbank. Discover its location, and I can fix the route on the map."),
+            new("اعثر على الجسر القديم وأعد وصفاً واضحاً لمعالمه. سأحدّث خرائط المناطق الخمس.",
+                "Find the ancient bridge and bring back a clear description of its landmarks. I will update the maps of all five regions."),
+            new("راقب العلامات الحجرية، لا اتجاه الريح وحده. الطريق الصحيح يترك أثراً.",
+                "Watch the stone markers, not only the wind. A true route leaves a trace."),
+            "story.nabil.bridge_map");
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> MarekDialogueGraph =
+        BuildQuestDialogueGraph("marek",
+            new("المسبك لم يمت. كل ليلة أسمع المطرقة تضرب من تحت الرماد، مع أن لا أحد يعمل هناك.",
+                "The forge is not dead. Every night I hear a hammer beneath the ash, though no one works there."),
+            new("قلب الجمر يثبت حرارة الفرن، لكن النقوش القديمة تشير إلى أن هناك باباً لا يفتحه إلا عامل المسبك.",
+                "An Ember Core can stabilize the furnace, but the old inscriptions say a forge-keeper must open the hidden door."),
+            new("اكشف مدخل المسبك واجمع قلوب الجمر. سأعيد تشغيله وأصنع لك معدّة تتحمل الحرارة.",
+                "Reveal the forge entrance and gather Ember Cores. I will restart it and craft equipment that can withstand the heat."),
+            new("لا تقترب من الفرن حين يضيء وحده. الحرارة التي تأتي من الأسفل ليست ناراً عادية.",
+                "Do not approach the furnace when it lights by itself. The heat rising from below is no ordinary fire."),
+            "story.marek.forge_oath");
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> EiraDialogueGraph =
+        BuildQuestDialogueGraph("eira",
+            new("الصقيع يحفظ الأصوات في الجليد. بعض الأصوات تنتمي إلى الحراس، وبعضها يقلدهم.",
+                "Frost preserves voices in ice. Some belong to the watchers, and some only imitate them."),
+            new("لا تكسر البلورة الزرقاء الكبيرة. اقرأ الانعكاس أولاً؛ فهو يكشف الطريق الذي اختفى.",
+                "Do not break the great blue crystal. Read its reflection first; it reveals the path that vanished."),
+            new("اعثر على كهف الزجاج الأزرق واجمع سجلات الحراس. يجب أن نعرف لماذا عادوا إلى النداء.",
+                "Find Blueglass Cavern and recover the watchers' records. We must learn why they answered the call again."),
+            new("لا تثق بالصوت الذي يناديك باسمك من داخل الجليد. قد لا يكون صاحبه حياً.",
+                "Do not trust the voice that calls your name from inside the ice. Its owner may no longer be alive."),
+            "story.eira.blueglass_research");
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> SalimDialogueGraph =
+        BuildQuestDialogueGraph("salim",
+            new("الماء هنا لا يعكس السماء. إنه يعكس ما حدث قبل أن تغرق هذه الأرض.",
+                "The water here does not reflect the sky. It reflects what happened before this land drowned."),
+            new("المعبد يقع خلف قناة ضيقة. اتبع الأعمدة المكسورة، ولا تدخل الماء الساكن.",
+                "The chapel lies beyond a narrow channel. Follow the broken pillars, and never enter still water."),
+            new("اجمع شظايا الصدع واكتشف معبد الماء الغارق. سأفتح لك طريق العبّارة القديمة.",
+                "Gather Rift Shards and discover the Drowned Chapel. I will open the route to the old ferry."),
+            new("إذا سمعت جرساً تحت الماء، ابتعد عن الضفة. ذلك ليس جرس العبّارة.",
+                "If you hear a bell beneath the water, leave the bank. That is not the ferry bell."),
+            "story.salim.chapel_route");
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> VeyraDialogueGraph =
+        BuildQuestDialogueGraph("veyra",
+            new("الختم لا ينكسر دفعة واحدة. كل شرخ صغير يفتح للصدع نافذة على القلعة.",
+                "The seal does not break all at once. Every small fracture gives the Rift another window into the citadel."),
+            new("ثمة قبو قديم تحت الجدار الشرقي. لا يفتح بآلة، بل يحتاج إلى أثر من الصدع نفسه.",
+                "An old vault lies beneath the eastern wall. It does not open with a tool; it requires a trace of the Rift itself."),
+            new("اكتشف قبو الفراغ وأعد الشظية إلى الختم. سأمنحك طريقاً آمناً نحو قلب القلعة.",
+                "Discover the Void Vault and return its shard to the seal. I will grant you a safe route toward the citadel's heart."),
+            new("إذا خفت ضوء الختم، لا تحاول تقويته بقوة السلاح. أخبرني أولاً.",
+                "If the seal's light dims, do not try to strengthen it with a weapon. Tell me first."),
+            "story.veyra.seal_fragment");
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> AlenDialogueGraph =
+        BuildQuestDialogueGraph("alen",
+            new("الأعشاب التي تنمو قرب الجذور تتذكر الأقدام التي مرّت بها. بعضها يشفي، وبعضها يحذر.",
+                "Herbs growing near the roots remember the feet that passed them. Some heal; others warn."),
+            new("كهف الجذور لا يظهر إلا بعد أن تنخفض همسات الأشجار. ابحث عن العلامة عند صخرة الصفصاف.",
+                "Rootbound Cavern appears only when the trees' whispers fall quiet. Look for the mark beside the willow stone."),
+            new("اكتشف كهف الجذور واجمع الأعشاب النادرة. سأحفظ لك جرعة لا تبطل مع الوقت.",
+                "Discover Rootbound Cavern and gather the rare herbs. I will preserve a tonic for you that does not spoil."),
+            new("لا تقطف الأوراق الفضية. إذا احترقت أطرافها، فالمكان يطلب منك العودة لا الاقتراب.",
+                "Do not pick the silver leaves. If their edges are burned, the land is asking you to retreat, not come closer."),
+            "story.alen.rootbound_herbs");
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> BaranDialogueGraph =
+        BuildQuestDialogueGraph("baran",
+            new("الطين في هذا المخيم يتشقق قبل أن يجف. كأن الأرض تتنفس من تحت الأفران.",
+                "The clay in this camp cracks before it dries, as though the ground were breathing beneath the kilns."),
+            new("منجم الأوبسيديان يضم طبقة حجر سوداء لا تنكسر إلا بحرارة الجمر. لا تأخذ أكثر مما تستطيع حمله.",
+                "The Obsidian Mine holds a black stone seam that only Ember heat can break. Do not take more than you can carry."),
+            new("اعثر على المنجم واجمع قلب الجمر. سأصنع لك وعاءً يحفظ الطاقة دون أن يتشقق.",
+                "Find the mine and gather Ember Cores. I will craft a vessel that stores energy without cracking."),
+            new("إذا رأيت شقوقاً حمراء على الطين، اتركه يبرد. لا تحاول إغلاقها بيدك.",
+                "If you see red cracks in the clay, let it cool. Never try to seal them with your hand."),
+            "story.baran.ember_clay");
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> HeliaDialogueGraph =
+        BuildQuestDialogueGraph("helia",
+            new("الريح تحمل كلمات من الماضي. أتعلم نسجها كي لا أفقد صوت أخي مرة أخرى.",
+                "The wind carries words from the past. I weave them into cloth so I do not lose my brother's voice again."),
+            new("مرصد الرياح يحوي آخر خريطة نسجها. إن استعدتها، أستطيع قراءة الاتجاه الذي سار إليه.",
+                "The Windward Observatory holds the last map he wove. Recover it, and I can read the direction he followed."),
+            new("اعثر على مرصد الرياح وسجل أخي. إذا عاد صوته، سأخبرك بما سمعه تحت الجليد.",
+                "Find the Windward Observatory and my brother's record. If his voice returns, I will tell you what he heard beneath the ice."),
+            new("حين تتوقف الرايات عن الرفرفة فجأة، لا ترفع رأسك. مرّ شيء فوقنا.",
+                "When the banners suddenly stop moving, do not look up. Something has passed above us."),
+            "story.helia.wind_map");
+
+    private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> SadaDialogueGraph =
+        BuildQuestDialogueGraph("sada",
+            new("أبقي الفوانيس مضاءة كي يعرف العائدون أن هناك من ينتظرهم.",
+                "I keep the lanterns lit so those returning know someone is waiting."),
+            new("العبّارة الغارقة لم تحمل ركاباً فقط. كانت تنقل رسائل إلى مكان لا يظهر على الخرائط.",
+                "The sunken ferry carried more than passengers. It carried letters to a place that does not appear on maps."),
+            new("اعثر على العبّارة ورسالة أبي. أحتاج إلى معرفة من ترك الفانوس الأخير مضاءً.",
+                "Find the ferry and my father's letter. I need to know who left the last lantern burning."),
+            new("إن انطفأ الفانوس الأزرق وحده، أغلق الباب. لا تفتح الطريق حتى أعود.",
+                "If the blue lantern goes dark on its own, close the door. Do not open the passage until I return."),
+            "story.sada.last_lantern");
+
     public static readonly IReadOnlyList<NpcDefinition> Npcs =
     [
         new("npc.mira", "ميرا حارسة الأطلال", "Mira, Keeper of the Ruins",
