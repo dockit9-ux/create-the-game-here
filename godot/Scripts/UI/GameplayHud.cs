@@ -32,6 +32,8 @@ public partial class GameplayHud : CanvasLayer
 
     private Control? _pausePanel;
     private PanelContainer? _popupPanel;
+    private Control? _bossEncounterOverlay;
+    private Tween? _bossEncounterTween;
     private double _refreshClock;
     private string _selectedMapRegionId = "";
 
@@ -47,8 +49,124 @@ public partial class GameplayHud : CanvasLayer
         WorldService.Instance.RegionChanged += OnRegionChanged;
         WorldService.Instance.MapOpenRequested += OnMapOpenRequested;
         _combat.CriticalStrikeLanded += OnCriticalStrikeLanded;
+        BossCharacter.BossReady += OnBossReady;
+        BossCharacter.BossRemoved += OnBossRemoved;
         RefreshBars();
         RefreshStatus();
+
+        BossCharacter? alreadyPresentBoss = GetTree().GetFirstNodeInGroup("bosses") as BossCharacter;
+        if (alreadyPresentBoss is not null && GodotObject.IsInstanceValid(alreadyPresentBoss))
+            OnBossReady(alreadyPresentBoss);
+    }
+
+    private void OnBossReady(BossCharacter boss)
+    {
+        if (!GodotObject.IsInstanceValid(boss) || !boss.IsInsideTree() ||
+            boss.IsDefeated || _bossEncounterOverlay is not null)
+            return;
+
+        _bossEncounterTween?.Kill();
+        _bossEncounterOverlay?.QueueFree();
+
+        var overlay = new Control
+        {
+            Name = "BossEncounterCinematicBanner",
+            ProcessMode = ProcessModeEnum.Always,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Modulate = new Color(1f, 1f, 1f, 0f)
+        };
+        overlay.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        AddChild(overlay);
+        _bossEncounterOverlay = overlay;
+
+        var shade = new ColorRect
+        {
+            Name = "BossEncounterShade",
+            Color = new Color(.006f, .012f, .032f, .34f),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        shade.AnchorLeft = 0f;
+        shade.AnchorRight = 1f;
+        shade.AnchorTop = .22f;
+        shade.AnchorBottom = .53f;
+        overlay.AddChild(shade);
+
+        var panel = new PanelContainer
+        {
+            Name = "BossEncounterPanel",
+            AnchorLeft = .07f,
+            AnchorRight = .93f,
+            AnchorTop = .275f,
+            AnchorBottom = .49f,
+            Position = new Vector2(0f, -26f),
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color(.018f, .035f, .074f, .94f),
+            BorderColor = new Color(.75f, .28f, .23f, .88f)
+        };
+        style.SetBorderWidthAll(2);
+        style.SetCornerRadiusAll(12);
+        style.ContentMarginLeft = 18;
+        style.ContentMarginRight = 18;
+        style.ContentMarginTop = 10;
+        style.ContentMarginBottom = 10;
+        panel.AddThemeStyleboxOverride("panel", style);
+        overlay.AddChild(panel);
+
+        var column = new VBoxContainer
+        {
+            Alignment = BoxContainer.AlignmentMode.Center
+        };
+        column.AddThemeConstantOverride("separation", 5);
+        panel.AddChild(column);
+
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        var eyebrow = MakeLabel(
+            english ? "BOSS ENCOUNTER" : "مواجهة الزعيم", 14);
+        eyebrow.HorizontalAlignment = HorizontalAlignment.Center;
+        eyebrow.AddThemeColorOverride("font_color", new Color(1f, .57f, .35f));
+        column.AddChild(eyebrow);
+
+        var name = MakeLabel(boss.DisplayName, 32);
+        name.Name = "BossEncounterName";
+        name.HorizontalAlignment = HorizontalAlignment.Center;
+        name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        name.AddThemeColorOverride("font_color", new Color(.98f, .94f, .89f));
+        column.AddChild(name);
+
+        LocaleService.Instance.ApplyDirection(overlay);
+
+        AudioManager.Instance.SetMusicState("boss", .9f);
+        AudioManager.Instance.PlayOneShot("boss_telegraph", .9f);
+        _player.TriggerCombatCameraImpact(.048f);
+
+        Tween tween = CreateTween();
+        tween.SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(overlay, new NodePath("modulate:a"), 1f, .36f);
+        tween.Parallel().TweenProperty(panel, new NodePath("position:y"), 0f, .48f);
+        tween.Chain().TweenInterval(2.35f);
+        tween.SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.In);
+        tween.TweenProperty(overlay, new NodePath("modulate:a"), 0f, .48f);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            if (GodotObject.IsInstanceValid(overlay))
+                overlay.QueueFree();
+            if (_bossEncounterOverlay == overlay)
+                _bossEncounterOverlay = null;
+            _bossEncounterTween = null;
+        }));
+        _bossEncounterTween = tween;
+    }
+
+    private void OnBossRemoved(BossCharacter boss)
+    {
+        if (!GodotObject.IsInstanceValid(boss))
+            return;
+        AudioManager.Instance.PlayOneShot("quest_complete", .68f);
     }
 
     private void BuildInterface()
@@ -828,6 +946,11 @@ public partial class GameplayHud : CanvasLayer
             GameState.Instance.Disconnect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
         if (_combat is not null && GodotObject.IsInstanceValid(_combat))
             _combat.CriticalStrikeLanded -= OnCriticalStrikeLanded;
+        BossCharacter.BossReady -= OnBossReady;
+        BossCharacter.BossRemoved -= OnBossRemoved;
+        _bossEncounterTween?.Kill();
+        if (_bossEncounterOverlay is not null && GodotObject.IsInstanceValid(_bossEncounterOverlay))
+            _bossEncounterOverlay.QueueFree();
         if (WorldService.Instance is not null)
         {
             WorldService.Instance.RegionChanged -= OnRegionChanged;
