@@ -738,8 +738,14 @@ public partial class TestRunner : Node
         bool mapTriggerConfigurationParity = configuredMapLocation is not null &&
             mapDiscoveryConfigureProbe.LocationId == configuredMapLocation.Id;
         mapDiscoveryConfigureProbe.Free();
+
+        var explicitMapDiscoveryConfigureProbe = new World.WorldLocationTrigger();
+        explicitMapDiscoveryConfigureProbe.Configure(configuredMapLocation, WorldService.Instance);
+        bool explicitMapTriggerConfigurationParity = configuredMapLocation is not null &&
+            explicitMapDiscoveryConfigureProbe.LocationId == configuredMapLocation.Id;
+        explicitMapDiscoveryConfigureProbe.Free();
         Check(spawnConfigurationParity && regionTriggerConfigurationParity &&
-            mapTriggerConfigurationParity,
+            mapTriggerConfigurationParity && explicitMapTriggerConfigurationParity,
             "unity_region_spawn_and_discovery_components_preserve_runtime_configure_contracts");
 
         WorldSnapshot worldBeforeLegacyShrineTest = WorldService.Instance.Capture();
