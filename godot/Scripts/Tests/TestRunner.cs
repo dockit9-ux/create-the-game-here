@@ -1389,6 +1389,20 @@ public partial class TestRunner : Node
             bool hasUniqueClip = clips.Contains(uniqueClip, StringComparer.OrdinalIgnoreCase);
             bool hasHumanoidRig = skeletons.Any(skeleton => skeleton.GetBoneCount() >= 18);
             bool hasClipLibrary = players.Count > 0 && clips.Length >= 19;
+            MeshInstance3D[] characterMeshes = FindDescendants<MeshInstance3D>(model).ToArray();
+            bool HasCharacterMaterial(string category) =>
+                characterMeshes.Any(mesh =>
+                    Enumerable.Range(0, mesh.Mesh?.GetSurfaceCount() ?? 0)
+                        .Select(index => mesh.GetSurfaceOverrideMaterial(index))
+                        .OfType<ShaderMaterial>()
+                        .Any(material =>
+                            material.Shader?.ResourcePath ==
+                                "res://shaders/eotr_character_pbr_mobile.gdshader" &&
+                            material.ResourceName.StartsWith(
+                                "EOTR_Character_" + category + "_", StringComparison.Ordinal)));
+            bool hasBodyPbr = HasCharacterMaterial("Body");
+            bool hasArmourPbr = HasCharacterMaterial("Armour");
+            bool hasEnergyPbr = HasCharacterMaterial("Energy");
 
             bool animationTreeReady = false;
             if (model is Node3D heroRoot)
@@ -1428,6 +1442,7 @@ public partial class TestRunner : Node
                     !animationDriver.IsActionLocked;
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
+                    hasBodyPbr && hasArmourPbr && hasEnergyPbr &&
                     attackActionStarts && attackStateReached && attackLockHeld &&
                     locomotionRestored;
                 GD.Print($"[EOTR][ANIMATION_TREE] rig={hasOriginalTree}; " +
@@ -1435,8 +1450,8 @@ public partial class TestRunner : Node
                     $"locomotion={animationDriver.LocomotionNodeType}; " +
                     $"blendPoints={animationDriver.LocomotionBlendPointCount}; " +
                     $"states={animationDriver.AnimationStateCount}; " +
-                    $"clips={hasBaseClips}; footIk={hasOriginalFootIk}/" +
-                    $"{animationDriver.FootIkChainCount}; attackRequest={attackActionStarts}; " +
+                    $"clips={hasBaseClips}; characterPbr=body:{hasBodyPbr}/armour:{hasArmourPbr}/energy:{hasEnergyPbr}; " +
+                    $"footIk={hasOriginalFootIk}/{animationDriver.FootIkChainCount}; attackRequest={attackActionStarts}; " +
                     $"attackReached={attackStateReached}; lockHeld={attackLockHeld}; " +
                     $"restored={locomotionRestored}; current={animationDriver.CurrentAnimationState}");
                 if (!animationTreeReady)
