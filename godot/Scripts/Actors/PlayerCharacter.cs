@@ -342,8 +342,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             !GameState.Instance.SpendStamina(24)) return;
         if (direction.LengthSquared() < .01f) direction = -GlobalBasis.Z;
         _dodgeDirection = new Vector3(direction.X, 0, direction.Z).Normalized();
-        _dodgeRemaining = DodgeDuration;
-        _dodgeCooldownRemaining = .7f;
+        _dodgeRemaining = DodgeDuration * GameState.Instance.ProgressionDodgeDistanceMultiplier;
+        _dodgeCooldownRemaining = .7f * GameState.Instance.ProgressionDodgeCooldownMultiplier;
         _animationDriver.PlayAction("Dodge");
     }
 
@@ -382,7 +382,11 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             return;
         }
 
-        float damage = filteredDamage * EquipmentService.Instance.DamageTakenMultiplier;
+        float skillDamageMultiplier = 1f -
+            GameState.Instance.ProgressionDamageReductionBonus;
+        float damage = filteredDamage *
+            EquipmentService.Instance.DamageTakenMultiplier *
+            Math.Clamp(skillDamageMultiplier, .5f, 1f);
         if (damage > 0)
         {
             GameState.Instance.ApplyDamage(damage);
