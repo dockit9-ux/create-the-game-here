@@ -1,0 +1,76 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "godot" / "tools"))
+
+from validate_release_gate import REQUIRED_GATES, evaluate_document
+
+
+class EngineCompileReleaseLockTests(unittest.TestCase):
+    def setUp(self):
+        self.workflow = (ROOT / ".github/workflows/godot-source-validation.yml").read_text(encoding="utf-8")
+
+    def step_block(self, name):
+        marker = f"- name: {name}"
+        start = self.workflow.find(marker)
+        self.assertGreaterEqual(start, 0, f"Workflow step is missing: {name}")
+        end = self.workflow.find("\n      - name:", start + len(marker))
+        return self.workflow[start:] if end < 0 else self.workflow[start:start + end]
+
+    def test_canonical_release_gate_runs_before_engine_toolchain_setup(self):
+        gate = self.step_block("Evaluate release acceptance before engine compilation")
+        dotnet = self.step_block("Set up .NET 10 with NuGet cache")
+        godot = self.step_block("Cache immutable Godot 4.8 Mono editor")
+        self.assertIn("from validate_release_gate import REQUIRED_GATES, evaluate_document", gate)
+        self.assertLess(
+            self.workflow.index("Evaluate release acceptance before engine compilation"),
+            self.workflow.index("Set up .NET 10 with NuGet cache"),
+        )
+        self.assertIn("steps.release-gate.outputs.ready == 'true'", dotnet)
+        self.assertIn("steps.release-gate.outputs.ready == 'true'", godot)
+
+    def test_compile_import_and_gameplay_runner_are_all_release_gated(self):
+        protected_steps = (
+            "Restore and compile Godot C# solution",
+            "Import Godot resources (no export)",
+            "Run Godot C# gameplay and save smoke tests (no APK)",
+            "Assert this validation job never packaged Android binaries",
+        )
+        for name in protected_steps:
+            with self.subTest(step=name):
+                self.assertIn(
+                    "if: steps.release-gate.outputs.ready == 'true'",
+                    self.step_block(name),
+                )
+
+    def test_current_manifest_keeps_engine_compile_locked(self):
+        manifest = json.loads(
+            (ROOT / "Documentation/GODOT_RELEASE_ACCEPTANCE.json").read_text(encoding="utf-8")
+        )
+        blockers = evaluate_document(manifest)
+        self.assertFalse(manifest.get("release_ready"))
+        self.assertEqual(len(manifest["gates"]), len(REQUIRED_GATES))
+        self.assertTrue(blockers)
+        self.assertIn("release_ready must be explicitly true", blockers)
+
+    def test_source_audits_and_python_regression_tests_run_before_engine_compile(self):
+        self.assertLess(
+            self.workflow.index("Audit all 86 Unity runtime and 9 editor source files against Godot"),
+            self.workflow.index("Restore and compile Godot C# solution"),
+        )
+        self.assertLess(
+            self.workflow.index("Run repository and release-gate regression tests"),
+            self.workflow.index("Restore and compile Godot C# solution"),
+        )
+
+    def test_workflow_never_contains_an_android_export_command(self):
+        self.assertNotIn("--export-debug", self.workflow)
+        self.assertNotIn("--export-release", self.workflow)
+        self.assertNotIn("gradle assemble", self.workflow.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
