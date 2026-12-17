@@ -167,6 +167,28 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ETC2/ASTC mobile texture import compression is not enabled", validator)
         self.assertIn("Enforce complete-game release gates before any Android toolchain setup", android_workflow)
 
+    def test_npc_day_night_routines_move_the_interactable_and_original_animation_rig(self):
+        routine = read("godot/Scripts/World/AmbientVillagerWanderBehaviour.cs")
+        npc = read("godot/Scripts/World/NpcDialogueController.cs")
+        composer = read("godot/Scripts/World/RegionPopulationComposer.cs")
+        streaming = read("godot/Scripts/World/RegionActorStreamingManager.cs")
+
+        self.assertIn("_mover = GetParent() as Node3D ?? this", routine)
+        self.assertIn("_npc = GetParent() as NpcDialogueController", routine)
+        self.assertIn("_mover.GlobalPosition = next", routine)
+        self.assertIn("WorldService.Instance.WorldTimeHours", routine)
+        self.assertIn("NightStartHour", routine)
+        self.assertIn("NightEndHour", routine)
+        self.assertIn("_npc.IsDialogueActive", routine)
+        self.assertIn("SetAmbientMovementAnimation", routine)
+        self.assertIn('if (_actorVisual.HasClip(clip))', npc)
+        self.assertIn('_actorVisual.Play(clip, restart: false)', npc)
+        self.assertIn("RoutePoint(dayRadius", composer)
+        self.assertIn("nightRoute:", composer)
+        self.assertIn("npc.AddChild(routine)", composer)
+        self.assertIn("IsActiveRegion", routine)
+        self.assertIn("IsActiveRegion", streaming)
+
     def test_worker_thread_actor_distance_streaming_preserves_interactive_actors(self):
         manager = read("godot/Scripts/World/RegionActorStreamingManager.cs")
         interface = read("godot/Scripts/World/IRegionStreamable.cs")
