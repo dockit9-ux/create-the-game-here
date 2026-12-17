@@ -304,13 +304,15 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     identity.Contains("Glow", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("RiftCore", StringComparison.OrdinalIgnoreCase);
                 bool isArmour = !isBody && !isEnergy;
+                string materialCategory = isBody ? "Body" : isEnergy ? "Energy" : "Armour";
+                string sourceMaterialName = string.IsNullOrWhiteSpace(materialName)
+                    ? "Surface_" + surface
+                    : materialName;
 
                 var material = new ShaderMaterial
                 {
                     Shader = characterShader,
-                    ResourceName = "EOTR_Character_" +
-                        (isBody ? "Body_" : isEnergy ? "Energy_" : "Armour_") +
-                        (string.IsNullOrWhiteSpace(materialName) ? "Surface" : materialName)
+                    ResourceName = $"EOTR_Character_{materialCategory}_{sourceMaterialName}"
                 };
 
                 material.SetShaderParameter("base_color", standard.AlbedoColor);
