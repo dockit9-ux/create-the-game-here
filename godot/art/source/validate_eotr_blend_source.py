@@ -59,7 +59,8 @@ def main() -> None:
     require(bool(bpy.data.filepath), "an existing .blend source file is open")
 
     source_path = bpy.data.filepath.replace("\\", "/")
-    require(source_path.endswith("/Tools/Blender/Generated/Source/EOTR_Art_Source.blend"),
+    require((source_path.endswith("/Tools/Blender/Generated/Source/EOTR_Art_Source.blend") or
+             source_path.endswith("/godot/art/source/EOTR_Art_Source.blend")),
             "opened the preserved canonical Blender source scene")
 
     scene = bpy.context.scene
