@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_PATH = ROOT / "godot/metadata/unity_source_parity.json"
 RELEASE_PATH = ROOT / "Documentation/GODOT_RELEASE_ACCEPTANCE.json"
-ALLOWED_STATUSES = {"pending", "partial", "accepted", "superseded"}
+ALLOWED_STATUSES = {"pending", "partial", "ported_pending_engine_verification", "accepted", "superseded"}
 
 
 def fail(message: str) -> None:
@@ -85,7 +85,7 @@ def audit_group(group: dict) -> tuple[int, int, int]:
         if not (ROOT / source).is_file():
             fail(f"{source}: source file is missing from the preserved Unity tree.")
 
-        if status in {"partial", "accepted", "superseded"} and not targets:
+        if status in {"partial", "ported_pending_engine_verification", "accepted", "superseded"} and not targets:
             fail(f"{source}: {status} requires at least one concrete Godot target.")
         if status == "pending" and targets:
             fail(f"{source}: pending items must not pretend to have a mapped destination.")
@@ -95,7 +95,7 @@ def audit_group(group: dict) -> tuple[int, int, int]:
             if not target_path.is_file():
                 fail(f"{source}: mapped target does not exist: {target}")
 
-        if status in {"accepted", "superseded"}:
+        if status in {"accepted", "superseded", "ported_pending_engine_verification"}:
             evidence = item.get("evidence")
             if not isinstance(evidence, list) or not evidence or not all(
                 isinstance(entry, str) and entry.strip() for entry in evidence
@@ -121,13 +121,15 @@ def audit_group(group: dict) -> tuple[int, int, int]:
         )
 
     accepted = sum(item["status"] in {"accepted", "superseded"} for item in items)
+    ported_pending = sum(item["status"] == "ported_pending_engine_verification" for item in items)
     partial = sum(item["status"] == "partial" for item in items)
     pending = sum(item["status"] == "pending" for item in items)
     print(
         f"PASS: {group_id}: {len(listed)} source files inventoried "
-        f"({accepted} accepted, {partial} partial, {pending} pending)."
+        f"({accepted} accepted, {ported_pending} ported awaiting engine verification, "
+        f"{partial} partial, {pending} pending)."
     )
-    return len(listed), accepted, pending + partial
+    return len(listed), accepted, pending + partial + ported_pending
 
 
 def audit_supplemental(manifest: dict) -> None:
