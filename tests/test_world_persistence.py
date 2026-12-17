@@ -58,6 +58,38 @@ class WorldPersistenceTests(unittest.TestCase):
                     "verdant.mechanism.bridge.north", "verdant.rock.iron.deposit"):
             self.assertIn(key, source)
 
+    def test_godot_world_discovery_ports_configure_events_restore_and_quest_signal_parity(self):
+        unity_region_trigger = read("Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs")
+        unity_spawn_point = read("Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs")
+        unity_map_trigger = read("Assets/EchoesOfTheRift/Runtime/World/WorldMapDiscoveryTrigger.cs")
+        godot_world = read("godot/Scripts/Systems/WorldService.cs")
+        godot_region_trigger = read("godot/Scripts/World/RegionDiscoveryTrigger.cs")
+        godot_spawn_point = read("godot/Scripts/World/RegionSpawnPoint.cs")
+        godot_map_trigger = read("godot/Scripts/World/WorldLocationTrigger.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("public void Configure(string id)", unity_region_trigger)
+        self.assertIn("public void Configure(string regionId)", godot_region_trigger)
+        self.assertIn("RegionDiscovered?.Invoke(id)", godot_world)
+        self.assertIn("public bool IsRegionDiscovered(string regionId)", godot_world)
+        self.assertIn("public void Configure(string regionId)", godot_spawn_point)
+        self.assertIn("public void Configure(MapLocationDefinition? location)", godot_map_trigger)
+        self.assertIn("public void Configure(string locationId)", godot_map_trigger)
+        self.assertIn("public bool DiscoverNow()", godot_map_trigger)
+        self.assertIn("public bool IsLocationDiscovered(string locationId)", godot_world)
+        self.assertIn('QuestSignalBus.Publish("world.location_discovered", 1)', godot_world)
+        self.assertIn('QuestSignalBus.Publish("world.location_discovered." + locationId, 1)', godot_world)
+        self.assertIn("WorldService.Instance.DiscoverLocation(LocationId)", godot_map_trigger)
+        self.assertIn("WorldService.Instance.RegionDiscovered += onRegionDiscovered", runner)
+        self.assertIn("world_map_discovery_trigger_emits_broad_and_location_specific_quest_signals_once", runner)
+        self.assertIn("unity_region_spawn_and_discovery_components_preserve_runtime_configure_contracts", runner)
+
+        # Snapshot restoration must reject unknown serialized IDs just as Unity's
+        # WorldDiscoveryState.Restore only accepts known region/location definitions.
+        self.assertIn("GameCatalog.MapLocations.Any(location =>", godot_world)
+        self.assertIn("GameCatalog.Bosses.Any(boss =>", godot_world)
+        self.assertIn("ActivatedShrines = (snapshot.ActivatedShrines ?? [])", godot_world)
+
 
 if __name__ == "__main__":
     unittest.main()
