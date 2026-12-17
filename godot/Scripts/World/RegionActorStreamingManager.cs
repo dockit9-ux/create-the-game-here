@@ -26,6 +26,7 @@ public partial class RegionActorStreamingManager : Node
         bool KeepActive);
 
     private Candidate[] _pendingCandidates = [];
+    private readonly HashSet<ulong> _managedInstanceIds = new();
     private bool[] _pendingVisible = [];
     private bool[] _pendingSimulation = [];
     private int _workerTaskId = -1;
@@ -75,6 +76,7 @@ public partial class RegionActorStreamingManager : Node
             return;
 
         var candidates = new List<Candidate>();
+        _managedInstanceIds.Clear();
         AddCandidates("enemies", candidates);
         AddCandidates("npcs", candidates);
         AddCandidates("shopkeepers", candidates);
@@ -122,8 +124,10 @@ public partial class RegionActorStreamingManager : Node
                 !node.IsInsideTree())
                 continue;
 
+            ulong instanceId = node.GetInstanceId();
+            _managedInstanceIds.Add(instanceId);
             candidates.Add(new Candidate(
-                node.GetInstanceId(),
+                instanceId,
                 streamable.StreamWorldPosition,
                 streamable.KeepStreamActive));
         }
@@ -195,15 +199,14 @@ public partial class RegionActorStreamingManager : Node
 
         // Restore all still-live actors when their region is being removed or the
         // manager is detached, so later reuse never inherits an inactive state.
-        foreach (string group in new[] { "enemies", "npcs", "shopkeepers" })
+        foreach (ulong instanceId in _managedInstanceIds)
         {
-            foreach (Node node in GetTree().GetNodesInGroup(group))
-            {
-                if (node is IRegionStreamable streamable &&
-                    GodotObject.IsInstanceValid(node) &&
-                    node.IsInsideTree())
-                    streamable.SetStreamingState(true, true);
-            }
+            Node? node = GodotObject.InstanceFromId(instanceId) as Node;
+            if (node is IRegionStreamable streamable &&
+                GodotObject.IsInstanceValid(node) &&
+                node.IsInsideTree())
+                streamable.SetStreamingState(true, true);
         }
+        _managedInstanceIds.Clear();
     }
 }
