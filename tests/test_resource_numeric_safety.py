@@ -38,6 +38,21 @@ class ResourceNumericSafetySourceTests(unittest.TestCase):
             self.assertIn("!IsFinite(amount)", source)
             self.assertIn("!IsFinite(value)", source)
 
+    def test_godot_energy_and_stamina_preserve_unity_resource_api_semantics(self):
+        state = self.read("godot/Scripts/Core/GameState.cs")
+        runner = self.read("godot/Scripts/Tests/TestRunner.cs")
+        for api in (
+            "NormalizedEnergy", "NormalizedStamina",
+            "CanSpendEnergy", "CanSpendStamina", "IsStaminaExhausted",
+            "SetMaximumEnergy", "SetCurrentEnergy",
+            "SetMaximumStamina", "SetCurrentStamina",
+        ):
+            self.assertIn(api, state)
+            self.assertIn(api, runner)
+        self.assertIn("float ratio = _maxEnergy > 0f ? _energy / _maxEnergy : 1f", state)
+        self.assertIn("float ratio = _maxStamina > 0f ? _stamina / _maxStamina : 1f", state)
+        self.assertIn("if (amount <= 0f) return true", state)
+
     def test_unity_edit_mode_regressions_cover_resource_corruption_paths(self):
         source = self.read("Assets/EchoesOfTheRift/Tests/EditMode/ResourceNumericSafetyTests.cs")
         for contract in (
