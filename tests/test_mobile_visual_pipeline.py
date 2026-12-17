@@ -231,6 +231,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("long accumulated = (long)before + amount", quest_service)
         self.assertIn("(long)GameState.Instance.Currency + amount", inventory)
         self.assertIn("(long)price * quantity", inventory)
+        self.assertIn("restored.ContainsKey(id)", quest_service)
+        self.assertIn("ClaimReward(id)", quest_service)
+        self.assertIn("ReconcileBossTransformationUnlocks", read("godot/Scripts/Systems/WorldService.cs"))
+        self.assertIn("public bool UnlockForm(string formId)", game_state)
+        self.assertIn("FormUnlocked?.Invoke(id)", game_state)
+        self.assertIn("unity_transformation_milestones_unlock_only_the_matching_form_once_and_restore_without_notifications", runner)
 
     def test_android_diagnostics_reports_streaming_audio_hitstop_and_quality_budgets(self):
         overlay = read("godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs")
