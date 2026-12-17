@@ -20,6 +20,9 @@ public partial class PlayerInteractor : Node
     private IWorldInteractable? _activeTarget;
     private string _currentPrompt = "";
     private float _scanClock;
+    private SphereShape3D? _interactionSphere;
+    private PhysicsShapeQueryParameters3D? _interactionQuery;
+    private readonly HashSet<ulong> _seenInteractables = [];
 
     public event Action<string>? PromptChanged;
     public event Action? Interacted;
@@ -30,6 +33,20 @@ public partial class PlayerInteractor : Node
     public override void _Ready()
     {
         _owner = GetParent<PlayerCharacter>();
+        _interactionSphere = new SphereShape3D
+        {
+            Radius = Math.Max(.1f, InteractionRadius)
+        };
+        _interactionQuery = new PhysicsShapeQueryParameters3D
+        {
+            Shape = _interactionSphere,
+            CollisionMask = WorldInteractionLayers.Interactable,
+            CollideWithAreas = true,
+            CollideWithBodies = true
+        };
+        var excludedRids = new Godot.Collections.Array<Rid>();
+        excludedRids.Add(_owner.GetRid());
+        _interactionQuery.Exclude = excludedRids;
     }
 
     public void RefreshTarget(float delta, bool force = false)
@@ -46,25 +63,65 @@ public partial class PlayerInteractor : Node
         bestDistanceSquared *= bestDistanceSquared;
         Vector3 origin = _owner.GlobalPosition;
 
-        foreach (Node node in _owner.GetTree().GetNodesInGroup("interactables"))
+        if (_interactionSphere is null || _interactionQuery is null)
+            return;
+
+        _interactionSphere.Radius = Math.Max(.1f, InteractionRadius);
+        _interactionQuery.Transform = new Transform3D(Basis.Identity, origin);
+        _interactionQuery.CollisionMask = WorldInteractionLayers.Interactable;
+
+        PhysicsDirectSpaceState3D space = _owner.GetWorld3D().DirectSpaceState;
+        Godot.Collections.Array<Godot.Collections.Dictionary> overlaps =
+            space.IntersectShape(_interactionQuery, 24);
+
+        _seenInteractables.Clear();
+        foreach (Godot.Collections.Dictionary result in overlaps)
         {
-            if (node is not Node3D targetNode ||
-                !GodotObject.IsInstanceValid(targetNode) ||
-                node is not IWorldInteractable interactable)
+            if (!result.TryGetValue("collider", out Variant colliderValue))
                 continue;
 
-            // Keep explanatory prompts for unavailable interactions (locked door,
-            // full inventory, recovering resource), matching the Unity controller.
+            Node? colliderNode = colliderValue.AsGodotObject() as Node;
+            Node? candidateNode = colliderNode;
+            IWorldInteractable? interactable = null;
+            Node3D? interactableNode = null;
+
+            // Area3D and StaticBody3D colliders may sit below their interaction
+            // script. Walk parents just as Unity GetComponentInParent did.
+            while (candidateNode is not null && candidateNode != _owner.GetTree().Root)
+            {
+                if (candidateNode is IWorldInteractable found &&
+                    candidateNode is Node3D node3D)
+                {
+                    interactable = found;
+                    interactableNode = node3D;
+                    break;
+                }
+                candidateNode = candidateNode.GetParent();
+            }
+
+            if (interactable is null || interactableNode is null ||
+                !GodotObject.IsInstanceValid(interactableNode))
+                continue;
+
+            ulong instanceId = interactableNode.GetInstanceId();
+            if (!_seenInteractables.Add(instanceId))
+                continue;
+
+            // Match the Unity prompt policy: a disabled interaction may still
+            // present an explanatory prompt (locked gates, full inventory, etc.).
+            bool canInteract = interactable.CanInteract(_owner);
             string prompt = interactable.GetPrompt(_owner);
-            if (string.IsNullOrWhiteSpace(prompt))
+            if (!canInteract && string.IsNullOrWhiteSpace(prompt))
                 continue;
 
-            float distanceSquared = origin.DistanceSquaredTo(targetNode.GlobalPosition);
+            float distanceSquared = origin.DistanceSquaredTo(colliderNode is Node3D collider3D
+                ? collider3D.GlobalPosition
+                : interactableNode.GlobalPosition);
             if (distanceSquared >= bestDistanceSquared)
                 continue;
 
             bestDistanceSquared = distanceSquared;
-            closestNode = node;
+            closestNode = interactableNode;
             closestTarget = interactable;
             closestPrompt = prompt;
         }
@@ -99,5 +156,8 @@ public partial class PlayerInteractor : Node
         _activeNode = null;
         _activeTarget = null;
         _currentPrompt = "";
+        _interactionQuery = null;
+        _interactionSphere = null;
+        _seenInteractables.Clear();
     }
 }
