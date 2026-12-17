@@ -1135,6 +1135,8 @@ public partial class TestRunner : Node
             invalidHazardConfigurationClamped && nonFiniteHazardConfigurationSanitized,
             "environmental_hazard_matches_unity_entry_tick_configuration_trigger_layers_and_numeric_clamps");
         Check(TestPoolReuse(), "runtime_pool_reuses_scene_and_renews_lease");
+        Check(TestPooledEnergyProjectileReuse(),
+            "unity_pool_reuses_projectile_component_and_restores_collision_activation_state");
         Check(await TestDelayedPoolReleaseDoesNotReturnReusedLease(),
             "unity_delayed_pool_release_does_not_return_a_newer_reused_lease");
         Check(SaveService.SlotCount == 3 && SaveService.CurrentSchemaVersion == 2,
@@ -2344,6 +2346,51 @@ public partial class TestRunner : Node
             ProgressionService.Instance.Restore(progressionSnapshot);
             state.Restore(playerSnapshot);
         }
+    }
+
+    private bool TestPooledEnergyProjectileReuse()
+    {
+        var parent = new Node3D { Name = "PooledEnergyProjectileParityTest" };
+        AddChild(parent);
+
+        Actors.EnergyProjectile.Spawn(
+            parent, Vector3.Zero, Vector3.Forward,
+            10f, 12f, .22f, range: 20f, lifetime: 2f);
+        Actors.EnergyProjectile? first = parent.GetChildren()
+            .OfType<Actors.EnergyProjectile>().SingleOrDefault();
+        if (first is null)
+        {
+            parent.QueueFree();
+            return false;
+        }
+
+        ulong firstId = first.GetInstanceId();
+        bool originalSceneReady = first.GetChildCount() == 2 &&
+            first.Monitoring && first.Monitorable &&
+            first.CollisionMask != 0;
+        bool returned = RuntimeObjectPool.Instance.Return(first);
+
+        Actors.EnergyProjectile.Spawn(
+            parent, Vector3.Right * 2f, Vector3.Back,
+            17f, 15f, .28f, range: 25f, pierceCount: 1,
+            lifetime: 3f, knockback: 2f);
+        Actors.EnergyProjectile? reused = parent.GetChildren()
+            .OfType<Actors.EnergyProjectile>().SingleOrDefault();
+
+        bool samePooledNode = reused is not null &&
+            reused.GetInstanceId() == firstId;
+        bool componentAndActivationRestored = reused is not null &&
+            reused.GetChildCount() == 2 &&
+            reused.Monitoring && reused.Monitorable &&
+            reused.CollisionMask != 0 &&
+            reused.IsInGroup("projectiles");
+
+        if (reused is not null)
+            RuntimeObjectPool.Instance.Return(reused);
+        parent.QueueFree();
+
+        return originalSceneReady && returned &&
+            samePooledNode && componentAndActivationRestored;
     }
 
     private bool TestPoolReuse()
