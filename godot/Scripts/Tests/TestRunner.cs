@@ -937,6 +937,62 @@ public partial class TestRunner : Node
             Math.Abs(worldDefaults.CampfireStaminaRestore - 50f) < .001f,
             "resource_and_campfire_defaults_match_original_unity");
 
+        var configuredCache = new World.WorldInteractable { Kind = World.WorldInteractable.InteractableKind.Chest };
+        configuredCache.ConfigureTreasureCache(
+            "test.configured_cache", "item.rift_shard", 2, 18,
+            "item.ancient_key", 1, startsOpened: true);
+        Check(configuredCache.Identifier == "test.configured_cache" &&
+            configuredCache.ItemId == "item.rift_shard" &&
+            configuredCache.ItemQuantity == 2 &&
+            configuredCache.CurrencyReward == 18 &&
+            configuredCache.BonusItemId == "item.ancient_key" &&
+            configuredCache.BonusItemQuantity == 1 &&
+            configuredCache.StartsOpened &&
+            !configuredCache.CanInteract(null!) &&
+            string.IsNullOrEmpty(configuredCache.GetPrompt()),
+            "unity_treasure_cache_configure_preserves_reward_and_starts_opened_contract");
+        configuredCache.Free();
+
+        var configuredResource = new World.WorldInteractable { Kind = World.WorldInteractable.InteractableKind.Resource };
+        configuredResource.ConfigureResource(
+            "item.frost_essence", "جوهر الصقيع", "Frost Essence",
+            3, respawnSeconds: 165f, stableId: "frost.resource.crystal",
+            objectiveSignalId: "quest.frost.crystal_gathered");
+        Check(configuredResource.ItemId == "item.frost_essence" &&
+            configuredResource.ResourceNameArabic == "جوهر الصقيع" &&
+            configuredResource.ResourceNameEnglish == "Frost Essence" &&
+            configuredResource.ItemQuantity == 3 &&
+            Math.Abs(configuredResource.ResourceRespawnSeconds - 165f) < .001f &&
+            configuredResource.PersistentWorldDrop &&
+            configuredResource.Identifier == "frost.resource.crystal" &&
+            configuredResource.AdditionalQuestSignalId == "quest.frost.crystal_gathered",
+            "unity_resource_node_configure_preserves_locale_quantity_persistence_and_extra_quest_signal");
+        configuredResource.Free();
+
+        var configuredDestructible = new World.WorldDestructible();
+        configuredDestructible.Configure(
+            "item.ember_core", "قلب الجمر", "Ember Core", 2,
+            "ember.prop.forge_crystal");
+        Check(configuredDestructible.LootItemId == "item.ember_core" &&
+            configuredDestructible.LootNameArabic == "قلب الجمر" &&
+            configuredDestructible.LootNameEnglish == "Ember Core" &&
+            configuredDestructible.LootQuantity == 2 &&
+            configuredDestructible.PersistentId == "ember.prop.forge_crystal",
+            "unity_destructible_world_object_configure_preserves_loot_and_stable_identity");
+        configuredDestructible.Free();
+
+        var startedOpenedCache = new World.WorldInteractable
+        {
+            Name = "StartsOpenedCacheParityTest",
+            Kind = World.WorldInteractable.InteractableKind.Chest,
+            StartsOpened = true
+        };
+        AddChild(startedOpenedCache);
+        Check(!startedOpenedCache.CanInteract(null!) &&
+            string.IsNullOrEmpty(startedOpenedCache.GetPrompt()),
+            "unity_treasure_cache_starts_opened_disables_interaction_without_a_persistent_id");
+        startedOpenedCache.Free();
+
         float savedHealth = GameState.Instance.Health;
         float savedEnergy = GameState.Instance.Energy;
         float savedStamina = GameState.Instance.Stamina;
