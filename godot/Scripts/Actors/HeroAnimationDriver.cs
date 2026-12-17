@@ -46,7 +46,7 @@ public partial class HeroAnimationDriver : Node
         machine.GetNode(LocomotionState) is AnimationNodeBlendSpace2D;
     public int AnimationStateCount =>
         _animationTree?.TreeRoot is AnimationNodeStateMachine machine
-            ? machine.GetNodeList().Length
+            ? machine.GetNodeList().Count
             : 0;
     public string CurrentAnimationState =>
         _playback is not null && GodotObject.IsInstanceValid(_playback)
