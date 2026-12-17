@@ -27,6 +27,33 @@ public partial class TestRunner : Node
             AudioManager.IsSupportedCue("transformation") &&
             AudioManager.IsSupportedCue("boss_telegraph"),
             "original_procedural_audio_engine_builds_adaptive_score_with_separate_dialogue_cue_channel");
+        int activeSfxBeforeDialogueCue = AudioManager.Instance.ActiveSoundVoices;
+        AudioManager.Instance.PlayDialogueCue("dialogue_reveal", .5f);
+        Check(AudioManager.Instance.ActiveDialogueVoices == 1 &&
+            AudioManager.Instance.ActiveSoundVoices == activeSfxBeforeDialogueCue,
+            "dialogue_one_shots_use_an_independent_voice_pool_not_the_sfx_pool");
+
+        var audioSettingsProbe = new GameState
+        {
+            MasterVolume = .31f,
+            MusicVolume = .42f,
+            DialogueVolume = .53f,
+            EffectsVolume = .64f,
+            AmbienceVolume = .75f
+        };
+        PlayerSnapshot audioSettingsSnapshot = audioSettingsProbe.Capture();
+        audioSettingsProbe.DialogueVolume = 0f;
+        audioSettingsProbe.Restore(audioSettingsSnapshot);
+        bool audioChannelsPersist =
+            Math.Abs(audioSettingsProbe.MasterVolume - .31f) < .001f &&
+            Math.Abs(audioSettingsProbe.MusicVolume - .42f) < .001f &&
+            Math.Abs(audioSettingsProbe.DialogueVolume - .53f) < .001f &&
+            Math.Abs(audioSettingsProbe.EffectsVolume - .64f) < .001f &&
+            Math.Abs(audioSettingsProbe.AmbienceVolume - .75f) < .001f;
+        audioSettingsProbe.Free();
+        Check(audioChannelsPersist,
+            "master_music_dialogue_sfx_and_ambience_settings_survive_player_snapshot_round_trip");
+
         Check(new[] { "menu", "opening", "explore", "dialogue", "combat", "boss", "transformation" }
             .All(AudioManager.IsSupportedMusicState),
             "adaptive_music_supports_every_presentation_and_gameplay_state");
