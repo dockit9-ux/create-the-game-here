@@ -128,3 +128,11 @@ Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 - Signal-history changes request the SaveService debounce, and `QuestSnapshot` serializes/restores the event map as an optional backward-compatible property. Legacy Unity save files cannot provide generic historical resource-event counts that were never stored.
 - [Run #212](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50039504459) passed **209 Godot C# tests / 0 failures**, including pre-acceptance quest signals, snapshot restore, and actual slot-2 disk save/load verification; no APK was exported.
 - Remaining: real Android pause/termination/process-kill validation, old Unity fixture migration for every schema, and long-session data durability on the target device.
+
+## Unity schema-v8 save fixture and resource-preserving migration (2026-12-17)
+
+- `godot/tests/fixtures/unity_save_schema_v8_full.json` represents the original `GameSaveData` JSON field layout, including nested vector/quaternion, inventories, upgrades, active objective progress, discovered locations, world flags and phone settings.
+- Run #225 exercises the actual legacy `SaveService.LoadSlot(3)` file path, verifies migrated fields, verifies the original source file is retained, confirms a checksummed Godot slot is written, and reloads that slot. The test safely backs up/restores any existing file paths and runtime service snapshots.
+- The fixture exposed that recalculating maximum health/energy after importing attributes and equipment could add resource points to a saved character. Migration now recalculates maxima, then reapplies the exact saved Health/Energy/Stamina values, clamped only to the new maxima.
+- [Run #225](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50043075542) passed 240 Python tests and **211 Godot C# tests / 0 failed**. No APK was exported.
+- Remaining: target-device pause/process-kill, backup corruption/recovery and long-term mobile file durability.
