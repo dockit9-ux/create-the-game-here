@@ -287,13 +287,16 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     /// deliberately local and returns to the authored camera pivot; it never changes
     /// player physics or fights the transformation cinematic's camera ownership.
     /// </summary>
+    public static float GetCameraImpactScale(bool reducedCameraShake) =>
+        reducedCameraShake ? .42f : 1f;
+
     public void TriggerCombatCameraImpact(float strength)
     {
         if (_transformationLocked || _cameraPivot is null ||
             !GodotObject.IsInstanceValid(_cameraPivot) || !_cameraPivot.IsInsideTree())
             return;
 
-        float accessibilityScale = GameState.Instance.ReducedCameraShake ? .42f : 1f;
+        float accessibilityScale = GetCameraImpactScale(GameState.Instance.ReducedCameraShake);
         float amount = Mathf.Clamp(strength * accessibilityScale, 0f, .075f);
         if (amount <= .001f)
             return;
