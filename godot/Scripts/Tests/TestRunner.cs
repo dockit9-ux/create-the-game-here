@@ -697,6 +697,24 @@ public partial class TestRunner : Node
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
 
+        var spawnConfigureProbe = new World.RegionSpawnPoint();
+        spawnConfigureProbe.Configure("EmberScar");
+        bool spawnConfigurationParity = spawnConfigureProbe.RegionId == "ember_scar";
+        spawnConfigureProbe.Free();
+        var regionDiscoveryConfigureProbe = new World.RegionDiscoveryTrigger();
+        regionDiscoveryConfigureProbe.Configure("Frostveil");
+        bool regionTriggerConfigurationParity = regionDiscoveryConfigureProbe.RegionId == "frostveil";
+        regionDiscoveryConfigureProbe.Free();
+        MapLocationDefinition? configuredMapLocation = GameCatalog.MapLocations.FirstOrDefault();
+        var mapDiscoveryConfigureProbe = new World.WorldLocationTrigger();
+        mapDiscoveryConfigureProbe.Configure(configuredMapLocation);
+        bool mapTriggerConfigurationParity = configuredMapLocation is not null &&
+            mapDiscoveryConfigureProbe.LocationId == configuredMapLocation.Id;
+        mapDiscoveryConfigureProbe.Free();
+        Check(spawnConfigurationParity && regionTriggerConfigurationParity &&
+            mapTriggerConfigurationParity,
+            "unity_region_spawn_and_discovery_components_preserve_runtime_configure_contracts");
+
         WorldSnapshot worldBeforeLegacyShrineTest = WorldService.Instance.Capture();
         WorldService.Instance.RestoreLegacy(
             ["VerdantReach", "EmberScar"],
