@@ -899,6 +899,39 @@ public partial class TestRunner : Node
             "original_bow_projectile_ballistics");
         Check(GameCatalog.GetRegion("EmberScar").UnlockLevel == 3, "original_region_progression_level");
 
+        Check(GameCatalog.GetRegion("verdant_reach").Kind == RegionKind.EnchantedForest &&
+            GameCatalog.GetRegion("verdant_reach").SceneName == "VerdantReach" &&
+            GameCatalog.GetRegion("verdant_reach").DefaultWeather == WorldWeather.Clear &&
+            GameCatalog.GetRegion("ember_scar").Kind == RegionKind.VolcanicWastes &&
+            GameCatalog.GetRegion("ember_scar").SceneName == "EmberScar" &&
+            GameCatalog.GetRegion("ember_scar").DefaultWeather == WorldWeather.VolcanicAsh &&
+            GameCatalog.GetRegion("frostveil").Kind == RegionKind.FrozenHighlands &&
+            GameCatalog.GetRegion("frostveil").DefaultWeather == WorldWeather.Snow &&
+            GameCatalog.GetRegion("drowned_mire").Kind == RegionKind.CursedSwamp &&
+            GameCatalog.GetRegion("drowned_mire").DefaultWeather == WorldWeather.Fog &&
+            GameCatalog.GetRegion("hollow_citadel").Kind == RegionKind.RiftCitadel &&
+            GameCatalog.GetRegion("hollow_citadel").DefaultWeather == WorldWeather.RiftStorm,
+            "unity_world_region_definition_kind_scene_unlock_and_default_weather_values_are_preserved");
+
+        RegionDefinition safeRegion = RegionDefinition.CreateSafe(
+            "Frostveil", "ستار الصقيع", "Frostveil", "Frostveil",
+            RegionKind.FrozenHighlands, 0,
+            new Color(float.NaN, 2f, -.5f, 1f),
+            new Color(.4f, .5f, .6f, 1f),
+            WorldWeather.Snow, float.NaN,
+            ["snow", "blizzard", "snow"]);
+        Check(safeRegion.Id == "frostveil" &&
+            safeRegion.SceneName == "Frostveil" &&
+            safeRegion.UnlockLevel == 1 &&
+            safeRegion.Kind == RegionKind.FrozenHighlands &&
+            safeRegion.DefaultWeatherId == "snow" &&
+            safeRegion.Weather.SequenceEqual(["snow", "blizzard"]) &&
+            Mathf.IsEqualApprox(safeRegion.FogColor.R, .20f) &&
+            Mathf.IsEqualApprox(safeRegion.FogColor.G, 1f) &&
+            Mathf.IsEqualApprox(safeRegion.FogColor.B, 0f) &&
+            Mathf.IsEqualApprox(safeRegion.FogDensity, .006f),
+            "unity_world_region_definition_configure_sanitizes_ids_colors_density_and_weather_profiles");
+
         var regionGate = new World.WorldInteractable
         {
             Name = "EmberRegionGateTest",
