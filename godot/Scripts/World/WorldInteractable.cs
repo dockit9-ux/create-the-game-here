@@ -45,6 +45,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 
     public override void _Ready()
     {
+        CollisionLayer = WorldInteractionLayers.Interactable;
+        CollisionMask = 0;
         AddToGroup("interactables");
         if (Kind == InteractableKind.Chest && WorldPersistentState.Instance.IsCacheOpened(Identifier))
             SetDisabledState();
