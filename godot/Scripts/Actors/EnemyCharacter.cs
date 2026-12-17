@@ -848,6 +848,9 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
     {
         if (!IsAlive || damage.Amount <= 0) return;
         SpawnDamageFeedback(damage);
+        CombatHitStopController.Instance?.RequestHitStop(
+            damage.IsCritical ? .058 : IsBoss ? .052 : .038,
+            damage.IsCritical ? .075f : IsBoss ? .085f : .12f);
         TakeDamage(damage.Amount, damage.ResolveSourcePosition(this));
     }
 
