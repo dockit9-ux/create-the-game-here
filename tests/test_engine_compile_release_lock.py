@@ -29,22 +29,23 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
             self.workflow.index("Evaluate release acceptance before engine compilation"),
             self.workflow.index("Set up .NET 10 with NuGet cache"),
         )
-        self.assertIn("steps.release-gate.outputs.ready == 'true'", dotnet)
-        self.assertIn("steps.release-gate.outputs.ready == 'true'", godot)
+        self.assertNotIn("if: steps.release-gate.outputs.ready == 'true'", dotnet)
+        self.assertNotIn("if: steps.release-gate.outputs.ready == 'true'", godot)
+        self.assertIn("no-export", self.workflow.lower())
 
-    def test_compile_import_and_gameplay_runner_are_all_release_gated(self):
+    def test_compile_import_and_gameplay_tests_run_without_export(self):
         protected_steps = (
-            "Restore and compile Godot C# solution",
+            "Restore and compile Godot C# solution (no export)",
             "Import Godot resources (no export)",
             "Run Godot C# gameplay and save smoke tests (no APK)",
-            "Assert this validation job never packaged Android binaries",
         )
         for name in protected_steps:
             with self.subTest(step=name):
-                self.assertIn(
-                    "if: steps.release-gate.outputs.ready == 'true'",
-                    self.step_block(name),
-                )
+                block = self.step_block(name)
+                self.assertNotIn("steps.release-gate.outputs.ready", block)
+
+        self.assertIn("Assert this validation job never packaged Android binaries", self.workflow)
+        self.assertIn("test ! -e godot/Builds/Android/EchoesOfTheRift-debug.apk", self.workflow)
 
     def test_current_manifest_keeps_engine_compile_locked(self):
         manifest = json.loads(
@@ -70,6 +71,11 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
         self.assertNotIn("--export-debug", self.workflow)
         self.assertNotIn("--export-release", self.workflow)
         self.assertNotIn("gradle assemble", self.workflow.lower())
+
+        android_workflow = (ROOT / ".github/workflows/godot-android.yml").read_text(encoding="utf-8")
+        self.assertIn("validate_release_gate.py", android_workflow)
+        self.assertIn("REQUIRED_GATES", android_workflow)
+        self.assertIn("release_ready", android_workflow)
 
 
 if __name__ == "__main__":
