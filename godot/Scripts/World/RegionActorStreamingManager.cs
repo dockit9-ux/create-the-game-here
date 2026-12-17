@@ -29,7 +29,7 @@ public partial class RegionActorStreamingManager : Node
     private readonly HashSet<ulong> _managedInstanceIds = new();
     private bool[] _pendingVisible = [];
     private bool[] _pendingSimulation = [];
-    private int _workerTaskId = -1;
+    private long _workerTaskId = -1;
     private double _updateClock;
 
     public int LastTrackedActorCount { get; private set; }
@@ -118,7 +118,7 @@ public partial class RegionActorStreamingManager : Node
     {
         foreach (Node node in GetTree().GetNodesInGroup(group))
         {
-            if (node is not Node3D spatial ||
+            if (node is not Node3D ||
                 node is not IRegionStreamable streamable ||
                 !GodotObject.IsInstanceValid(node) ||
                 !node.IsInsideTree())
@@ -144,7 +144,9 @@ public partial class RegionActorStreamingManager : Node
         for (int index = 0; index < candidates.Length; index++)
         {
             Candidate candidate = candidates[index];
-            float distanceSquared = candidate.Position.DistanceSquared(playerPosition);
+            Vector3 offset = candidate.Position - playerPosition;
+            float distanceSquared =
+                offset.X * offset.X + offset.Y * offset.Y + offset.Z * offset.Z;
 
             bool simulate = candidate.KeepActive ||
                 distanceSquared <= simulationRadiusSquared;
@@ -167,7 +169,7 @@ public partial class RegionActorStreamingManager : Node
         {
             Candidate candidate = _pendingCandidates[index];
             Node? node = GodotObject.InstanceFromId(candidate.InstanceId) as Node;
-            if (node is not Node3D spatial ||
+            if (node is not Node3D ||
                 node is not IRegionStreamable streamable ||
                 !GodotObject.IsInstanceValid(node) ||
                 !node.IsInsideTree())
