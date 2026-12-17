@@ -17,6 +17,15 @@ public partial class TestRunner : Node
 
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
+        Check(AudioManager.Instance is not null &&
+            AudioManager.Instance.HasProceduralAudio &&
+            AudioManager.Instance.AvailableCueCount == 14 &&
+            AudioManager.IsSupportedCue("transformation") &&
+            AudioManager.IsSupportedCue("boss_telegraph"),
+            "original_procedural_audio_engine_builds_adaptive_score_and_fourteen_event_cues");
+        Check(new[] { "menu", "opening", "explore", "dialogue", "combat", "boss", "transformation" }
+            .All(AudioManager.IsSupportedMusicState),
+            "adaptive_music_supports_every_presentation_and_gameplay_state");
         Check(UI.OpeningCinematic.HasOriginalCinematicAssets(),
             "opening_cinematic_uses_original_imported_hero_and_verdant_reach_environment_assets");
 
