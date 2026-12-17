@@ -31,6 +31,7 @@ public partial class GameplayHud : CanvasLayer
     private float _criticalFeedbackRemaining;
 
     private Control? _pausePanel;
+    private PanelContainer? _pauseSettingsPanel;
     private PanelContainer? _popupPanel;
     private Control? _bossEncounterOverlay;
     private Tween? _bossEncounterTween;
@@ -909,11 +910,248 @@ public partial class GameplayHud : CanvasLayer
         GetTree().Paused = false;
     }
 
+    private void OpenPauseSettings()
+    {
+        if (_pauseSettingsPanel is not null &&
+            GodotObject.IsInstanceValid(_pauseSettingsPanel))
+            return;
+
+        GetTree().Paused = true;
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        Vector2 viewport = GetViewport().GetVisibleRect().Size;
+        Vector2 panelSize = new(
+            Mathf.Clamp(viewport.X * .92f, 300f, 620f),
+            Mathf.Clamp(viewport.Y * .88f, 360f, 760f));
+
+        _pauseSettingsPanel = new PanelContainer
+        {
+            Name = "InGameSettingsPanel",
+            CustomMinimumSize = panelSize,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        _pauseSettingsPanel.SetAnchorsPreset(Control.LayoutPreset.Center);
+        AddChild(_pauseSettingsPanel);
+
+        var scroll = new ScrollContainer
+        {
+            CustomMinimumSize = panelSize - new Vector2(24f, 24f),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        _pauseSettingsPanel.AddChild(scroll);
+        var column = new VBoxContainer();
+        column.AddThemeConstantOverride("separation", 9);
+        scroll.AddChild(column);
+
+        AddSection(column, LocaleService.Instance.Text("settings"));
+        AddSection(column, LocaleService.Instance.Text("quality"));
+        foreach (string preset in new[] { "low", "medium", "high", "ultra" })
+        {
+            string selectedPreset = preset;
+            var button = new Button
+            {
+                Text = LocaleService.Instance.Text(preset),
+                CustomMinimumSize = new Vector2(0, 44)
+            };
+            button.Pressed += () =>
+            {
+                if (!MobilePerformanceProfile.ConfigurePreset(GameState.Instance, selectedPreset))
+                    return;
+                ApplyInGameSettings();
+            };
+            column.AddChild(button);
+        }
+
+        AddInGameSlider(column, english ? "Master volume" : "الصوت الرئيسي",
+            0, 1, .05, GameState.Instance.MasterVolume,
+            value => AudioManager.Instance.SetVolume("Master", (float)value));
+        AddInGameSlider(column, english ? "Music" : "الموسيقى",
+            0, 1, .05, GameState.Instance.MusicVolume,
+            value => AudioManager.Instance.SetVolume("Music", (float)value));
+        AddInGameSlider(column, english ? "Dialogue" : "الحوار",
+            0, 1, .05, GameState.Instance.DialogueVolume,
+            value => AudioManager.Instance.SetVolume("Dialogue", (float)value));
+        AddInGameSlider(column, english ? "Sound effects" : "المؤثرات الصوتية",
+            0, 1, .05, GameState.Instance.EffectsVolume,
+            value => AudioManager.Instance.SetVolume("SFX", (float)value));
+        AddInGameSlider(column, english ? "Ambience" : "أصوات البيئة",
+            0, 1, .05, GameState.Instance.AmbienceVolume,
+            value => AudioManager.Instance.SetVolume("Ambience", (float)value));
+
+        AddSection(column, english ? "Mobile rendering" : "التصيير على الهاتف");
+        AddInGameSlider(column, english ? "3D render scale" : "مقياس دقة العرض ثلاثي الأبعاد",
+            .55, 1, .05, GameState.Instance.RenderScale,
+            value =>
+            {
+                GameState.Instance.RenderScale = (float)value;
+                ApplyInGameSettings();
+            });
+        AddInGameSlider(column, english ? "Shadow quality" : "جودة الظلال",
+            0, 2, 1, GameState.Instance.ShadowQuality,
+            value =>
+            {
+                GameState.Instance.ShadowQuality = (int)value;
+                GameState.Instance.ShadowsEnabled = value > 0;
+                ApplyInGameSettings();
+            });
+        AddInGameSlider(column, english ? "Shadow distance" : "مسافة الظلال",
+            8, 100, 4, GameState.Instance.ShadowDistance,
+            value =>
+            {
+                GameState.Instance.ShadowDistance = (float)value;
+                ApplyInGameSettings();
+            });
+        AddInGameSlider(column, english ? "Anti-aliasing (0 off, 1-3 MSAA, 4 FXAA, 5 SMAA)" :
+            "مضاد التعرج (0 إيقاف، 1-3 MSAA، 4 FXAA، 5 SMAA)",
+            0, 5, 1, GameState.Instance.AntiAliasingMode,
+            value =>
+            {
+                GameState.Instance.AntiAliasingMode = (int)value;
+                ApplyInGameSettings();
+            });
+        AddInGameSlider(column, english ? "Texture mipmap bias" : "تحيز تفاصيل الخامات",
+            -.5, 2, .25, GameState.Instance.TextureMipmapBias,
+            value =>
+            {
+                GameState.Instance.TextureMipmapBias = (float)value;
+                ApplyInGameSettings();
+            });
+        AddInGameSlider(column, english ? "Anisotropic filtering" : "ترشيح الخامات المائل",
+            0, 4, 1, GameState.Instance.AnisotropicFilteringLevel,
+            value =>
+            {
+                GameState.Instance.AnisotropicFilteringLevel = (int)value;
+                ApplyInGameSettings();
+            });
+        AddInGameSlider(column, english ? "Target FPS" : "معدل الإطارات المستهدف",
+            30, 120, 30, GameState.Instance.TargetFrameRate,
+            value =>
+            {
+                GameState.Instance.TargetFrameRate = (int)value;
+                ApplyInGameSettings();
+            });
+
+        AddSection(column, english ? "Controls & accessibility" : "التحكم وإمكانية الوصول");
+        AddInGameSlider(column, english ? "Camera sensitivity" : "حساسية الكاميرا",
+            .02, .3, .01, GameState.Instance.CameraSensitivity,
+            value =>
+            {
+                GameState.Instance.CameraSensitivity = (float)value;
+                SaveService.Instance.RequestAutosave();
+            });
+        AddInGameSlider(column, english ? "Touch control size" : "حجم أزرار اللمس",
+            .7, 1.5, .05, GameState.Instance.ControlScale,
+            value =>
+            {
+                GameState.Instance.ControlScale = (float)value;
+                SaveService.Instance.RequestAutosave();
+            });
+        AddInGameToggle(column, english ? "Left-handed layout" : "واجهة اليد اليسرى",
+            GameState.Instance.LeftHandedLayout,
+            value =>
+            {
+                GameState.Instance.LeftHandedLayout = value;
+                SaveService.Instance.RequestAutosave();
+            });
+        AddInGameToggle(column, english ? "Haptic feedback" : "الاهتزاز",
+            GameState.Instance.VibrationEnabled,
+            value =>
+            {
+                GameState.Instance.VibrationEnabled = value;
+                SaveService.Instance.RequestAutosave();
+            });
+        AddInGameToggle(column, english ? "Reduced camera shake" : "تقليل اهتزاز الكاميرا",
+            GameState.Instance.ReducedCameraShake,
+            value =>
+            {
+                GameState.Instance.ReducedCameraShake = value;
+                SaveService.Instance.RequestAutosave();
+            });
+
+        var language = new Button
+        {
+            Text = english ? "Switch to Arabic" : "التبديل إلى الإنجليزية",
+            CustomMinimumSize = new Vector2(0, 44)
+        };
+        language.Pressed += () =>
+        {
+            LocaleService.Instance.ToggleLanguage();
+            ClosePauseSettings();
+            OpenPauseSettings();
+        };
+        column.AddChild(language);
+
+        var close = new Button
+        {
+            Text = LocaleService.Instance.Text("back"),
+            CustomMinimumSize = new Vector2(0, 48)
+        };
+        close.Pressed += ClosePauseSettings;
+        column.AddChild(close);
+        LocaleService.Instance.ApplyDirection(_pauseSettingsPanel);
+    }
+
+    private void AddInGameSlider(
+        VBoxContainer column, string labelText, double min, double max,
+        double step, double initial, Action<double> changed)
+    {
+        var row = new VBoxContainer();
+        row.AddChild(MakeLabel(labelText, 15));
+        var slider = new HSlider
+        {
+            MinValue = min,
+            MaxValue = max,
+            Step = step,
+            Value = Math.Clamp(initial, min, max),
+            CustomMinimumSize = new Vector2(260, 28),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        slider.ValueChanged += value =>
+        {
+            changed(value);
+            SaveService.Instance.RequestAutosave();
+        };
+        row.AddChild(slider);
+        column.AddChild(row);
+    }
+
+    private void AddInGameToggle(
+        VBoxContainer column, string labelText, bool initial, Action<bool> changed)
+    {
+        var toggle = new CheckButton { Text = labelText, ButtonPressed = initial };
+        toggle.Toggled += value =>
+        {
+            changed(value);
+            SaveService.Instance.RequestAutosave();
+        };
+        column.AddChild(toggle);
+    }
+
+    private static void ApplyInGameSettings()
+    {
+        GameState.Instance.NotifySettingsChanged();
+        if (MobilePerformanceProfile.Instance is null ||
+            !GodotObject.IsInstanceValid(MobilePerformanceProfile.Instance))
+            Engine.MaxFps = GameState.Instance.TargetFrameRate;
+        SaveService.Instance.RequestAutosave();
+    }
+
+    private void ClosePauseSettings()
+    {
+        if (_pauseSettingsPanel is not null &&
+            GodotObject.IsInstanceValid(_pauseSettingsPanel))
+            _pauseSettingsPanel.QueueFree();
+        _pauseSettingsPanel = null;
+
+        // The parent Pause menu remains open; never resume the world here.
+        GetTree().Paused = true;
+    }
+
     private void TogglePause()
     {
         AudioManager.Instance.PlayOneShot("ui_confirm", .65f);
         if (_pausePanel is not null && GodotObject.IsInstanceValid(_pausePanel))
         {
+            ClosePauseSettings();
             _pausePanel.QueueFree();
             _pausePanel = null;
             GetTree().Paused = false;
@@ -923,7 +1161,7 @@ public partial class GameplayHud : CanvasLayer
         GetTree().Paused = true;
         var panel = new PanelContainer
         {
-            CustomMinimumSize = new Vector2(360, 280),
+            CustomMinimumSize = new Vector2(390, 350),
             ProcessMode = ProcessModeEnum.Always
         };
         panel.SetAnchorsPreset(Control.LayoutPreset.Center);
@@ -938,6 +1176,10 @@ public partial class GameplayHud : CanvasLayer
         var resume = new Button { Text = LocaleService.Instance.Text("resume") };
         resume.Pressed += TogglePause;
         column.AddChild(resume);
+
+        var settings = new Button { Text = LocaleService.Instance.Text("settings") };
+        settings.Pressed += OpenPauseSettings;
+        column.AddChild(settings);
 
         var save = new Button { Text = LocaleService.Instance.Text("save") };
         save.Pressed += () =>
@@ -961,6 +1203,10 @@ public partial class GameplayHud : CanvasLayer
 
     public override void _ExitTree()
     {
+        ClosePauseSettings();
+        if (_pausePanel is not null && GodotObject.IsInstanceValid(_pausePanel))
+            _pausePanel.QueueFree();
+        _pausePanel = null;
         if (GodotObject.IsInstanceValid(GameState.Instance))
             GameState.Instance.Disconnect(GameState.SignalName.StateChanged, Callable.From(RefreshBars));
         if (_combat is not null && GodotObject.IsInstanceValid(_combat))
