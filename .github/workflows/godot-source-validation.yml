@@ -115,22 +115,21 @@ jobs:
               "godot/scenes/generated/regions/EOTR_DrownedMire_Art.tscn",
               "godot/scenes/generated/regions/EOTR_HollowCitadel_Art.tscn",
           ]
-          for family, ids in {
-              "enemies": ["riftling", "stalker", "brute", "ranger", "wraith", "arcanist",
-                  "skyrake", "lurker", "elite_guard", "rift_hunter"],
-              "bosses": ["boss_verdant_guardian", "boss_ember_tyrant", "boss_frost_warden",
-                  "boss_mire_oracle", "boss_rift_sovereign"],
-              "npcs": ["npc_mira", "npc_rami", "npc_sahar", "npc_nabil",
+          actor_families = {
+              "enemies": ("enemy", ["riftling", "stalker", "brute", "ranger", "wraith", "arcanist",
+                  "skyrake", "lurker", "elite_guard", "rift_hunter"]),
+              "bosses": ("boss", ["boss_verdant_guardian", "boss_ember_tyrant", "boss_frost_warden",
+                  "boss_mire_oracle", "boss_rift_sovereign"]),
+              "npcs": ("npc", ["npc_mira", "npc_rami", "npc_sahar", "npc_nabil",
                   "npc_ember_marek", "npc_frost_eira", "npc_mire_salim", "npc_citadel_veyra",
                   "npc_verdant_alen", "npc_ember_baran", "npc_frost_helia", "npc_mire_sada",
-                  "npc_citadel_orin"],
-              "merchants": ["merchant_verdant_lina", "merchant_ember_tarek", "merchant_frost_edda",
-                  "merchant_mire_nour", "merchant_citadel_khal"],
-          }.items():
+                  "npc_citadel_orin"]),
+              "merchants": ("merchant", ["merchant_verdant_lina", "merchant_ember_tarek", "merchant_frost_edda",
+                  "merchant_mire_nour", "merchant_citadel_khal"]),
+          }
+          for folder, (prefix, ids) in actor_families.items():
               required.extend(
-                  f"godot/scenes/generated/actors/{family}/EOTR_{family[:-1].title()}_{actor_id}.tscn"
-                  if family != "npcs" else
-                  f"godot/scenes/generated/actors/npcs/EOTR_Npc_{actor_id}.tscn"
+                  f"godot/scenes/generated/actors/{folder}/EOTR_{prefix.title()}_{actor_id}.tscn"
                   for actor_id in ids
               )
 
