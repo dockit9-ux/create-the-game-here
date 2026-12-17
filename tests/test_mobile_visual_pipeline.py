@@ -109,12 +109,25 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "DialogueConditionType", "DialogueEffectType",
             "DialogueChoiceDefinition", "DialogueNodeDefinition",
             "MiraDialogueGraph", "SaharDialogueGraph", "OrinDialogueGraph",
-            "GetDialogueGraphIssues",
+            "RamiDialogueGraph", "NabilDialogueGraph", "MarekDialogueGraph",
+            "EiraDialogueGraph", "SalimDialogueGraph", "VeyraDialogueGraph",
+            "AlenDialogueGraph", "BaranDialogueGraph", "HeliaDialogueGraph",
+            "SadaDialogueGraph", "BuildQuestDialogueGraph", "GetDialogueGraphIssues",
         ):
             self.assertIn(contract, catalog)
 
-        for npc_graph in ("MiraDialogueGraph", "SaharDialogueGraph", "OrinDialogueGraph"):
+        npc_graphs = (
+            "MiraDialogueGraph", "SaharDialogueGraph", "OrinDialogueGraph",
+            "RamiDialogueGraph", "NabilDialogueGraph", "MarekDialogueGraph",
+            "EiraDialogueGraph", "SalimDialogueGraph", "VeyraDialogueGraph",
+            "AlenDialogueGraph", "BaranDialogueGraph", "HeliaDialogueGraph",
+            "SadaDialogueGraph",
+        )
+        for npc_graph in npc_graphs:
             self.assertIn(npc_graph, catalog)
+        npc_definitions = catalog[catalog.index("public static readonly IReadOnlyList<NpcDefinition> Npcs"):catalog.index("public static readonly IReadOnlyList<MapLocationDefinition>")]
+        self.assertEqual(npc_definitions.count("DialogueGraph, "), 13)
+        self.assertEqual(npc_definitions.count("DialogueGraph, \""), 13)
 
         for condition in (
             "PersistentFlagSet", "PersistentFlagNotSet", "QuestActive",
