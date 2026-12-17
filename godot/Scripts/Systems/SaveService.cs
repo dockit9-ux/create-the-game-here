@@ -315,6 +315,14 @@ public partial class SaveService : Node
             data.CollectedWorldDropIds ?? []);
         EquipmentService.Instance.Reapply();
         state.RecalculateResourceMaximums();
+
+        // Recalculating bonuses after equipment/skill import can increase resource
+        // maxima. Preserve the absolute values from the Unity save instead of
+        // accidentally healing/refilling the player during an engine migration.
+        state.Health = Math.Clamp(data.Health, 0f, state.MaxHealth);
+        state.Energy = Math.Clamp(data.Energy, 0f, state.MaxEnergy);
+        state.Stamina = Math.Clamp(data.Stamina, 0f, state.MaxStamina);
+
         LocaleService.Instance.SetLanguage(state.Language);
         AudioManager.Instance.ApplySavedVolumes();
         state.EmitSignal(GameState.SignalName.StateChanged);
