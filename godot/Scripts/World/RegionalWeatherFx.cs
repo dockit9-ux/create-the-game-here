@@ -1,0 +1,205 @@
+using Godot;
+using EchoesOfTheRift.Core;
+using EchoesOfTheRift.Systems;
+using EchoesOfTheRift.Actors;
+
+namespace EchoesOfTheRift.World;
+
+/// <summary>
+/// Lightweight, region-aware weather particles for Godot's Mobile renderer.
+/// These are authored runtime effects layered over the preserved Blender worlds;
+/// they never replace environment geometry or source art.
+/// </summary>
+public partial class RegionalWeatherFx : Node3D
+{
+    private GPUParticles3D? _precipitation;
+    private GPUParticles3D? _secondary;
+    private PlayerCharacter? _player;
+    private string _activeProfile = "";
+    private float _qualityScale = 1f;
+
+    public string ActiveProfile => _activeProfile;
+    public bool HasActiveParticles =>
+        (_precipitation?.Emitting ?? false) || (_secondary?.Emitting ?? false);
+    public int ActiveParticleBudget =>
+        (_precipitation?.Emitting == true ? _precipitation.Amount : 0) +
+        (_secondary?.Emitting == true ? _secondary.Amount : 0);
+
+    public override void _Ready()
+    {
+        _qualityScale = GameState.Instance.QualityPreset switch
+        {
+            "performance" => .55f,
+            "balanced" => .78f,
+            _ => 1f
+        };
+
+        _precipitation = CreateSystem("RegionalPrecipitation", 320);
+        _secondary = CreateSystem("RegionalAtmosphere", 96);
+        AddChild(_precipitation);
+        AddChild(_secondary);
+        ApplyWeatherProfile(WorldService.Instance.CurrentWeather);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_player is null || !GodotObject.IsInstanceValid(_player) || !_player.IsInsideTree())
+            _player = GetTree().GetFirstNodeInGroup("player") as PlayerCharacter;
+
+        if (_player is not null && GodotObject.IsInstanceValid(_player) && _player.IsInsideTree())
+            GlobalPosition = _player.GlobalPosition + Vector3.Up * 8.0f;
+
+        string weather = WorldService.Instance.CurrentWeather;
+        if (!string.Equals(weather, _activeProfile, StringComparison.Ordinal))
+            ApplyWeatherProfile(weather);
+    }
+
+    public void ApplyWeatherProfile(string weather)
+    {
+        _activeProfile = string.IsNullOrWhiteSpace(weather) ? "clear" : weather;
+        if (_precipitation is null || _secondary is null)
+            return;
+
+        _precipitation.Emitting = false;
+        _secondary.Emitting = false;
+
+        switch (_activeProfile)
+        {
+            case "rain":
+                Configure(_precipitation, 420, 2.0f,
+                    new CapsuleMesh { Radius = .012f, Height = .44f },
+                    new Color(.48f, .72f, .92f, .72f),
+                    new Vector3(0, -1, 0), 2f, new Vector3(0, -1.5f, 0),
+                    17f, 22f, .7f, 1.0f, new Vector3(17f, 8f, 17f));
+                break;
+
+            case "snow":
+                Configure(_precipitation, 220, 6.0f,
+                    new SphereMesh { Radius = .045f, Height = .09f },
+                    new Color(.90f, .96f, 1f, .92f),
+                    new Vector3(.12f, -1, .04f), 24f, new Vector3(0, -1.25f, 0),
+                    .35f, 1.25f, .85f, 1.25f, new Vector3(17f, 8f, 17f));
+                break;
+
+            case "blizzard":
+                Configure(_precipitation, 420, 4.4f,
+                    new SphereMesh { Radius = .038f, Height = .076f },
+                    new Color(.88f, .96f, 1f, .96f),
+                    new Vector3(.45f, -.75f, .08f), 38f, new Vector3(0, -2.5f, 0),
+                    1.4f, 4.2f, .75f, 1.25f, new Vector3(19f, 9f, 19f));
+                break;
+
+            case "volcanic_ash":
+                Configure(_precipitation, 190, 5.5f,
+                    new SphereMesh { Radius = .034f, Height = .068f },
+                    new Color(.96f, .42f, .19f, .88f),
+                    new Vector3(.22f, .7f, .05f), 32f, new Vector3(0, -.55f, 0),
+                    .35f, 1.6f, .8f, 1.35f, new Vector3(18f, 7f, 18f));
+                Configure(_secondary, 72, 3.2f,
+                    new SphereMesh { Radius = .025f, Height = .05f },
+                    new Color(1f, .24f, .055f, .95f),
+                    new Vector3(.05f, .6f, 0), 48f, new Vector3(0, -.35f, 0),
+                    .2f, .9f, .75f, 1.4f, new Vector3(16f, 5f, 16f), emission: true);
+                break;
+
+            case "rift_storm":
+            case "eclipse":
+                Configure(_precipitation, 145, 4.8f,
+                    new SphereMesh { Radius = .028f, Height = .056f },
+                    new Color(.30f, .72f, 1f, .9f),
+                    new Vector3(.25f, .15f, -.1f), 55f, new Vector3(0, -.15f, 0),
+                    .25f, 1.35f, .8f, 1.5f, new Vector3(18f, 7f, 18f), emission: true);
+                Configure(_secondary, 125, 3.8f,
+                    new SphereMesh { Radius = .042f, Height = .084f },
+                    new Color(.70f, .18f, 1f, .96f),
+                    new Vector3(0, .12f, 0), 180f, Vector3.Zero,
+                    .18f, .85f, .7f, 1.6f, new Vector3(16f, 6f, 16f), emission: true);
+                break;
+
+            case "fog":
+            case "toxic_mist":
+                Configure(_secondary, _activeProfile == "fog" ? 52 : 88, 7f,
+                    new SphereMesh { Radius = .22f, Height = .44f },
+                    _activeProfile == "fog"
+                        ? new Color(.68f, .78f, .82f, .12f)
+                        : new Color(.26f, .88f, .42f, .20f),
+                    new Vector3(.15f, .05f, .02f), 45f, Vector3.Zero,
+                    .05f, .22f, 1.2f, 2.6f, new Vector3(18f, 4f, 18f));
+                break;
+
+            case "wind":
+                Configure(_secondary, 90, 4.2f,
+                    new SphereMesh { Radius = .018f, Height = .036f },
+                    new Color(.75f, .88f, .94f, .58f),
+                    new Vector3(1f, .08f, .18f), 14f, new Vector3(0, -.08f, 0),
+                    1.6f, 3.5f, .65f, 1.1f, new Vector3(18f, 5f, 18f));
+                break;
+
+            case "heat_haze":
+                Configure(_secondary, 42, 5.8f,
+                    new SphereMesh { Radius = .16f, Height = .32f },
+                    new Color(1f, .58f, .22f, .08f),
+                    new Vector3(0, 1f, 0), 28f, Vector3.Zero,
+                    .04f, .18f, 1.0f, 1.7f, new Vector3(16f, 3f, 16f));
+                break;
+
+            default:
+                // "clear" intentionally emits no particles. Lighting, sky and regional fog
+                // remain controlled by WorldAtmosphere.
+                break;
+        }
+    }
+
+    private GPUParticles3D CreateSystem(string nodeName, int amount) => new()
+    {
+        Name = nodeName,
+        Amount = amount,
+        Lifetime = 4f,
+        LocalCoords = true,
+        Emitting = false,
+        VisibilityAabb = new Aabb(new Vector3(-24, -16, -24), new Vector3(48, 32, 48)),
+        CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+    };
+
+    private void Configure(GPUParticles3D system, int amount, float lifetime, Mesh mesh,
+        Color color, Vector3 direction, float spread, Vector3 gravity,
+        float velocityMin, float velocityMax, float scaleMin, float scaleMax,
+        Vector3 emissionExtents, bool emission = false)
+    {
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = color,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            EmissionEnabled = emission,
+            Emission = new Color(color.R, color.G, color.B, 1f),
+            EmissionEnergyMultiplier = emission ? 1.4f : .35f
+        };
+
+        mesh.SurfaceSetMaterial(0, material);
+        var process = new ParticleProcessMaterial
+        {
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
+            EmissionBoxExtents = emissionExtents,
+            Direction = direction,
+            Spread = spread,
+            Gravity = gravity,
+            InitialVelocityMin = velocityMin,
+            InitialVelocityMax = velocityMax,
+            ScaleMin = scaleMin,
+            ScaleMax = scaleMax,
+            Color = color,
+            DampingMin = .05f,
+            DampingMax = .35f
+        };
+
+        system.Emitting = false;
+        system.Amount = Math.Max(1, (int)Math.Round(amount * _qualityScale));
+        system.Lifetime = lifetime;
+        system.DrawPass1 = mesh;
+        system.ProcessMaterial = process;
+        system.Restart();
+        system.Emitting = true;
+    }
+}
