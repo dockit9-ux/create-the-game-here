@@ -34,6 +34,59 @@ public partial class TestRunner : Node
         Check(dialogueStoryFlagRestored,
             "branching_dialogue_story_consequences_survive_world_snapshot_save_restore");
 
+        WorldSnapshot discoveryWorldBefore = WorldService.Instance.Capture();
+        QuestSnapshot discoveryQuestsBefore = QuestService.Instance.Capture();
+        RegionDefinition? undiscoveredRegion = GameCatalog.Regions.FirstOrDefault(region =>
+            !WorldService.Instance.IsRegionDiscovered(region.Id));
+        MapLocationDefinition? undiscoveredLocation = GameCatalog.MapLocations.FirstOrDefault(location =>
+            !WorldService.Instance.IsLocationDiscovered(location.Id));
+        bool regionDiscoveryEventRaised = false;
+        bool locationDiscoveryEventRaised = false;
+        bool regionDiscoveryWasOneShot = false;
+        bool locationDiscoveryWasOneShot = false;
+        bool locationQuestSignalsWerePublished = false;
+
+        if (undiscoveredRegion is not null)
+        {
+            Action<string> onRegionDiscovered = id =>
+                regionDiscoveryEventRaised |= id == undiscoveredRegion.Id;
+            WorldService.Instance.RegionDiscovered += onRegionDiscovered;
+            bool firstRegionDiscovery = WorldService.Instance.DiscoverRegion(undiscoveredRegion.Id);
+            bool duplicateRegionDiscovery = WorldService.Instance.DiscoverRegion(undiscoveredRegion.Id);
+            WorldService.Instance.RegionDiscovered -= onRegionDiscovered;
+            regionDiscoveryWasOneShot = firstRegionDiscovery && !duplicateRegionDiscovery;
+        }
+
+        if (undiscoveredLocation is not null)
+        {
+            string locationId = undiscoveredLocation.Id;
+            int broadSignalBefore = QuestService.Instance.SignalHistory.GetValueOrDefault(
+                "world.location_discovered");
+            int specificSignalBefore = QuestService.Instance.SignalHistory.GetValueOrDefault(
+                "world.location_discovered." + locationId);
+            Action<string> onLocationDiscovered = id =>
+                locationDiscoveryEventRaised |= id == locationId;
+            WorldService.Instance.LocationDiscovered += onLocationDiscovered;
+            bool firstLocationDiscovery = WorldService.Instance.DiscoverLocation(locationId);
+            bool duplicateLocationDiscovery = WorldService.Instance.DiscoverLocation(locationId);
+            WorldService.Instance.LocationDiscovered -= onLocationDiscovered;
+            locationDiscoveryWasOneShot = firstLocationDiscovery && !duplicateLocationDiscovery;
+            locationQuestSignalsWerePublished =
+                QuestService.Instance.SignalHistory.GetValueOrDefault("world.location_discovered") ==
+                    broadSignalBefore + 1 &&
+                QuestService.Instance.SignalHistory.GetValueOrDefault(
+                    "world.location_discovered." + locationId) == specificSignalBefore + 1;
+        }
+
+        WorldService.Instance.Restore(discoveryWorldBefore);
+        QuestService.Instance.Restore(discoveryQuestsBefore);
+        SaveService.Instance.RequestAutosave();
+        Check(undiscoveredRegion is not null && regionDiscoveryWasOneShot && regionDiscoveryEventRaised,
+            "unity_region_discovery_state_emits_one_region_discovered_event_and_persists_discovery");
+        Check(undiscoveredLocation is not null && locationDiscoveryWasOneShot &&
+            locationDiscoveryEventRaised && locationQuestSignalsWerePublished,
+            "unity_world_map_discovery_trigger_emits_broad_and_location_specific_quest_signals_once");
+
         QuestSnapshot questSignalSnapshot = QuestService.Instance.Capture();
         const string questBusSignal = "test.quest_signal_bus.port_roundtrip";
         QuestSignalBus.Publish("", 9);
