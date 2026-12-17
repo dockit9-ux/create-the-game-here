@@ -276,7 +276,7 @@ public partial class HeroAnimationDriver : Node
                 HitFromInside = true
             };
             target.AddChild(groundProbe);
-            if (_ikPlayer is not null && IsInstanceValid(_ikPlayer))
+            if (_ikPlayer is not null && GodotObject.IsInstanceValid(_ikPlayer))
                 groundProbe.AddException(_ikPlayer);
 
             modifier.SetRootBoneName(leg, boneNames[leg, 0]);
@@ -527,6 +527,18 @@ public partial class HeroAnimationDriver : Node
 
         string canonical = CanonicalClipName(requestedName);
         return _clipNames.ContainsKey(canonical) ? canonical : null;
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
+    {
+        if (root is T match)
+            yield return match;
+
+        foreach (Node child in root.GetChildren())
+        {
+            foreach (T descendant in FindDescendants<T>(child))
+                yield return descendant;
+        }
     }
 
     private static string CanonicalClipName(string clipName)
