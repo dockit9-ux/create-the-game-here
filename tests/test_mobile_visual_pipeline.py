@@ -282,6 +282,33 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("FormUnlocked?.Invoke(id)", game_state)
         self.assertIn("unity_transformation_milestones_unlock_only_the_matching_form_once_and_restore_without_notifications", runner)
 
+    def test_unity_map_location_travel_rotation_is_preserved_through_async_android_scene_swap(self):
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        world = read("godot/Scripts/Systems/WorldService.cs")
+        loader = read("godot/Scripts/World/WorldRegionLoader.cs")
+        hud = read("godot/Scripts/UI/GameplayHud.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("Quaternion TravelRotation = default", catalog)
+        self.assertIn("Quaternion SafeTravelRotation", catalog)
+        self.assertIn("Quaternion.FromEuler(safeEuler)", catalog)
+        self.assertIn("TravelRotation.Normalized()", catalog)
+        self.assertIn("RegionTransitionRequested?.Invoke(id, spawnPosition, NormalizeRotation(spawnRotation), false)", world)
+        self.assertIn("FastTravel(MapLocationDefinition location)", world)
+        self.assertIn("location.SafeTravelRotation", world)
+        self.assertIn("DiscoverLocation(locationId)", world)
+        self.assertIn("ActivatedShrines.Add(locationId)", world)
+        self.assertIn("ResolveCandidateSpawnTransform", loader)
+        self.assertIn("requestedRotation: spawnRotation", loader)
+        self.assertIn("_pendingPlayerRotation", loader)
+        self.assertIn("CommitRegionTransition(destinationRegion, destinationPosition, destinationRotation)", loader)
+        self.assertIn("_player.GlobalBasis = new Basis(WorldService.NormalizeRotation(rotation))", loader)
+        self.assertIn("WorldService.Instance.FastTravel(selected)", hud)
+        self.assertIn("unity_world_map_location_definition_preserves_region_marker_travel_position_and_euler_rotation", runner)
+        self.assertIn("unity_zero_euler_shrine_rotation_maps_to_identity_in_godot", runner)
+        self.assertIn("requestedRotation.IsEqualApprox(destinationRotation)", runner)
+        self.assertIn("requestedRotation.IsEqualApprox(expectedRotation)", runner)
+
     def test_unity_world_interaction_components_and_async_region_commit_are_ported(self):
         interactor = read("godot/Scripts/World/PlayerInteractor.cs")
         interactable = read("godot/Scripts/World/WorldInteractable.cs")
