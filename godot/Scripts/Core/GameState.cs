@@ -12,6 +12,8 @@ public partial class GameState : Node
     [Signal] public delegate void PlayerDamagedEventHandler(float amount);
     [Signal] public delegate void PlayerDefeatedEventHandler();
 
+    public event Action<string>? FormUnlocked;
+
     private float _baseMaximumHealth = 100f;
     private float _maxHealth = 100f;
     private float _health = 100f;
@@ -152,6 +154,20 @@ public partial class GameState : Node
                 StaminaRegenerationRate * ProgressionStaminaRegenerationMultiplier * (float)delta);
             EmitSignal(SignalName.StateChanged);
         }
+    }
+
+    public bool UnlockForm(string formId)
+    {
+        string id = GameCatalog.NormalizeFormId(formId);
+        if (!GameCatalog.Forms.ContainsKey(id) || !UnlockedForms.Add(id))
+            return false;
+
+        FormUnlocked?.Invoke(id);
+        EmitSignal(SignalName.StateChanged);
+        if (SaveService.Instance is not null &&
+            GodotObject.IsInstanceValid(SaveService.Instance))
+            SaveService.Instance.RequestAutosave();
+        return true;
     }
 
     public void NotifySettingsChanged() =>
