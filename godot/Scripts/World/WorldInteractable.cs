@@ -43,6 +43,13 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     private bool _resourceDepleted;
     private double _resourceRespawnRemaining;
 
+    private WorldRegionLoader? RegionLoader =>
+        GetTree().GetFirstNodeInGroup("world_region_loaders") as WorldRegionLoader;
+
+    private bool RegionTransitionInProgress => RegionLoader?.IsLoading ?? false;
+
+    public event Action? CacheOpened;
+
     public override void _Ready()
     {
         CollisionLayer = WorldInteractionLayers.Interactable;
@@ -91,8 +98,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     {
         return Kind switch
         {
-            InteractableKind.Shrine => GameCatalog.MapLocations.Any(location =>
-                location.Id == Identifier && location.Kind == MapLocationKind.Shrine),
+            InteractableKind.Shrine => !RegionTransitionInProgress &&
+                GameCatalog.MapLocations.Any(location =>
+                    location.Id == Identifier && location.Kind == MapLocationKind.Shrine),
             InteractableKind.Chest => !WorldPersistentState.Instance.IsCacheOpened(Identifier) &&
                 CanAcceptChestRewards(),
             InteractableKind.Resource => CanAcceptResource(),
@@ -103,7 +111,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.Lever => !_leverMoving &&
                 !WorldPersistentState.Instance.IsMechanismActivated(Identifier) &&
                 ResolveLinkedBridge() is not null,
-            InteractableKind.RegionGate => CanEnterRegion(),
+            InteractableKind.RegionGate => RegionLoader is not null &&
+                !RegionTransitionInProgress && CanEnterRegion(),
             InteractableKind.CraftingStation => !CraftingService.Instance.IsOpen &&
                 !ShopService.Instance.IsOpen,
             InteractableKind.Shopkeeper => !ShopService.Instance.IsOpen &&
@@ -212,6 +221,85 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         return result;
     }
 
+    /// <summary>Unity WorldRegionGate.Configure equivalent.</summary>
+    public void ConfigureRegionGate(RegionDefinition destination) =>
+        DestinationRegionId = destination?.Id ?? "";
+
+    /// <summary>Unity WorldShrineInteractable.Configure equivalent.</summary>
+    public void ConfigureShrine(MapLocationDefinition location) =>
+        Identifier = location?.Id ?? "";
+
+    /// <summary>Unity TreasureCache.Configure equivalent using the Godot catalogue IDs.</summary>
+    public void ConfigureTreasureCache(
+        string stableId,
+        string? rewardItemId,
+        int rewardItemCount,
+        int currencyReward,
+        string? bonusItemId = null,
+        int bonusItemCount = 0)
+    {
+        Identifier = stableId?.Trim() ?? "";
+        ItemId = rewardItemId ?? "";
+        ItemQuantity = Math.Max(0, rewardItemCount);
+        CurrencyReward = Math.Max(0, currencyReward);
+        BonusItemId = bonusItemId ?? "";
+        BonusItemQuantity = Math.Max(0, bonusItemCount);
+    }
+
+    /// <summary>Unity ResourceNodeInteractable.Configure equivalent.</summary>
+    public void ConfigureResource(
+        string itemId,
+        string arabicName,
+        string englishName,
+        int quantity,
+        float respawnSeconds = 150f,
+        string? stableId = null,
+        string? objectiveSignalId = null)
+    {
+        ItemId = itemId ?? "";
+        ResourceNameArabic = arabicName ?? "مورد";
+        ResourceNameEnglish = englishName ?? "Resource";
+        ItemQuantity = Math.Max(1, quantity);
+        ResourceRespawnSeconds = float.IsFinite(respawnSeconds)
+            ? Math.Max(1f, respawnSeconds)
+            : 150f;
+        PersistentWorldDrop = !string.IsNullOrWhiteSpace(stableId);
+        if (!string.IsNullOrWhiteSpace(stableId))
+            Identifier = stableId.Trim();
+        AdditionalQuestSignalId = objectiveSignalId?.Trim() ?? "";
+    }
+
+    /// <summary>Unity AncientLockedDoorInteractable.ConfigurePersistentState equivalent.</summary>
+    public void ConfigurePersistentDoor(string stableId, string keyItemId = "item.ancient_key")
+    {
+        Identifier = stableId?.Trim() ?? "";
+        RequiredKeyItemId = GameCatalog.NormalizeItemId(keyItemId);
+    }
+
+    /// <summary>Unity AncientLeverInteractable.Configure equivalent.</summary>
+    public void ConfigureLever(
+        Node3D bridge,
+        Vector3 raiseOffset,
+        string stableId,
+        float movementDuration = 1.6f)
+    {
+        if (bridge is not null && GodotObject.IsInstanceValid(bridge))
+            LinkedBridgePath = GetPathTo(bridge);
+        BridgeRaiseOffset = raiseOffset;
+        Identifier = stableId?.Trim() ?? "";
+        LeverMovementDuration = float.IsFinite(movementDuration)
+            ? Math.Max(.1f, movementDuration)
+            : 1.6f;
+    }
+
+    /// <summary>Unity CampfireRestInteractable serialized reward setup equivalent.</summary>
+    public void ConfigureCampfire(float health, float energy, float stamina)
+    {
+        CampfireHealthRestore = float.IsFinite(health) ? Math.Max(0f, health) : 45f;
+        CampfireEnergyRestore = float.IsFinite(energy) ? Math.Max(0f, energy) : 50f;
+        CampfireStaminaRestore = float.IsFinite(stamina) ? Math.Max(0f, stamina) : 50f;
+    }
+
     private RegionDefinition? ResolveDestinationRegion() =>
         GameCatalog.Regions.FirstOrDefault(region =>
             region.Id == GameCatalog.NormalizeRegionId(DestinationRegionId));
@@ -248,12 +336,14 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     private bool EnterRegion(PlayerCharacter player)
     {
         RegionDefinition? region = ResolveDestinationRegion();
-        if (region is null || !CanEnterRegion() ||
-            !WorldService.Instance.EnterRegion(region.Id))
-            return false;
-
-        player.TeleportTo(WorldService.Instance.RegionSpawnPosition(region.Id));
-        return true;
+        // WorldRegionLoader owns the asynchronous handoff and only moves the
+        // player after the authored destination scene has passed readiness checks.
+        // Never teleport into the outgoing region while its replacement is loading.
+        return region is not null &&
+            RegionLoader is not null &&
+            !RegionTransitionInProgress &&
+            CanEnterRegion() &&
+            WorldService.Instance.EnterRegion(region.Id);
     }
 
     private bool UseShrine(PlayerCharacter player)
@@ -317,6 +407,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         // Commit persistent world state only after every configured reward is delivered.
         WorldPersistentState.Instance.MarkCacheOpened(Identifier);
         WorldService.Instance.RecordTreasureOpened();
+        CacheOpened?.Invoke();
         SetDisabledState();
         if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
             GD.PushWarning($"Treasure cache '{Identifier}' opened, but the checkpoint could not be written.");
