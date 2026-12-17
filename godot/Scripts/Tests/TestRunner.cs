@@ -2071,14 +2071,13 @@ public partial class TestRunner : Node
         PlayerSnapshot playerSnapshot = state.Capture();
         WorldSnapshot worldSnapshot = world.Capture();
 
+        int unlockedNotifications = 0;
+        string lastUnlockedForm = "";
         void OnFormUnlocked(string formId)
         {
             unlockedNotifications++;
             lastUnlockedForm = formId;
         }
-
-        int unlockedNotifications = 0;
-        string lastUnlockedForm = "";
 
         try
         {
