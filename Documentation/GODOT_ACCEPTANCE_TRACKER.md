@@ -9,9 +9,9 @@ Updated: 2026-12-17. Active work branch: `feature/full-source-parity-no-apk`, ba
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Python validator confirms original hero/environment FBX and Blender source hashes | Passed |
-| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #212 | Passed |
-| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 33 actor scenes in run #212 | Passed |
-| C# smoke suite | **209 passed, 0 failed** in source-validation run #212 | Passed |
+| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #225 | Passed |
+| Godot resource import | Godot 4.8 headless import generated 4 hero, 5 region and 33 actor scenes in run #225 | Passed |
+| C# smoke suite | **211 passed, 0 failed** in source-validation run #225 | Passed |
 | Android ARM64 debug export | Historical run #94 only; current source-validation workflow intentionally exports no APK | Historical evidence only |
 | APK package checks | Historical run #94 ZIP/manifest/ABI checks; no new package has been created under the owner’s no-APK instruction | Historical evidence only |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in historical run #94 payload | Historical evidence only |
@@ -137,10 +137,19 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - The two exact known Godot 4.8 headless EditorSettings Android-setting shutdown messages are whitelisted; any other import error remains fatal.
 - This does not reconstruct historical resource event counts from old Unity saves that never stored them. Legacy files are retained and migrated, and existing world discovery/mechanism state is backfilled; device lifecycle and long-session persistence tests remain pending.
 
-## Latest no-APK acceptance — run #212 (2026-12-17)
+## Historical no-APK acceptance — run #212 (2026-12-17)
 
 - [Run #212](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50039504459) passed 240 Python tests, the Godot 4.8 Mono/.NET 10 solution build, full resource import, **209 Godot C# tests / 0 failures**, and the final no-APK assertion.
 - `QuestService.SignalHistory` now records events even before a quest is active; quest acceptance reconciles objective progress, and changes request the existing debounced autosave.
 - Tests passed for all five regional quests with pre-acceptance events, QuestSnapshot capture/restore, and the actual SaveService disk slot save/load roundtrip.
 - The two exact headless EditorSettings Android-setting diagnostics are the only import-shutdown errors allowed; any other or duplicate error remains fatal.
 - Older Unity save files cannot reconstruct generic historical resource events they did not store; safe world discovery/mechanism backfills are used, source files remain retained, and phone/process-lifecycle tests remain pending.
+
+## Run #225 — real Unity schema-v8 fixture migration (2026-12-17)
+
+- Godot no-APK validation [run #225](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50043075542), commit `e99b968f`: **240 Python tests**, Godot 4.8 Mono/.NET 10 build, resource import, and **211 Godot C# tests / 0 failures**. The no-APK assertion passed.
+- Added `godot/tests/fixtures/unity_save_schema_v8_full.json`, a representative Unity `GameSaveData` schema-v8 fixture using the original field names and nested Vector3/Quaternion, inventory-stack, upgrade and quest-objective structures.
+- A Godot test now writes the fixture to an isolated legacy slot path, calls the real `SaveService.LoadSlot(3)` migration path, verifies player position/rotation, level/XP/attributes, exact saved Health/Energy/Stamina, weapon/armour upgrades, inventory, 30-node skill IDs, transformation unlocks, active/completed quests, defeated bosses, discovered regions/locations, shrine travel activation, persistent world flags and mobile settings.
+- The same test confirms the source legacy file is retained, a new checksummed Godot envelope is written, and the converted slot can be loaded again. It backs up and restores any pre-existing test paths and all live service snapshots after the test.
+- The fixture exposed that equipment/skill maximum recalculation could inadvertently heal/refill a legacy player during migration. `ImportUnitySave` now recalculates maximum resources then restores the exact saved absolute Health/Energy/Stamina values, clamped only by the resulting maximums.
+- This remains a headless regression test, not proof of Android process-kill, cloud backup or long-session lifecycle acceptance. No APK was exported.
