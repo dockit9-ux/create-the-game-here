@@ -1,97 +1,466 @@
 using Godot;
+using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
 
 namespace EchoesOfTheRift.UI;
 
+/// <summary>
+/// Original opening sequence rendered as a real 3D scene in a dedicated SubViewport.
+/// It stages the preserved Blender-authored Verdant Reach environment and rigged hero,
+/// with a camera push, timed character animation, five source lights, Arabic-first story
+/// captions and a deterministic skip path.
+/// </summary>
 public partial class OpeningCinematic : Control
 {
     private static readonly string[] ArabicCaptions =
     [
-        "منذ زمن بعيد، حفظت خمسة ينابيع توازن أثيريا.",
-        "ثم انشق العالم... وخرجت قوى الصدع من أعماق الظلام.",
-        "استيقظ البطل وعلى جسده علامة لا يعرف سرّها."
+        "منذ فجر أثيريا، حفظت خمسة ينابيع قديمة توازن العالم.",
+        "قوة الطبيعة واللهب والجليد والحياة والنجوم أبقت الممالك في سلام.",
+        "لكن الصدع شقّ السماء، وانطفأ نور الينابيع واحداً تلو الآخر.",
+        "سقطت الممالك، واستيقظت مخلوقات لم يعرفها البشر إلا في الأساطير.",
+        "وفي قلب الغابة، استيقظ محارب يحمل علامة الصدع... ولا يعرف لماذا اختارته."
     ];
+
     private static readonly string[] EnglishCaptions =
     [
-        "Five ancient sources once protected the balance of Aetheria.",
-        "Then the world was torn open... and the Rift awakened.",
-        "The hero awakens bearing a mark whose truth is still unknown."
+        "Since the first dawn of Aetheria, five ancient sources guarded the balance of the world.",
+        "Nature, fire, ice, life and the stars kept the kingdoms in harmony.",
+        "Then the Rift tore the sky open, and the sources began to fall silent.",
+        "Kingdoms crumbled. Creatures long forgotten stirred beneath the old lands.",
+        "Deep within the forest, a warrior awoke bearing the Rift's mark... with no memory of why."
     ];
-    private Label _caption = null!;
+
+    private const double Duration = 23.5;
+    private const string RegionAsset = "res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx";
+    private const string HeroAsset = "res://art/characters/EOTR_Hero_RiftAwakening.fbx";
+
+    private SubViewport? _viewport;
+    private Camera3D? _camera;
+    private Node3D? _cameraRig;
+    private AnimationPlayer? _heroAnimation;
+    private Label? _caption;
+    private Label? _chapter;
+    private Label? _title;
+    private ColorRect? _fade;
+    private Button? _skip;
     private double _elapsed;
-    private const double Duration = 11.5;
-    private int _captionIndex;
+    private int _captionIndex = -1;
     private bool _finished;
+    private Tween? _fadeTween;
+
+    public static bool HasOriginalCinematicAssets() =>
+        ResourceLoader.Exists(RegionAsset) &&
+        ResourceLoader.Exists(HeroAsset);
 
     public override void _Ready()
     {
+        ProcessMode = ProcessModeEnum.Always;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var background = new ColorRect { Color = new Color(.012f,.018f,.06f) };
-        background.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        AddChild(background);
-        var glow = new ColorRect
+
+        BuildThreeDimensionalStage();
+        BuildPresentationLayer();
+        StartCameraChoreography();
+        SetCaption(0);
+
+        _fadeTween = CreateTween();
+        _fadeTween.TweenProperty(_fade!, "color:a", 0f, 1.8f)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        _fadeTween.Parallel().TweenProperty(_title!, "modulate:a", 1f, 1.35f)
+            .SetDelay(.45f);
+    }
+
+    private void BuildThreeDimensionalStage()
+    {
+        var viewportContainer = new SubViewportContainer
         {
-            AnchorLeft = .2f, AnchorRight = .8f,
-            AnchorTop = .22f, AnchorBottom = .72f,
-            Color = new Color(.015f,.12f,.32f,.6f),
+            Name = "Cinematic3D",
+            Stretch = true,
             MouseFilter = MouseFilterEnum.Ignore
         };
-        AddChild(glow);
-        var title = new Label
+        viewportContainer.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(viewportContainer);
+
+        _viewport = new SubViewport
         {
-            Text = "ECHOES OF THE RIFT",
-            HorizontalAlignment = HorizontalAlignment.Center,
-            AnchorLeft = .15f, AnchorRight = .85f,
-            AnchorTop = .18f, AnchorBottom = .30f
+            Name = "CinematicWorld",
+            Size = new Vector2I(1280, 720),
+            OwnWorld3D = true,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
+            HandleInputLocally = false
         };
-        title.AddThemeFontSizeOverride("font_size", 42);
-        title.AddThemeColorOverride("font_color", new Color(.72f,.9f,1));
-        AddChild(title);
-        _caption = new Label
+        viewportContainer.AddChild(_viewport);
+
+        var worldRoot = new Node3D { Name = "AetheriaOpeningStage" };
+        _viewport.AddChild(worldRoot);
+
+        var environment = new Godot.Environment
         {
-            AnchorLeft = .12f, AnchorRight = .88f,
-            AnchorTop = .64f, AnchorBottom = .78f,
+            BackgroundMode = Godot.Environment.BGMode.Color,
+            BackgroundColor = new Color(.008f, .018f, .045f),
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            AmbientLightColor = new Color(.34f, .48f, .68f),
+            AmbientLightEnergy = .78f,
+            TonemapMode = Godot.Environment.ToneMapper.Filmic,
+            FogEnabled = true,
+            FogLightColor = new Color(.075f, .15f, .25f),
+            FogDensity = .012f,
+            GlowEnabled = true,
+            GlowIntensity = .52f,
+            GlowStrength = .78f
+        };
+        worldRoot.AddChild(new WorldEnvironment { Environment = environment });
+
+        _cameraRig = new Node3D { Name = "CinematicCameraRig" };
+        worldRoot.AddChild(_cameraRig);
+        _camera = new Camera3D
+        {
+            Name = "OpeningCamera",
+            Position = new Vector3(0, 3.15f, 15.5f),
+            Fov = 48f,
+            Current = true
+        };
+        _cameraRig.AddChild(_camera);
+        _camera.LookAt(new Vector3(0, 1.45f, -3f));
+
+        worldRoot.AddChild(new DirectionalLight3D
+        {
+            Name = "CinematicKeyLight",
+            RotationDegrees = new Vector3(-36f, -28f, 0f),
+            LightColor = new Color(.72f, .84f, 1f),
+            LightEnergy = 1.18f,
+            ShadowEnabled = false
+        });
+
+        var rimLight = new OmniLight3D
+        {
+            Name = "HeroRimLight",
+            Position = new Vector3(1.8f, 3.5f, 1.5f),
+            LightColor = new Color(.16f, .55f, 1f),
+            LightEnergy = 2.1f,
+            OmniRange = 8.5f,
+            ShadowEnabled = false
+        };
+        worldRoot.AddChild(rimLight);
+
+        AddOriginalStageAsset(worldRoot, RegionAsset,
+            "OriginalVerdantReach", new Vector3(0f, -.5f, -17f),
+            new Vector3(.66f, .66f, .66f));
+
+        Node3D? hero = AddOriginalStageAsset(worldRoot, HeroAsset,
+            "OriginalHeroOpeningRig", new Vector3(0f, 0f, -.6f),
+            new Vector3(1.08f, 1.08f, 1.08f));
+
+        if (hero is not null)
+        {
+            _heroAnimation = FindDescendant<AnimationPlayer>(hero);
+            PlayPreferredHeroClip("Idle", "idle", "RESET");
+        }
+
+        AddFiveSourceLights(worldRoot);
+        AddOpeningParticles(worldRoot);
+    }
+
+    private static Node3D? AddOriginalStageAsset(
+        Node3D parent, string path, string name, Vector3 position, Vector3 scale)
+    {
+        if (!ResourceLoader.Exists(path))
+        {
+            GD.PushError("[EOTR][CINEMATIC] Required original scene is missing: " + path);
+            return null;
+        }
+
+        PackedScene? packed = GD.Load<PackedScene>(path);
+        if (packed is null)
+        {
+            GD.PushError("[EOTR][CINEMATIC] Original scene could not be loaded: " + path);
+            return null;
+        }
+
+        Node? instance = packed.Instantiate();
+        if (instance is not Node3D root)
+        {
+            instance?.QueueFree();
+            GD.PushError("[EOTR][CINEMATIC] Original scene must have a Node3D root: " + path);
+            return null;
+        }
+
+        root.Name = name;
+        root.Position = position;
+        root.Scale = scale;
+        parent.AddChild(root);
+        return root;
+    }
+
+    private static void AddFiveSourceLights(Node3D parent)
+    {
+        Color[] sourceColors =
+        [
+            new Color(.22f, .86f, .48f),
+            new Color(1f, .34f, .12f),
+            new Color(.28f, .68f, 1f),
+            new Color(.1f, .78f, .68f),
+            new Color(.72f, .32f, 1f)
+        ];
+
+        for (int i = 0; i < sourceColors.Length; i++)
+        {
+            float angle = Mathf.Tau * i / sourceColors.Length;
+            var source = new OmniLight3D
+            {
+                Name = "AncientSource_" + (i + 1),
+                Position = new Vector3(Mathf.Cos(angle) * 5.4f, 1.6f, -5.5f + Mathf.Sin(angle) * 2f),
+                LightColor = sourceColors[i],
+                LightEnergy = .85f,
+                OmniRange = 5.8f,
+                ShadowEnabled = false
+            };
+            parent.AddChild(source);
+        }
+    }
+
+    private static void AddOpeningParticles(Node3D parent)
+    {
+        var processMaterial = new ParticleProcessMaterial
+        {
+            Direction = Vector3.Up,
+            Spread = 180f,
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
+            EmissionBoxExtents = new Vector3(12f, 3.2f, 12f),
+            Gravity = new Vector3(0f, .12f, 0f),
+            InitialVelocityMin = .08f,
+            InitialVelocityMax = .52f,
+            ScaleMin = .018f,
+            ScaleMax = .055f,
+            Color = new Color(.45f, .73f, 1f, .58f)
+        };
+
+        var material = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+            AlbedoColor = new Color(.42f, .72f, 1f, .6f),
+            EmissionEnabled = true,
+            Emission = new Color(.32f, .68f, 1f),
+            EmissionEnergyMultiplier = 1.15f
+        };
+
+        var particles = new GpuParticles3D
+        {
+            Name = "AetherMotes",
+            Amount = 42,
+            Lifetime = 7f,
+            Emitting = true,
+            ProcessMaterial = processMaterial
+        };
+        particles.SetDrawPassMesh(0, new SphereMesh
+        {
+            Radius = .035f,
+            Height = .07f,
+            RadialSegments = 6,
+            Rings = 3,
+            Material = material
+        });
+        particles.SetDrawPasses(1);
+        parent.AddChild(particles);
+    }
+
+    private void BuildPresentationLayer()
+    {
+        _chapter = new Label
+        {
+            Name = "ChapterEyebrow",
+            Text = LocaleService.Instance.IsRtl ? "حكاية أثيريا" : "THE CHRONICLES OF AETHERIA",
+            AnchorLeft = .1f,
+            AnchorRight = .9f,
+            AnchorTop = .08f,
+            AnchorBottom = .13f,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Modulate = new Color(.7f, .88f, 1f, 0f)
+        };
+        _chapter.AddThemeFontSizeOverride("font_size", 15);
+        _chapter.AddThemeColorOverride("font_color", new Color(.56f, .82f, 1f));
+        AddChild(_chapter);
+
+        _title = new Label
+        {
+            Name = "OpeningTitle",
+            Text = LocaleService.Instance.IsRtl ? "أصداء الصدع" : "ECHOES OF THE RIFT",
+            AnchorLeft = .08f,
+            AnchorRight = .92f,
+            AnchorTop = .15f,
+            AnchorBottom = .25f,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart
+            Modulate = new Color(1f, 1f, 1f, 0f)
         };
-        _caption.AddThemeFontSizeOverride("font_size", 25);
-        _caption.AddThemeColorOverride("font_color", new Color(.94f,.97f,1));
-        AddChild(_caption);
-        var skip = new Button
+        _title.AddThemeFontSizeOverride("font_size", 46);
+        _title.AddThemeColorOverride("font_color", new Color(.84f, .94f, 1f));
+        AddChild(_title);
+
+        var bottomShade = new ColorRect
         {
-            Text = "تخطي المقدمة  ›",
-            AnchorLeft = .72f, AnchorRight = .94f,
-            AnchorTop = .88f, AnchorBottom = .96f
+            Name = "CinematicCaptionShade",
+            AnchorLeft = 0f,
+            AnchorRight = 1f,
+            AnchorTop = .7f,
+            AnchorBottom = 1f,
+            Color = new Color(.006f, .012f, .035f, .88f),
+            MouseFilter = MouseFilterEnum.Ignore
         };
-        skip.Pressed += Finish;
-        AddChild(skip);
-        ShowCaption();
+        AddChild(bottomShade);
+
+        _caption = new Label
+        {
+            Name = "StoryCaption",
+            AnchorLeft = .09f,
+            AnchorRight = .91f,
+            AnchorTop = .75f,
+            AnchorBottom = .9f,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            Modulate = new Color(1f, 1f, 1f, 0f)
+        };
+        _caption.AddThemeFontSizeOverride("font_size", 24);
+        _caption.AddThemeColorOverride("font_color", new Color(.94f, .97f, 1f));
+        AddChild(_caption);
+
+        _skip = new Button
+        {
+            Name = "SkipCinematic",
+            Text = LocaleService.Instance.IsRtl ? "تخطي المقدمة  ›" : "SKIP INTRO  ›",
+            AnchorLeft = .76f,
+            AnchorRight = .95f,
+            AnchorTop = .91f,
+            AnchorBottom = .98f,
+            Modulate = new Color(1f, 1f, 1f, .86f)
+        };
+        _skip.Pressed += Finish;
+        AddChild(_skip);
+
+        _fade = new ColorRect
+        {
+            Name = "OpeningFade",
+            Color = Colors.Black,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        _fade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(_fade);
+
+        LocaleService.Instance.ApplyDirection(this);
+    }
+
+    private void StartCameraChoreography()
+    {
+        if (_camera is null || _cameraRig is null)
+            return;
+
+        Tween cameraTween = CreateTween();
+        cameraTween.SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.InOut);
+        cameraTween.TweenProperty(
+            _camera, new NodePath("position"),
+            new Vector3(0f, 2.45f, 9.6f), 7.2f);
+        cameraTween.Parallel().TweenProperty(
+            _cameraRig, new NodePath("rotation:y"), -.24f, 7.2f);
+        cameraTween.Chain().TweenInterval(3.2f);
+        cameraTween.TweenProperty(
+            _camera, new NodePath("position"),
+            new Vector3(-.75f, 2.05f, 7.4f), 4.8f);
+        cameraTween.Parallel().TweenProperty(
+            _cameraRig, new NodePath("rotation:y"), .28f, 4.8f);
+        cameraTween.TweenCallback(Callable.From(() => PlayPreferredHeroClip("LookAround", "Idle")));
     }
 
     public override void _Process(double delta)
     {
-        if (_finished) return;
+        if (_finished)
+            return;
+
         _elapsed += delta;
-        int index = Math.Min(2, (int)(_elapsed / (Duration / 3)));
+        int index = Math.Min(ArabicCaptions.Length - 1,
+            (int)(_elapsed / (Duration / ArabicCaptions.Length)));
         if (index != _captionIndex)
-        {
-            _captionIndex = index;
-            ShowCaption();
-        }
-        if (_elapsed >= Duration) Finish();
+            SetCaption(index);
+
+        if (_elapsed >= Duration)
+            Finish();
     }
 
-    private void ShowCaption()
+    private void SetCaption(int index)
     {
+        _captionIndex = Math.Clamp(index, 0, ArabicCaptions.Length - 1);
+        if (_caption is null)
+            return;
+
         string[] captions = LocaleService.Instance.IsRtl ? ArabicCaptions : EnglishCaptions;
-        _caption.Text = captions[_captionIndex];
+        Tween tween = CreateTween();
+        tween.TweenProperty(_caption, new NodePath("modulate:a"), 0f, .18f);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            if (_finished || _caption is null || !GodotObject.IsInstanceValid(_caption))
+                return;
+            _caption.Text = captions[_captionIndex];
+        }));
+        tween.TweenProperty(_caption, new NodePath("modulate:a"), 1f, .34f)
+            .SetDelay(.05f);
+    }
+
+    private void PlayPreferredHeroClip(params string[] preferred)
+    {
+        if (_heroAnimation is null)
+            return;
+
+        string[] names = _heroAnimation.GetAnimationList()
+            .Select(name => name.ToString()).ToArray();
+        foreach (string requested in preferred)
+        {
+            string? clip = names.FirstOrDefault(name =>
+                string.Equals(name, requested, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(CanonicalClipName(name), requested, StringComparison.OrdinalIgnoreCase));
+            if (clip is null)
+                continue;
+            _heroAnimation.Play(clip, customBlend: .22);
+            return;
+        }
+    }
+
+    private static T? FindDescendant<T>(Node root) where T : Node
+    {
+        if (root is T match)
+            return match;
+        foreach (Node child in root.GetChildren())
+        {
+            T? found = FindDescendant<T>(child);
+            if (found is not null)
+                return found;
+        }
+        return null;
+    }
+
+    private static string CanonicalClipName(string clipName)
+    {
+        int separator = Math.Max(clipName.LastIndexOf('|'),
+            Math.Max(clipName.LastIndexOf('/'), clipName.LastIndexOf(':')));
+        return separator >= 0 && separator < clipName.Length - 1
+            ? clipName[(separator + 1)..]
+            : clipName;
     }
 
     private void Finish()
     {
-        if (_finished) return;
+        if (_finished)
+            return;
+
         _finished = true;
-        GetTree().ChangeSceneToFile("res://scenes/gameplay.tscn");
+        _skip?.SetPressedNoSignal(true);
+        _fadeTween?.Kill();
+
+        Tween fadeOut = CreateTween();
+        fadeOut.TweenProperty(_fade!, "color:a", 1f, .42f);
+        fadeOut.TweenCallback(Callable.From(() =>
+            GetTree().ChangeSceneToFile("res://scenes/gameplay.tscn")));
     }
 }
