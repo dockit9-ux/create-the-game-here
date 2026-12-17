@@ -15,7 +15,7 @@ public partial class MobilePerformanceProfile : Node
 
     public override void _Ready()
     {
-        GameState.Instance.StateChanged += Apply;
+        GameState.Instance.SettingsChanged += Apply;
         Apply();
     }
 
@@ -97,7 +97,7 @@ public partial class MobilePerformanceProfile : Node
     public override void _ExitTree()
     {
         if (GameState.Instance is not null && GodotObject.IsInstanceValid(GameState.Instance))
-            GameState.Instance.StateChanged -= Apply;
+            GameState.Instance.SettingsChanged -= Apply;
         if (Instance == this) Instance = null!;
     }
 }
