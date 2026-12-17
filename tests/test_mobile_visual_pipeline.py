@@ -282,6 +282,53 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("FormUnlocked?.Invoke(id)", game_state)
         self.assertIn("unity_transformation_milestones_unlock_only_the_matching_form_once_and_restore_without_notifications", runner)
 
+    def test_unity_world_interaction_components_and_async_region_commit_are_ported(self):
+        interactor = read("godot/Scripts/World/PlayerInteractor.cs")
+        interactable = read("godot/Scripts/World/WorldInteractable.cs")
+        destructible = read("godot/Scripts/World/WorldDestructible.cs")
+        loader = read("godot/Scripts/World/WorldRegionLoader.cs")
+        world = read("godot/Scripts/Systems/WorldService.cs")
+        hud = read("godot/Scripts/UI/GameplayHud.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("InteractionOriginPath", interactor)
+        self.assertIn("Configure(Node3D? origin, float radius = 2.4f", interactor)
+        self.assertIn("ClearTarget()", interactor)
+        self.assertIn("PromptChanged?.Invoke(_currentPrompt)", interactor)
+        self.assertIn("InputMap and MobileControls dispatch into PlayerCharacter", interactor)
+
+        for configure in (
+            "ConfigureRegionGate", "ConfigureShrine", "ConfigureTreasureCache",
+            "ConfigureResource", "ConfigurePersistentDoor", "ConfigureLever",
+            "ConfigureCampfire",
+        ):
+            self.assertIn(configure, interactable)
+        self.assertIn("Configure(RegionDefinition destination)", interactable)
+        self.assertIn("Configure(MapLocationDefinition location)", interactable)
+        self.assertIn("public event Action? CacheOpened", interactable)
+        self.assertIn("StartsOpened ||", interactable)
+        self.assertIn("_cacheOpened = true", interactable)
+        self.assertIn("RegionLoader is not null", interactable)
+        self.assertIn("!RegionTransitionInProgress", interactable)
+        self.assertIn("public void Configure(", destructible)
+        self.assertIn("LootQuantity = Math.Clamp(quantity, 1, 99)", destructible)
+
+        self.assertIn('AddToGroup("world_region_loaders")', loader)
+        self.assertIn("RegionTransitionRequested += OnRegionTransitionRequested", loader)
+        self.assertIn("ResourceLoader.LoadThreadedRequest", loader)
+        self.assertIn("WorldService.Instance.CommitRegionTransition", loader)
+        self.assertIn("WorldRegionLoader owns the asynchronous handoff", interactable)
+        enter_region = interactable[interactable.index("private bool EnterRegion"):interactable.index("private bool UseShrine")]
+        self.assertNotIn("TeleportTo", enter_region)
+        map_travel = hud[hud.index("private void OpenWorldMapForRegion"):hud.index("private void OpenPauseSettings")]
+        self.assertNotIn("_player.TeleportTo(selected.TravelPosition)", map_travel)
+        self.assertIn("if (WorldService.Instance.FastTravel(selected.RegionId, selected.TravelPosition))", map_travel)
+
+        self.assertIn("unity_treasure_cache_configure_preserves_reward_and_starts_opened_contract", runner)
+        self.assertIn("unity_resource_node_configure_preserves_locale_quantity_persistence_and_extra_quest_signal", runner)
+        self.assertIn("unity_destructible_world_object_configure_preserves_loot_and_stable_identity", runner)
+        self.assertIn("unity_treasure_cache_starts_opened_disables_interaction_without_a_persistent_id", runner)
+
     def test_android_diagnostics_reports_streaming_audio_hitstop_and_quality_budgets(self):
         overlay = read("godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs")
         streamer = read("godot/Scripts/World/RegionActorStreamingManager.cs")
