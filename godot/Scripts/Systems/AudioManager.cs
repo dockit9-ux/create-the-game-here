@@ -84,6 +84,7 @@ public partial class AudioManager : Node
     private float _musicGainTarget = .7f;
     private float _ambienceGain;
     private float _ambienceGainTarget = .34f;
+    private float _musicFadeSeconds = 2f;
     private uint _noiseState = 0xA341316Cu;
     private int _voiceCursor;
     private int _sfxUnderrunCount;
@@ -191,7 +192,8 @@ public partial class AudioManager : Node
         RefreshWeather(delta);
         UpdateMusicStateTimers(delta);
 
-        _musicGain = Mathf.MoveToward(_musicGain, _musicGainTarget, (float)delta * .34f);
+        _musicGain = Mathf.MoveToward(_musicGain, _musicGainTarget,
+            (float)delta * Math.Max(.08f, .7f / _musicFadeSeconds));
         _ambienceGain = Mathf.MoveToward(_ambienceGain, _ambienceGainTarget, (float)delta * .48f);
 
         FillMusicBuffer();
@@ -290,6 +292,7 @@ public partial class AudioManager : Node
             return;
 
         _scoreState = next;
+        _musicFadeSeconds = Math.Clamp(fadeSeconds, .25f, 10f);
         _musicGainTarget = GameState.Instance.MusicVolume <= .0001f
             ? 0f
             : (next == ScoreState.Dialogue ? .52f : .7f);
@@ -349,13 +352,6 @@ public partial class AudioManager : Node
         if (_weatherId == normalized)
             return;
         _weatherId = normalized;
-    }
-
-    private void OnRegionChanged(string regionId)
-    {
-        SetRegion(regionId);
-        if (_scoreState is ScoreState.Explore or ScoreState.Menu or ScoreState.Dialogue)
-            SetMusicState("explore", 2.5f);
     }
 
     private void RefreshWeather(double delta)
