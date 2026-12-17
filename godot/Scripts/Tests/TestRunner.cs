@@ -146,11 +146,14 @@ public partial class TestRunner : Node
 
         Check(World.ActorSceneCatalog.AllProductionActorsAvailable() &&
             World.ActorSceneCatalog.GetMissingProductionActors().Length == 0,
-            "all_28_original_rigged_actor_scenes_are_imported_and_registered");
+            World.RegionPopulationCatalog.AllMerchantIds.Count == 5 &&
+            World.RegionPopulationCatalog.AllMerchantIds.All(World.ActorSceneCatalog.HasMerchant),
+            "all_33_original_rigged_actor_scenes_including_five_merchants_are_imported_and_registered");
         Check(GameCatalog.Enemies.Count == 10 && GameCatalog.Bosses.Count == 5 &&
             GameCatalog.NpcById.Count == 13 &&
             World.RegionPopulationCatalog.TotalEnemySpawns == 30 &&
-            World.RegionPopulationCatalog.TotalNpcSpawns == 13,
+            World.RegionPopulationCatalog.TotalNpcSpawns == 13 &&
+            World.RegionPopulationCatalog.TotalShopkeeperSpawns == 5,
             "all_five_regions_have_catalogued_enemy_boss_and_npc_population");
 
         foreach (RegionDefinition region in GameCatalog.Regions)
@@ -160,6 +163,7 @@ public partial class TestRunner : Node
             Check(populationAvailable &&
                 World.RegionPopulationCatalog.EnemiesFor(region.Id).Count > 0 &&
                 World.RegionPopulationCatalog.NpcsFor(region.Id).Count > 0 &&
+                World.RegionPopulationCatalog.ShopkeepersFor(region.Id).Count == 1 &&
                 World.RegionPopulationCatalog.BossFor(region.Id) is not null,
                 "region_original_actor_population_is_complete_" + region.Id +
                 (missingPopulationActors.Length > 0 ? "_missing_" + string.Join("_", missingPopulationActors) : ""));
@@ -176,6 +180,8 @@ public partial class TestRunner : Node
                 .Where(actor => !actor.IsBoss).ToArray();
             Actors.BossCharacter[] spawnedBosses = FindDescendants<Actors.BossCharacter>(populationHost).ToArray();
             World.NpcDialogueController[] spawnedNpcs = FindDescendants<World.NpcDialogueController>(populationHost).ToArray();
+            World.ShopkeeperInteractable[] spawnedShopkeepers =
+                FindDescendants<World.ShopkeeperInteractable>(populationHost).ToArray();
 
             BossDefinition? expectedBoss = World.RegionPopulationCatalog.BossFor(region.Id);
             int expectedBossCount = expectedBoss is not null &&
@@ -185,15 +191,18 @@ public partial class TestRunner : Node
                 population.Enemies == World.RegionPopulationCatalog.EnemiesFor(region.Id).Count &&
                 population.Bosses == expectedBossCount &&
                 population.Npcs == World.RegionPopulationCatalog.NpcsFor(region.Id).Count &&
+                population.Shopkeepers == World.RegionPopulationCatalog.ShopkeepersFor(region.Id).Count &&
                 spawnedEnemies.Length == population.Enemies &&
                 spawnedBosses.Length == population.Bosses &&
-                spawnedNpcs.Length == population.Npcs;
+                spawnedNpcs.Length == population.Npcs &&
+                spawnedShopkeepers.Length == population.Shopkeepers;
             bool everyActorUsesOriginalRig = spawnedEnemies.All(actor => actor.HasOriginalActorVisual) &&
                 spawnedBosses.All(actor => actor.HasOriginalActorVisual) &&
-                spawnedNpcs.All(actor => actor.HasOriginalActorVisual);
+                spawnedNpcs.All(actor => actor.HasOriginalActorVisual) &&
+                spawnedShopkeepers.All(actor => actor.HasOriginalActorVisual);
 
             Check(populationMatches && everyActorUsesOriginalRig,
-                "live_region_population_spawns_rigged_enemy_boss_and_npc_actors_" + region.Id +
+                "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
             populationHost.Free();
         }
