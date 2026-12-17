@@ -12,7 +12,7 @@ uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy : hint_range(0.0, 8.0, 0.05) = 0.0;
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D orm_texture : hint_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D orm_texture : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform bool use_albedo_texture = false;
 uniform bool use_orm_texture = false;
