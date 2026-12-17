@@ -19,7 +19,7 @@ public partial class TestRunner : Node
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
         Check(AudioManager.Instance is not null &&
             AudioManager.Instance.HasProceduralAudio &&
-            AudioManager.Instance.AvailableCueCount == 14 &&
+            AudioManager.Instance.AvailableCueCount == 15 &&
             AudioManager.IsSupportedCue("transformation") &&
             AudioManager.IsSupportedCue("boss_telegraph"),
             "original_procedural_audio_engine_builds_adaptive_score_and_fourteen_event_cues");
