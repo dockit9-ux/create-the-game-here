@@ -10,5 +10,13 @@ public partial class RegionSpawnPoint : Marker3D
 {
     [Export] public string RegionId { get; set; } = "verdant_reach";
 
-    public override void _Ready() => AddToGroup("region_spawn_points");
+    public override void _Ready()
+    {
+        RegionId = EchoesOfTheRift.Core.GameCatalog.NormalizeRegionId(RegionId);
+        AddToGroup("region_spawn_points");
+    }
+
+    /// <summary>Runtime configuration counterpart of Unity RegionSpawnPoint.Configure.</summary>
+    public void Configure(string regionId) =>
+        RegionId = EchoesOfTheRift.Core.GameCatalog.NormalizeRegionId(regionId);
 }
