@@ -72,6 +72,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
 
         self.assertIn("hint_depth_texture", shader)
         self.assertIn("hint_screen_texture", shader)
+        self.assertIn("VIEWPORT_SIZE", shader)
+        self.assertNotIn("SCREEN_PIXEL_SIZE", shader)
         self.assertIn("INV_PROJECTION_MATRIX", shader)
         self.assertIn("water_thickness", shader)
         self.assertIn("exp(-water_thickness * depth_absorption_density)", shader)

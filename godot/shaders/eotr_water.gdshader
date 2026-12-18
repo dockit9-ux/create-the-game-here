@@ -71,7 +71,7 @@ void fragment() {
     vec2 refract_offset = ripple * refraction_strength *
         clamp(water_thickness / max(refraction_depth_scale, 0.001), 0.0, 1.0);
     vec2 refract_uv = clamp(
-        SCREEN_UV + refract_offset * SCREEN_PIXEL_SIZE * 28.0,
+        SCREEN_UV + refract_offset * (vec2(1.0) / VIEWPORT_SIZE) * 28.0,
         vec2(0.001), vec2(0.999));
     vec3 transmitted_scene = textureLod(scene_color_texture, refract_uv, 0.0).rgb;
     float refract_mix = refraction_strength * transmission * 0.42;
