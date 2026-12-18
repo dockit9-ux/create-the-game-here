@@ -263,10 +263,9 @@ def action_curves_for_slot(action, action_slot):
     curves = []
     for layer in getattr(action, "layers", []):
         for action_strip in getattr(layer, "strips", []):
-            channelbag_getter = getattr(action_strip, "channelbag", None)
-            if not callable(channelbag_getter):
+            if not callable(getattr(action_strip, "channelbag", None)):
                 continue
-            channelbag = channelbag_getter(action_slot)
+            channelbag = action_strip.channelbag(action_slot)
             if channelbag is not None:
                 curves.extend(list(channelbag.fcurves))
     return curves
@@ -311,6 +310,12 @@ def add_action(rig, name, keyframes, cyclic=False):
                     f"{name}: failed to key {pose_bone.name}.rotation_euler at frame {frame}."
                 )
             inserted_bone_keyframes += 1
+
+    expected_insertions = len(keyframes) * len(rig.pose.bones)
+    if inserted_bone_keyframes != expected_insertions:
+        raise RuntimeError(
+            f"{name}: keyed {inserted_bone_keyframes} bone poses; expected {expected_insertions}."
+        )
 
     curves = action_curves_for_slot(action, action_slot)
     if not curves:
