@@ -146,7 +146,7 @@ jobs:
             --output-dir Assets/EchoesOfTheRift/Art/Generated/RegionsAAA \
             --source-dir Tools/Blender/Generated/Source
 
-      - name: Validate all 16 new FBX assets, regions and hashes
+      - name: Validate all 80 additive FBX assets, regions and hashes
         shell: bash
         run: |
           set -euo pipefail
@@ -194,7 +194,7 @@ jobs:
               path = Path("Assets/EchoesOfTheRift/Art/Generated") / item["path"]
               assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], path
 
-          print("Validated four independent regions, sixteen new FBX exports and both Blender source masters.")
+          print("Validated 80 additive FBX exports: 64 streamed LOD0 chunks, 12 HLOD meshes, 4 terrain colliders and both Blender source masters.")
           PY
 
       - name: Recheck immutable original Blender and FBX hashes

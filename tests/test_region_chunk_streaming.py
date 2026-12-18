@@ -1,0 +1,78 @@
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.streamer = read("godot/Scripts/World/RegionalEnvironmentChunkStreamer.cs")
+        cls.builder = read("godot/Scripts/World/WorldBuilder.cs")
+        cls.catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
+        cls.plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        cls.generator = read("Tools/Blender/generate_aaa_region_expansions.py")
+
+    def test_world_builder_uses_authored_lod0_streamer_without_replacing_hlod(self):
+        self.assertIn("RegionalEnvironmentChunkStreamer", self.builder)
+        self.assertIn("ConfigureRegion(_region.Id)", self.builder)
+        self.assertIn("RegionalFoliageStreamer", self.builder)
+        self.assertIn("ApplyLodRange(chunk, 0f, 42f)", self.plugin)
+        self.assertIn("ApplyLodRange(lod, ranges[index].begin, ranges[index].end)", self.plugin)
+
+    def test_streamer_uses_catalogued_4x4_chunk_scenes_and_hysteresis(self):
+        self.assertIn("SpatialChunksPerAxis = 4", self.catalog)
+        self.assertIn("TryGetChunkScenePath", self.catalog)
+        self.assertIn("HasSpatialChunks", self.catalog)
+        self.assertIn("CellsPerAxis = 4", self.streamer)
+        self.assertIn("PrefetchRadiusMeters = 54f", self.streamer)
+        self.assertIn("UnloadRadiusMeters = 64f", self.streamer)
+        self.assertIn("DistanceSquaredToCellBounds", self.streamer)
+
+    def test_chunk_resources_load_asynchronously_and_are_instantiated_on_main_thread(self):
+        self.assertIn("ResourceLoader.LoadThreadedRequest", self.streamer)
+        self.assertIn("ResourceLoader.LoadThreadedGetStatus", self.streamer)
+        self.assertIn("ResourceLoader.LoadThreadedGet", self.streamer)
+        self.assertIn("packed.Instantiate()", self.streamer)
+        self.assertIn("CountGeometry(chunkRoot)", self.streamer)
+        self.assertIn("MaxConcurrentLoads = 2", self.streamer)
+        self.assertIn("MaxRequestsPerFrame = 1", self.streamer)
+
+    def test_worker_only_calculates_immutable_distance_snapshots(self):
+        start = self.streamer.index("private static void CalculatePlanOnWorker")
+        end = self.streamer.index("private void PollDistancePlan", start)
+        worker = self.streamer[start:end]
+        self.assertIn("ChunkPlanInput", worker)
+        self.assertIn("job.Focus", worker)
+        self.assertIn("DistanceSquared", worker)
+        for forbidden in (
+            "GetTree(", "ResourceLoader.", "RenderingServer.", "PhysicsServer",
+            "AddChild(", "QueueFree(", "GetNode("
+        ):
+            self.assertNotIn(forbidden, worker)
+
+    def test_streamer_discards_stale_requests_and_unloads_cells_outside_hysteresis(self):
+        self.assertIn("pending.Generation != _streamGeneration", self.streamer)
+        self.assertIn("!_desiredCells.Contains(key)", self.streamer)
+        self.assertIn("DeactivateRegion()", self.streamer)
+        self.assertIn("root.QueueFree()", self.streamer)
+        self.assertIn("WorkerThreadPool.WaitForTaskCompletion", self.streamer)
+
+    def test_blender_chunks_are_centered_on_their_own_pivots_for_correct_distance_culling(self):
+        start = self.generator.index("def build_spatial_chunk_mesh")
+        end = self.generator.index("def export_region_spatial_chunks", start)
+        chunk_builder = self.generator[start:end]
+        self.assertIn("cell_center_x", chunk_builder)
+        self.assertIn("cell_center_y", chunk_builder)
+        self.assertIn("world_position.x - cell_center_x", chunk_builder)
+        self.assertIn("world_position.y - cell_center_y", chunk_builder)
+        self.assertIn("chunk.location = (cell_center_x, cell_center_y, 0.0)", chunk_builder)
+
+
+if __name__ == "__main__":
+    unittest.main()

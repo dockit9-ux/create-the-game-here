@@ -1,6 +1,6 @@
 # ECHOES OF THE RIFT — Godot 4.8 .NET port
 
-The Godot engine port lives in `godot/`. The original Unity C# project/source remains intact at the repository root as the migration source of truth. Current work is on `feature/full-source-parity-no-apk`, based on the preserved `feature/godot-mobile-rendering-foundation` implementation. Historical draft PR #2 remains on the previous branch and is not merged. No duplicate repository is created.
+The Godot engine port lives in `godot/`. The original Unity C# project/source remains intact at the repository root as the migration source of truth. Current Android-first development is on `feature/aaa-animation-tree-and-four-tier-mobile-quality`, based on the preserved source-parity migration. The default `main` branch is not the active development snapshot; work is kept isolated until its full source, asset and device acceptance gates pass. No duplicate repository is created.
 
 ## Engine and language
 
@@ -19,7 +19,7 @@ Godot 4.8 C# Android export is documented as experimental. The project enables E
 
 The original four skinned hero FBXs and Verdant Reach LOD0/1/2/collision batch remain byte-preserved. Four additional region environment kits (16 FBXs) were created in a separate derivative Blender source scene and copied into `godot/art/regions/`; the original master `.blend` and original hero/Verdant assets were not rewritten. Blender 5.2.5 read-only validation verifies the original master scene and proves its hashes remain unchanged.
 
-The checked Godot art tree now contains 52 FBX resources: four original hero forms, 20 environment/collision resources for five regions, and 28 rigged actors (10 enemies, 5 bosses, 13 NPCs). The editor generates 4 hero scenes, 5 region art scenes and 28 actor scenes. `RegionPopulationComposer` loads these rigs into all five region roots. Base-form hero art, final facial/secondary animation and material polish, authored shrine/merchant/quest props, caves/dungeon interiors and original music/SFX remain incomplete. The runtime renders original actor rigs rather than capsule stand-ins.
+The checked Godot art tree currently contains 73 FBX resources before the additive 64-cell LOD0 regional batch is committed: four original hero forms, 20 base environment/collision resources for five regions, 33 rigged actors (10 enemies, 5 bosses, 13 NPCs and 5 merchants), and 16 AAA HLOD/collision assets for the four expanded regions. The editor generates 4 hero scenes, 5 region art scenes and 28 actor scenes. `RegionPopulationComposer` loads these rigs into all five region roots. The four expanded regions use a 4x4 Blender-authored LOD0 grid with per-cell origin pivots, asynchronous PackedScene loading and resident LOD1/LOD2 HLOD; Verdant Reach keeps its original LOD0/LOD1/LOD2 batch and streamed foliage detail. Base-form hero art, final facial/secondary animation and material polish, authored shrine/merchant/quest props, caves/dungeon interiors and original music/SFX remain incomplete. The runtime renders original actor rigs rather than capsule stand-ins.
 
 ## Current C# implementation
 
@@ -38,7 +38,7 @@ This is an in-progress engine migration, not an accepted complete AAA game. Five
 
 ## Build and verification
 
-Current source-only validation: [GitHub Actions run #135](https://github.com/dockit9-ux/create-the-game-here/actions/runs/49903643634) passed **240 Python tests**, .NET 10 build/import, all 28 rigged actor scenes, and **201 Godot C# tests / 0 failures**. All five live region-population tests passed; no APK was exported.
+Historical source-only validation run #135 passed 240 Python tests, Godot .NET build/import, 28 actor scenes and 201 Godot C# tests. The later AAA/AnimationTree branch adds new systems and has its own required validation; do not use run #135 as evidence for that branch. All five live region-population tests passed; no APK was exported.
 
 Source validation workflow: `.github/workflows/godot-source-validation.yml`. It verifies preserved source, runs Python regressions, compiles the Godot C# solution, imports original FBX resources, generates 4 hero, 5 region and 28 actor scenes, checks all expected actor outputs, then runs the C# suite **without exporting an APK**. Run #135 passed 240 Python tests and 201 Godot C# tests and exercised live populations in all five regions.
 

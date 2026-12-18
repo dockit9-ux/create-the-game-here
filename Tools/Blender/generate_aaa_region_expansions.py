@@ -897,6 +897,12 @@ def build_spatial_chunk_mesh(source_object, collection, asset_prefix, cell_x, ce
     maximum_x = minimum_x + cell_size
     minimum_y = -half_extent + cell_y * cell_size
     maximum_y = minimum_y + cell_size
+    # Put the object pivot at the cell centre. Godot's visibility-range/HLOD
+    # distance is evaluated from the imported node origin, not from each vertex.
+    # Keeping world-space vertices under a zero-origin pivot made every cell
+    # appear to be at the region origin and defeated spatial LOD streaming.
+    cell_center_x = (minimum_x + maximum_x) * 0.5
+    cell_center_y = (minimum_y + maximum_y) * 0.5
 
     source_mesh = source_object.data
     source_to_world = source_object.matrix_world
@@ -920,7 +926,12 @@ def build_spatial_chunk_mesh(source_object, collection, asset_prefix, cell_x, ce
             if new_index is None:
                 new_index = len(vertices)
                 vertex_map[old_index] = new_index
-                vertices.append(tuple(source_to_world @ source_mesh.vertices[old_index].co))
+                world_position = source_to_world @ source_mesh.vertices[old_index].co
+                vertices.append((
+                    world_position.x - cell_center_x,
+                    world_position.y - cell_center_y,
+                    world_position.z
+                ))
             face.append(new_index)
 
         if len(face) >= 3:
@@ -949,6 +960,7 @@ def build_spatial_chunk_mesh(source_object, collection, asset_prefix, cell_x, ce
     chunk = bpy.data.objects.new(
         f"{asset_prefix}_Chunk_X{cell_x}_Y{cell_y}", data)
     collection.objects.link(chunk)
+    chunk.location = (cell_center_x, cell_center_y, 0.0)
     chunk["eotr_asset_role"] = "Streaming LOD0 terrain/environment spatial cell"
     chunk["eotr_cell_x"] = cell_x
     chunk["eotr_cell_y"] = cell_y

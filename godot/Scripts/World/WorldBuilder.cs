@@ -123,6 +123,19 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         _originalArtRoot = artRoot;
 
         CreateMobileReflectionProbes();
+        if (_region.Id != "verdant_reach")
+        {
+            // The four expanded biomes keep only HLOD1/HLOD2 in the resident
+            // region scene. Their original LOD0 FBX cells are streamed around
+            // the player by the dedicated mobile chunk manager.
+            var environmentChunkStreamer = new RegionalEnvironmentChunkStreamer
+            {
+                Name = "RegionalEnvironmentChunkStreamer"
+            };
+            environmentChunkStreamer.ConfigureRegion(_region.Id);
+            AddChild(environmentChunkStreamer);
+        }
+
         var foliageStreamer = new RegionalFoliageStreamer { Name = "RegionalFoliageStreamer" };
         foliageStreamer.ConfigureRegion(_region.Id);
         AddChild(foliageStreamer);
