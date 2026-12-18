@@ -99,7 +99,8 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertIn("generate_aaa_region_expansions.py", workflow)
         self.assertNotIn("generate_actor_expansions.py", workflow)
         self.assertNotIn("Assets/EchoesOfTheRift/Art/Generated/Actors", workflow)
-        self.assertNotIn("EOTR_Actor_Expansion_Source.blend", workflow)
+        # The existing actor source may be hashed for preservation, but never regenerated/staged.
+        self.assertEqual(workflow.count("EOTR_Actor_Expansion_Source.blend"), 1)
         self.assertNotIn("godot/art/enemies", workflow)
         self.assertNotIn("godot/art/bosses", workflow)
         self.assertIn("original-art-hashes.json", workflow)
