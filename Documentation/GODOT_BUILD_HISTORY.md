@@ -70,3 +70,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Updated Godot runtime acceptance expectations to the expanded crown cluster counts (Verdant/Mire 6, Ember/Citadel 4, Frost 4) and asserted per-biome branch counts (6/6/5/4/4). | Run #694 covers the source/tree implementation; this follow-up aligns runtime smoke assertions with the new branch/crown profiles before the next test job. No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected radial branch orientation so every branch points outward from its own azimuth around the trunk instead of sharing one trunk-yaw direction. Added a regression assertion for the radial basis composition. | Follow-up geometry review found all branch placements were radial but their basis had only inherited tree yaw; the correction makes the mesh axes radial per branch. New compile/import job follows. No APK. |

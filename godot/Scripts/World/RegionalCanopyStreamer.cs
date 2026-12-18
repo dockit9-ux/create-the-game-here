@@ -615,7 +615,7 @@ public partial class RegionalCanopyStreamer : Node3D
                 new Color(tree.WindPhase, .5f, tree.Wetness, 1f));
 
             AddBranchInstances(
-                branches, index * branchesPerTree, tree, rotation,
+                branches, index * branchesPerTree, tree,
                 branchesPerTree, coniferBiome);
 
             if (coniferBiome)
@@ -694,7 +694,7 @@ public partial class RegionalCanopyStreamer : Node3D
 
     private static void AddBranchInstances(
         MultiMesh multiMesh, int startIndex, TreeInstance tree,
-        Basis rotation, int branchCount, bool coniferBiome)
+        int branchCount, bool coniferBiome)
     {
         for (int branch = 0; branch < branchCount; branch++)
         {
@@ -705,7 +705,10 @@ public partial class RegionalCanopyStreamer : Node3D
             float length = tree.Height * (coniferBiome ? .145f : .19f);
             float thickness = tree.Width * (coniferBiome ? .13f : .17f);
 
-            Basis orientation = rotation * new Basis(Vector3.Back, -tilt);
+            // Rotate each branch radially around the trunk; only the trunk's
+            // own yaw is inherited through the world-space angle.
+            Basis orientation = new Basis(Vector3.Up, angle) *
+                new Basis(Vector3.Back, -tilt);
             Basis scaled = orientation.Scaled(
                 new Vector3(thickness, length, thickness));
             Vector3 radial = new(Mathf.Sin(angle), 0f, Mathf.Cos(angle));

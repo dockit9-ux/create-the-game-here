@@ -78,6 +78,7 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn("GetTreeBudget", self.canopy)
         self.assertIn("GetBranchCount", self.canopy)
         self.assertIn("AddBranchInstances", self.canopy)
+        self.assertIn("new Basis(Vector3.Up, angle)", self.canopy)
         self.assertIn("InstancedBroadleafBranches", self.canopy)
         self.assertIn("new SphereMesh", self.canopy)
         self.assertIn("RadialSegments = 13", self.canopy)
