@@ -28,6 +28,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     private HeroAnimationDriver _animationDriver = null!;
     private TargetLockController _targetLock = null!;
     private Vector2 _mobileMove;
+    private Vector2 _gamepadLook;
+    private int _gamepadDevice = -1;
     private bool _mobileSprint;
     private float _dodgeRemaining;
     private float _dodgeCooldownRemaining;
@@ -116,6 +118,14 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         // Exponential smoothing is stable across 30/60/90/120 FPS mobile caps.
         float blend = 1f - Mathf.Exp(-8.5f * (float)deltaValue);
         _camera.Fov = Mathf.Lerp(_camera.Fov, targetFov, blend);
+
+        if (_gamepadDevice >= 0 && !Input.GetConnectedJoypads().Contains(_gamepadDevice))
+        {
+            _gamepadDevice = -1;
+            _gamepadLook = Vector2.Zero;
+        }
+        if (!_transformationLocked && _gamepadLook.LengthSquared() > .008f)
+            RotateCamera(_gamepadLook * ((float)deltaValue * 780f));
     }
 
     public override void _UnhandledInput(InputEvent inputEvent)
@@ -124,6 +134,15 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             _mouseCameraDrag = mouse.Pressed;
         else if (inputEvent is InputEventMouseMotion motion && _mouseCameraDrag)
             RotateCamera(motion.Relative);
+        else if (inputEvent is InputEventJoypadMotion joypadMotion)
+        {
+            _gamepadDevice = joypadMotion.Device;
+            float axis = ApplyGamepadDeadZone(joypadMotion.AxisValue);
+            if (joypadMotion.Axis == JoyAxis.RightX)
+                _gamepadLook.X = axis;
+            else if (joypadMotion.Axis == JoyAxis.RightY)
+                _gamepadLook.Y = axis;
+        }
     }
 
     public override void _PhysicsProcess(double deltaValue)
@@ -202,8 +221,16 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         }
 
         if (Input.IsActionJustPressed("dodge")) Dodge(direction);
-        if (Input.IsActionJustPressed("attack_light")) _combat.StartAttack(false);
-        if (Input.IsActionJustPressed("attack_heavy")) _combat.BeginHeavyCharge();
+        if (Input.IsActionJustPressed("attack_light"))
+        {
+            ApplyAimAssist();
+            _combat.StartAttack(false);
+        }
+        if (Input.IsActionJustPressed("attack_heavy"))
+        {
+            ApplyAimAssist();
+            _combat.BeginHeavyCharge();
+        }
         if (Input.IsActionJustReleased("attack_heavy")) _combat.ReleaseHeavyCharge();
         if (Input.IsActionJustPressed("lock_on")) _targetLock.Toggle();
         _combat.SetBlocking(Input.IsActionPressed("block"));
@@ -264,8 +291,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         switch (action)
         {
             case "sprint": _mobileSprint = true; break;
-            case "attack_light": _combat.StartAttack(false); break;
-            case "attack_heavy": _combat.BeginHeavyCharge(); break;
+            case "attack_light": ApplyAimAssist(); _combat.StartAttack(false); break;
+            case "attack_heavy": ApplyAimAssist(); _combat.BeginHeavyCharge(); break;
             case "lock_on": _targetLock.Toggle(); break;
             case "jump": Jump(); break;
             case "dodge": Dodge(MobileWorldDirection()); break;
@@ -304,12 +331,60 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         return (right.Normalized() * _mobileMove.X + forward.Normalized() * -_mobileMove.Y).Normalized();
     }
 
+    private static float ApplyGamepadDeadZone(float value, float deadZone = .16f)
+    {
+        float magnitude = Math.Abs(value);
+        if (magnitude <= deadZone) return 0f;
+        float rescaled = (magnitude - deadZone) / (1f - deadZone);
+        return Math.Sign(value) * Mathf.Clamp(rescaled, 0f, 1f);
+    }
+
+    private void ApplyAimAssist()
+    {
+        if (!GameState.Instance.AimAssistEnabled ||
+            _targetLock.CurrentTarget is not null)
+            return;
+
+        EnemyCharacter? candidate = _targetLock.FindAimAssistTarget();
+        if (candidate is null || !GodotObject.IsInstanceValid(candidate) ||
+            !candidate.IsInsideTree())
+            return;
+
+        Vector3 offset = candidate.GlobalPosition - GlobalPosition;
+        offset.Y = 0;
+        if (offset.LengthSquared() < .01f) return;
+        float targetYaw = Mathf.Atan2(-offset.X, -offset.Z);
+        float assistStrength = Input.GetConnectedJoypads().Count > 0 ? .24f : .12f;
+        Rotation = new Vector3(
+            Rotation.X,
+            Mathf.LerpAngle(Rotation.Y, targetYaw, assistStrength),
+            Rotation.Z);
+    }
+
     private void RotateCamera(Vector2 relative)
     {
         float sensitivity = GameState.Instance.CameraSensitivity * CameraSensitivity / .09f;
+        float vertical = GameState.Instance.InvertCameraY ? -relative.Y : relative.Y;
         _cameraPivot.Rotation = new Vector3(
-            Mathf.Clamp(_cameraPivot.Rotation.X - relative.Y * sensitivity, -.95f, .36f),
+            Mathf.Clamp(_cameraPivot.Rotation.X - vertical * sensitivity, -.95f, .36f),
             _cameraPivot.Rotation.Y - relative.X * sensitivity, 0);
+    }
+
+    public void TriggerHapticFeedback(float intensity = .24f, float durationSeconds = .055f)
+    {
+        if (!GameState.Instance.VibrationEnabled) return;
+        float safeIntensity = Mathf.Clamp(intensity, .05f, 1f);
+        float safeDuration = Mathf.Clamp(durationSeconds, .02f, .18f);
+        var joypads = Input.GetConnectedJoypads();
+        if (joypads.Count > 0)
+        {
+            foreach (int device in joypads)
+                Input.StartJoyVibration(device, safeIntensity * .55f, safeIntensity, safeDuration);
+        }
+        else if (OS.HasFeature("android"))
+        {
+            Input.VibrateHandheld(Math.Max(1, (int)(safeDuration * 1000f)), safeIntensity);
+        }
     }
 
     public void Jump()
@@ -319,8 +394,11 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _animationDriver.PlayAction("Jump");
     }
 
-    public void PlayCombatAction(bool heavy) =>
+    public void PlayCombatAction(bool heavy)
+    {
         _animationDriver.PlayAction(heavy ? "Attack_Heavy" : "Attack_Light");
+        TriggerHapticFeedback(heavy ? .52f : .28f, heavy ? .085f : .045f);
+    }
 
     /// <summary>
     /// Short, additive third-person camera impulse for confirmed hits. The impulse is
@@ -368,9 +446,23 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             _cameraPivot, new NodePath("rotation"), homeRotation, .18f);
     }
 
-    public void PlayGuardAction() => _animationDriver.PlayAction("Block");
-    public void PlayParryAction() => _animationDriver.PlayAction("Parry");
-    public void PlayHitReaction() => _animationDriver.PlayAction("HitReact");
+    public void PlayGuardAction()
+    {
+        _animationDriver.PlayAction("Block");
+        TriggerHapticFeedback(.16f, .035f);
+    }
+
+    public void PlayParryAction()
+    {
+        _animationDriver.PlayAction("Parry");
+        TriggerHapticFeedback(.46f, .07f);
+    }
+
+    public void PlayHitReaction()
+    {
+        _animationDriver.PlayAction("HitReact");
+        TriggerHapticFeedback(.58f, .09f);
+    }
     public void PlayAbilityAction(string abilityId)
     {
         switch (abilityId)
