@@ -163,6 +163,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
         plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
         catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
         self.assertIn('id: region-art', workflow)
+        self.assertIn('output.write(f"ready={\'true\' if ready else \'false\'}\\n")', workflow)
+        self.assertNotIn('output.write(f"ready={\'true\' if ready else \'false\'}\\\\n")', workflow)
         self.assertIn("godot/art/regions_aaa", workflow)
         self.assertIn("if: steps.region-art.outputs.ready == 'true'", workflow)
         self.assertIn("if: steps.region-art.outputs.ready != 'true'", workflow)

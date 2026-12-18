@@ -154,7 +154,7 @@ jobs:
           missing = [str(path) for path in required if not path.is_file() or path.stat().st_size < 4096]
           ready = not missing
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"ready={'true' if ready else 'false'}\\n")
+              output.write(f"ready={'true' if ready else 'false'}\n")
           if ready:
               print(f"All {len(required)} additive AAA region FBX sources are present; full Godot import and gameplay smoke tests will run.")
           else:
