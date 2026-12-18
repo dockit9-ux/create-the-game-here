@@ -162,7 +162,8 @@ public partial class MobilePerformanceProfile : Node
 
         _appliedPreset = preset;
         _drsInitialized = true;
-        _rootViewport = GetTree().Root.GetViewport();
+        Viewport viewport = GetTree().Root.GetViewport();
+        _rootViewport = viewport;
 
         // Godot 4.8's built-in FSR1/FSR2 modes are Forward+-only. This Android
         // project deliberately stays on the Mobile renderer, so DRS uses its
