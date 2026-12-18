@@ -461,14 +461,133 @@ def build_hollow_citadel(collection, materials, rng):
         props.append(primitive_cylinder("HollowKeep_Spire",(sign*6,7,14.5),(sign*6,7,18),1.25,shadow,collection,.015,9))
         for level in range(4):
             props.append(primitive_cube("HollowKeep_Buttress",(sign*6.6,4+level*2,2.5+level*2.2),(.8,1.0,2.3),stone,collection,.05))
-    # Central abyss seal and broken monoliths.
-    props.append(primitive_torus("Citadel_AbyssSeal",(0,-3,1.0),4.2,.22,rune,(collection), (math.pi/2,0,0)))
-    for index in range(11):
-        angle=index*math.tau/11
-        x,y=math.cos(angle)*5.2,-3+math.sin(angle)*4.1
-        z=terrain_height("hollow_citadel",x,y,index)
-        props.append(primitive_ico(f"Citadel_Monolith_{index}",(x,y,z+2.0),(.6,.7,2.8),shadow if index%2 else stone,collection,1))
-        props.append(primitive_cube(f"Citadel_Monolith_Rune_{index}",(x,y-.55,z+2.2),(.18,.08,1.2),rune,collection,.02))
+    # Central Abyss Seal and the monumental Rift Gate.
+    # The ground seal anchors the scene; the broken vertical ring becomes the
+    # dominant skyline landmark visible from the approach and region overview.
+    props.append(primitive_torus(
+        "Citadel_AbyssSeal", (0, -3, .42), 5.4, .28, rune,
+        collection, (math.pi / 2, 0, 0)))
+    portal_centre = Vector((0.0, -3.2, 9.0))
+    portal_plane_y = -3.45
+
+    # Broken basalt outer ring: deliberate missing arcs keep the silhouette
+    # irregular instead of reading as a perfect low-poly torus.
+    for index in range(28):
+        angle_a = index * math.tau / 28 + .018
+        angle_b = (index + 1) * math.tau / 28 - .018
+        if index in {3, 4, 11, 18, 19, 25}:
+            continue
+        radius = 8.6
+        start = (
+            math.cos(angle_a) * radius,
+            portal_plane_y,
+            portal_centre.z + math.sin(angle_a) * radius,
+        )
+        end = (
+            math.cos(angle_b) * radius,
+            portal_plane_y,
+            portal_centre.z + math.sin(angle_b) * radius,
+        )
+        props.append(primitive_cylinder(
+            f"Citadel_RiftGate_BasaltArc_{index:02d}",
+            start, end, .36 if index % 3 else .48,
+            basalt if index % 2 else stone, collection,
+            radius_top=.30, vertices=10))
+
+    # A finer inner rune circuit, split at four intentional breaks.
+    for index in range(32):
+        angle_a = index * math.tau / 32 + .014
+        angle_b = (index + 1) * math.tau / 32 - .014
+        if index in {7, 8, 23, 24}:
+            continue
+        radius = 7.55
+        start = (
+            math.cos(angle_a) * radius,
+            portal_plane_y - .14,
+            portal_centre.z + math.sin(angle_a) * radius,
+        )
+        end = (
+            math.cos(angle_b) * radius,
+            portal_plane_y - .14,
+            portal_centre.z + math.sin(angle_b) * radius,
+        )
+        props.append(primitive_cylinder(
+            f"Citadel_RiftGate_RuneArc_{index:02d}",
+            start, end, .095, rune, collection,
+            radius_top=.095, vertices=7))
+
+    # Four monumental anchors tie the floating ring back into the ruined plaza.
+    for sign in (-1, 1):
+        for depth in (0, 1):
+            x = sign * (8.8 + depth * .7)
+            props.append(primitive_cylinder(
+                f"Citadel_RiftGate_Anchor_{sign}_{depth}",
+                (x, portal_plane_y + .5, .35),
+                (x * .84, portal_plane_y + .5, 8.4 + depth * .8),
+                .42 if depth == 0 else .22,
+                shadow if depth == 0 else metal, collection,
+                radius_top=.18, vertices=9))
+        props.append(primitive_cube(
+            f"Citadel_RiftGate_Foundation_{sign}",
+            (sign * 8.7, portal_plane_y + .35, .75),
+            (2.4, 2.1, 1.45), basalt, collection, .12))
+
+    # Three layered energy rings and a suspended Rift heart form the portal core.
+    for index, (radius, thickness, y_offset) in enumerate((
+        (2.45, .16, -.22), (1.68, .105, -.38), (.94, .07, -.52)
+    )):
+        props.append(primitive_torus(
+            f"Citadel_RiftGate_EnergyLoop_{index}",
+            (0, portal_plane_y + y_offset, 9.0),
+            radius, thickness, rune, collection, (math.pi / 2, 0, 0)))
+    props.append(primitive_ico(
+        "Citadel_RiftGate_Heart",
+        (0, portal_plane_y - .72, 9.0),
+        (1.25, .34, 2.45), rune, collection, 3))
+    props.append(primitive_ico(
+        "Citadel_RiftGate_HeartCore",
+        (0, portal_plane_y - .94, 9.0),
+        (.46, .20, 1.15), metal, collection, 2))
+
+    # Floating fractured debris follows an offset spiral around the energy core.
+    for index in range(26):
+        angle = index * math.tau / 26
+        radius = rng.uniform(3.2, 7.0)
+        x = math.cos(angle * 1.35) * radius
+        z = portal_centre.z + math.sin(angle * 1.35) * radius
+        y = portal_plane_y - rng.uniform(.65, 2.0)
+        size = rng.uniform(.16, .62)
+        shard = primitive_ico(
+            f"Citadel_RiftGate_FloatingDebris_{index:02d}",
+            (x, y, z),
+            (size, size * rng.uniform(.35, .7), size * rng.uniform(.7, 1.6)),
+            shadow if index % 3 else metal, collection, 1)
+        shard.rotation_euler[1] = rng.uniform(-.8, .8)
+        shard.rotation_euler[2] = rng.uniform(-.9, .9)
+
+    # Rune-bearing monoliths and braziers frame the approach without obscuring the gate.
+    for index in range(8):
+        angle = index * math.tau / 8
+        x, y = math.cos(angle) * 12.0, -3 + math.sin(angle) * 9.2
+        z = terrain_height("hollow_citadel", x, y, index)
+        height = rng.uniform(2.8, 5.0)
+        props.append(primitive_ico(
+            f"Citadel_RiftMonolith_{index:02d}",
+            (x, y, z + height * .35),
+            (.72, .62, height), shadow if index % 2 else stone, collection, 2))
+        props.append(primitive_cube(
+            f"Citadel_RiftMonolith_Rune_{index:02d}",
+            (x, y - .48, z + height * .42),
+            (.20, .09, 1.15), rune, collection, .025))
+    for index, x in enumerate((-13.0, 13.0)):
+        z = terrain_height("hollow_citadel", x, -12, index)
+        props.append(primitive_cylinder(
+            f"Citadel_RiftBrazier_{index}",
+            (x, -12, z), (x, -12, z + 2.2), .48, metal,
+            collection, radius_top=.32, vertices=10))
+        props.append(primitive_ico(
+            f"Citadel_RiftBrazier_Flame_{index}",
+            (x, -12, z + 2.55), (.24, .24, .62), rune, collection, 2))
     # Stairs and broken statuary lead to the main gate.
     for index in range(15):
         y=-17+index*.85
