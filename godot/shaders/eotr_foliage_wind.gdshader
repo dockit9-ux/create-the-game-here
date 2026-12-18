@@ -11,6 +11,7 @@ uniform float wind_speed : hint_range(0.0, 4.0, 0.01) = 1.25;
 uniform float wind_frequency : hint_range(0.0, 2.0, 0.01) = 0.62;
 uniform float gust_strength : hint_range(0.0, 1.0, 0.01) = 0.34;
 uniform float instance_phase = 0.0;
+uniform float foliage_translucency : hint_range(0.0, 0.8, 0.01) = 0.14;
 
 // Set by the active region's bounded weather controller at 6-8 Hz.
 // The shader keeps the high-frequency motion on the GPU.
@@ -23,8 +24,10 @@ varying float wind_luminance;
 
 void vertex() {
     vec3 world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+    float per_instance_phase = INSTANCE_CUSTOM.x * 6.2831853 + instance_phase;
+    float per_instance_bend = mix(0.76, 1.18, clamp(INSTANCE_CUSTOM.y, 0.0, 1.0));
     float phase = TIME * wind_speed + world_position.x * wind_frequency
-        + world_position.z * (wind_frequency * 0.73) + instance_phase;
+        + world_position.z * (wind_frequency * 0.73) + per_instance_phase;
 
     // Imported Blender leaves/canopies use UV.y as a bend mask with a local-height fallback.
     float uv_mask = clamp(UV.y, 0.0, 1.0);
@@ -47,19 +50,25 @@ void vertex() {
     vec2 away_world = to_player / max(player_distance, 0.001);
     vec3 away_world_3d = vec3(away_world.x, 0.0, away_world.y);
     vec2 local_away = vec2(dot(away_world_3d, local_x_axis), dot(away_world_3d, local_z_axis));
-    float player_bend = player_influence * player_bend_strength * bend;
+    float player_bend = player_influence * player_bend_strength * bend * per_instance_bend;
 
-    VERTEX.x += local_wind.x * sway * wind_strength * bend + local_away.x * player_bend;
-    VERTEX.z += local_wind.y * sway * wind_strength * 0.34 * bend + local_away.y * player_bend;
+    VERTEX.x += local_wind.x * sway * wind_strength * bend * per_instance_bend + local_away.x * player_bend;
+    VERTEX.z += local_wind.y * sway * wind_strength * 0.34 * bend * per_instance_bend + local_away.y * player_bend;
     wind_luminance = broad_gust * gust_strength;
 }
 
 void fragment() {
     vec4 texel = use_albedo_texture ? texture(albedo_texture, UV) : vec4(1.0);
-    ALBEDO = base_color.rgb * texel.rgb;
+    float instance_tint = mix(0.82, 1.18, clamp(COLOR.r, 0.0, 1.0));
+    float instance_saturation = mix(0.94, 1.06, clamp(COLOR.g, 0.0, 1.0));
+    float wetness = clamp(INSTANCE_CUSTOM.z, 0.0, 1.0);
+    vec3 foliage_color = base_color.rgb * instance_tint;
+    foliage_color = mix(vec3(dot(foliage_color, vec3(0.299, 0.587, 0.114))), foliage_color, instance_saturation);
+    ALBEDO = foliage_color * texel.rgb;
     ALPHA = base_color.a * texel.a;
     METALLIC = foliage_metallic;
-    ROUGHNESS = foliage_roughness;
+    ROUGHNESS = mix(foliage_roughness, max(0.24, foliage_roughness * 0.52), wetness);
     SPECULAR = 0.26;
-    EMISSION = base_color.rgb * wind_luminance * 0.012;
+    BACKLIGHT = foliage_color * foliage_translucency;
+    EMISSION = foliage_color * wind_luminance * 0.012;
 }

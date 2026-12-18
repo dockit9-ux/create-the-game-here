@@ -75,6 +75,16 @@ Project rules:
 
 "Shader pre-warming" means reducing measurable first-use pipeline hitches, not promising that shaders never compile or that every GPU driver behaves identically.
 
+### Deterministic regional vegetation streaming (Android Mobile)
+
+- The five existing authored region scenes retain their original Blender/FBX terrain, landmarks and collision. A separate ground-cover layer streams 14 m cells around the committed player region; it is never used as replacement geometry or gameplay collision.
+- Each cell's candidate transforms are generated as plain managed data on Godot's WorkerThreadPool. Worker tasks never create or mutate Godot rendering objects. The main thread waits for completion and uploads at most one cell per frame as MultiMeshInstance3D.
+- Ground-cover density, chunk radius and flower accents follow the saved Low/Medium/High/Ultra preset. LOD-like distance rings reduce instance counts before cells are unloaded; deterministic region/chunk seeds avoid vegetation popping into a different arrangement after a reload.
+- Five biome samplers match the authored Blender terrain height functions. River, boardwalk, altar and fortress corridors are excluded so grass/reeds do not cover authored navigation or major landmarks. A local slope mask prevents foliage appearing on steep faces.
+- Six curved, cross-oriented blade meshes per grass tuft use MultiMesh transforms, per-instance tint/custom data, GPU wind, and near-player bending. Verdant Reach adds a separate instanced wildflower layer. Shadows are disabled on individual ground cover to protect mobile shadow bandwidth.
+- RegionalWeatherFx updates both authored foliage and the streamed MultiMesh materials using the same weather wind vector and player position.
+- CI validates the deterministic samplers, path masks, budgets, worker-task lifecycle contract and Godot C# compile/import. Actual grass quality, overdraw, GPU time, memory and thermal stability remain subject to Realme X2 Pro device acceptance.
+
 ### Animated Hollow Citadel Rift Gate (Android Mobile)
 
 - The authored Hollow Citadel portal membrane is exported as its own `EOTR_HollowCitadel_RiftPortal` material in LOD0, LOD1 and LOD2. The terrain-collision FBX intentionally excludes the membrane.

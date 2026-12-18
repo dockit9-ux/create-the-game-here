@@ -17,7 +17,7 @@ public partial class RegionalWeatherFx : Node3D
     private PlayerCharacter? _player;
     private string _activeProfile = "";
     private float _qualityScale = 1f;
-    private readonly List<MeshInstance3D> _foliageMeshes = [];
+    private readonly List<GeometryInstance3D> _foliageInstances = [];
     private float _foliageScanClock;
     private float _windUpdateClock;
 
@@ -122,18 +122,18 @@ public partial class RegionalWeatherFx : Node3D
 
     private void RefreshFoliageMeshes()
     {
-        _foliageMeshes.Clear();
+        _foliageInstances.Clear();
         Node? regionRoot = GetParent();
         if (regionRoot is null)
             return;
 
         foreach (Node node in GetTree().GetNodesInGroup("world_foliage"))
         {
-            if (node is MeshInstance3D mesh &&
-                GodotObject.IsInstanceValid(mesh) &&
-                mesh.IsInsideTree() &&
-                BelongsToRegion(mesh, regionRoot))
-                _foliageMeshes.Add(mesh);
+            if (node is GeometryInstance3D geometry &&
+                GodotObject.IsInstanceValid(geometry) &&
+                geometry.IsInsideTree() &&
+                BelongsToRegion(geometry, regionRoot))
+                _foliageInstances.Add(geometry);
         }
     }
 
@@ -194,9 +194,19 @@ public partial class RegionalWeatherFx : Node3D
         float playerBend = _qualityScale < .5f ? .07f : .12f;
         Vector3 playerPosition = _player.GlobalPosition;
 
-        foreach (MeshInstance3D mesh in _foliageMeshes)
+        foreach (GeometryInstance3D geometry in _foliageInstances)
         {
-            if (!GodotObject.IsInstanceValid(mesh) || !mesh.IsInsideTree() || mesh.Mesh is null)
+            if (!GodotObject.IsInstanceValid(geometry) || !geometry.IsInsideTree())
+                continue;
+
+            if (geometry is MultiMeshInstance3D multi)
+            {
+                ApplyWindParameters(multi.MaterialOverride as ShaderMaterial,
+                    direction, windStrength, windSpeed, gustStrength, playerPosition, playerBend);
+                continue;
+            }
+
+            if (geometry is not MeshInstance3D mesh || mesh.Mesh is null)
                 continue;
 
             for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
@@ -204,18 +214,26 @@ public partial class RegionalWeatherFx : Node3D
                 ShaderMaterial? material =
                     mesh.GetSurfaceOverrideMaterial(surface) as ShaderMaterial ??
                     mesh.Mesh.SurfaceGetMaterial(surface) as ShaderMaterial;
-                if (material is null || !GodotObject.IsInstanceValid(material))
-                    continue;
-
-                material.SetShaderParameter("wind_direction", direction);
-                material.SetShaderParameter("wind_strength", windStrength);
-                material.SetShaderParameter("wind_speed", windSpeed);
-                material.SetShaderParameter("gust_strength", gustStrength);
-                material.SetShaderParameter("player_world_position", playerPosition);
-                material.SetShaderParameter("player_bend_radius", 2.8f);
-                material.SetShaderParameter("player_bend_strength", playerBend);
+                ApplyWindParameters(material, direction, windStrength, windSpeed,
+                    gustStrength, playerPosition, playerBend);
             }
         }
+    }
+
+    private static void ApplyWindParameters(
+        ShaderMaterial? material, Vector3 direction, float strength, float speed,
+        float gust, Vector3 playerPosition, float playerBend)
+    {
+        if (material is null || !GodotObject.IsInstanceValid(material))
+            return;
+
+        material.SetShaderParameter("wind_direction", direction);
+        material.SetShaderParameter("wind_strength", strength);
+        material.SetShaderParameter("wind_speed", speed);
+        material.SetShaderParameter("gust_strength", gust);
+        material.SetShaderParameter("player_world_position", playerPosition);
+        material.SetShaderParameter("player_bend_radius", 2.8f);
+        material.SetShaderParameter("player_bend_strength", playerBend);
     }
 
     public void ApplyWeatherProfile(string weather)

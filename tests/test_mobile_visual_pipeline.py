@@ -126,6 +126,28 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("DirectionalLight3D.ShadowMode.Parallel4Splits", profile)
         self.assertIn("sun.DirectionalShadowBlendSplits = false", profile)
 
+    def test_all_five_biomes_stream_multimesh_ground_cover_through_worker_thread_pool(self):
+        streamer = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        weather = read("godot/Scripts/World/RegionalWeatherFx.cs")
+        shader = read("godot/shaders/eotr_foliage_wind.gdshader")
+
+        self.assertIn("RegionalFoliageStreamer", builder)
+        self.assertIn("WorkerThreadPool.AddTask", streamer)
+        self.assertIn("WorkerThreadPool.IsTaskCompleted", streamer)
+        self.assertIn("WorkerThreadPool.WaitForTaskCompletion", streamer)
+        self.assertIn("MultiMeshInstance3D", streamer)
+        self.assertIn("UseCustomData = true", streamer)
+        self.assertIn("world_foliage", streamer)
+        self.assertIn("ApplyWindParameters", weather)
+        self.assertIn("INSTANCE_CUSTOM.x", shader)
+        self.assertIn("INSTANCE_CUSTOM.y", shader)
+        self.assertIn("foliage_translucency", shader)
+        self.assertIn("SampleTerrainHeight", streamer)
+        self.assertIn("IsFoliagePointValid", streamer)
+        for biome in ("verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"):
+            self.assertIn(f'"{biome}"', streamer)
+
     def test_hollow_citadel_authors_and_imports_a_mobile_animated_rift_portal(self):
         generator = read("Tools/Blender/generate_aaa_region_expansions.py")
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")

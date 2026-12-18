@@ -123,6 +123,9 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         _originalArtRoot = artRoot;
 
         CreateMobileReflectionProbes();
+        var foliageStreamer = new RegionalFoliageStreamer { Name = "RegionalFoliageStreamer" };
+        foliageStreamer.ConfigureRegion(_region.Id);
+        AddChild(foliageStreamer);
         ApplyRuntimeLodScale(artRoot, Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f));
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();

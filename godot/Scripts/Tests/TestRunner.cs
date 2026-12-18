@@ -1569,6 +1569,16 @@ public partial class TestRunner : Node
             "world_cache_persistent_flag");
         Check(WorldPersistentState.Instance.IsCacheOpened("test_cache"),
             "world_cache_state_query");
+        Check(RegionalFoliageStreamer.SampleTerrainHeight("verdant_reach", 0f, 0f) >= -1f &&
+            RegionalFoliageStreamer.SampleTerrainHeight("frostveil", -13f, 0f) >
+                RegionalFoliageStreamer.SampleTerrainHeight("frostveil", 0f, 0f) &&
+            RegionalFoliageStreamer.IsFoliagePointValid("verdant_reach", 0f, 0f) &&
+            !RegionalFoliageStreamer.IsFoliagePointValid("verdant_reach", -4.6f, 0f) &&
+            RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "ultra", 0) >
+                RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "low", 0) &&
+            RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "high", 3) == 0,
+            "five_biome_foliage_streamer_uses_deterministic_terrain_path_masks_and_tiered_mobile_budgets");
+
         Check(WorldService.Instance.HasOriginalEnvironment("verdant_reach") &&
             WorldService.Instance.HasOriginalEnvironment("ember_scar") &&
             WorldService.Instance.HasOriginalEnvironment("frostveil") &&
