@@ -17,6 +17,9 @@ public partial class RegionalWeatherFx : Node3D
     private PlayerCharacter? _player;
     private string _activeProfile = "";
     private float _qualityScale = 1f;
+    private readonly List<MeshInstance3D> _foliageMeshes = [];
+    private float _foliageScanClock;
+    private float _windUpdateClock;
 
     public string ActiveProfile => _activeProfile;
     public bool HasActiveParticles =>
@@ -49,6 +52,7 @@ public partial class RegionalWeatherFx : Node3D
         AddChild(_precipitation);
         AddChild(_secondary);
         ApplyWeatherProfile(IsActiveRegion ? WorldService.Instance.CurrentWeather : "clear");
+        RefreshFoliageMeshes();
     }
 
     private static float ResolveQualityScale() =>
@@ -100,6 +104,118 @@ public partial class RegionalWeatherFx : Node3D
         string weather = WorldService.Instance.CurrentWeather;
         if (!string.Equals(weather, _activeProfile, StringComparison.Ordinal))
             ApplyWeatherProfile(weather);
+
+        _foliageScanClock += (float)delta;
+        if (_foliageScanClock >= 2f)
+        {
+            _foliageScanClock = 0f;
+            RefreshFoliageMeshes();
+        }
+
+        _windUpdateClock += (float)delta;
+        if (_windUpdateClock >= .15f)
+        {
+            _windUpdateClock = 0f;
+            UpdateFoliageWind();
+        }
+    }
+
+    private void RefreshFoliageMeshes()
+    {
+        _foliageMeshes.Clear();
+        Node? regionRoot = GetParent();
+        if (regionRoot is null)
+            return;
+
+        foreach (Node node in GetTree().GetNodesInGroup("world_foliage"))
+        {
+            if (node is MeshInstance3D mesh &&
+                GodotObject.IsInstanceValid(mesh) &&
+                mesh.IsInsideTree() &&
+                BelongsToRegion(mesh, regionRoot))
+                _foliageMeshes.Add(mesh);
+        }
+    }
+
+    private static bool BelongsToRegion(Node node, Node regionRoot)
+    {
+        Node? current = node;
+        while (current is not null)
+        {
+            if (current == regionRoot)
+                return true;
+            current = current.GetParent();
+        }
+        return false;
+    }
+
+    private void UpdateFoliageWind()
+    {
+        if (_player is null || !GodotObject.IsInstanceValid(_player) ||
+            !_player.IsInsideTree())
+            return;
+
+        Vector3 direction = _activeProfile switch
+        {
+            "wind" => new Vector3(1.0f, 0.0f, .18f),
+            "blizzard" => new Vector3(-.72f, 0.0f, .48f),
+            "rift_storm" or "eclipse" => new Vector3(-.82f, 0.0f, -.25f),
+            "volcanic_ash" => new Vector3(.24f, 0.0f, .97f),
+            _ => new Vector3(.82f, 0.0f, .35f)
+        };
+        direction = direction.Normalized();
+
+        float weatherMultiplier = _activeProfile switch
+        {
+            "wind" => 1.85f,
+            "blizzard" => 1.55f,
+            "rift_storm" => 1.70f,
+            "eclipse" => 1.35f,
+            "rain" => 1.22f,
+            "volcanic_ash" => 1.30f,
+            "snow" => .72f,
+            "fog" or "toxic_mist" => .48f,
+            "heat_haze" => .62f,
+            _ => .78f
+        };
+        float windStrength = .055f * _qualityScale * weatherMultiplier;
+        float windSpeed = _activeProfile switch
+        {
+            "wind" or "blizzard" or "rift_storm" => 1.8f,
+            "rain" or "volcanic_ash" => 1.35f,
+            _ => 1.05f
+        };
+        float gustStrength = _activeProfile switch
+        {
+            "wind" or "blizzard" or "rift_storm" => .58f,
+            "rain" or "volcanic_ash" => .42f,
+            _ => .28f
+        };
+        float playerBend = _qualityScale < .5f ? .07f : .12f;
+        Vector3 playerPosition = _player.GlobalPosition;
+
+        foreach (MeshInstance3D mesh in _foliageMeshes)
+        {
+            if (!GodotObject.IsInstanceValid(mesh) || !mesh.IsInsideTree() || mesh.Mesh is null)
+                continue;
+
+            for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+            {
+                ShaderMaterial? material =
+                    mesh.GetSurfaceOverrideMaterial(surface) as ShaderMaterial ??
+                    mesh.Mesh.SurfaceGetMaterial(surface) as ShaderMaterial;
+                if (material is null || !GodotObject.IsInstanceValid(material))
+                    continue;
+
+                material.SetShaderParameter("wind_direction", direction);
+                material.SetShaderParameter("wind_strength", windStrength);
+                material.SetShaderParameter("wind_speed", windSpeed);
+                material.SetShaderParameter("gust_strength", gustStrength);
+                material.SetShaderParameter("player_world_position", playerPosition);
+                material.SetShaderParameter("player_bend_radius", 2.8f);
+                material.SetShaderParameter("player_bend_strength", playerBend);
+            }
+        }
     }
 
     public void ApplyWeatherProfile(string weather)

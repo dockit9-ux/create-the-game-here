@@ -12,6 +12,13 @@ uniform float wind_frequency : hint_range(0.0, 2.0, 0.01) = 0.62;
 uniform float gust_strength : hint_range(0.0, 1.0, 0.01) = 0.34;
 uniform float instance_phase = 0.0;
 
+// Set by the active region's bounded weather controller at 6-8 Hz.
+// The shader keeps the high-frequency motion on the GPU.
+uniform vec3 wind_direction = vec3(0.82, 0.0, 0.35);
+uniform vec3 player_world_position = vec3(100000.0, 0.0, 100000.0);
+uniform float player_bend_radius : hint_range(0.0, 8.0, 0.1) = 2.8;
+uniform float player_bend_strength : hint_range(0.0, 0.4, 0.01) = 0.12;
+
 varying float wind_luminance;
 
 void vertex() {
@@ -19,8 +26,7 @@ void vertex() {
     float phase = TIME * wind_speed + world_position.x * wind_frequency
         + world_position.z * (wind_frequency * 0.73) + instance_phase;
 
-    // Imported Blender leaves/canopies are separate mesh islands. UV.y is used
-    // as a soft bend mask where present, with a local-height fallback for unwrapped meshes.
+    // Imported Blender leaves/canopies use UV.y as a bend mask with a local-height fallback.
     float uv_mask = clamp(UV.y, 0.0, 1.0);
     float local_mask = clamp((VERTEX.y + 0.55) * 1.15, 0.0, 1.0);
     float bend = max(uv_mask, local_mask * 0.52);
@@ -29,8 +35,22 @@ void vertex() {
     float leaf_flutter = sin(phase * 2.35 + UV.x * 8.0) * gust_strength;
     float sway = sin(phase) * (0.62 + broad_gust * 0.38) + leaf_flutter * 0.24;
 
-    VERTEX.x += sway * wind_strength * bend;
-    VERTEX.z += cos(phase * 0.83 + UV.x * 2.4) * wind_strength * 0.34 * bend;
+    vec3 local_x_axis = normalize(MODEL_MATRIX[0].xyz);
+    vec3 local_z_axis = normalize(MODEL_MATRIX[2].xyz);
+    vec3 world_wind = normalize(wind_direction);
+    vec2 local_wind = vec2(dot(world_wind, local_x_axis), dot(world_wind, local_z_axis));
+
+    vec2 to_player = world_position.xz - player_world_position.xz;
+    float player_distance = length(to_player);
+    float player_influence = 1.0 - smoothstep(
+        0.0, max(player_bend_radius, 0.001), player_distance);
+    vec2 away_world = to_player / max(player_distance, 0.001);
+    vec3 away_world_3d = vec3(away_world.x, 0.0, away_world.y);
+    vec2 local_away = vec2(dot(away_world_3d, local_x_axis), dot(away_world_3d, local_z_axis));
+    float player_bend = player_influence * player_bend_strength * bend;
+
+    VERTEX.x += local_wind.x * sway * wind_strength * bend + local_away.x * player_bend;
+    VERTEX.z += local_wind.y * sway * wind_strength * 0.34 * bend + local_away.y * player_bend;
     wind_luminance = broad_gust * gust_strength;
 }
 

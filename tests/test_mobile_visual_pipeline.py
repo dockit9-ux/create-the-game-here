@@ -64,6 +64,18 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("triplanar_noise", pbr)
         self.assertIn("wave_amplitude", water)
         self.assertIn("wind_strength", foliage)
+        for uniform in (
+            "wind_direction", "player_world_position",
+            "player_bend_radius", "player_bend_strength",
+        ):
+            self.assertIn(uniform, foliage)
+        self.assertIn('mesh.AddToGroup("world_foliage", true)', importer)
+        self.assertIn('GetNodesInGroup("world_foliage")', read("godot/Scripts/World/RegionalWeatherFx.cs"))
+        for uniform in (
+            '"wind_direction"', '"wind_strength"', '"player_world_position"',
+            '"player_bend_radius"', '"player_bend_strength"',
+        ):
+            self.assertIn(uniform, read("godot/Scripts/World/RegionalWeatherFx.cs"))
 
     def test_android_project_stays_on_mobile_renderer_and_never_enables_forward_plus_only_features(self):
         project = read("godot/project.godot")

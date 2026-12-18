@@ -532,7 +532,10 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             }
 
             if (meshHasFoliage)
+            {
                 mesh.SetMeta("eotr_dynamic_wind", true);
+                mesh.AddToGroup("world_foliage", true);
+            }
             if (meshHasWater)
                 mesh.SetMeta("eotr_animated_water", true);
         }
