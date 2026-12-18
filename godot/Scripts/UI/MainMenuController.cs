@@ -296,6 +296,9 @@ public partial class MainMenuController : Control
         AddSlider(column!, LocaleService.Instance.IsRtl ? "حساسية الكاميرا" : "Camera sensitivity",
             .02, .3, .01, GameState.Instance.CameraSensitivity,
             value => GameState.Instance.CameraSensitivity = (float)value);
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "شفافية واجهة اللعب" : "HUD opacity",
+            .25, 1, .05, GameState.Instance.HudOpacity,
+            value => GameState.Instance.HudOpacity = (float)value);
         AddSlider(column!, LocaleService.Instance.IsRtl ? "حجم أزرار اللمس" : "Touch control size",
             .7, 1.5, .05, GameState.Instance.ControlScale,
             value => GameState.Instance.ControlScale = (float)value);
@@ -352,6 +355,10 @@ public partial class MainMenuController : Control
 
         AddToggle(column!, LocaleService.Instance.IsRtl ? "واجهة اليد اليسرى" : "Left-handed layout",
             GameState.Instance.LeftHandedLayout, value => GameState.Instance.LeftHandedLayout = value);
+        AddToggle(column!, LocaleService.Instance.IsRtl ? "عكس محور الكاميرا العمودي" : "Invert camera Y-axis",
+            GameState.Instance.InvertCameraY, value => GameState.Instance.InvertCameraY = value);
+        AddToggle(column!, LocaleService.Instance.IsRtl ? "مساعدة التصويب" : "Aim assist",
+            GameState.Instance.AimAssistEnabled, value => GameState.Instance.AimAssistEnabled = value);
         AddToggle(column!, LocaleService.Instance.IsRtl ? "الاهتزاز" : "Haptic feedback",
             GameState.Instance.VibrationEnabled, value => GameState.Instance.VibrationEnabled = value);
         AddToggle(column!, LocaleService.Instance.IsRtl ? "تقليل اهتزاز الكاميرا" : "Reduced camera shake",
