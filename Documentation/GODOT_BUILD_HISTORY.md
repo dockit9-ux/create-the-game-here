@@ -34,3 +34,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Fixed the Godot editor import gate to look up the exact `EOTR_..._Chunk_Xn_Yn.fbx` asset names; added a regression test for the source filename prefix. | Run #679 imported the FBX batch but stopped before derived-scene generation because the gate omitted `EOTR_`. Corrected source is queued for a new no-APK build/import/test run. | No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Fixed both required-source enumeration and derived-scene builder to use the exact `EOTR_{Region}_AAA_Chunk_Xn_Yn.fbx` filename. Added paired regression assertions. | Run #681 imported all 137 FBXs and compiled C#, but the scene builder still omitted the prefix (4 region scenes failed to build). The new commit corrects that second path construction; run #682 is the required verification. | No APK. |

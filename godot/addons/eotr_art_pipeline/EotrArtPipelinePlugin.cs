@@ -698,7 +698,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         {
             for (int cellX = 0; cellX < 4; cellX++)
             {
-                string stem = $"{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}";
+                string stem = $"EOTR_{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}";
                 string sourcePath = region.SourceFolder + stem + ".fbx";
                 if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
                     return false;

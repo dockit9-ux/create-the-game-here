@@ -75,6 +75,8 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
     def test_editor_art_import_gate_uses_exact_eotr_chunk_source_filenames(self):
         self.assertIn('select $"EOTR_{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}.fbx"', self.plugin)
         self.assertNotIn('select $"{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}.fbx"', self.plugin)
+        self.assertIn('string stem = $"EOTR_{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}"', self.plugin)
+        self.assertNotIn('string stem = $"{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}"', self.plugin)
 
     def test_blender_chunks_are_centered_on_their_own_pivots_for_correct_distance_culling(self):
         start = self.generator.index("def build_spatial_chunk_mesh")

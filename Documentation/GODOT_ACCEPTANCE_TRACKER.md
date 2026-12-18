@@ -225,3 +225,8 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - The derived-art plugin nevertheless returned before building scenes because its required chunk-name expression omitted the `EOTR_` prefix. Example: source `EOTR_EmberScar_AAA_Chunk_X0_Y0.fbx`; previous gate lookup `EmberScar_AAA_Chunk_X0_Y0.fbx`.
 - Corrected the gate to request the exact Blender manifest filenames and added a Python regression test that rejects the missing-prefix form.
 - Runtime acceptance remains pending until the next Godot run creates all derived scenes, imports all 64 PackedScenes, and the C# smoke suite passes. No APK was exported.
+
+
+## Run #681 follow-up: second chunk filename consumer corrected
+
+Run #681 proved all 64 unique chunk FBXs re-imported, but derived scene construction still built a source path without the `EOTR_` prefix. The required-file gate and the scene-builder stem are now both asserted against the exact manifest convention. The four added region scenes remain unaccepted until run #682 builds them, the 64 PackedScene paths are found by the runtime test, and the full C# suite passes. No APK was produced.
