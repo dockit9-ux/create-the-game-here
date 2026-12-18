@@ -1347,9 +1347,9 @@ def main():
 
             collision_object = source_object.copy()
             collision_object.data = source_object.data.copy()
-            collection.objects.link(collision_object)
             collision_object.name = f"EOTR_{short_name}_Collision_{source_object.name}"
             collision_object.data.name = collision_object.name + "_Mesh"
+            collection.objects.link(collision_object)
             collision_object.data.materials.clear()
             collision_sources.append(collision_object)
             architecture_collision_components += 1

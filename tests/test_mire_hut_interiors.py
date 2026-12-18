@@ -12,6 +12,8 @@ class MireHutInteriorSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.generator = read("Tools/Blender/generate_aaa_region_expansions.py")
+        cls.post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        cls.runner = read("godot/Scripts/Tests/TestRunner.cs")
 
     def test_stilt_hut_generator_creates_real_door_and_window_gaps(self):
         self.assertIn("def add_stilt_hut_interior(", self.generator)
@@ -54,9 +56,9 @@ class MireHutInteriorSourceTests(unittest.TestCase):
             '"Mire_Boardwalk_"', '"Mire_ReedwaterLanding_Boardwalk_"',
         ):
             self.assertIn(token, generator)
-        self.assertIn('collision_sources=[collision]', generator)
-        self.assertIn("collision_object.data=source_object.data.copy()", generator)
-        self.assertIn("collision=join_region_meshes(", generator)
+        self.assertIn('collision_sources = [collision]', generator)
+        self.assertIn("collision_object.data = source_object.data.copy()", generator)
+        self.assertIn("collision = join_region_meshes(", generator)
         self.assertIn('collision["eotr_mire_hut_collision_component_count"]', generator)
         self.assertIn('collision["eotr_region_architecture_collision_component_count"]', generator)
         self.assertIn("minimum_architecture_collision_by_region", generator)
@@ -68,9 +70,9 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         collision_name = self.generator.index('collision.name=f"{asset_prefix}_TerrainCollision"', collision_start)
         self.assertLess(collision_name, collision_link)
 
-        duplicate_start = self.generator.index("collision_object=source_object.copy()")
+        duplicate_start = self.generator.index("collision_object = source_object.copy()")
         duplicate_name = self.generator.index(
-            'collision_object.name="EOTR_MireCollision_"+source_object.name',
+            'collision_object.name = f"EOTR_{short_name}_Collision_{source_object.name}"',
             duplicate_start)
         duplicate_link = self.generator.index(
             "collection.objects.link(collision_object)", duplicate_start)
