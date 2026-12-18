@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 
@@ -77,10 +78,14 @@ class MobileVisualPipelineTests(unittest.TestCase):
         original_generator = read("Tools/Blender/generate_eotr_assets.py")
 
         frame_evaluation = generator.index("bpy.context.scene.frame_set(frame)")
-        pose_application = generator.index("set_pose(rig, pose)", frame_evaluation)
-        key_insert = generator.index("pose_bone.keyframe_insert(", pose_application)
+        pose_application = generator.index(
+            "animated_pose = apply_secondary_upper_body_motion(pose, name, frame)",
+            frame_evaluation)
+        pose_commit = generator.index("set_pose(rig, animated_pose)", pose_application)
+        key_insert = generator.index("pose_bone.keyframe_insert(", pose_commit)
         self.assertLess(frame_evaluation, pose_application)
-        self.assertLess(pose_application, key_insert)
+        self.assertLess(pose_application, pose_commit)
+        self.assertLess(pose_commit, key_insert)
         for bone in (
             '"LeftUpperArm"', '"RightUpperArm"', '"LeftLowerArm"',
             '"RightLowerArm"', '"LeftHand"', '"RightHand"'

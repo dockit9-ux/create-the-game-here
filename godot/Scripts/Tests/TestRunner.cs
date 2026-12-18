@@ -1593,7 +1593,7 @@ public partial class TestRunner : Node
             !RegionalFoliageStreamer.IsFoliagePointValid("ember_scar", 24f, 23f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("ember_scar", 38f, 34f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("ember_scar", -40f, 34f) &&
-            RegionalFoliageStreamer.IsFoliagePointValid("ember_scar", 28f, 28f) &&
+            RegionalFoliageStreamer.IsFoliagePointValid("ember_scar", 5f, 45f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("frostveil", -27f, 26f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("frostveil", -39f, 36f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("frostveil", 39f, -36f) &&
@@ -1601,7 +1601,7 @@ public partial class TestRunner : Node
             !RegionalFoliageStreamer.IsFoliagePointValid("drowned_mire", 39f, -36f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("drowned_mire", -40f, 36f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 27f, 24f) &&
-            !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 39f, 36f) &&
+            !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 5f, 40f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", -40f, -36f) &&
             RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 39f, 36f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 18f, 36f) &&
