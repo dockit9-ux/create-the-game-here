@@ -1478,11 +1478,11 @@ public partial class TestRunner : Node
             QuestService.Instance.ActiveQuests.TryGetValue(
                 "quest.verdant.roots_that_remember", out QuestProgress? alenInitialProgress) &&
             alenInitialProgress.ObjectiveProgress.GetValueOrDefault("alen.find_cavern") == 1;
+        int alenCurrencyBeforeReward = GameState.Instance.Currency;
         int herbsGathered = QuestService.Instance.AddProgressBySignal(
             "world.resource_gathered.item.healing_herb", 2);
         int cavernDiscovered = QuestService.Instance.AddProgressBySignal(
             "world.location_discovered.loc.verdant.rootbound_cavern");
-        int alenCurrencyBeforeReward = GameState.Instance.Currency;
         bool alenQuestCompletedAndAutoClaimed =
             QuestService.Instance.CompletedQuests.Contains("quest.verdant.roots_that_remember") &&
             !QuestService.Instance.ActiveQuests.ContainsKey("quest.verdant.roots_that_remember");
