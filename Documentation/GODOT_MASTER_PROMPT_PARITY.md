@@ -216,3 +216,10 @@ The acceptance contract now matches the intended scene architecture. Each expand
 - The mantle is a 10x10 mesh surface animated with a sampler-free spatial shader on the GPU. Each transformation form has an independent palette and mantle silhouette/length.
 - The original Blender FBX, skin, AnimationPlayer clip library, AnimationTree, upper-body action mask and foot IK remain authoritative. The extra detail is added after the original tree is bound and performs no CPU per-vertex updates.
 - This is a mobile-cost visual enhancement layer, not a final replacement for sculpted hero meshes, facial capture or physical-device acceptance.
+
+
+## Runtime canopy PBR material binding (2026-12-18)
+
+- Dynamic tree trunks and crowns now use the same cached per-biome PBR texture factory as imported world materials: tileable albedo, normal maps and ORM packing (AO red, roughness green, metallic blue), with mipmaps and ASTC/ETC2 fallback.
+- Bark uses a separate low-amplitude wind response, near-zero metallic and higher roughness; broadleaf and conifer canopies retain stronger wind motion and their own translucency settings. Tree instances supply phase and wetness through MultiMesh custom data.
+- Texture sets are cached by biome and material family. Device memory, compression support and shader cost still require Android profiling.

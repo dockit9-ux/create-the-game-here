@@ -49,3 +49,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected the hero detail regression test to validate side-specific bone names in paired bone/side tables and tightened idempotence: an existing EOTR_AAA attachment prevents a second detail pass on the same skeleton. | First source run executed 334 tests; 333 passed and one new assertion incorrectly expected looped bone names as direct Attach calls. Implementation did not reach compilation because the source gate stopped first. | No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Bound cached per-biome procedural ASTC/ETC2 Albedo, tangent Normal and packed ORM maps to runtime tree bark and foliage materials. Trunk and leaf wind parameters are tuned independently; trunk MultiMesh now supplies per-instance wind phase and wetness. | Awaiting source/C# compile, Godot resource import and smoke tests. The previous commit's 334-source-test suite passed; this commit adds a dedicated PBR binding regression. No APK. | No APK. |

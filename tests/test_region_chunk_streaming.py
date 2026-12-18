@@ -20,6 +20,18 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         cls.post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         cls.generator = read("Tools/Blender/generate_aaa_region_expansions.py")
 
+    def test_runtime_canopy_binds_cached_biome_pbr_albedo_normal_and_orm_maps(self):
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(_regionId, "bark")', self.canopy)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(_regionId, "foliage")', self.canopy)
+        self.assertIn('SetShaderParameter("albedo_texture", textures.Albedo)', self.canopy)
+        self.assertIn('SetShaderParameter("normal_texture", textures.Normal)', self.canopy)
+        self.assertIn('SetShaderParameter("orm_texture", textures.Orm)', self.canopy)
+        self.assertIn('SetShaderParameter("use_albedo_texture", true)', self.canopy)
+        self.assertIn('SetShaderParameter("use_orm_texture", true)', self.canopy)
+        self.assertIn('SetShaderParameter("use_normal_texture", true)', self.canopy)
+        self.assertIn("trunks.SetInstanceCustomData(index", self.canopy)
+        self.assertIn("textures.Compression", self.canopy)
+
     def test_biome_canopy_streamer_is_part_of_each_runtime_region(self):
         self.assertIn("RegionalCanopyStreamer", self.builder)
         self.assertIn("canopyStreamer.ConfigureRegion(_region.Id)", self.builder)

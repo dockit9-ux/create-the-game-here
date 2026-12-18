@@ -1,6 +1,7 @@
 using Godot;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
+using EchoesOfTheRift.Editor;
 using EchoesOfTheRift.Systems;
 using System;
 using System.Collections.Generic;
@@ -175,40 +176,55 @@ public partial class RegionalCanopyStreamer : Node3D
         };
 
         TreePalette palette = GetPalette(_regionId);
-        _barkMaterial = new StandardMaterial3D
-        {
-            ResourceName = $"EOTR_{_regionId}_Instanced_Bark_PBR",
-            AlbedoColor = palette.Bark,
-            Roughness = .91f,
-            Metallic = .005f,
-            VertexColorUseAsAlbedo = true
-        };
 
+        // Runtime canopy uses the same cached tileable PBR map factory as imported
+        // biome materials. Re-entering a region reuses its albedo/normal/ORM maps.
+        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet barkTextures =
+            EotrProceduralPbrTextureFactory.Get(_regionId, "bark");
+        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet foliageTextures =
+            EotrProceduralPbrTextureFactory.Get(_regionId, "foliage");
+
+        _barkMaterial = BuildFoliageMaterial(
+            palette.Bark, 0f, conifer: false, barkTextures, isTrunk: true);
         _broadleafMaterial = BuildFoliageMaterial(
-            palette.Foliage, palette.Wetness, conifer: false);
+            palette.Foliage, palette.Wetness, conifer: false, foliageTextures);
         _coniferMaterial = BuildFoliageMaterial(
-            palette.Foliage, palette.Wetness * .7f, conifer: true);
+            palette.Foliage, palette.Wetness * .7f, conifer: true, foliageTextures);
 
         _castTreeShadows = preset is "high" or "ultra";
     }
 
-    private ShaderMaterial BuildFoliageMaterial(Color color, float wetness, bool conifer)
+    private ShaderMaterial BuildFoliageMaterial(
+        Color color,
+        float wetness,
+        bool conifer,
+        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textures,
+        bool isTrunk = false)
     {
         var material = new ShaderMaterial
         {
             Shader = _foliageShader,
-            ResourceName = $"EOTR_{_regionId}_{(conifer ? "Conifer" : "Broadleaf")}_Wind_PBR"
+            ResourceName = $"EOTR_{_regionId}_{(isTrunk ? "Bark" : conifer ? "Conifer" : "Broadleaf")}_PBR_ASTC"
         };
         material.SetShaderParameter("base_color", color);
-        material.SetShaderParameter("wind_strength", conifer ? .028f : .055f);
-        material.SetShaderParameter("wind_speed", conifer ? .72f : 1.05f);
-        material.SetShaderParameter("wind_frequency", .42f);
-        material.SetShaderParameter("gust_strength", conifer ? .18f : .28f);
-        material.SetShaderParameter("foliage_translucency", conifer ? .08f : .19f);
-        material.SetShaderParameter("foliage_roughness", .86f);
-        material.SetShaderParameter("foliage_metallic", 0f);
+        material.SetShaderParameter("albedo_texture", textures.Albedo);
+        material.SetShaderParameter("orm_texture", textures.Orm);
+        material.SetShaderParameter("normal_texture", textures.Normal);
+        material.SetShaderParameter("use_albedo_texture", true);
+        material.SetShaderParameter("use_orm_texture", true);
+        material.SetShaderParameter("use_normal_texture", true);
+        material.SetShaderParameter("wind_strength", isTrunk ? .004f : conifer ? .028f : .055f);
+        material.SetShaderParameter("wind_speed", isTrunk ? .24f : conifer ? .72f : 1.05f);
+        material.SetShaderParameter("wind_frequency", isTrunk ? .16f : .42f);
+        material.SetShaderParameter("gust_strength", isTrunk ? .025f : conifer ? .18f : .28f);
+        material.SetShaderParameter("foliage_translucency", isTrunk ? .015f : conifer ? .08f : .19f);
+        material.SetShaderParameter("foliage_roughness", isTrunk ? .93f : .86f);
+        material.SetShaderParameter("foliage_metallic", isTrunk ? .005f : 0f);
         material.SetShaderParameter("instance_phase", 0f);
-        material.SetShaderParameter("normal_strength", .18f);
+        material.SetShaderParameter("normal_strength", isTrunk ? .42f : .28f);
+        material.SetShaderParameter("player_bend_strength", isTrunk ? 0f : .12f);
+        GD.Print($"[EOTR][CANOPY_PBR] {_regionId} {(isTrunk ? "bark" : conifer ? "conifer" : "broadleaf")}: " +
+            $"{textures.Compression}, ORM(AO=R/Roughness=G/Metallic=B).");
         return material;
     }
 
@@ -547,6 +563,7 @@ public partial class RegionalCanopyStreamer : Node3D
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseColors = true,
+            UseCustomData = true,
             Mesh = _trunkMesh,
             InstanceCount = result.Trees.Length
         };
@@ -571,6 +588,8 @@ public partial class RegionalCanopyStreamer : Node3D
             trunks.SetInstanceTransform(index, new Transform3D(
                 trunkBasis, tree.LocalBase + Vector3.Up * (tree.Height * .5f)));
             trunks.SetInstanceColor(index, tree.BarkTint);
+            trunks.SetInstanceCustomData(index,
+                new Color(tree.WindPhase, .5f, tree.Wetness, 1f));
 
             if (coniferBiome)
                 AddConiferCanopyInstances(canopies, index * clusterCount, tree, rotation);
