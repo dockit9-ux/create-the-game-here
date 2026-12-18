@@ -1482,26 +1482,30 @@ public partial class TestRunner : Node
             "world.resource_gathered.item.healing_herb", 2);
         int cavernDiscovered = QuestService.Instance.AddProgressBySignal(
             "world.location_discovered.loc.verdant.rootbound_cavern");
-        bool alenQuestReady = QuestService.Instance.ActiveQuests.TryGetValue(
-            "quest.verdant.roots_that_remember", out QuestProgress? alenProgress) &&
-            alenProgress.Completed;
-        bool alenQuestRewardClaimed = QuestService.Instance.ClaimReward(
-            "quest.verdant.roots_that_remember");
+        int alenCurrencyBeforeReward = GameState.Instance.Currency;
+        bool alenQuestCompletedAndAutoClaimed =
+            QuestService.Instance.CompletedQuests.Contains("quest.verdant.roots_that_remember") &&
+            !QuestService.Instance.ActiveQuests.ContainsKey("quest.verdant.roots_that_remember");
+        int alenExpectedCurrencyReward =
+            GameCatalog.Quests["quest.verdant.roots_that_remember"].CurrencyReward;
+        bool alenQuestRewardGranted =
+            GameState.Instance.Currency == alenCurrencyBeforeReward + alenExpectedCurrencyReward;
         Check(alenCavernWasDiscoveredEarly && alenQuestAccepted && priorDiscoveryWasReconciled &&
             herbsGathered == 1 && cavernDiscovered == 0 &&
-            alenQuestReady && alenQuestRewardClaimed &&
-            QuestService.Instance.CompletedQuests.Contains("quest.verdant.roots_that_remember"),
-            "regional_side_quest_progresses_from_real_resource_and_discovery_signals_and_claims_reward");
+            alenQuestCompletedAndAutoClaimed && alenQuestRewardGranted,
+            "regional_side_quest_progresses_from_real_resource_and_discovery_signals_and_auto_claims_reward");
 
         bool CompleteRegionalQuest(string questId, params Action[] worldEvents)
         {
+            if (!GameCatalog.Quests.TryGetValue(questId, out QuestDefinition? definition))
+                return false;
+            int currencyBeforeReward = GameState.Instance.Currency;
             if (!QuestService.Instance.Accept(questId)) return false;
             foreach (Action worldEvent in worldEvents)
                 worldEvent();
-            bool completed = QuestService.Instance.ActiveQuests.TryGetValue(
-                questId, out QuestProgress? progress) && progress.Completed;
-            return completed && QuestService.Instance.ClaimReward(questId) &&
-                QuestService.Instance.CompletedQuests.Contains(questId);
+            return QuestService.Instance.CompletedQuests.Contains(questId) &&
+                !QuestService.Instance.ActiveQuests.ContainsKey(questId) &&
+                GameState.Instance.Currency == currencyBeforeReward + definition.CurrencyReward;
         }
 
         string previousRegionForQuestTests = GameState.Instance.CurrentRegion;
