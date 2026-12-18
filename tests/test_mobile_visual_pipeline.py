@@ -430,7 +430,9 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('if len(records) != 80:', generator)
         self.assertIn('assert len(manifest["assets"]) == 80', workflow)
         self.assertIn('item["type"] == "spatial-chunk"', workflow)
-        self.assertIn('{(x, y) for x in range(4) for y in range(4)}', workflow)
+        self.assertIn('item["cell_x"]', workflow)
+        self.assertIn('item["cell_y"]', workflow)
+        self.assertIn('(x, y) for x in range(4) for y in range(4)', workflow)
         self.assertIn("Chunk_X", godot_workflow)
 
     def test_outer_biome_foliage_respects_blender_authored_routes_and_landmark_footprints(self):
