@@ -17,8 +17,10 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("SetFilterPath(path, true)", driver)
         self.assertIn("trackText.Split(':', StringSplitOptions.RemoveEmptyEntries)", driver)
         self.assertIn("ConfigureUpperBodyTrackFilter", driver)
-        self.assertIn("UpperBodyFilterTrackCount >= 8", runner)
+        self.assertIn("UpperBodyFilterTrackCount >= 12", runner)
         self.assertIn("HasRequiredUpperBodyTrackCoverage", runner)
+        for bone in ("Neck", "Head", "LeftHand", "RightHand"):
+            self.assertIn(f'"{bone}"', driver)
         self.assertIn("RequiredUpperBodyTrackBones.All(_upperBodyMatchedBoneNames.Contains)", driver)
         self.assertIn("LeftUpperArm", driver)
         self.assertIn("RightLowerArm", driver)

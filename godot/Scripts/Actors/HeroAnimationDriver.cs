@@ -40,8 +40,9 @@ public partial class HeroAnimationDriver : Node
         new(StringComparer.OrdinalIgnoreCase);
     private static readonly string[] RequiredUpperBodyTrackBones =
     [
-        "Spine", "Chest", "LeftShoulder", "LeftUpperArm", "LeftLowerArm",
-        "RightShoulder", "RightUpperArm", "RightLowerArm"
+        "Spine", "Chest", "Neck", "Head",
+        "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+        "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
     ];
     private readonly Dictionary<string, StringName> _clipNames =
         new(StringComparer.OrdinalIgnoreCase);
