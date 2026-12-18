@@ -1,6 +1,6 @@
 # Godot 4.8 rendering and technology stack
 
-Updated: 2026-12-14. Target: Android ARM64, Realme X2 Pro / Android 11.
+Updated: 2026-12-18. Target: Android ARM64, Realme X2 Pro / Android 11.
 
 ## 1. Engine and languages
 
@@ -42,7 +42,7 @@ A separate Forward+ desktop visualization build may be explored later, but it mu
 
 ### PBR and texture authoring
 
-- Use Godot's StandardMaterial3D/ORM material workflow with albedo, normal, roughness and metallic channels where the source assets actually contain them.
+- Use Godot's StandardMaterial3D/ORM material workflow with source-authored maps where available and deterministic biome/material-family Albedo, tangent Normal and packed ORM maps generated during the Godot import pass.
 - Preserve the original FBX/Blender files first. Verify mesh scale, transforms, skeleton, skin weights, clip names, UVs, materials and collision in Godot before any re-export.
 - Prefer authored GLB/glTF exports from Blender for future assets only after the FBX import comparison proves a better result; never destructively replace the source FBX or .blend.
 - Keep ETC2/ASTC Android texture compression, mipmaps and sensible texture dimensions. Use texture atlases only where they reduce material switches without harming authoring.
@@ -118,6 +118,16 @@ Project rules:
 - Terrain surfaces use world-space triplanar projection so slopes and rock faces do not stretch UVs. Non-terrain surfaces use authored UVs and material-family scale settings. The same maps feed the wind-enabled foliage material.
 - Successful Godot 4.8 headless import on 2026-12-18 reported generated terrain and foliage texture families for all five biomes and assigned the map-backed PBR shader to imported region LOD surfaces. The workflow now asserts these material families and compression formats rather than relying only on source-code tests.
 - This is a reliable mobile PBR foundation, not a claim that the procedural maps equal hand-authored 2K/4K artist textures or that final surface quality is device-approved. Final visual assessment, texture density, anisotropy, GPU bandwidth and sustained thermal performance still require a Realme X2 Pro run.
+
+## 11. Expanded biome production and live mobile quality (2026-12-18)
+
+- Blender 5.2.5 generated four additive secondary-region environments at approximately 112 m × 112 m (±56 m). Each region has three named static-environment LOD exports plus a separate terrain-collision export. The LOD0 meshes range from about 29,793–36,045 vertices and 58,052–69,700 triangles; terrain collision meshes range from 25,921–28,561 vertices and 51,200–56,448 triangles. These counts describe imported source geometry, not a GPU performance guarantee.
+- The 16 regional FBX exports were copied into `godot/art/regions_aaa`; `RegionSceneCatalog` uses these additive sources for Ember Scar, Frostveil, Drowned Mire and Hollow Citadel. The four expansions add eight outer destinations (Ashwatch Outpost, Obsidian Mine, Windward Monastery, Windward Observatory, Outer Reedwater Landing, Sunken Ferry, Outer Ossuary and Outer Watch-post), connecting paths and five additional bilingual map entries; three existing mine/observatory/ferry markers were moved to the authored sites.
+- The shared regional population now has 38 enemy spawn records, alongside five regional bosses, 13 NPCs and five merchants. The extra placements cover the new outer routes. Detailed interior layouts, authored mechanisms/loot, wildlife, navigation meshes and complete quest/environmental storytelling remain outstanding.
+- The 14 m-cell vegetation streamer now uses a 56 m world extent in the four expanded regions. Changing Low/Medium/High/Ultra at runtime invalidates the previous vegetation generation, discards stale WorkerThreadPool results and rebuilds active cells at the new density. A Godot runtime smoke test switches Low → Ultra and verifies the higher live instance budget.
+- Autosave captures all service snapshots on the main thread, then performs JSON serialization, SHA-256 checksum generation and durable file replacement on WorkerThreadPool. The worker uses `FileStreamOptions`, WriteThrough/Flush(true), a same-directory temporary file, staged backup and atomic rename; explicit load/delete and service teardown join any pending write. CI tests the async save/restore path, but power-loss guarantees and Android filesystem behavior still require device testing.
+- Source-only Godot Actions run [50309194282](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50309194282) passed C# compilation, import, the source/asset gates and **260 Godot C# tests / 0 failures**. The final workflow assertion confirms that no APK was exported.
+- Headless shutdown still reports ObjectDB/RendererDummy resource/RID cleanup diagnostics after the passing tests. These are tracked and are not evidence of zero leaks. No Realme X2 Pro installation, sustained frame-time, thermal, memory or battery measurements are claimed.
 
 ## 5. Physics: Jolt
 

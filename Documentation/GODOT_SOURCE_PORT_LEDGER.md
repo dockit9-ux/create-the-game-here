@@ -1,14 +1,14 @@
 # Unity-to-Godot source and asset port ledger
 
-Updated: 2026-12-17. This ledger deliberately distinguishes **preserved source** from **ported behavior**.
+Updated: 2026-12-18. This ledger deliberately distinguishes **preserved source** from **ported behavior**.
 
 ## Snapshot from the current repository tree
 
 | Source group | Present and preserved | Godot-side snapshot | Meaning |
 |---|---:|---:|---|
-| Unity runtime C# scripts | 86 | 60 Godot C# scripts | The original code is still preserved; 60 is a Godot file count, not 86/86 semantic parity. Each original module remains audited independently. |
+| Unity runtime C# scripts | 86 | 72 Godot C# files (68 scripts + 4 editor add-on files) | The original code is still preserved; 60 is a Godot file count, not 86/86 semantic parity. Each original module remains audited independently. |
 | Unity Editor C# tools | 9 | Engine-specific replacements are staged | UnityEditor APIs cannot be compiled as Godot gameplay scripts. Their useful operations must be recreated using Godot Editor plugins/tools or CI. |
-| Original FBX art | 8 | 8 byte-identical original copies plus 49 additive Godot FBX derivatives | The active Godot tree has 57 FBX files: four hero forms, 20 region LOD/collision resources across five regions, and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants). |
+| Original FBX art | 8 | 8 byte-identical original copies plus 65 additive Godot FBX derivatives | The active Godot tree has 73 FBX files: four hero forms, 33 rigged actors, 20 baseline region LOD/collision resources and 16 additive AAA region LOD/collision copies. The active RegionSceneCatalog uses the latter for the four expanded regions. |
 | Blender source files | original .blend, generator, manifest | Original master preserved; separate region/actor derivative .blend files added | The original source scene, generator and manifest remain unchanged. Additive authoring workflows produce derivative sources; destructive re-generation of the original master is prohibited. |
 
 The Unity C# files remain at Assets/EchoesOfTheRift/. They are the source of truth for behavior that still needs porting. This folder is not disposable legacy clutter.
@@ -31,12 +31,12 @@ The Unity C# files remain at Assets/EchoesOfTheRift/. They are the source of tru
 | Progression / skills | ProgressionService.cs, GameCatalog.cs, GameState.cs | Godot now has 30 linked skill nodes across six trees (5 each), with modifiers for damage, attack speed, critical chance, stamina, energy, abilities, transformations, defence, healing, parry and dodge. CI verifies tree count, per-tree node count, prerequisites and modifier application. Full gameplay balance and every node's real encounter/device acceptance remain. |
 | Quests / quest log / signals | QuestService.cs, NpcDialogueController.cs, RegionPopulationComposer.cs | 13 bilingual quest definitions, pause-safe dialogue/accept/decline, 13 NPC rigs, five merchant rigs and five-region population are integrated. Five added regional side quests pass end-to-end world-signal/reward tests. `SignalHistory` now records events before quest acceptance, seeds objectives on acceptance and persists through QuestSnapshot plus actual disk save/load. Remaining: full narrative/branching, longer quest chains, dialogue voice and in-world/device QA. |
 | Save / save data / player save controller | SaveService.cs, GameState.cs | Partial: three slots, checksummed/backup file strategy and Unity schema v1-v8 import path exist; device lifecycle and migration compatibility remain unverified. |
-| Settings / audio channels | AudioManager.cs, GameState.cs, MobilePerformanceProfile.cs | Partial: buses, saved levels and visual settings foundation exist; all options and device behavior require QA. |
+| Settings / audio channels | AudioManager.cs, GameState.cs, MobilePerformanceProfile.cs, RegionalFoliageStreamer.cs | Four saved Low/Medium/High/Ultra profiles are applied to rendering; the vegetation streamer listens for SettingsChanged and rebuilds instance budgets after invalidating stale worker generations. The Low → Ultra transition is a Godot runtime test. Audio bus/device behavior and sustained frame-time remain unverified. |
 | Transformations / visual sets | TransformationController.cs, HeroAnimationDriver.cs, original FBX forms | Partial: four unlocks, model switch and generic entrance/exit clips exist; unique bespoke sequences and form-specific movesets remain. |
 | UI / main menu / HUD / cinematic | Scripts/UI/* and Godot scenes | Partial: menus, HUD, touch overlay and skippable opening exist; the full Unity premium Canvas screens and Arabic typography need parity review. |
-| World atmosphere / discovery / map / persistent state | WorldAtmosphere.cs, RegionalWeatherFx.cs, WorldService.cs, WorldPersistentState.cs, GameplayHud.cs | Five-region time/weather/discovery/map/persistent state is integrated. RegionalWeatherFx supplies mobile-budgeted rain/snow/blizzard/ash/Rift/fog/wind/heat-haze particles. Candidate regions remain dormant until async commit; only the active region advances global time. Full map UI, visible POIs, weather audio/surface response and real-device review remain. |
+| World atmosphere / discovery / map / persistent state | WorldAtmosphere.cs, RegionalWeatherFx.cs, WorldService.cs, WorldPersistentState.cs, GameplayHud.cs, RegionalFoliageStreamer.cs | Five-region time/weather/discovery/map/persistent state is integrated. The four secondary regions now have 112 m × 112 m terrain, eight outer destinations, branch paths and five additional bilingual map entries. Ground cover streams as 14 m MultiMesh cells with weather/player wind and live quality changes. Full map UI, detailed POI/interior art, wildlife, weather audio/surface response and real-device review remain. |
 | World interactables / hazards / destructibles | WorldInteractable.cs, EnvironmentalHazard.cs, WorldDestructible.cs, WorldLocationTrigger.cs, ShopkeeperInteractable.cs | Core interaction contracts, five-region discovery markers, shrines, resources, doors, levers, bridges, hazards, destructibles, NPCs and five role-specific shopkeepers are integrated. Individual authored prop placement, full interior mechanisms and end-to-end touch QA remain. |
-| Region loader / region gates | WorldService.cs, WorldBuilder.cs, WorldRegionLoader.cs, RegionPopulationComposer.cs | Threaded readiness-gated loading of all five original/derived environment batches and live enemy/boss/NPC/merchant populations; gate entry and shrine travel use transactional commit semantics. Detailed interiors/navmesh, dense POI content, measured performance and device acceptance remain. |
+| Region loader / region gates | WorldService.cs, WorldBuilder.cs, WorldRegionLoader.cs, RegionPopulationComposer.cs | Threaded readiness-gated loading of all five region wrappers plus four expanded region art batches; gate entry and shrine travel use transactional commit semantics. Shared population has 38 enemy positions, five bosses, 13 NPCs and five merchants. Each expansion region has LOD0/1/2 plus a terrain-collision FBX. Detailed interiors/navmesh, dense interactable POIs, measured performance and device acceptance remain. |
 
 ## Unity runtime modules still requiring explicit port or parity acceptance
 
@@ -59,6 +59,16 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Unity Android build scripts are replaced by the verified Godot/.NET/Android GitHub Actions workflow.
 - Unity-specific URP/Input System setup scripts are superseded by Godot project settings and C# touch controls.
 - Validation scene builders should become Godot scenes/tests, with behavior coverage tracked in the acceptance matrix.
+
+## Latest verified Android-world and persistence engineering delta (2026-12-18)
+
+- Godot no-APK validation [run #50309194282](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50309194282) passed .NET/Godot compilation, import, source inventory, all Python checks and **260 Godot C# tests / 0 failures**. No Android package was created.
+- Blender 5.2.5 expansion [run #50307549795](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50307549795) generated 16 FBX exports for four 112 m × 112 m secondary-region environments (LOD0/1/2 and terrain collider each). Hash validation confirmed the 11 protected source Blender/FBX assets were not changed.
+- Eight outer landmarks and their branching paths are authored in Blender. Five bilingual map entries were added; three existing discovery/travel markers were moved to the corresponding mine, observatory and ferry models. Population records now total 38 enemies, plus five bosses, 13 NPCs and five merchants.
+- PBR import creates and assigns cached 256×256 tileable Albedo, tangent Normal and packed ORM maps across five biome palettes and six surface families; the workflow gates ASTC 6×6 color/ORM and ASTC 4×4 normals.
+- Regional foliage uses deterministic 14 m MultiMesh cells. WorkerThreadPool produces transform DTOs, the main thread uploads a maximum of one cell per frame, and runtime quality changes invalidate old generations and rebuild density. CI passed a live Low → Ultra transition.
+- SaveService now captures service snapshots on the main thread and dispatches serialization, checksum and durable file operations to WorkerThreadPool. Same-directory temp/backup files, WriteThrough/Flush(true), rename commit and load/delete/shutdown task joins are covered by the async-save smoke test.
+- Headless RendererDummy/ObjectDB/RID cleanup diagnostics remain in the log. No claim of zero leaks, physical-device performance, Android lifecycle resilience or full AAA content acceptance is made. The per-file Unity parity gate remains **0/86 runtime and 0/9 Editor tools accepted as complete**.
 
 ## Source preservation rules
 
