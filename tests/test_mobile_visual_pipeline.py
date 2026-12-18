@@ -9,6 +9,27 @@ def read(relative):
 
 
 class MobileVisualPipelineTests(unittest.TestCase):
+    def test_regenerated_hero_fbx_manifest_contains_all_twelve_moving_upper_body_bones(self):
+        manifest = json.loads(read("godot/art/EOTR_Godot_Art_Manifest.json"))
+        heroes = [item for item in manifest["assets"] if item.get("type") == "skinned-character"]
+        required = {
+            "Spine", "Chest", "Neck", "Head",
+            "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+            "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
+        }
+        moving = {"Neck", "Head", "LeftHand", "RightHand"}
+        expected_clips = set(heroes[0]["animation_clips"]) if heroes else set()
+        self.assertEqual(len(heroes), 4)
+        for hero in heroes:
+            self.assertEqual(hero["bones"], 20)
+            self.assertEqual(set(hero["animation_clips"]), expected_clips)
+            self.assertEqual(len(expected_clips), 19)
+            for clip in expected_clips:
+                self.assertEqual(hero["animation_curve_counts"][clip], 60)
+                tracks = set(hero["animation_bone_tracks"][clip])
+                self.assertTrue(required.issubset(tracks), (hero["form"], clip, tracks))
+                self.assertTrue(moving.issubset(tracks), (hero["form"], clip, tracks))
+
     def test_hero_animation_graph_layers_upper_body_attacks_over_live_locomotion(self):
         driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
