@@ -37,3 +37,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Fixed both required-source enumeration and derived-scene builder to use the exact `EOTR_{Region}_AAA_Chunk_Xn_Yn.fbx` filename. Added paired regression assertions. | Run #681 imported all 137 FBXs and compiled C#, but the scene builder still omitted the prefix (4 region scenes failed to build). The new commit corrects that second path construction; run #682 is the required verification. | No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added `RegionalCanopyStreamer` to every region: deterministic biome-specific canopy placement, WorkerThreadPool planning, quality-tier budgets, GPU-instanced tapered trunks and layered broadleaf/conifer crowns, shared GPU wind shader, player/landmark/path clearances, runtime quality rebuild and region lifecycle cleanup. | Added Python architecture checks and Godot runtime assertions for tier budgets/species profiles. Actual imported-scene and Android device visual/performance acceptance remain pending. | No APK. |

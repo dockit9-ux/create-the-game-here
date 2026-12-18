@@ -436,6 +436,19 @@ public partial class TestRunner : Node
 
         Vector2 lowerLeftCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(0, 0);
         Vector2 upperRightCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(3, 3);
+        bool canopyBudgetScalesAcrossAndroidTiers =
+            World.GameCatalog.Regions.All(region =>
+                World.RegionalCanopyStreamer.GetTreeBudget(region.Id, "low", 0) >= 0 &&
+                World.RegionalCanopyStreamer.GetTreeBudget(region.Id, "ultra", 0) >=
+                    World.RegionalCanopyStreamer.GetTreeBudget(region.Id, "low", 0)) &&
+            World.RegionalCanopyStreamer.GetTreeBudget("verdant_reach", "ultra", 0) >
+                World.RegionalCanopyStreamer.GetTreeBudget("verdant_reach", "low", 0) &&
+            World.RegionalCanopyStreamer.GetTreeBudget("verdant_reach", "ultra", 4) == 0 &&
+            World.RegionalCanopyStreamer.GetCanopyClusterCount("frostveil") == 4 &&
+            World.RegionalCanopyStreamer.GetCanopyClusterCount("verdant_reach") == 5;
+        Check(canopyBudgetScalesAcrossAndroidTiers,
+            "biome_canopy_streaming_uses_quality_scaled_tree_budgets_and_species_cluster_profiles");
+
         bool chunkCoordinateMathIsCorrect =
             lowerLeftCellCenter.DistanceTo(new Vector2(-42f, -42f)) < .001f &&
             upperRightCellCenter.DistanceTo(new Vector2(42f, 42f)) < .001f &&

@@ -19,6 +19,16 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         cls.post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         cls.generator = read("Tools/Blender/generate_aaa_region_expansions.py")
 
+    def test_biome_canopy_streamer_is_part_of_each_runtime_region(self):
+        self.assertIn("RegionalCanopyStreamer", self.builder)
+        self.assertIn("canopyStreamer.ConfigureRegion(_region.Id)", self.builder)
+        self.assertIn("WorkerThreadPool.AddTask", self.canopy)
+        self.assertIn("new MultiMesh", self.canopy)
+        self.assertIn('AddToGroup("world_foliage", true)', self.canopy)
+        self.assertIn("GetTreeBudget", self.canopy)
+        self.assertIn("GetCanopyClusterCount", self.canopy)
+        self.assertIn("OnSettingsChanged", self.canopy)
+
     def test_world_builder_uses_authored_lod0_streamer_without_replacing_hlod(self):
         self.assertIn("RegionalEnvironmentChunkStreamer", self.builder)
         self.assertIn("ConfigureRegion(_region.Id)", self.builder)

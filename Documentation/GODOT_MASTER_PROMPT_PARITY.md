@@ -194,3 +194,12 @@ The 47.07 MB APK is a historical Godot/.NET ARM64 debug package, not a measureme
 - Cell meshes now export with object origins at their own centres and local-space vertices, fixing the previous all-at-origin pivot arrangement.
 - Source run #678 confirms the updated C# solution compiles and source-parity/Python checks pass, but it predates the generated chunk assets and therefore skipped Godot resource import and its C# engine suite. Blender run #25 passed all 80 asset checks and preserved all 11 original source hashes. The next source validation must import all 64 chunk scenes and pass the added runtime assertions.
 - The project remains incomplete against AAA acceptance: base-form hero art, final character anatomy/materials/faces, full animation/IK, dense forest species and world props, detailed interiors/dungeons, baked navigation, complete narrative/quest loops, composed music/voice/SFX and physical Android visual/performance tests remain open. All 17 release gates remain locked and no APK is authorized yet.
+
+
+## Mobile forest and biome canopy streaming (2026-12-18)
+
+- Every region now attaches a dedicated `RegionalCanopyStreamer` beside the ground-cover streamer. It produces deterministic biome-specific tree transforms on WorkerThreadPool and uploads trunk/canopy MultiMeshes on the main thread.
+- Broadleaf regions use five layered canopy clusters per tree; Frostveil uses four tapered evergreen tiers; Ember Scar and Hollow Citadel use sparser biome palettes; Drowned Mire uses wet broadleaf forms.
+- The four Android quality tiers scale near/mid/far tree budgets. Changes to settings invalidate old worker generations, unload stale tree cells and rebuild only the active region. Canopy meshes share the bounded GPU foliage-wind shader and the existing weather controller updates their wind parameters.
+- Tree placement rejects invalid terrain slopes and keeps the Verdant shrine, gate, river/bridge corridor and the expanded biomes' authored paths/landmark footprints clear. Authored region meshes remain the far-field HLOD.
+- This is a runtime density and silhouette layer, not a claim of final photorealistic tree art. Artist-authored species, detailed bark/leaf texture sets, physical trunk collision, baked occlusion, target-device shadow quality and sustained Android performance still require acceptance.
