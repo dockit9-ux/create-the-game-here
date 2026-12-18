@@ -1605,6 +1605,8 @@ public partial class TestRunner : Node
             QuestService.Instance.SignalHistory.GetValueOrDefault("world.campfire_used") ==
                 worldSignalHistoryBeforeDiskSave,
             "disk_save_roundtrip_preserves_world_signals_completed_before_quest_acceptance");
+        Check(await TestWorkerThreadSaveRoundTrip(),
+            "worker_thread_autosave_serializes_off_thread_and_roundtrips_a_checksum_verified_slot");
         Check(TestUnityLegacySaveV8Migration(),
             "unity_schema_v8_real_save_file_migrates_all_progression_inventory_quest_world_and_mobile_settings_without_losing_source");
 
@@ -1615,6 +1617,37 @@ public partial class TestRunner : Node
         // is freed explicitly immediately after that assertion.
         GetTree().CreateTimer(.12).Timeout += () =>
             GetTree().Quit(_failed == 0 ? 0 : 1);
+    }
+
+    private async Task<bool> TestWorkerThreadSaveRoundTrip()
+    {
+        const int slot = 2;
+        GameState state = GameState.Instance;
+        PlayerSnapshot original = state.Capture();
+        Vector3 expectedPosition = new(44f, 2.5f, -36f);
+
+        try
+        {
+            state.PlayerPosition = expectedPosition;
+            if (!SaveService.Instance.QueueSaveSlot(slot))
+                return false;
+
+            for (int frame = 0; frame < 120 && SaveService.Instance.IsAsyncSavePending; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            if (SaveService.Instance.IsAsyncSavePending || !SaveService.Instance.HasSlot(slot))
+                return false;
+
+            state.PlayerPosition = Vector3.Zero;
+            if (!SaveService.Instance.LoadSlot(slot))
+                return false;
+
+            return state.PlayerPosition.IsEqualApprox(expectedPosition);
+        }
+        finally
+        {
+            state.Restore(original);
+        }
     }
 
     private bool TestUnityLegacySaveV8Migration()

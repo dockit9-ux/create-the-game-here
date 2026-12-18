@@ -27,6 +27,26 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("shader_type sky", shader)
         self.assertIn("void sky()", shader)
 
+    def test_autosave_captures_on_main_thread_and_serializes_with_worker_thread_durable_replace(self):
+        save = read("godot/Scripts/Systems/SaveService.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("public bool QueueSaveSlot(int slot)", save)
+        self.assertIn("SavePayload payload = CapturePayload()", save)
+        self.assertIn("WorkerThreadPool.AddTask", save)
+        self.assertIn("CompletePendingAsyncSave(wait: false, notify: true)", save)
+        self.assertIn("CompletePendingAsyncSave(wait: true, notify: false)", save)
+        self.assertIn("WorkerThreadPool.WaitForTaskCompletion", save)
+        self.assertIn("JsonSerializer.Serialize(payload, JsonOptions)", save)
+        self.assertIn("SHA256.HashData", save)
+        self.assertIn("FileOptions.WriteThrough", save)
+        self.assertIn("Flush(flushToDisk: true)", save)
+        self.assertIn('string backupTemporary = backup + ".tmp"', save)
+        self.assertIn("File.Move(temporary, destination, overwrite: true)", save)
+        self.assertIn("SaveCompleted?.Invoke(slot, succeeded, message)", save)
+        self.assertIn("TestWorkerThreadSaveRoundTrip", runner)
+        self.assertIn("SaveService.Instance.QueueSaveSlot(slot)", runner)
+
     def test_mobile_regions_use_bounded_once_only_reflection_probes(self):
         builder = read("godot/Scripts/World/WorldBuilder.cs")
         quality = read("godot/Scripts/Systems/MobilePerformanceProfile.cs")

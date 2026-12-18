@@ -17,6 +17,12 @@ public partial class SaveService : Node
     private bool _autosaveRequested;
     private double _autosaveClock;
     private int _activeSlot = 1;
+    private long _saveWorkerTaskId = -1;
+    private int _pendingSaveSlot;
+    private BackgroundSaveResult? _pendingSaveResult;
+
+    public event Action<int, bool, string>? SaveCompleted;
+    public bool IsAsyncSavePending => _saveWorkerTaskId >= 0;
     private string SettingsPath => Path.Combine(OS.GetUserDataDir(), "eotr-settings.cfg");
     public int ActiveSlot => Math.Clamp(_activeSlot, 1, SlotCount);
 
@@ -47,6 +53,15 @@ public partial class SaveService : Node
         return true;
     }
 
+    public override void _ExitTree()
+    {
+        // Prevent a worker from continuing to touch user:// after the service is
+        // gone. Shutdown is the one intentionally blocking persistence boundary.
+        CompletePendingAsyncSave(wait: true, notify: false);
+        if (Instance == this)
+            Instance = null!;
+    }
+
     public override void _Notification(int what)
     {
         // Godot 4.8 notification IDs: 1006=close, 1007=Android back, 2015=paused.
@@ -59,12 +74,22 @@ public partial class SaveService : Node
 
     public override void _Process(double delta)
     {
-        if (!_autosaveRequested) return;
+        CompletePendingAsyncSave(wait: false, notify: true);
+
+        if (!_autosaveRequested)
+            return;
+
         _autosaveClock += delta;
-        if (_autosaveClock < 1.2) return;
-        _autosaveClock = 0;
-        _autosaveRequested = false;
-        SaveSlot(ActiveSlot);
+        if (_autosaveClock < 1.2 || IsAsyncSavePending)
+            return;
+
+        // Keep the request queued if another save is still completing. Capture
+        // gameplay state on the main thread; serialization and disk I/O run off-thread.
+        if (QueueSaveSlot(ActiveSlot))
+        {
+            _autosaveClock = 0;
+            _autosaveRequested = false;
+        }
     }
 
     private string SaveDirectory => Path.Combine(OS.GetUserDataDir(), "saves");
@@ -120,33 +145,59 @@ public partial class SaveService : Node
         return bestSlot;
     }
 
-    public bool SaveSlot(int slot)
+    /// <summary>
+    /// Queues an automatic/background save. All engine/service snapshots are
+    /// captured on the main thread; only plain DTO serialization, hashing and
+    /// durable file operations execute inside WorkerThreadPool.
+    /// </summary>
+    public bool QueueSaveSlot(int slot)
     {
-        if (slot < 1 || slot > SlotCount) return false;
+        if (slot < 1 || slot > SlotCount || !IsInsideTree() || IsAsyncSavePending)
+            return false;
+
         try
         {
-            Directory.CreateDirectory(SaveDirectory);
-            var payload = new SavePayload
-            {
-                SchemaVersion = CurrentSchemaVersion,
-                Timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-                GameState = GameState.Instance.Capture(),
-                Progression = ProgressionService.Instance.Capture(),
-                Inventory = InventoryService.Instance.Capture(),
-                Equipment = EquipmentService.Instance.Capture(),
-                Quests = QuestService.Instance.Capture(),
-                World = WorldService.Instance.Capture(),
-                WorldObjects = WorldPersistentState.Instance.Capture()
-            };
-            string payloadJson = JsonSerializer.Serialize(payload, JsonOptions);
-            string checksum = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payloadJson)));
-            var envelope = new SaveEnvelope { PayloadJson = payloadJson, Checksum = checksum };
+            SavePayload payload = CapturePayload();
             string destination = SlotPath(slot);
-            string temporary = destination + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(envelope, JsonOptions));
-            if (File.Exists(destination))
-                File.Copy(destination, destination + ".bak", overwrite: true);
-            File.Move(temporary, destination, overwrite: true);
+            var result = new BackgroundSaveResult();
+            _pendingSaveSlot = slot;
+            _pendingSaveResult = result;
+            _saveWorkerTaskId = WorkerThreadPool.AddTask(
+                Callable.From(() => WriteSnapshotToDisk(payload, destination, result)),
+                highPriority: false,
+                description: $"EOTR asynchronous save slot {slot}");
+            return _saveWorkerTaskId >= 0;
+        }
+        catch (Exception exception)
+        {
+            _saveWorkerTaskId = -1;
+            _pendingSaveSlot = 0;
+            _pendingSaveResult = null;
+            GD.PushError($"[EOTR] Could not queue save slot {slot}: {exception.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Synchronous durable save retained for app pause/close and explicit
+    /// lifecycle fallback. It first joins any background save to prevent races.
+    /// </summary>
+    public bool SaveSlot(int slot)
+    {
+        if (slot < 1 || slot > SlotCount)
+            return false;
+
+        CompletePendingAsyncSave(wait: true, notify: true);
+        try
+        {
+            BackgroundSaveResult result = WriteSnapshotToDisk(
+                CapturePayload(), SlotPath(slot), new BackgroundSaveResult());
+            if (!result.Succeeded)
+            {
+                GD.PushError($"[EOTR] Save slot {slot} failed: {result.Message}");
+                return false;
+            }
+
             GD.Print($"[EOTR] Save slot {slot} committed (schema {CurrentSchemaVersion}).");
             return true;
         }
@@ -157,10 +208,137 @@ public partial class SaveService : Node
         }
     }
 
+    private static SavePayload CapturePayload() => new()
+    {
+        SchemaVersion = CurrentSchemaVersion,
+        Timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+        GameState = GameState.Instance.Capture(),
+        Progression = ProgressionService.Instance.Capture(),
+        Inventory = InventoryService.Instance.Capture(),
+        Equipment = EquipmentService.Instance.Capture(),
+        Quests = QuestService.Instance.Capture(),
+        World = WorldService.Instance.Capture(),
+        WorldObjects = WorldPersistentState.Instance.Capture()
+    };
+
+    private void CompletePendingAsyncSave(bool wait, bool notify)
+    {
+        long taskId = _saveWorkerTaskId;
+        if (taskId < 0)
+            return;
+
+        if (!wait && !WorkerThreadPool.IsTaskCompleted(taskId))
+            return;
+
+        Error waitResult = WorkerThreadPool.WaitForTaskCompletion(taskId);
+        int slot = _pendingSaveSlot;
+        BackgroundSaveResult? result = _pendingSaveResult;
+        bool succeeded = waitResult == Error.Ok && result?.Succeeded == true;
+        string message = waitResult != Error.Ok
+            ? $"WorkerThreadPool wait failed: {waitResult}"
+            : result?.Message ?? "Background save returned no result.";
+
+        // Clear ownership before notifying listeners, so listeners may safely queue
+        // the next autosave from their completion callback.
+        _saveWorkerTaskId = -1;
+        _pendingSaveSlot = 0;
+        _pendingSaveResult = null;
+
+        if (succeeded)
+            GD.Print($"[EOTR] Background save slot {slot} committed.");
+        else
+            GD.PushError($"[EOTR] Background save slot {slot} failed: {message}");
+
+        if (notify)
+            SaveCompleted?.Invoke(slot, succeeded, message);
+    }
+
+    private static void WriteSnapshotToDisk(
+        SavePayload payload, string destination, BackgroundSaveResult result)
+    {
+        string temporary = destination + ".tmp";
+        string backup = destination + ".bak";
+        string backupTemporary = backup + ".tmp";
+
+        try
+        {
+            string? directory = Path.GetDirectoryName(destination);
+            if (string.IsNullOrWhiteSpace(directory))
+                throw new IOException("Save destination has no parent directory.");
+            Directory.CreateDirectory(directory);
+
+            string payloadJson = JsonSerializer.Serialize(payload, JsonOptions);
+            string checksum = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(payloadJson)));
+            var envelope = new SaveEnvelope
+            {
+                PayloadJson = payloadJson,
+                Checksum = checksum
+            };
+            string envelopeJson = JsonSerializer.Serialize(envelope, JsonOptions);
+            WriteDurableText(temporary, envelopeJson);
+
+            // Preserve the last valid primary file through a separate durable
+            // backup temp before replacing the backup. A power loss during copy
+            // cannot destroy the previously committed backup.
+            if (File.Exists(destination))
+            {
+                File.Copy(destination, backupTemporary, overwrite: true);
+                FlushDurableFile(backupTemporary);
+                File.Move(backupTemporary, backup, overwrite: true);
+            }
+
+            // Same-directory rename is atomic on the Android/Linux filesystem.
+            File.Move(temporary, destination, overwrite: true);
+            result.Message = $"slot committed; payload SHA-256={checksum}";
+            result.Succeeded = true;
+        }
+        catch (Exception exception)
+        {
+            result.Succeeded = false;
+            result.Message = exception.Message;
+            TryDeleteTemporary(temporary);
+            TryDeleteTemporary(backupTemporary);
+        }
+    }
+
+    private static void WriteDurableText(string path, string content)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(content);
+        using var stream = new FileStream(
+            path, FileMode.Create, FileAccess.Write, FileShare.None,
+            64 * 1024, FileOptions.WriteThrough);
+        stream.Write(bytes, 0, bytes.Length);
+        stream.Flush(flushToDisk: true);
+    }
+
+    private static void FlushDurableFile(string path)
+    {
+        using var stream = new FileStream(
+            path, FileMode.Open, FileAccess.ReadWrite, FileShare.None,
+            4096, FileOptions.WriteThrough);
+        stream.Flush(flushToDisk: true);
+    }
+
+    private static void TryDeleteTemporary(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch
+        {
+            // The valid primary/backup remains the recovery source. A stale temp
+            // file is ignored by the loader and is safe to remove on the next save.
+        }
+    }
+
     public bool LoadSlot(int slot)
     {
         if (slot < 1 || slot > SlotCount) return false;
 
+        CompletePendingAsyncSave(wait: true, notify: true);
         SavePayload? payload = TryReadEnvelope(SlotPath(slot)) ??
                                TryReadEnvelope(SlotPath(slot) + ".bak");
         if (payload is not null)
@@ -343,6 +521,7 @@ public partial class SaveService : Node
     public bool DeleteSaveSlot(int slot)
     {
         if (slot < 1 || slot > SlotCount) return false;
+        CompletePendingAsyncSave(wait: true, notify: true);
         try
         {
             DeleteIfExists(SlotPath(slot));
@@ -360,6 +539,12 @@ public partial class SaveService : Node
     private static void DeleteIfExists(string path)
     {
         if (File.Exists(path)) File.Delete(path);
+    }
+
+    private sealed class BackgroundSaveResult
+    {
+        public bool Succeeded { get; set; }
+        public string Message { get; set; } = "";
     }
 
     private sealed class SaveEnvelope

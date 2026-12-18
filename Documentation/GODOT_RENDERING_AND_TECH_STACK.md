@@ -102,6 +102,14 @@ Project rules:
 - The shader uses additive blending and emission for the Rift glow; the three LOD meshes use the same shader path so the energy animation remains consistent while geometry detail changes.
 - The headless renderer validates import assignment and resource parsing; actual visual appearance, transparency ordering, sustained GPU cost and frame pacing still require the Realme X2 Pro device acceptance pass.
 
+## 10. Non-blocking crash-resistant autosave (2026-12-18)
+
+- Autosave now captures all engine/service snapshots on the main thread, then dispatches JSON serialization, SHA-256 generation and durable filesystem writes through Godot WorkerThreadPool.
+- The worker touches only immutable/plain snapshot DTO data and .NET file APIs; it never reads scene nodes or calls Godot object APIs.
+- The new save file is written to a same-directory temporary file with WriteThrough + Flush(true), the previous valid primary is staged and flushed as a backup temp, and same-directory rename commits the backup and primary.
+- SaveCompleted is raised on the main thread after task completion. Explicit load/delete operations wait for a pending write to avoid reading or removing a slot mid-commit. Android pause/close and service teardown retain a synchronous, durable fallback boundary.
+- CI runs a real Godot smoke test that queues an async save on WorkerThreadPool, waits through ProcessFrame, reloads the checksum-verified slot, and checks the saved player transform. This validates the headless filesystem path; sudden-power-loss and Android storage behavior still require device QA.
+
 ## 9. Deterministic tileable biome PBR maps (2026-12-18)
 
 - The Godot import plugin now creates and assigns a cached PBR texture set for each biome/material family. The generated 256x256 maps are deterministic and tileable; they supplement preserved Blender/FBX material colors and any source textures rather than replacing source art.
