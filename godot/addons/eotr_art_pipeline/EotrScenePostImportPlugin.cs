@@ -470,17 +470,30 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
                 if (isWater)
                 {
-                    var material = new ShaderMaterial { Shader = waterShader, ResourceName = "EOTR_River_MobileWater" };
+                    var material = new ShaderMaterial
+                    {
+                        Shader = waterShader,
+                        ResourceName = "EOTR_River_MobileWater"
+                    };
                     if (source is StandardMaterial3D standardWater)
                     {
                         Color sourceColor = standardWater.AlbedoColor;
                         material.SetShaderParameter("deep_water_color", sourceColor.Darkened(.72f));
                         material.SetShaderParameter("shallow_water_color", sourceColor);
-                        material.SetShaderParameter("water_metallic",
-                            Mathf.Clamp(standardWater.Metallic, .25f, .78f));
-                        material.SetShaderParameter("water_roughness",
-                            Mathf.Clamp(standardWater.Roughness, .08f, .32f));
                     }
+
+                    // Physical water is a dielectric, not a metallic blue surface.
+                    // A single depth and bounded screen-color sample provide the
+                    // mobile absorption/refraction approximation.
+                    material.SetShaderParameter("water_metallic", 0.0f);
+                    material.SetShaderParameter("water_roughness", .085f);
+                    material.SetShaderParameter("water_opacity", .955f);
+                    material.SetShaderParameter("depth_absorption_density", .32f);
+                    material.SetShaderParameter("refraction_strength", .085f);
+                    material.SetShaderParameter("refraction_depth_scale", .55f);
+                    material.SetShaderParameter("shore_foam_distance", 1.35f);
+                    material.SetShaderParameter("foam_strength", .42f);
+                    material.SetShaderParameter("current_direction", new Vector2(.82f, .35f));
                     mesh.SetSurfaceOverrideMaterial(surface, material);
                     waterSurfaces++;
                     meshHasWater = true;

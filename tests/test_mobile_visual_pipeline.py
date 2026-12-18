@@ -56,6 +56,22 @@ class MobileVisualPipelineTests(unittest.TestCase):
         original_frame = original_generator.index("bpy.context.scene.frame_set(frame)", original_pose)
         self.assertLess(original_pose, original_frame)
 
+    def test_android_mobile_water_uses_dielectric_pbr_depth_absorption_and_bounded_refraction(self):
+        shader = read("godot/shaders/eotr_water.gdshader")
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+
+        self.assertIn("hint_depth_texture", shader)
+        self.assertIn("hint_screen_texture", shader)
+        self.assertIn("INV_PROJECTION_MATRIX", shader)
+        self.assertIn("water_thickness", shader)
+        self.assertIn("exp(-water_thickness * depth_absorption_density)", shader)
+        self.assertIn("shore_foam_distance", shader)
+        self.assertIn("refraction_strength", shader)
+        self.assertIn("ALPHA = mix(water_opacity, 1.0, foam)", shader)
+        self.assertIn('SetShaderParameter("water_metallic", 0.0f)', importer)
+        self.assertIn('SetShaderParameter("refraction_strength", .085f)', importer)
+        self.assertIn('SetShaderParameter("shore_foam_distance", 1.35f)', importer)
+
     def test_procedural_day_night_sky_contains_day_twilight_cloud_and_star_layers(self):
         shader = read("godot/shaders/eotr_procedural_sky.gdshader")
         atmosphere = read("godot/Scripts/World/WorldAtmosphere.cs")
