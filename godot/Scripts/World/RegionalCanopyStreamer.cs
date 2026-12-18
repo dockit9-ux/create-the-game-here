@@ -425,10 +425,14 @@ public partial class RegionalCanopyStreamer : Node3D
         }
 
         float unloadCellRadius = radius + UnloadDistanceMeters / CellSizeMeters - 1f;
+        float unloadCellRadiusSquared = unloadCellRadius * unloadCellRadius;
         Vector2I[] stale = _loaded.Keys.Where(key =>
-            Vector2.Distance(new Vector2(key.X, key.Y), new Vector2(center.X, center.Y)) >
-                unloadCellRadius ||
-            !CellIntersectsRegion(key, halfExtent)).ToArray();
+        {
+            int dx = key.X - center.X;
+            int dz = key.Y - center.Y;
+            return (dx * dx) + (dz * dz) > unloadCellRadiusSquared ||
+                !CellIntersectsRegion(key, halfExtent);
+        }).ToArray();
 
         foreach (Vector2I key in stale)
         {

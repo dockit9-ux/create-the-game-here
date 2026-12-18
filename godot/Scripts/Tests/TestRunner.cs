@@ -437,7 +437,7 @@ public partial class TestRunner : Node
         Vector2 lowerLeftCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(0, 0);
         Vector2 upperRightCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(3, 3);
         bool canopyBudgetScalesAcrossAndroidTiers =
-            World.GameCatalog.Regions.All(region =>
+            GameCatalog.Regions.All(region =>
                 World.RegionalCanopyStreamer.GetTreeBudget(region.Id, "low", 0) >= 0 &&
                 World.RegionalCanopyStreamer.GetTreeBudget(region.Id, "ultra", 0) >=
                     World.RegionalCanopyStreamer.GetTreeBudget(region.Id, "low", 0)) &&
@@ -887,8 +887,10 @@ public partial class TestRunner : Node
             "generated_astral_scene_is_loadable");
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftSovereign.tscn"),
             "generated_sovereign_scene_is_loadable");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
-            "generated_verdant_scene_contains_three_lods_and_original_collision");
+        Check(TestGeneratedRegionArt(
+                "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn",
+                "verdant_reach", streamedLod0Expected: false),
+            "generated_verdant_scene_keeps_resident_lod0_lod1_lod2_and_original_collision");
         WeaponDefinition safeWeapon = WeaponDefinition.CreateSafe(
             "weapon.test", "رمح اختبار", "Test Spear", "spear",
             -1f, -2f, 0f, 0f, -5f, -10, 0);
@@ -2448,7 +2450,8 @@ public partial class TestRunner : Node
         return nodeCount >= 2;
     }
 
-    private bool TestGeneratedRegionArt(string path, string regionId)
+    private bool TestGeneratedRegionArt(
+        string path, string regionId, bool streamedLod0Expected = true)
     {
         PackedScene? packed = GD.Load<PackedScene>(path);
         if (packed is null || !packed.CanInstantiate())
@@ -2498,14 +2501,18 @@ public partial class TestRunner : Node
             }
         }
 
-        bool streamedLod0Available = World.RegionSceneCatalog.HasSpatialChunks(regionId);
+        bool hasSpatialLod0 = World.RegionSceneCatalog.HasSpatialChunks(regionId);
+        bool lod0Accepted = streamedLod0Expected
+            ? !lod0 && hasSpatialLod0
+            : lod0 && !hasSpatialLod0;
         GD.Print($"[EOTR][DERIVED_REGION] {regionId}: nodes={state.GetNodeCount()}, " +
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, " +
             $"collisionShapes={collisionShapeCount}, residentLod0={lod0}, " +
-            $"residentLod1={lod1}, residentLod2={lod2}, streamedLod0={streamedLod0Available}");
+            $"residentLod1={lod1}, residentLod2={lod2}, streamedLod0={hasSpatialLod0}");
 
-        return geometryCount >= 3 && staticBodyCount > 0 &&
-            collisionShapeCount > 0 && !lod0 && lod1 && lod2 && streamedLod0Available;
+        return geometryCount >= (streamedLod0Expected ? 3 : 4) &&
+            staticBodyCount > 0 && collisionShapeCount > 0 &&
+            lod0Accepted && lod1 && lod2;
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
