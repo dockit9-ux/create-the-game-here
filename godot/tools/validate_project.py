@@ -112,22 +112,44 @@ def main() -> None:
     for relative_path in required_files:
         require((ROOT / relative_path).is_file(), f"required C# / scene file {relative_path}")
 
+    # Immutable originals are protected at their Unity / original Blender source paths.
+    # Godot art is an additive derivative and is intentionally allowed to evolve.
     original_assets = {
-        "art/characters/EOTR_Hero_RiftAwakening.fbx": "48f17baadbcc565779c2aefd06ca147d54c4b2c5",
-        "art/characters/EOTR_Hero_WildheartAscension.fbx": "8399886f998ece186535ce471bf65c642d21a671",
-        "art/characters/EOTR_Hero_AstralAscendant.fbx": "2f704c3fedb0f25350a7f04895c00a7f27b051ad",
-        "art/characters/EOTR_Hero_RiftSovereign.fbx": "4b0d8950e2cca194176795ad9d9adcfc8971348f",
-        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx": "e3fa98e23de73ce389223bf03237b706a87ce6e1",
-        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx": "28f45bb2372fa178fbfd8b16e39b65e95c86374f",
-        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx": "deb00a22a5fc9c7cfaf4b7a846debaf54e16728e",
-        "art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx": "71d33134390e20d6d36c9d07b77a7ea866ca90e6",
-        "art/source/EOTR_Art_Source.blend": "3bfbc0d0e2ab462a5bbe8fe39d9bc50211bb9e3a",
-        "art/source/EOTR_Art_Manifest.json": "8f090f3329673d224f48d2211f65b05c7a47c876",
+        "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftAwakening.fbx": "48f17baadbcc565779c2aefd06ca147d54c4b2c5",
+        "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_WildheartAscension.fbx": "8399886f998ece186535ce471bf65c642d21a671",
+        "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_AstralAscendant.fbx": "2f704c3fedb0f25350a7f04895c00a7f27b051ad",
+        "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftSovereign.fbx": "4b0d8950e2cca194176795ad9d9adcfc8971348f",
+        "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD0.fbx": "e3fa98e23de73ce389223bf03237b706a87ce6e1",
+        "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD1.fbx": "28f45bb2372fa178fbfd8b16e39b65e95c86374f",
+        "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD2.fbx": "deb00a22a5fc9c7cfaf4b7a846debaf54e16728e",
+        "Assets/EchoesOfTheRift/Art/Generated/Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx": "71d33134390e20d6d36c9d07b77a7ea866ca90e6",
+        "Tools/Blender/Generated/Source/EOTR_Art_Source.blend": "3bfbc0d0e2ab462a5bbe8fe39d9bc50211bb9e3a",
+        "Assets/EchoesOfTheRift/Art/Generated/EOTR_Art_Manifest.json": "8f090f3329673d224f48d2211f65b05c7a47c876",
     }
+    repository_root = ROOT.parent
     for relative_path, expected_sha in original_assets.items():
-        path = ROOT / relative_path
-        require(path.is_file(), f"original art source exists: {relative_path}")
-        require(git_blob_sha1(path) == expected_sha, f"original art unchanged byte-for-byte: {relative_path}")
+        path = repository_root / relative_path
+        require(path.is_file(), f"immutable original art source exists: {relative_path}")
+        require(git_blob_sha1(path) == expected_sha,
+                f"immutable original art unchanged byte-for-byte: {relative_path}")
+
+    # These are mutable Godot-only derivatives. Require their presence, not the
+    # obsolete hashes of the copied FBXs that predated the corrected rig pipeline.
+    required_godot_derivatives = [
+        "art/characters/EOTR_Hero_RiftAwakening.fbx",
+        "art/characters/EOTR_Hero_WildheartAscension.fbx",
+        "art/characters/EOTR_Hero_AstralAscendant.fbx",
+        "art/characters/EOTR_Hero_RiftSovereign.fbx",
+        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx",
+        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx",
+        "art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx",
+        "art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx",
+        "art/source/EOTR_Art_Godot_Derived_Source.blend",
+        "art/EOTR_Godot_Art_Manifest.json",
+    ]
+    for relative_path in required_godot_derivatives:
+        require((ROOT / relative_path).is_file(),
+                f"Godot-derived art output exists: {relative_path}")
 
     original_blender_tools = {
         "generate_eotr_assets.py": "0ede70cf80865aae4717118f5449ba30bac27f01",

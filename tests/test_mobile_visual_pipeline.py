@@ -36,6 +36,16 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("hasUpperBodyLayer", runner)
         self.assertIn("locomotionContinuesDuringAttack && locomotionRestored", runner)
 
+    def test_project_validator_protects_original_unity_art_but_allows_godot_art_derivatives(self):
+        validator = read("godot/tools/validate_project.py")
+
+        self.assertIn('"Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftAwakening.fbx"', validator)
+        self.assertIn('"Tools/Blender/Generated/Source/EOTR_Art_Source.blend"', validator)
+        self.assertIn("repository_root = ROOT.parent", validator)
+        self.assertIn("required_godot_derivatives", validator)
+        self.assertIn("Godot-derived art output exists:", validator)
+        self.assertNotIn('"art/characters/EOTR_Hero_RiftAwakening.fbx": "48f17baadbcc565779c2aefd06ca147d54c4b2c5"', validator)
+
     def test_blender_hero_animation_keyframes_are_applied_after_frame_evaluation(self):
         generator = read("godot/art/source/generate_eotr_assets.py")
         original_generator = read("Tools/Blender/generate_eotr_assets.py")
