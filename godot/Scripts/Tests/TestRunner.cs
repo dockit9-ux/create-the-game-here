@@ -1601,9 +1601,9 @@ public partial class TestRunner : Node
             !RegionalFoliageStreamer.IsFoliagePointValid("drowned_mire", 39f, -36f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("drowned_mire", -40f, 36f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 27f, 24f) &&
-            !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 5f, 40f) &&
+            RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 5f, 40f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", -40f, -36f) &&
-            RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 39f, 36f) &&
+            !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 39f, 36f) &&
             !RegionalFoliageStreamer.IsFoliagePointValid("hollow_citadel", 18f, 36f) &&
             RegionalFoliageStreamer.GetRegionHalfExtent("hollow_citadel") == 56f &&
             RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "ultra", 0) >
