@@ -126,5 +126,30 @@ class MobileInputProjectSetupTests(unittest.TestCase):
         self.assertEqual(offenders, [], "Legacy Input Manager APIs found: " + ", ".join(offenders))
 
 
+    def test_android_gamepad_bindings_cover_movement_combat_and_camera(self):
+        project = (ROOT / "godot/project.godot").read_text(encoding="utf-8")
+        player = (ROOT / "godot/Scripts/Actors/PlayerCharacter.cs").read_text(encoding="utf-8")
+        target = (ROOT / "godot/Scripts/Systems/TargetLockController.cs").read_text(encoding="utf-8")
+        for action in (
+            "move_left", "move_right", "move_forward", "move_back",
+            "jump", "sprint", "attack_light", "attack_heavy", "dodge",
+            "block", "interact", "transform", "ability_primary",
+            "ability_secondary", "ability_cycle", "lock_on",
+        ):
+            block = project.split(action + "={", 1)[1].split("}", 1)[0]
+            self.assertIn("InputEventJoypad", block)
+        self.assertIn("JoyAxis.RightX", player)
+        self.assertIn("JoyAxis.RightY", player)
+        self.assertIn("ApplyGamepadDeadZone", player)
+        self.assertIn("Input.StartJoyVibration", player)
+        self.assertIn("FindAimAssistTarget", target)
+        self.assertIn("InvertCameraY", player)
+
+    def test_mobile_touch_router_applies_saved_haptics_and_safe_area_controls(self):
+        source = (ROOT / "godot/Scripts/UI/MobileControls.cs").read_text(encoding="utf-8")
+        self.assertIn("DisplayServer.GetDisplaySafeArea()", source)
+        self.assertIn("TriggerHapticFeedback", source)
+        self.assertIn("HudOpacity", source)
+
 if __name__ == "__main__":
     unittest.main()
