@@ -102,6 +102,10 @@ Project rules:
 - The shader uses additive blending and emission for the Rift glow; the three LOD meshes use the same shader path so the energy animation remains consistent while geometry detail changes.
 - The headless renderer validates import assignment and resource parsing; actual visual appearance, transparency ordering, sustained GPU cost and frame pacing still require the Realme X2 Pro device acceptance pass.
 
+## Rigged hero animation asset integrity
+
+The four Godot hero variants are driven by the additive Blender derivative generator under godot/art/source/. Each authored keyframe must follow this order: evaluate the scene frame, apply the authored bone pose, insert the pose-bone keys. Changing this order is a regression because Blender frame evaluation can discard the just-applied pose. Godot import acceptance checks the resulting skeleton track paths and requires upper-body coverage across spine/chest/neck/head and both arm chains; a clip name or a non-empty AnimationPlayer is not sufficient evidence.
+
 ## 10. Non-blocking crash-resistant autosave (2026-12-18)
 
 - Autosave now captures all engine/service snapshots on the main thread, then dispatches JSON serialization, SHA-256 generation and durable filesystem writes through Godot WorkerThreadPool.

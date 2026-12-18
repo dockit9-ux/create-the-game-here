@@ -56,6 +56,15 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 - Runtime foliage integration now proves real MultiMesh cell creation and a Low → Ultra density change through SettingsChanged/WorkerThreadPool generation invalidation. Async autosave integration now proves snapshot capture on the main thread, WorkerThreadPool serialization/checksum/durable file replacement and a subsequent disk roundtrip.
 - Headless shutdown still emits ObjectDB/RendererDummy/RID cleanup diagnostics; this source-validation pass does **not** establish zero leaks. Realme X2 Pro installation, Android pause/force-stop recovery, sustained FPS/frame pacing, CPU/GPU time, VRAM, thermals, battery, touch and visual acceptance remain pending. No APK was exported; all 16 final release gates remain closed.
 
+## Android-first animation asset pipeline correction (2026-12-18)
+
+- A Godot 4.8 runtime diagnostic found only two animated bone paths in each imported hero FBX (LeftShoulder and RightShoulder), although the source armature contains 20 bones and the Blender authoring script defines arm, forearm, hand, chest and spine poses.
+- Root cause: the derivative Blender generator called set_pose() before scene.frame_set(). Blender frame evaluation could overwrite the requested pose before keyframe_insert(), so FBX clip names existed while most intended bone motion did not reach Godot.
+- Corrected the additive Godot generator to evaluate the destination frame first, apply the authored pose, then insert keyframes for every pose bone. The original Unity/Blender generator, original master .blend and original FBX assets are not modified.
+- Added a dedicated Blender 5.2.5 checksum-verified workflow to regenerate only Godot derivative hero/environment FBXs and its derivative .blend. It hash-checks protected original Blender/Unity source files before and after generation.
+- Godot runtime acceptance requires at least eight upper-body bone/facial tracks per hero, a live attack state while locomotion continues, and successful restoration to locomotion. Blender metadata alone is not proof that the imported FBX contains the tracks.
+- The earlier green 260-test run #50311851837 predates the stricter animation threshold. The stricter source-only run #50313523811 correctly failed because imported upper-body tracks were incomplete. This is not marked accepted until regenerated FBXs pass Godot import and runtime tests.
+
 ## Gameplay acceptance still pending
 
 | Area | Required evidence |

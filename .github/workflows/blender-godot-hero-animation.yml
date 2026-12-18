@@ -1,0 +1,172 @@
+name: Godot Hero Animation Asset Pipeline
+
+on:
+  push:
+    branches:
+      - feature/aaa-animation-tree-and-four-tier-mobile-quality
+    paths:
+      - "godot/art/source/generate_eotr_assets.py"
+      - ".github/workflows/blender-godot-hero-animation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: godot-hero-animation-art-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  regenerate-godot-hero-art:
+    name: Regenerate additive Godot hero FBX animations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout active Android-first branch
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Restore Blender 5.2.5 LTS archive cache
+        uses: actions/cache@v4
+        with:
+          path: \${{ runner.temp }}/eotr-blender/blender-5.2.5-linux-x64.tar.xz
+          key: eotr-blender-5.2.5-linux-x64-archive
+
+      - name: Download and verify official Blender 5.2.5 LTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="5.2.5"
+          ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
+          WORK="$RUNNER_TEMP/eotr-blender"
+          mkdir -p "$WORK"
+
+          if [ ! -s "$WORK/$ARCHIVE" ]; then
+            DOWNLOADED=false
+            for BASE in \
+              "https://mirror.blender.org/release/Blender5.2" \
+              "https://download.blender.org/release/Blender5.2"; do
+              rm -f "$WORK/$ARCHIVE"
+              if curl --fail --location --retry 2 --retry-delay 2 \
+                   "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"; then
+                DOWNLOADED=true
+                break
+              fi
+            done
+            if [ "$DOWNLOADED" != "true" ]; then
+              echo "Unable to download official Blender 5.2.5."
+              exit 1
+            fi
+          fi
+
+          CHECKSUM_DOWNLOADED=false
+          for BASE in \
+            "https://mirror.blender.org/release/Blender5.2" \
+            "https://download.blender.org/release/Blender5.2"; do
+            rm -f "$WORK/blender-$VERSION.sha256"
+            if curl --fail --location --retry 2 --retry-delay 2 \
+                "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"; then
+              CHECKSUM_DOWNLOADED=true
+              break
+            fi
+          done
+          if [ "$CHECKSUM_DOWNLOADED" != "true" ]; then
+            echo "Unable to download Blender's official SHA-256 manifest."
+            exit 1
+          fi
+
+          grep -F "$ARCHIVE" "$WORK/blender-$VERSION.sha256" \
+            | head -n 1 > "$WORK/selected.sha256"
+          test -s "$WORK/selected.sha256"
+          (cd "$WORK" && sha256sum --check selected.sha256)
+
+          tar -xf "$WORK/$ARCHIVE" -C "$WORK"
+          BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
+          test -x "$BLENDER_BIN"
+          "$BLENDER_BIN" --version | head -n 1 | grep -F "Blender $VERSION"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+
+      - name: Record protected original source hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          find Tools/Blender Assets/EchoesOfTheRift/Art/Generated -type f \
+            \( -name '*.py' -o -name '*.blend' -o -name '*.fbx' -o -name '*.json' \) \
+            -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/protected-originals.sha256"
+
+      - name: Generate additive Godot heroes and original clip libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile godot/art/source/generate_eotr_assets.py
+          "$BLENDER_BIN" --background --factory-startup --python-exit-code 1 \
+            --python godot/art/source/generate_eotr_assets.py -- \
+            --output-dir godot/art --source-dir godot/art/source
+
+      - name: Validate four forms and upper-body animation source contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("godot/art")
+          manifest = json.loads((root / "EOTR_Godot_Art_Manifest.json").read_text(encoding="utf-8"))
+          assert manifest["blender_version"].startswith("5.2.5")
+          heroes = [item for item in manifest["assets"] if item["type"] == "skinned-character"]
+          assert len(heroes) == 4, len(heroes)
+          expected_forms = {
+              "RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"
+          }
+          assert {item["form"] for item in heroes} == expected_forms
+          expected_clips = {
+              "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
+              "Transform", "Transform_End", "Block", "Parry", "HitReact",
+              "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"
+          }
+          required_upper = {
+              "Spine", "Chest", "Neck", "Head", "LeftShoulder",
+              "LeftUpperArm", "LeftLowerArm", "LeftHand",
+              "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
+          }
+          for hero in heroes:
+              assert expected_clips.issubset(set(hero["animation_clips"])), hero["name"]
+              assert required_upper.issubset(set(hero["upper_body_animation_bones"])), hero["name"]
+              assert hero["bones"] >= 20 and hero["deforming_bones"] >= 19, hero["name"]
+              fbx = root / hero["path"]
+              assert fbx.is_file() and fbx.stat().st_size > 4096, fbx
+              assert hero["sha256"], hero["name"]
+          source = Path(manifest["source_blend"]["path"])
+          assert source.is_file() and source.stat().st_size > 4096, source
+          print("GODOT_HERO_ANIMATION_ASSETS_OK=4")
+          for hero in heroes:
+              print(f'{hero["form"]}: {hero["bones"]} bones, {len(hero["animation_clips"])} named actions')
+          PY
+
+      - name: Verify every protected original Blender and Unity art source is unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check "$RUNNER_TEMP/protected-originals.sha256"
+          git diff --exit-code -- Tools/Blender Assets/EchoesOfTheRift/Art/Generated
+
+      - name: Commit additive Godot art only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add godot/art/characters godot/art/verdant_reach \
+            godot/art/source/EOTR_Art_Godot_Derived_Source.blend \
+            godot/art/EOTR_Godot_Art_Manifest.json
+          if git diff --cached --quiet; then
+            echo "Regenerated Godot derivative outputs match the committed art."
+            exit 0
+          fi
+          git commit -m "art: rebuild Godot hero clips with complete bone keyframes"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

@@ -270,8 +270,12 @@ def add_action(rig, name, keyframes, cyclic=False):
             pass
 
     for frame, pose in keyframes:
-        set_pose(rig, pose)
+        # Evaluate the destination frame first. frame_set() evaluates the active
+        # scene/NLA stack and can overwrite pose-bone transforms. Applying the
+        # authored pose afterwards ensures the values inserted below are the
+        # values from this keyframe, not the previously evaluated frame.
         bpy.context.scene.frame_set(frame)
+        set_pose(rig, pose)
         for pose_bone in rig.pose.bones:
             pose_bone.keyframe_insert(
                 data_path="rotation_euler", frame=frame, group=pose_bone.name)
@@ -953,6 +957,11 @@ def main():
             "bones": len(rig.data.bones),
             "deforming_bones": sum(1 for bone in rig.data.bones if bone.use_deform),
             "animation_clips": actions,
+            "upper_body_animation_bones": [
+                "Spine", "Chest", "Neck", "Head",
+                "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+                "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
+            ],
             "sha256": sha256(filepath),
         })
 

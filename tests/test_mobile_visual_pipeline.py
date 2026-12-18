@@ -32,6 +32,26 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("hasUpperBodyLayer", runner)
         self.assertIn("locomotionContinuesDuringAttack && locomotionRestored", runner)
 
+    def test_blender_hero_animation_keyframes_are_applied_after_frame_evaluation(self):
+        generator = read("godot/art/source/generate_eotr_assets.py")
+        original_generator = read("Tools/Blender/generate_eotr_assets.py")
+
+        frame_evaluation = generator.index("bpy.context.scene.frame_set(frame)")
+        pose_application = generator.index("set_pose(rig, pose)", frame_evaluation)
+        key_insert = generator.index("pose_bone.keyframe_insert(", pose_application)
+        self.assertLess(frame_evaluation, pose_application)
+        self.assertLess(pose_application, key_insert)
+        for bone in (
+            '"LeftUpperArm"', '"RightUpperArm"', '"LeftLowerArm"',
+            '"RightLowerArm"', '"LeftHand"', '"RightHand"'
+        ):
+            self.assertIn(bone, generator)
+        self.assertIn('"upper_body_animation_bones"', generator)
+        self.assertIn("set_pose(rig, pose)", original_generator)
+        original_pose = original_generator.index("set_pose(rig, pose)")
+        original_frame = original_generator.index("bpy.context.scene.frame_set(frame)", original_pose)
+        self.assertLess(original_pose, original_frame)
+
     def test_procedural_day_night_sky_contains_day_twilight_cloud_and_star_layers(self):
         shader = read("godot/shaders/eotr_procedural_sky.gdshader")
         atmosphere = read("godot/Scripts/World/WorldAtmosphere.cs")
