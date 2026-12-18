@@ -142,6 +142,22 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("portal_centre = Vector((0.0, -3.2, 9.0))", generator)
         self.assertIn("if index in {3, 4, 11, 18, 19, 25}", generator)
 
+    def test_aaa_region_generator_declares_unique_asset_prefix_before_collision_and_exports_named_lods(self):
+        generator = read("Tools/Blender/generate_aaa_region_expansions.py")
+        workflow = read(".github/workflows/blender-region-expansion.yml")
+        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        self.assertLess(
+            generator.index('asset_prefix=f"EOTR_{short_name}_AAA"'),
+            generator.index('collision.name=f"{asset_prefix}_TerrainCollision"'),
+        )
+        self.assertIn('filename=f"{asset_prefix}_Environment_{lod_name}.fbx"', generator)
+        self.assertIn('collision_path=region_dir/f"{asset_prefix}_TerrainCollision.fbx"', generator)
+        self.assertIn("--output-dir Assets/EchoesOfTheRift/Art/Generated/RegionsAAA", workflow)
+        self.assertIn('destination_root = Path("godot/art/regions_aaa")', workflow)
+        self.assertIn('new("ember_scar", "EmberScar", "res://art/regions_aaa/ember_scar/")', plugin)
+        self.assertIn('"EOTR_{0}_AAA_Environment_LOD0.fbx"', plugin)
+        self.assertIn('"EOTR_{0}_AAA_TerrainCollision.fbx"', plugin)
+
     def test_aaa_region_generator_writes_a_new_source_without_replacing_original_region_blend(self):
         generator = read("Tools/Blender/generate_aaa_region_expansions.py")
         workflow = read(".github/workflows/blender-region-expansion.yml")

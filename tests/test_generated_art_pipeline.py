@@ -107,6 +107,10 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertIn("IMMUTABLE SOURCE CHANGED", workflow)
         self.assertIn('json.dumps(snapshot, indent=2) + "\\n"', workflow)
         self.assertIn("PASS: all", workflow)
+        staging = workflow.split("git add \\", 1)[1].split("if git diff --cached", 1)[0]
+        self.assertIn("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA", staging)
+        self.assertNotIn("Assets/EchoesOfTheRift/Art/Generated/Regions \\", staging)
+        self.assertIn("godot/art/regions_aaa", staging)
 
     def test_blender_generator_authors_a_distinct_exit_clip_for_each_form(self):
         source = (ROOT / "Tools/Blender/generate_eotr_assets.py").read_text(encoding="utf-8")

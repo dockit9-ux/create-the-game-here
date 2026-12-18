@@ -670,6 +670,7 @@ def main():
         collection=make_collection("EOTR_NewRegion_"+short_name)
         materials=region_materials(short_name,base,accent,shadow,glow,metal)
         terrain,props,actual_spawn=build_functions[region_id](collection,materials,rng)
+        asset_prefix=f"EOTR_{short_name}_AAA"
         # A separate terrain-only copy becomes the non-rendering collision source.
         collision=terrain.copy()
         collision.data=terrain.data.copy()
@@ -679,7 +680,6 @@ def main():
         collision.data.materials.clear()
         collision["eotr_asset_role"]="Terrain-only collision mesh; no render materials"
         objects=[terrain]+props
-        asset_prefix=f"EOTR_{short_name}_AAA"
         combined=join_region_meshes(collection,objects,f"{asset_prefix}_Environment_LOD0")
         region_dir=output/region_id
         region_dir.mkdir(parents=True,exist_ok=True)
