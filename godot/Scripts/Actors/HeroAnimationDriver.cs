@@ -293,6 +293,8 @@ public partial class HeroAnimationDriver : Node
             return 0;
 
         var paths = new HashSet<string>(StringComparer.Ordinal);
+        var allTrackPaths = new HashSet<string>(StringComparer.Ordinal);
+        var matchedBoneNames = new HashSet<string>(StringComparer.Ordinal);
         foreach (StringName clipName in _animationPlayer.GetAnimationList())
         {
             Animation animation = _animationPlayer.GetAnimation(clipName);
@@ -300,13 +302,11 @@ public partial class HeroAnimationDriver : Node
             {
                 NodePath path = animation.TrackGetPath(track);
                 string trackText = path.ToString();
+                allTrackPaths.Add(trackText);
                 bool matchedBone = false;
 
                 // Godot bone animation paths commonly include both the bone name
                 // and a property subname, e.g. Skeleton3D:LeftUpperArm:rotation.
-                // Looking only after the final ':' sees "rotation" and silently
-                // drops almost every arm/hand track. Resolve every subname against
-                // the imported skeleton and include any bone inside the spine branch.
                 string[] subnames = trackText.Split(':', StringSplitOptions.RemoveEmptyEntries);
                 for (int segment = 1; segment < subnames.Length; segment++)
                 {
@@ -314,6 +314,8 @@ public partial class HeroAnimationDriver : Node
                     if (!IsBoneWithinBranch(boneIndex, spineRoot))
                         continue;
 
+                    string boneName = _boundSkeleton.GetBoneName(boneIndex).ToString();
+                    matchedBoneNames.Add(boneName);
                     if (paths.Add(trackText))
                         layer.SetFilterPath(path, true);
                     matchedBone = true;
@@ -324,6 +326,18 @@ public partial class HeroAnimationDriver : Node
                     layer.SetFilterPath(path, true);
             }
         }
+
+        if (paths.Count < 8)
+        {
+            string bones = string.Join(" | ",
+                Enumerable.Range(0, _boundSkeleton.GetBoneCount())
+                    .Select(index => $"{_boundSkeleton.GetBoneName(index)}<-{_boundSkeleton.GetBoneParent(index)}"));
+            string samples = string.Join(" | ", allTrackPaths.OrderBy(value => value).Take(48));
+            GD.PushWarning($"[EOTR][ANIMATION][FILTER_DIAGNOSTIC] skeleton={_boundSkeleton.Name}; " +
+                $"spineRoot={spineRoot}; bones=[{bones}]; matched=[{string.Join(",", matchedBoneNames)}]; " +
+                $"uniqueTrackPaths={allTrackPaths.Count}; samples=[{samples}]");
+        }
+
         return paths.Count;
     }
 
