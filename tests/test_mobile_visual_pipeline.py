@@ -69,6 +69,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("action_slot = action.slots.new(id_type=\"OBJECT\", name=rig.name)", generator)
         self.assertIn("animation_data.action_slot = action_slot", generator)
         self.assertIn("strip.action_slot = action_slot", generator)
+        self.assertIn("animation_data.action = None", generator)
+        self.assertNotIn("animation_data.action_slot = None", generator)
         self.assertIn("def action_curves_for_slot(action, action_slot):", generator)
         self.assertIn("action_strip.channelbag(action_slot)", generator)
         self.assertIn("pose_bone.path_from_id(\"rotation_euler\")", generator)

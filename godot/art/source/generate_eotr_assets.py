@@ -374,8 +374,10 @@ def add_action(rig, name, keyframes, cyclic=False):
     strip.blend_type = "REPLACE"
     strip.extrapolation = "NOTHING"
 
+    # Removing the active Action also clears AnimData.action_slot. Do not set
+    # action_slot=None explicitly: Blender 5.2 rejects setting a slot without
+    # an assigned Action. The NLA strip owns and retains its own slot reference.
     animation_data.action = None
-    animation_data.action_slot = None
     if strip.action_slot != action_slot:
         raise RuntimeError(f"{name}: clearing the active Action changed the NLA strip slot.")
 
