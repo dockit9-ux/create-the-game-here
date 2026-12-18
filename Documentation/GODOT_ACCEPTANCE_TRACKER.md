@@ -305,3 +305,8 @@ The existing terrain-collider FBX for each expanded region now also contains fil
 ### FBX collision metadata and runtime scene-state verification
 
 Collision FBXs now carry component counts in custom properties and node names. Godot's import plugin reads both channels; runtime tests inspect StaticBody3D/CollisionShape3D in PackedScene.SceneState, in addition to metadata counts. Accept only after fresh Blender assets are present in the workflow checkout and Godot import/gameplay tests pass.
+
+
+### Collision PackedScene serialization correction
+
+Run #705's runtime test found zero StaticBody3D/CollisionShape3D nodes in the imported PackedScene.SceneState even though the post-import callback generated them. Root cause: the new child nodes were not assigned Owner, so they were not saved to the imported scene. The importer now assigns Owner=root to mesh/body/shape nodes after parenting, and Python source tests enforce that ownership. Acceptance requires a fresh C# compile, resource import and the all-four-regions gameplay collision test.

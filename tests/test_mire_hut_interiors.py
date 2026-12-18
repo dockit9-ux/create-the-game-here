@@ -105,6 +105,16 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("ReadRegionArchitectureCollisionMinimum(root)", self.post_import)
         self.assertIn("TestExpandedRegionArchitectureCollisionImports()", self.runner)
 
+    def test_generated_collision_nodes_are_owned_by_the_imported_scene_root(self):
+        start = self.post_import.index("StaticBody3D body = new()")
+        end = self.post_import.index("mesh.Visible = false;", start)
+        collision_builder = self.post_import[start:end]
+        self.assertIn("mesh.Owner = root", collision_builder)
+        self.assertIn("mesh.AddChild(body)", collision_builder)
+        self.assertIn("body.Owner = root", collision_builder)
+        self.assertIn("body.AddChild(shape)", collision_builder)
+        self.assertIn("shape.Owner = root", collision_builder)
+
     def test_godot_import_turns_architecture_metadata_into_an_accepted_static_trimesh(self):
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")

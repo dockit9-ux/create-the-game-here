@@ -757,8 +757,14 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             body.SetMeta(
                 "eotr_region_architecture_collision_minimum",
                 regionArchitectureMinimum);
+            // Nodes created by an import post-processor are not serialized into
+            // the imported PackedScene unless their Owner is set to the scene root.
+            if (mesh.Owner is null)
+                mesh.Owner = root;
             mesh.AddChild(body);
+            body.Owner = root;
             body.AddChild(shape);
+            shape.Owner = root;
             mesh.Visible = false;
             mesh.SetMeta("eotr_collision_generated", true);
             generated++;

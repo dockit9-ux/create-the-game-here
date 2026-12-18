@@ -283,3 +283,8 @@ All four expanded biome collision FBXs now combine their terrain with an allowli
 ## FBX collision metadata compatibility hardening (2026-12-19)
 
 Blender collision objects encode component count/minimum both as custom properties and in their imported node names (`_ARCHn_MINm`). Godot reads either representation. Runtime acceptance counts StaticBody3D and CollisionShape3D from the imported PackedScene.SceneState and checks root acceptance metadata. This is a compatibility path for differences in FBX user-property preservation; the collision remains one combined static collider asset per expanded region.
+
+
+## Imported collision scene ownership fix (2026-12-19)
+
+Godot post-import-created children are now assigned the imported scene root as Owner after parenting. The imported MeshInstance3D is assigned the root as Owner if it had none; added StaticBody3D and its CollisionShape3D both receive Owner=root. This is required for the nodes to be serialized in the imported PackedScene rather than existing only during the post-import callback.

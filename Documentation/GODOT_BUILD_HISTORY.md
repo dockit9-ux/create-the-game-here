@@ -94,3 +94,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added a deterministic FBX node-name fallback for collision component counts/minimums (`_ARCHn_MINm`) alongside Blender custom properties. Godot import reads either; runtime acceptance counts StaticBody3D and CollisionShape3D through the imported PackedScene SceneState. This avoids ambiguity with off-tree node traversal and FBX custom-property persistence. | Requires fresh Blender regeneration and Godot import/runtime verification on the branch revision containing the updated FBXs. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Fixed the root cause of imported terrain/architecture collision nodes disappearing from PackedScenes: the post-import plugin now sets Owner=root on imported mesh nodes (if unset), then on each added StaticBody3D and CollisionShape3D after parenting. Added a source regression test for ownership order. | Run #705 proved importer output had 0/4 visible StaticBody3D/CollisionShape3D nodes in the PackedScene.SceneState even though the post-import routine had created them. This patch makes the generated physics nodes scene-owned and serializable. New Godot compile/import/runtime verification follows. No APK. |
