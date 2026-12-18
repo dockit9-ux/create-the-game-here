@@ -273,3 +273,8 @@ The Blender hero already contains eyes, brow/crest, jawguard, chestplate/core, b
 ### Blender collision join correction
 
 Run #27 exposed a Blender view-layer lookup issue: copied collision objects were linked under temporary names and renamed afterward, so `join_region_meshes()` could not find them in the active view layer. The final names are now assigned before linking, the view layer is updated, and missing collision objects are reported before the join. The failed run created no accepted asset commit; the next Blender run must prove the collision piece count and protected source hashes.
+
+
+## Static architecture collision coverage for the expanded regions (2026-12-19)
+
+All four expanded biome collision FBXs now combine their terrain with an allowlisted static-architecture mesh. Major structures and traversal surfaces are included while vegetation, water, crystal/rune/portal effects, furniture and small décor are excluded. Component minimums (50 Ember / 70 Frostveil / 100 Drowned Mire / 80 Hollow Citadel) are asserted by the Blender workflow; Godot reads the FBX user metadata, creates static trimesh collision and the headless runtime test instantiates every regional collision PackedScene to verify bodies and shapes. This does not establish navmesh baking or prove NPC navigation, and does not replace physical-device traversal testing.

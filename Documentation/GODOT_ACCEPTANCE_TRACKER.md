@@ -43,7 +43,7 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 
 ## Owner's mandatory delivery lock
 
-- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` lists 16 full-game release gates. All remain `passed: false` with no evidence until each requirement is actually completed and accepted.
+- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` lists 17 full-game release gates. All remain `passed: false` with no evidence until each requirement is actually completed and accepted.
 - `.github/workflows/godot-android.yml` has no automatic push or pull-request build trigger. A manual run also requires final-acceptance confirmation and a passing fail-closed validator before Android tooling is installed.
 - Historical APKs are evidence of engine export only. No APK is permitted as a deliverable until content, source parity, full gameplay, art, localization, performance, device tests and QA are complete.
 
@@ -54,7 +54,7 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 - Four secondary-region terrains now span approximately 112 m × 112 m. The new environment kits contain eight outer destinations and branching paths. The new outer POIs are represented in the bilingual map catalogue and the shared enemy population grew from 30 to 38 placements.
 - Import now produces deterministic tileable 256×256 Albedo, tangent Normal and packed ORM maps for five biome palettes and six physical surface families. CI verifies ASTC 6×6 color/ORM, ASTC 4×4 normals, mipmaps and no silent RGBA fallback.
 - Runtime foliage integration now proves real MultiMesh cell creation and a Low → Ultra density change through SettingsChanged/WorkerThreadPool generation invalidation. Async autosave integration now proves snapshot capture on the main thread, WorkerThreadPool serialization/checksum/durable file replacement and a subsequent disk roundtrip.
-- Headless shutdown still emits ObjectDB/RendererDummy/RID cleanup diagnostics; this source-validation pass does **not** establish zero leaks. Realme X2 Pro installation, Android pause/force-stop recovery, sustained FPS/frame pacing, CPU/GPU time, VRAM, thermals, battery, touch and visual acceptance remain pending. No APK was exported; all 16 final release gates remain closed.
+- Headless shutdown still emits ObjectDB/RendererDummy/RID cleanup diagnostics; this source-validation pass does **not** establish zero leaks. Realme X2 Pro installation, Android pause/force-stop recovery, sustained FPS/frame pacing, CPU/GPU time, VRAM, thermals, battery, touch and visual acceptance remain pending. No APK was exported; all 17 final release gates remain closed.
 
 ## Android-first animation asset pipeline correction (2026-12-18)
 
@@ -193,7 +193,7 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - The dialogue panel now displays the actual Blender-derived, rigged NPC scene in an independent 3D viewport with a dedicated camera, key/rim lights and Talk animation. The portrait is omitted rather than replaced by a placeholder if the original NPC scene is unavailable.
 - CI now checks that all catalogue NPCs have their original rigged portrait scenes available. This is resource and code acceptance; the portrait framing, text shaping, touch size and animation appearance still need visual review on the Realme X2 Pro.
 - The typewriter/portrait additions do not change NPC dialogue data, quest acceptance/progression or save format. The narrative itself, full voice acting, story branching and final cinematic arcs remain incomplete.
-- Headless shutdown renderer/Jolt/ObjectDB resource diagnostics remain tracked. No APK was produced; the 16 final release gates remain false and Unity source parity is still 0/86 runtime + 0/9 editor tools accepted as complete.
+- Headless shutdown renderer/Jolt/ObjectDB resource diagnostics remain tracked. No APK was produced; the 17 final release gates remain false and Unity source parity is still 0/86 runtime + 0/9 editor tools accepted as complete.
 
 ## Latest verified no-APK Android-first pipeline — run #50318203387 (2026-12-18)
 
@@ -204,7 +204,7 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - Godot import generated **25 procedural mobile PBR texture sets** across the five biomes, using packed ORM (R=AO, G=roughness, B=metallic), ASTC 6x6 Albedo/ORM and ASTC 4x4 normal maps. The import logs also confirm assignment of mobile water, wind foliage, map-backed PBR and triplanar terrain materials to the source-derived regional scenes.
 - The new water shader compiled during the successful import. It adds depth-based color absorption, a bounded one-sample screen refraction approximation and procedural shore/crest foam; its material uses dielectric metallic=0 rather than the previous high-metallic water preset. This remains pending visual review and real-device GPU/frame-time profiling.
 - WorkerThreadPool autosave serialization/checksum/durable file-write and the slot roundtrip test passed in the same 260-test run. The runtime helper also exercises recovery from a deliberately corrupted primary slot using the staged backup.
-- The run created **no APK**. The 16 full-game release gates remain false; source parity remains 0/86 Unity runtime scripts and 0/9 Editor tools accepted as fully equivalent. No Realme X2 Pro installation, FPS/frame pacing, GPU time, memory, thermals, battery, touch or long-session stability measurements are available.
+- The run created **no APK**. The 17 full-game release gates remain false; source parity remains 0/86 Unity runtime scripts and 0/9 Editor tools accepted as fully equivalent. No Realme X2 Pro installation, FPS/frame pacing, GPU time, memory, thermals, battery, touch or long-session stability measurements are available.
 - Headless shutdown still reports **866 resources in use**, 352 DummyRenderer material RIDs, 2 shader RIDs, 33 mesh RIDs and 90 scene-instance RIDs. These are tracked as unresolved shutdown diagnostics; this run does not meet the zero-leak requirement.
 
 
@@ -295,3 +295,8 @@ The original terrain-collider asset now includes a simplified static collision m
 ### Blender collision join correction (pending run #28)
 
 Run #27 stopped before FBX validation because copied collision meshes were renamed after linking and did not register in Blender's name-based view-layer lookup. The generator now names objects first, refreshes the layer, and asserts all collision sources are visible before joining. Original hashes and the 80-FBX manifest must pass again before acceptance.
+
+
+## Four-region static architecture collision (pending run #701)
+
+The existing terrain-collider FBX for each expanded region now also contains filtered static architecture, not only ground. Minimum source counts: Ember 50, Frostveil 70, Drowned Mire 100, Hollow Citadel 80. Blender checks each manifest count and original-source integrity; Godot imports the combined geometry as static trimesh collision and tests all four collision PackedScenes, metadata and live physics nodes. Dynamic foliage, water, portal effects, crystals and small visual props remain excluded. This does not prove baked navmesh, NPC pathing, traversal of every stair/ramp or on-device physics quality.
