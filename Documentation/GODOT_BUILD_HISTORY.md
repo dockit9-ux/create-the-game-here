@@ -79,3 +79,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Refined hero appearance against Blender's actual hero generator. Removed duplicated eyes, face, chest, shoulder, bracer, greave and belt details; retained a vertical back mantle and five-panel hanging waist mantle attached to Chest/Hips. Both use GPU wind and four form palettes; a separate weather group supplies wind without player self-bend. | Awaiting fresh repository tests, Godot C# compile, resource import and gameplay/save smoke run. Previous commit #697 passed those gates. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Fixed the hero-cloth weather integration method boundary: the separate cloth MultiMesh scan and parameter update now execute inside `UpdateFoliageWind()`, alongside the foliage pass, while remaining in a dedicated group that does not receive player bend. | Run #698 reached C# compilation and stopped on an extra closing brace at the boundary between the foliage loop and new cloth loop. This exact scope error is corrected; re-run compile/import/gameplay smoke required. No APK. |

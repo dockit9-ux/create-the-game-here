@@ -231,7 +231,6 @@ public partial class RegionalWeatherFx : Node3D
                     gustStrength, playerPosition, playerBend);
             }
         }
-    }
 
         foreach (MeshInstance3D cloth in _heroClothInstances)
         {

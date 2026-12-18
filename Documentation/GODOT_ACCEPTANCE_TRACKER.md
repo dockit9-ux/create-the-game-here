@@ -280,3 +280,8 @@ Added an additive interior pass for six village huts and four Reedwater Landing 
 ## Hero cloth/weather refinement
 
 Only a back mantle and five-panel waist cloth are added to the original skinned hero. The original Blender face, armour, weapon and form ornaments are not duplicated. Cloth is attached to Chest/Hips and updated through a separate weather-wind group with no player self-bend. Accept only after source tests, Godot compile, import and gameplay/save smoke pass. Android visual, FPS and thermal acceptance remains open.
+
+
+### Run #698 compile failure and correction
+
+The initial hero cloth weather patch placed its new `foreach` loop outside `UpdateFoliageWind()` because an existing method-closing brace was left before the insertion. The compiler reported syntax/scope errors in `RegionalWeatherFx.cs`; the brace is removed so the cloth update is inside the existing method. No export occurred. The next run must pass C# compilation before proceeding.
