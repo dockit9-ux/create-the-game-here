@@ -265,3 +265,8 @@ Run #692 ran 343 source tests; 342 passed and one new test incorrectly prohibite
 ## Procedural tree branch/crown upgrade
 
 Streamed trees now use a trunk batch, a biome-specific branch batch and a crown batch. Source tests assert branch/crown profiles for all biomes. This change must pass source tests, C# compilation, full Godot import and gameplay/save smoke tests. Device frame-time, overdraw, thermal load and shadow acceptance remain open; no APK export.
+
+
+### Branch/crown runtime assertions aligned
+
+The Godot runtime test now asserts all five biome branch-count profiles and updated crown cluster counts after the tree silhouette expansion. This removes the stale Verdant expectation from the previous five-cluster canopy.

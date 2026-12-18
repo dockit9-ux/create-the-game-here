@@ -445,7 +445,15 @@ public partial class TestRunner : Node
                 World.RegionalCanopyStreamer.GetTreeBudget("verdant_reach", "low", 0) &&
             World.RegionalCanopyStreamer.GetTreeBudget("verdant_reach", "ultra", 4) == 0 &&
             World.RegionalCanopyStreamer.GetCanopyClusterCount("frostveil") == 4 &&
-            World.RegionalCanopyStreamer.GetCanopyClusterCount("verdant_reach") == 5;
+            World.RegionalCanopyStreamer.GetCanopyClusterCount("verdant_reach") == 6 &&
+            World.RegionalCanopyStreamer.GetCanopyClusterCount("drowned_mire") == 6 &&
+            World.RegionalCanopyStreamer.GetCanopyClusterCount("ember_scar") == 4 &&
+            World.RegionalCanopyStreamer.GetCanopyClusterCount("hollow_citadel") == 4 &&
+            World.RegionalCanopyStreamer.GetBranchCount("verdant_reach") == 6 &&
+            World.RegionalCanopyStreamer.GetBranchCount("frostveil") == 6 &&
+            World.RegionalCanopyStreamer.GetBranchCount("drowned_mire") == 5 &&
+            World.RegionalCanopyStreamer.GetBranchCount("ember_scar") == 4 &&
+            World.RegionalCanopyStreamer.GetBranchCount("hollow_citadel") == 4;
         Check(canopyBudgetScalesAcrossAndroidTiers,
             "biome_canopy_streaming_uses_quality_scaled_tree_budgets_and_species_cluster_profiles");
 

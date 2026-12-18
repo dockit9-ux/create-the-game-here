@@ -67,3 +67,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Expanded streamed trees to three GPU-instanced layers per cell: PBR trunk, biome-counted tapered branch ellipsoids and higher-resolution layered foliage/conifer crowns. Branch and crown counts vary by biome; branches use cached bark maps and the same bounded mobile shadow policy. | New architecture and source-level assertions added; awaiting the next Godot C# compile/import/gameplay smoke run. Physical-device frame-time and overdraw still require Realme X2 Pro profiling. No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Updated Godot runtime acceptance expectations to the expanded crown cluster counts (Verdant/Mire 6, Ember/Citadel 4, Frost 4) and asserted per-biome branch counts (6/6/5/4/4). | Run #694 covers the source/tree implementation; this follow-up aligns runtime smoke assertions with the new branch/crown profiles before the next test job. No APK. |
