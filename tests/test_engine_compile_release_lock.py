@@ -29,8 +29,8 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
             self.workflow.index("Evaluate Android release acceptance separately from no-export source validation"),
             self.workflow.index("Set up .NET 10 with NuGet cache"),
         )
-        self.assertIn("if: steps.release-gate.outputs.ready == 'true'", dotnet)
-        self.assertIn("if: steps.release-gate.outputs.ready == 'true'", godot)
+        self.assertNotIn("if: steps.release-gate.outputs.ready == 'true'", dotnet)
+        self.assertNotIn("if: steps.release-gate.outputs.ready == 'true'", godot)
         self.assertIn("no-export", self.workflow.lower())
 
     def test_compile_import_and_gameplay_tests_run_without_export(self):
@@ -42,7 +42,7 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
         for name in protected_steps:
             with self.subTest(step=name):
                 block = self.step_block(name)
-                self.assertIn("if: steps.release-gate.outputs.ready == 'true'", block)
+                self.assertNotIn("if: steps.release-gate.outputs.ready == 'true'", block)
 
         self.assertIn("Assert this validation job never packaged Android binaries", self.workflow)
         self.assertIn("test ! -e godot/Builds/Android/EchoesOfTheRift-debug.apk", self.workflow)
@@ -67,7 +67,7 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
             self.workflow.index("Restore and compile Godot C# solution"),
         )
 
-    def test_engine_compile_and_import_remain_blocked_until_all_release_gates_pass(self):
+    def test_engine_compile_and_import_always_run_while_android_export_stays_gated(self):
         protected_steps = (
             "Set up .NET 10 with NuGet cache",
             "Cache immutable Godot 4.8 Mono editor",
@@ -79,7 +79,7 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
         )
         for name in protected_steps:
             with self.subTest(step=name):
-                self.assertIn("if: steps.release-gate.outputs.ready == 'true'", self.step_block(name))
+                self.assertNotIn("if: steps.release-gate.outputs.ready == 'true'", self.step_block(name))
 
     def test_workflow_never_contains_an_android_export_command(self):
         self.assertNotIn("--export-debug", self.workflow)

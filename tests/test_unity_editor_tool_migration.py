@@ -197,7 +197,9 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         self.assertIn("arm64-v8a", android)
         self.assertIn("REQUIRED_GATES", validator)
         self.assertIn("release_ready", validator)
-        self.assertIn("steps.release-gate.outputs.ready == 'true'", source_workflow)
+        self.assertIn("Evaluate Android release acceptance separately from no-export source validation", source_workflow)
+        self.assertIn("Android package export allowed: {ready}", source_workflow)
+        self.assertNotIn("if: steps.release-gate.outputs.ready == 'true'", source_workflow)
 
     def test_validation_scene_builder_is_replaced_by_godot_headless_test_runner_scene(self):
         unity = read("Assets/EchoesOfTheRift/Editor/ValidationSceneBuilder.cs")
