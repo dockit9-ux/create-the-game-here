@@ -105,6 +105,7 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertNotIn("godot/art/bosses", workflow)
         self.assertIn("original-art-hashes.json", workflow)
         self.assertIn("IMMUTABLE SOURCE CHANGED", workflow)
+        self.assertIn('json.dumps(snapshot, indent=2) + "\\n"', workflow)
         self.assertIn("PASS: all", workflow)
 
     def test_blender_generator_authors_a_distinct_exit_clip_for_each_form(self):
