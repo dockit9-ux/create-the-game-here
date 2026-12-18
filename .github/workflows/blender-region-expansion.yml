@@ -7,6 +7,7 @@ on:
       - feature/aaa-animation-tree-and-four-tier-mobile-quality
     paths:
       - "Tools/Blender/generate_region_expansions.py"
+      - "Tools/Blender/generate_aaa_region_expansions.py"
       - "Tools/Blender/generate_actor_expansions.py"
       - ".github/workflows/blender-region-expansion.yml"
   workflow_dispatch:
@@ -103,11 +104,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile Tools/Blender/generate_region_expansions.py
+          REGION_GENERATOR="Tools/Blender/generate_region_expansions.py"
+          if [ "$GITHUB_REF_NAME" = "feature/aaa-animation-tree-and-four-tier-mobile-quality" ]; then
+            REGION_GENERATOR="Tools/Blender/generate_aaa_region_expansions.py"
+          fi
+          python3 -m py_compile "$REGION_GENERATOR"
           "$BLENDER_BIN" --background \
             Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
             --python-exit-code 1 \
-            --python Tools/Blender/generate_region_expansions.py -- \
+            --python "$REGION_GENERATOR" -- \
             --output-dir Assets/EchoesOfTheRift/Art/Generated/Regions \
             --source-dir Tools/Blender/Generated/Source
 
