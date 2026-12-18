@@ -347,7 +347,11 @@ public sealed record MapLocationDefinition(string Id, string RegionId, string Na
                 : fallback;
 
         Vector3 safeEuler = SafeVector(travelEulerAngles, Vector3.Zero);
-        Quaternion rotation = Quaternion.FromEuler(safeEuler).Normalized();
+        Vector3 safeEulerRadians = new(
+            Mathf.DegToRad(safeEuler.X),
+            Mathf.DegToRad(safeEuler.Y),
+            Mathf.DegToRad(safeEuler.Z));
+        Quaternion rotation = Quaternion.FromEuler(safeEulerRadians).Normalized();
         if (!float.IsFinite(rotation.X) || !float.IsFinite(rotation.Y) ||
             !float.IsFinite(rotation.Z) || !float.IsFinite(rotation.W))
             rotation = Quaternion.Identity;

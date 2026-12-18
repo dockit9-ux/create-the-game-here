@@ -170,6 +170,12 @@ class WorldPersistenceTests(unittest.TestCase):
                     "verdant.mechanism.bridge.north", "verdant.rock.iron.deposit"):
             self.assertIn(key, source)
 
+    def test_region_gate_loader_lookup_is_safe_before_node_tree_attachment(self):
+        source = read("godot/Scripts/World/WorldInteractable.cs")
+        self.assertIn("IsInsideTree()", source)
+        self.assertIn('? GetTree().GetFirstNodeInGroup("world_region_loaders")', source)
+        self.assertIn(": null;", source)
+
     def test_godot_world_discovery_ports_configure_events_restore_and_quest_signal_parity(self):
         unity_region_trigger = read("Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs")
         unity_spawn_point = read("Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs")

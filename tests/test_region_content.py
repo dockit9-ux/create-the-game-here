@@ -75,6 +75,13 @@ class RegionContentTests(unittest.TestCase):
                        "Mire Arena Shallow Pool", "Citadel Arena Rift Sigil"):
             self.assertIn(marker, builder)
 
+    def test_godot_map_location_creation_converts_unity_euler_degrees_to_radians(self):
+        source = read("godot/Scripts/Core/GameCatalog.cs")
+        self.assertIn("Mathf.DegToRad(safeEuler.X)", source)
+        self.assertIn("Mathf.DegToRad(safeEuler.Y)", source)
+        self.assertIn("Mathf.DegToRad(safeEuler.Z)", source)
+        self.assertIn("Quaternion.FromEuler(safeEulerRadians)", source)
+
     def test_region_catalogue_keeps_all_five_regions(self):
         catalogue = read("Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs")
         for region in ("VerdantReach", "EmberScar", "Frostveil", "DrownedMire", "HollowCitadel"):

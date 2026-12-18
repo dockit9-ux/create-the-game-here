@@ -46,7 +46,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     private double _resourceRespawnRemaining;
 
     private WorldRegionLoader? RegionLoader =>
-        GetTree().GetFirstNodeInGroup("world_region_loaders") as WorldRegionLoader;
+        IsInsideTree()
+            ? GetTree().GetFirstNodeInGroup("world_region_loaders") as WorldRegionLoader
+            : null;
 
     private bool RegionTransitionInProgress => RegionLoader?.IsLoading ?? false;
 
