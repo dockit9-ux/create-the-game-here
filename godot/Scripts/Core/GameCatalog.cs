@@ -1009,11 +1009,11 @@ public static class GameCatalog
         new("loc.citadel.final","hollow_citadel","البوابة النهائية","Final Rift Gate",MapLocationKind.LockedArea,new(0,2.8f,18),new(0,.06f,18),false),
         new("loc.verdant.rootbound_cavern","verdant_reach","كهف الجذور","Rootbound Cavern",MapLocationKind.Cave,new(-8,.45f,16),new(-8,.06f,16),false),
         new("loc.verdant.watchtower","verdant_reach","برج المراقبة المنهار","Fallen Watchtower",MapLocationKind.Secret,new(8,.45f,16),new(8,.06f,16),false),
-        new("loc.ember.obsidian_mine","ember_scar","منجم الأوبسيديان","Obsidian Mine",MapLocationKind.Cave,new(-8,.45f,3),new(-8,.06f,3),false),
+        new("loc.ember.obsidian_mine","ember_scar","منجم الأوبسيديان","Obsidian Mine",MapLocationKind.Cave,new(-40,.45f,34),new(-40,.06f,34),false),
         new("loc.ember.ashen_forge","ember_scar","مسبك الرماد","Ashen Forge",MapLocationKind.Dungeon,new(6,.45f,3),new(6,.06f,3),false),
         new("loc.frost.blueglass_cavern","frostveil","كهف الزجاج الأزرق","Blueglass Cavern",MapLocationKind.Cave,new(-8,.45f,15),new(-8,.06f,15),false),
-        new("loc.frost.windward_observatory","frostveil","مرصد الرياح","Windward Observatory",MapLocationKind.Secret,new(8,.45f,4),new(8,.06f,4),false),
-        new("loc.mire.sunken_ferry","drowned_mire","عبّارة الغارقين","Sunken Ferry",MapLocationKind.Secret,new(-8,.45f,14),new(-8,.06f,14),false),
+        new("loc.frost.windward_observatory","frostveil","مرصد الرياح","Windward Observatory",MapLocationKind.Secret,new(39,.45f,-36),new(39,.06f,-36),false),
+        new("loc.mire.sunken_ferry","drowned_mire","عبّارة الغارقين","Sunken Ferry",MapLocationKind.Secret,new(-40,.45f,36),new(-40,.06f,36),false),
         new("loc.mire.drowned_chapel","drowned_mire","معبد الماء الغارق","Drowned Chapel",MapLocationKind.Dungeon,new(8,.45f,16),new(8,.06f,16),false),
         new("loc.citadel.ashen_archive","hollow_citadel","أرشيف الرماد","Ashen Archive",MapLocationKind.Dungeon,new(-7,.45f,14),new(-7,.06f,14),false),
         new("loc.citadel.void_vault","hollow_citadel","قبو الفراغ","Void Vault",MapLocationKind.Secret,new(7,.45f,14),new(7,.06f,14),false),
@@ -1021,7 +1021,12 @@ public static class GameCatalog
         new("loc.ember.ashfall_camp","ember_scar","مخيم آشْفول","Ashfall Camp",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
         new("loc.frost.frostholm_refuge","frostveil","ملاذ فروستهولم","Frostholm Refuge",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
         new("loc.mire.reedwater_landing","drowned_mire","مرسى ريدووتر","Reedwater Landing",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
-        new("loc.citadel.last_vigil","hollow_citadel","مأوى الحراسة الأخيرة","Last Vigil Refuge",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false)
+        new("loc.citadel.last_vigil","hollow_citadel","مأوى الحراسة الأخيرة","Last Vigil Refuge",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
+        new("loc.ember.ashwatch_outpost","ember_scar","موقع مراقبة آشواتش","Ashwatch Outpost",MapLocationKind.Landmark,new(38,.45f,34),new(38,.06f,34),false),
+        new("loc.frost.windward_monastery","frostveil","دير الرياح","Windward Monastery",MapLocationKind.Landmark,new(-39,.45f,36),new(-39,.06f,36),false),
+        new("loc.mire.outer_reedwater_landing","drowned_mire","مرسى القصب الخارجي","Outer Reedwater Landing",MapLocationKind.Village,new(39,.45f,-36),new(39,.06f,-36),false),
+        new("loc.citadel.outer_ossuary","hollow_citadel","مدفن الحراسة الأخيرة","Outer Ossuary",MapLocationKind.Dungeon,new(39,.45f,36),new(39,.06f,36),false),
+        new("loc.citadel.outer_watch","hollow_citadel","برج الحراسة المنهار","Outer Watch-post",MapLocationKind.Secret,new(-40,.45f,-36),new(-40,.06f,-36),false)
     ];
 
     private static readonly IReadOnlyDictionary<string, string> RegionAliases =

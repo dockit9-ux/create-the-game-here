@@ -186,6 +186,16 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("new(-40, 6, 34)", population)
         self.assertIn("new(39, 5, -36)", population)
         self.assertIn("new(39, 6, 36)", population)
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        for point in (
+            "loc.ember.ashwatch_outpost", "loc.frost.windward_monastery",
+            "loc.mire.outer_reedwater_landing", "loc.citadel.outer_ossuary",
+            "loc.citadel.outer_watch",
+        ):
+            self.assertIn(point, catalog)
+        self.assertIn('new(-40,.45f,34)', catalog)
+        self.assertIn('new(39,.45f,-36)', catalog)
+        self.assertIn("Math.Abs(Math.Abs(x) - 18f) < 1.4f", streamer)
 
     def test_all_five_biomes_stream_multimesh_ground_cover_through_worker_thread_pool(self):
         streamer = read("godot/Scripts/World/RegionalFoliageStreamer.cs")

@@ -565,7 +565,9 @@ public partial class RegionalFoliageStreamer : Node3D
                 return boardwalkClear && !centralWaterChannel;
             case "hollow_citadel":
                 bool keepFootprint = Math.Abs(x) < 7.5f && z > 0f && z < 15f;
-                bool outerWallBand = Math.Abs(x) > 16.8f || Math.Abs(z) > 16.8f;
+                bool outerWallBand =
+                    Math.Abs(Math.Abs(x) - 18f) < 1.4f ||
+                    Math.Abs(Math.Abs(z) - 18f) < 1.4f;
                 bool riftApproach = DistanceToPolyline(x, z,
                     (-18f, -18f), (-12f, -14f), (-6f, -9f), (0f, -4f)) < 2.8f;
                 return !keepFootprint && !outerWallBand && !riftApproach;
