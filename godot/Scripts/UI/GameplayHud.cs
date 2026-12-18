@@ -30,6 +30,8 @@ public partial class GameplayHud : CanvasLayer
     private Label _criticalHitFeedback = null!;
     private float _criticalFeedbackRemaining;
 
+    private Control? _hudRoot;
+    private float _lastAppliedHudOpacity = -1f;
     private Control? _pausePanel;
     private PanelContainer? _pauseSettingsPanel;
     private PanelContainer? _popupPanel;
@@ -192,6 +194,7 @@ public partial class GameplayHud : CanvasLayer
     private void BuildInterface()
     {
         var root = new Control();
+        _hudRoot = root;
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.MouseFilter = Control.MouseFilterEnum.Pass;
         AddChild(root);
@@ -369,6 +372,7 @@ public partial class GameplayHud : CanvasLayer
 
     public override void _Process(double delta)
     {
+        ApplyHudOpacity();
         if (_criticalFeedbackRemaining > 0)
         {
             _criticalFeedbackRemaining = Math.Max(0, _criticalFeedbackRemaining - (float)delta);
@@ -380,6 +384,17 @@ public partial class GameplayHud : CanvasLayer
         if (_refreshClock < .2) return;
         _refreshClock = 0;
         RefreshStatus();
+    }
+
+    private void ApplyHudOpacity()
+    {
+        if (_hudRoot is null || !GodotObject.IsInstanceValid(_hudRoot))
+            return;
+        float alpha = Mathf.Clamp(GameState.Instance.HudOpacity, .25f, 1f);
+        if (Math.Abs(alpha - _lastAppliedHudOpacity) < .005f)
+            return;
+        _hudRoot.Modulate = new Color(1f, 1f, 1f, alpha);
+        _lastAppliedHudOpacity = alpha;
     }
 
     private void OnCriticalStrikeLanded()
@@ -418,6 +433,14 @@ public partial class GameplayHud : CanvasLayer
         _region.Text = $"{LocaleService.Instance.Text("region")}: {(english ? region.NameEn : region.NameAr)}";
 
         _interactionPrompt.Text = _player.CurrentInteractionPrompt;
+        var connectedControllers = Input.GetConnectedJoypads();
+        if (!string.IsNullOrWhiteSpace(_interactionPrompt.Text) && connectedControllers.Count > 0)
+        {
+            string controllerName = Input.GetJoyName(connectedControllers[0]);
+            bool playStation = controllerName.Contains("Sony", StringComparison.OrdinalIgnoreCase) ||
+                controllerName.Contains("PlayStation", StringComparison.OrdinalIgnoreCase);
+            _interactionPrompt.Text = $"{(playStation ? "□" : "X")}  {_interactionPrompt.Text}";
+        }
         _interactionPrompt.Visible = !string.IsNullOrWhiteSpace(_interactionPrompt.Text);
 
         IReadOnlyList<string> journal = QuestService.Instance.GetJournalLines(english);
@@ -1033,6 +1056,14 @@ public partial class GameplayHud : CanvasLayer
             });
 
         AddSection(column, english ? "Controls & accessibility" : "التحكم وإمكانية الوصول");
+        AddInGameSlider(column, english ? "HUD opacity" : "شفافية واجهة اللعب",
+            .25, 1, .05, GameState.Instance.HudOpacity,
+            value =>
+            {
+                GameState.Instance.HudOpacity = (float)value;
+                ApplyHudOpacity();
+                SaveService.Instance.RequestAutosave();
+            });
         AddInGameSlider(column, english ? "Camera sensitivity" : "حساسية الكاميرا",
             .02, .3, .01, GameState.Instance.CameraSensitivity,
             value =>
@@ -1045,6 +1076,20 @@ public partial class GameplayHud : CanvasLayer
             value =>
             {
                 GameState.Instance.ControlScale = (float)value;
+                SaveService.Instance.RequestAutosave();
+            });
+        AddInGameToggle(column, english ? "Invert camera Y-axis" : "عكس محور الكاميرا العمودي",
+            GameState.Instance.InvertCameraY,
+            value =>
+            {
+                GameState.Instance.InvertCameraY = value;
+                SaveService.Instance.RequestAutosave();
+            });
+        AddInGameToggle(column, english ? "Aim assist" : "مساعدة التصويب",
+            GameState.Instance.AimAssistEnabled,
+            value =>
+            {
+                GameState.Instance.AimAssistEnabled = value;
                 SaveService.Instance.RequestAutosave();
             });
         AddInGameToggle(column, english ? "Left-handed layout" : "واجهة اليد اليسرى",
