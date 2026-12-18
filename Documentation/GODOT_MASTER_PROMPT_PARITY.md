@@ -228,3 +228,11 @@ The acceptance contract now matches the intended scene architecture. Each expand
 ## Ground-cover PBR binding (2026-12-18)
 
 The dynamic grass and wildflower MultiMeshes now use the cached biome foliage map set instead of a flat shader tint: tileable albedo, tangent normal and packed ORM, with separate ground-cover/flower roughness, translucency and wind response. The map factory remains shared with the dynamic canopy and imported world materials, avoiding duplicate texture generation per cell.
+
+
+## Ambient wildlife and biome bird ecology (2026-12-18)
+
+- Every region now receives a dedicated RegionalWildlifeStreamer alongside ground cover and canopy. The current ambient fauna layer is one bird flock per active region, with distinct silhouettes/colors and species identifiers: canopy swifts, ash kites, frost gulls, marsh herons and Rift crows.
+- The flock is a single MultiMesh draw call with per-instance colour/phase and GPU vertex-wing animation. Its V formation follows a smooth orbit around the player at a terrain-relative altitude; weather changes altitude, flight path speed and wing cadence.
+- Low/Medium/High/Ultra tiers cap the number of visible birds from 2–14. The flock is non-physical (no collision bodies, navigation agents or per-bird Nodes), is hidden when its region is not committed and rebuilds on quality changes.
+- This is ambient aerial wildlife, not a complete animal ecosystem. Ground mammals, predators/prey interactions, flocking AI, nests, animal quests and recorded animal calls remain future acceptance items; the flock's appearance and visual distance need Android device review.

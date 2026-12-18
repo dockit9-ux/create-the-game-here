@@ -449,6 +449,18 @@ public partial class TestRunner : Node
         Check(canopyBudgetScalesAcrossAndroidTiers,
             "biome_canopy_streaming_uses_quality_scaled_tree_budgets_and_species_cluster_profiles");
 
+        bool ambientWildlifeBudgetsScaleAcrossAndroidTiers =
+            GameCatalog.Regions.All(region =>
+                RegionalWildlifeStreamer.GetBirdBudget(region.Id, "low") >= 2 &&
+                RegionalWildlifeStreamer.GetBirdBudget(region.Id, "ultra") >=
+                    RegionalWildlifeStreamer.GetBirdBudget(region.Id, "low")) &&
+            RegionalWildlifeStreamer.GetBirdBudget("verdant_reach", "ultra") >
+                RegionalWildlifeStreamer.GetBirdBudget("verdant_reach", "low") &&
+            RegionalWildlifeStreamer.GetBiomeBirdColor("frostveil") !=
+                RegionalWildlifeStreamer.GetBiomeBirdColor("hollow_citadel");
+        Check(ambientWildlifeBudgetsScaleAcrossAndroidTiers,
+            "ambient_bird_flocks_use_biome_species_colors_and_android_quality_budgets");
+
         bool chunkCoordinateMathIsCorrect =
             lowerLeftCellCenter.DistanceTo(new Vector2(-42f, -42f)) < .001f &&
             upperRightCellCenter.DistanceTo(new Vector2(42f, 42f)) < .001f &&

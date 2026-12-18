@@ -55,3 +55,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Bound the asynchronously streamed grass and flower MultiMeshes to the same cached biome PBR texture set used by canopies: Albedo, tangent Normal and packed ORM. Ground-cover and flower materials now have distinct roughness, translucency and GPU wind profiles. | Awaiting source/C# compile, Godot resource import and gameplay/save smoke verification. | No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added RegionalWildlifeStreamer to all five region compositions. It creates biome-specific ambient bird silhouettes as a single MultiMesh draw call, with per-instance phase data and GPU wing flapping; V-formation and orbital flock motion follow a deterministic path near the player. Bird count, flight altitude, orbital speed and flap rate scale with Android quality and weather. It creates no physics bodies or per-bird scene nodes. | Awaiting source/C# compile, resource shader import and gameplay/save smoke tests. Visual review and Android device frame/thermal profiling remain open. No APK. |

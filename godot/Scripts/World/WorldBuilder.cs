@@ -143,6 +143,11 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         var canopyStreamer = new RegionalCanopyStreamer { Name = "RegionalCanopyStreamer" };
         canopyStreamer.ConfigureRegion(_region.Id);
         AddChild(canopyStreamer);
+
+        var wildlifeStreamer = new RegionalWildlifeStreamer { Name = "RegionalWildlifeStreamer" };
+        wildlifeStreamer.ConfigureRegion(_region.Id);
+        AddChild(wildlifeStreamer);
+
         ApplyRuntimeLodScale(artRoot, Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f));
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();

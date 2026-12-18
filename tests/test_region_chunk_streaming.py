@@ -14,6 +14,8 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
     def setUpClass(cls):
         cls.streamer = read("godot/Scripts/World/RegionalEnvironmentChunkStreamer.cs")
         cls.canopy = read("godot/Scripts/World/RegionalCanopyStreamer.cs")
+        cls.wildlife = read("godot/Scripts/World/RegionalWildlifeStreamer.cs")
+        cls.wildlife_shader = read("godot/shaders/eotr_ambient_bird.gdshader")
         cls.builder = read("godot/Scripts/World/WorldBuilder.cs")
         cls.catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
         cls.plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
@@ -44,6 +46,28 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn('"GroundCover"', foliage)
         self.assertIn('"WildFlower"', foliage)
         self.assertIn("textures.Compression", foliage)
+
+    def test_each_region_streams_a_quality_scaled_gpu_ambient_bird_flock(self):
+        self.assertIn("RegionalWildlifeStreamer", self.builder)
+        self.assertIn("wildlifeStreamer.ConfigureRegion(_region.Id)", self.builder)
+        self.assertIn("new MultiMesh", self.wildlife)
+        self.assertIn("UseCustomData = true", self.wildlife)
+        self.assertIn("GetBirdBudget", self.wildlife)
+        self.assertIn("GetFlightAltitude", self.wildlife)
+        self.assertIn("ActiveWeatherProfile", self.wildlife)
+        self.assertIn("world_wildlife", self.wildlife)
+        for species in ("canopy_swifts", "ash_kites", "frost_gulls",
+                        "marsh_herons", "rift_crows"):
+            self.assertIn(species, self.wildlife)
+
+    def test_ambient_birds_use_gpu_wing_animation_without_rigid_bodies(self):
+        self.assertIn("UV2.x", self.wildlife_shader)
+        self.assertIn("INSTANCE_CUSTOM.x", self.wildlife_shader)
+        self.assertIn("VERTEX.y +=", self.wildlife_shader)
+        self.assertIn("wing_flap_speed", self.wildlife_shader)
+        self.assertNotIn("RigidBody3D", self.wildlife)
+        self.assertNotIn("CharacterBody3D", self.wildlife)
+        self.assertIn("CastShadow = GeometryInstance3D.ShadowCastingSetting.Off", self.wildlife)
 
     def test_biome_canopy_streamer_is_part_of_each_runtime_region(self):
         self.assertIn("RegionalCanopyStreamer", self.builder)

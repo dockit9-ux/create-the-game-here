@@ -245,3 +245,8 @@ The new runtime detail layer adds face/eye elements, layered armour, waist panel
 ### Detail-layer test correction
 
 The first run after adding hero details ran 334 tests: 333 passed and one source test expected side-bone names as literal Attach calls, whereas the implementation iterates a bone/side pair table. The regression now checks that table. The runtime layer also rejects repeat application when an EOTR_AAA attachment already exists. Godot compilation/import/smoke verification is pending.
+
+
+## Ambient wildlife implementation (pending run #691)
+
+Every region now attaches one biome-specific bird flock through a MultiMesh and GPU wing-animation shader. C# and Python tests assert that its count scales with Android quality, weather affects its flight profile, one flock uses no rigid-body/node-per-bird simulation and all five region species identities are selected. Target-device frame-time, visibility distance and thermal cost remain unmeasured; this does not close full animal-ecosystem requirements.
