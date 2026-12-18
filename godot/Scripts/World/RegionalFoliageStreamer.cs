@@ -41,6 +41,9 @@ public partial class RegionalFoliageStreamer : Node3D
     private bool _configured;
     private bool _shuttingDown;
     private bool _wasCommitted;
+    private bool _qualityRebuildPending;
+    private int _streamGeneration = 1;
+    private string _activeQualityPreset = "";
 
     public string RegionId => _regionId;
     public int LoadedChunkCount => _loaded.Count;
@@ -67,7 +70,7 @@ public partial class RegionalFoliageStreamer : Node3D
 
     private readonly record struct ChunkRequest(
         string RegionId, Vector2I Key, int Distance, int GrassBudget,
-        int FlowerBudget, int Seed, float HalfExtent);
+        int FlowerBudget, int Seed, float HalfExtent, int Generation);
 
     private readonly record struct VegetationInstance(
         Vector3 LocalPosition, float Yaw, Vector3 Scale, Color Tint, Color CustomData);
@@ -103,6 +106,9 @@ public partial class RegionalFoliageStreamer : Node3D
             return;
         }
 
+        _activeQualityPreset = MobilePerformanceProfile.NormalizePreset(GameState.Instance.QualityPreset);
+        GameState.Instance.SettingsChanged += OnSettingsChanged;
+
         _grassMesh = BuildGrassTuftMesh();
         _flowerMesh = _regionId == "verdant_reach" ? BuildFlowerMesh() : null;
         _grassMaterial = BuildFoliageMaterial(GetGrassColor(_regionId), .075f);
@@ -133,10 +139,29 @@ public partial class RegionalFoliageStreamer : Node3D
         }
 
         if (!_wasCommitted)
-        {
             _wasCommitted = true;
-            RefreshDesiredChunks(force: true);
+
+        if (_qualityRebuildPending)
+        {
+            // Settings changes invalidate the previous density generation. Let
+            // outstanding CPU-only jobs finish, discard them, then build the
+            // active radius with the newly selected quality budget.
+            PollWorkerJobs();
+            bool staleJobsRemain = _jobs.Values.Any(job =>
+                job.Request.Generation != _streamGeneration);
+            if (!staleJobsRemain)
+            {
+                _qualityRebuildPending = false;
+                _lastCenter = new Vector2I(int.MinValue, int.MinValue);
+                RefreshDesiredChunks(force: true);
+            }
+
+            StartQueuedJobs();
+            return;
         }
+
+        if (_lastCenter.X == int.MinValue)
+            RefreshDesiredChunks(force: true);
 
         _refreshClock += (float)delta;
         if (_refreshClock >= RefreshInterval)
@@ -147,6 +172,35 @@ public partial class RegionalFoliageStreamer : Node3D
 
         PollWorkerJobs();
         StartQueuedJobs();
+    }
+
+    private void OnSettingsChanged()
+    {
+        if (_shuttingDown || GameState.Instance is null)
+            return;
+
+        string nextPreset = MobilePerformanceProfile.NormalizePreset(GameState.Instance.QualityPreset);
+        if (string.IsNullOrEmpty(nextPreset))
+            nextPreset = "medium";
+        if (string.Equals(nextPreset, _activeQualityPreset, StringComparison.Ordinal))
+            return;
+
+        _activeQualityPreset = nextPreset;
+        _streamGeneration++;
+        _qualityRebuildPending = true;
+        _queue.Clear();
+        _queuedKeys.Clear();
+        _desiredKeys.Clear();
+
+        foreach (ChunkVisual visual in _loaded.Values)
+        {
+            if (GodotObject.IsInstanceValid(visual.Root))
+                visual.Root.QueueFree();
+        }
+        _loaded.Clear();
+
+        GD.Print($"[EOTR][FOLIAGE] Quality changed to {nextPreset}; " +
+            $"invalidated foliage generation {_streamGeneration}.");
     }
 
     private void DeactivateStreamingRegion()
@@ -168,6 +222,8 @@ public partial class RegionalFoliageStreamer : Node3D
     public override void _ExitTree()
     {
         _shuttingDown = true;
+        if (GameState.Instance is not null && GodotObject.IsInstanceValid(GameState.Instance))
+            GameState.Instance.SettingsChanged -= OnSettingsChanged;
 
         // Every WorkerThreadPool task must be awaited so its closure/result can be
         // released deterministically. Worker code never touches Godot Objects.
@@ -259,7 +315,8 @@ public partial class RegionalFoliageStreamer : Node3D
                     : 0;
                 requests.Add(new ChunkRequest(
                     _regionId, key, distance, grassBudget, flowerBudget,
-                    StableChunkSeed(_regionId, x, z), GetRegionHalfExtent(_regionId)));
+                    StableChunkSeed(_regionId, x, z), GetRegionHalfExtent(_regionId),
+                    _streamGeneration));
             }
         }
 
@@ -293,7 +350,8 @@ public partial class RegionalFoliageStreamer : Node3D
             ChunkRequest request = _queue.Dequeue();
             _queuedKeys.Remove(request.Key);
 
-            if (!_desiredKeys.Contains(request.Key) || _loaded.ContainsKey(request.Key) ||
+            if (request.Generation != _streamGeneration ||
+                !_desiredKeys.Contains(request.Key) || _loaded.ContainsKey(request.Key) ||
                 _jobs.ContainsKey(request.Key))
                 continue;
 
@@ -348,7 +406,8 @@ public partial class RegionalFoliageStreamer : Node3D
                 continue;
             }
 
-            if (!_desiredKeys.Contains(key) || _loaded.ContainsKey(key))
+            if (job.Request.Generation != _streamGeneration ||
+                !_desiredKeys.Contains(key) || _loaded.ContainsKey(key))
                 continue;
 
             CreateChunkVisual(job.Request, job.Result);

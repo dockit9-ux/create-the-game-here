@@ -2800,8 +2800,17 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
             bool cellWasBuilt = streamer.LoadedChunkCount > 0;
-            bool instancesWereUploaded = streamer.ActiveGrassInstanceCount >= 100;
-            return cellWasBuilt && instancesWereUploaded;
+            int lowDensityInstances = streamer.ActiveGrassInstanceCount;
+            bool instancesWereUploaded = lowDensityInstances >= 100;
+
+            state.QualityPreset = "ultra";
+            state.NotifySettingsChanged();
+            for (int frame = 0; frame < 120 && streamer.ActiveGrassInstanceCount < 500; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            bool qualityDensityChanged = streamer.ActiveGrassInstanceCount >= 500 &&
+                streamer.ActiveGrassInstanceCount > lowDensityInstances;
+            return cellWasBuilt && instancesWereUploaded && qualityDensityChanged;
         }
         finally
         {
