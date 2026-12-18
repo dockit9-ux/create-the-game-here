@@ -17,9 +17,11 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
 
     def test_detail_layer_uses_the_preserved_skeleton_and_named_bone_attachments(self):
         self.assertIn("new BoneAttachment3D", self.layer)
-        for bone in ("Head", "Chest", "Hips", "LeftShoulder", "RightShoulder",
-                     "LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg"):
+        for bone in ("Head", "Chest", "Hips"):
             self.assertIn(f'Attach(skeleton, "{bone}")', self.layer)
+        for bone in ("LeftShoulder", "RightShoulder", "LeftLowerArm",
+                     "RightLowerArm", "LeftLowerLeg", "RightLowerLeg"):
+            self.assertIn(f'("{bone}",', self.layer)
 
     def test_all_four_forms_have_unique_palettes_and_mantle_profiles(self):
         for form in ("wildheart_ascension", "astral_ascendant", "rift_sovereign"):

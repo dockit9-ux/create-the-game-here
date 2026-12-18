@@ -46,3 +46,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added a non-destructive hero detail layer bound to the preserved hero Skeleton3D: form-specific eye/face components, chest sigils, layered shoulder plates, forearm and shin shells, segmented waist armour, and a 10x10 GPU-wind cloth mantle. Original FBX meshes, Skin, clips, AnimationTree and foot IK remain unchanged. | Awaiting Godot 4.8 Mono compile/import and gameplay/save smoke verification for this new layer. No APK. | No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected the hero detail regression test to validate side-specific bone names in paired bone/side tables and tightened idempotence: an existing EOTR_AAA attachment prevents a second detail pass on the same skeleton. | First source run executed 334 tests; 333 passed and one new assertion incorrectly expected looped bone names as direct Attach calls. Implementation did not reach compilation because the source gate stopped first. | No APK. |

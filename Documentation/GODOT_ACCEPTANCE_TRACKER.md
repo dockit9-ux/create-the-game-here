@@ -240,3 +240,8 @@ Run #682 passed C# compilation, full 137-FBX import, generated 4/4 expanded regi
 ## Hero rig-attached detail layer
 
 The new runtime detail layer adds face/eye elements, layered armour, waist panels and a form-specific GPU-wind cape to the original Skeleton3D. Before acceptance it must compile under Godot 4.8 Mono, import the cloth shader without errors, and pass Python source regressions plus Godot gameplay/save smoke tests. Android frame/thermal and visual review remain open.
+
+
+### Detail-layer test correction
+
+The first run after adding hero details ran 334 tests: 333 passed and one source test expected side-bone names as literal Attach calls, whereas the implementation iterates a bone/side pair table. The regression now checks that table. The runtime layer also rejects repeat application when an EOTR_AAA attachment already exists. Godot compilation/import/smoke verification is pending.

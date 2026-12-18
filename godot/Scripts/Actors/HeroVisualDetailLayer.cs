@@ -20,7 +20,7 @@ public static class HeroVisualDetailLayer
         if (!GodotObject.IsInstanceValid(skeleton) || !skeleton.IsInsideTree())
             return 0;
         if (skeleton.GetChildren().Any(child =>
-            child.Name.ToString() == "EOTR_AAA_Hero_DetailLayer"))
+            child.Name.ToString().StartsWith("EOTR_AAA_", StringComparison.Ordinal)))
             return 0;
 
         string form = CanonicalForm(importedModelName);
