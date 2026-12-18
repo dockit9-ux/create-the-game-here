@@ -1988,7 +1988,8 @@ public partial class TestRunner : Node
                     animationDriver.HasAnimationTree;
                 bool hasLocomotionBlend = animationDriver.HasLocomotionBlendSpace;
                 bool hasUpperBodyLayer = animationDriver.HasUpperBodyLayer &&
-                    animationDriver.UpperBodyFilterTrackCount >= 8;
+                    animationDriver.UpperBodyFilterTrackCount >= 8 &&
+                    animationDriver.HasRequiredUpperBodyTrackCoverage;
                 bool hasRequiredStates = animationDriver.AnimationStateCount >= 12;
                 bool hasBaseClips = animationDriver.HasClip("Idle") &&
                     animationDriver.HasClip("Walk") && animationDriver.HasClip("Run");

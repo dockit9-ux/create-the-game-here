@@ -36,6 +36,13 @@ public partial class HeroAnimationDriver : Node
     private bool _upperActionLocked;
     private string _upperLockedState = "";
     private int _upperBodyFilterTrackCount;
+    private readonly HashSet<string> _upperBodyMatchedBoneNames =
+        new(StringComparer.OrdinalIgnoreCase);
+    private static readonly string[] RequiredUpperBodyTrackBones =
+    [
+        "Spine", "Chest", "LeftShoulder", "LeftUpperArm", "LeftLowerArm",
+        "RightShoulder", "RightUpperArm", "RightLowerArm"
+    ];
     private readonly Dictionary<string, StringName> _clipNames =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _available = new(StringComparer.OrdinalIgnoreCase);
@@ -70,6 +77,10 @@ public partial class HeroAnimationDriver : Node
     public bool IsActionLocked => _actionLocked || _upperActionLocked;
     public bool IsUpperBodyActionActive => _upperActionLocked;
     public int UpperBodyFilterTrackCount => _upperBodyFilterTrackCount;
+    public IReadOnlyCollection<string> UpperBodyMatchedBoneNames =>
+        _upperBodyMatchedBoneNames;
+    public bool HasRequiredUpperBodyTrackCoverage =>
+        RequiredUpperBodyTrackBones.All(_upperBodyMatchedBoneNames.Contains);
     public Vector2 CurrentLocomotionBlendPosition => _blendPosition;
     public bool HasUpperBodyLayer =>
         _upperPlayback is not null &&
@@ -129,6 +140,7 @@ public partial class HeroAnimationDriver : Node
         _upperActionLocked = false;
         _upperLockedState = "";
         _upperBodyFilterTrackCount = 0;
+        _upperBodyMatchedBoneNames.Clear();
         _footPlacementModifier = null;
         _footTargetsRoot = null;
         _boundSkeleton = null;
@@ -294,7 +306,7 @@ public partial class HeroAnimationDriver : Node
 
         var paths = new HashSet<string>(StringComparer.Ordinal);
         var allTrackPaths = new HashSet<string>(StringComparer.Ordinal);
-        var matchedBoneNames = new HashSet<string>(StringComparer.Ordinal);
+        _upperBodyMatchedBoneNames.Clear();
         foreach (StringName clipName in _animationPlayer.GetAnimationList())
         {
             Animation animation = _animationPlayer.GetAnimation(clipName);
@@ -315,7 +327,7 @@ public partial class HeroAnimationDriver : Node
                         continue;
 
                     string boneName = _boundSkeleton.GetBoneName(boneIndex).ToString();
-                    matchedBoneNames.Add(boneName);
+                    _upperBodyMatchedBoneNames.Add(boneName);
                     if (paths.Add(trackText))
                         layer.SetFilterPath(path, true);
                     matchedBone = true;
@@ -334,7 +346,7 @@ public partial class HeroAnimationDriver : Node
                     .Select(index => $"{_boundSkeleton.GetBoneName(index)}<-{_boundSkeleton.GetBoneParent(index)}"));
             string samples = string.Join(" | ", allTrackPaths.OrderBy(value => value).Take(48));
             GD.PushWarning($"[EOTR][ANIMATION][FILTER_DIAGNOSTIC] skeleton={_boundSkeleton.Name}; " +
-                $"spineRoot={spineRoot}; bones=[{bones}]; matched=[{string.Join(",", matchedBoneNames)}]; " +
+                $"spineRoot={spineRoot}; bones=[{bones}]; matched=[{string.Join(",", _upperBodyMatchedBoneNames)}]; " +
                 $"uniqueTrackPaths={allTrackPaths.Count}; samples=[{samples}]");
         }
 
