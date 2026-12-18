@@ -13,7 +13,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     private const string HeroPrefix = "res://art/characters/EOTR_Hero_";
     private const string EnvironmentPrefix = "res://art/verdant_reach/EOTR_VerdantReach_Environment_";
     private const string TerrainCollisionPath = "res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx";
-    private const string RegionPrefix = "res://art/regions/";
+    private const string RegionPrefix = "res://art/regions_aaa/";
 
     private static readonly string[] RequiredBoneNames =
     [

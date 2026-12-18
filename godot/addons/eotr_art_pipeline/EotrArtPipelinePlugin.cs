@@ -36,18 +36,18 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     private static readonly RegionArtSpec[] AdditionalRegions =
     [
-        new("ember_scar", "EmberScar", "res://art/regions/ember_scar/"),
-        new("frostveil", "Frostveil", "res://art/regions/frostveil/"),
-        new("drowned_mire", "DrownedMire", "res://art/regions/drowned_mire/"),
-        new("hollow_citadel", "HollowCitadel", "res://art/regions/hollow_citadel/")
+        new("ember_scar", "EmberScar", "res://art/regions_aaa/ember_scar/"),
+        new("frostveil", "Frostveil", "res://art/regions_aaa/frostveil/"),
+        new("drowned_mire", "DrownedMire", "res://art/regions_aaa/drowned_mire/"),
+        new("hollow_citadel", "HollowCitadel", "res://art/regions_aaa/hollow_citadel/")
     ];
 
     private static readonly string[] RequiredRegionFiles =
     [
-        "EOTR_{0}_Environment_LOD0.fbx",
-        "EOTR_{0}_Environment_LOD1.fbx",
-        "EOTR_{0}_Environment_LOD2.fbx",
-        "EOTR_{0}_TerrainCollision.fbx"
+        "EOTR_{0}_AAA_Environment_LOD0.fbx",
+        "EOTR_{0}_AAA_Environment_LOD1.fbx",
+        "EOTR_{0}_AAA_Environment_LOD2.fbx",
+        "EOTR_{0}_AAA_TerrainCollision.fbx"
     ];
 
     private sealed record ActorArtSpec(string Family, string Id, string FileName);
@@ -651,7 +651,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             collisionRoot.Visible = false;
             SetOwnerRecursively(collisionRoot, root);
 
-            string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_Art.tscn";
+            string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_AAA_Art.tscn";
             bool saved = SaveDerivedScene(root, destination);
             if (saved)
                 GD.Print($"[EOTR][ART] Region '{region.Id}' has original LOD0/1/2 and {collisionCount} collider(s).");

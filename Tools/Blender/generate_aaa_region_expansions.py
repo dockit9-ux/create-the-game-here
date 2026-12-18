@@ -43,7 +43,7 @@ REGIONS = (
 def parse_args():
     raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output-dir", default="Assets/EchoesOfTheRift/Art/Generated/Regions")
+    parser.add_argument("--output-dir", default="Assets/EchoesOfTheRift/Art/Generated/RegionsAAA")
     parser.add_argument("--source-dir", default="Tools/Blender/Generated/Source")
     parser.add_argument("--seed", type=int, default=261216)
     return parser.parse_args(raw)
@@ -674,12 +674,13 @@ def main():
         collision=terrain.copy()
         collision.data=terrain.data.copy()
         collection.objects.link(collision)
-        collision.name=f"EOTR_{short_name}_TerrainCollision"
+        collision.name=f"{asset_prefix}_TerrainCollision"
         collision.data.name=collision.name+"_Mesh"
         collision.data.materials.clear()
         collision["eotr_asset_role"]="Terrain-only collision mesh; no render materials"
         objects=[terrain]+props
-        combined=join_region_meshes(collection,objects,f"EOTR_{short_name}_Environment_LOD0")
+        asset_prefix=f"EOTR_{short_name}_AAA"
+        combined=join_region_meshes(collection,objects,f"{asset_prefix}_Environment_LOD0")
         region_dir=output/region_id
         region_dir.mkdir(parents=True,exist_ok=True)
         lod_ratios=(("LOD0",1.0),("LOD1",.54),("LOD2",.26))
@@ -690,14 +691,14 @@ def main():
                 lod_obj=combined.copy()
                 lod_obj.data=combined.data.copy()
                 collection.objects.link(lod_obj)
-                lod_obj.name=f"EOTR_{short_name}_Environment_{lod_name}"
+                lod_obj.name=f"{asset_prefix}_Environment_{lod_name}"
                 modifier=lod_obj.modifiers.new("Mobile LOD reduction","DECIMATE")
                 modifier.ratio=ratio
                 bpy.ops.object.select_all(action="DESELECT")
                 lod_obj.select_set(True)
                 bpy.context.view_layer.objects.active=lod_obj
                 bpy.ops.object.modifier_apply(modifier=modifier.name)
-            filename=f"EOTR_{short_name}_Environment_{lod_name}.fbx"
+            filename=f"{asset_prefix}_Environment_{lod_name}.fbx"
             filepath=region_dir/filename
             export_fbx(filepath,lod_obj)
             records.append({
@@ -708,7 +709,7 @@ def main():
                 "materials":sorted({mat.name for mat in lod_obj.data.materials if mat}),
                 "sha256":sha256(filepath)
             })
-        collision_path=region_dir/f"EOTR_{short_name}_TerrainCollision.fbx"
+        collision_path=region_dir/f"{asset_prefix}_TerrainCollision.fbx"
         export_fbx(collision_path,collision)
         records.append({
             "name":collision_path.stem,"path":f"{region_id}/{collision_path.name}",

@@ -143,7 +143,7 @@ jobs:
             Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
             --python-exit-code 1 \
             --python "$REGION_GENERATOR" -- \
-            --output-dir Assets/EchoesOfTheRift/Art/Generated/Regions \
+            --output-dir Assets/EchoesOfTheRift/Art/Generated/RegionsAAA \
             --source-dir Tools/Blender/Generated/Source
 
       - name: Validate all 16 new FBX assets, regions and hashes
@@ -155,7 +155,7 @@ jobs:
           import json
           from pathlib import Path
 
-          root = Path("Assets/EchoesOfTheRift/Art/Generated/Regions")
+          root = Path("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA")
           manifest_path = root / "EOTR_Region_Expansion_Manifest.json"
           manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
           expected = {"ember_scar", "frostveil", "drowned_mire", "hollow_citadel"}
@@ -225,16 +225,16 @@ jobs:
           import shutil
           from pathlib import Path
 
-          source_root = Path("Assets/EchoesOfTheRift/Art/Generated/Regions")
+          source_root = Path("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA")
           manifest = json.loads((source_root / "EOTR_Region_Expansion_Manifest.json").read_text())
-          destination_root = Path("godot/art/regions")
+          destination_root = Path("godot/art/regions_aaa")
           for asset in manifest["assets"]:
               source = source_root / asset["path"]
               destination = destination_root / asset["region"] / source.name
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(source, destination)
 
-          print("Copied only the 16 additive regional FBX exports into Godot; existing actor rigs were not regenerated or overwritten.")
+          print("Copied only the 16 uniquely named AAA regional FBX exports into godot/art/regions_aaa; existing actor rigs were not regenerated or overwritten.")
           PY
 
       - name: Run repository and source-preservation checks
@@ -252,7 +252,7 @@ jobs:
           git add \
             Assets/EchoesOfTheRift/Art/Generated/Regions \
             Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
-            godot/art/regions
+            godot/art/regions_aaa
 
           if git diff --cached --quiet; then
             echo "All additive regional exports are already current."

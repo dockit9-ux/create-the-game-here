@@ -29,30 +29,30 @@ public static class RegionSceneCatalog
             ["ember_scar"] = new(
                 "ember_scar",
                 "res://scenes/regions/ember_scar.tscn",
-                "res://scenes/generated/regions/EOTR_EmberScar_Art.tscn",
-                "res://art/regions/ember_scar/",
-                "EOTR_EmberScar"),
+                "res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn",
+                "res://art/regions_aaa/ember_scar/",
+                "EOTR_EmberScar_AAA"),
 
             ["frostveil"] = new(
                 "frostveil",
                 "res://scenes/regions/frostveil.tscn",
-                "res://scenes/generated/regions/EOTR_Frostveil_Art.tscn",
-                "res://art/regions/frostveil/",
-                "EOTR_Frostveil"),
+                "res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn",
+                "res://art/regions_aaa/frostveil/",
+                "EOTR_Frostveil_AAA"),
 
             ["drowned_mire"] = new(
                 "drowned_mire",
                 "res://scenes/regions/drowned_mire.tscn",
-                "res://scenes/generated/regions/EOTR_DrownedMire_Art.tscn",
-                "res://art/regions/drowned_mire/",
-                "EOTR_DrownedMire"),
+                "res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn",
+                "res://art/regions_aaa/drowned_mire/",
+                "EOTR_DrownedMire_AAA"),
 
             ["hollow_citadel"] = new(
                 "hollow_citadel",
                 "res://scenes/regions/hollow_citadel.tscn",
-                "res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn",
-                "res://art/regions/hollow_citadel/",
-                "EOTR_HollowCitadel")
+                "res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn",
+                "res://art/regions_aaa/hollow_citadel/",
+                "EOTR_HollowCitadel_AAA")
         };
 
     public static bool TryGetDefinition(string regionId, out RegionSceneDefinition definition)
