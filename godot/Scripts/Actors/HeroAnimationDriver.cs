@@ -11,6 +11,7 @@ namespace EchoesOfTheRift.Actors;
 public partial class HeroAnimationDriver : Node
 {
     private const string LocomotionState = "Locomotion";
+    private const string UpperIdleState = "UpperIdle";
     private static readonly HashSet<string> LocomotionClips = new(StringComparer.OrdinalIgnoreCase)
     {
         "Idle", "Walk", "Run", "Jump", "Fall"
@@ -23,9 +24,18 @@ public partial class HeroAnimationDriver : Node
         "Block", "Victory", "Defeat", "Transform", "Transform_End"
     };
 
+    private static readonly HashSet<string> FullBodyActionStates = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Dodge", "Victory", "Defeat", "Transform", "Transform_End"
+    };
+
     private AnimationPlayer? _animationPlayer;
     private AnimationTree? _animationTree;
     private AnimationNodeStateMachinePlayback? _playback;
+    private AnimationNodeStateMachinePlayback? _upperPlayback;
+    private bool _upperActionLocked;
+    private string _upperLockedState = "";
+    private int _upperBodyFilterTrackCount;
     private readonly Dictionary<string, StringName> _clipNames =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _available = new(StringComparer.OrdinalIgnoreCase);
@@ -57,7 +67,17 @@ public partial class HeroAnimationDriver : Node
         GodotObject.IsInstanceValid(_animationTree) &&
         _animationTree.Active;
     public bool HasAnimationTree => HasOriginalAnimationRig;
-    public bool IsActionLocked => _actionLocked;
+    public bool IsActionLocked => _actionLocked || _upperActionLocked;
+    public bool IsUpperBodyActionActive => _upperActionLocked;
+    public int UpperBodyFilterTrackCount => _upperBodyFilterTrackCount;
+    public Vector2 CurrentLocomotionBlendPosition => _blendPosition;
+    public bool HasUpperBodyLayer =>
+        _upperPlayback is not null &&
+        GodotObject.IsInstanceValid(_upperPlayback) &&
+        _animationTree?.TreeRoot is AnimationNodeBlendTree blendTree &&
+        blendTree.GetNode("UpperBodyLayer") is AnimationNodeBlend2 layer &&
+        layer.FilterEnabled &&
+        _upperBodyFilterTrackCount > 0;
     public bool HasFootPlacementIK =>
         _footPlacementModifier is not null &&
         GodotObject.IsInstanceValid(_footPlacementModifier) &&
@@ -67,23 +87,36 @@ public partial class HeroAnimationDriver : Node
     public bool HasLocomotionBlendSpace =>
         LocomotionBlendPointCount == 5 && LocomotionNodeType == nameof(AnimationNodeBlendSpace2D);
     public int LocomotionBlendPointCount =>
-        _animationTree?.TreeRoot is AnimationNodeStateMachine root &&
+        _animationTree?.TreeRoot is AnimationNodeBlendTree graph &&
+        graph.GetNode("Base") is AnimationNodeStateMachine root &&
         root.GetNode(LocomotionState) is AnimationNodeBlendSpace2D blend
             ? blend.GetBlendPointCount()
             : 0;
     public string AnimationTreeRootType => _animationTree?.TreeRoot?.GetType().Name ?? "";
     public string LocomotionNodeType =>
-        _animationTree?.TreeRoot is AnimationNodeStateMachine root
+        _animationTree?.TreeRoot is AnimationNodeBlendTree graph &&
+        graph.GetNode("Base") is AnimationNodeStateMachine root
             ? root.GetNode(LocomotionState)?.GetType().Name ?? ""
             : "";
     public int AnimationStateCount =>
-        _animationTree?.TreeRoot is AnimationNodeStateMachine machine
-            ? machine.GetNodeList().Count
+        _animationTree?.TreeRoot is AnimationNodeBlendTree graph &&
+        graph.GetNode("Base") is AnimationNodeStateMachine baseMachine &&
+        graph.GetNode("UpperActions") is AnimationNodeStateMachine upperMachine
+            ? baseMachine.GetNodeList().Count + upperMachine.GetNodeList().Count
             : 0;
-    public string CurrentAnimationState =>
-        _playback is not null && GodotObject.IsInstanceValid(_playback)
-            ? _playback.GetCurrentNode().ToString()
-            : "";
+    public string CurrentAnimationState
+    {
+        get
+        {
+            if (_actionLocked && _playback is not null && GodotObject.IsInstanceValid(_playback))
+                return _playback.GetCurrentNode().ToString();
+            if (_upperActionLocked && _upperPlayback is not null && GodotObject.IsInstanceValid(_upperPlayback))
+                return _upperPlayback.GetCurrentNode().ToString();
+            return _playback is not null && GodotObject.IsInstanceValid(_playback)
+                ? _playback.GetCurrentNode().ToString()
+                : "";
+        }
+    }
 
     public void BindOriginalHero(Node3D originalModel)
     {
@@ -92,6 +125,10 @@ public partial class HeroAnimationDriver : Node
         _animationTree?.QueueFree();
         _animationTree = null;
         _playback = null;
+        _upperPlayback = null;
+        _upperActionLocked = false;
+        _upperLockedState = "";
+        _upperBodyFilterTrackCount = 0;
         _footPlacementModifier = null;
         _footTargetsRoot = null;
         _boundSkeleton = null;
@@ -102,6 +139,8 @@ public partial class HeroAnimationDriver : Node
         _available.Clear();
         _actionLocked = false;
         _lockedState = "";
+        _upperActionLocked = false;
+        _upperLockedState = "";
         _locomotion = "Idle";
         _blendPosition = Vector2.Zero;
 
@@ -123,94 +162,189 @@ public partial class HeroAnimationDriver : Node
                 _clipNames.Add(canonical, importedName);
         }
 
+        _boundSkeleton = FindDescendants<Skeleton3D>(originalModel)
+            .OrderByDescending(item => item.GetBoneCount())
+            .FirstOrDefault();
+
         if (!BuildAnimationTree(originalModel))
         {
-            GD.PushError($"Original FBX hero '{originalModel.Name}' could not build its AnimationTree. " +
-                "Required Idle/Walk/Run/Jump/Fall source clips must be present.");
+            GD.PushError($"Original FBX hero '{originalModel.Name}' could not build its layered AnimationTree. " +
+                "Required Idle/Walk/Run/Jump/Fall clips and upper-body source tracks must be present.");
             return;
         }
 
         SetupFootPlacementIK(originalModel);
         _playback!.Start(LocomotionState);
+        _upperPlayback!.Start(UpperIdleState);
         SetBlendPosition(Vector2.Zero);
+        SetUpperBodyBlend(0f);
         GD.Print($"[EOTR] Original hero rig bound through AnimationTree: " +
             $"{_available.Count} source clips, {AnimationStateCount} states.");
     }
 
     private bool BuildAnimationTree(Node3D originalModel)
     {
-        if (_animationPlayer is null)
+        if (_animationPlayer is null || _boundSkeleton is null || _boundSkeleton.GetBoneCount() == 0)
             return false;
-
         foreach (string required in LocomotionClips)
-        {
             if (!_clipNames.ContainsKey(required))
                 return false;
-        }
 
         var locomotion = new AnimationNodeBlendSpace2D
         {
-            MinSpace = Vector2.Zero,
-            MaxSpace = Vector2.One,
-            AutoTriangles = true,
-            XLabel = "Horizontal speed",
-            YLabel = "Airborne phase"
+            MinSpace = Vector2.Zero, MaxSpace = Vector2.One, AutoTriangles = true,
+            XLabel = "Horizontal speed", YLabel = "Airborne phase"
         };
-
         AddBlendPoint(locomotion, "Idle", new Vector2(0f, 0f));
         AddBlendPoint(locomotion, "Walk", new Vector2(.48f, 0f));
         AddBlendPoint(locomotion, "Run", new Vector2(1f, 0f));
         AddBlendPoint(locomotion, "Jump", new Vector2(0f, 1f));
         AddBlendPoint(locomotion, "Fall", new Vector2(1f, 1f));
 
-        var machine = new AnimationNodeStateMachine();
-        machine.AddNode(LocomotionState, locomotion, Vector2.Zero);
-        machine.AddTransition("Start", LocomotionState, CreateTransition(.12f));
-
-        var actionNodes = _clipNames.Keys
+        var baseMachine = new AnimationNodeStateMachine();
+        baseMachine.AddNode(LocomotionState, locomotion, Vector2.Zero);
+        baseMachine.AddTransition("Start", LocomotionState, CreateTransition(.12f));
+        string[] actionNodes = _clipNames.Keys
             .Where(name => !LocomotionClips.Contains(name) &&
                 !string.Equals(name, "RESET", StringComparison.OrdinalIgnoreCase))
             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        int actionIndex = 0;
-        foreach (string actionName in actionNodes)
+        int baseIndex = 0;
+        foreach (string action in actionNodes)
         {
-            StringName importedName = _clipNames[actionName];
-            machine.AddNode(actionName,
-                new AnimationNodeAnimation { Animation = importedName },
-                new Vector2(320f + (actionIndex % 4) * 240f, (actionIndex / 4) * 140f));
-            machine.AddTransition(LocomotionState, actionName, CreateTransition(.10f));
-
-            // All action exits are explicitly travel-enabled and immediate.
-            // A one-shot action is returned by _Process only after its imported
-            // clip reaches the real end; held states wait for ReleaseActionLock.
-            machine.AddTransition(actionName, LocomotionState,
+            baseMachine.AddNode(action,
+                new AnimationNodeAnimation { Animation = _clipNames[action] },
+                new Vector2(320f + (baseIndex % 4) * 240f, (baseIndex / 4) * 140f));
+            baseMachine.AddTransition(LocomotionState, action, CreateTransition(.10f));
+            baseMachine.AddTransition(action, LocomotionState,
                 CreateTransition(.14f, advanceMode: 1, switchMode: 0));
-            actionIndex++;
+            baseIndex++;
         }
+
+        var upperMachine = new AnimationNodeStateMachine();
+        upperMachine.AddNode(UpperIdleState,
+            new AnimationNodeAnimation { Animation = _clipNames["Idle"] }, Vector2.Zero);
+        upperMachine.AddTransition("Start", UpperIdleState, CreateTransition(.12f));
+        int upperIndex = 0;
+        foreach (string action in actionNodes.Where(name => !IsFullBodyAction(name)))
+        {
+            upperMachine.AddNode(action,
+                new AnimationNodeAnimation { Animation = _clipNames[action] },
+                new Vector2(300f + (upperIndex % 4) * 230f, (upperIndex / 4) * 135f));
+            upperMachine.AddTransition(UpperIdleState, action, CreateTransition(.085f));
+            upperMachine.AddTransition(action, UpperIdleState,
+                CreateTransition(.13f, advanceMode: 1, switchMode: 0));
+            upperIndex++;
+        }
+        if (upperIndex == 0)
+            return false;
+
+        var upperLayer = new AnimationNodeBlend2 { FilterEnabled = true };
+        _upperBodyFilterTrackCount = ConfigureUpperBodyTrackFilter(upperLayer);
+        if (_upperBodyFilterTrackCount == 0)
+        {
+            GD.PushError($"[EOTR][ANIMATION] No upper-body tracks matched source skeleton '{_boundSkeleton.Name}'.");
+            return false;
+        }
+
+        var graph = new AnimationNodeBlendTree();
+        graph.AddNode("Base", baseMachine, Vector2.Zero);
+        graph.AddNode("UpperActions", upperMachine, new Vector2(0f, 230f));
+        graph.AddNode("UpperBodyLayer", upperLayer, new Vector2(340f, 100f));
+        graph.ConnectNode("Base", 0, "UpperBodyLayer");
+        graph.ConnectNode("UpperActions", 1, "UpperBodyLayer");
+        graph.ConnectNode("UpperBodyLayer", 0, "output");
 
         var tree = new AnimationTree
         {
-            Name = "HeroAnimationTree",
-            TreeRoot = machine,
-            Active = false
+            Name = "HeroAnimationTree", TreeRoot = graph, Active = false
         };
         originalModel.AddChild(tree);
         tree.AnimPlayer = tree.GetPathTo(_animationPlayer);
-        tree.Set("callback_mode_process", 0); // AnimationMixer physics callback.
+        tree.Set("callback_mode_process", 0);
         tree.Active = true;
 
-        var playback = (AnimationNodeStateMachinePlayback)tree.Get("parameters/playback");
-        if (playback is null)
+        var basePlayback = (AnimationNodeStateMachinePlayback)tree.Get("parameters/Base/playback");
+        var upperPlayback = (AnimationNodeStateMachinePlayback)tree.Get("parameters/UpperActions/playback");
+        if (basePlayback is null || upperPlayback is null)
         {
             tree.QueueFree();
             return false;
         }
-
         _animationTree = tree;
-        _playback = playback;
+        _playback = basePlayback;
+        _upperPlayback = upperPlayback;
+        tree.Set("parameters/UpperBodyLayer/blend_amount", 0f);
+        GD.Print($"[EOTR][ANIMATION] Layered rig: base={baseMachine.GetNodeList().Count}, " +
+            $"upper={upperMachine.GetNodeList().Count}, filtered tracks={_upperBodyFilterTrackCount}.");
         return true;
+    }
+
+    private int ConfigureUpperBodyTrackFilter(AnimationNodeBlend2 layer)
+    {
+        if (_animationPlayer is null || _boundSkeleton is null)
+            return 0;
+        int spineRoot = _boundSkeleton.FindBone("Spine");
+        if (spineRoot < 0) spineRoot = _boundSkeleton.FindBone("Chest");
+        if (spineRoot < 0) spineRoot = _boundSkeleton.FindBone("UpperChest");
+        if (spineRoot < 0)
+            return 0;
+
+        var paths = new HashSet<string>(StringComparer.Ordinal);
+        foreach (StringName clipName in _animationPlayer.GetAnimationList())
+        {
+            Animation animation = _animationPlayer.GetAnimation(clipName);
+            for (int track = 0; track < animation.GetTrackCount(); track++)
+            {
+                NodePath path = animation.TrackGetPath(track);
+                string text = path.ToString();
+                int separator = text.LastIndexOf(':');
+                if (separator >= 0)
+                {
+                    int boneIndex = _boundSkeleton.FindBone(text[(separator + 1)..]);
+                    if (IsBoneWithinBranch(boneIndex, spineRoot) && paths.Add(text))
+                        layer.SetFilterPath(path, true);
+                }
+                else if (IsFacialAnimationTrack(text) && paths.Add(text))
+                {
+                    layer.SetFilterPath(path, true);
+                }
+            }
+        }
+        return paths.Count;
+    }
+
+    private bool IsBoneWithinBranch(int boneIndex, int rootBoneIndex)
+    {
+        if (_boundSkeleton is null || boneIndex < 0 || rootBoneIndex < 0)
+            return false;
+        for (int current = boneIndex; current >= 0; current = _boundSkeleton.GetBoneParent(current))
+            if (current == rootBoneIndex)
+                return true;
+        return false;
+    }
+
+    private static bool IsFacialAnimationTrack(string path)
+    {
+        string text = path.ToLowerInvariant();
+        return text.Contains("face", StringComparison.Ordinal) ||
+            text.Contains("eye", StringComparison.Ordinal) ||
+            text.Contains("jaw", StringComparison.Ordinal) ||
+            text.Contains("mouth", StringComparison.Ordinal) ||
+            text.Contains("blend_shape", StringComparison.Ordinal) ||
+            text.Contains("blendshape", StringComparison.Ordinal);
+    }
+
+    private static bool IsFullBodyAction(string actionName)
+    {
+        if (FullBodyActionStates.Contains(actionName))
+            return true;
+        string text = actionName.ToLowerInvariant();
+        return text.Contains("transform", StringComparison.Ordinal) ||
+            text.Contains("awaken", StringComparison.Ordinal) ||
+            text.Contains("reveal", StringComparison.Ordinal) ||
+            text.StartsWith("dodge", StringComparison.Ordinal);
     }
 
     private void SetupFootPlacementIK(Node3D originalModel)
@@ -393,48 +527,88 @@ public partial class HeroAnimationDriver : Node
 
     public override void _Process(double delta)
     {
-        if (!_actionLocked || _playback is null ||
-            !GodotObject.IsInstanceValid(_playback))
-            return;
+        if (_actionLocked && _playback is not null &&
+            GodotObject.IsInstanceValid(_playback) &&
+            !string.IsNullOrEmpty(_lockedState) &&
+            !HeldActionStates.Contains(_lockedState) &&
+            _playback.GetCurrentNode().ToString() == _lockedState)
+        {
+            float length = _playback.GetCurrentLength();
+            float position = _playback.GetCurrentPlayPosition();
+            if (length > 0f && position >= length - .025f)
+            {
+                _playback.Travel(LocomotionState);
+                _actionLocked = false;
+                _lockedState = "";
+                _locomotion = "";
+            }
+        }
 
-        if (string.IsNullOrEmpty(_lockedState) ||
-            HeldActionStates.Contains(_lockedState) ||
-            _playback.GetCurrentNode().ToString() != _lockedState)
-            return;
-
-        // Imported Blender clips are allowed to keep their authored loop flags.
-        // A non-held action returns only when its actual animation playhead reaches
-        // the end; the outgoing state-machine transition is immediate and explicit.
-        float clipLength = _playback.GetCurrentLength();
-        float playPosition = _playback.GetCurrentPlayPosition();
-        if (clipLength <= 0f || playPosition < clipLength - .025f)
-            return;
-
-        _playback.Travel(LocomotionState);
-        _actionLocked = false;
-        _lockedState = "";
-        _locomotion = "";
+        if (_upperActionLocked && _upperPlayback is not null &&
+            GodotObject.IsInstanceValid(_upperPlayback) &&
+            !string.IsNullOrEmpty(_upperLockedState) &&
+            !HeldActionStates.Contains(_upperLockedState) &&
+            _upperPlayback.GetCurrentNode().ToString() == _upperLockedState)
+        {
+            float length = _upperPlayback.GetCurrentLength();
+            float position = _upperPlayback.GetCurrentPlayPosition();
+            if (length > 0f && position >= length - .025f)
+            {
+                _upperPlayback.Travel(UpperIdleState);
+                _upperActionLocked = false;
+                _upperLockedState = "";
+                SetUpperBodyBlend(0f);
+            }
+        }
     }
 
     public bool PlayAction(params string[] preferredClipNames)
     {
-        if (!HasOriginalAnimationRig || _playback is null || preferredClipNames.Length == 0)
+        if (!HasOriginalAnimationRig || _playback is null ||
+            _upperPlayback is null || preferredClipNames.Length == 0)
             return false;
 
-        string? stateName = preferredClipNames
-            .Select(ResolveClip)
+        string? stateName = preferredClipNames.Select(ResolveClip)
             .FirstOrDefault(value => value is not null);
-        if (stateName is null || !_clipNames.ContainsKey(stateName) ||
-            LocomotionClips.Contains(stateName))
+        if (stateName is null || !_clipNames.ContainsKey(stateName))
             return false;
 
-        _actionLocked = true;
-        _lockedState = stateName;
-        _locomotion = "";
-        if (CurrentAnimationState == stateName)
-            _playback.Start(stateName, reset: true);
+        if (string.Equals(stateName, "Jump", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(stateName, "Fall", StringComparison.OrdinalIgnoreCase))
+        {
+            PlayLocomotionClip(stateName);
+            return true;
+        }
+        if (LocomotionClips.Contains(stateName))
+            return false;
+
+        if (IsFullBodyAction(stateName))
+        {
+            if (CurrentAnimationState == stateName && _actionLocked)
+                _playback.Start(stateName, reset: true);
+            else
+                _playback.Travel(stateName);
+
+            _actionLocked = true;
+            _lockedState = stateName;
+            _upperActionLocked = false;
+            _upperLockedState = "";
+            SetUpperBodyBlend(0f);
+            _locomotion = "";
+            return true;
+        }
+
+        if (_actionLocked)
+            return false;
+
+        if (_upperActionLocked && _upperPlayback.GetCurrentNode().ToString() == stateName)
+            _upperPlayback.Start(stateName, reset: true);
         else
-            _playback.Travel(stateName);
+            _upperPlayback.Travel(stateName);
+
+        _upperActionLocked = true;
+        _upperLockedState = stateName;
+        SetUpperBodyBlend(1f);
         return true;
     }
 
@@ -471,7 +645,7 @@ public partial class HeroAnimationDriver : Node
     {
         _blendPosition = position.Clamp(Vector2.Zero, Vector2.One);
         if (_animationTree is not null && GodotObject.IsInstanceValid(_animationTree))
-            _animationTree.Set("parameters/Locomotion/blend_position", _blendPosition);
+            _animationTree.Set("parameters/Base/Locomotion/blend_position", _blendPosition);
     }
 
     public void PlayLocomotionClip(params string[] names)
@@ -491,7 +665,11 @@ public partial class HeroAnimationDriver : Node
 
         _actionLocked = false;
         _lockedState = "";
+        _upperActionLocked = false;
+        _upperLockedState = "";
         _locomotion = requested ?? "Idle";
+        _upperPlayback?.Start(UpperIdleState, reset: true);
+        SetUpperBodyBlend(0f);
         SetBlendPosition(blend);
         _playback.Travel(LocomotionState);
     }
@@ -510,9 +688,21 @@ public partial class HeroAnimationDriver : Node
     {
         _actionLocked = false;
         _lockedState = "";
+        _upperActionLocked = false;
+        _upperLockedState = "";
         _locomotion = "";
+        if (_upperPlayback is not null && GodotObject.IsInstanceValid(_upperPlayback))
+            _upperPlayback.Start(UpperIdleState, reset: true);
+        SetUpperBodyBlend(0f);
         if (_playback is not null && GodotObject.IsInstanceValid(_playback))
             _playback.Start(LocomotionState, reset: true);
+    }
+
+    private void SetUpperBodyBlend(float amount)
+    {
+        if (_animationTree is not null && GodotObject.IsInstanceValid(_animationTree))
+            _animationTree.Set("parameters/UpperBodyLayer/blend_amount",
+                Mathf.Clamp(amount, 0f, 1f));
     }
 
     public bool HasClip(string clipName) => ResolveClip(clipName) is not null;

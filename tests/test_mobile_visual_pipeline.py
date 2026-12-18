@@ -9,6 +9,21 @@ def read(relative):
 
 
 class MobileVisualPipelineTests(unittest.TestCase):
+    def test_hero_animation_graph_layers_upper_body_attacks_over_live_locomotion(self):
+        driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("AnimationNodeBlendTree", driver)
+        self.assertIn("AnimationNodeBlend2", driver)
+        self.assertIn("SetFilterPath(path, true)", driver)
+        self.assertIn("ConfigureUpperBodyTrackFilter", driver)
+        self.assertIn("UpperActions", driver)
+        self.assertIn("UpperBodyLayer", driver)
+        self.assertIn("IsFullBodyAction(stateName)", driver)
+        self.assertIn("parameters/Base/Locomotion/blend_position", driver)
+        self.assertIn("locomotionContinuesDuringAttack", runner)
+        self.assertIn("hasUpperBodyLayer", runner)
+        self.assertIn("locomotionContinuesDuringAttack && locomotionRestored", runner)
+
     def test_procedural_day_night_sky_contains_day_twilight_cloud_and_star_layers(self):
         shader = read("godot/shaders/eotr_procedural_sky.gdshader")
         atmosphere = read("godot/Scripts/World/WorldAtmosphere.cs")

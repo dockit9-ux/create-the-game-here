@@ -1987,6 +1987,8 @@ public partial class TestRunner : Node
                 bool hasOriginalTree = animationDriver.HasOriginalAnimationRig &&
                     animationDriver.HasAnimationTree;
                 bool hasLocomotionBlend = animationDriver.HasLocomotionBlendSpace;
+                bool hasUpperBodyLayer = animationDriver.HasUpperBodyLayer &&
+                    animationDriver.UpperBodyFilterTrackCount > 0;
                 bool hasRequiredStates = animationDriver.AnimationStateCount >= 12;
                 bool hasBaseClips = animationDriver.HasClip("Idle") &&
                     animationDriver.HasClip("Walk") && animationDriver.HasClip("Run");
@@ -2003,7 +2005,12 @@ public partial class TestRunner : Node
                 }
                 bool attackStateReached =
                     animationDriver.CurrentAnimationState == "Attack_Light";
-                bool attackLockHeld = animationDriver.IsActionLocked;
+                bool attackLockHeld = animationDriver.IsActionLocked &&
+                    animationDriver.IsUpperBodyActionActive;
+                animationDriver.UpdateLocomotion(grounded: true,
+                    horizontalSpeed: 6.0f, verticalSpeed: 0f);
+                bool locomotionContinuesDuringAttack =
+                    animationDriver.CurrentLocomotionBlendPosition.X > .65f;
                 animationDriver.ReleaseActionLock();
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -2011,10 +2018,10 @@ public partial class TestRunner : Node
                     animationDriver.CurrentAnimationState == "Locomotion" &&
                     !animationDriver.IsActionLocked;
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
-                    hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
+                    hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
                     hasBodyPbr && allOriginalSurfacesUseMobilePbr &&
                     attackActionStarts && attackStateReached && attackLockHeld &&
-                    locomotionRestored;
+                    locomotionContinuesDuringAttack && locomotionRestored;
                 GD.Print($"[EOTR][ANIMATION_TREE] rig={hasOriginalTree}; " +
                     $"root={animationDriver.AnimationTreeRootType}; " +
                     $"locomotion={animationDriver.LocomotionNodeType}; " +
