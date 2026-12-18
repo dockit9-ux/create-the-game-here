@@ -46,3 +46,8 @@ The FBX files are authored in Blender's Z-up metre units and exported with the F
 ## Quality boundary
 
 These are original stylized production-foundation assets, not the final complete AAA art set. The first batch establishes a reproducible modelling/rigging/animation/export/import pipeline and a first authored Verdant Reach landmark kit. Final high-resolution sculpting, UV texture painting, hand-authored animation polish, bespoke creature/boss models, village/dungeon interiors, terrain art, water shader, VFX, audio and Realme X2 Pro profiling remain separate acceptance items.
+
+
+## Additive Android AAA region pipeline
+
+The original `generate_region_expansions.py` is retained byte-for-byte as the original authoring tool. The active Android AAA branch uses a separate `generate_aaa_region_expansions.py` derivative, which adds mobile water and wind-foliage material roles and the expanded Hollow Citadel Rift Gate. It starts from the same preserved `EOTR_Art_Source.blend`, writes only additive region/actor source and FBX outputs, and never overwrites the original master or original generator.
