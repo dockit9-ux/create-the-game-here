@@ -247,8 +247,8 @@
           "bytes": 3241324,
           "git_blob_sha1": "2f704c3fedb0f25350a7f04895c00a7f27b051ad",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3241116,
-          "godot_git_blob_sha1": "8c12edf23747acff4fdc666d0d617faeb77e77d5"
+          "godot_bytes": 3241228,
+          "godot_git_blob_sha1": "1135a780653148c893aa2528626d2097fd414472"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftAwakening.fbx",
@@ -256,8 +256,8 @@
           "bytes": 3220188,
           "git_blob_sha1": "48f17baadbcc565779c2aefd06ca147d54c4b2c5",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3220316,
-          "godot_git_blob_sha1": "316748546f021c706138a578ebe04fa16ce210ed"
+          "godot_bytes": 3219980,
+          "godot_git_blob_sha1": "d55109194a09400ecd89480318b6924f1e610354"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftSovereign.fbx",
@@ -265,8 +265,8 @@
           "bytes": 3239756,
           "git_blob_sha1": "4b0d8950e2cca194176795ad9d9adcfc8971348f",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3239932,
-          "godot_git_blob_sha1": "0fb0ff90b3d6d840b28b662e4ab4dd28ee295f36"
+          "godot_bytes": 3239948,
+          "godot_git_blob_sha1": "c84233813d38acdf2a0649ca7dd7392e23b68b7f"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_WildheartAscension.fbx",
@@ -275,7 +275,7 @@
           "git_blob_sha1": "8399886f998ece186535ce471bf65c642d21a671",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 3269484,
-          "godot_git_blob_sha1": "90bc5fea93592b6b920fa24b4a8275edce20136c"
+          "godot_git_blob_sha1": "c55abb32245ad633cc4b7d8733d7d2d6588369f0"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx",
@@ -284,7 +284,7 @@
           "git_blob_sha1": "71d33134390e20d6d36c9d07b77a7ea866ca90e6",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 75596,
-          "godot_git_blob_sha1": "48c34bb6d39382422cd2acb7f023c8be3a65fe1f"
+          "godot_git_blob_sha1": "4d33ee207a9bd606fcd2aee6a18b1bade363c730"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD0.fbx",
@@ -293,7 +293,7 @@
           "git_blob_sha1": "e3fa98e23de73ce389223bf03237b706a87ce6e1",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 577516,
-          "godot_git_blob_sha1": "42aa3c92cb89368893186390aeef9c5394c4c65f"
+          "godot_git_blob_sha1": "36c86a40c1c9edd462f838b5e20099e551d38c16"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD1.fbx",
@@ -302,7 +302,7 @@
           "git_blob_sha1": "28f45bb2372fa178fbfd8b16e39b65e95c86374f",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 425740,
-          "godot_git_blob_sha1": "a287e453c08b3647dcf2f715acf0273cec1ab0db"
+          "godot_git_blob_sha1": "20b86076c3f10b05119442bc139ace5b9e5ddb42"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD2.fbx",
@@ -311,7 +311,7 @@
           "git_blob_sha1": "deb00a22a5fc9c7cfaf4b7a846debaf54e16728e",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 255660,
-          "godot_git_blob_sha1": "4de05909d10393ef0bbc98ddfae29d1be0d14dc0"
+          "godot_git_blob_sha1": "d7f2f6352c3db1cda1e97a7071968ff568dc0757"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Regions/drowned_mire/EOTR_DrownedMire_Environment_LOD0.fbx",
