@@ -424,13 +424,13 @@ public partial class TestRunner : Node
             WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
             "hollow_citadel_has_original_assets_and_authored_runtime_scene");
 
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_Art.tscn"),
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn"),
             "generated_ember_scar_contains_lods_and_original_collision");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_Art.tscn"),
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn"),
             "generated_frostveil_contains_lods_and_original_collision");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_Art.tscn"),
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn"),
             "generated_drowned_mire_contains_lods_and_original_collision");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn"),
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn"),
             "generated_hollow_citadel_contains_lods_and_original_collision");
 
         Check(World.ActorSceneCatalog.AllProductionActorsAvailable() &&
@@ -2291,7 +2291,7 @@ public partial class TestRunner : Node
         PackedScene? packed = GD.Load<PackedScene>(path);
         if (packed is null || !packed.CanInstantiate())
         {
-            GD.PushError("Source-derived Verdant Reach art scene was not generated: " + path);
+            GD.PushError("Source-derived AAA region art scene was not generated: " + path);
             return false;
         }
 

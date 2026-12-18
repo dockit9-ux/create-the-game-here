@@ -175,6 +175,14 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("static bool AllOriginalSourcesImported()", plugin)
         self.assertIn("Waiting for the additive AAA FBX import batch", plugin)
         self.assertNotIn("Original FBX source batch is incomplete for required region", plugin)
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for scene_name in (
+            "EOTR_EmberScar_AAA_Art.tscn",
+            "EOTR_Frostveil_AAA_Art.tscn",
+            "EOTR_DrownedMire_AAA_Art.tscn",
+            "EOTR_HollowCitadel_AAA_Art.tscn",
+        ):
+            self.assertIn(scene_name, runner)
 
     def test_aaa_region_generator_writes_a_new_source_without_replacing_original_region_blend(self):
         generator = read("Tools/Blender/generate_aaa_region_expansions.py")
