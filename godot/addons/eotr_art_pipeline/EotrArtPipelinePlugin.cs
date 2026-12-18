@@ -177,9 +177,17 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 .Select(pattern => string.Format(pattern, region.ShortName))
                 .ToArray();
 
+            string[] requiredChunks = (
+                from cellY in Enumerable.Range(0, 4)
+                from cellX in Enumerable.Range(0, 4)
+                select $"{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}.fbx"
+            ).ToArray();
             if (!required.All(fileName =>
                 GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
-                ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")))
+                ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")) ||
+                !requiredChunks.All(fileName =>
+                    GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
+                    ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")))
             {
                 if (!_regionAssetsWaitLogged)
                 {
@@ -614,8 +622,13 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         var root = new Node3D { Name = "EOTR_" + region.ShortName + "_Art" };
         try
         {
+            // LOD0 is split into 16 individually streamable near-field scenes.
+            // The global region root keeps only the two far-field HLOD levels.
+            if (!BuildAdditionalRegionChunkScenes(region))
+                return false;
+
             (float begin, float end)[] ranges = [(0, 42), (42, 90), (90, 190)];
-            for (int index = 0; index < 3; index++)
+            for (int index = 1; index < 3; index++)
             {
                 string fileName = string.Format(RequiredRegionFiles[index], region.ShortName);
                 if (!TryLoadOriginalScene(region.SourceFolder + fileName, out PackedScene? source) ||
@@ -660,7 +673,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_AAA_Art.tscn";
             bool saved = SaveDerivedScene(root, destination);
             if (saved)
-                GD.Print($"[EOTR][ART] Region '{region.Id}' has original LOD0/1/2 and {collisionCount} collider(s).");
+                GD.Print($"[EOTR][ART] Region '{region.Id}' has streamed 4x4 LOD0 cells, HLOD1/HLOD2 and {collisionCount} original collider(s).");
             return saved;
         }
         catch (Exception exception)
@@ -673,6 +686,62 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (GodotObject.IsInstanceValid(root))
                 root.Free();
         }
+    }
+
+    private bool BuildAdditionalRegionChunkScenes(RegionArtSpec region)
+    {
+        string folder = GeneratedRegionsFolder + region.Id + "/chunks/";
+        EnsureFolder(folder);
+        int built = 0;
+
+        for (int cellY = 0; cellY < 4; cellY++)
+        {
+            for (int cellX = 0; cellX < 4; cellX++)
+            {
+                string stem = $"{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}";
+                string sourcePath = region.SourceFolder + stem + ".fbx";
+                if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
+                    return false;
+
+                Node? instance = source.Instantiate();
+                if (instance is not Node3D chunk)
+                {
+                    instance?.QueueFree();
+                    GD.PushError($"Spatial region source '{sourcePath}' did not import as Node3D.");
+                    return false;
+                }
+
+                try
+                {
+                    chunk.Name = stem;
+                    ApplyLodRange(chunk, 0f, 42f);
+                    SetOwnerRecursively(chunk, chunk);
+                    string destination = folder + stem + ".tscn";
+                    if (!SaveDerivedScene(chunk, destination))
+                        return false;
+                    built++;
+                }
+                catch (Exception exception)
+                {
+                    GD.PushError($"Could not generate streamed region chunk '{sourcePath}': {exception}");
+                    return false;
+                }
+                finally
+                {
+                    if (GodotObject.IsInstanceValid(chunk))
+                        chunk.Free();
+                }
+            }
+        }
+
+        if (built != 16)
+        {
+            GD.PushError($"Region '{region.Id}' generated {built}/16 spatial chunk scenes.");
+            return false;
+        }
+
+        GD.Print($"[EOTR][ART] Region '{region.Id}' built {built} independently loadable LOD0 spatial cells.");
+        return true;
     }
 
     private static int CreateOriginalTerrainColliders(Node root, Node sceneOwner)

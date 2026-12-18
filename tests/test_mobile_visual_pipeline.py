@@ -308,6 +308,22 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('default="Assets/EchoesOfTheRift/Art/Generated/RegionsAAA"', generator)
         self.assertIn('asset_prefix=f"EOTR_{short_name}_AAA"', generator)
 
+    def test_aaa_region_art_builds_streamed_lod0_chunk_scenes_and_keeps_global_hlod_collision(self):
+        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+
+        self.assertIn("BuildAdditionalRegionChunkScenes(region)", plugin)
+        self.assertIn("for (int index = 1; index < 3; index++)", plugin)
+        self.assertIn("ApplyLodRange(chunk, 0f, 42f)", plugin)
+        self.assertIn("built != 16", plugin)
+        self.assertIn("SpatialChunksPerAxis = 4", catalog)
+        self.assertIn("TryGetChunkScenePath", catalog)
+        self.assertIn("HasSpatialChunks", catalog)
+        self.assertIn("Environment_LOD1", catalog)
+        self.assertIn("Environment_LOD2", catalog)
+        self.assertIn("RegionalEnvironmentChunkStreamer", builder)
+
     def test_mobile_cinematic_environment_uses_aces_glow_and_tiered_cascaded_shadows(self):
         builder = read("godot/Scripts/World/WorldBuilder.cs")
         profile = read("godot/Scripts/Systems/MobilePerformanceProfile.cs")

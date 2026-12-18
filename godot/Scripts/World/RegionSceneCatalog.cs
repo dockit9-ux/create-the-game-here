@@ -89,6 +89,42 @@ public static class RegionSceneCatalog
         TryGetScenePath(regionId, out string path) &&
         ResourceLoader.Exists(path, "PackedScene");
 
+    public const int SpatialChunksPerAxis = 4;
+
+    public static bool TryGetChunkScenePath(
+        string regionId, int cellX, int cellY, out string scenePath)
+    {
+        scenePath = "";
+        if (cellX < 0 || cellX >= SpatialChunksPerAxis ||
+            cellY < 0 || cellY >= SpatialChunksPerAxis ||
+            !TryGetDefinition(regionId, out RegionSceneDefinition definition) ||
+            definition.Id == "verdant_reach")
+            return false;
+
+        string folder = "res://scenes/generated/regions/" + definition.Id + "/chunks/";
+        scenePath = folder + $"{definition.SourcePrefix}_Chunk_X{cellX}_Y{cellY}.tscn";
+        return true;
+    }
+
+    public static bool HasSpatialChunks(string regionId)
+    {
+        if (!TryGetDefinition(regionId, out RegionSceneDefinition definition) ||
+            definition.Id == "verdant_reach")
+            return false;
+
+        for (int cellY = 0; cellY < SpatialChunksPerAxis; cellY++)
+        {
+            for (int cellX = 0; cellX < SpatialChunksPerAxis; cellX++)
+            {
+                if (!TryGetChunkScenePath(definition.Id, cellX, cellY, out string path) ||
+                    !ResourceLoader.Exists(path, "PackedScene"))
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
     public static bool HasOriginalAssets(string regionId)
     {
         if (!TryGetDefinition(regionId, out RegionSceneDefinition definition))
@@ -102,8 +138,10 @@ public static class RegionSceneCatalog
             definition.SourcePrefix + "_TerrainCollision.fbx"
         ];
 
-        return required.All(name =>
+        bool baseAssetsPresent = required.All(name =>
             ResourceLoader.Exists(definition.SourceFolder + name)) &&
             ResourceLoader.Exists(definition.ArtScenePath, "PackedScene");
+        return baseAssetsPresent &&
+            (definition.Id == "verdant_reach" || HasSpatialChunks(definition.Id));
     }
 }
