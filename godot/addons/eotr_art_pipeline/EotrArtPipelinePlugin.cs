@@ -180,7 +180,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             string[] requiredChunks = (
                 from cellY in Enumerable.Range(0, 4)
                 from cellX in Enumerable.Range(0, 4)
-                select $"{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}.fbx"
+                select $"EOTR_{region.ShortName}_AAA_Chunk_X{cellX}_Y{cellY}.fbx"
             ).ToArray();
             if (!required.All(fileName =>
                 GodotFileAccess.FileExists(region.SourceFolder + fileName) &&

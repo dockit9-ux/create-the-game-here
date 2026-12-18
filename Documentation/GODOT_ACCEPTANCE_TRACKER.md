@@ -43,7 +43,7 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 
 ## Owner's mandatory delivery lock
 
-- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` lists 17 full-game release gates. All remain `passed: false` with no evidence until each requirement is actually completed and accepted.
+- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` lists 16 full-game release gates. All remain `passed: false` with no evidence until each requirement is actually completed and accepted.
 - `.github/workflows/godot-android.yml` has no automatic push or pull-request build trigger. A manual run also requires final-acceptance confirmation and a passing fail-closed validator before Android tooling is installed.
 - Historical APKs are evidence of engine export only. No APK is permitted as a deliverable until content, source parity, full gameplay, art, localization, performance, device tests and QA are complete.
 
@@ -54,7 +54,7 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 - Four secondary-region terrains now span approximately 112 m × 112 m. The new environment kits contain eight outer destinations and branching paths. The new outer POIs are represented in the bilingual map catalogue and the shared enemy population grew from 30 to 38 placements.
 - Import now produces deterministic tileable 256×256 Albedo, tangent Normal and packed ORM maps for five biome palettes and six physical surface families. CI verifies ASTC 6×6 color/ORM, ASTC 4×4 normals, mipmaps and no silent RGBA fallback.
 - Runtime foliage integration now proves real MultiMesh cell creation and a Low → Ultra density change through SettingsChanged/WorkerThreadPool generation invalidation. Async autosave integration now proves snapshot capture on the main thread, WorkerThreadPool serialization/checksum/durable file replacement and a subsequent disk roundtrip.
-- Headless shutdown still emits ObjectDB/RendererDummy/RID cleanup diagnostics; this source-validation pass does **not** establish zero leaks. Realme X2 Pro installation, Android pause/force-stop recovery, sustained FPS/frame pacing, CPU/GPU time, VRAM, thermals, battery, touch and visual acceptance remain pending. No APK was exported; all 17 final release gates remain closed.
+- Headless shutdown still emits ObjectDB/RendererDummy/RID cleanup diagnostics; this source-validation pass does **not** establish zero leaks. Realme X2 Pro installation, Android pause/force-stop recovery, sustained FPS/frame pacing, CPU/GPU time, VRAM, thermals, battery, touch and visual acceptance remain pending. No APK was exported; all 16 final release gates remain closed.
 
 ## Android-first animation asset pipeline correction (2026-12-18)
 
@@ -217,3 +217,11 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - Blender chunk meshes now have cell-centred object pivots and cell-local vertices. This corrects the prior zero-origin pivot arrangement that would undermine distance-based visibility/LOD behavior.
 - No-APK run [#678](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50378481818) passed source preservation, 86-runtime/9-editor parity inventory audit, Python regressions and Godot C# solution build. It began before Blender committed the chunk FBXs, so its workflow correctly skipped chunk-dependent resource import and in-engine tests. The new TestRunner assertions cover the 4×4 cell-coordinate map and all 64 imported PackedScene paths; a post-generation validation must pass before this streaming implementation is accepted.
 - No APK was exported. Device frame pacing, memory, thermals, visuals and touch play remain separate acceptance gates.
+
+
+## Run #679 import-gate root cause and correction (2026-12-18)
+
+- Godot's headless importer successfully processed all 137 FBX resources, including 64 unique spatial LOD0 chunks, and generated the five biome PBR texture sets.
+- The derived-art plugin nevertheless returned before building scenes because its required chunk-name expression omitted the `EOTR_` prefix. Example: source `EOTR_EmberScar_AAA_Chunk_X0_Y0.fbx`; previous gate lookup `EmberScar_AAA_Chunk_X0_Y0.fbx`.
+- Corrected the gate to request the exact Blender manifest filenames and added a Python regression test that rejects the missing-prefix form.
+- Runtime acceptance remains pending until the next Godot run creates all derived scenes, imports all 64 PackedScenes, and the C# smoke suite passes. No APK was exported.
