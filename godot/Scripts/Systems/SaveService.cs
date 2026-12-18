@@ -64,11 +64,27 @@ public partial class SaveService : Node
 
     public override void _Notification(int what)
     {
-        // Godot 4.8 notification IDs: 1006=close, 1007=Android back, 2015=paused.
-        if (what is 1006 or 1007 or 2015)
+        // Godot 4.8: 2017=application focus out, 2015=application paused,
+        // 2014=application resumed, 1007=Android Back, 1006=desktop close,
+        // 2009=low-memory warning. Mobile can be killed while suspended, so
+        // queue on focus loss and make the paused boundary durable.
+        if (what == 2017)
         {
-            if (GameState.Instance is not null)
-                SaveSlot(ActiveSlot);
+            if (GameState.Instance is not null && !IsAsyncSavePending)
+                QueueSaveSlot(ActiveSlot);
+            return;
+        }
+
+        if (what is 1006 or 1007 or 2015 or 2009)
+        {
+            if (GameState.Instance is null)
+                return;
+
+            int slot = ActiveSlot;
+            bool hadPendingSlot = IsAsyncSavePending && _pendingSaveSlot == slot;
+            bool pendingWriteSucceeded = CompletePendingAsyncSave(wait: true, notify: true);
+            if (!hadPendingSlot || !pendingWriteSucceeded)
+                SaveSlot(slot);
         }
     }
 
@@ -221,14 +237,14 @@ public partial class SaveService : Node
         WorldObjects = WorldPersistentState.Instance.Capture()
     };
 
-    private void CompletePendingAsyncSave(bool wait, bool notify)
+    private bool CompletePendingAsyncSave(bool wait, bool notify)
     {
         long taskId = _saveWorkerTaskId;
         if (taskId < 0)
-            return;
+            return false;
 
         if (!wait && !WorkerThreadPool.IsTaskCompleted(taskId))
-            return;
+            return false;
 
         Error waitResult = WorkerThreadPool.WaitForTaskCompletion(taskId);
         int slot = _pendingSaveSlot;
@@ -251,6 +267,7 @@ public partial class SaveService : Node
 
         if (notify)
             SaveCompleted?.Invoke(slot, succeeded, message);
+        return succeeded;
     }
 
     private static void WriteSnapshotToDisk(

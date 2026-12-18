@@ -106,6 +106,13 @@ Project rules:
 
 The four Godot hero variants are driven by the additive Blender derivative generator under godot/art/source/. Each authored keyframe must follow this order: evaluate the scene frame, apply the authored bone pose, insert the pose-bone keys. Changing this order is a regression because Blender frame evaluation can discard the just-applied pose. Godot import acceptance checks the resulting skeleton track paths and requires upper-body coverage across spine/chest/neck/head and both arm chains; a clip name or a non-empty AnimationPlayer is not sufficient evidence.
 
+## 11. Android application lifecycle persistence and audio (2026-12-18)
+
+- On application focus-out (Godot notification 2017), the active save slot is captured and queued through the background WorkerThreadPool writer if no save is already pending.
+- On Android Back (1007), application pause (2015), desktop close (1006) or low-memory warning (2009), the service waits for a pending save of the active slot and only falls back to a fresh synchronous durable save if that operation was absent or failed.
+- On application pause/focus-out, the AudioManager mutes the Master bus; on application resume/focus-in (2014/2016), it restores the user's saved Master/Music/SFX/Ambience/Dialogue bus levels.
+- The notification constants and behavior follow the Godot 4.8 MainLoop/Node lifecycle documentation. CI source-contract tests verify the routing; actual call interruption, screen lock, OS process kill and resume must still be tested on Realme X2 Pro / Android 11.
+
 ## 10. Non-blocking crash-resistant autosave (2026-12-18)
 
 - Autosave now captures all engine/service snapshots on the main thread, then dispatches JSON serialization, SHA-256 generation and durable filesystem writes through Godot WorkerThreadPool.

@@ -138,6 +138,23 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("shader_type sky", shader)
         self.assertIn("void sky()", shader)
 
+    def test_android_app_focus_pause_resume_and_low_memory_use_durable_save_and_audio_lifecycle(self):
+        save = read("godot/Scripts/Systems/SaveService.cs")
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+
+        self.assertIn("if (what == 2017)", save)
+        self.assertIn("QueueSaveSlot(ActiveSlot)", save)
+        self.assertIn("what is 1006 or 1007 or 2015 or 2009", save)
+        self.assertIn("CompletePendingAsyncSave(wait: true, notify: true)", save)
+        self.assertIn("bool pendingWriteSucceeded", save)
+        self.assertIn("return succeeded;", save)
+        self.assertIn("what is 2017 or 2015", audio)
+        self.assertIn("what is 2016 or 2014", audio)
+        self.assertIn("SuspendApplicationAudio()", audio)
+        self.assertIn("ResumeApplicationAudio()", audio)
+        self.assertIn("AudioServer.SetBusMute(master, true)", audio)
+        self.assertIn("ApplySavedVolumes()", audio)
+
     def test_autosave_captures_on_main_thread_and_serializes_with_worker_thread_durable_replace(self):
         save = read("godot/Scripts/Systems/SaveService.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")

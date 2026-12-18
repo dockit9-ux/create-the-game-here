@@ -124,6 +124,8 @@ public partial class AudioManager : Node
 
     public override void _EnterTree() => Instance = this;
 
+    private bool _applicationAudioSuspended;
+
     public override void _Ready()
     {
         foreach (string bus in Buses)
@@ -855,6 +857,39 @@ public partial class AudioManager : Node
     private void OnLocationDiscovered(string _locationId)
     {
         PlayOneShot("discovery", .78f);
+    }
+
+    public override void _Notification(int what)
+    {
+        // Godot 4.8 Android/iOS application focus and pause notifications.
+        if (what is 2017 or 2015)
+        {
+            SuspendApplicationAudio();
+        }
+        else if (what is 2016 or 2014)
+        {
+            ResumeApplicationAudio();
+        }
+    }
+
+    private void SuspendApplicationAudio()
+    {
+        if (_applicationAudioSuspended)
+            return;
+
+        _applicationAudioSuspended = true;
+        int master = AudioServer.GetBusIndex("Master");
+        if (master >= 0)
+            AudioServer.SetBusMute(master, true);
+    }
+
+    private void ResumeApplicationAudio()
+    {
+        if (!_applicationAudioSuspended)
+            return;
+
+        _applicationAudioSuspended = false;
+        ApplySavedVolumes();
     }
 
     public override void _ExitTree()
