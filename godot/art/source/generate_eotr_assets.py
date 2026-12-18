@@ -258,6 +258,61 @@ def set_pose(rig, pose):
             target.rotation_euler = tuple(math.radians(value) for value in angles)
 
 
+def apply_secondary_upper_body_motion(pose, action_name, frame):
+    """Add subtle authored head/neck and wrist follow-through to each clip."""
+    normalized = action_name.lower()
+    if normalized == "idle":
+        intensity = 0.42
+    elif normalized in {"walk", "run"}:
+        intensity = 0.68
+    elif normalized in {"block", "parry", "hitreact"}:
+        intensity = 0.82
+    elif normalized in {"attack_light", "attack_heavy", "cast", "interact"} or \
+            normalized.startswith(("technique_", "ultimate_", "finisher_")):
+        intensity = 1.0
+    elif normalized.startswith("transform"):
+        intensity = 1.08
+    else:
+        intensity = 0.74
+
+    # Stable clip-specific phase. FBX removes a channel only if its values never
+    # change; these offsets author subtle living motion in the neck, head and wrists.
+    phase_seed = sum((index + 1) * ord(character)
+                     for index, character in enumerate(action_name)) % 360
+    phase = math.radians(phase_seed) + float(frame) * 0.31
+    breath = math.sin(phase)
+    counter = math.cos(phase)
+    result = dict(pose)
+
+    def add_rotation(bone_name, offset):
+        base = result.get(bone_name, (0.0, 0.0, 0.0))
+        result[bone_name] = tuple(
+            float(base[axis]) + float(offset[axis]) for axis in range(3)
+        )
+
+    add_rotation("Neck", (
+        breath * 1.15 * intensity,
+        counter * .62 * intensity,
+        math.sin(phase * .5) * .48 * intensity,
+    ))
+    add_rotation("Head", (
+        -breath * 1.75 * intensity,
+        -counter * .95 * intensity,
+        -math.sin(phase * .5) * .72 * intensity,
+    ))
+    add_rotation("LeftHand", (
+        math.sin(phase + .7) * 1.55 * intensity,
+        math.cos(phase + .4) * 2.3 * intensity,
+        math.sin(phase + 1.1) * 3.0 * intensity,
+    ))
+    add_rotation("RightHand", (
+        math.sin(phase + 1.4) * 1.55 * intensity,
+        math.cos(phase + 1.0) * 2.3 * intensity,
+        math.sin(phase + .3) * 3.0 * intensity,
+    ))
+    return result
+
+
 def action_curves_for_slot(action, action_slot):
     """Return the actual F-Curves stored in a Blender 5.x Action slot."""
     curves = []
@@ -301,7 +356,8 @@ def add_action(rig, name, keyframes, cyclic=False):
         # authored pose afterwards ensures the values inserted below are the
         # authored values for this keyframe, not a previously evaluated NLA pose.
         bpy.context.scene.frame_set(frame)
-        set_pose(rig, pose)
+        animated_pose = apply_secondary_upper_body_motion(pose, name, frame)
+        set_pose(rig, animated_pose)
         for pose_bone in rig.pose.bones:
             inserted = pose_bone.keyframe_insert(
                 data_path="rotation_euler", frame=frame, group=pose_bone.name)

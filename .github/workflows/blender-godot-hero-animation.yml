@@ -132,6 +132,7 @@ jobs:
               "LeftUpperArm", "LeftLowerArm", "LeftHand",
               "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
           }
+          required_animated_upper = {"Neck", "Head", "LeftHand", "RightHand"}
           for hero in heroes:
               assert expected_clips.issubset(set(hero["animation_clips"])), hero["name"]
               assert required_upper.issubset(set(hero["upper_body_animation_bones"])), hero["name"]
@@ -143,6 +144,7 @@ jobs:
               for clip in expected_clips:
                   assert hero["animation_curve_counts"][clip] == hero["bones"] * 3, (hero["name"], clip, hero["animation_curve_counts"][clip])
                   assert set(hero["animation_bone_tracks"][clip]) == rig_bones, (hero["name"], clip, hero["animation_bone_tracks"][clip])
+                  assert required_animated_upper.issubset(set(hero["animation_bone_tracks"][clip])), (hero["name"], clip, hero["animation_bone_tracks"][clip])
               fbx = root / hero["path"]
               assert fbx.is_file() and fbx.stat().st_size > 4096, fbx
               assert hero["sha256"], hero["name"]
