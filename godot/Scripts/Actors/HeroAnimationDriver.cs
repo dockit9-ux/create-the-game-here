@@ -80,6 +80,8 @@ public partial class HeroAnimationDriver : Node
     public int UpperBodyFilterTrackCount => _upperBodyFilterTrackCount;
     public IReadOnlyCollection<string> UpperBodyMatchedBoneNames =>
         _upperBodyMatchedBoneNames;
+    public string MatchedUpperBodyBoneNames =>
+        string.Join(",", _upperBodyMatchedBoneNames.OrderBy(value => value, StringComparer.OrdinalIgnoreCase));
     public bool HasRequiredUpperBodyTrackCoverage =>
         RequiredUpperBodyTrackBones.All(_upperBodyMatchedBoneNames.Contains);
     public Vector2 CurrentLocomotionBlendPosition => _blendPosition;
@@ -307,6 +309,8 @@ public partial class HeroAnimationDriver : Node
 
         var paths = new HashSet<string>(StringComparer.Ordinal);
         var allTrackPaths = new HashSet<string>(StringComparer.Ordinal);
+        var requiredUpperBones = new HashSet<string>(
+            RequiredUpperBodyTrackBones, StringComparer.OrdinalIgnoreCase);
         _upperBodyMatchedBoneNames.Clear();
         foreach (StringName clipName in _animationPlayer.GetAnimationList())
         {
@@ -318,16 +322,20 @@ public partial class HeroAnimationDriver : Node
                 allTrackPaths.Add(trackText);
                 bool matchedBone = false;
 
-                // Godot bone animation paths commonly include both the bone name
-                // and a property subname, e.g. Skeleton3D:LeftUpperArm:rotation.
+                // Imported FBX bone paths may be reparented or flattened by the
+                // importer. Use explicit authored upper-body bone names rather than
+                // requiring Godot's imported parent indices to mirror Blender.
                 string[] subnames = trackText.Split(':', StringSplitOptions.RemoveEmptyEntries);
                 for (int segment = 1; segment < subnames.Length; segment++)
                 {
                     int boneIndex = _boundSkeleton.FindBone(subnames[segment]);
-                    if (!IsBoneWithinBranch(boneIndex, spineRoot))
+                    if (boneIndex < 0)
                         continue;
 
                     string boneName = _boundSkeleton.GetBoneName(boneIndex).ToString();
+                    if (!requiredUpperBones.Contains(boneName))
+                        continue;
+
                     _upperBodyMatchedBoneNames.Add(boneName);
                     if (paths.Add(trackText))
                         layer.SetFilterPath(path, true);
@@ -340,14 +348,14 @@ public partial class HeroAnimationDriver : Node
             }
         }
 
-        if (paths.Count < 8)
+        if (_upperBodyMatchedBoneNames.Count < RequiredUpperBodyTrackBones.Length)
         {
             string bones = string.Join(" | ",
                 Enumerable.Range(0, _boundSkeleton.GetBoneCount())
                     .Select(index => $"{_boundSkeleton.GetBoneName(index)}<-{_boundSkeleton.GetBoneParent(index)}"));
-            string samples = string.Join(" | ", allTrackPaths.OrderBy(value => value).Take(48));
+            string samples = string.Join(" | ", allTrackPaths.OrderBy(value => value).Take(64));
             GD.PushWarning($"[EOTR][ANIMATION][FILTER_DIAGNOSTIC] skeleton={_boundSkeleton.Name}; " +
-                $"spineRoot={spineRoot}; bones=[{bones}]; matched=[{string.Join(",", _upperBodyMatchedBoneNames)}]; " +
+                $"spineRoot={spineRoot}; bones=[{bones}]; matched=[{string.Join(",", _upperBodyMatchedBoneNames.OrderBy(value => value))}]; " +
                 $"uniqueTrackPaths={allTrackPaths.Count}; samples=[{samples}]");
         }
 

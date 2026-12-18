@@ -16,8 +16,11 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("AnimationNodeBlend2", driver)
         self.assertIn("SetFilterPath(path, true)", driver)
         self.assertIn("trackText.Split(':', StringSplitOptions.RemoveEmptyEntries)", driver)
+        self.assertIn("requiredUpperBones.Contains(boneName)", driver)
+        self.assertIn("MatchedUpperBodyBoneNames", driver)
         self.assertIn("ConfigureUpperBodyTrackFilter", driver)
         self.assertIn("UpperBodyFilterTrackCount >= 12", runner)
+        self.assertIn("upperBones={animationDriver.MatchedUpperBodyBoneNames}", runner)
         self.assertIn("HasRequiredUpperBodyTrackCoverage", runner)
         for bone in ("Neck", "Head", "LeftHand", "RightHand"):
             self.assertIn(f'"{bone}"', driver)

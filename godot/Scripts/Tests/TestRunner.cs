@@ -2042,9 +2042,12 @@ public partial class TestRunner : Node
                     $"states={animationDriver.AnimationStateCount}; " +
                     $"clips={hasBaseClips}; characterPbr=body:{hasBodyPbr}; " +
                     $"originalPbrSurfaces={convertedMobilePbrSurfaceCount}/{authoredStandardSurfaceCount}; " +
-                    $"footIk={hasOriginalFootIk}/{animationDriver.FootIkChainCount}; attackRequest={attackActionStarts}; " +
+                    $"footIk={hasOriginalFootIk}/{animationDriver.FootIkChainCount}; " +
+                    $"upperBodyTracks={animationDriver.UpperBodyFilterTrackCount}/12; " +
+                    $"upperBones={animationDriver.MatchedUpperBodyBoneNames}; attackRequest={attackActionStarts}; " +
                     $"attackReached={attackStateReached}; lockHeld={attackLockHeld}; " +
-                    $"restored={locomotionRestored}; current={animationDriver.CurrentAnimationState}");
+                    $"movingDuringAttack={locomotionContinuesDuringAttack}; restored={locomotionRestored}; " +
+                    $"current={animationDriver.CurrentAnimationState}");
                 if (!animationTreeReady)
                     GD.PushError($"AnimationTree/BlendSpace2D acceptance failed for {resourcePath}.");
             }
