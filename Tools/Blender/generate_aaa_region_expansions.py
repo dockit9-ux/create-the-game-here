@@ -310,7 +310,7 @@ def build_ember_scar(collection, materials, rng):
         (11.6, 9.4, .62), metal, collection, .10))
     props.append(primitive_torus(
         "Ember_Ashwatch_RiftBeacon", (watch_x, watch_y, watch_z + 7.15),
-        1.25, .13, accent))
+        1.25, .13, accent, collection))
     props.append(primitive_cylinder(
         "Ember_Ashwatch_BeaconSpire",
         (watch_x, watch_y, watch_z + 6.0),
@@ -432,7 +432,7 @@ def build_frostveil(collection, materials, rng):
             props.append(primitive_torus(
                 "Frostveil_WindwardMonastery_Rune",
                 (mon_x + sx, mon_y + sy, mon_z + 5.3),
-                .92, .10, crystal))
+                .92, .10, crystal, collection))
     props.append(primitive_cube(
         "Frostveil_WindwardMonastery_Roof", (mon_x, mon_y, mon_z + 6.3),
         (12.2, 9.2, .55), snow, collection, .08))
@@ -455,7 +455,7 @@ def build_frostveil(collection, materials, rng):
         2.2, deep_ice, collection, 1.35, 12))
     props.append(primitive_torus(
         "Frostveil_WindwardObservatory_AuroraRing",
-        (obs_x, obs_y, obs_z + 7.9), 3.4, .16, crystal))
+        (obs_x, obs_y, obs_z + 7.9), 3.4, .16, crystal, collection))
     props.append(primitive_cube(
         "Frostveil_WindwardObservatory_Deck",
         (obs_x, obs_y, obs_z + 3.4), (8.8, 7.0, .42), metal, collection, .06))
