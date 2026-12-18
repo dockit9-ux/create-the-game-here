@@ -13,6 +13,7 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.streamer = read("godot/Scripts/World/RegionalEnvironmentChunkStreamer.cs")
+        cls.canopy = read("godot/Scripts/World/RegionalCanopyStreamer.cs")
         cls.builder = read("godot/Scripts/World/WorldBuilder.cs")
         cls.catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
         cls.plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
