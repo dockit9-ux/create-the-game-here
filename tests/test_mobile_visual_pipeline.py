@@ -103,6 +103,22 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('SetShaderParameter("refraction_strength", .085f)', importer)
         self.assertIn('SetShaderParameter("shore_foam_distance", 1.35f)', importer)
 
+    def test_mobile_touch_targets_deadzone_and_camera_inertia_are_bounded(self):
+        mobile = read("godot/Scripts/UI/MobileControls.cs")
+        player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("MinimumTouchTargetDiameter = 48f", mobile)
+        self.assertIn("ComputeTouchTargetRadius", mobile)
+        self.assertIn("ApplyRadialDeadZone", mobile)
+        self.assertIn("JoystickDeadZone = .10f", mobile)
+        self.assertIn("hitRadius = ComputeTouchTargetRadius", mobile)
+        self.assertIn("_mobileCameraInertia", player)
+        self.assertIn("Mathf.Exp(-10.5f * delta)", player)
+        self.assertIn("LimitLength(720f)", player)
+        self.assertIn("CancelMobileCameraInertia", mobile)
+        self.assertIn("mobile_controls_apply_scaled_48px_minimum_hit_targets_and_smooth_radial_deadzone", runner)
+
     def test_procedural_day_night_sky_contains_day_twilight_cloud_and_star_layers(self):
         shader = read("godot/shaders/eotr_procedural_sky.gdshader")
         atmosphere = read("godot/Scripts/World/WorldAtmosphere.cs")

@@ -27,6 +27,8 @@ public partial class MobileControls : Control
     private int _cameraPointer = -1;
     private int _pinchPointer = -1;
     private readonly Dictionary<int, Vector2> _touchPositions = new();
+    private const float MinimumTouchTargetDiameter = 48f;
+    private const float JoystickDeadZone = .10f;
     private float _lastPinchDistance;
     private Vector2 _stickOrigin;
     private Vector2 _stickValue;
@@ -181,11 +183,31 @@ public partial class MobileControls : Control
         return first.DistanceTo(second);
     }
 
+    public static Vector2 ApplyRadialDeadZone(Vector2 input, float deadZone = JoystickDeadZone)
+    {
+        float safeDeadZone = Mathf.Clamp(deadZone, 0f, .45f);
+        float magnitude = input.Length();
+        if (!float.IsFinite(magnitude) || magnitude <= safeDeadZone)
+            return Vector2.Zero;
+
+        float remappedMagnitude = Mathf.Clamp(
+            (magnitude - safeDeadZone) / (1f - safeDeadZone), 0f, 1f);
+        return input / magnitude * remappedMagnitude;
+    }
+
+    public static float ComputeTouchTargetRadius(float visualRadius, float controlScale)
+    {
+        float safeScale = Mathf.Clamp(controlScale, .7f, 1.5f);
+        float minimumRadius = MinimumTouchTargetDiameter * .5f * safeScale;
+        return Math.Max(Math.Max(0f, visualRadius), minimumRadius);
+    }
+
     private void UpdateStick(Vector2 position)
     {
         float scale = Math.Clamp(GameState.Instance.ControlScale, .7f, 1.5f);
         float radius = Math.Min(Size.X, Size.Y) * .105f * scale;
-        _stickValue = ((position - _stickOrigin) / Math.Max(radius, 1)).LimitLength(1);
+        Vector2 raw = ((position - _stickOrigin) / Math.Max(radius, 1)).LimitLength(1f);
+        _stickValue = ApplyRadialDeadZone(raw);
         _player?.SetMobileMove(_stickValue);
         QueueRedraw();
     }
@@ -197,8 +219,9 @@ public partial class MobileControls : Control
         foreach (ActionButton button in Buttons)
         {
             Vector2 center = AnchorPosition(button.Anchor);
-            float radius = button.Radius * basis * scale;
-            if (position.DistanceTo(center) <= radius) return button.Id;
+            float visualRadius = button.Radius * basis * scale;
+            float hitRadius = ComputeTouchTargetRadius(visualRadius, scale);
+            if (position.DistanceTo(center) <= hitRadius) return button.Id;
         }
         return null;
     }
@@ -215,6 +238,7 @@ public partial class MobileControls : Control
         _lastPinchDistance = 0;
         _stickValue = Vector2.Zero;
         _player?.SetMobileMove(Vector2.Zero);
+        _player?.CancelMobileCameraInertia();
         QueueRedraw();
     }
 

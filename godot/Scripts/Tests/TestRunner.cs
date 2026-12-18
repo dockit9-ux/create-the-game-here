@@ -803,6 +803,17 @@ public partial class TestRunner : Node
         Check(TestRegionEntryRequestsAuthoredSpawnPoint(),
             "region_gate_requests_authored_region_spawn_without_precommitting_save_state");
 
+        Check(UI.MobileControls.ApplyRadialDeadZone(new Vector2(.08f, .04f)).LengthSquared() == 0f &&
+            UI.MobileControls.ApplyRadialDeadZone(Vector2.Right * .55f).X > .45f &&
+            UI.MobileControls.ApplyRadialDeadZone(Vector2.Right * .55f).Length() <= 1.001f &&
+            UI.MobileControls.ComputeTouchTargetRadius(15f, 1f) >= 24f &&
+            UI.MobileControls.ComputeTouchTargetRadius(15f, 1.5f) >= 36f &&
+            UI.MobileControls.ComputeTouchTargetRadius(32f, 1f) >= 32f,
+            "mobile_controls_apply_scaled_48px_minimum_hit_targets_and_smooth_radial_deadzone");
+        Check(Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 0f, 8.5f, false, false) == 70f &&
+            Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 8.5f, 8.5f, true, true) <= 77.3f,
+            "mobile_camera_inertia_and_dynamic_fov_keep_bounded_camera_response");
+
         Check(TestPlayerSceneDependencies(),
             "player_scene_contains_every_required_runtime_component");
         Check(await TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftAwakening.fbx", "Technique_RiftBlast"),

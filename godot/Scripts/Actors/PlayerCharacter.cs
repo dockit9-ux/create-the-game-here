@@ -28,6 +28,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     private HeroAnimationDriver _animationDriver = null!;
     private TargetLockController _targetLock = null!;
     private Vector2 _mobileMove;
+    private Vector2 _mobileCameraInertia;
     private Vector2 _gamepadLook;
     private int _gamepadDevice = -1;
     private bool _mobileSprint;
@@ -103,8 +104,23 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     public override void _Process(double deltaValue)
     {
         if (_camera is null || !GodotObject.IsInstanceValid(_camera) ||
-            !_camera.IsInsideTree() || _transformationLocked || deltaValue <= 0)
+            !_camera.IsInsideTree() || deltaValue <= 0)
             return;
+
+        if (_transformationLocked)
+        {
+            _mobileCameraInertia = Vector2.Zero;
+            return;
+        }
+
+        float delta = (float)deltaValue;
+        if (_mobileCameraInertia.LengthSquared() > .0025f)
+        {
+            RotateCamera(_mobileCameraInertia * delta);
+            _mobileCameraInertia *= Mathf.Exp(-10.5f * delta);
+            if (_mobileCameraInertia.LengthSquared() <= .0025f)
+                _mobileCameraInertia = Vector2.Zero;
+        }
 
         float horizontalSpeed = new Vector2(Velocity.X, Velocity.Z).Length();
         bool dodging = _dodgeRemaining > 0 || _abilityDashRemaining > 0;
@@ -305,7 +321,21 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         }
     }
 
-    public void SetMobileCameraDelta(Vector2 relative) => RotateCamera(relative);
+    public void SetMobileCameraDelta(Vector2 relative)
+    {
+        if (_transformationLocked || !float.IsFinite(relative.X) || !float.IsFinite(relative.Y))
+            return;
+
+        Vector2 safeDelta = relative.LimitLength(120f);
+        RotateCamera(safeDelta);
+
+        // Give the camera a short, bounded continuation after a swipe ends. The
+        // decay is exponential, so the perceived response is consistent at 30/60/120 Hz.
+        _mobileCameraInertia = (_mobileCameraInertia + safeDelta * 1.15f)
+            .LimitLength(720f);
+    }
+
+    public void CancelMobileCameraInertia() => _mobileCameraInertia = Vector2.Zero;
 
     public void SetMobileZoomDelta(float delta)
     {
