@@ -142,9 +142,10 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("UseCustomData = true", streamer)
         self.assertIn("world_foliage", streamer)
         self.assertIn("ApplyWindParameters", weather)
-        self.assertIn("INSTANCE_CUSTOM.x", shader)
-        self.assertIn("INSTANCE_CUSTOM.y", shader)
         self.assertIn("foliage_instance_data = INSTANCE_CUSTOM", shader)
+        self.assertIn("foliage_instance_data.x", shader)
+        self.assertIn("foliage_instance_data.y", shader)
+        self.assertIn("foliage_instance_data.z", shader)
         self.assertIn("clamp(foliage_instance_data.z", shader)
         fragment = shader.split("void fragment()", 1)[1]
         self.assertNotIn("INSTANCE_CUSTOM", fragment)
