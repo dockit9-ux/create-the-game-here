@@ -143,6 +143,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('"world_rift_portal"', importer)
         self.assertIn('"eotr_rift_portal_surface_count"', importer)
         self.assertIn('portalExpected && riftPortalSurfaces == 0', importer)
+        self.assertIn('!terrainCollisionAsset', importer)
+        self.assertIn('importedRootName.Contains("TerrainCollision"', importer)
         for uniform in (
             "portal_color", "core_color", "rim_color", "portal_intensity",
             "vortex_speed", "swirl_scale", "distortion_strength",
