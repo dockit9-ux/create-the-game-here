@@ -19,13 +19,25 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
         }
         moving = {"Neck", "Head", "LeftHand", "RightHand"}
-        expected_clips = set(heroes[0]["animation_clips"]) if heroes else set()
+        common_clips = {
+            "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
+            "Transform", "Transform_End", "Block", "Parry", "HitReact",
+            "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
+        }
+        unique_finisher = {
+            "RiftAwakening": "Technique_RiftBlast",
+            "WildheartAscension": "Finisher_Wildheart",
+            "AstralAscendant": "Technique_CelestialSpear",
+            "RiftSovereign": "Ultimate_VoidImpact",
+        }
         self.assertEqual(len(heroes), 4)
         for hero in heroes:
             self.assertEqual(hero["bones"], 20)
-            self.assertEqual(set(hero["animation_clips"]), expected_clips)
-            self.assertEqual(len(expected_clips), 19)
-            for clip in expected_clips:
+            clips = set(hero["animation_clips"])
+            self.assertEqual(len(clips), 19)
+            self.assertTrue(common_clips.issubset(clips), (hero["form"], clips))
+            self.assertEqual(clips - common_clips, {unique_finisher[hero["form"]]})
+            for clip in clips:
                 self.assertEqual(hero["animation_curve_counts"][clip], 60)
                 tracks = set(hero["animation_bone_tracks"][clip])
                 self.assertTrue(required.issubset(tracks), (hero["form"], clip, tracks))
