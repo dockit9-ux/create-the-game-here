@@ -154,14 +154,11 @@ public partial class RegionalFoliageStreamer : Node3D
         _desiredKeys.Clear();
         _loaded.Clear();
 
-        if (_grassMaterial is not null && GodotObject.IsInstanceValid(_grassMaterial))
-            _grassMaterial.Dispose();
-        if (_flowerMaterial is not null && GodotObject.IsInstanceValid(_flowerMaterial))
-            _flowerMaterial.Dispose();
-        if (_grassMesh is not null && GodotObject.IsInstanceValid(_grassMesh))
-            _grassMesh.Dispose();
-        if (_flowerMesh is not null && GodotObject.IsInstanceValid(_flowerMesh))
-            _flowerMesh.Dispose();
+        // RefCounted shader/material/mesh resources are released with the scene graph.
+        _grassMaterial = null;
+        _flowerMaterial = null;
+        _grassMesh = null;
+        _flowerMesh = null;
     }
 
     private bool IsCommittedRegion =>
@@ -192,7 +189,14 @@ public partial class RegionalFoliageStreamer : Node3D
         if (!force && center == _lastCenter)
             return;
 
+        bool centerChanged = center != _lastCenter;
         _lastCenter = center;
+        if (centerChanged)
+        {
+            _queue.Clear();
+            _queuedKeys.Clear();
+        }
+
         string preset = MobilePerformanceProfile.NormalizePreset(GameState.Instance.QualityPreset);
         int radius = GetChunkRadius(preset);
         _desiredKeys.Clear();
@@ -512,26 +516,52 @@ public partial class RegionalFoliageStreamer : Node3D
                 float riverX = -4.6f + MathF.Sin((z + 10.5f) / 21f * MathF.Tau * 2.2f) * 1.7f;
                 return Math.Abs(x - riverX) > 2.25f;
             case "ember_scar":
-                float emberPathX = -18f + Math.Clamp((z + 18f) / 14f, 0f, 1f) * 18f;
-                return Math.Abs(x - emberPathX) > 2.0f;
+                return DistanceToPolyline(x, z,
+                    (-18f, -18f), (-13f, -13f), (-8f, -7f), (-3f, 0f)) > 2.0f;
             case "frostveil":
                 if (Math.Abs(x) < 6.2f && z > -8f && z < 9f)
                     return false;
-                float frostPathDistance = Math.Abs(x - (z + 17f));
-                return frostPathDistance > 2.2f;
+                return DistanceToPolyline(x, z,
+                    (-18f, -17f), (-12f, -12f), (-7f, -5f), (0f, 2f)) > 2.2f;
             case "drowned_mire":
-                float mirePathDistance = Math.Abs(x - (z + 17f));
-                bool boardwalkClear = mirePathDistance > 2.4f;
+                bool boardwalkClear = DistanceToPolyline(x, z,
+                    (-18f, -17f), (-12f, -12f), (-7f, -5f), (0f, 2f)) > 2.4f;
                 bool centralWaterChannel = Math.Abs(x) < 2.0f && z > -8f && z < 8f;
                 return boardwalkClear && !centralWaterChannel;
             case "hollow_citadel":
                 bool keepFootprint = Math.Abs(x) < 7.5f && z > 0f && z < 15f;
                 bool outerWallBand = Math.Abs(x) > 16.8f || Math.Abs(z) > 16.8f;
-                bool riftApproach = Math.Abs(x) < 2.8f && z > -17f && z < 0f;
+                bool riftApproach = DistanceToPolyline(x, z,
+                    (-18f, -18f), (-12f, -14f), (-6f, -9f), (0f, -4f)) < 2.8f;
                 return !keepFootprint && !outerWallBand && !riftApproach;
             default:
                 return false;
         }
+    }
+
+    private static float DistanceToPolyline(float x, float z,
+        (float X, float Z) a, (float X, float Z) b,
+        (float X, float Z) c, (float X, float Z) d)
+    {
+        return Math.Min(
+            Math.Min(DistanceToSegment(x, z, a, b), DistanceToSegment(x, z, b, c)),
+            DistanceToSegment(x, z, c, d));
+    }
+
+    private static float DistanceToSegment(
+        float x, float z, (float X, float Z) start, (float X, float Z) end)
+    {
+        float dx = end.X - start.X;
+        float dz = end.Z - start.Z;
+        float lengthSquared = dx * dx + dz * dz;
+        float t = lengthSquared <= 0.0001f
+            ? 0f
+            : Math.Clamp(((x - start.X) * dx + (z - start.Z) * dz) / lengthSquared, 0f, 1f);
+        float closestX = start.X + dx * t;
+        float closestZ = start.Z + dz * t;
+        float offsetX = x - closestX;
+        float offsetZ = z - closestZ;
+        return MathF.Sqrt(offsetX * offsetX + offsetZ * offsetZ);
     }
 
     public static int GetChunkRadius(string preset) =>
@@ -653,49 +683,6 @@ public partial class RegionalFoliageStreamer : Node3D
             Mathf.Clamp(baseColor.G * variation, 0f, 1f),
             Mathf.Clamp(baseColor.B * (1f - hueShift), 0f, 1f),
             1f);
-    }
-
-    private static MultiMeshInstance3D CreateMultiMeshInstance(
-        string name, Mesh mesh, ShaderMaterial material, VegetationInstance[] instances)
-    {
-        var multimesh = new MultiMesh
-        {
-            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
-            UseColors = true,
-            UseCustomData = true,
-            Mesh = mesh,
-            InstanceCount = instances.Length
-        };
-
-        for (int index = 0; index < instances.Length; index++)
-        {
-            VegetationInstance item = instances[index];
-            Basis rotation = new Basis(Vector3.Up, item.Yaw);
-            Basis scaled = rotation.Scaled(item.Scale);
-            multimesh.SetInstanceTransform(index,
-                new Transform3D(scaled, item.LocalPosition));
-            multimesh.SetInstanceColor(index, item.Tint);
-            multimesh.SetInstanceCustomData(index, item.CustomData);
-        }
-
-        var instance = new MultiMeshInstance3D
-        {
-            Name = name,
-            Multimesh = multimesh,
-            MaterialOverride = material,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            CustomAabb = new Aabb(
-                new Vector3(-ChunkSize, -2.0f, -ChunkSize),
-                new Vector3(ChunkSize * 2f, 9f, ChunkSize * 2f)),
-            VisibilityRangeBegin = 0f,
-            VisibilityRangeEnd = ChunkSize * 5.5f,
-            VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled
-        };
-
-        instance.AddToGroup("world_foliage", true);
-        instance.SetMeta("eotr_multimesh_vegetation", true);
-        instance.SetMeta("eotr_instance_count", instances.Length);
-        return instance;
     }
 
     private static ShaderMaterial BuildFoliageMaterial(Color color, float translucency)

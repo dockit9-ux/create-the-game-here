@@ -136,6 +136,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("WorkerThreadPool.AddTask", streamer)
         self.assertIn("WorkerThreadPool.IsTaskCompleted", streamer)
         self.assertIn("WorkerThreadPool.WaitForTaskCompletion", streamer)
+        self.assertEqual(streamer.count("private static MultiMeshInstance3D CreateMultiMeshInstance("), 1)
+        self.assertIn("DistanceToPolyline", streamer)
         self.assertIn("MultiMeshInstance3D", streamer)
         self.assertIn("UseCustomData = true", streamer)
         self.assertIn("world_foliage", streamer)
