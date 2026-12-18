@@ -110,7 +110,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("sun.DirectionalShadowBlendSplits = false", profile)
 
     def test_hollow_citadel_blender_source_authors_a_monumental_broken_rift_gate(self):
-        generator = read("Tools/Blender/generate_region_expansions.py")
+        generator = read("Tools/Blender/generate_aaa_region_expansions.py")
         for contract in (
             "Citadel_RiftGate_BasaltArc_",
             "Citadel_RiftGate_RuneArc_",
@@ -126,7 +126,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("if index in {3, 4, 11, 18, 19, 25}", generator)
 
     def test_new_region_sources_export_semantic_mobile_water_and_wind_foliage_materials(self):
-        generator = read("Tools/Blender/generate_region_expansions.py")
+        generator = read("Tools/Blender/generate_aaa_region_expansions.py")
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         workflow = read(".github/workflows/blender-region-expansion.yml")
         for material in (
