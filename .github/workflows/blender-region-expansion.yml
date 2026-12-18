@@ -73,7 +73,7 @@ jobs:
                   raise SystemExit(f"Required original art source is missing: {path}")
               snapshot[path.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
           Path(sys.argv[1]).write_text(
-              json.dumps(snapshot, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(snapshot, indent=2) + "\n", encoding="utf-8"
           )
           print(f"Captured {len(snapshot)} immutable original FBX/Blender hashes.")
           PY
