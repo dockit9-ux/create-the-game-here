@@ -2824,6 +2824,7 @@ public partial class TestRunner : Node
 
             state.CurrentRegion = previousRegion;
             state.QualityPreset = previousPreset;
+            state.NotifySettingsChanged();
         }
     }
 
