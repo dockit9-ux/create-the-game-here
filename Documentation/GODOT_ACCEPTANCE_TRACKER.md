@@ -230,3 +230,8 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 ## Run #681 follow-up: second chunk filename consumer corrected
 
 Run #681 proved all 64 unique chunk FBXs re-imported, but derived scene construction still built a source path without the `EOTR_` prefix. The required-file gate and the scene-builder stem are now both asserted against the exact manifest convention. The four added region scenes remain unaccepted until run #682 builds them, the 64 PackedScene paths are found by the runtime test, and the full C# suite passes. No APK was produced.
+
+
+## Run #682 test-contract correction
+
+Run #682 passed C# compilation, full 137-FBX import, generated 4/4 expanded region scenes, 42 derived scenes, 25 ASTC PBR map families and the 64 chunk PackedScene lookup assertion. Four legacy smoke assertions failed because they still required a resident monolithic LOD0 node; the streamed architecture correctly keeps only LOD1/LOD2 HLOD in the resident region scene. The helper now checks this new contract explicitly: no monolithic LOD0, both HLOD levels, collision, and the complete spatial chunk catalog. No APK was exported.

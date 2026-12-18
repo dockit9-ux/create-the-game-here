@@ -31,6 +31,7 @@ public partial class RegionalCanopyStreamer : Node3D
     private readonly Queue<CanopyRequest> _queue = new();
     private readonly HashSet<Vector2I> _queuedKeys = new();
     private readonly HashSet<Vector2I> _desiredKeys = new();
+    private readonly HashSet<Vector2I> _emptyKeys = new();
 
     private string _regionId = "";
     private PlayerCharacter? _player;
@@ -136,6 +137,8 @@ public partial class RegionalCanopyStreamer : Node3D
         }
 
         _activePreset = MobilePerformanceProfile.NormalizePreset(GameState.Instance.QualityPreset);
+        if (string.IsNullOrWhiteSpace(_activePreset))
+            _activePreset = "medium";
         BuildRenderResources(_activePreset);
         GameState.Instance.SettingsChanged += OnSettingsChanged;
         AddToGroup("regional_canopy_streamers");
@@ -296,6 +299,7 @@ public partial class RegionalCanopyStreamer : Node3D
         _qualityRebuildPending = true;
         _lastCenter = new Vector2I(int.MinValue, int.MinValue);
         _desiredKeys.Clear();
+        _emptyKeys.Clear();
         _queue.Clear();
         _queuedKeys.Clear();
 
@@ -316,6 +320,7 @@ public partial class RegionalCanopyStreamer : Node3D
         _generation++;
         _lastCenter = new Vector2I(int.MinValue, int.MinValue);
         _desiredKeys.Clear();
+        _emptyKeys.Clear();
         _queue.Clear();
         _queuedKeys.Clear();
         _refreshClock = 0f;
@@ -350,6 +355,7 @@ public partial class RegionalCanopyStreamer : Node3D
         _queue.Clear();
         _queuedKeys.Clear();
         _desiredKeys.Clear();
+        _emptyKeys.Clear();
         _loaded.Clear();
         _trunkMesh = null;
         _broadleafMesh = null;
@@ -367,7 +373,12 @@ public partial class RegionalCanopyStreamer : Node3D
             Mathf.FloorToInt(focus.X / CellSizeMeters),
             Mathf.FloorToInt(focus.Z / CellSizeMeters));
 
-        if (!force && center == _lastCenter)
+        bool desiredCellsMissing = _desiredKeys.Any(key =>
+            !_loaded.ContainsKey(key) &&
+            !_jobs.ContainsKey(key) &&
+            !_queuedKeys.Contains(key) &&
+            !_emptyKeys.Contains(key));
+        if (!force && center == _lastCenter && !desiredCellsMissing)
             return;
 
         _lastCenter = center;
@@ -394,7 +405,8 @@ public partial class RegionalCanopyStreamer : Node3D
                     continue;
 
                 _desiredKeys.Add(key);
-                if (_loaded.ContainsKey(key) || _jobs.ContainsKey(key) || _queuedKeys.Contains(key))
+                if (_loaded.ContainsKey(key) || _jobs.ContainsKey(key) ||
+                    _queuedKeys.Contains(key) || _emptyKeys.Contains(key))
                     continue;
 
                 requests.Add(new CanopyRequest(
@@ -423,6 +435,7 @@ public partial class RegionalCanopyStreamer : Node3D
             if (_loaded.Remove(key, out CanopyCell? cell) &&
                 GodotObject.IsInstanceValid(cell.Root))
                 cell.Root.QueueFree();
+            _emptyKeys.Remove(key);
         }
     }
 
@@ -506,10 +519,16 @@ public partial class RegionalCanopyStreamer : Node3D
 
     private void CreateCellVisual(CanopyRequest request, CanopyBuildResult result)
     {
-        if (result.Trees.Length == 0 || _trunkMesh is null ||
-            _broadleafMesh is null || _coniferMesh is null ||
-            _barkMaterial is null || _broadleafMaterial is null ||
-            _coniferMaterial is null)
+        if (result.Trees.Length == 0)
+        {
+            // Remember a legitimately empty/path-blocked cell so the planner
+            // does not regenerate it every refresh interval.
+            _emptyKeys.Add(request.Key);
+            return;
+        }
+
+        if (_trunkMesh is null || _broadleafMesh is null || _coniferMesh is null ||
+            _barkMaterial is null || _broadleafMaterial is null || _coniferMaterial is null)
             return;
 
         float originX = request.Key.X * CellSizeMeters;

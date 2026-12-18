@@ -425,14 +425,14 @@ public partial class TestRunner : Node
             WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
             "hollow_citadel_has_original_assets_and_authored_runtime_scene");
 
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn"),
-            "generated_ember_scar_contains_lods_and_original_collision");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn"),
-            "generated_frostveil_contains_lods_and_original_collision");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn"),
-            "generated_drowned_mire_contains_lods_and_original_collision");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn"),
-            "generated_hollow_citadel_contains_lods_and_original_collision");
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn", "ember_scar"),
+            "generated_ember_scar_keeps_far_hlod_and_streams_near_lod0");
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn", "frostveil"),
+            "generated_frostveil_keeps_far_hlod_and_streams_near_lod0");
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn", "drowned_mire"),
+            "generated_drowned_mire_keeps_far_hlod_and_streams_near_lod0");
+        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn", "hollow_citadel"),
+            "generated_hollow_citadel_keeps_far_hlod_and_streams_near_lod0");
 
         Vector2 lowerLeftCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(0, 0);
         Vector2 upperRightCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(3, 3);
@@ -2448,7 +2448,7 @@ public partial class TestRunner : Node
         return nodeCount >= 2;
     }
 
-    private bool TestGeneratedRegionArt(string path)
+    private bool TestGeneratedRegionArt(string path, string regionId)
     {
         PackedScene? packed = GD.Load<PackedScene>(path);
         if (packed is null || !packed.CanInstantiate())
@@ -2457,9 +2457,9 @@ public partial class TestRunner : Node
             return false;
         }
 
-        // Inspect the serialized scene state without instantiating eight imported
-        // meshes in Godot's headless DummyRenderer. This still proves the collider
-        // nodes and LOD instances were written into the actual .tscn output.
+        // Near-field LOD0 is deliberately split into 16 streamed PackedScenes per
+        // expanded region. The resident region root must therefore contain only
+        // HLOD1/HLOD2 plus the authored terrain collision, not the old monolithic LOD0.
         SceneState state = packed.GetState();
         int geometryCount = 0;
         int staticBodyCount = 0;
@@ -2479,9 +2479,6 @@ public partial class TestRunner : Node
             if (nodeType == "CollisionShape3D")
                 collisionShapeCount++;
 
-            // Godot omits default-valued serialized properties such as
-            // visibility_range_begin = 0 on LOD0. Scene node identity is the
-            // durable evidence for that authored LOD entry.
             if (nodeName == "LOD0_Original") lod0 = true;
             if (nodeName == "LOD1_Original") lod1 = true;
             if (nodeName == "LOD2_Original") lod2 = true;
@@ -2501,12 +2498,14 @@ public partial class TestRunner : Node
             }
         }
 
-        GD.Print($"[EOTR][DERIVED_REGION] nodes={state.GetNodeCount()}, " +
+        bool streamedLod0Available = World.RegionSceneCatalog.HasSpatialChunks(regionId);
+        GD.Print($"[EOTR][DERIVED_REGION] {regionId}: nodes={state.GetNodeCount()}, " +
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, " +
-            $"collisionShapes={collisionShapeCount}, lod0={lod0}, lod1={lod1}, lod2={lod2}");
+            $"collisionShapes={collisionShapeCount}, residentLod0={lod0}, " +
+            $"residentLod1={lod1}, residentLod2={lod2}, streamedLod0={streamedLod0Available}");
 
-        return geometryCount >= 4 && staticBodyCount > 0 &&
-            collisionShapeCount > 0 && lod0 && lod1 && lod2;
+        return geometryCount >= 3 && staticBodyCount > 0 &&
+            collisionShapeCount > 0 && !lod0 && lod1 && lod2 && streamedLod0Available;
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node

@@ -203,3 +203,8 @@ The 47.07 MB APK is a historical Godot/.NET ARM64 debug package, not a measureme
 - The four Android quality tiers scale near/mid/far tree budgets. Changes to settings invalidate old worker generations, unload stale tree cells and rebuild only the active region. Canopy meshes share the bounded GPU foliage-wind shader and the existing weather controller updates their wind parameters.
 - Tree placement rejects invalid terrain slopes and keeps the Verdant shrine, gate, river/bridge corridor and the expanded biomes' authored paths/landmark footprints clear. Authored region meshes remain the far-field HLOD.
 - This is a runtime density and silhouette layer, not a claim of final photorealistic tree art. Artist-authored species, detailed bark/leaf texture sets, physical trunk collision, baked occlusion, target-device shadow quality and sustained Android performance still require acceptance.
+
+
+## Regional LOD acceptance update (2026-12-18)
+
+The acceptance contract now matches the intended scene architecture. Each expanded region's resident scene keeps LOD1 and LOD2 HLOD plus its original terrain collision. LOD0 is stored as 16 separate spatial PackedScenes and must be catalogued as a complete 4x4 batch. This avoids forcing the monolithic LOD0 mesh into memory while the streamed near-field cells are active.
