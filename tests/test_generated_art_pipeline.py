@@ -92,6 +92,20 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         source_digest = hashlib.sha256(source.read_bytes()).hexdigest()
         self.assertEqual(source_digest, manifest["source_blend"]["sha256"])
 
+    def test_region_expansion_workflow_never_regenerates_immutable_character_assets(self):
+        workflow = (
+            ROOT / ".github/workflows/blender-region-expansion.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("generate_aaa_region_expansions.py", workflow)
+        self.assertNotIn("generate_actor_expansions.py", workflow)
+        self.assertNotIn("Assets/EchoesOfTheRift/Art/Generated/Actors", workflow)
+        self.assertNotIn("EOTR_Actor_Expansion_Source.blend", workflow)
+        self.assertNotIn("godot/art/enemies", workflow)
+        self.assertNotIn("godot/art/bosses", workflow)
+        self.assertIn("original-art-hashes.json", workflow)
+        self.assertIn("IMMUTABLE SOURCE CHANGED", workflow)
+        self.assertIn("PASS: all", workflow)
+
     def test_blender_generator_authors_a_distinct_exit_clip_for_each_form(self):
         source = (ROOT / "Tools/Blender/generate_eotr_assets.py").read_text(encoding="utf-8")
         for action_name in (
