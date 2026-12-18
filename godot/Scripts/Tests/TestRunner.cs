@@ -900,6 +900,8 @@ public partial class TestRunner : Node
             "original_verdant_terrain_collision_mesh_imports");
         Check(TestMireHutArchitectureCollisionImport(),
             "drowned_mire_village_huts_platforms_open_doors_and_boardwalks_have_static_collision");
+        Check(TestExpandedRegionArchitectureCollisionImports(),
+            "all_four_expanded_regions_have_biome_specific_static_architecture_collision");
 
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftAwakening.tscn"),
             "generated_rift_awakening_scene_is_loadable");
@@ -2216,6 +2218,60 @@ public partial class TestRunner : Node
         {
             model.Free();
         }
+    }
+
+    private bool TestExpandedRegionArchitectureCollisionImports()
+    {
+        (string Id, string ShortName, int Minimum)[] regions =
+        [
+            ("ember_scar", "EmberScar", 50),
+            ("frostveil", "Frostveil", 70),
+            ("drowned_mire", "DrownedMire", 100),
+            ("hollow_citadel", "HollowCitadel", 80)
+        ];
+
+        bool allAccepted = true;
+        foreach ((string id, string shortName, int expectedMinimum) in regions)
+        {
+            string path = $"res://art/regions_aaa/{id}/EOTR_{shortName}_AAA_TerrainCollision.fbx";
+            PackedScene? packed = GD.Load<PackedScene>(path);
+            if (packed is null)
+            {
+                GD.PushError($"[EOTR][REGION_COLLISION] {id} collider did not import: {path}");
+                allAccepted = false;
+                continue;
+            }
+
+            Node root = packed.Instantiate();
+            try
+            {
+                int components = root.HasMeta("eotr_region_architecture_collision_components")
+                    ? root.GetMeta("eotr_region_architecture_collision_components").AsInt32()
+                    : 0;
+                int minimum = root.HasMeta("eotr_region_architecture_collision_minimum")
+                    ? root.GetMeta("eotr_region_architecture_collision_minimum").AsInt32()
+                    : 0;
+                bool accepted = root.HasMeta("eotr_region_architecture_collision_present") &&
+                    root.GetMeta("eotr_region_architecture_collision_present").AsBool();
+                int staticBodies = FindDescendants<StaticBody3D>(root).Count();
+                int shapes = FindDescendants<CollisionShape3D>(root)
+                    .Count(shape => shape.Shape is not null && !shape.Disabled);
+
+                bool regionAccepted = components >= expectedMinimum &&
+                    minimum == expectedMinimum && accepted &&
+                    staticBodies > 0 && shapes > 0;
+                GD.Print(
+                    $"[EOTR][REGION_COLLISION] {id}: architecture={components}/{minimum}, " +
+                    $"staticBodies={staticBodies}, shapes={shapes}, accepted={regionAccepted}.");
+                allAccepted &= regionAccepted;
+            }
+            finally
+            {
+                root.Free();
+            }
+        }
+
+        return allAccepted;
     }
 
     private bool TestMireHutArchitectureCollisionImport()

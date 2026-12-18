@@ -1254,9 +1254,35 @@ def main():
         collection.objects.link(collision)
         collision.data.materials.clear()
 
-        architecture_collision_components=0
-        if region_id=="drowned_mire":
-            collision_name_tokens=(
+        # One manifest-listed collider per region contains the terrain plus only
+        # static structures. Plants, small decoration, emissive effects, water and
+        # loose clutter stay visual-only so mobile physics remains bounded.
+        collision_name_tokens_by_region = {
+            "ember_scar": (
+                "Basalt_Rib_", "Obsidian_Spire_", "Scoria_Rock_",
+                "AshenForge_Pillar", "AshenForge_Lintel", "AshenForge_Anvil",
+                "EmberApproach_",
+                "Ember_Ashwatch_Platform", "Ember_Ashwatch_Pillar",
+                "Ember_Ashwatch_Roof", "Ember_Ashwatch_Route_",
+                "Ember_ObsidianMine_Foundation", "Ember_ObsidianMine_ArchPillar",
+                "Ember_ObsidianMine_Lintel", "Ember_ObsidianMine_DarkEntrance",
+                "Ember_ObsidianMine_Route_",
+            ),
+            "frostveil": (
+                "Glacier_Peak_", "Ice_Shard_", "Frozen_Lake_Plate_",
+                "Ice_Arch_Left_", "Ice_Arch_Right_", "Ice_Arch_Cap_",
+                "FrostPine_Trunk_", "Frostveil_Altar_Base", "Frostveil_Altar_Top",
+                "Frostveil_Path_",
+                "Frostveil_WindwardMonastery_Court",
+                "Frostveil_WindwardMonastery_Tower",
+                "Frostveil_WindwardMonastery_Roof",
+                "Frostveil_WindwardMonastery_Door",
+                "Frostveil_Monastery_Route_",
+                "Frostveil_WindwardObservatory_Base",
+                "Frostveil_WindwardObservatory_Deck",
+                "Frostveil_Observatory_Route_",
+            ),
+            "drowned_mire": (
                 "_FrontWall_", "_SideWall_", "_RearWall_", "_DoorHeader",
                 "_RearWindowSill", "_RearWindowLintel", "_DoorJamb_",
                 "_OpenDoorLeaf", "_WindowFrame",
@@ -1270,57 +1296,95 @@ def main():
                 "Mire_ReedwaterLanding_Boardwalk_",
                 "Mire_SunkenFerry_Boardwalk_",
                 "Mire_SunkenFerry_Hull",
+            ),
+            "hollow_citadel": (
+                "Citadel_WestWall_", "Citadel_EastWall_",
+                "Citadel_SouthWall_", "Citadel_NorthWall_",
+                "Citadel_CornerTower", "Citadel_TowerCap",
+                "HollowKeep_Base", "HollowKeep_Main", "HollowKeep_Gate",
+                "HollowKeep_Tower", "HollowKeep_Spire", "HollowKeep_Buttress",
+                "Citadel_RiftGate_BasaltArc_", "Citadel_RiftGate_Anchor_",
+                "Citadel_RiftGate_Foundation_", "Citadel_Stair_",
+                "Citadel_Approach_", "Citadel_Courtyard_Rubble_",
+                "Citadel_OuterOssuary_Court", "Citadel_OuterOssuary_Column_",
+                "Citadel_OuterOssuary_Lintel", "Citadel_OuterOssuary_SealDoor",
+                "Citadel_OuterOssuary_Grave_", "Citadel_OuterOssuary_Route_",
+                "Citadel_OuterWatch_Foundation", "Citadel_OuterWatch_BrokenPillar",
+                "Citadel_OuterWatch_Route_",
+            ),
+        }
+        minimum_architecture_collision_by_region = {
+            "ember_scar": 50,
+            "frostveil": 70,
+            "drowned_mire": 100,
+            "hollow_citadel": 80,
+        }
+        collision_scope_by_region = {
+            "ember_scar": "terrain, basalt ribs, obsidian spires, scoria rocks, Ashen Forge, Ashwatch, Obsidian Mine and approach paths",
+            "frostveil": "terrain, glacier peaks, ice arches, pine trunks, altar, Windward Monastery, observatory and paths",
+            "drowned_mire": "terrain, six village huts, four landing huts, dock, ferry and boardwalks",
+            "hollow_citadel": "terrain, curtain walls, towers, keep, gate, stairs, Rift Gate anchors, Ossuary, watch-post and paths",
+        }
+        collision_exclude_tokens = (
+            "Rune", "Crystal", "Energy", "Flame", "PortalSurface",
+            "FloatingDebris", "Heart", "Lantern", "Vessel", "Herb",
+            "Mushroom", "Canopy", "Reed", "AshGrass", "Foliage",
+            "Bough", "RunePanel", "OreStack",
+        )
+
+        collision_name_tokens = collision_name_tokens_by_region[region_id]
+        architecture_collision_components = 0
+        collision_sources = [collision]
+        for source_object in list(collection.objects):
+            if source_object == terrain or source_object == collision:
+                continue
+            if source_object.type != "MESH":
+                continue
+            if any(token in source_object.name for token in collision_exclude_tokens):
+                continue
+            if not any(token in source_object.name for token in collision_name_tokens):
+                continue
+
+            collision_object = source_object.copy()
+            collision_object.data = source_object.data.copy()
+            collection.objects.link(collision_object)
+            collision_object.name = f"EOTR_{short_name}_Collision_{source_object.name}"
+            collision_object.data.name = collision_object.name + "_Mesh"
+            collision_object.data.materials.clear()
+            collision_sources.append(collision_object)
+            architecture_collision_components += 1
+
+        minimum_components = minimum_architecture_collision_by_region[region_id]
+        if architecture_collision_components < minimum_components:
+            raise RuntimeError(
+                f"{region_id} static architecture collision batch is incomplete: "
+                f"{architecture_collision_components} pieces; expected at least {minimum_components}."
             )
-            collision_sources=[collision]
-            for source_object in list(collection.objects):
-                if source_object == terrain or source_object == collision:
-                    continue
-                if source_object.type!="MESH" or not any(
-                    token in source_object.name for token in collision_name_tokens
-                ):
-                    continue
 
-                collision_object=source_object.copy()
-                collision_object.data=source_object.data.copy()
-                collision_object.name="EOTR_MireCollision_"+source_object.name
-                collision_object.data.name=collision_object.name+"_Mesh"
-                collection.objects.link(collision_object)
-                collision_object.data.materials.clear()
-                collision_sources.append(collision_object)
-                architecture_collision_components+=1
-
-            if architecture_collision_components < 100:
-                raise RuntimeError(
-                    "Drowned Mire hut/platform/boardwalk collision batch is incomplete: "
-                    f"{architecture_collision_components} architectural pieces."
-                )
-
-            # Link objects under their final names before the join. Blender's
-            # view-layer membership lookup is name-based in join_region_meshes().
-            bpy.context.view_layer.update()
-            missing_collision_objects=[
-                obj.name for obj in collision_sources
-                if obj.name not in bpy.context.view_layer.objects
-            ]
-            if missing_collision_objects:
-                raise RuntimeError(
-                    "Drowned Mire collision pieces are not registered in the active view layer: "
-                    + ", ".join(missing_collision_objects[:12])
-                )
-
-            collision=join_region_meshes(
-                collection,collision_sources,f"{asset_prefix}_TerrainCollision")
-            collision.data.materials.clear()
-            collision["eotr_asset_role"]=(
-                "Terrain plus static Drowned Mire settlement architecture collision; "
-                "visual wall/window/door openings remain open"
+        # Blender's view-layer membership lookup is name-based in join_region_meshes().
+        bpy.context.view_layer.update()
+        missing_collision_objects = [
+            obj.name for obj in collision_sources
+            if obj.name not in bpy.context.view_layer.objects
+        ]
+        if missing_collision_objects:
+            raise RuntimeError(
+                f"{region_id} collision pieces are not registered in the active view layer: "
+                + ", ".join(missing_collision_objects[:12])
             )
-            collision["eotr_mire_hut_collision_component_count"]=architecture_collision_components
-            collision["eotr_collision_scope"]="terrain, six village huts, four landing huts, boardwalks"
-        else:
-            collision["eotr_asset_role"]="Terrain-only collision mesh; no render materials"
-            collision["eotr_mire_hut_collision_component_count"]=0
 
+        collision = join_region_meshes(
+            collection, collision_sources, f"{asset_prefix}_TerrainCollision")
+        collision.data.materials.clear()
+        collision["eotr_asset_role"] = (
+            "Terrain plus filtered static architectural collision; "
+            "visual door/window openings remain open and foliage/decor is excluded"
+        )
+        collision["eotr_region_architecture_collision_component_count"] = architecture_collision_components
+        collision["eotr_region_architecture_collision_minimum"] = minimum_components
+        collision["eotr_collision_scope"] = collision_scope_by_region[region_id]
+        collision["eotr_mire_hut_collision_component_count"] = (
+            architecture_collision_components if region_id == "drowned_mire" else 0)
         collision.data.name=collision.name+"_Mesh"
         objects=[terrain]+props
         combined=join_region_meshes(collection,objects,f"{asset_prefix}_Environment_LOD0")
@@ -1364,10 +1428,8 @@ def main():
             "vertices":len(collision.data.vertices),
             "triangles":sum(len(poly.vertices)-2 for poly in collision.data.polygons),
             "architectural_collision_components":architecture_collision_components,
-            "collision_scope":(
-                "terrain+six village huts+four landing huts+boardwalks"
-                if region_id=="drowned_mire" else "terrain"
-            ),
+            "minimum_architectural_collision_components":minimum_architecture_collision_by_region[region_id],
+            "collision_scope":collision_scope_by_region[region_id],
             "sha256":sha256(collision_path)
         })
         source_assets.append({
@@ -1377,7 +1439,8 @@ def main():
         })
         print(
             f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision "
-            f"+ {architecture_collision_components} architectural collision parts"
+            f"+ {architecture_collision_components}/{minimum_architecture_collision_by_region[region_id]} "
+            "static architecture parts"
         )
 
     expansion_blend=source_dir/"EOTR_AAA_Region_Expansion_Source.blend"

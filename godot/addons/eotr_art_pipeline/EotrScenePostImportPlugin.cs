@@ -720,6 +720,11 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     {
         int generated = 0;
         int mireArchitectureComponents = ReadMireArchitectureCollisionCount(root);
+        int regionArchitectureComponents = ReadRegionArchitectureCollisionCount(root);
+        int regionArchitectureMinimum = ReadRegionArchitectureCollisionMinimum(root);
+        bool regionArchitectureExpected = regionArchitectureMinimum > 0;
+        bool regionArchitectureAccepted = !regionArchitectureExpected ||
+            regionArchitectureComponents >= regionArchitectureMinimum;
         foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root).ToArray())
         {
             if (mesh.Mesh is null || mesh.HasMeta("eotr_collision_generated"))
@@ -746,6 +751,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             body.SetMeta(
                 "eotr_mire_hut_architecture_collision_components",
                 mireArchitectureComponents);
+            body.SetMeta(
+                "eotr_region_architecture_collision_components",
+                regionArchitectureComponents);
+            body.SetMeta(
+                "eotr_region_architecture_collision_minimum",
+                regionArchitectureMinimum);
             mesh.AddChild(body);
             body.AddChild(shape);
             mesh.Visible = false;
@@ -758,16 +769,58 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             "eotr_mire_hut_architecture_collision_components",
             mireArchitectureComponents);
         root.SetMeta(
+            "eotr_region_architecture_collision_components",
+            regionArchitectureComponents);
+        root.SetMeta(
+            "eotr_region_architecture_collision_minimum",
+            regionArchitectureMinimum);
+        root.SetMeta(
+            "eotr_region_architecture_collision_present",
+            regionArchitectureAccepted);
+        root.SetMeta(
             "eotr_mire_hut_architecture_collision_present",
             mireArchitectureComponents >= 100);
-        root.SetMeta("eotr_import_validation_ok", generated > 0);
+        root.SetMeta("eotr_import_validation_ok", generated > 0 && regionArchitectureAccepted);
 
         if (generated == 0)
             GD.PushError("EOTR terrain collision FBX produced no valid trimesh collision shapes.");
+        else if (!regionArchitectureAccepted)
+            GD.PushError(
+                $"EOTR expanded region architecture collision is incomplete: " +
+                $"{regionArchitectureComponents}/{regionArchitectureMinimum} static components.");
         else
             GD.Print(
                 $"[EOTR][IMPORT] Original terrain collision created {generated} static trimesh collider(s); " +
-                $"Drowned Mire architectural collision pieces={mireArchitectureComponents}.");
+                $"regional architecture={regionArchitectureComponents}/{regionArchitectureMinimum}, " +
+                $"legacy Drowned Mire hut components={mireArchitectureComponents}.");
+    }
+
+    private static int ReadRegionArchitectureCollisionCount(Node root)
+    {
+        const string metadataKey = "eotr_region_architecture_collision_component_count";
+        int count = root.HasMeta(metadataKey)
+            ? root.GetMeta(metadataKey).AsInt32()
+            : 0;
+        foreach (Node node in Descendants<Node>(root))
+        {
+            if (node.HasMeta(metadataKey))
+                count = Math.Max(count, node.GetMeta(metadataKey).AsInt32());
+        }
+        return Math.Max(0, count);
+    }
+
+    private static int ReadRegionArchitectureCollisionMinimum(Node root)
+    {
+        const string metadataKey = "eotr_region_architecture_collision_minimum";
+        int minimum = root.HasMeta(metadataKey)
+            ? root.GetMeta(metadataKey).AsInt32()
+            : 0;
+        foreach (Node node in Descendants<Node>(root))
+        {
+            if (node.HasMeta(metadataKey))
+                minimum = Math.Max(minimum, node.GetMeta(metadataKey).AsInt32());
+        }
+        return Math.Max(0, minimum);
     }
 
     private static int ReadMireArchitectureCollisionCount(Node root)

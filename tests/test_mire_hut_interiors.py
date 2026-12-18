@@ -40,7 +40,8 @@ class MireHutInteriorSourceTests(unittest.TestCase):
 
     def test_drowned_mire_collision_fbx_includes_settlement_architecture_and_opening_frames(self):
         generator = self.generator
-        self.assertIn("collision_name_tokens=(", generator)
+        self.assertIn('"drowned_mire": (', generator)
+        self.assertIn("collision_name_tokens_by_region = {", generator)
         for token in (
             '"_FrontWall_"', '"_RearWall_"', '"_SideWall_"',
             '"_DoorHeader"', '"_RearWindowSill"', '"_RearWindowLintel"',
@@ -57,7 +58,9 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("collision_object.data=source_object.data.copy()", generator)
         self.assertIn("collision=join_region_meshes(", generator)
         self.assertIn('collision["eotr_mire_hut_collision_component_count"]', generator)
-        self.assertIn("architecture_collision_components < 100", generator)
+        self.assertIn('collision["eotr_region_architecture_collision_component_count"]', generator)
+        self.assertIn("minimum_architecture_collision_by_region", generator)
+        self.assertIn("architecture_collision_components < minimum_components", generator)
 
     def test_collision_objects_are_named_before_the_blender_view_layer_join(self):
         collision_start = self.generator.index("collision=terrain.copy()")
@@ -75,10 +78,31 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("bpy.context.view_layer.update()", self.generator)
         self.assertIn("missing_collision_objects", self.generator)
 
+    def test_all_four_expanded_regions_export_static_architecture_collision_batches(self):
+        profiles = {
+            "ember_scar": (50, "Ember_Ashwatch_Platform", "Ember_ObsidianMine_Foundation"),
+            "frostveil": (70, "Frostveil_WindwardMonastery_Court", "Frostveil_WindwardObservatory_Base"),
+            "drowned_mire": (100, "MireHut_Platform_", "Mire_ReedwaterLanding_MainDock"),
+            "hollow_citadel": (80, "Citadel_WestWall_", "HollowKeep_Main"),
+        }
+        self.assertIn("collision_name_tokens_by_region = {", self.generator)
+        for region, (minimum, *tokens) in profiles.items():
+            self.assertIn(f'"{region}": (', self.generator)
+            self.assertIn(f'"{region}": {minimum}', self.generator)
+            for token in tokens:
+                self.assertIn(f'"{token}"', self.generator)
+        self.assertIn('collision["eotr_region_architecture_collision_component_count"]', self.generator)
+        self.assertIn('collision["eotr_region_architecture_collision_minimum"]', self.generator)
+        self.assertIn("ReadRegionArchitectureCollisionCount(root)", self.post_import)
+        self.assertIn("ReadRegionArchitectureCollisionMinimum(root)", self.post_import)
+        self.assertIn("TestExpandedRegionArchitectureCollisionImports()", self.runner)
+
     def test_godot_import_turns_architecture_metadata_into_an_accepted_static_trimesh(self):
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("ReadMireArchitectureCollisionCount(root)", importer)
+        self.assertIn("ReadRegionArchitectureCollisionCount(root)", importer)
+        self.assertIn("eotr_region_architecture_collision_present", importer)
         self.assertIn("eotr_mire_hut_architecture_collision_present", importer)
         self.assertIn('Shape = mesh.Mesh.CreateTrimeshShape()', importer)
         self.assertIn("TestMireHutArchitectureCollisionImport()", runner)

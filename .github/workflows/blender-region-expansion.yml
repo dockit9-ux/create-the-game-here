@@ -167,7 +167,19 @@ jobs:
               assets = [item for item in manifest["assets"] if item.get("region") == region]
               assert len(assets) == 20, (region, len(assets))
               assert {item.get("lod") for item in assets if item["type"] == "static-environment"} == {"LOD0", "LOD1", "LOD2"}
-              assert len([item for item in assets if item["type"] == "terrain-collider"]) == 1
+              colliders = [item for item in assets if item["type"] == "terrain-collider"]
+              assert len(colliders) == 1
+              collision_minimums = {
+                  "ember_scar": 50,
+                  "frostveil": 70,
+                  "drowned_mire": 100,
+                  "hollow_citadel": 80,
+              }
+              assert colliders[0]["architectural_collision_components"] >= collision_minimums[region], (
+                  region, colliders[0].get("architectural_collision_components"), collision_minimums[region]
+              )
+              assert colliders[0]["minimum_architectural_collision_components"] == collision_minimums[region]
+              assert "terrain" in colliders[0]["collision_scope"]
               chunks = [item for item in assets if item["type"] == "spatial-chunk"]
               assert len(chunks) == 16, (region, len(chunks))
               assert {(item["cell_x"], item["cell_y"]) for item in chunks} == {
@@ -194,7 +206,7 @@ jobs:
               path = Path("Assets/EchoesOfTheRift/Art/Generated") / item["path"]
               assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], path
 
-          print("Validated 80 additive FBX exports: 64 streamed LOD0 chunks, 12 HLOD meshes, 4 terrain colliders and both Blender source masters.")
+          print("Validated 80 additive FBX exports: 64 streamed LOD0 chunks, 12 HLOD meshes and 4 terrain+architecture colliders; original Blender sources remain immutable.")
           PY
 
       - name: Recheck immutable original Blender and FBX hashes
