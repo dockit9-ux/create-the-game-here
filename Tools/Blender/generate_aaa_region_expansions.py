@@ -1,0 +1,765 @@
+#!/usr/bin/env python3
+"""Append four new, source-authored region kits to the existing EOTR Blender master.
+
+This script opens the already-committed EOTR_Art_Source.blend and adds only the
+four missing region collections. It does not delete, regenerate or overwrite the
+four hero forms or Verdant Reach source art. The original .blend and eight original
+FBX exports remain byte-for-byte unchanged.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+PINNED_BLENDER = (5, 2, 5)
+REGIONS = (
+    ("ember_scar", "EmberScar", "The Ashen Crucible",
+     (0.18, 0.035, 0.012, 1), (0.95, 0.18, 0.025, 1),
+     (0.11, 0.035, 0.028, 1), (0.98, 0.34, 0.035, 1),
+     (0.38, 0.22, 0.12, 1), (-18.0, -18.0, 0.7)),
+    ("frostveil", "Frostveil", "The Shattered Crown",
+     (0.28, 0.48, 0.62, 1), (0.42, 0.82, 1.0, 1),
+     (0.12, 0.27, 0.39, 1), (0.72, 0.92, 1.0, 1),
+     (0.62, 0.78, 0.91, 1), (-18.0, -17.0, 0.7)),
+    ("drowned_mire", "DrownedMire", "The Drowned Choir",
+     (0.045, 0.15, 0.095, 1), (0.20, 0.82, 0.48, 1),
+     (0.025, 0.085, 0.075, 1), (0.38, 0.72, 0.44, 1),
+     (0.25, 0.34, 0.20, 1), (-18.0, -17.0, 0.55)),
+    ("hollow_citadel", "HollowCitadel", "The Hollow Crown",
+     (0.13, 0.14, 0.20, 1), (0.63, 0.16, 0.88, 1),
+     (0.045, 0.055, 0.095, 1), (0.82, 0.24, 1.0, 1),
+     (0.30, 0.31, 0.38, 1), (-18.0, -18.0, 0.8)),
+)
+
+
+def parse_args():
+    raw = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output-dir", default="Assets/EchoesOfTheRift/Art/Generated/Regions")
+    parser.add_argument("--source-dir", default="Tools/Blender/Generated/Source")
+    parser.add_argument("--seed", type=int, default=261216)
+    return parser.parse_args(raw)
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def pbr_material(name, color, metallic=0.0, roughness=0.65, emission=None, emission_strength=0.0):
+    material = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    material.diffuse_color = color
+    material.use_nodes = True
+    shader = material.node_tree.nodes.get("Principled BSDF")
+    if shader:
+        shader.inputs["Base Color"].default_value = color
+        shader.inputs["Metallic"].default_value = metallic
+        shader.inputs["Roughness"].default_value = roughness
+        if emission is not None:
+            emission_socket = shader.inputs.get("Emission Color") or shader.inputs.get("Emission")
+            strength_socket = shader.inputs.get("Emission Strength")
+            if emission_socket is not None:
+                emission_socket.default_value = emission
+            if strength_socket is not None:
+                strength_socket.default_value = emission_strength
+    return material
+
+
+def move_to_collection(obj, collection):
+    for owner in list(obj.users_collection):
+        owner.objects.unlink(obj)
+    collection.objects.link(obj)
+    return obj
+
+
+def make_collection(name):
+    collection = bpy.data.collections.get(name)
+    if collection is None:
+        collection = bpy.data.collections.new(name)
+        bpy.context.scene.collection.children.link(collection)
+    return collection
+
+
+def mesh_from_pydata(name, vertices, faces, collection, material, smooth=False):
+    data = bpy.data.meshes.new(name + "_Mesh")
+    data.from_pydata(vertices, [], faces)
+    data.update()
+    obj = bpy.data.objects.new(name, data)
+    collection.objects.link(obj)
+    if material:
+        data.materials.append(material)
+    if smooth:
+        for polygon in data.polygons:
+            polygon.use_smooth = True
+    return obj
+
+
+def primitive_cube(name, location, scale, material, collection, bevel=0.04, rotation=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=location)
+    obj = move_to_collection(bpy.context.object, collection)
+    obj.name = name
+    obj.scale = scale
+    obj.rotation_euler[2] = rotation
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if material:
+        obj.data.materials.append(material)
+    if bevel > 0:
+        modifier = obj.modifiers.new("Crafted bevel", "BEVEL")
+        modifier.width = bevel
+        modifier.segments = 2
+        modifier.limit_method = "ANGLE"
+    return obj
+
+
+def primitive_ico(name, location, scale, material, collection, subdivisions=2):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivisions, radius=1.0, location=location)
+    obj = move_to_collection(bpy.context.object, collection)
+    obj.name = name
+    obj.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if material:
+        obj.data.materials.append(material)
+    return obj
+
+
+def primitive_cylinder(name, start, end, radius, material, collection, radius_top=None, vertices=12):
+    a, b = Vector(start), Vector(end)
+    direction = b - a
+    if direction.length < 0.0001:
+        raise ValueError("Zero-length cylinder: " + name)
+    top = radius if radius_top is None else radius_top
+    bpy.ops.mesh.primitive_cone_add(
+        vertices=vertices, radius1=radius, radius2=top,
+        depth=direction.length, location=(a + b) * 0.5)
+    obj = move_to_collection(bpy.context.object, collection)
+    obj.name = name
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    if material:
+        obj.data.materials.append(material)
+    return obj
+
+
+def primitive_torus(name, location, major, minor, material, collection, rotation=None):
+    bpy.ops.mesh.primitive_torus_add(
+        major_segments=32, minor_segments=10,
+        location=location, major_radius=major, minor_radius=minor)
+    obj = move_to_collection(bpy.context.object, collection)
+    obj.name = name
+    if rotation:
+        obj.rotation_euler = rotation
+    if material:
+        obj.data.materials.append(material)
+    return obj
+
+
+def terrain_height(region_id, x, y, rng_seed):
+    if region_id == "ember_scar":
+        ridges = 0.7 * math.sin(x * .22) + 0.42 * math.cos(y * .19)
+        volcanic = 2.5 * math.exp(-((x - 11) ** 2 + (y - 5) ** 2) / 105)
+        volcanic += 1.9 * math.exp(-((x + 13) ** 2 + (y + 8) ** 2) / 125)
+        fissure = 0.85 * math.exp(-(x * x) / 8.5) * (0.75 + 0.25 * math.sin(y * .28))
+        return ridges + volcanic - fissure
+    if region_id == "frostveil":
+        ridge = 3.0 * math.exp(-((x - 14) ** 2) / 72) + 3.6 * math.exp(-((x + 13) ** 2) / 88)
+        peaks = 1.1 * math.sin(y * .13 + x * .07) + .55 * math.cos(x * .22)
+        bowl = -0.65 * math.exp(-(x * x + y * y) / 160)
+        return ridge + peaks + bowl
+    if region_id == "drowned_mire":
+        wetland = .22 * math.sin(x * .33) + .18 * math.cos(y * .28)
+        islands = .75 * math.exp(-((x - 10) ** 2 + (y + 5) ** 2) / 75)
+        islands += .65 * math.exp(-((x + 12) ** 2 + (y - 8) ** 2) / 92)
+        channels = -.42 * math.exp(-(x * x) / 28) - .30 * math.exp(-((x - 10) ** 2) / 18)
+        return wetland + islands + channels
+    fortress = .18 * math.sin(x * .19) + .16 * math.cos(y * .18)
+    plateau = 1.1 * math.exp(-(x * x + y * y) / 410)
+    moat = -.42 * math.exp(-((abs(x) - 15) ** 2) / 9)
+    return fortress + plateau + moat
+
+
+def build_terrain(region_id, collection, material, resolution=76, extent=52.0):
+    vertices, faces = [], []
+    for row in range(resolution + 1):
+        y = (row / resolution - .5) * extent
+        for column in range(resolution + 1):
+            x = (column / resolution - .5) * extent
+            z = terrain_height(region_id, x, y, row * (resolution + 1) + column)
+            vertices.append((x, y, z))
+    stride = resolution + 1
+    for row in range(resolution):
+        for column in range(resolution):
+            a = row * stride + column
+            faces.append((a, a + 1, a + stride + 1, a + stride))
+    return mesh_from_pydata(
+        "EOTR_" + region_id + "_Terrain",
+        vertices, faces, collection, material, smooth=True)
+
+
+def add_path(collection, material, points, width, prefix, height_offset=.18):
+    created = []
+    for index in range(len(points) - 1):
+        a = Vector(points[index])
+        b = Vector(points[index + 1])
+        direction = b - a
+        midpoint = (a + b) * .5
+        plank = primitive_cube(
+            f"{prefix}_{index:02d}",
+            (midpoint.x, midpoint.y, midpoint.z + height_offset),
+            (width, direction.length + .12, .22),
+            material, collection, bevel=.045,
+            rotation=math.atan2(direction.x, direction.y))
+        created.append(plank)
+    return created
+
+
+def build_ember_scar(collection, materials, rng):
+    stone, dark, lava, metal, accent, ground = materials
+    terrain = build_terrain("ember_scar", collection, ground)
+    props = []
+    ash_foliage = pbr_material(
+        "EOTR_EmberScar_Foliage", (0.19, 0.105, 0.045, 1),
+        metallic=.02, roughness=.96)
+    # Sparse scorched grass and ash reeds catch the volcanic gusts.
+    for index in range(44):
+        x, y = rng.uniform(-25, 25), rng.uniform(-25, 25)
+        z = terrain_height("ember_scar", x, y, index)
+        h = rng.uniform(.38, .92)
+        lean = rng.uniform(-.18, .18)
+        props.append(primitive_cylinder(
+            f"Ember_AshGrass_{index:02d}", (x, y, z),
+            (x + lean, y - lean * .6, z + h), rng.uniform(.035, .075),
+            ash_foliage, collection, radius_top=.006, vertices=5))
+    # Basalt ribs frame a broken volcanic basin around the central rift.
+    for index in range(30):
+        angle = index * math.tau / 30
+        radius = rng.uniform(12, 23)
+        x, y = math.cos(angle) * radius, math.sin(angle) * radius
+        height = rng.uniform(2.2, 6.8)
+        props.append(primitive_ico(
+            f"Basalt_Rib_{index:02d}", (x, y, terrain_height("ember_scar", x, y, index) + height * .36),
+            (rng.uniform(.7, 1.45), rng.uniform(.6, 1.25), height),
+            dark if index % 3 else stone, collection, 1 if index % 4 == 0 else 2))
+    # Obsidian spires and glowing mineral seams create strong silhouette landmarks.
+    for index in range(17):
+        x, y = rng.uniform(-18, 18), rng.uniform(-18, 18)
+        if abs(x) < 4 and -9 < y < 10:
+            x += 6 if x >= 0 else -6
+        base = terrain_height("ember_scar", x, y, index)
+        height = rng.uniform(1.3, 4.8)
+        props.append(primitive_cylinder(
+            f"Obsidian_Spire_{index:02d}", (x, y, base), (x + rng.uniform(-.7, .7), y, base + height),
+            rng.uniform(.35, .7), dark, collection, radius_top=.015, vertices=7))
+        props.append(primitive_ico(
+            f"Ember_Crystal_{index:02d}", (x, y, base + height * .72),
+            (.26, .26, .58), accent, collection, 1))
+    # Lava rift: a segmented, glowing channel with mineral banks.
+    for index in range(24):
+        y = -18 + index * 1.55
+        x = math.sin(index * .21) * 2.2
+        z = terrain_height("ember_scar", x, y, index) + .12
+        props.append(primitive_cube(
+            f"Lava_Channel_{index:02d}", (x, y, z),
+            (rng.uniform(1.0, 1.5), 1.8, .12), lava, collection,
+            bevel=.05, rotation=math.sin(index * .21) * .15))
+    # Ancient forge remains: twin pillars, lintel, anvil and broken ring.
+    for sign in (-1, 1):
+        props.append(primitive_cube("AshenForge_Pillar", (sign * 4.2, 8, 2.4), (.9, 1.1, 4.8), stone, collection))
+        props.append(primitive_cube("AshenForge_RunePanel", (sign * 4.2, 7.42, 2.7), (.36, .08, 1.7), metal, collection))
+    props.append(primitive_cube("AshenForge_Lintel", (0, 8, 4.7), (8.7, 1.0, .65), dark, collection))
+    props.append(primitive_torus("AshenForge_BrokenRiftRing", (0, 7.35, 3.1), 1.35, .11, accent, collection, (math.pi / 2, 0, 0)))
+    props.append(primitive_cube("AshenForge_Anvil", (0, 3.8, 1.2), (2.2, 1.4, 1.2), metal, collection))
+    # Rock clusters give readable foreground framing at multiple scales.
+    for index in range(70):
+        x, y = rng.uniform(-25, 25), rng.uniform(-25, 25)
+        z = terrain_height("ember_scar", x, y, index)
+        size = rng.uniform(.25, 1.15)
+        props.append(primitive_ico(
+            f"Scoria_Rock_{index:02d}", (x, y, z + size * .3),
+            (size, size * rng.uniform(.6, 1.1), size * rng.uniform(.5, 1.2)),
+            stone if index % 4 else dark, collection, 1))
+    spawn = (-18.0, -18.0, .7)
+    add_path(collection, metal, [(-18,-18,1),(-13,-13,1.1),(-8,-7,1.2),(-3,0,1.1)], 1.9, "EmberApproach")
+    return terrain, props, spawn
+
+
+def build_frostveil(collection, materials, rng):
+    snow, ice, deep_ice, crystal, metal, ground = materials
+    terrain = build_terrain("frostveil", collection, ground, resolution=84, extent=56.0)
+    props = []
+    frost_foliage = pbr_material(
+        "EOTR_Frostveil_Foliage", (0.055, 0.19, 0.20, 1),
+        metallic=.02, roughness=.92)
+    # Alpine peaks and hanging glacial fins ring the central frozen basin.
+    for index in range(24):
+        angle = index * math.tau / 24
+        radius = rng.uniform(17, 25)
+        x, y = math.cos(angle) * radius, math.sin(angle) * radius
+        h = rng.uniform(4.5, 10.0)
+        z = terrain_height("frostveil", x, y, index)
+        props.append(primitive_ico(
+            f"Glacier_Peak_{index:02d}", (x, y, z + h * .35),
+            (rng.uniform(1.3, 2.6), rng.uniform(1.2, 2.5), h),
+            snow if index % 3 else deep_ice, collection, 2))
+        props.append(primitive_cylinder(
+            f"Ice_Shard_{index:02d}", (x, y, z), (x - .3, y + .2, z + h * .85),
+            rng.uniform(.22, .48), crystal, collection, radius_top=.01, vertices=6))
+    # Frozen lake is made from overlapping broad plates with subtle height steps.
+    for index in range(9):
+        x = rng.uniform(-5.5, 5.5)
+        y = rng.uniform(-7.0, 7.0)
+        props.append(primitive_cube(
+            f"Frozen_Lake_Plate_{index:02d}", (x, y, .32 + index * .012),
+            (rng.uniform(3.2, 5.4), rng.uniform(2.1, 3.6), .10),
+            ice if index % 2 else deep_ice, collection, bevel=.13, rotation=rng.uniform(-.16,.16)))
+    # Ice arches mark the sanctuary route.
+    for index, x in enumerate((-8.5, -2.8, 2.8, 8.5)):
+        props.append(primitive_cylinder(f"Ice_Arch_Left_{index}", (x-1.9, 10, .5), (x-2.4, 10, 4.8), .34, deep_ice, collection, .14, 9))
+        props.append(primitive_cylinder(f"Ice_Arch_Right_{index}", (x+1.9, 10, .5), (x+2.4, 10, 4.8), .34, deep_ice, collection, .14, 9))
+        props.append(primitive_cube(f"Ice_Arch_Cap_{index}", (x, 10, 4.8), (4.9, .68, .52), snow, collection, bevel=.08))
+    # Frost pines: layered tapered boughs and dark trunks.
+    for index in range(32):
+        x, y = rng.choice((-1,1)) * rng.uniform(10,24), rng.uniform(-22,22)
+        z = terrain_height("frostveil", x, y, index)
+        h = rng.uniform(3.5, 6.5)
+        props.append(primitive_cylinder(f"FrostPine_Trunk_{index}", (x,y,z), (x,y,z+h), .20, metal, collection, .08, 8))
+        for tier in range(4):
+            tier_z = z + h * (.35 + tier * .15)
+            tier_scale = 1.1 - tier * .17
+            props.append(primitive_cylinder(
+                f"FrostPine_Bough_{index}_{tier}", (x,y,tier_z-.8*tier_scale),
+                (x,y,tier_z+.95*tier_scale), .86*tier_scale,
+                snow if tier == 3 else frost_foliage,
+                collection, .015, 7))
+    # Shattered crown altar and a ring of blue crystals.
+    props.append(primitive_cube("Frostveil_Altar_Base", (0, 12, .65), (5.8, 3.4, .65), deep_ice, collection))
+    props.append(primitive_cube("Frostveil_Altar_Top", (0, 12, 1.15), (3.8, 2.5, .35), snow, collection))
+    props.append(primitive_torus("Frostveil_Crown_Ring", (0, 11.8, 3.6), 1.6, .12, crystal, collection, (math.pi/2,0,0)))
+    for index in range(12):
+        angle = index * math.tau / 12
+        x, y = math.cos(angle)*3.7, 12+math.sin(angle)*3.1
+        z = terrain_height("frostveil",x,y,index)
+        props.append(primitive_ico(f"Crown_Crystal_{index}", (x,y,z+1.2), (.35,.35,1.5), crystal, collection, 1))
+    spawn=(-18.0,-17.0,.7)
+    add_path(collection, snow, [(-18,-17,1),(-12,-12,1.4),(-7,-5,1.0),(0,2,.7)], 2.1, "Frostveil_Path")
+    return terrain, props, spawn
+
+
+def build_drowned_mire(collection, materials, rng):
+    peat, wood, _water, _moss, amber, ground = materials
+    water = pbr_material(
+        "EOTR_DrownedMire_Water", (0.018, 0.105, 0.12, 1),
+        metallic=.48, roughness=.17)
+    moss = pbr_material(
+        "EOTR_DrownedMire_Foliage", (0.055, 0.22, 0.105, 1),
+        metallic=.015, roughness=.94)
+    terrain = build_terrain("drowned_mire", collection, ground, resolution=80, extent=56.0)
+    props=[]
+    # Water basins break the low wetland into islands and narrow causeways.
+    for index in range(22):
+        x,y=rng.uniform(-21,21),rng.uniform(-21,21)
+        if abs(x)<4 and -6<y<8:
+            x += 7 if x>=0 else -7
+        z=terrain_height("drowned_mire",x,y,index)+.02
+        props.append(primitive_cylinder(
+            f"Mire_Pool_{index:02d}",(x,y,z),(x,y,z+.025),rng.uniform(1.6,3.6),
+            water,collection,radius_top=rng.uniform(1.4,3.3),vertices=24))
+    # Mangrove trees with splayed roots and layered crowns.
+    for index in range(22):
+        x,y=rng.choice((-1,1))*rng.uniform(8,23),rng.uniform(-22,22)
+        z=terrain_height("drowned_mire",x,y,index)
+        h=rng.uniform(3.8,6.8)
+        props.append(primitive_cylinder(f"Mangrove_Trunk_{index}",(x,y,z),(x,y,z+h),.28,wood,collection,.16,10))
+        for root in range(4):
+            angle=root*math.tau/4
+            props.append(primitive_cylinder(
+                f"Mangrove_Root_{index}_{root}",
+                (x+math.cos(angle)*1.1,y+math.sin(angle)*1.1,z+.1),
+                (x,y,z+h*.55),.14,wood,collection,.07,8))
+        for crown in range(4):
+            angle=crown*math.tau/4
+            props.append(primitive_ico(
+                f"Mire_Canopy_{index}_{crown}",
+                (x+math.cos(angle)*.8,y+math.sin(angle)*.8,z+h*.82),
+                (1.2,1.0,.8),moss,collection,2))
+    # Stilt village: clustered huts, stilts, raised platforms and walkways.
+    for index,(x,y) in enumerate(((-10,9),(-5,13),(5,13),(10,8),(-9,17),(9,18))):
+        z=terrain_height("drowned_mire",x,y,index)+.65
+        props.append(primitive_cube(f"MireHut_Platform_{index}",(x,y,z),(4.1,3.5,.35),wood,collection,.06))
+        for post in range(4):
+            sx=x+(-1.55 if post%2==0 else 1.55)
+            sy=y+(-1.2 if post<2 else 1.2)
+            props.append(primitive_cylinder(f"MireHut_Stilt_{index}_{post}",(sx,sy,z-2.4),(sx,sy,z),.12,wood,collection,.10,8))
+        props.append(primitive_cube(f"MireHut_Wall_{index}",(x,y,z+1.1),(3.2,2.6,2.2),peat,collection,.08))
+        props.append(primitive_cylinder(f"MireHut_Roof_{index}",(x,y,z+2.1),(x,y,z+3.25),1.9,wood,collection,0,6))
+        props.append(primitive_cube(f"MireHut_Door_{index}",(x,y-1.32,z+.65),(.8,.08,1.3),amber,collection,.025))
+    # Reed fields and bioluminescent fungi.
+    for index in range(75):
+        x,y=rng.uniform(-24,24),rng.uniform(-24,24)
+        z=terrain_height("drowned_mire",x,y,index)
+        h=rng.uniform(.65,1.65)
+        props.append(primitive_cylinder(f"Mire_Reed_{index}",(x,y,z),(x+rng.uniform(-.2,.2),y,z+h),.045,moss,collection,.008,6))
+    for index in range(25):
+        x,y=rng.uniform(-22,22),rng.uniform(-22,22)
+        z=terrain_height("drowned_mire",x,y,index)
+        props.append(primitive_cylinder(f"Mire_Mushroom_Stem_{index}",(x,y,z),(x,y,z+.55),.07,peat,collection,.06,8))
+        props.append(primitive_ico(f"Mire_Mushroom_Cap_{index}",(x,y,z+.62),(.38,.38,.16),amber,collection,2))
+    spawn=(-18.0,-17.0,.55)
+    add_path(collection,wood,[(-18,-17,.8),(-12,-12,1),(-7,-5,.8),(0,2,.6)],2.1,"Mire_Boardwalk")
+    return terrain,props,spawn
+
+
+def build_hollow_citadel(collection, materials, rng):
+    basalt, stone, shadow, rune, metal, ground=materials
+    terrain=build_terrain("hollow_citadel",collection,ground,resolution=76,extent=54.0)
+    props=[]
+    rift_foliage = pbr_material(
+        "EOTR_HollowCitadel_Foliage", (0.105, 0.095, 0.15, 1),
+        metallic=.04, roughness=.9)
+    # Dark root-vines reclaim broken stone and respond subtly to Rift wind.
+    for index in range(34):
+        x = rng.choice((-1, 1)) * rng.uniform(10, 21)
+        y = rng.uniform(-17, 17)
+        z = terrain_height("hollow_citadel", x, y, index)
+        height = rng.uniform(.55, 1.8)
+        bend = rng.uniform(-.35, .35)
+        props.append(primitive_cylinder(
+            f"Citadel_RiftRoot_{index:02d}", (x, y, z),
+            (x + bend, y + bend * .35, z + height),
+            rng.uniform(.055, .12), rift_foliage, collection, .012, 6))
+    # Outer curtain walls, crenellations and four gate towers.
+    wall_z=3.6
+    for index in range(4):
+        y=-17+index*11.3
+        props.append(primitive_cube(f"Citadel_WestWall_{index}",(-18,y,wall_z),(1.7,11.6,7.2),stone,collection,.08))
+        props.append(primitive_cube(f"Citadel_EastWall_{index}",(18,y,wall_z),(1.7,11.6,7.2),stone,collection,.08))
+        x=-17+index*11.3
+        props.append(primitive_cube(f"Citadel_SouthWall_{index}",(x,-18,wall_z),(11.6,1.7,7.2),stone,collection,.08))
+        props.append(primitive_cube(f"Citadel_NorthWall_{index}",(x,18,wall_z),(11.6,1.7,7.2),stone,collection,.08))
+    for x in (-18,18):
+        for y in (-18,18):
+            props.append(primitive_cylinder("Citadel_CornerTower",(x,y,0),(x,y,10.5),2.0,basalt,collection,1.65,12))
+            props.append(primitive_cylinder("Citadel_TowerCap",(x,y,10.3),(x,y,12.8),2.2,shadow,collection,0,8))
+            props.append(primitive_torus("Citadel_Tower_Rune",(x,y,7.8),1.5,.10,rune,collection))
+    # Inner keep with stepped plinth, towers, gate and buttresses.
+    props.append(primitive_cube("HollowKeep_Base",(0,7,1.2),(19,14,2.4),shadow,collection,.12))
+    props.append(primitive_cube("HollowKeep_Main",(0,7,6.2),(13,10,8.2),basalt,collection,.12))
+    props.append(primitive_cube("HollowKeep_Gate",(0,1.85,4.6),(3.4,.25,5.8),metal,collection,.05))
+    for sign in (-1,1):
+        props.append(primitive_cylinder("HollowKeep_Tower",(sign*6,7,8),(sign*6,7,15),1.55,stone,collection,1.15,12))
+        props.append(primitive_cylinder("HollowKeep_Spire",(sign*6,7,14.5),(sign*6,7,18),1.25,shadow,collection,.015,9))
+        for level in range(4):
+            props.append(primitive_cube("HollowKeep_Buttress",(sign*6.6,4+level*2,2.5+level*2.2),(.8,1.0,2.3),stone,collection,.05))
+    # Central Abyss Seal and the monumental Rift Gate.
+    # The ground seal anchors the scene; the broken vertical ring becomes the
+    # dominant skyline landmark visible from the approach and region overview.
+    props.append(primitive_torus(
+        "Citadel_AbyssSeal", (0, -3, .42), 5.4, .28, rune,
+        collection, (math.pi / 2, 0, 0)))
+    portal_centre = Vector((0.0, -3.2, 9.0))
+    portal_plane_y = -3.45
+
+    # Broken basalt outer ring: deliberate missing arcs keep the silhouette
+    # irregular instead of reading as a perfect low-poly torus.
+    for index in range(28):
+        angle_a = index * math.tau / 28 + .018
+        angle_b = (index + 1) * math.tau / 28 - .018
+        if index in {3, 4, 11, 18, 19, 25}:
+            continue
+        radius = 8.6
+        start = (
+            math.cos(angle_a) * radius,
+            portal_plane_y,
+            portal_centre.z + math.sin(angle_a) * radius,
+        )
+        end = (
+            math.cos(angle_b) * radius,
+            portal_plane_y,
+            portal_centre.z + math.sin(angle_b) * radius,
+        )
+        props.append(primitive_cylinder(
+            f"Citadel_RiftGate_BasaltArc_{index:02d}",
+            start, end, .36 if index % 3 else .48,
+            basalt if index % 2 else stone, collection,
+            radius_top=.30, vertices=10))
+
+    # A finer inner rune circuit, split at four intentional breaks.
+    for index in range(32):
+        angle_a = index * math.tau / 32 + .014
+        angle_b = (index + 1) * math.tau / 32 - .014
+        if index in {7, 8, 23, 24}:
+            continue
+        radius = 7.55
+        start = (
+            math.cos(angle_a) * radius,
+            portal_plane_y - .14,
+            portal_centre.z + math.sin(angle_a) * radius,
+        )
+        end = (
+            math.cos(angle_b) * radius,
+            portal_plane_y - .14,
+            portal_centre.z + math.sin(angle_b) * radius,
+        )
+        props.append(primitive_cylinder(
+            f"Citadel_RiftGate_RuneArc_{index:02d}",
+            start, end, .095, rune, collection,
+            radius_top=.095, vertices=7))
+
+    # Four monumental anchors tie the floating ring back into the ruined plaza.
+    for sign in (-1, 1):
+        for depth in (0, 1):
+            x = sign * (8.8 + depth * .7)
+            props.append(primitive_cylinder(
+                f"Citadel_RiftGate_Anchor_{sign}_{depth}",
+                (x, portal_plane_y + .5, .35),
+                (x * .84, portal_plane_y + .5, 8.4 + depth * .8),
+                .42 if depth == 0 else .22,
+                shadow if depth == 0 else metal, collection,
+                radius_top=.18, vertices=9))
+        props.append(primitive_cube(
+            f"Citadel_RiftGate_Foundation_{sign}",
+            (sign * 8.7, portal_plane_y + .35, .75),
+            (2.4, 2.1, 1.45), basalt, collection, .12))
+
+    # Three layered energy rings and a suspended Rift heart form the portal core.
+    for index, (radius, thickness, y_offset) in enumerate((
+        (2.45, .16, -.22), (1.68, .105, -.38), (.94, .07, -.52)
+    )):
+        props.append(primitive_torus(
+            f"Citadel_RiftGate_EnergyLoop_{index}",
+            (0, portal_plane_y + y_offset, 9.0),
+            radius, thickness, rune, collection, (math.pi / 2, 0, 0)))
+    props.append(primitive_ico(
+        "Citadel_RiftGate_Heart",
+        (0, portal_plane_y - .72, 9.0),
+        (1.25, .34, 2.45), rune, collection, 3))
+    props.append(primitive_ico(
+        "Citadel_RiftGate_HeartCore",
+        (0, portal_plane_y - .94, 9.0),
+        (.46, .20, 1.15), metal, collection, 2))
+
+    # Floating fractured debris follows an offset spiral around the energy core.
+    for index in range(26):
+        angle = index * math.tau / 26
+        radius = rng.uniform(3.2, 7.0)
+        x = math.cos(angle * 1.35) * radius
+        z = portal_centre.z + math.sin(angle * 1.35) * radius
+        y = portal_plane_y - rng.uniform(.65, 2.0)
+        size = rng.uniform(.16, .62)
+        shard = primitive_ico(
+            f"Citadel_RiftGate_FloatingDebris_{index:02d}",
+            (x, y, z),
+            (size, size * rng.uniform(.35, .7), size * rng.uniform(.7, 1.6)),
+            shadow if index % 3 else metal, collection, 1)
+        shard.rotation_euler[1] = rng.uniform(-.8, .8)
+        shard.rotation_euler[2] = rng.uniform(-.9, .9)
+
+    # Rune-bearing monoliths and braziers frame the approach without obscuring the gate.
+    for index in range(8):
+        angle = index * math.tau / 8
+        x, y = math.cos(angle) * 12.0, -3 + math.sin(angle) * 9.2
+        z = terrain_height("hollow_citadel", x, y, index)
+        height = rng.uniform(2.8, 5.0)
+        props.append(primitive_ico(
+            f"Citadel_RiftMonolith_{index:02d}",
+            (x, y, z + height * .35),
+            (.72, .62, height), shadow if index % 2 else stone, collection, 2))
+        props.append(primitive_cube(
+            f"Citadel_RiftMonolith_Rune_{index:02d}",
+            (x, y - .48, z + height * .42),
+            (.20, .09, 1.15), rune, collection, .025))
+    for index, x in enumerate((-13.0, 13.0)):
+        z = terrain_height("hollow_citadel", x, -12, index)
+        props.append(primitive_cylinder(
+            f"Citadel_RiftBrazier_{index}",
+            (x, -12, z), (x, -12, z + 2.2), .48, metal,
+            collection, radius_top=.32, vertices=10))
+        props.append(primitive_ico(
+            f"Citadel_RiftBrazier_Flame_{index}",
+            (x, -12, z + 2.55), (.24, .24, .62), rune, collection, 2))
+    # Stairs and broken statuary lead to the main gate.
+    for index in range(15):
+        y=-17+index*.85
+        z=terrain_height("hollow_citadel",0,y,index)+.22+index*.16
+        props.append(primitive_cube(f"Citadel_Stair_{index}",(0,y,z),(5.4,1.05,.42),stone,collection,.05))
+    for index in range(8):
+        x=-12+index*3.4
+        props.append(primitive_ico(f"Citadel_Courtyard_Rubble_{index}",(x, -10+math.sin(index)*1.4,1.0),(.8,1.1,1.6),basalt,collection,1))
+    spawn=(-18.0,-18.0,.8)
+    add_path(collection,stone,[(-18,-18,1),(-12,-14,1.4),(-6,-9,1.8),(0,-4,2)],2.2,"Citadel_Approach")
+    return terrain,props,spawn
+
+
+def join_region_meshes(collection, meshes, name):
+    visible_meshes=[obj for obj in meshes if obj and obj.type=="MESH" and obj.name in bpy.context.view_layer.objects]
+    if not visible_meshes:
+        raise RuntimeError("No meshes were authored for "+name)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in visible_meshes:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active=visible_meshes[0]
+    bpy.ops.object.join()
+    combined=bpy.context.object
+    combined.name=name
+    combined.data.name=name+"_Mesh"
+    combined["eotr_asset_role"]="Original region environment source; unique authoring collection"
+    return combined
+
+
+def export_fbx(filepath: Path, obj):
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active=obj
+    bpy.ops.export_scene.fbx(
+        filepath=str(filepath), use_selection=True, object_types={"MESH"},
+        apply_scale_options="FBX_SCALE_ALL", global_scale=1.0,
+        axis_forward="-Z", axis_up="Y", use_mesh_modifiers=True,
+        mesh_smooth_type="FACE", use_custom_props=True,
+        path_mode="COPY", embed_textures=True, bake_anim=False)
+    if not filepath.is_file() or filepath.stat().st_size < 4096:
+        raise RuntimeError("FBX export is missing or unexpectedly small: "+str(filepath))
+
+
+def region_materials(short_name, base, accent, shadow, glow, metal):
+    return (
+        pbr_material(f"EOTR_{short_name}_Stone",base, metallic=.16, roughness=.84),
+        pbr_material(f"EOTR_{short_name}_ShadowStone",shadow, metallic=.24, roughness=.72),
+        pbr_material(f"EOTR_{short_name}_Energy",glow, metallic=.52, roughness=.26, emission=glow, emission_strength=1.8),
+        pbr_material(f"EOTR_{short_name}_Metal",metal, metallic=.82, roughness=.32),
+        pbr_material(f"EOTR_{short_name}_Accent",accent, metallic=.38, roughness=.28, emission=accent, emission_strength=.6),
+        pbr_material(f"EOTR_{short_name}_Terrain",base, metallic=.03, roughness=.95),
+    )
+
+
+def main():
+    args=parse_args()
+    if tuple(bpy.app.version)!=PINNED_BLENDER:
+        raise RuntimeError(f"Expected Blender {PINNED_BLENDER}, got {tuple(bpy.app.version)}")
+    current=Path(bpy.data.filepath).resolve()
+    if not current.is_file() or current.name!="EOTR_Art_Source.blend":
+        raise RuntimeError("Run this expansion from the existing EOTR_Art_Source.blend; do not start from an empty scene.")
+    random.seed(args.seed)
+    rng=random.Random(args.seed)
+    root=Path.cwd().resolve()
+    output=(root/args.output_dir).resolve()
+    source_dir=(root/args.source_dir).resolve()
+    output.mkdir(parents=True,exist_ok=True)
+    source_dir.mkdir(parents=True,exist_ok=True)
+
+    # Never remove or rebuild existing collections. Each new region is an isolated append.
+    build_functions={
+        "ember_scar":build_ember_scar,
+        "frostveil":build_frostveil,
+        "drowned_mire":build_drowned_mire,
+        "hollow_citadel":build_hollow_citadel,
+    }
+    records=[]
+    source_assets=[]
+    for region_id,short_name,display_name,base,accent,shadow,glow,metal,spawn in REGIONS:
+        collection=make_collection("EOTR_NewRegion_"+short_name)
+        materials=region_materials(short_name,base,accent,shadow,glow,metal)
+        terrain,props,actual_spawn=build_functions[region_id](collection,materials,rng)
+        # A separate terrain-only copy becomes the non-rendering collision source.
+        collision=terrain.copy()
+        collision.data=terrain.data.copy()
+        collection.objects.link(collision)
+        collision.name=f"EOTR_{short_name}_TerrainCollision"
+        collision.data.name=collision.name+"_Mesh"
+        collision.data.materials.clear()
+        collision["eotr_asset_role"]="Terrain-only collision mesh; no render materials"
+        objects=[terrain]+props
+        combined=join_region_meshes(collection,objects,f"EOTR_{short_name}_Environment_LOD0")
+        region_dir=output/region_id
+        region_dir.mkdir(parents=True,exist_ok=True)
+        lod_ratios=(("LOD0",1.0),("LOD1",.54),("LOD2",.26))
+        for lod_name,ratio in lod_ratios:
+            if lod_name=="LOD0":
+                lod_obj=combined
+            else:
+                lod_obj=combined.copy()
+                lod_obj.data=combined.data.copy()
+                collection.objects.link(lod_obj)
+                lod_obj.name=f"EOTR_{short_name}_Environment_{lod_name}"
+                modifier=lod_obj.modifiers.new("Mobile LOD reduction","DECIMATE")
+                modifier.ratio=ratio
+                bpy.ops.object.select_all(action="DESELECT")
+                lod_obj.select_set(True)
+                bpy.context.view_layer.objects.active=lod_obj
+                bpy.ops.object.modifier_apply(modifier=modifier.name)
+            filename=f"EOTR_{short_name}_Environment_{lod_name}.fbx"
+            filepath=region_dir/filename
+            export_fbx(filepath,lod_obj)
+            records.append({
+                "name":filepath.stem,"path":f"{region_id}/{filename}",
+                "type":"static-environment","region":region_id,"display_name":display_name,
+                "lod":lod_name,"vertices":len(lod_obj.data.vertices),
+                "triangles":sum(len(poly.vertices)-2 for poly in lod_obj.data.polygons),
+                "materials":sorted({mat.name for mat in lod_obj.data.materials if mat}),
+                "sha256":sha256(filepath)
+            })
+        collision_path=region_dir/f"EOTR_{short_name}_TerrainCollision.fbx"
+        export_fbx(collision_path,collision)
+        records.append({
+            "name":collision_path.stem,"path":f"{region_id}/{collision_path.name}",
+            "type":"terrain-collider","region":region_id,
+            "vertices":len(collision.data.vertices),
+            "triangles":sum(len(poly.vertices)-2 for poly in collision.data.polygons),
+            "sha256":sha256(collision_path)
+        })
+        source_assets.append({
+            "region_id":region_id,"display_name":display_name,
+            "collection":collection.name,
+            "spawn_position":list(actual_spawn)
+        })
+        print(f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision")
+
+    expansion_blend=source_dir/"EOTR_Region_Expansion_Source.blend"
+    if hasattr(bpy.context.preferences.filepaths,"save_version"):
+        bpy.context.preferences.filepaths.save_version=0
+    backup=Path(str(expansion_blend)+".blend1")
+    if backup.exists():
+        backup.unlink()
+    bpy.ops.wm.save_as_mainfile(filepath=str(expansion_blend))
+
+    manifest={
+        "project":"ECHOES OF THE RIFT",
+        "pipeline":"Existing Blender master -> appended region collections -> FBX -> Godot 4.8",
+        "blender_version":bpy.app.version_string,
+        "source_master":"Tools/Blender/Generated/Source/EOTR_Art_Source.blend",
+        "source_master_was_modified":False,
+        "license":"Original procedural region geometry appended in this repository; no external art assets used.",
+        "regions":source_assets,
+        "assets":records,
+        "source_blend":{
+            "path":"Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend",
+            "size_bytes":expansion_blend.stat().st_size,
+            "sha256":sha256(expansion_blend)
+        }
+    }
+    manifest_path=output/"EOTR_Region_Expansion_Manifest.json"
+    manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    if len(records)!=16:
+        raise RuntimeError(f"Expected 16 new region FBX files (four per region); got {len(records)}.")
+    for item in records:
+        path=output/item["path"]
+        if not path.is_file() or path.stat().st_size<4096 or sha256(path)!=item["sha256"]:
+            raise RuntimeError("Region asset failed integrity validation: "+str(path))
+    print("EOTR_REGION_EXPANSION_OK")
+    print("New region FBX count:",len(records))
+    print("Expansion source:",expansion_blend)
+    print("Manifest:",manifest_path)
+
+
+if __name__=="__main__":
+    main()
