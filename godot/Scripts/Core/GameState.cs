@@ -124,6 +124,9 @@ public partial class GameState : Node
     public int TargetFrameRate { get; set; } = 60;
     public float CameraSensitivity { get; set; } = .09f;
     public float ControlScale { get; set; } = 1f;
+    public bool InvertCameraY { get; set; }
+    public bool AimAssistEnabled { get; set; } = true;
+    public float HudOpacity { get; set; } = .92f;
     public bool LeftHandedLayout { get; set; }
     public string Language { get; set; } = "ar";
     public float MasterVolume { get; set; } = 1f;
@@ -387,6 +390,8 @@ public partial class GameState : Node
         Rotation = [PlayerRotation.X, PlayerRotation.Y, PlayerRotation.Z, PlayerRotation.W],
         QualityPreset = QualityPreset, TargetFrameRate = TargetFrameRate,
         CameraSensitivity = CameraSensitivity, ControlScale = ControlScale,
+        InvertCameraY = InvertCameraY, AimAssistEnabled = AimAssistEnabled,
+        HudOpacity = HudOpacity,
         LeftHandedLayout = LeftHandedLayout, Language = Language,
         MasterVolume = MasterVolume,
         MusicVolume = MusicVolume, DialogueVolume = DialogueVolume,
@@ -451,6 +456,9 @@ public partial class GameState : Node
         TargetFrameRate = s.TargetFrameRate is 30 or 60 or 90 or 120 ? s.TargetFrameRate : 60;
         CameraSensitivity = Math.Clamp(s.CameraSensitivity, .02f, .3f);
         ControlScale = Math.Clamp(s.ControlScale, .7f, 1.5f);
+        InvertCameraY = s.InvertCameraY;
+        AimAssistEnabled = s.AimAssistEnabled;
+        HudOpacity = Math.Clamp(s.HudOpacity, .25f, 1f);
         LeftHandedLayout = s.LeftHandedLayout;
         Language = s.Language is "en" or "1" ? "en" : "ar";
         MasterVolume = Math.Clamp(s.MasterVolume, 0, 1);
