@@ -299,18 +299,29 @@ public partial class HeroAnimationDriver : Node
             for (int track = 0; track < animation.GetTrackCount(); track++)
             {
                 NodePath path = animation.TrackGetPath(track);
-                string text = path.ToString();
-                int separator = text.LastIndexOf(':');
-                if (separator >= 0)
+                string trackText = path.ToString();
+                bool matchedBone = false;
+
+                // Godot bone animation paths commonly include both the bone name
+                // and a property subname, e.g. Skeleton3D:LeftUpperArm:rotation.
+                // Looking only after the final ':' sees "rotation" and silently
+                // drops almost every arm/hand track. Resolve every subname against
+                // the imported skeleton and include any bone inside the spine branch.
+                string[] subnames = trackText.Split(':', StringSplitOptions.RemoveEmptyEntries);
+                for (int segment = 1; segment < subnames.Length; segment++)
                 {
-                    int boneIndex = _boundSkeleton.FindBone(text[(separator + 1)..]);
-                    if (IsBoneWithinBranch(boneIndex, spineRoot) && paths.Add(text))
+                    int boneIndex = _boundSkeleton.FindBone(subnames[segment]);
+                    if (!IsBoneWithinBranch(boneIndex, spineRoot))
+                        continue;
+
+                    if (paths.Add(trackText))
                         layer.SetFilterPath(path, true);
+                    matchedBone = true;
+                    break;
                 }
-                else if (IsFacialAnimationTrack(text) && paths.Add(text))
-                {
+
+                if (!matchedBone && IsFacialAnimationTrack(trackText) && paths.Add(trackText))
                     layer.SetFilterPath(path, true);
-                }
             }
         }
         return paths.Count;
