@@ -66,6 +66,21 @@ class MobileVisualPipelineTests(unittest.TestCase):
         original_frame = original_generator.index("bpy.context.scene.frame_set(frame)", original_pose)
         self.assertLess(original_pose, original_frame)
 
+        self.assertIn("action_slot = action.slots.new(id_type=\"OBJECT\", name=rig.name)", generator)
+        self.assertIn("animation_data.action_slot = action_slot", generator)
+        self.assertIn("strip.action_slot = action_slot", generator)
+        self.assertIn("def action_curves_for_slot(action, action_slot):", generator)
+        self.assertIn("action_strip.channelbag(action_slot)", generator)
+        self.assertIn("pose_bone.path_from_id(\"rotation_euler\")", generator)
+        self.assertIn("incomplete XYZ channels", generator)
+        self.assertIn('action["eotr_curve_count"] = len(curves)', generator)
+        self.assertIn('"animation_curve_counts": animation_curve_counts', generator)
+        self.assertIn('"animation_bone_tracks": animation_bone_tracks', generator)
+
+        workflow = read(".github/workflows/blender-godot-hero-animation.yml")
+        self.assertIn('hero["animation_curve_counts"][clip] == hero["bones"] * 3', workflow)
+        self.assertIn('set(hero["animation_bone_tracks"][clip]) == rig_bones', workflow)
+
     def test_android_mobile_water_uses_dielectric_pbr_depth_absorption_and_bounded_refraction(self):
         shader = read("godot/shaders/eotr_water.gdshader")
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")

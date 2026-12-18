@@ -258,51 +258,122 @@ def set_pose(rig, pose):
             target.rotation_euler = tuple(math.radians(value) for value in angles)
 
 
+def action_curves_for_slot(action, action_slot):
+    """Return the actual F-Curves stored in a Blender 5.x Action slot."""
+    curves = []
+    for layer in getattr(action, "layers", []):
+        for action_strip in getattr(layer, "strips", []):
+            channelbag_getter = getattr(action_strip, "channelbag", None)
+            if not callable(channelbag_getter):
+                continue
+            channelbag = channelbag_getter(action_slot)
+            if channelbag is not None:
+                curves.extend(list(channelbag.fcurves))
+    return curves
+
+
 def add_action(rig, name, keyframes, cyclic=False):
     animation_data = rig.animation_data_create()
     action = bpy.data.actions.new(name)
     animation_data.action = action
-    if hasattr(action, "slots") and hasattr(animation_data, "action_slot"):
-        try:
-            slot = action.slots.new(id_type="OBJECT", name=rig.name)
-            animation_data.action_slot = slot
-        except (TypeError, RuntimeError):
-            pass
+
+    # Blender 4.4+ layered Actions require a concrete slot both on AnimData and
+    # on each NLA strip. Without the strip slot, the FBX exporter can see the
+    # named NLA stacks but evaluate only a tiny subset of the pose channels.
+    if not hasattr(action, "slots") or not hasattr(animation_data, "action_slot"):
+        raise RuntimeError(
+            "The pinned Blender 5.2.5 Action-slot API is unavailable; refusing "
+            "to export a character with ambiguous animation ownership."
+        )
+    action_slot = action.slots.new(id_type="OBJECT", name=rig.name)
+    animation_data.action_slot = action_slot
+    if animation_data.action_slot != action_slot:
+        raise RuntimeError(f"{name}: Action slot was not bound to the hero armature.")
+
+    expected_bone_paths = {
+        pose_bone.path_from_id("rotation_euler"): pose_bone.name
+        for pose_bone in rig.pose.bones
+    }
+    inserted_bone_keyframes = 0
 
     for frame, pose in keyframes:
         # Evaluate the destination frame first. frame_set() evaluates the active
         # scene/NLA stack and can overwrite pose-bone transforms. Applying the
         # authored pose afterwards ensures the values inserted below are the
-        # values from this keyframe, not the previously evaluated frame.
+        # authored values for this keyframe, not a previously evaluated NLA pose.
         bpy.context.scene.frame_set(frame)
         set_pose(rig, pose)
         for pose_bone in rig.pose.bones:
-            pose_bone.keyframe_insert(
+            inserted = pose_bone.keyframe_insert(
                 data_path="rotation_euler", frame=frame, group=pose_bone.name)
+            if not inserted:
+                raise RuntimeError(
+                    f"{name}: failed to key {pose_bone.name}.rotation_euler at frame {frame}."
+                )
+            inserted_bone_keyframes += 1
 
-    if hasattr(action, "use_fake_user"):
-        action.use_fake_user = True
-    try:
-        for curve in action.fcurves:
-            if cyclic:
-                curve.modifiers.new("CYCLES")
-            for point in curve.keyframe_points:
-                point.interpolation = "BEZIER"
-    except AttributeError:
-        pass
+    curves = action_curves_for_slot(action, action_slot)
+    if not curves:
+        raise RuntimeError(f"{name}: Blender created no F-Curves for slot {action_slot.identifier!r}.")
 
-    # Retain each clip as a named NLA strip so FBX export writes separate clips.
+    curves_by_path = {}
+    for curve in curves:
+        curves_by_path.setdefault(curve.data_path, []).append(curve)
+
+    missing_bones = sorted(
+        bone_name for path, bone_name in expected_bone_paths.items()
+        if path not in curves_by_path
+    )
+    incomplete_channels = sorted(
+        bone_name for path, bone_name in expected_bone_paths.items()
+        if len(curves_by_path.get(path, [])) != 3
+    )
+    if missing_bones or incomplete_channels:
+        raise RuntimeError(
+            f"{name}: incomplete humanoid rotation channels; "
+            f"missing bones={missing_bones}; incomplete XYZ channels={incomplete_channels}; "
+            f"curves={len(curves)}."
+        )
+
+    minimum_keys = len(keyframes)
+    short_curves = [
+        curve.data_path + "[" + str(curve.array_index) + "]"
+        for curve in curves
+        if len(curve.keyframe_points) < minimum_keys
+    ]
+    if short_curves:
+        raise RuntimeError(
+            f"{name}: one or more bone channels have fewer than {minimum_keys} authored keys: "
+            + ", ".join(short_curves)
+        )
+
+    for curve in curves:
+        if cyclic:
+            curve.modifiers.new("CYCLES")
+        for point in curve.keyframe_points:
+            point.interpolation = "BEZIER"
+
+    bone_tracks = sorted(expected_bone_paths.values())
+    action["eotr_curve_count"] = len(curves)
+    action["eotr_bone_track_count"] = len(bone_tracks)
+    action["eotr_bone_tracks_json"] = json.dumps(bone_tracks, separators=(",", ":"))
+    action["eotr_keyframe_count_per_bone"] = minimum_keys
+
+    # Retain each clip as a named NLA strip and bind the same Action Slot to it.
     track = animation_data.nla_tracks.new()
     track.name = name
     strip = track.strips.new(name, 1, action)
+    strip.action_slot = action_slot
+    if strip.action_slot != action_slot:
+        raise RuntimeError(f"{name}: NLA strip did not retain its Action Slot.")
     strip.blend_type = "REPLACE"
     strip.extrapolation = "NOTHING"
+
     animation_data.action = None
-    if hasattr(animation_data, "action_slot"):
-        try:
-            animation_data.action_slot = None
-        except (TypeError, RuntimeError):
-            pass
+    animation_data.action_slot = None
+    if strip.action_slot != action_slot:
+        raise RuntimeError(f"{name}: clearing the active Action changed the NLA strip slot.")
+
     return action
 
 
@@ -942,11 +1013,20 @@ def main():
         export_fbx(filepath, [rig, mesh] +
                    [obj for obj in bpy.context.scene.objects if obj.type == "EMPTY" and obj.parent == rig],
                    include_animation=True)
-        actions = sorted({
-            strip.name
+        clip_strips = [
+            strip
             for track in rig.animation_data.nla_tracks
             for strip in track.strips
-        })
+        ]
+        actions = sorted({strip.name for strip in clip_strips})
+        animation_curve_counts = {
+            strip.name: int(strip.action.get("eotr_curve_count", 0))
+            for strip in clip_strips
+        }
+        animation_bone_tracks = {
+            strip.name: json.loads(strip.action.get("eotr_bone_tracks_json", "[]"))
+            for strip in clip_strips
+        }
         manifest["assets"].append({
             "name": object_name,
             "path": str(filepath.relative_to(output)),
@@ -956,7 +1036,10 @@ def main():
             "triangles": sum(len(poly.vertices) - 2 for poly in mesh.data.polygons),
             "bones": len(rig.data.bones),
             "deforming_bones": sum(1 for bone in rig.data.bones if bone.use_deform),
+            "rig_bones": sorted(bone.name for bone in rig.data.bones),
             "animation_clips": actions,
+            "animation_curve_counts": animation_curve_counts,
+            "animation_bone_tracks": animation_bone_tracks,
             "upper_body_animation_bones": [
                 "Spine", "Chest", "Neck", "Head",
                 "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
