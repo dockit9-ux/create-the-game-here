@@ -1,0 +1,278 @@
+using Godot;
+using System;
+using System.Collections.Generic;
+
+namespace EchoesOfTheRift.Editor;
+
+/// <summary>
+/// Deterministic, tileable Android PBR texture generator used only during editor
+/// import. It builds small reusable material-family maps, creates mip chains, and
+/// compresses them to ASTC (ETC2 fallback) before they are embedded in derived scenes.
+/// The original Blender/FBX sources remain immutable.
+/// </summary>
+public static class EotrProceduralPbrTextureFactory
+{
+    private const int Resolution = 256;
+    private static readonly Dictionary<string, ProceduralPbrTextureSet> Cache =
+        new(StringComparer.Ordinal);
+
+    public sealed record ProceduralPbrTextureSet(
+        Texture2D Albedo,
+        Texture2D Normal,
+        Texture2D Orm,
+        string Biome,
+        string Family,
+        string Compression);
+
+    public static int CachedSetCount => Cache.Count;
+
+    public static ProceduralPbrTextureSet Get(string biomeId, string surfaceFamily)
+    {
+        string biome = NormalizeBiome(biomeId);
+        string family = NormalizeFamily(surfaceFamily);
+        string key = biome + "/" + family;
+        if (Cache.TryGetValue(key, out ProceduralPbrTextureSet? cached) &&
+            GodotObject.IsInstanceValid(cached.Albedo) &&
+            GodotObject.IsInstanceValid(cached.Normal) &&
+            GodotObject.IsInstanceValid(cached.Orm))
+            return cached;
+
+        ProceduralPbrTextureSet generated = Generate(biome, family);
+        Cache[key] = generated;
+        GD.Print($"[EOTR][PBR_TEXTURES] Generated {biome}/{family}: " +
+            $"{Resolution}x{Resolution}, ORM(AO=R/Roughness=G/Metallic=B), {generated.Compression}.");
+        return generated;
+    }
+
+    private static ProceduralPbrTextureSet Generate(string biome, string family)
+    {
+        Image albedoImage = Image.CreateEmpty(Resolution, Resolution, false, Image.Format.Rgba8);
+        Image normalImage = Image.CreateEmpty(Resolution, Resolution, false, Image.Format.Rgba8);
+        Image ormImage = Image.CreateEmpty(Resolution, Resolution, false, Image.Format.Rgba8);
+        var heights = new float[Resolution * Resolution];
+        int seed = StableSeed(biome, family);
+
+        GetSurfaceProfile(family, out float aoBase, out float roughnessBase,
+            out float metallicBase, out float heightAmplitude);
+
+        // First pass: deterministic periodic height/detail field. Integer lattice
+        // periods make the texture tileable at every edge without visible seams.
+        for (int y = 0; y < Resolution; y++)
+        {
+            float v = y / (float)Resolution;
+            for (int x = 0; x < Resolution; x++)
+            {
+                float u = x / (float)Resolution;
+                float broad = SurfaceNoise(u, v, family, seed);
+                heights[y * Resolution + x] = (broad - .5f) * heightAmplitude;
+            }
+        }
+
+        // Second pass: neutral albedo detail, tangent-space normals, and packed ORM.
+        for (int y = 0; y < Resolution; y++)
+        {
+            int row = y * Resolution;
+            float v = y / (float)Resolution;
+            for (int x = 0; x < Resolution; x++)
+            {
+                float u = x / (float)Resolution;
+                float broad = SurfaceNoise(u, v, family, seed);
+                float fine = ValueNoise(u, v, 48, 48, seed + 71);
+                float micro = ValueNoise(u, v, 96, 96, seed + 173);
+                float grain = family == "bark"
+                    ? ValueNoise(u, v, 12, 64, seed + 251)
+                    : family == "metal"
+                        ? ValueNoise(u, v, 8, 40, seed + 317)
+                        : fine;
+
+                float pattern = family switch
+                {
+                    "stone" => .72f * broad + .20f * fine + .08f * micro,
+                    "terrain" => .58f * broad + .27f * fine + .15f * micro,
+                    "bark" => .70f * grain + .20f * broad + .10f * micro,
+                    "foliage" => .52f * broad + .28f * fine + .20f * micro,
+                    "metal" => .78f * grain + .22f * micro,
+                    "crystal" => .52f * broad + .34f * fine + .14f * micro,
+                    _ => .65f * broad + .25f * fine + .10f * micro
+                };
+
+                float albedo = Mathf.Clamp(.82f + (pattern - .5f) * .52f, .52f, 1.16f);
+                float vein = 1f - Mathf.Abs(broad * 2f - 1f);
+                if (family == "stone" || family == "crystal")
+                    albedo *= 1f - vein * (family == "crystal" ? .11f : .045f);
+                if (family == "bark")
+                    albedo *= .88f + grain * .21f;
+
+                albedoImage.SetPixel(x, y, new Color(
+                    Mathf.Clamp(albedo * (1f + (fine - .5f) * .055f), 0f, 1f),
+                    Mathf.Clamp(albedo * (1f + (micro - .5f) * .045f), 0f, 1f),
+                    Mathf.Clamp(albedo * (1f - (fine - .5f) * .035f), 0f, 1f),
+                    1f));
+
+                int left = (x + Resolution - 1) % Resolution;
+                int right = (x + 1) % Resolution;
+                int up = (y + Resolution - 1) % Resolution;
+                int down = (y + 1) % Resolution;
+                float dx = heights[row + right] - heights[row + left];
+                float dy = heights[down * Resolution + x] - heights[up * Resolution + x];
+                Vector3 tangentNormal = new Vector3(-dx * 15f, -dy * 15f, 1f).Normalized();
+                normalImage.SetPixel(x, y, new Color(
+                    tangentNormal.X * .5f + .5f,
+                    tangentNormal.Y * .5f + .5f,
+                    tangentNormal.Z * .5f + .5f,
+                    1f));
+
+                float cavity = Mathf.Clamp(aoBase - Mathf.Max(0f, .5f - broad) * .24f -
+                    MathF.Abs(dx + dy) * .75f, .55f, 1f);
+                float roughness = Mathf.Clamp(roughnessBase + (fine - .5f) * .16f +
+                    (micro - .5f) * .04f, .06f, 1f);
+                float metallic = Mathf.Clamp(metallicBase + (grain - .5f) * .035f, 0f, 1f);
+                ormImage.SetPixel(x, y, new Color(cavity, roughness, metallic, 1f));
+            }
+        }
+
+        string compression = "uncompressed fallback";
+        compression = GenerateMipmapsAndCompress(albedoImage, Image.CompressProfile.Compressed);
+        string normalCompression = GenerateMipmapsAndCompress(
+            normalImage, Image.CompressProfile.MaxQuality, normalMap: true);
+        string ormCompression = GenerateMipmapsAndCompress(
+            ormImage, Image.CompressProfile.Compressed);
+
+        var albedo = ImageTexture.CreateFromImage(albedoImage);
+        var normal = ImageTexture.CreateFromImage(normalImage);
+        var orm = ImageTexture.CreateFromImage(ormImage);
+        albedo.ResourceName = $"EOTR_{biome}_{family}_Albedo_ASTC";
+        normal.ResourceName = $"EOTR_{biome}_{family}_Normal_ASTC";
+        orm.ResourceName = $"EOTR_{biome}_{family}_ORM_ASTC";
+
+        if (normalCompression != compression || ormCompression != compression)
+            compression = $"mixed ({compression}; normal={normalCompression}; orm={ormCompression})";
+
+        return new ProceduralPbrTextureSet(albedo, normal, orm, biome, family, compression);
+    }
+
+    private static string GenerateMipmapsAndCompress(
+        Image image,
+        Image.CompressProfile profile,
+        bool normalMap = false)
+    {
+        Error mipmaps = image.GenerateMipmaps();
+        if (mipmaps != Error.Ok)
+            GD.PushWarning($"[EOTR][PBR_TEXTURES] Mipmap generation failed: {mipmaps}.");
+
+        // ASTC 6x6 for color/ORM balance; ASTC 4x4 for tangent normals.
+        Error compressed = image.CompressFromChannels(
+            Image.CompressMode.Astc, Image.UsedChannels.Rgba, profile);
+        if (compressed == Error.Ok)
+            return normalMap ? "ASTC-4x4 normal" :
+                profile == Image.CompressProfile.Compressed ? "ASTC-6x6" : "ASTC-4x4";
+
+        // ETC2 is the required GLES/Vulkan-compatible fallback for Android GPUs.
+        Error fallback = image.CompressFromChannels(
+            Image.CompressMode.Etc2, Image.UsedChannels.Rgba);
+        if (fallback == Error.Ok)
+            return "ETC2 fallback";
+
+        GD.PushWarning($"[EOTR][PBR_TEXTURES] ASTC/ETC2 compression unavailable ({compressed}/{fallback}); retaining mipmapped RGBA.");
+        return "RGBA fallback";
+    }
+
+    private static float SurfaceNoise(float u, float v, string family, int seed)
+    {
+        if (family == "bark")
+        {
+            return .62f * ValueNoise(u, v, 5, 24, seed) +
+                .26f * ValueNoise(u, v, 11, 48, seed + 11) +
+                .12f * ValueNoise(u, v, 23, 96, seed + 29);
+        }
+
+        if (family == "metal")
+        {
+            return .66f * ValueNoise(u, v, 7, 35, seed) +
+                .34f * ValueNoise(u, v, 29, 101, seed + 41);
+        }
+
+        if (family == "crystal")
+        {
+            return .54f * ValueNoise(u, v, 7, 7, seed) +
+                .29f * ValueNoise(u, v, 21, 21, seed + 53) +
+                .17f * ValueNoise(u, v, 47, 47, seed + 97);
+        }
+
+        return .56f * ValueNoise(u, v, 4, 4, seed) +
+            .27f * ValueNoise(u, v, 12, 12, seed + 17) +
+            .17f * ValueNoise(u, v, 32, 32, seed + 43);
+    }
+
+    private static float ValueNoise(float u, float v, int frequencyX, int frequencyY, int seed)
+    {
+        float x = u * frequencyX;
+        float y = v * frequencyY;
+        int x0 = (int)MathF.Floor(x);
+        int y0 = (int)MathF.Floor(y);
+        int x1 = (x0 + 1) % frequencyX;
+        int y1 = (y0 + 1) % frequencyY;
+        float fx = x - x0;
+        float fy = y - y0;
+        fx = fx * fx * (3f - 2f * fx);
+        fy = fy * fy * (3f - 2f * fy);
+
+        float a = Hash(x0, y0, seed);
+        float b = Hash(x1, y0, seed);
+        float c = Hash(x0, y1, seed);
+        float d = Hash(x1, y1, seed);
+        return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+    }
+
+    private static float Hash(int x, int y, int seed)
+    {
+        unchecked
+        {
+            uint value = (uint)(x * 374761393 + y * 668265263 + seed * 1442695041);
+            value = (value ^ (value >> 13)) * 1274126177;
+            value ^= value >> 16;
+            return (value & 0x00FFFFFFu) / 16777215f;
+        }
+    }
+
+    private static int StableSeed(string biome, string family)
+    {
+        unchecked
+        {
+            int value = 0x2D2816;
+            foreach (char character in biome + "/" + family)
+                value = value * 31 + character;
+            return value;
+        }
+    }
+
+    private static void GetSurfaceProfile(string family,
+        out float ao, out float roughness, out float metallic, out float height)
+    {
+        (ao, roughness, metallic, height) = family switch
+        {
+            "terrain" => (.83f, .91f, .01f, .15f),
+            "stone" => (.86f, .84f, .015f, .19f),
+            "bark" => (.79f, .93f, .005f, .22f),
+            "foliage" => (.77f, .82f, 0f, .10f),
+            "metal" => (.93f, .34f, .78f, .035f),
+            "crystal" => (.89f, .22f, .17f, .12f),
+            _ => (.84f, .82f, .02f, .15f)
+        };
+    }
+
+    private static string NormalizeBiome(string value) =>
+        value?.Trim().ToLowerInvariant() switch
+        {
+            "ember_scar" or "frostveil" or "drowned_mire" or "hollow_citadel" => value.Trim().ToLowerInvariant(),
+            _ => "verdant_reach"
+        };
+
+    private static string NormalizeFamily(string value) =>
+        value?.Trim().ToLowerInvariant() switch
+        {
+            "terrain" or "stone" or "bark" or "foliage" or "metal" or "crystal" =>
+                value.Trim().ToLowerInvariant(),
+            _ => "stone"
+        };
+}
