@@ -409,7 +409,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("float weatherLayer = _weatherId switch", audio)
         self.assertIn("FillAmbienceBuffer", audio)
         self.assertIn('SetBusVolume("Ambience"', audio)
-        self.assertIn("AudioManager.Instance.AvailableCueCount == 28", runner)
+        self.assertIn("audioManager.AvailableCueCount == 28", runner)
 
     def test_combat_hitstop_is_bounded_overlap_safe_and_restores_on_real_time(self):
         hitstop = read("godot/Scripts/Systems/CombatHitStopController.cs")
