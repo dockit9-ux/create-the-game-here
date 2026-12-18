@@ -136,6 +136,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "primitive_plane_add(",
         ):
             self.assertIn(marker, generator)
+        self.assertIn("props.append(portal_surface)", generator)
+        self.assertIn("objects=[terrain]+props", generator)
         self.assertIn('GD.Load<Shader>("res://shaders/eotr_rift_portal.gdshader")', importer)
         self.assertIn('identity.Contains("RiftPortal"', importer)
         self.assertIn('"world_rift_portal"', importer)

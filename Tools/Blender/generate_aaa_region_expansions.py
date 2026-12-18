@@ -484,6 +484,7 @@ def build_hollow_citadel(collection, materials, rng):
     portal_surface.name = "Citadel_RiftGate_PortalSurface"
     portal_surface.data.name = "Citadel_RiftGate_PortalSurface_Mesh"
     portal_surface.data.materials.append(portal_material)
+    props.append(portal_surface)
 
     # Broken basalt outer ring: deliberate missing arcs keep the silhouette
     # irregular instead of reading as a perfect low-poly torus.
