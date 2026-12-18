@@ -51,9 +51,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
+          python3 - "$RUNNER_TEMP/original-art-hashes.json" <<'PY'
           import hashlib
           import json
+          import sys
           from pathlib import Path
 
           art_root = Path("Assets/EchoesOfTheRift/Art/Generated")
@@ -71,8 +72,7 @@ jobs:
               if not path.is_file():
                   raise SystemExit(f"Required original art source is missing: {path}")
               snapshot[path.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
-          Path("$RUNNER_TEMP").mkdir(parents=True, exist_ok=True)
-          Path("$RUNNER_TEMP/original-art-hashes.json").write_text(
+          Path(sys.argv[1]).write_text(
               json.dumps(snapshot, indent=2) + "\\n", encoding="utf-8"
           )
           print(f"Captured {len(snapshot)} immutable original FBX/Blender hashes.")
