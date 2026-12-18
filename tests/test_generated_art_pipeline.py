@@ -111,6 +111,7 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertIn("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA", staging)
         self.assertNotIn("Assets/EchoesOfTheRift/Art/Generated/Regions \\", staging)
         self.assertIn("godot/art/regions_aaa", staging)
+        self.assertIn("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA", staging)
 
     def test_blender_generator_authors_a_distinct_exit_clip_for_each_form(self):
         source = (ROOT / "Tools/Blender/generate_eotr_assets.py").read_text(encoding="utf-8")

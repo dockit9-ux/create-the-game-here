@@ -18,6 +18,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private EditorFileSystem? _editorFileSystem;
     private bool _autoBuildPending;
     private bool _autoBuildCompleted;
+    private bool _regionAssetsWaitLogged;
 
     private static readonly (string Form, string FileName, string SignatureClip)[] Heroes =
     [
@@ -180,11 +181,16 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
                 ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")))
             {
-                GD.PushError($"[EOTR][ART] Original FBX source batch is incomplete for required region '{region.Id}'.");
+                if (!_regionAssetsWaitLogged)
+                {
+                    GD.Print($"[EOTR][ART] Waiting for the additive AAA FBX import batch for region '{region.Id}'.");
+                    _regionAssetsWaitLogged = true;
+                }
                 return false;
             }
         }
 
+        _regionAssetsWaitLogged = false;
         foreach (ActorArtSpec actor in ActorAssets)
         {
             string folder = ActorSourceFolder(actor.Family);

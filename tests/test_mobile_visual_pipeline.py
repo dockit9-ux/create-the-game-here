@@ -158,6 +158,20 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('"EOTR_{0}_AAA_Environment_LOD0.fbx"', plugin)
         self.assertIn('"EOTR_{0}_AAA_TerrainCollision.fbx"', plugin)
 
+    def test_godot_resource_import_waits_for_all_aaa_fbx_sources_and_builds_matching_scene_names(self):
+        workflow = read(".github/workflows/godot-source-validation.yml")
+        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
+        self.assertIn('id: region-art', workflow)
+        self.assertIn("godot/art/regions_aaa", workflow)
+        self.assertIn("if: steps.region-art.outputs.ready == 'true'", workflow)
+        self.assertIn("if: steps.region-art.outputs.ready != 'true'", workflow)
+        for region in ("EmberScar", "Frostveil", "DrownedMire", "HollowCitadel"):
+            self.assertIn(f"EOTR_{region}_AAA_Art.tscn", workflow)
+            self.assertIn(f"EOTR_{region}_AAA_Art.tscn", catalog)
+        self.assertIn("Waiting for the additive AAA FBX import batch", plugin)
+        self.assertNotIn("Original FBX source batch is incomplete for required region", plugin)
+
     def test_aaa_region_generator_writes_a_new_source_without_replacing_original_region_blend(self):
         generator = read("Tools/Blender/generate_aaa_region_expansions.py")
         workflow = read(".github/workflows/blender-region-expansion.yml")
