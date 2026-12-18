@@ -40,6 +40,7 @@ public partial class RegionalFoliageStreamer : Node3D
     private float _refreshClock;
     private bool _configured;
     private bool _shuttingDown;
+    private bool _wasCommitted;
 
     public string RegionId => _regionId;
     public int LoadedChunkCount => _loaded.Count;
@@ -110,7 +111,8 @@ public partial class RegionalFoliageStreamer : Node3D
             : BuildFoliageMaterial(new Color(.84f, .75f, .42f), .11f);
 
         AddToGroup("world_foliage_streamers");
-        RefreshDesiredChunks(force: true);
+        // Candidate regions are intentionally dormant until WorldRegionLoader commits
+        // the transition. This avoids building a second radius of foliage during handoff.
         SetProcess(true);
     }
 
@@ -118,6 +120,23 @@ public partial class RegionalFoliageStreamer : Node3D
     {
         if (_shuttingDown || _grassMesh is null || _grassMaterial is null)
             return;
+
+        if (!IsCommittedRegion)
+        {
+            if (_wasCommitted)
+                DeactivateStreamingRegion();
+
+            // Completed workers are always collected, but no result is uploaded
+            // after the region loses ownership of the world.
+            PollWorkerJobs();
+            return;
+        }
+
+        if (!_wasCommitted)
+        {
+            _wasCommitted = true;
+            RefreshDesiredChunks(force: true);
+        }
 
         _refreshClock += (float)delta;
         if (_refreshClock >= RefreshInterval)
@@ -128,6 +147,22 @@ public partial class RegionalFoliageStreamer : Node3D
 
         PollWorkerJobs();
         StartQueuedJobs();
+    }
+
+    private void DeactivateStreamingRegion()
+    {
+        _wasCommitted = false;
+        _lastCenter = new Vector2I(int.MinValue, int.MinValue);
+        _desiredKeys.Clear();
+        _queue.Clear();
+        _queuedKeys.Clear();
+
+        foreach (ChunkVisual visual in _loaded.Values)
+        {
+            if (GodotObject.IsInstanceValid(visual.Root))
+                visual.Root.QueueFree();
+        }
+        _loaded.Clear();
     }
 
     public override void _ExitTree()

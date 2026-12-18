@@ -133,6 +133,10 @@ class MobileVisualPipelineTests(unittest.TestCase):
         shader = read("godot/shaders/eotr_foliage_wind.gdshader")
 
         self.assertIn("RegionalFoliageStreamer", builder)
+        self.assertIn("if (!IsCommittedRegion)", streamer)
+        self.assertIn("DeactivateStreamingRegion()", streamer)
+        self.assertIn("_queue.Clear()", streamer)
+        self.assertIn("RefreshDesiredChunks(force: true)", streamer)
         self.assertIn("WorkerThreadPool.AddTask", streamer)
         self.assertIn("WorkerThreadPool.IsTaskCompleted", streamer)
         self.assertIn("WorkerThreadPool.WaitForTaskCompletion", streamer)
