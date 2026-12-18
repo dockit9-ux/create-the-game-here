@@ -610,29 +610,67 @@ public partial class RegionalFoliageStreamer : Node3D
                 float riverX = -4.6f + MathF.Sin((z + 10.5f) / 21f * MathF.Tau * 2.2f) * 1.7f;
                 return Math.Abs(x - riverX) > 2.25f;
             case "ember_scar":
-                return DistanceToPolyline(x, z,
+                bool emberStartPathClear = DistanceToPolyline(x, z,
                     (-18f, -18f), (-13f, -13f), (-8f, -7f), (-3f, 0f)) > 2.0f;
+                bool ashwatchRouteClear = DistanceToPolyline(x, z,
+                    (-3f, 0f), (10f, 12f), (24f, 23f), (38f, 34f)) > 2.8f;
+                bool obsidianMineRouteClear = DistanceToPolyline(x, z,
+                    (-3f, 0f), (-17f, 12f), (-29f, 25f), (-40f, 34f)) > 2.6f;
+                bool ashwatchFootprintClear = !WithinRadius(x, z, 38f, 34f, 8.5f);
+                bool obsidianMineFootprintClear = !WithinRadius(x, z, -40f, 34f, 7.5f);
+                return emberStartPathClear && ashwatchRouteClear && obsidianMineRouteClear &&
+                    ashwatchFootprintClear && obsidianMineFootprintClear;
             case "frostveil":
                 if (Math.Abs(x) < 6.2f && z > -8f && z < 9f)
                     return false;
-                return DistanceToPolyline(x, z,
+                bool frostStartPathClear = DistanceToPolyline(x, z,
                     (-18f, -17f), (-12f, -12f), (-7f, -5f), (0f, 2f)) > 2.2f;
+                bool monasteryRouteClear = DistanceToPolyline(x, z,
+                    (0f, 2f), (-16f, 15f), (-27f, 26f), (-39f, 36f)) > 3.0f;
+                bool observatoryRouteClear = DistanceToPolyline(x, z,
+                    (0f, 2f), (16f, -12f), (28f, -26f), (39f, -36f)) > 2.7f;
+                bool monasteryFootprintClear = !WithinRadius(x, z, -39f, 36f, 10.5f);
+                bool observatoryFootprintClear = !WithinRadius(x, z, 39f, -36f, 6.0f);
+                return frostStartPathClear && monasteryRouteClear && observatoryRouteClear &&
+                    monasteryFootprintClear && observatoryFootprintClear;
             case "drowned_mire":
                 bool boardwalkClear = DistanceToPolyline(x, z,
                     (-18f, -17f), (-12f, -12f), (-7f, -5f), (0f, 2f)) > 2.4f;
                 bool centralWaterChannel = Math.Abs(x) < 2.0f && z > -8f && z < 8f;
-                return boardwalkClear && !centralWaterChannel;
+                bool landingRouteClear = DistanceToPolyline(x, z,
+                    (0f, 2f), (16f, -12f), (27f, -26f), (39f, -36f)) > 2.8f;
+                bool ferryRouteClear = DistanceToPolyline(x, z,
+                    (0f, 2f), (-16f, 16f), (-28f, 27f), (-40f, 36f)) > 2.6f;
+                bool landingFootprintClear = !WithinRadius(x, z, 39f, -36f, 14.0f);
+                bool ferryFootprintClear = !WithinRadius(x, z, -40f, 36f, 7.5f);
+                return boardwalkClear && !centralWaterChannel && landingRouteClear &&
+                    ferryRouteClear && landingFootprintClear && ferryFootprintClear;
             case "hollow_citadel":
                 bool keepFootprint = Math.Abs(x) < 7.5f && z > 0f && z < 15f;
                 bool outerWallBand =
                     Math.Abs(Math.Abs(x) - 18f) < 1.4f ||
                     Math.Abs(Math.Abs(z) - 18f) < 1.4f;
                 bool riftApproach = DistanceToPolyline(x, z,
-                    (-18f, -18f), (-12f, -14f), (-6f, -9f), (0f, -4f)) < 2.8f;
-                return !keepFootprint && !outerWallBand && !riftApproach;
+                    (-18f, -18f), (-12f, -14f), (-6f, -9f), (0f, -4f)) > 2.8f;
+                bool ossuaryRouteClear = DistanceToPolyline(x, z,
+                    (0f, -4f), (15f, 10f), (27f, 24f), (39f, 36f)) > 3.0f;
+                bool outerWatchRouteClear = DistanceToPolyline(x, z,
+                    (0f, -4f), (-15f, -16f), (-28f, -27f), (-40f, -36f)) > 2.7f;
+                bool ossuaryFootprintClear = !WithinRadius(x, z, 39f, 36f, 12.0f);
+                bool outerWatchFootprintClear = !WithinRadius(x, z, -40f, -36f, 7.5f);
+                return !keepFootprint && !outerWallBand && riftApproach &&
+                    ossuaryRouteClear && outerWatchRouteClear &&
+                    ossuaryFootprintClear && outerWatchFootprintClear;
             default:
                 return false;
         }
+    }
+
+    private static bool WithinRadius(float x, float z, float centerX, float centerZ, float radius)
+    {
+        float dx = x - centerX;
+        float dz = z - centerZ;
+        return (dx * dx) + (dz * dz) < radius * radius;
     }
 
     private static float DistanceToPolyline(float x, float z,

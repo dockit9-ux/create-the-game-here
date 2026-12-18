@@ -380,6 +380,21 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('new(39,.45f,-36)', catalog)
         self.assertIn("Math.Abs(Math.Abs(x) - 18f) < 1.4f", streamer)
 
+    def test_outer_biome_foliage_respects_blender_authored_routes_and_landmark_footprints(self):
+        streamer = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for coordinate in (
+            "(24f, 23f)", "(38f, 34f)", "(-40f, 34f)",
+            "(-27f, 26f)", "(-39f, 36f)", "(39f, -36f)",
+            "(27f, -26f)", "(-28f, 27f)", "(39f, 36f)", "(-40f, -36f)",
+        ):
+            self.assertIn(coordinate, streamer)
+        self.assertIn("WithinRadius(x, z, 39f, -36f, 14.0f)", streamer)
+        self.assertIn("WithinRadius(x, z, -40f, 36f, 7.5f)", streamer)
+        self.assertIn("WithinRadius(x, z, 39f, 36f, 12.0f)", streamer)
+        self.assertIn('IsFoliagePointValid("hollow_citadel", 39f, 36f)', runner)
+        self.assertIn('IsFoliagePointValid("drowned_mire", 39f, -36f)', runner)
+
     def test_all_five_biomes_stream_multimesh_ground_cover_through_worker_thread_pool(self):
         streamer = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
         builder = read("godot/Scripts/World/WorldBuilder.cs")
