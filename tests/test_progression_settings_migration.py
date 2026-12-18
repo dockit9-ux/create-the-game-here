@@ -33,7 +33,11 @@ class ProgressionSettingsMigrationTests(unittest.TestCase):
         self.assertIn("SkillUnlockState.RequiresLevel", godot)
         self.assertIn("SkillUnlockState.RequiresPrerequisite", godot)
         self.assertIn("SkillUnlockState.RequiresSkillPoints", godot)
-        self.assertIn("state.ProgressionDamageMultiplier", state)
+        self.assertIn("public float ProgressionDamageMultiplier", state)
+        self.assertIn(
+            "GameState.Instance.ProgressionDamageMultiplier",
+            read("godot/Scripts/Systems/CombatController.cs"),
+        )
         self.assertIn("1f + Strength * .02f", state)
         self.assertIn("1f + Agility * .015f", state)
         self.assertIn("RecalculateResourceMaximums", godot)

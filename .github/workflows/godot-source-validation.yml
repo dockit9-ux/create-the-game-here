@@ -76,7 +76,6 @@ jobs:
           PY
 
       - name: Set up .NET 10 with NuGet cache
-        if: steps.release-gate.outputs.ready == 'true'
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: "10.0.x"
@@ -84,7 +83,6 @@ jobs:
           cache-dependency-path: godot/EchoesOfTheRift.csproj
 
       - name: Cache immutable Godot 4.8 Mono editor
-        if: steps.release-gate.outputs.ready == 'true'
         id: godot-mono-cache
         uses: actions/cache@v4
         with:
@@ -94,7 +92,6 @@ jobs:
           key: godot-4.8-stable-mono-linux-x86_64-f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324
 
       - name: Download pinned Godot Mono editor on cache miss
-        if: steps.release-gate.outputs.ready == 'true' && steps.godot-mono-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -105,7 +102,6 @@ jobs:
           unzip -q "$RUNNER_TEMP/godot-mono.zip" -d "$RUNNER_TEMP/godot-mono"
 
       - name: Verify cached Godot checksum and register editor
-        if: steps.release-gate.outputs.ready == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -126,7 +122,6 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Restore and compile Godot C# solution (no export)
-        if: steps.release-gate.outputs.ready == 'true'
         run: |
           set -euo pipefail
           test -s godot/EchoesOfTheRift.sln
@@ -134,7 +129,6 @@ jobs:
           dotnet build godot/EchoesOfTheRift.sln --configuration Debug --no-restore
 
       - name: Import Godot resources (no export)
-        if: steps.release-gate.outputs.ready == 'true'
         shell: bash
         run: |
           set +e
@@ -207,7 +201,6 @@ jobs:
           print(f"Verified {len(required)} source-derived hero, region and actor scenes.")
           PY
       - name: Run Godot C# gameplay and save smoke tests (no APK)
-        if: steps.release-gate.outputs.ready == 'true'
         shell: bash
         run: |
           set -o pipefail
@@ -216,7 +209,6 @@ jobs:
           grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
 
       - name: Assert this validation job never packaged Android binaries
-        if: steps.release-gate.outputs.ready == 'true'
         run: |
           test ! -e godot/Builds/Android/EchoesOfTheRift-debug.apk
           echo "Source validation completed without an APK export."
