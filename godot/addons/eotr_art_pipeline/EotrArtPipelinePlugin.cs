@@ -18,7 +18,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private EditorFileSystem? _editorFileSystem;
     private bool _autoBuildPending;
     private bool _autoBuildCompleted;
-    private bool _regionAssetsWaitLogged;
+    private static bool _regionAssetsWaitLogged;
 
     private static readonly (string Form, string FileName, string SignatureClip)[] Heroes =
     [

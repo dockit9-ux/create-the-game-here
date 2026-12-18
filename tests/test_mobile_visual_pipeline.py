@@ -171,6 +171,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
         for region in ("EmberScar", "Frostveil", "DrownedMire", "HollowCitadel"):
             self.assertIn(f"EOTR_{region}_AAA_Art.tscn", workflow)
             self.assertIn(f"EOTR_{region}_AAA_Art.tscn", catalog)
+        self.assertIn("private static bool _regionAssetsWaitLogged", plugin)
+        self.assertIn("static bool AllOriginalSourcesImported()", plugin)
         self.assertIn("Waiting for the additive AAA FBX import batch", plugin)
         self.assertNotIn("Original FBX source batch is incomplete for required region", plugin)
 
