@@ -288,3 +288,10 @@ Blender collision objects encode component count/minimum both as custom properti
 ## Imported collision scene ownership fix (2026-12-19)
 
 Godot post-import-created children are now assigned the imported scene root as Owner after parenting. The imported MeshInstance3D is assigned the root as Owner if it had none; added StaticBody3D and its CollisionShape3D both receive Owner=root. This is required for the nodes to be serialized in the imported PackedScene rather than existing only during the post-import callback.
+
+
+## Collision persistence acceptance result (2026-12-19)
+
+Run #706 confirmed the four regional terrain+architecture collision PackedScenes persist one StaticBody3D and CollisionShape3D each. Accepted imported counts were Ember 141/50, Frostveil 121/70, Drowned Mire 139/100 and Hollow Citadel 125/80. The persistence bug was caused by import-created nodes lacking Owner=root; setting Owner after parenting makes them serialize in the scene.
+
+The same run passed 355 Python source tests, Godot 4.8 C# compilation, full 80-FBX validation/import and 268 gameplay/save smoke assertions. Headless shutdown still reports 1,588 ObjectDB instances, 90 scene-cull RIDs, 352 dummy materials, 33 dummy meshes and 2 dummy shaders leaked. This exact count also appeared on run #699 before the new collision work, so it is a pre-existing unresolved CI resource warning rather than a newly introduced collision-node issue. It is not accepted as zero memory leaks; target Android profiling remains required.

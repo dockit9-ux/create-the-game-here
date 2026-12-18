@@ -310,3 +310,19 @@ Collision FBXs now carry component counts in custom properties and node names. G
 ### Collision PackedScene serialization correction
 
 Run #705's runtime test found zero StaticBody3D/CollisionShape3D nodes in the imported PackedScene.SceneState even though the post-import callback generated them. Root cause: the new child nodes were not assigned Owner, so they were not saved to the imported scene. The importer now assigns Owner=root to mesh/body/shape nodes after parenting, and Python source tests enforce that ownership. Acceptance requires a fresh C# compile, resource import and the all-four-regions gameplay collision test.
+
+
+## Run #706 — four-region collision persistence passed
+
+- 355 repository/source tests passed.
+- Godot 4.8 Mono C# restore/compile passed.
+- 80 additive FBX manifest and integrity checks passed.
+- Full Godot resource import passed.
+- 268 gameplay/save assertions passed.
+- Each of the four new region collision PackedScenes contains exactly one persisted StaticBody3D and CollisionShape3D:
+  - Ember Scar: 141 architectural components / 50 minimum.
+  - Frostveil: 121 / 70.
+  - Drowned Mire: 139 / 100.
+  - Hollow Citadel: 125 / 80.
+- No APK was exported.
+- Remaining warning: headless RendererDummy shutdown reports 1,588 ObjectDB instances, 90 scene-cull RIDs, 352 dummy materials, 33 dummy meshes and 2 dummy shaders. The exact same counts occurred in run #699 prior to this collision change. These are not declared fixed; a zero-leak release gate and device memory/thermal validation remain open.
