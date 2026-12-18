@@ -806,6 +806,7 @@ public partial class TestRunner : Node
         Check(UI.MobileControls.ApplyRadialDeadZone(new Vector2(.08f, .04f)).LengthSquared() == 0f &&
             UI.MobileControls.ApplyRadialDeadZone(Vector2.Right * .55f).X > .45f &&
             UI.MobileControls.ApplyRadialDeadZone(Vector2.Right * .55f).Length() <= 1.001f &&
+            UI.MobileControls.ComputeTouchTargetRadius(15f, .7f) >= 24f &&
             UI.MobileControls.ComputeTouchTargetRadius(15f, 1f) >= 24f &&
             UI.MobileControls.ComputeTouchTargetRadius(15f, 1.5f) >= 36f &&
             UI.MobileControls.ComputeTouchTargetRadius(32f, 1f) >= 32f,

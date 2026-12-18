@@ -109,6 +109,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
 
         self.assertIn("MinimumTouchTargetDiameter = 48f", mobile)
+        self.assertIn("Math.Max(1f, safeScale)", mobile)
         self.assertIn("ComputeTouchTargetRadius", mobile)
         self.assertIn("ApplyRadialDeadZone", mobile)
         self.assertIn("JoystickDeadZone = .10f", mobile)

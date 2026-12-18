@@ -198,7 +198,7 @@ public partial class MobileControls : Control
     public static float ComputeTouchTargetRadius(float visualRadius, float controlScale)
     {
         float safeScale = Mathf.Clamp(controlScale, .7f, 1.5f);
-        float minimumRadius = MinimumTouchTargetDiameter * .5f * safeScale;
+        float minimumRadius = MinimumTouchTargetDiameter * .5f * Math.Max(1f, safeScale);
         return Math.Max(Math.Max(0f, visualRadius), minimumRadius);
     }
 
