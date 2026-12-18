@@ -300,3 +300,8 @@ Run #27 stopped before FBX validation because copied collision meshes were renam
 ## Four-region static architecture collision (pending run #701)
 
 The existing terrain-collider FBX for each expanded region now also contains filtered static architecture, not only ground. Minimum source counts: Ember 50, Frostveil 70, Drowned Mire 100, Hollow Citadel 80. Blender checks each manifest count and original-source integrity; Godot imports the combined geometry as static trimesh collision and tests all four collision PackedScenes, metadata and live physics nodes. Dynamic foliage, water, portal effects, crystals and small visual props remain excluded. This does not prove baked navmesh, NPC pathing, traversal of every stair/ramp or on-device physics quality.
+
+
+### FBX collision metadata and runtime scene-state verification
+
+Collision FBXs now carry component counts in custom properties and node names. Godot's import plugin reads both channels; runtime tests inspect StaticBody3D/CollisionShape3D in PackedScene.SceneState, in addition to metadata counts. Accept only after fresh Blender assets are present in the workflow checkout and Godot import/gameplay tests pass.

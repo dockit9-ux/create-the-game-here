@@ -96,6 +96,12 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn('collision["eotr_region_architecture_collision_component_count"]', self.generator)
         self.assertIn('collision["eotr_region_architecture_collision_minimum"]', self.generator)
         self.assertIn("ReadRegionArchitectureCollisionCount(root)", self.post_import)
+        self.assertIn('IndexOf("_ARCH"', self.post_import)
+        self.assertIn('IndexOf("_MIN"', self.post_import)
+        self.assertIn("int.TryParse", self.post_import)
+        self.assertIn("SceneState sceneState = packed.GetState()", self.runner)
+        self.assertIn("nameof(StaticBody3D)", self.runner)
+        self.assertIn("nameof(CollisionShape3D)", self.runner)
         self.assertIn("ReadRegionArchitectureCollisionMinimum(root)", self.post_import)
         self.assertIn("TestExpandedRegionArchitectureCollisionImports()", self.runner)
 

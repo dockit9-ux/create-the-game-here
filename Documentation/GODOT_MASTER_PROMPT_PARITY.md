@@ -278,3 +278,8 @@ Run #27 exposed a Blender view-layer lookup issue: copied collision objects were
 ## Static architecture collision coverage for the expanded regions (2026-12-19)
 
 All four expanded biome collision FBXs now combine their terrain with an allowlisted static-architecture mesh. Major structures and traversal surfaces are included while vegetation, water, crystal/rune/portal effects, furniture and small décor are excluded. Component minimums (50 Ember / 70 Frostveil / 100 Drowned Mire / 80 Hollow Citadel) are asserted by the Blender workflow; Godot reads the FBX user metadata, creates static trimesh collision and the headless runtime test instantiates every regional collision PackedScene to verify bodies and shapes. This does not establish navmesh baking or prove NPC navigation, and does not replace physical-device traversal testing.
+
+
+## FBX collision metadata compatibility hardening (2026-12-19)
+
+Blender collision objects encode component count/minimum both as custom properties and in their imported node names (`_ARCHn_MINm`). Godot reads either representation. Runtime acceptance counts StaticBody3D and CollisionShape3D from the imported PackedScene.SceneState and checks root acceptance metadata. This is a compatibility path for differences in FBX user-property preservation; the collision remains one combined static collider asset per expanded region.

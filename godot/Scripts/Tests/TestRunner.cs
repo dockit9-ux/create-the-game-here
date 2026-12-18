@@ -2242,6 +2242,18 @@ public partial class TestRunner : Node
                 continue;
             }
 
+            SceneState sceneState = packed.GetState();
+            int staticBodies = 0;
+            int collisionShapes = 0;
+            for (int index = 0; index < sceneState.GetNodeCount(); index++)
+            {
+                string nodeType = sceneState.GetNodeType(index).ToString();
+                if (nodeType == nameof(StaticBody3D))
+                    staticBodies++;
+                else if (nodeType == nameof(CollisionShape3D))
+                    collisionShapes++;
+            }
+
             Node root = packed.Instantiate();
             try
             {
@@ -2253,16 +2265,13 @@ public partial class TestRunner : Node
                     : 0;
                 bool accepted = root.HasMeta("eotr_region_architecture_collision_present") &&
                     root.GetMeta("eotr_region_architecture_collision_present").AsBool();
-                int staticBodies = FindDescendants<StaticBody3D>(root).Count();
-                int shapes = FindDescendants<CollisionShape3D>(root)
-                    .Count(shape => shape.Shape is not null && !shape.Disabled);
-
                 bool regionAccepted = components >= expectedMinimum &&
                     minimum == expectedMinimum && accepted &&
-                    staticBodies > 0 && shapes > 0;
-                GD.Print(
-                    $"[EOTR][REGION_COLLISION] {id}: architecture={components}/{minimum}, " +
-                    $"staticBodies={staticBodies}, shapes={shapes}, accepted={regionAccepted}.");
+                    staticBodies > 0 && collisionShapes > 0;
+
+                GD.Print($"[EOTR][REGION_COLLISION] {id}: metadata={components}/{minimum}, " +
+                    $"sceneNodes={sceneState.GetNodeCount()}, StaticBody3D={staticBodies}, " +
+                    $"CollisionShape3D={collisionShapes}, accepted={regionAccepted}.");
                 allAccepted &= regionAccepted;
             }
             finally

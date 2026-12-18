@@ -1383,6 +1383,12 @@ def main():
         collision["eotr_region_architecture_collision_component_count"] = architecture_collision_components
         collision["eotr_region_architecture_collision_minimum"] = minimum_components
         collision["eotr_collision_scope"] = collision_scope_by_region[region_id]
+        # FBX importers vary in preserving custom properties; encode both values
+        # in the imported node name as a deterministic second channel.
+        collision.name = (
+            f"{asset_prefix}_TerrainCollision_ARCH{architecture_collision_components}"
+            f"_MIN{minimum_components}"
+        )
         collision["eotr_mire_hut_collision_component_count"] = (
             architecture_collision_components if region_id == "drowned_mire" else 0)
         collision.data.name=collision.name+"_Mesh"

@@ -805,6 +805,17 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         {
             if (node.HasMeta(metadataKey))
                 count = Math.Max(count, node.GetMeta(metadataKey).AsInt32());
+
+            string nodeName = node.Name.ToString();
+            int marker = nodeName.IndexOf("_ARCH", StringComparison.Ordinal);
+            if (marker >= 0)
+            {
+                int numberStart = marker + 5;
+                int numberEnd = nodeName.IndexOf("_MIN", numberStart, StringComparison.Ordinal);
+                if (numberEnd > numberStart &&
+                    int.TryParse(nodeName[numberStart..numberEnd], out int encodedCount))
+                    count = Math.Max(count, encodedCount);
+            }
         }
         return Math.Max(0, count);
     }
@@ -819,6 +830,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         {
             if (node.HasMeta(metadataKey))
                 minimum = Math.Max(minimum, node.GetMeta(metadataKey).AsInt32());
+
+            string nodeName = node.Name.ToString();
+            int marker = nodeName.IndexOf("_MIN", StringComparison.Ordinal);
+            if (marker >= 0 &&
+                int.TryParse(nodeName[(marker + 4)..], out int encodedMinimum))
+                minimum = Math.Max(minimum, encodedMinimum);
         }
         return Math.Max(0, minimum);
     }
@@ -836,7 +853,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 count = Math.Max(count, node.GetMeta(metadataKey).AsInt32());
         }
 
-        return Math.Max(0, count);
+        return Math.Max(0, Math.Max(count, ReadRegionArchitectureCollisionCount(root)));
     }
 
     private static void MarkInvalid(Node root, string message)
