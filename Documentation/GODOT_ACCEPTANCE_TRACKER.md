@@ -260,3 +260,8 @@ Procedural bird chirps are mixed into the existing Ambience generator using the 
 ### Ambient bird-call test scope correction
 
 Run #692 ran 343 source tests; 342 passed and one new test incorrectly prohibited any `new AudioStreamPlayer` inside AudioManager, which already owns four generator players for all existing audio buses. The test now scopes the prohibition to the bird-call mixer code and verifies it writes to the existing Ambience playback buffer. The next run must complete C# compile, import and headless smoke tests.
+
+
+## Procedural tree branch/crown upgrade
+
+Streamed trees now use a trunk batch, a biome-specific branch batch and a crown batch. Source tests assert branch/crown profiles for all biomes. This change must pass source tests, C# compilation, full Godot import and gameplay/save smoke tests. Device frame-time, overdraw, thermal load and shadow acceptance remain open; no APK export.

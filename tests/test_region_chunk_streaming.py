@@ -76,6 +76,11 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn("new MultiMesh", self.canopy)
         self.assertIn('AddToGroup("world_foliage", true)', self.canopy)
         self.assertIn("GetTreeBudget", self.canopy)
+        self.assertIn("GetBranchCount", self.canopy)
+        self.assertIn("AddBranchInstances", self.canopy)
+        self.assertIn("InstancedBroadleafBranches", self.canopy)
+        self.assertIn("new SphereMesh", self.canopy)
+        self.assertIn("RadialSegments = 13", self.canopy)
         self.assertIn("GetCanopyClusterCount", self.canopy)
         self.assertIn("OnSettingsChanged", self.canopy)
 

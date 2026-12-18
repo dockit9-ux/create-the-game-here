@@ -37,6 +37,7 @@ public partial class RegionalCanopyStreamer : Node3D
     private string _regionId = "";
     private PlayerCharacter? _player;
     private Mesh? _trunkMesh;
+    private Mesh? _branchMesh;
     private Mesh? _broadleafMesh;
     private Mesh? _coniferMesh;
     private Material? _barkMaterial;
@@ -64,6 +65,7 @@ public partial class RegionalCanopyStreamer : Node3D
     {
         public required Node3D Root { get; init; }
         public required int TreeCount { get; init; }
+        public required int BranchCount { get; init; }
         public required int CanopyCount { get; init; }
     }
 
@@ -158,12 +160,20 @@ public partial class RegionalCanopyStreamer : Node3D
             Rings = 2
         };
 
+        _branchMesh = new SphereMesh
+        {
+            Radius = 1f,
+            Height = 2f,
+            RadialSegments = 10,
+            Rings = 7
+        };
+
         _broadleafMesh = new SphereMesh
         {
             Radius = 1f,
             Height = 2f,
-            RadialSegments = 9,
-            Rings = 6
+            RadialSegments = 13,
+            Rings = 9
         };
 
         _coniferMesh = new CylinderMesh
@@ -374,6 +384,7 @@ public partial class RegionalCanopyStreamer : Node3D
         _emptyKeys.Clear();
         _loaded.Clear();
         _trunkMesh = null;
+        _branchMesh = null;
         _broadleafMesh = null;
         _coniferMesh = null;
         _barkMaterial = null;
@@ -547,7 +558,8 @@ public partial class RegionalCanopyStreamer : Node3D
             return;
         }
 
-        if (_trunkMesh is null || _broadleafMesh is null || _coniferMesh is null ||
+        if (_trunkMesh is null || _branchMesh is null ||
+            _broadleafMesh is null || _coniferMesh is null ||
             _barkMaterial is null || _broadleafMaterial is null || _coniferMaterial is null)
             return;
 
@@ -569,6 +581,17 @@ public partial class RegionalCanopyStreamer : Node3D
         };
 
         bool coniferBiome = request.RegionId == "frostveil";
+        int branchesPerTree = GetBranchCount(request.RegionId);
+        int branchInstances = result.Trees.Length * branchesPerTree;
+        var branches = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            UseColors = true,
+            UseCustomData = true,
+            Mesh = _branchMesh,
+            InstanceCount = branchInstances
+        };
+
         int clusterCount = GetCanopyClusterCount(request.RegionId);
         int canopyInstances = result.Trees.Length * clusterCount;
         var canopies = new MultiMesh
@@ -590,6 +613,10 @@ public partial class RegionalCanopyStreamer : Node3D
             trunks.SetInstanceColor(index, tree.BarkTint);
             trunks.SetInstanceCustomData(index,
                 new Color(tree.WindPhase, .5f, tree.Wetness, 1f));
+
+            AddBranchInstances(
+                branches, index * branchesPerTree, tree, rotation,
+                branchesPerTree, coniferBiome);
 
             if (coniferBiome)
                 AddConiferCanopyInstances(canopies, index * clusterCount, tree, rotation);
@@ -613,6 +640,25 @@ public partial class RegionalCanopyStreamer : Node3D
             VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled
         };
 
+        var branchNode = new MultiMeshInstance3D
+        {
+            Name = coniferBiome ? "InstancedConiferBranches" : "InstancedBroadleafBranches",
+            Multimesh = branches,
+            MaterialOverride = _barkMaterial,
+            CastShadow = _castTreeShadows
+                ? GeometryInstance3D.ShadowCastingSetting.On
+                : GeometryInstance3D.ShadowCastingSetting.Off,
+            CustomAabb = new Aabb(
+                new Vector3(-CellSizeMeters, -1f, -CellSizeMeters),
+                new Vector3(CellSizeMeters * 2f, 20f, CellSizeMeters * 2f)),
+            VisibilityRangeBegin = 0f,
+            VisibilityRangeEnd = 118f,
+            VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled
+        };
+        branchNode.AddToGroup("world_foliage", true);
+        branchNode.SetMeta("eotr_multimesh_branches", true);
+        branchNode.SetMeta("eotr_branch_instance_count", branchInstances);
+
         var canopyNode = new MultiMeshInstance3D
         {
             Name = coniferBiome ? "InstancedConiferCanopies" : "InstancedBroadleafCanopies",
@@ -633,6 +679,7 @@ public partial class RegionalCanopyStreamer : Node3D
         canopyNode.SetMeta("eotr_tree_instance_count", result.Trees.Length);
 
         root.AddChild(trunkNode);
+        root.AddChild(branchNode);
         root.AddChild(canopyNode);
         AddChild(root);
 
@@ -640,8 +687,38 @@ public partial class RegionalCanopyStreamer : Node3D
         {
             Root = root,
             TreeCount = result.Trees.Length,
+            BranchCount = branchInstances,
             CanopyCount = canopyInstances
         };
+    }
+
+    private static void AddBranchInstances(
+        MultiMesh multiMesh, int startIndex, TreeInstance tree,
+        Basis rotation, int branchCount, bool coniferBiome)
+    {
+        for (int branch = 0; branch < branchCount; branch++)
+        {
+            float angle = Mathf.Tau * branch / branchCount +
+                tree.Yaw + tree.WindPhase * .35f;
+            float tier = branch % 2 == 0 ? .52f : .69f;
+            float tilt = coniferBiome ? .88f : .62f;
+            float length = tree.Height * (coniferBiome ? .145f : .19f);
+            float thickness = tree.Width * (coniferBiome ? .13f : .17f);
+
+            Basis orientation = rotation * new Basis(Vector3.Back, -tilt);
+            Basis scaled = orientation.Scaled(
+                new Vector3(thickness, length, thickness));
+            Vector3 radial = new(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+            Vector3 position = tree.LocalBase +
+                Vector3.Up * (tree.Height * tier) +
+                radial * (tree.Width * (coniferBiome ? .42f : .58f));
+
+            int instanceIndex = startIndex + branch;
+            multiMesh.SetInstanceTransform(instanceIndex, new Transform3D(scaled, position));
+            multiMesh.SetInstanceColor(instanceIndex, tree.BarkTint);
+            multiMesh.SetInstanceCustomData(instanceIndex,
+                new Color(tree.WindPhase + branch * .19f, tree.WindBend, tree.Wetness, 1f));
+        }
     }
 
     private static void AddBroadleafCanopyInstances(
@@ -820,13 +897,23 @@ public partial class RegionalCanopyStreamer : Node3D
         return Math.Max(0, (int)MathF.Round(baseBudget * density));
     }
 
+    public static int GetBranchCount(string regionId) =>
+        GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "frostveil" => 6,
+            "ember_scar" => 4,
+            "hollow_citadel" => 4,
+            "drowned_mire" => 5,
+            _ => 6
+        };
+
     public static int GetCanopyClusterCount(string regionId) =>
         GameCatalog.NormalizeRegionId(regionId) switch
         {
             "frostveil" => 4,
-            "ember_scar" => 3,
-            "hollow_citadel" => 3,
-            _ => 5
+            "ember_scar" => 4,
+            "hollow_citadel" => 4,
+            _ => 6
         };
 
     private static TreePalette GetPalette(string regionId) =>

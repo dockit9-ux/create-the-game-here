@@ -64,3 +64,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected the ambient-wildlife-audio regression test to scope the no-new-player assertion to the added bird-call mixer only. AudioManager intentionally owns four existing AudioStreamPlayers for music, ambience, SFX and dialogue; the bird-call addition must reuse the ambience mixer rather than ban the existing audio architecture. | First run #692 executed 343 source tests; 342 passed and one over-broad test assertion failed. Godot compile/import did not run because the source gate stopped. No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Expanded streamed trees to three GPU-instanced layers per cell: PBR trunk, biome-counted tapered branch ellipsoids and higher-resolution layered foliage/conifer crowns. Branch and crown counts vary by biome; branches use cached bark maps and the same bounded mobile shadow policy. | New architecture and source-level assertions added; awaiting the next Godot C# compile/import/gameplay smoke run. Physical-device frame-time and overdraw still require Realme X2 Pro profiling. No APK. |

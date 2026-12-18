@@ -241,3 +241,11 @@ The dynamic grass and wildflower MultiMeshes now use the cached biome foliage ma
 ## Ambient bird-call synthesis (2026-12-18)
 
 A small set of original procedural chirps now mixes directly into the regional Ambience stream. The five biomes use distinct frequency profiles; severe weather suppresses call frequency and loudness. The layer reuses the existing AudioStreamGenerator and Ambience gain, so it adds no audio player per flock or bird. This is a procedural ambience foundation, not final recorded wildlife audio or voice performance.
+
+
+## Regional tree silhouette pass (2026-12-18)
+
+- Each streamed canopy cell now draws separate MultiMesh batches for trunk, secondary branches and crown. Radial branch ellipsoids vary by biome and use the cached biome bark PBR texture set.
+- Broadleaf crowns use six higher-resolution overlapping foliage clusters; Frostveil retains four tapered evergreen tiers. Branch counts are 4–6 per tree by region; existing Low/Medium/High/Ultra tree budgets still control the total instance count.
+- The change adds visible branching silhouettes without one Node or draw call per branch. Tree transforms remain deterministic, worker-prepared and main-thread uploaded; wind, region culling and quality rebuild behaviour remain intact.
+- This is a procedural mobile forest improvement, not a substitute for final authored species assets, scan-quality bark, physical tree collision or on-device thermal/visual approval.
