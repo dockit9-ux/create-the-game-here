@@ -64,12 +64,12 @@ public sealed record RegionDefinition(string Id, string UnityId, string NameAr, 
             RegionKind.RiftCitadel => "rift",
             _ => "forest"
         };
-        string[] safeProfiles = (weatherProfiles ?? [DefaultWeatherId(safeWeather)])
+        string[] safeProfiles = (weatherProfiles ?? [ResolveDefaultWeatherId(safeWeather)])
             .Where(profile => !string.IsNullOrWhiteSpace(profile))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         if (safeProfiles.Length == 0)
-            safeProfiles = [DefaultWeatherId(safeWeather)];
+            safeProfiles = [ResolveDefaultWeatherId(safeWeather)];
 
         return new RegionDefinition(
             normalizedId,
@@ -87,7 +87,7 @@ public sealed record RegionDefinition(string Id, string UnityId, string NameAr, 
             string.IsNullOrWhiteSpace(sceneName) ? normalizedId : sceneName.Trim());
     }
 
-    private static string DefaultWeatherId(WorldWeather weather) => weather switch
+    private static string ResolveDefaultWeatherId(WorldWeather weather) => weather switch
     {
         WorldWeather.Clear => "clear",
         WorldWeather.Rain => "rain",
