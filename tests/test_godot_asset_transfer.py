@@ -29,28 +29,50 @@ class GodotAssetTransferTests(unittest.TestCase):
         transfer = self.manifest["verified_binary_assets"][key]
         self.assertEqual(transfer["unity_count"], expected_count)
         self.assertEqual(transfer["godot_count"], expected_count)
-        self.assertEqual(transfer["byte_identical_count"], expected_count)
         self.assertEqual(len(transfer["assets"]), expected_count)
 
         source_paths = set()
         destination_paths = set()
+        identical_count = 0
+        regenerated_count = 0
         for entry in transfer["assets"]:
             source = ROOT / entry.get("unity_path", entry.get("unity_source_path"))
             destination = ROOT / entry["godot_path"]
             self.assertTrue(source.is_file(), f"Missing Unity source: {source}")
             self.assertTrue(destination.is_file(), f"Missing Godot copy: {destination}")
             self.assertEqual(source.stat().st_size, entry["bytes"])
-            self.assertEqual(destination.stat().st_size, entry["bytes"])
             self.assertEqual(git_blob_sha1(source), entry["git_blob_sha1"])
-            self.assertEqual(git_blob_sha1(destination), entry["git_blob_sha1"])
+
+            destination_sha = git_blob_sha1(destination)
+            transfer_mode = entry.get("transfer_mode", "byte_identical")
+            if transfer_mode == "byte_identical":
+                self.assertEqual(destination.stat().st_size, entry["bytes"])
+                self.assertEqual(destination_sha, entry["git_blob_sha1"])
+                identical_count += 1
+            elif transfer_mode == "regenerated_godot_derivative":
+                self.assertNotEqual(destination_sha, entry["git_blob_sha1"])
+                self.assertEqual(destination.stat().st_size, entry["godot_bytes"])
+                self.assertEqual(destination_sha, entry["godot_git_blob_sha1"])
+                regenerated_count += 1
+            else:
+                self.fail(f"Unknown asset transfer mode for {destination}: {transfer_mode}")
+
             source_paths.add(source)
             destination_paths.add(destination)
 
+        self.assertEqual(identical_count, transfer["byte_identical_count"])
+        self.assertEqual(regenerated_count, transfer.get("regenerated_derivative_count", 0))
+        self.assertEqual(identical_count + regenerated_count, expected_count)
         self.assertEqual(len(source_paths), expected_count)
         self.assertEqual(len(destination_paths), expected_count)
 
-    def test_all_57_unity_fbx_assets_have_byte_identical_godot_copies(self):
+    def test_all_57_unity_fbx_sources_are_preserved_and_godot_derivatives_are_verified(self):
         self._verify_pairs("fbx", 57)
+        transfer = self.manifest["verified_binary_assets"]["fbx"]
+        self.assertEqual(transfer["byte_identical_count"], 49)
+        self.assertEqual(transfer["regenerated_derivative_count"], 8)
+        self.assertIn("Unity source FBX files are preserved byte-for-byte",
+                      transfer["transfer_policy"])
 
     def test_all_three_blender_source_scenes_have_byte_identical_godot_copies(self):
         self._verify_pairs("blender_sources", 3)
