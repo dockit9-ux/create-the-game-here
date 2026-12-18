@@ -109,6 +109,22 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("DirectionalLight3D.ShadowMode.Parallel4Splits", profile)
         self.assertIn("sun.DirectionalShadowBlendSplits = false", profile)
 
+    def test_hollow_citadel_blender_source_authors_a_monumental_broken_rift_gate(self):
+        generator = read("Tools/Blender/generate_region_expansions.py")
+        for contract in (
+            "Citadel_RiftGate_BasaltArc_",
+            "Citadel_RiftGate_RuneArc_",
+            "Citadel_RiftGate_Anchor_",
+            "Citadel_RiftGate_EnergyLoop_",
+            "Citadel_RiftGate_Heart",
+            "Citadel_RiftGate_FloatingDebris_",
+            "Citadel_RiftMonolith_",
+            "Citadel_RiftBrazier_",
+        ):
+            self.assertIn(contract, generator)
+        self.assertIn("portal_centre = Vector((0.0, -3.2, 9.0))", generator)
+        self.assertIn("if index in {3, 4, 11, 18, 19, 25}", generator)
+
     def test_new_region_sources_export_semantic_mobile_water_and_wind_foliage_materials(self):
         generator = read("Tools/Blender/generate_region_expansions.py")
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
