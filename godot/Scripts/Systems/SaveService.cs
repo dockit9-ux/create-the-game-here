@@ -190,8 +190,8 @@ public partial class SaveService : Node
         CompletePendingAsyncSave(wait: true, notify: true);
         try
         {
-            BackgroundSaveResult result = WriteSnapshotToDisk(
-                CapturePayload(), SlotPath(slot), new BackgroundSaveResult());
+            var result = new BackgroundSaveResult();
+            WriteSnapshotToDisk(CapturePayload(), SlotPath(slot), result);
             if (!result.Succeeded)
             {
                 GD.PushError($"[EOTR] Save slot {slot} failed: {result.Message}");
@@ -305,18 +305,28 @@ public partial class SaveService : Node
     private static void WriteDurableText(string path, string content)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(content);
-        using var stream = new FileStream(
-            path, FileMode.Create, FileAccess.Write, FileShare.None,
-            64 * 1024, FileOptions.WriteThrough);
+        using var stream = new FileStream(path, new FileStreamOptions
+        {
+            Mode = FileMode.Create,
+            Access = System.IO.FileAccess.Write,
+            Share = FileShare.None,
+            BufferSize = 64 * 1024,
+            Options = FileOptions.WriteThrough
+        });
         stream.Write(bytes, 0, bytes.Length);
         stream.Flush(flushToDisk: true);
     }
 
     private static void FlushDurableFile(string path)
     {
-        using var stream = new FileStream(
-            path, FileMode.Open, FileAccess.ReadWrite, FileShare.None,
-            4096, FileOptions.WriteThrough);
+        using var stream = new FileStream(path, new FileStreamOptions
+        {
+            Mode = FileMode.Open,
+            Access = System.IO.FileAccess.ReadWrite,
+            Share = FileShare.None,
+            BufferSize = 4096,
+            Options = FileOptions.WriteThrough
+        });
         stream.Flush(flushToDisk: true);
     }
 
@@ -527,6 +537,7 @@ public partial class SaveService : Node
             DeleteIfExists(SlotPath(slot));
             DeleteIfExists(SlotPath(slot) + ".bak");
             DeleteIfExists(SlotPath(slot) + ".tmp");
+            DeleteIfExists(SlotPath(slot) + ".bak.tmp");
             return true;
         }
         catch (Exception exception)
