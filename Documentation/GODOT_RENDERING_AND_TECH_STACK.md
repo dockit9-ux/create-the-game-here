@@ -75,6 +75,15 @@ Project rules:
 
 "Shader pre-warming" means reducing measurable first-use pipeline hitches, not promising that shaders never compile or that every GPU driver behaves identically.
 
+### Procedural tileable PBR material maps (Android Mobile)
+
+- The editor import pass generates reusable 256×256 albedo, tangent normal and packed ORM maps for five biome palettes and six surface families (terrain, stone, bark, foliage, metal and crystal). A stable seed makes each map deterministic across LOD reimports.
+- The packed ORM contract is AO in red, roughness in green and metallic in blue. The factory generates periodic integer-lattice noise to avoid UV seams, finite-difference normal maps, and a mip chain before compression.
+- The editor attempts ASTC 6×6 for color/ORM and ASTC 4×4 for normal detail; ETC2 is the fallback, and mipmapped RGBA remains only when neither encoder is available. The selected result is attached as an ImageTexture resource to the imported material so it is available from the derived scene.
+- Terrain surfaces use world-space triplanar albedo/ORM/normal projections to avoid stretched UVs on slopes. Other props use authored UVs with the same map set, material-specific tiling and a procedural detail-normal blend.
+- Vegetation receives its own foliage albedo/ORM/normal set and retains wind deformation, per-instance hue/wetness, and leaf backlight.
+- This is a deterministic procedural material authoring stage, not a claim that hand-authored scanning textures or final art direction have been completed. Visual review and GPU/VRAM measurement on the reference Android device remain required.
+
 ### Deterministic regional vegetation streaming (Android Mobile)
 
 - The five existing authored region scenes retain their original Blender/FBX terrain, landmarks and collision. A separate ground-cover layer streams 14 m cells around the committed player region; it is never used as replacement geometry or gameplay collision.

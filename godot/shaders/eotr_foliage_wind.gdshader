@@ -3,7 +3,12 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 uniform vec4 base_color : source_color = vec4(0.16, 0.34, 0.11, 1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D orm_texture : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform bool use_albedo_texture = false;
+uniform bool use_orm_texture = false;
+uniform bool use_normal_texture = false;
+uniform float normal_strength : hint_range(0.0, 1.0, 0.01) = 0.28;
 uniform float foliage_roughness : hint_range(0.2, 1.0, 0.01) = 0.84;
 uniform float foliage_metallic : hint_range(0.0, 0.25, 0.01) = 0.0;
 uniform float wind_strength : hint_range(0.0, 0.24, 0.002) = 0.055;
@@ -63,13 +68,22 @@ void fragment() {
     vec4 texel = use_albedo_texture ? texture(albedo_texture, UV) : vec4(1.0);
     float instance_tint = mix(0.82, 1.18, clamp(COLOR.r, 0.0, 1.0));
     float instance_saturation = mix(0.94, 1.06, clamp(COLOR.g, 0.0, 1.0));
+    vec4 orm = use_orm_texture
+        ? texture(orm_texture, UV)
+        : vec4(1.0, foliage_roughness, foliage_metallic, 1.0);
     float wetness = clamp(foliage_instance_data.z, 0.0, 1.0);
     vec3 foliage_color = base_color.rgb * instance_tint;
     foliage_color = mix(vec3(dot(foliage_color, vec3(0.299, 0.587, 0.114))), foliage_color, instance_saturation);
     ALBEDO = foliage_color * texel.rgb;
     ALPHA = base_color.a * texel.a;
-    METALLIC = foliage_metallic;
-    ROUGHNESS = mix(foliage_roughness, max(0.24, foliage_roughness * 0.52), wetness);
+    METALLIC = clamp(orm.b, 0.0, 0.12);
+    ROUGHNESS = clamp(mix(orm.g, max(0.24, orm.g * 0.52), wetness), .35, 1.0);
+    AO = clamp(orm.r, 0.55, 1.0);
+    AO_LIGHT_AFFECT = 0.42;
+    if (use_normal_texture) {
+        NORMAL_MAP = texture(normal_texture, UV).rgb;
+        NORMAL_MAP_DEPTH = normal_strength;
+    }
     SPECULAR = 0.26;
     BACKLIGHT = foliage_color * foliage_translucency;
     EMISSION = foliage_color * wind_luminance * 0.012;

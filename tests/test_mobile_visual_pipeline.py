@@ -126,6 +126,38 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("DirectionalLight3D.ShadowMode.Parallel4Splits", profile)
         self.assertIn("sun.DirectionalShadowBlendSplits = false", profile)
 
+    def test_all_authored_biomes_receive_generated_tileable_astc_pbr_and_packed_orm_maps(self):
+        factory = read("godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs")
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        shader = read("godot/shaders/eotr_triplanar_pbr.gdshader")
+        foliage = read("godot/shaders/eotr_foliage_wind.gdshader")
+        for biome in ("verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"):
+            self.assertIn(f'"{biome}"', importer + factory)
+        for family in ("terrain", "stone", "bark", "foliage", "metal", "crystal"):
+            self.assertIn(f'"{family}"', factory)
+        for contract in (
+            "ImageTexture.CreateFromImage",
+            "GenerateMipmaps",
+            "Image.CompressMode.Astc",
+            "Image.CompressMode.Etc2",
+            "Image.CompressProfile.MaxQuality",
+            "Image.CompressProfile.Compressed",
+            "Roughness=G",
+            "Metallic=B",
+        ):
+            self.assertIn(contract, factory)
+        self.assertIn("EotrProceduralPbrTextureFactory.Get(biomeId, family)", importer)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(biomeId, "foliage")', importer)
+        self.assertIn('SetShaderParameter("use_triplanar", terrainProjection)', importer)
+        self.assertIn("use_triplanar", shader)
+        self.assertIn("texture_scale", shader)
+        self.assertIn("tri_weights", shader)
+        self.assertIn("use_orm_texture", shader)
+        self.assertIn("use_normal_texture", shader)
+        self.assertIn("use_orm_texture", foliage)
+        self.assertIn("NORMAL_MAP", foliage)
+        self.assertIn("ORM(AO=R/Roughness=G/Metallic=B)", factory)
+
     def test_all_five_biomes_stream_multimesh_ground_cover_through_worker_thread_pool(self):
         streamer = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
         builder = read("godot/Scripts/World/WorldBuilder.cs")

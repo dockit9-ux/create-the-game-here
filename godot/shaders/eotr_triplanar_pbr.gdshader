@@ -17,6 +17,9 @@ uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap, repeat_ena
 uniform bool use_albedo_texture = false;
 uniform bool use_orm_texture = false;
 uniform bool use_normal_texture = false;
+uniform bool use_triplanar = false;
+uniform float texture_scale : hint_range(0.02, 4.0, 0.01) = 0.65;
+uniform float detail_normal_strength : hint_range(0.0, 0.5, 0.01) = 0.16;
 
 varying vec3 world_position;
 
@@ -53,12 +56,34 @@ void vertex() {
 }
 
 void fragment() {
-    vec3 geometric_normal = normalize(NORMAL);
+    vec3 world_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+    vec3 geometric_normal = world_normal;
     float broad_detail = triplanar_noise(world_position, geometric_normal);
     float fine_detail = triplanar_noise(world_position * 3.7 + vec3(13.1, 4.7, 8.3), geometric_normal);
 
-    vec4 sampled_albedo = use_albedo_texture ? texture(albedo_texture, UV) : vec4(1.0);
-    vec4 sampled_orm = use_orm_texture ? texture(orm_texture, UV) : vec4(1.0, surface_roughness, surface_metallic, 1.0);
+    vec3 tri_weights = pow(abs(geometric_normal), vec3(4.0));
+    tri_weights /= max(tri_weights.x + tri_weights.y + tri_weights.z, 0.0001);
+    vec2 uv_x = world_position.yz * texture_scale;
+    vec2 uv_y = world_position.xz * texture_scale;
+    vec2 uv_z = world_position.xy * texture_scale;
+
+    vec4 sampled_albedo = vec4(1.0);
+    if (use_albedo_texture) {
+        sampled_albedo = use_triplanar
+            ? texture(albedo_texture, uv_x) * tri_weights.x +
+              texture(albedo_texture, uv_y) * tri_weights.y +
+              texture(albedo_texture, uv_z) * tri_weights.z
+            : texture(albedo_texture, UV);
+    }
+
+    vec4 sampled_orm = vec4(1.0, surface_roughness, surface_metallic, 1.0);
+    if (use_orm_texture) {
+        sampled_orm = use_triplanar
+            ? texture(orm_texture, uv_x) * tri_weights.x +
+              texture(orm_texture, uv_y) * tri_weights.y +
+              texture(orm_texture, uv_z) * tri_weights.z
+            : texture(orm_texture, UV);
+    }
 
     float procedural_albedo = 0.91 + broad_detail * detail_strength +
         (fine_detail - 0.5) * detail_strength * 0.34;
@@ -73,12 +98,28 @@ void fragment() {
     AO = clamp(map_ao * (1.0 - (1.0 - broad_detail) * ao_strength * 0.22), 0.55, 1.0);
     AO_LIGHT_AFFECT = 0.58;
 
-    if (use_normal_texture) {
+    vec2 detail_gradient = vec2(dFdx(fine_detail), dFdy(fine_detail));
+    if (use_normal_texture && use_triplanar) {
+        vec3 nx = texture(normal_texture, uv_x).rgb * 2.0 - 1.0;
+        vec3 ny = texture(normal_texture, uv_y).rgb * 2.0 - 1.0;
+        vec3 nz = texture(normal_texture, uv_z).rgb * 2.0 - 1.0;
+        vec3 world_nx = vec3(nx.z * sign(geometric_normal.x), nx.x, nx.y);
+        vec3 world_ny = vec3(ny.x, ny.z * sign(geometric_normal.y), ny.y);
+        vec3 world_nz = vec3(nz.x, nz.y, nz.z * sign(geometric_normal.z));
+        vec3 triplanar_normal = normalize(
+            world_nx * tri_weights.x +
+            world_ny * tri_weights.y +
+            world_nz * tri_weights.z);
+        NORMAL = normalize(mat3(VIEW_MATRIX) * triplanar_normal);
+        NORMAL = normalize(NORMAL + vec3(-detail_gradient.x, -detail_gradient.y, 0.0) *
+            detail_normal_strength);
+    } else if (use_normal_texture) {
         NORMAL_MAP = texture(normal_texture, UV).rgb;
         NORMAL_MAP_DEPTH = normal_strength;
+        NORMAL = normalize(NORMAL + vec3(-detail_gradient.x, -detail_gradient.y, 0.0) *
+            detail_normal_strength);
     } else {
-        vec2 gradient = vec2(dFdx(fine_detail), dFdy(fine_detail));
-        NORMAL = normalize(NORMAL + vec3(-gradient.x, -gradient.y, 0.0) * normal_strength * 2.8);
+        NORMAL = normalize(NORMAL + vec3(-detail_gradient.x, -detail_gradient.y, 0.0) * normal_strength * 2.8);
     }
 
     EMISSION = emission_color.rgb * emission_energy;

@@ -396,10 +396,14 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             return;
         }
 
+        string importedRootName = root.Name.ToString();
+        string biomeId = ResolvePbrBiome(importedRootName);
         int waterSurfaces = 0;
         int foliageSurfaces = 0;
         int pbrSurfaces = 0;
         int riftPortalSurfaces = 0;
+        int proceduralPbrSets = 0;
+        int triplanarSurfaces = 0;
         foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
         {
             if (mesh.Mesh is null)
@@ -519,22 +523,32 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                         materialName.Contains("Crystal", StringComparison.OrdinalIgnoreCase) ? .19f : .12f);
                     pbr.SetShaderParameter("normal_strength",
                         materialName.Contains("Bark", StringComparison.OrdinalIgnoreCase) ? .36f : .24f);
+                    pbr.SetShaderParameter("detail_normal_strength", .16f);
 
-                    if (standardPbr.AlbedoTexture is Texture2D albedo)
-                    {
-                        pbr.SetShaderParameter("albedo_texture", albedo);
-                        pbr.SetShaderParameter("use_albedo_texture", true);
-                    }
-                    if (standardPbr.OrmTexture is Texture2D orm)
-                    {
-                        pbr.SetShaderParameter("orm_texture", orm);
-                        pbr.SetShaderParameter("use_orm_texture", true);
-                    }
-                    if (standardPbr.NormalEnabled && standardPbr.NormalTexture is Texture2D normal)
-                    {
-                        pbr.SetShaderParameter("normal_texture", normal);
-                        pbr.SetShaderParameter("use_normal_texture", true);
-                    }
+                    string family = ResolvePbrSurfaceFamily(materialName);
+                    EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textureSet =
+                        EotrProceduralPbrTextureFactory.Get(biomeId, family);
+                    Texture2D pbrAlbedo = standardPbr.AlbedoTexture ?? textureSet.Albedo;
+                    Texture2D pbrOrm = standardPbr.OrmTexture ?? textureSet.Orm;
+                    Texture2D pbrNormal = standardPbr.NormalEnabled &&
+                        standardPbr.NormalTexture is Texture2D sourceNormal
+                            ? sourceNormal
+                            : textureSet.Normal;
+                    pbr.SetShaderParameter("albedo_texture", pbrAlbedo);
+                    pbr.SetShaderParameter("orm_texture", pbrOrm);
+                    pbr.SetShaderParameter("normal_texture", pbrNormal);
+                    pbr.SetShaderParameter("use_albedo_texture", true);
+                    pbr.SetShaderParameter("use_orm_texture", true);
+                    pbr.SetShaderParameter("use_normal_texture", true);
+                    bool terrainProjection = family == "terrain";
+                    pbr.SetShaderParameter("use_triplanar", terrainProjection);
+                    pbr.SetShaderParameter("texture_scale",
+                        terrainProjection ? .26f : family == "bark" ? 1.35f : 1.1f);
+                    pbr.SetMeta("eotr_pbr_texture_set", biomeId + "/" + family);
+                    pbr.SetMeta("eotr_orm_channel_layout", "R=AO;G=Roughness;B=Metallic");
+                    proceduralPbrSets++;
+                    if (terrainProjection)
+                        triplanarSurfaces++;
 
                     mesh.SetSurfaceOverrideMaterial(surface, pbr);
                     pbrSurfaces++;
@@ -545,19 +559,39 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     continue;
 
                 var foliage = new ShaderMaterial { Shader = foliageShader, ResourceName = "EOTR_WindFoliage" };
-                if (source is StandardMaterial3D standardFoliage)
-                {
-                    foliage.SetShaderParameter("base_color", standardFoliage.AlbedoColor);
-                    foliage.SetShaderParameter("foliage_metallic",
-                        Mathf.Clamp(standardFoliage.Metallic, 0f, .12f));
-                    foliage.SetShaderParameter("foliage_roughness",
-                        Mathf.Clamp(standardFoliage.Roughness, .45f, 1f));
-                    if (standardFoliage.AlbedoTexture is Texture2D albedo)
-                    {
-                        foliage.SetShaderParameter("albedo_texture", albedo);
-                        foliage.SetShaderParameter("use_albedo_texture", true);
-                    }
-                }
+                EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet foliageTextures =
+                    EotrProceduralPbrTextureFactory.Get(biomeId, "foliage");
+                foliage.SetShaderParameter("base_color",
+                    source is StandardMaterial3D baseFoliage ? baseFoliage.AlbedoColor : Colors.White);
+                foliage.SetShaderParameter("foliage_metallic",
+                    source is StandardMaterial3D metalFoliage
+                        ? Mathf.Clamp(metalFoliage.Metallic, 0f, .12f)
+                        : 0f);
+                foliage.SetShaderParameter("foliage_roughness",
+                    source is StandardMaterial3D roughFoliage
+                        ? Mathf.Clamp(roughFoliage.Roughness, .45f, 1f)
+                        : .84f);
+                Texture2D foliageAlbedo = source is StandardMaterial3D foliageSource &&
+                    foliageSource.AlbedoTexture is Texture2D foliageSourceAlbedo
+                        ? foliageSourceAlbedo
+                        : foliageTextures.Albedo;
+                Texture2D foliageOrm = source is StandardMaterial3D ormSource &&
+                    ormSource.OrmTexture is Texture2D sourceOrm
+                        ? sourceOrm
+                        : foliageTextures.Orm;
+                Texture2D foliageNormal = source is StandardMaterial3D normalSource &&
+                    normalSource.NormalEnabled && normalSource.NormalTexture is Texture2D sourceNormalMap
+                        ? sourceNormalMap
+                        : foliageTextures.Normal;
+                foliage.SetShaderParameter("albedo_texture", foliageAlbedo);
+                foliage.SetShaderParameter("orm_texture", foliageOrm);
+                foliage.SetShaderParameter("normal_texture", foliageNormal);
+                foliage.SetShaderParameter("use_albedo_texture", true);
+                foliage.SetShaderParameter("use_orm_texture", true);
+                foliage.SetShaderParameter("use_normal_texture", true);
+                foliage.SetShaderParameter("normal_strength", .28f);
+                foliage.SetShaderParameter("foliage_translucency", .18f);
+                proceduralPbrSets++;
                 foliage.SetShaderParameter("instance_phase",
                     (float)((mesh.GetInstanceId() % 1009) * .00621 + surface * .173));
                 mesh.SetSurfaceOverrideMaterial(surface, foliage);
@@ -578,7 +612,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         root.SetMeta("eotr_wind_foliage_surface_count", foliageSurfaces);
         root.SetMeta("eotr_triplanar_pbr_surface_count", pbrSurfaces);
         root.SetMeta("eotr_rift_portal_surface_count", riftPortalSurfaces);
-        string importedRootName = root.Name.ToString();
+        root.SetMeta("eotr_procedural_pbr_texture_set_count", proceduralPbrSets);
+        root.SetMeta("eotr_triplanar_texture_surface_count", triplanarSurfaces);
         bool terrainCollisionAsset = importedRootName.Contains("TerrainCollision", StringComparison.OrdinalIgnoreCase);
         bool portalExpected =
             importedRootName.Contains("HollowCitadel", StringComparison.OrdinalIgnoreCase) &&
@@ -594,8 +629,49 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         }
         else
         {
-            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}, rift portal={riftPortalSurfaces} (expected={portalExpected}).");
+            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, PBR={pbrSurfaces}, procedural-map surfaces={proceduralPbrSets}, triplanar-terrain={triplanarSurfaces}, rift portal={riftPortalSurfaces} (expected={portalExpected}).");
         }
+    }
+
+    private static string ResolvePbrBiome(string importedRootName)
+    {
+        if (importedRootName.Contains("EmberScar", StringComparison.OrdinalIgnoreCase))
+            return "ember_scar";
+        if (importedRootName.Contains("Frostveil", StringComparison.OrdinalIgnoreCase))
+            return "frostveil";
+        if (importedRootName.Contains("DrownedMire", StringComparison.OrdinalIgnoreCase))
+            return "drowned_mire";
+        if (importedRootName.Contains("HollowCitadel", StringComparison.OrdinalIgnoreCase))
+            return "hollow_citadel";
+        return "verdant_reach";
+    }
+
+    private static string ResolvePbrSurfaceFamily(string materialName)
+    {
+        if (materialName.Contains("Terrain", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Ground", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Sand", StringComparison.OrdinalIgnoreCase))
+            return "terrain";
+        if (materialName.Contains("Bark", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Wood", StringComparison.OrdinalIgnoreCase))
+            return "bark";
+        if (materialName.Contains("Foliage", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Fern", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Leaf", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Canopy", StringComparison.OrdinalIgnoreCase))
+            return "foliage";
+        if (materialName.Contains("Bronze", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Metal", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Iron", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Steel", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Accent", StringComparison.OrdinalIgnoreCase))
+            return "metal";
+        if (materialName.Contains("Crystal", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Rift", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Rune", StringComparison.OrdinalIgnoreCase) ||
+            materialName.Contains("Energy", StringComparison.OrdinalIgnoreCase))
+            return "crystal";
+        return "stone";
     }
 
     private static void ApplyLodProfile(Node root, string profile)
