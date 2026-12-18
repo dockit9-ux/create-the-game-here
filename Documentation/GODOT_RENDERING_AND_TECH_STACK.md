@@ -75,6 +75,14 @@ Project rules:
 
 "Shader pre-warming" means reducing measurable first-use pipeline hitches, not promising that shaders never compile or that every GPU driver behaves identically.
 
+### Animated Hollow Citadel Rift Gate (Android Mobile)
+
+- The authored Hollow Citadel portal membrane is exported as its own `EOTR_HollowCitadel_RiftPortal` material in LOD0, LOD1 and LOD2. The terrain-collision FBX intentionally excludes the membrane.
+- Godot replaces that source material with `eotr_rift_portal.gdshader`, a sampler-free spatial shader using time-driven radial turbulence, spiral filaments, a brighter central core and a fading outer rim.
+- The importer records the number of portal surfaces on each imported scene and fails the Hollow Citadel visual import if its visible environment LOD does not contain the portal surface.
+- The shader uses additive blending and emission for the Rift glow; the three LOD meshes use the same shader path so the energy animation remains consistent while geometry detail changes.
+- The headless renderer validates import assignment and resource parsing; actual visual appearance, transparency ordering, sustained GPU cost and frame pacing still require the Realme X2 Pro device acceptance pass.
+
 ## 5. Physics: Jolt
 
 Jolt is selected explicitly as Godot's built-in 3D physics engine. It has been integrated as an engine option since Godot 4.4, so the project does not need an external Jolt plugin or paid package.

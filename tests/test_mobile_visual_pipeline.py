@@ -155,6 +155,25 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("depth_draw_never", shader)
         self.assertNotIn("sampler2D", shader)
 
+    def test_hollow_citadel_portal_material_survives_all_three_exported_lods(self):
+        import json
+
+        manifest_path = (
+            ROOT / "Assets/EchoesOfTheRift/Art/Generated/RegionsAAA/"
+            "EOTR_Region_Expansion_Manifest.json"
+        )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        portal_lods = [
+            asset for asset in manifest["assets"]
+            if asset.get("region") == "hollow_citadel"
+            and asset.get("type") == "static-environment"
+        ]
+        self.assertEqual({asset.get("lod") for asset in portal_lods}, {"LOD0", "LOD1", "LOD2"})
+        self.assertEqual(len(portal_lods), 3)
+        for asset in portal_lods:
+            self.assertIn("EOTR_HollowCitadel_RiftPortal", asset.get("materials", []))
+            self.assertTrue(asset.get("sha256"))
+
     def test_hollow_citadel_blender_source_authors_a_monumental_broken_rift_gate(self):
         generator = read("Tools/Blender/generate_aaa_region_expansions.py")
         for contract in (
