@@ -18,6 +18,7 @@ public partial class RegionalWeatherFx : Node3D
     private string _activeProfile = "";
     private float _qualityScale = 1f;
     private readonly List<GeometryInstance3D> _foliageInstances = [];
+    private readonly List<MeshInstance3D> _heroClothInstances = [];
     private float _foliageScanClock;
     private float _windUpdateClock;
 
@@ -123,6 +124,18 @@ public partial class RegionalWeatherFx : Node3D
     private void RefreshFoliageMeshes()
     {
         _foliageInstances.Clear();
+        _heroClothInstances.Clear();
+
+        // Hero cloth is global player presentation, not world foliage. It receives
+        // the same regional wind vector but never the vegetation player-bend force.
+        foreach (Node node in GetTree().GetNodesInGroup("hero_cloth_wind"))
+        {
+            if (node is MeshInstance3D cloth &&
+                GodotObject.IsInstanceValid(cloth) &&
+                cloth.IsInsideTree())
+                _heroClothInstances.Add(cloth);
+        }
+
         Node? regionRoot = GetParent();
         if (regionRoot is null)
             return;
@@ -218,6 +231,39 @@ public partial class RegionalWeatherFx : Node3D
                     gustStrength, playerPosition, playerBend);
             }
         }
+    }
+
+        foreach (MeshInstance3D cloth in _heroClothInstances)
+        {
+            if (!GodotObject.IsInstanceValid(cloth) || !cloth.IsInsideTree())
+                continue;
+
+            if (cloth.MaterialOverride is ShaderMaterial overrideMaterial)
+                ApplyClothWindParameters(overrideMaterial, direction,
+                    windStrength, windSpeed, gustStrength);
+
+            if (cloth.Mesh is null)
+                continue;
+            for (int surface = 0; surface < cloth.Mesh.GetSurfaceCount(); surface++)
+            {
+                ShaderMaterial? material =
+                    cloth.GetSurfaceOverrideMaterial(surface) as ShaderMaterial ??
+                    cloth.Mesh.SurfaceGetMaterial(surface) as ShaderMaterial;
+                if (material is not null)
+                    ApplyClothWindParameters(material, direction,
+                        windStrength, windSpeed, gustStrength);
+            }
+        }
+    }
+
+    private static void ApplyClothWindParameters(
+        ShaderMaterial material, Vector3 direction, float strength, float speed, float gust)
+    {
+        material.SetShaderParameter("wind_direction", direction);
+        material.SetShaderParameter("wind_strength", strength * .76f);
+        material.SetShaderParameter("wind_speed", speed);
+        material.SetShaderParameter("wind_frequency", .54f);
+        material.SetShaderParameter("gust_strength", gust);
     }
 
     private static void ApplyWindParameters(

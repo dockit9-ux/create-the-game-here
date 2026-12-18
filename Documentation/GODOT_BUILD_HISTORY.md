@@ -76,3 +76,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added open-front, open-window stilt-hut interiors for all six Drowned Mire village huts and four Reedwater Landing huts. New geometry includes split wall segments, door jambs and ajar leaves, window frames, work tables, benches, shelves, supply chests, woven mats, hanging lanterns, ceramic vessels and drying herbs. Changes are confined to the additive Blender region collection; source master and protected original FBXs remain subject to the workflow hash gate. | Blender 5.2.5 regeneration and the 80-FBX/64-chunk validation are pending. Static building collision and navmesh walkability remain separate requirements. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Refined hero appearance against Blender's actual hero generator. Removed duplicated eyes, face, chest, shoulder, bracer, greave and belt details; retained a vertical back mantle and five-panel hanging waist mantle attached to Chest/Hips. Both use GPU wind and four form palettes; a separate weather group supplies wind without player self-bend. | Awaiting fresh repository tests, Godot C# compile, resource import and gameplay/save smoke run. Previous commit #697 passed those gates. No APK. |

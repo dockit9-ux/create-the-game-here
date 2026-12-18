@@ -275,3 +275,8 @@ The Godot runtime test now asserts all five biome branch-count profiles and upda
 ## Drowned Mire settlement interior dressing (pending Blender generation)
 
 Added an additive interior pass for six village huts and four Reedwater Landing huts. Source tests assert actual door/window gaps and room set dressing. The Blender 5.2.5 workflow must re-export the 80 region FBXs, keep the original source hashes identical, then Godot must re-import and pass its region scene/gameplay checks. The interiors are visual geometry; building collision and navmesh walkability remain open.
+
+
+## Hero cloth/weather refinement
+
+Only a back mantle and five-panel waist cloth are added to the original skinned hero. The original Blender face, armour, weapon and form ornaments are not duplicated. Cloth is attached to Chest/Hips and updated through a separate weather-wind group with no player self-bend. Accept only after source tests, Godot compile, import and gameplay/save smoke pass. Android visual, FPS and thermal acceptance remains open.

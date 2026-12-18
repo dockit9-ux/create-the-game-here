@@ -256,3 +256,8 @@ A small set of original procedural chirps now mixes directly into the regional A
 - The six Mire stilt huts and four Reedwater Landing huts in the additive Blender region expansion now use split wall segments with a real doorway gap, an open rear window, door frames and deliberately ajar leaves. The old single solid wall cubes are removed only from the new appended expansion collection.
 - Each room receives a work table, bench, shelf, supply chest, woven mat, hanging lantern, ceramic vessels and drying bundles, with small variations across all ten huts. Existing stilt platforms, posts, roofs and boardwalks are kept.
 - Blender 5.2.5 must regenerate the 80 additive FBX outputs and validate all 64 spatial LOD0 chunks; Godot import and visual/device review remain pending. These are visual interior meshes; building collision and navigation/pathing remain independent acceptance requirements.
+
+
+## Hero cloth and weather integration refinement (2026-12-19)
+
+The Blender hero already contains eyes, brow/crest, jawguard, chestplate/core, belt, shoulder plates, forearm bracers, greaves, boots, weapon and form ornaments. The Godot additive layer now adds only a vertical back mantle and a five-panel hanging waist mantle attached to Chest/Hips. Both use four form palettes and GPU vertex wind. The separate `hero_cloth_wind` group receives the active region's wind vector/gust at the existing low update rate and does not inherit foliage's player self-bend effect.

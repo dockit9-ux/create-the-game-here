@@ -14,33 +14,46 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
         cls.layer = read("godot/Scripts/Actors/HeroVisualDetailLayer.cs")
         cls.driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
         cls.shader = read("godot/shaders/eotr_hero_cloth_wind.gdshader")
+        cls.weather = read("godot/Scripts/World/RegionalWeatherFx.cs")
 
-    def test_detail_layer_uses_the_preserved_skeleton_and_named_bone_attachments(self):
+    def test_detail_layer_attaches_only_to_original_chest_and_hips_bones(self):
         self.assertIn("new BoneAttachment3D", self.layer)
-        for bone in ("Head", "Chest", "Hips"):
-            self.assertIn(f'Attach(skeleton, "{bone}")', self.layer)
-        for bone in ("LeftShoulder", "RightShoulder", "LeftLowerArm",
-                     "RightLowerArm", "LeftLowerLeg", "RightLowerLeg"):
-            self.assertIn(f'("{bone}",', self.layer)
+        self.assertIn('CreateAttachment(skeleton, "Chest"', self.layer)
+        self.assertIn('CreateAttachment(skeleton, "Hips"', self.layer)
 
-    def test_all_four_forms_have_unique_palettes_and_mantle_profiles(self):
+    def test_layer_does_not_duplicate_existing_blender_face_and_armour(self):
+        for duplicate in ("AAA_EyeSclera_", "AAA_EyeIris_", "AAA_OuterPauldron_",
+                          "AAA_ForearmShell_", "AAA_ShinShell_", "AAA_ChestSigil"):
+            self.assertNotIn(duplicate, self.layer)
+        self.assertIn("original face, armour, ornaments, weapon and rig", self.layer)
+
+    def test_all_four_forms_have_unique_cloth_palettes_and_drape_profiles(self):
         for form in ("wildheart_ascension", "astral_ascendant", "rift_sovereign"):
             self.assertIn(f'"{form}" => new(', self.layer)
-        self.assertIn('form == "rift_sovereign" ? 1.28f', self.layer)
-        self.assertIn('form == "astral_ascendant" ? 1.18f', self.layer)
-        self.assertIn('form == "wildheart_ascension"', self.layer)
+        self.assertIn('"rift_sovereign" => 1.48f', self.layer)
+        self.assertIn('"astral_ascendant" => 1.34f', self.layer)
+        self.assertIn('"wildheart_ascension" => 1.18f', self.layer)
 
-    def test_adds_face_chest_armour_waist_and_cloth_detail_geometry(self):
-        for item in ("AAA_EyeSclera_", "AAA_EyeIris_", "AAA_NoseBridge",
-                     "AAA_OuterPauldron_", "AAA_ForearmShell_", "AAA_ShinShell_",
-                     "AAA_SkirtPanel_", "AAA_WindAnimatedClothMantle",
-                     "AAA_ChestSigil", "AAA_MantleCollar"):
-            self.assertIn(item, self.layer)
+    def test_adds_vertical_back_mantle_and_hanging_waist_panels(self):
+        self.assertIn("AAA_BackMantle_GPUWind", self.layer)
+        self.assertIn("AAA_HangingWaistMantle_GPUWind", self.layer)
+        self.assertIn("CreateBackMantle", self.layer)
+        self.assertIn("CreateWaistMantle", self.layer)
+        self.assertIn("Local -Y drapes down, +Z is behind the hero", self.layer)
+        self.assertIn("float y = .13f - v * length", self.layer)
+
+    def test_weather_controller_updates_the_cloth_wind_group(self):
+        self.assertIn('AddToGroup("hero_cloth_wind", true)', self.layer)
+        self.assertIn('GetNodesInGroup("hero_cloth_wind")', self.weather)
+        self.assertIn("ApplyClothWindParameters", self.weather)
 
     def test_cloth_is_gpu_vertex_animated_without_cpu_vertex_writes(self):
         self.assertIn("eotr_hero_cloth_wind.gdshader", self.layer)
         self.assertIn("VERTEX.x +=", self.shader)
         self.assertIn("VERTEX.y +=", self.shader)
+        self.assertIn("wind_direction", self.shader)
+        self.assertIn("wind_frequency", self.shader)
+        self.assertIn("gust_strength", self.shader)
         self.assertIn("TIME * wind_speed", self.shader)
         self.assertNotIn("SetVertex", self.layer)
         self.assertNotIn("SetVertex", self.shader)

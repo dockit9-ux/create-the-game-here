@@ -4,15 +4,15 @@ using System;
 namespace EchoesOfTheRift.Actors;
 
 /// <summary>
-/// Non-destructive PBR detail meshes attached to the preserved hero Skeleton3D.
-/// Original FBX geometry, Skin, AnimationPlayer, AnimationTree and IK are retained.
+/// Adds only the missing cloth silhouette to the preserved Blender hero:
+/// a vertically draped back mantle and articulated hip panels. Both surfaces
+/// use GPU vertex wind; the original face, armour, ornaments, weapon and rig
+/// remain the source of truth and are never duplicated or replaced.
 /// </summary>
 public static class HeroVisualDetailLayer
 {
     private const string ClothShaderPath = "res://shaders/eotr_hero_cloth_wind.gdshader";
-
-    private readonly record struct Palette(Color Armour, Color Trim, Color Cloth,
-        Color Energy, Color Skin, Color Eye);
+    private readonly record struct Palette(Color Trim, Color Cloth, Color Energy);
 
     public static int Apply(Skeleton3D skeleton, string importedModelName)
     {
@@ -20,56 +20,49 @@ public static class HeroVisualDetailLayer
         if (!GodotObject.IsInstanceValid(skeleton) || !skeleton.IsInsideTree())
             return 0;
         if (skeleton.GetChildren().Any(child =>
-            child.Name.ToString().StartsWith("EOTR_AAA_", StringComparison.Ordinal)))
+            child.Name.ToString().StartsWith("EOTR_AAA_Cloth_", StringComparison.Ordinal)))
             return 0;
+
+        Shader? clothShader = GD.Load<Shader>(ClothShaderPath);
+        if (clothShader is null)
+        {
+            GD.PushError("[EOTR][HERO_CLOTH] Required GPU cloth shader is missing: " + ClothShaderPath);
+            return 0;
+        }
 
         string form = CanonicalForm(importedModelName);
         Palette palette = GetPalette(form);
-        int count = 0;
+        MeshInstance3D backMantle = CreateBackMantle(clothShader, palette, form);
+        MeshInstance3D waistMantle = CreateWaistMantle(clothShader, palette, form);
+        BoneAttachment3D? chest = CreateAttachment(skeleton, "Chest", "EOTR_AAA_Cloth_Chest");
+        BoneAttachment3D? hips = CreateAttachment(skeleton, "Hips", "EOTR_AAA_Cloth_Hips");
 
-        BoneAttachment3D? head = Attach(skeleton, "Head");
-        if (head is not null) count += AddFace(head, palette);
-        BoneAttachment3D? chest = Attach(skeleton, "Chest");
+        int pieces = 0;
         if (chest is not null)
         {
-            count += AddChest(chest, palette);
-            count += AddMantle(chest, palette, form);
+            skeleton.AddChild(chest);
+            chest.AddChild(backMantle);
+            AddMantleBindings(chest, palette, form);
+            pieces += 4;
         }
-        BoneAttachment3D? hips = Attach(skeleton, "Hips");
-        if (hips is not null) count += AddWaist(hips, palette, form);
-
-        foreach ((string bone, float side) in new[]
+        if (hips is not null)
         {
-            ("LeftShoulder", -1f), ("RightShoulder", 1f)
-        })
-        {
-            BoneAttachment3D? attach = Attach(skeleton, bone);
-            if (attach is not null) count += AddPauldron(attach, palette, side);
+            skeleton.AddChild(hips);
+            hips.AddChild(waistMantle);
+            pieces++;
         }
 
-        foreach ((string bone, float side) in new[]
+        if (pieces == 0)
         {
-            ("LeftLowerArm", -1f), ("RightLowerArm", 1f)
-        })
-        {
-            BoneAttachment3D? attach = Attach(skeleton, bone);
-            if (attach is not null) count += AddForearm(attach, palette, side);
+            GD.PushWarning("[EOTR][HERO_CLOTH] Original rig has neither Chest nor Hips attachment point.");
+            return 0;
         }
 
-        foreach ((string bone, float side) in new[]
-        {
-            ("LeftLowerLeg", -1f), ("RightLowerLeg", 1f)
-        })
-        {
-            BoneAttachment3D? attach = Attach(skeleton, bone);
-            if (attach is not null) count += AddGreave(attach, palette, side);
-        }
-
-        skeleton.SetMeta("eotr_aaa_detail_layer", true);
-        skeleton.SetMeta("eotr_aaa_detail_piece_count", count);
-        skeleton.SetMeta("eotr_aaa_visual_form", form);
-        GD.Print($"[EOTR][HERO_DETAIL] {form}: {count} rig-attached detail pieces.");
-        return count;
+        skeleton.SetMeta("eotr_aaa_cloth_layer", true);
+        skeleton.SetMeta("eotr_aaa_cloth_piece_count", pieces);
+        skeleton.SetMeta("eotr_aaa_cloth_form", form);
+        GD.Print($"[EOTR][HERO_CLOTH] {form}: added {pieces} GPU-wind cloth pieces.");
+        return pieces;
     }
 
     private static string CanonicalForm(string source)
@@ -85,71 +78,239 @@ public static class HeroVisualDetailLayer
     private static Palette GetPalette(string form) => form switch
     {
         "wildheart_ascension" => new(
-            new Color(.28f,.36f,.17f), new Color(.83f,.58f,.22f),
-            new Color(.12f,.24f,.075f), new Color(.36f,.92f,.25f),
-            new Color(.31f,.24f,.15f), new Color(.84f,.96f,.72f)),
+            new Color(.83f, .58f, .22f), new Color(.12f, .24f, .075f), new Color(.36f, .92f, .25f)),
         "astral_ascendant" => new(
-            new Color(.40f,.52f,.75f), new Color(.84f,.88f,1f),
-            new Color(.075f,.12f,.27f), new Color(.39f,.68f,1f),
-            new Color(.23f,.25f,.36f), new Color(.86f,.94f,1f)),
+            new Color(.84f, .88f, 1f), new Color(.075f, .12f, .27f), new Color(.39f, .68f, 1f)),
         "rift_sovereign" => new(
-            new Color(.22f,.14f,.32f), new Color(.80f,.57f,.93f),
-            new Color(.065f,.025f,.12f), new Color(.79f,.16f,1f),
-            new Color(.19f,.15f,.25f), new Color(.95f,.82f,1f)),
+            new Color(.80f, .57f, .93f), new Color(.065f, .025f, .12f), new Color(.79f, .16f, 1f)),
         _ => new(
-            new Color(.12f,.34f,.38f), new Color(.73f,.84f,.72f),
-            new Color(.025f,.16f,.19f), new Color(.035f,.90f,.84f),
-            new Color(.13f,.24f,.28f), new Color(.82f,1f,.96f))
+            new Color(.73f, .84f, .72f), new Color(.025f, .16f, .19f), new Color(.035f, .90f, .84f))
     };
 
-    private static BoneAttachment3D? Attach(Skeleton3D skeleton, string bone)
+    private static BoneAttachment3D? CreateAttachment(
+        Skeleton3D skeleton, string bone, string attachmentName)
     {
-        int index = skeleton.FindBone(bone);
-        if (index < 0) return null;
-        var attach = new BoneAttachment3D
+        int boneIndex = skeleton.FindBone(bone);
+        if (boneIndex < 0)
         {
-            Name = "EOTR_AAA_" + bone + "_Detail",
-            BoneName = bone
+            GD.PushWarning($"[EOTR][HERO_CLOTH] The original rig has no '{bone}' bone.");
+            return null;
+        }
+
+        return new BoneAttachment3D
+        {
+            Name = attachmentName,
+            BoneName = bone,
+            BoneIdx = boneIndex,
+            OverridePose = false
         };
-        skeleton.AddChild(attach);
-        return attach;
     }
 
-    private static StandardMaterial3D Pbr(Color color, float metallic, float roughness,
-        Color? emission = null)
+    private static ShaderMaterial CreateClothMaterial(
+        Shader shader, Palette palette, string form, bool waist)
     {
-        var material = new StandardMaterial3D
+        var material = new ShaderMaterial
         {
-            AlbedoColor = color, Metallic = metallic, Roughness = roughness
+            Shader = shader,
+            ResourceName = $"EOTR_{form}_{(waist ? "Waist" : "Back")}_Cloth_GPUWind"
         };
-        if (emission.HasValue)
-        {
-            material.EmissionEnabled = true;
-            material.Emission = emission.Value;
-            material.EmissionEnergyMultiplier = 1.25f;
-        }
+        material.SetShaderParameter("cloth_color", palette.Cloth);
+        material.SetShaderParameter("cloth_accent", palette.Trim);
+        material.SetShaderParameter("wind_strength",
+            waist ? .026f : form == "rift_sovereign" ? .082f : .058f);
+        material.SetShaderParameter("wind_speed",
+            form == "wildheart_ascension" ? 1.25f : .94f);
+        material.SetShaderParameter("wind_frequency", waist ? .72f : .54f);
+        material.SetShaderParameter("gust_strength", waist ? .22f : .38f);
+        material.SetShaderParameter("cloth_roughness", .88f);
+        material.SetShaderParameter("cloth_metallic", .015f);
         return material;
     }
 
-    private static void Sphere(Node3D parent, string name, Vector3 position,
-        Vector3 scale, StandardMaterial3D material, int radial = 20, int rings = 12)
+    private static StandardMaterial3D CreateTrimMaterial(Palette palette) => new()
     {
-        parent.AddChild(new MeshInstance3D
+        AlbedoColor = palette.Trim,
+        Metallic = .72f,
+        Roughness = .28f,
+        EmissionEnabled = true,
+        Emission = palette.Energy,
+        EmissionEnergyMultiplier = .48f
+    };
+
+    private static MeshInstance3D CreateBackMantle(
+        Shader shader, Palette palette, string form)
+    {
+        const int rows = 18;
+        const int columns = 15;
+        float length = form switch
         {
-            Name = name,
-            Mesh = new SphereMesh
+            "rift_sovereign" => 1.48f,
+            "astral_ascendant" => 1.34f,
+            "wildheart_ascension" => 1.18f,
+            _ => 1.12f
+        };
+        float width = form switch
+        {
+            "rift_sovereign" => .72f,
+            "wildheart_ascension" => .76f,
+            _ => .66f
+        };
+
+        var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+        for (int row = 0; row < rows - 1; row++)
+        {
+            float v0 = row / (float)(rows - 1);
+            float v1 = (row + 1) / (float)(rows - 1);
+            for (int column = 0; column < columns - 1; column++)
             {
-                Radius = 1f, Height = 2f, RadialSegments = radial, Rings = rings
-            },
-            MaterialOverride = material,
-            Position = position,
-            Scale = scale,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-        });
+                float u0 = column / (float)(columns - 1);
+                float u1 = (column + 1) / (float)(columns - 1);
+                AddClothVertex(surface, MantlePoint(u0, v0, width, length, form), u0, v0);
+                AddClothVertex(surface, MantlePoint(u0, v1, width, length, form), u0, v1);
+                AddClothVertex(surface, MantlePoint(u1, v0, width, length, form), u1, v0);
+                AddClothVertex(surface, MantlePoint(u1, v0, width, length, form), u1, v0);
+                AddClothVertex(surface, MantlePoint(u0, v1, width, length, form), u0, v1);
+                AddClothVertex(surface, MantlePoint(u1, v1, width, length, form), u1, v1);
+            }
+        }
+
+        surface.GenerateNormals();
+        ArrayMesh mesh = surface.Commit();
+        if (mesh.GetSurfaceCount() == 0)
+            throw new InvalidOperationException("Hero back-mantle mesh generation produced no surface.");
+
+        var mantle = new MeshInstance3D
+        {
+            Name = "AAA_BackMantle_GPUWind",
+            Mesh = mesh,
+            MaterialOverride = CreateClothMaterial(shader, palette, form, waist: false),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            CustomAabb = new Aabb(
+                new Vector3(-.9f, -length - .2f, -.15f),
+                new Vector3(1.8f, length + .5f, .75f))
+        };
+        mantle.AddToGroup("hero_cloth_wind", true);
+        mantle.SetMeta("eotr_cloth_surface", "back_mantle");
+        return mantle;
     }
 
-    private static void Box(Node3D parent, string name, Vector3 position,
-        Vector3 size, StandardMaterial3D material)
+    private static Vector3 MantlePoint(float u, float v,
+        float width, float length, string form)
+    {
+        float edge = MathF.Abs(u * 2f - 1f);
+        float flare = form == "wildheart_ascension"
+            ? 1f + .08f * MathF.Sin(v * 12f)
+            : form == "rift_sovereign" ? 1f + .12f * v : 1f;
+
+        float x = (u - .5f) * width * flare;
+        // Blender forward imports as Godot -Z. Local -Y drapes down, +Z is behind the hero.
+        float y = .13f - v * length + edge * edge * .07f;
+        float z = .16f + .075f * MathF.Sin(v * Mathf.Pi) + edge * edge * .055f;
+        if (form == "astral_ascendant")
+            z += .018f * MathF.Sin(u * Mathf.Tau * 4f);
+        return new Vector3(x, y, z);
+    }
+
+    private static MeshInstance3D CreateWaistMantle(
+        Shader shader, Palette palette, string form)
+    {
+        const int panelCount = 5;
+        const int rows = 11;
+        const int columns = 7;
+        float length = form == "rift_sovereign" ? .62f :
+            form == "astral_ascendant" ? .54f : .48f;
+
+        var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+        for (int panel = 0; panel < panelCount; panel++)
+        {
+            float angle = Mathf.Tau * panel / panelCount;
+            Vector3 radial = new(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+            Vector3 tangent = new(Mathf.Cos(angle), 0f, -Mathf.Sin(angle));
+
+            for (int row = 0; row < rows - 1; row++)
+            {
+                float v0 = row / (float)(rows - 1);
+                float v1 = (row + 1) / (float)(rows - 1);
+                for (int column = 0; column < columns - 1; column++)
+                {
+                    float u0 = column / (float)(columns - 1);
+                    float u1 = (column + 1) / (float)(columns - 1);
+                    AddClothVertex(surface, WaistPoint(radial, tangent, u0, v0, length, panel), u0, v0);
+                    AddClothVertex(surface, WaistPoint(radial, tangent, u0, v1, length, panel), u0, v1);
+                    AddClothVertex(surface, WaistPoint(radial, tangent, u1, v0, length, panel), u1, v0);
+                    AddClothVertex(surface, WaistPoint(radial, tangent, u1, v0, length, panel), u1, v0);
+                    AddClothVertex(surface, WaistPoint(radial, tangent, u0, v1, length, panel), u0, v1);
+                    AddClothVertex(surface, WaistPoint(radial, tangent, u1, v1, length, panel), u1, v1);
+                }
+            }
+        }
+
+        surface.GenerateNormals();
+        ArrayMesh mesh = surface.Commit();
+        if (mesh.GetSurfaceCount() == 0)
+            throw new InvalidOperationException("Hero waist-cloth mesh generation produced no surface.");
+
+        var waist = new MeshInstance3D
+        {
+            Name = "AAA_HangingWaistMantle_GPUWind",
+            Mesh = mesh,
+            MaterialOverride = CreateClothMaterial(shader, palette, form, waist: true),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            CustomAabb = new Aabb(
+                new Vector3(-.55f, -.9f, -.55f),
+                new Vector3(1.1f, 1.0f, 1.1f))
+        };
+        waist.AddToGroup("hero_cloth_wind", true);
+        waist.SetMeta("eotr_cloth_surface", "waist_panels");
+        return waist;
+    }
+
+    private static Vector3 WaistPoint(Vector3 radial, Vector3 tangent,
+        float u, float v, float length, int panel)
+    {
+        float width = .19f * (1f - v * .20f);
+        float radius = .235f + .045f * v;
+        float swing = MathF.Sin(v * Mathf.Pi + panel * .7f) * .035f;
+        return radial * radius + tangent * ((u - .5f) * width) +
+            new Vector3(0f, .17f - v * length, swing);
+    }
+
+    private static void AddClothVertex(
+        SurfaceTool surface, Vector3 position, float u, float v)
+    {
+        surface.SetUV(new Vector2(u, v));
+        surface.SetColor(new Color(1f, 1f, 1f, v));
+        surface.AddVertex(position);
+    }
+
+    private static void AddMantleBindings(BoneAttachment3D chest,
+        Palette palette, string form)
+    {
+        float width = form == "rift_sovereign" ? .72f :
+            form == "wildheart_ascension" ? .76f : .66f;
+        float length = form switch
+        {
+            "rift_sovereign" => 1.48f,
+            "astral_ascendant" => 1.34f,
+            "wildheart_ascension" => 1.18f,
+            _ => 1.12f
+        };
+        StandardMaterial3D trim = CreateTrimMaterial(palette);
+        AddTrim(chest, "AAA_BackMantle_LeftBinding",
+            new Vector3(-width * .52f, -length * .45f, .19f),
+            new Vector3(.022f, length * .92f, .035f), trim);
+        AddTrim(chest, "AAA_BackMantle_RightBinding",
+            new Vector3(width * .52f, -length * .45f, .19f),
+            new Vector3(.022f, length * .92f, .035f), trim);
+        AddTrim(chest, "AAA_BackMantle_Collar",
+            new Vector3(0f, .15f, .19f),
+            new Vector3(width * .82f, .07f, .075f), trim);
+    }
+
+    private static void AddTrim(Node3D parent, string name,
+        Vector3 position, Vector3 size, StandardMaterial3D material)
     {
         parent.AddChild(new MeshInstance3D
         {
@@ -159,177 +320,5 @@ public static class HeroVisualDetailLayer
             Position = position,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
         });
-    }
-
-    private static int AddFace(BoneAttachment3D head, Palette p)
-    {
-        StandardMaterial3D skin = Pbr(p.Skin, .04f, .64f);
-        StandardMaterial3D eye = Pbr(new Color(.78f,.88f,.88f), .04f, .2f);
-        StandardMaterial3D iris = Pbr(p.Eye, .28f, .18f, p.Energy);
-        StandardMaterial3D pupil = Pbr(new Color(.01f,.015f,.02f), .04f, .12f);
-        StandardMaterial3D brow = Pbr(p.Armour.Darkened(.2f), .68f, .34f);
-
-        foreach (float side in new[] { -1f, 1f })
-        {
-            Sphere(head, "AAA_EyeSocket_" + side, new(side*.075f,-.166f,.145f),
-                new(.047f,.026f,.032f), skin, 16, 10);
-            Sphere(head, "AAA_EyeSclera_" + side, new(side*.075f,-.186f,.145f),
-                new(.033f,.018f,.022f), eye, 16, 10);
-            Sphere(head, "AAA_EyeIris_" + side, new(side*.075f,-.201f,.145f),
-                new(.020f,.011f,.020f), iris, 14, 8);
-            Sphere(head, "AAA_EyePupil_" + side, new(side*.075f,-.210f,.145f),
-                new(.009f,.006f,.012f), pupil, 12, 8);
-            Sphere(head, "AAA_Ear_" + side, new(side*.183f,-.005f,.12f),
-                new(.047f,.055f,.094f), skin, 16, 10);
-            Box(head, "AAA_Brow_" + side, new(side*.075f,-.184f,.205f),
-                new(.105f,.035f,.032f), brow);
-        }
-        Sphere(head, "AAA_NoseBridge", new(0,-.177f,.112f),
-            new(.026f,.034f,.072f), skin, 14, 8);
-        Sphere(head, "AAA_NoseTip", new(0,-.196f,.075f),
-            new(.035f,.038f,.027f), skin, 14, 8);
-        Box(head, "AAA_JawPlate", new(0,-.135f,-.005f),
-            new(.25f,.055f,.075f), Pbr(p.Armour,.72f,.33f));
-        return 15;
-    }
-
-    private static int AddChest(BoneAttachment3D chest, Palette p)
-    {
-        StandardMaterial3D dark = Pbr(p.Armour.Darkened(.5f), .82f, .28f);
-        StandardMaterial3D trim = Pbr(p.Trim, .84f, .23f, p.Energy);
-        StandardMaterial3D core = Pbr(p.Energy, .32f, .18f, p.Energy);
-        Box(chest,"AAA_CollarPlate",new(0,-.17f,.205f),new(.48f,.085f,.12f),dark);
-        Sphere(chest,"AAA_ChestSigil",new(0,-.235f,.025f),new(.105f,.035f,.135f),trim);
-        Sphere(chest,"AAA_ChestCore",new(0,-.270f,.025f),new(.057f,.022f,.077f),core);
-        Box(chest,"AAA_ChestLowerRib_L",new(-.17f,-.205f,-.15f),new(.16f,.055f,.22f),dark);
-        Box(chest,"AAA_ChestLowerRib_R",new(.17f,-.205f,-.15f),new(.16f,.055f,.22f),dark);
-        return 5;
-    }
-
-    private static int AddPauldron(BoneAttachment3D shoulder, Palette p, float side)
-    {
-        Sphere(shoulder,"AAA_OuterPauldron_"+side,new(side*.095f,-.005f,.035f),
-            new(.255f,.205f,.205f),Pbr(p.Armour,.82f,.29f),22,14);
-        Sphere(shoulder,"AAA_PauldronCrest_"+side,new(side*.115f,-.157f,.075f),
-            new(.145f,.036f,.105f),Pbr(p.Trim,.88f,.22f,p.Energy),18,10);
-        Box(shoulder,"AAA_ShoulderStrap_"+side,new(side*.07f,.005f,-.135f),
-            new(.24f,.10f,.045f),Pbr(p.Armour.Darkened(.38f),.75f,.38f));
-        return 3;
-    }
-
-    private static int AddForearm(BoneAttachment3D forearm, Palette p, float side)
-    {
-        Sphere(forearm,"AAA_ForearmShell_"+side,new(side*.008f,-.075f,-.12f),
-            new(.125f,.075f,.18f),Pbr(p.Armour,.78f,.31f),18,10);
-        Box(forearm,"AAA_WristBand_"+side,new(0,-.025f,-.30f),
-            new(.17f,.15f,.065f),Pbr(p.Trim,.86f,.22f));
-        return 2;
-    }
-
-    private static int AddGreave(BoneAttachment3D shin, Palette p, float side)
-    {
-        Sphere(shin,"AAA_ShinShell_"+side,new(side*.005f,-.075f,-.14f),
-            new(.14f,.075f,.23f),Pbr(p.Armour,.84f,.31f),18,10);
-        Box(shin,"AAA_GreaveRidge_"+side,new(0,-.133f,-.12f),
-            new(.038f,.025f,.27f),Pbr(p.Trim,.86f,.23f));
-        Box(shin,"AAA_AnkleRim_"+side,new(0,-.025f,-.34f),
-            new(.18f,.14f,.055f),Pbr(p.Trim,.86f,.23f));
-        return 3;
-    }
-
-    private static int AddWaist(BoneAttachment3D hips, Palette p, string form)
-    {
-        Box(hips,"AAA_WaistGirdle",new(0,-.12f,.02f),new(.49f,.16f,.12f),
-            Pbr(p.Armour,.77f,.36f));
-        Sphere(hips,"AAA_GirdleSigil",new(0,-.215f,.02f),new(.09f,.025f,.075f),
-            Pbr(p.Trim,.84f,.25f,p.Energy),18,10);
-        float length = form == "rift_sovereign" ? .53f : .42f;
-        for (int i=0;i<5;i++)
-        {
-            float angle = Mathf.Tau*i/5f;
-            Vector3 radial = new(Mathf.Sin(angle),-Mathf.Cos(angle),0);
-            var panel = new MeshInstance3D
-            {
-                Name="AAA_SkirtPanel_"+i,
-                Mesh=new BoxMesh { Size=new Vector3(.19f,.075f,length) },
-                MaterialOverride=i%2==0 ? Pbr(p.Armour,.77f,.36f) : Pbr(p.Cloth,.08f,.84f),
-                Position=new Vector3(radial.X*.20f,-.035f+radial.Y*.17f,-.22f),
-                Rotation=new Vector3(0,angle,Mathf.Sin(angle)*.08f),
-                CastShadow=GeometryInstance3D.ShadowCastingSetting.Off
-            };
-            hips.AddChild(panel);
-        }
-        return 7;
-    }
-
-    private static int AddMantle(BoneAttachment3D chest, Palette p, string form)
-    {
-        var surface = new SurfaceTool();
-        surface.Begin(Mesh.PrimitiveType.Triangles);
-        const int rows=10, columns=10;
-        float length = form == "rift_sovereign" ? 1.28f :
-            form == "astral_ascendant" ? 1.18f :
-            form == "wildheart_ascension" ? 1.0f : .92f;
-        for (int row=0;row<rows-1;row++)
-        {
-            float v0=row/(float)(rows-1), v1=(row+1)/(float)(rows-1);
-            for (int column=0;column<columns-1;column++)
-            {
-                float u0=column/(float)(columns-1), u1=(column+1)/(float)(columns-1);
-                Vector3 a=CapePoint(u0,v0,length,form), b=CapePoint(u1,v0,length,form);
-                Vector3 c=CapePoint(u0,v1,length,form), d=CapePoint(u1,v1,length,form);
-                CapeVertex(surface,a,u0,v0); CapeVertex(surface,c,u0,v1); CapeVertex(surface,b,u1,v0);
-                CapeVertex(surface,b,u1,v0); CapeVertex(surface,c,u0,v1); CapeVertex(surface,d,u1,v1);
-            }
-        }
-        surface.GenerateNormals();
-        ArrayMesh mesh=surface.Commit();
-        Shader? shader=GD.Load<Shader>(ClothShaderPath);
-        Material material;
-        if (shader is not null)
-        {
-            var cloth=new ShaderMaterial { Shader=shader };
-            cloth.SetShaderParameter("cloth_color",p.Cloth);
-            cloth.SetShaderParameter("cloth_accent",p.Trim);
-            cloth.SetShaderParameter("wind_strength",form=="rift_sovereign" ? .075f : .052f);
-            cloth.SetShaderParameter("wind_speed",form=="wildheart_ascension" ? 1.35f : .92f);
-            cloth.SetShaderParameter("cloth_roughness",.82f);
-            cloth.SetShaderParameter("cloth_metallic",.06f);
-            material=cloth;
-        }
-        else material=Pbr(p.Cloth,.06f,.84f);
-
-        chest.AddChild(new MeshInstance3D
-        {
-            Name="AAA_WindAnimatedClothMantle",
-            Mesh=mesh,
-            MaterialOverride=material,
-            CastShadow=GeometryInstance3D.ShadowCastingSetting.Off
-        });
-        StandardMaterial3D edge=Pbr(p.Trim,.78f,.28f,p.Energy);
-        Box(chest,"AAA_MantleLeftTrim",new(-.39f,.205f,-length*.53f),new(.024f,.035f,length),edge);
-        Box(chest,"AAA_MantleRightTrim",new(.39f,.205f,-length*.53f),new(.024f,.035f,length),edge);
-        Box(chest,"AAA_MantleCollar",new(0,.17f,-.015f),new(.56f,.09f,.095f),edge);
-        return 4;
-    }
-
-    private static Vector3 CapePoint(float u,float v,float length,string form)
-    {
-        float edge=MathF.Abs(u*2f-1f);
-        float width=Mathf.Lerp(.25f,.53f,v);
-        if (form=="wildheart_ascension") width*=1f+.10f*MathF.Sin(v*13f);
-        else if (form=="rift_sovereign") width*=1f+.06f*MathF.Sin(v*18f);
-        float x=(u-.5f)*width*2f;
-        float y=.19f+.08f*MathF.Sin(v*Mathf.Pi)+.045f*edge*edge;
-        float z=-.055f-v*length+edge*edge*.11f;
-        if (form=="astral_ascendant") z+=.025f*MathF.Sin(u*Mathf.Tau*4f);
-        return new Vector3(x,y,z);
-    }
-
-    private static void CapeVertex(SurfaceTool surface,Vector3 position,float u,float v)
-    {
-        surface.SetUV(new Vector2(u,v));
-        surface.SetColor(new Color(1,1,1,v));
-        surface.AddVertex(position);
     }
 }
