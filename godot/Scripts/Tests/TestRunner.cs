@@ -1582,6 +1582,8 @@ public partial class TestRunner : Node
                 RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "low", 0) &&
             RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "high", 3) == 0,
             "five_biome_foliage_streamer_uses_deterministic_terrain_path_masks_and_tiered_mobile_budgets");
+        Check(await TestRegionalFoliageRuntimeStreaming(),
+            "regional_multimesh_foliage_streamer_builds_live_cells_and_releases_worker_and_scene_resources");
 
         Check(WorldService.Instance.HasOriginalEnvironment("verdant_reach") &&
             WorldService.Instance.HasOriginalEnvironment("ember_scar") &&
@@ -2771,6 +2773,46 @@ public partial class TestRunner : Node
         if (second is not null) pool.Return(second);
         parent.QueueFree();
         return returned && reused;
+    }
+
+    private async Task<bool> TestRegionalFoliageRuntimeStreaming()
+    {
+        GameState state = GameState.Instance;
+        string previousRegion = state.CurrentRegion;
+        string previousPreset = state.QualityPreset;
+        RegionalFoliageStreamer? streamer = null;
+
+        try
+        {
+            state.CurrentRegion = "verdant_reach";
+            state.QualityPreset = "low";
+
+            streamer = new RegionalFoliageStreamer { Name = "FoliageRuntimeIntegrationTest" };
+            streamer.ConfigureRegion("verdant_reach");
+            AddChild(streamer);
+
+            // Low quality requests a compact 3x3 neighborhood. The worker pool
+            // must produce and upload its center cell without blocking the scene.
+            for (int frame = 0; frame < 24 && streamer.LoadedChunkCount == 0; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            bool cellWasBuilt = streamer.LoadedChunkCount > 0;
+            bool instancesWereUploaded = streamer.ActiveGrassInstanceCount >= 100;
+            return cellWasBuilt && instancesWereUploaded;
+        }
+        finally
+        {
+            if (streamer is not null && GodotObject.IsInstanceValid(streamer) &&
+                streamer.IsInsideTree())
+            {
+                // _ExitTree waits for all outstanding WorkerThreadPool jobs; freeing
+                // the parent then recursively releases every uploaded MultiMesh cell.
+                streamer.Free();
+            }
+
+            state.CurrentRegion = previousRegion;
+            state.QualityPreset = previousPreset;
+        }
     }
 
     private void Check(bool condition, string name)
