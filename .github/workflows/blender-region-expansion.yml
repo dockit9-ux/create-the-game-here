@@ -64,7 +64,7 @@ jobs:
           ]
           preserved.extend([
               Path("Tools/Blender/Generated/Source/EOTR_Art_Source.blend"),
-              Path("Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend"),
+              Path("Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend"),
               Path("Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend"),
           ])
           snapshot = {}

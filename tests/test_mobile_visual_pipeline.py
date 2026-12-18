@@ -125,6 +125,16 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("portal_centre = Vector((0.0, -3.2, 9.0))", generator)
         self.assertIn("if index in {3, 4, 11, 18, 19, 25}", generator)
 
+    def test_aaa_region_generator_writes_a_new_source_without_replacing_original_region_blend(self):
+        generator = read("Tools/Blender/generate_aaa_region_expansions.py")
+        workflow = read(".github/workflows/blender-region-expansion.yml")
+        self.assertIn('source_dir/"EOTR_AAA_Region_Expansion_Source.blend"', generator)
+        self.assertIn('"path":"Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend"', generator)
+        self.assertNotIn('source_dir/"EOTR_Region_Expansion_Source.blend"', generator)
+        self.assertIn("EOTR_AAA_Region_Expansion_Source.blend", workflow)
+        self.assertIn("EOTR_Region_Expansion_Source.blend", workflow)
+        self.assertIn("IMMUTABLE SOURCE CHANGED", workflow)
+
     def test_new_region_sources_export_semantic_mobile_water_and_wind_foliage_materials(self):
         generator = read("Tools/Blender/generate_aaa_region_expansions.py")
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")

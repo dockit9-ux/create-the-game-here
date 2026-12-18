@@ -724,7 +724,7 @@ def main():
         })
         print(f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision")
 
-    expansion_blend=source_dir/"EOTR_Region_Expansion_Source.blend"
+    expansion_blend=source_dir/"EOTR_AAA_Region_Expansion_Source.blend"
     if hasattr(bpy.context.preferences.filepaths,"save_version"):
         bpy.context.preferences.filepaths.save_version=0
     backup=Path(str(expansion_blend)+".blend1")
@@ -742,7 +742,7 @@ def main():
         "regions":source_assets,
         "assets":records,
         "source_blend":{
-            "path":"Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend",
+            "path":"Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend",
             "size_bytes":expansion_blend.stat().st_size,
             "sha256":sha256(expansion_blend)
         }
