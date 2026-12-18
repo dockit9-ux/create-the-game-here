@@ -303,7 +303,8 @@ public partial class HeroAnimationDriver : Node
 
     private void AddBlendPoint(AnimationNodeBlendSpace2D blend, string canonicalName, Vector2 point)
     {
-        if (_clipNames.TryGetValue(canonicalName, out StringName importedName))
+        if (_clipNames.TryGetValue(canonicalName, out StringName? importedName) &&
+            importedName is not null)
         {
             blend.AddBlendPoint(
                 new AnimationNodeAnimation { Animation = importedName },
@@ -499,7 +500,8 @@ public partial class HeroAnimationDriver : Node
     {
         string? canonical = ResolveClip(clipName);
         if (_animationPlayer is null || canonical is null ||
-            !_clipNames.TryGetValue(canonical, out StringName importedName))
+            !_clipNames.TryGetValue(canonical, out StringName? importedName) ||
+            importedName is null)
             return fallbackSeconds;
         return (float)Math.Clamp(_animationPlayer.GetAnimation(importedName).Length, .1, 5.0);
     }

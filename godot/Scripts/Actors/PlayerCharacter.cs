@@ -577,7 +577,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         }
 
         nextModel.Name = "ImportedForm_" +
-            nextModel.Name.Replace("ImportedForm_", "", StringComparison.Ordinal);
+            nextModel.Name.ToString().Replace("ImportedForm_", "", StringComparison.Ordinal);
         visualRoot.AddChild(nextModel);
         nextModel.Visible = true;
         return true;
