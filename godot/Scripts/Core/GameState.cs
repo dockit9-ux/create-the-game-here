@@ -512,6 +512,9 @@ public sealed class PlayerSnapshot
     public int TargetFrameRate { get; set; } = 60;
     public float CameraSensitivity { get; set; } = .09f;
     public float ControlScale { get; set; } = 1f;
+    public bool InvertCameraY { get; set; }
+    public bool AimAssistEnabled { get; set; } = true;
+    public float HudOpacity { get; set; } = .92f;
     public bool LeftHandedLayout { get; set; }
     public string Language { get; set; } = "ar";
     public float MasterVolume { get; set; } = 1f;
