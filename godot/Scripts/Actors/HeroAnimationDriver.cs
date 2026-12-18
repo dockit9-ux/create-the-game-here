@@ -252,9 +252,10 @@ public partial class HeroAnimationDriver : Node
         graph.AddNode("Base", baseMachine, Vector2.Zero);
         graph.AddNode("UpperActions", upperMachine, new Vector2(0f, 230f));
         graph.AddNode("UpperBodyLayer", upperLayer, new Vector2(340f, 100f));
-        graph.ConnectNode("Base", 0, "UpperBodyLayer");
-        graph.ConnectNode("UpperActions", 1, "UpperBodyLayer");
-        graph.ConnectNode("UpperBodyLayer", 0, "output");
+        // Godot's API is receiver-first: connect each destination port to its source.
+        graph.ConnectNode("UpperBodyLayer", 0, "Base");
+        graph.ConnectNode("UpperBodyLayer", 1, "UpperActions");
+        graph.ConnectNode("output", 0, "UpperBodyLayer");
 
         var tree = new AnimationTree
         {
