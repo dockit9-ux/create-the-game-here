@@ -40,6 +40,13 @@ public partial class MobileControls : Control
         QueueRedraw();
     }
 
+    public override void _Process(double delta)
+    {
+        float opacity = Mathf.Clamp(GameState.Instance.HudOpacity, .25f, 1f);
+        if (Math.Abs(Modulate.A - opacity) > .005f)
+            Modulate = new Color(1f, 1f, 1f, opacity);
+    }
+
     public override void _Input(InputEvent inputEvent)
     {
         if (inputEvent is InputEventScreenTouch touch)
@@ -100,8 +107,7 @@ public partial class MobileControls : Control
             {
                 _actionPointers[touch.Index] = action;
                 _player?.SetMobileAction(action, true);
-                if (GameState.Instance.VibrationEnabled)
-                    Input.VibrateHandheld(22, .22f);
+                _player?.TriggerHapticFeedback(.22f, .03f);
             }
             else if (touch.Position.Y > Size.Y * .46f && IsJoystickSide(touch.Position.X) && _stickPointer == -1)
             {
