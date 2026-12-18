@@ -21,11 +21,13 @@ uniform float player_bend_radius : hint_range(0.0, 8.0, 0.1) = 2.8;
 uniform float player_bend_strength : hint_range(0.0, 0.4, 0.01) = 0.12;
 
 varying float wind_luminance;
+varying vec4 foliage_instance_data;
 
 void vertex() {
     vec3 world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-    float per_instance_phase = INSTANCE_CUSTOM.x * 6.2831853 + instance_phase;
-    float per_instance_bend = mix(0.76, 1.18, clamp(INSTANCE_CUSTOM.y, 0.0, 1.0));
+    foliage_instance_data = INSTANCE_CUSTOM;
+    float per_instance_phase = foliage_instance_data.x * 6.2831853 + instance_phase;
+    float per_instance_bend = mix(0.76, 1.18, clamp(foliage_instance_data.y, 0.0, 1.0));
     float phase = TIME * wind_speed + world_position.x * wind_frequency
         + world_position.z * (wind_frequency * 0.73) + per_instance_phase;
 
@@ -61,7 +63,7 @@ void fragment() {
     vec4 texel = use_albedo_texture ? texture(albedo_texture, UV) : vec4(1.0);
     float instance_tint = mix(0.82, 1.18, clamp(COLOR.r, 0.0, 1.0));
     float instance_saturation = mix(0.94, 1.06, clamp(COLOR.g, 0.0, 1.0));
-    float wetness = clamp(INSTANCE_CUSTOM.z, 0.0, 1.0);
+    float wetness = clamp(foliage_instance_data.z, 0.0, 1.0);
     vec3 foliage_color = base_color.rgb * instance_tint;
     foliage_color = mix(vec3(dot(foliage_color, vec3(0.299, 0.587, 0.114))), foliage_color, instance_saturation);
     ALBEDO = foliage_color * texel.rgb;
