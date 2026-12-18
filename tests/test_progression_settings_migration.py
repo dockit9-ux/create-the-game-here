@@ -8,6 +8,16 @@ def read(relative_path: str) -> str:
 
 
 class ProgressionSettingsMigrationTests(unittest.TestCase):
+    def test_save_schema_preserves_camera_inversion_aim_assist_and_hud_opacity(self):
+        state = read("godot/Scripts/Core/GameState.cs")
+        save = read("godot/Scripts/Systems/SaveService.cs")
+        self.assertIn("public const int CurrentSchemaVersion = 3", save)
+        for field in ("InvertCameraY", "AimAssistEnabled", "HudOpacity"):
+            self.assertIn(field, state)
+            self.assertIn(field, save)
+        self.assertIn("payload.SchemaVersion < 3", save)
+        self.assertIn("Math.Clamp(s.HudOpacity, .25f, 1f)", state)
+
     def test_unity_player_progression_contract_is_represented_by_godot_state_and_progression_service(self):
         unity = read("Assets/EchoesOfTheRift/Runtime/Progression/PlayerProgression.cs")
         godot = read("godot/Scripts/Systems/ProgressionService.cs")
