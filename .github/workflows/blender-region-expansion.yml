@@ -47,6 +47,37 @@ jobs:
           print("Original Blender master is present and matches its committed SHA-256.")
           PY
 
+      - name: Snapshot immutable original Blender and FBX hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          art_root = Path("Assets/EchoesOfTheRift/Art/Generated")
+          manifest = json.loads((art_root / "EOTR_Art_Manifest.json").read_text())
+          preserved = [
+              art_root / item["path"] for item in manifest["assets"]
+          ]
+          preserved.extend([
+              Path("Tools/Blender/Generated/Source/EOTR_Art_Source.blend"),
+              Path("Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend"),
+              Path("Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend"),
+          ])
+          snapshot = {}
+          for path in preserved:
+              if not path.is_file():
+                  raise SystemExit(f"Required original art source is missing: {path}")
+              snapshot[path.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+          Path("$RUNNER_TEMP").mkdir(parents=True, exist_ok=True)
+          Path("$RUNNER_TEMP/original-art-hashes.json").write_text(
+              json.dumps(snapshot, indent=2) + "\\n", encoding="utf-8"
+          )
+          print(f"Captured {len(snapshot)} immutable original FBX/Blender hashes.")
+          PY
+
       - name: Restore verified Blender 5.2.5 LTS archive cache
         uses: actions/cache@v4
         with:
@@ -159,6 +190,30 @@ jobs:
               assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], path
 
           print("Validated four independent regions, sixteen new FBX exports and both Blender source masters.")
+          PY
+
+      - name: Recheck immutable original Blender and FBX hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/original-art-hashes.json" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          expected = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          changed = []
+          for name, digest in expected.items():
+              path = Path(name)
+              actual = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+              if actual != digest:
+                  changed.append((name, digest, actual))
+          if changed:
+              for name, old, new in changed:
+                  print(f"IMMUTABLE SOURCE CHANGED: {name} expected={old} actual={new}")
+              raise SystemExit("Region generator modified an original asset or Blender source.")
+          print(f"PASS: all {len(expected)} original FBX/Blender assets remain byte-identical.")
           PY
 
       - name: Copy only new regional FBX batches into Godot
