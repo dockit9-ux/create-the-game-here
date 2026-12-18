@@ -126,6 +126,31 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("DirectionalLight3D.ShadowMode.Parallel4Splits", profile)
         self.assertIn("sun.DirectionalShadowBlendSplits = false", profile)
 
+    def test_hollow_citadel_authors_and_imports_a_mobile_animated_rift_portal(self):
+        generator = read("Tools/Blender/generate_aaa_region_expansions.py")
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        shader = read("godot/shaders/eotr_rift_portal.gdshader")
+        for marker in (
+            "EOTR_HollowCitadel_RiftPortal",
+            "Citadel_RiftGate_PortalSurface",
+            "primitive_plane_add(",
+        ):
+            self.assertIn(marker, generator)
+        self.assertIn('GD.Load<Shader>("res://shaders/eotr_rift_portal.gdshader")', importer)
+        self.assertIn('identity.Contains("RiftPortal"', importer)
+        self.assertIn('"world_rift_portal"', importer)
+        self.assertIn('"eotr_rift_portal_surface_count"', importer)
+        self.assertIn('portalExpected && riftPortalSurfaces == 0', importer)
+        for uniform in (
+            "portal_color", "core_color", "rim_color", "portal_intensity",
+            "vortex_speed", "swirl_scale", "distortion_strength",
+        ):
+            self.assertIn(uniform, shader)
+        self.assertIn("TIME", shader)
+        self.assertIn("blend_add", shader)
+        self.assertIn("depth_draw_never", shader)
+        self.assertNotIn("sampler2D", shader)
+
     def test_hollow_citadel_blender_source_authors_a_monumental_broken_rift_gate(self):
         generator = read("Tools/Blender/generate_aaa_region_expansions.py")
         for contract in (

@@ -470,6 +470,21 @@ def build_hollow_citadel(collection, materials, rng):
     portal_centre = Vector((0.0, -3.2, 9.0))
     portal_plane_y = -3.45
 
+    # Animated portal membrane sits behind the basalt/rune rings. Its material is
+    # replaced by a small, sampler-free mobile vortex shader during Godot import.
+    portal_material = pbr_material(
+        "EOTR_HollowCitadel_RiftPortal", (0.19, 0.035, 0.62, 1),
+        metallic=.04, roughness=.22,
+        emission=(0.31, 0.055, 1.0, 1), emission_strength=2.2)
+    bpy.ops.mesh.primitive_plane_add(
+        size=15.05,
+        location=(0, portal_plane_y + .20, portal_centre.z),
+        rotation=(math.pi / 2, 0, 0))
+    portal_surface = move_to_collection(bpy.context.object, collection)
+    portal_surface.name = "Citadel_RiftGate_PortalSurface"
+    portal_surface.data.name = "Citadel_RiftGate_PortalSurface_Mesh"
+    portal_surface.data.materials.append(portal_material)
+
     # Broken basalt outer ring: deliberate missing arcs keep the silhouette
     # irregular instead of reading as a perfect low-poly torus.
     for index in range(28):

@@ -388,15 +388,18 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         Shader? waterShader = GD.Load<Shader>("res://shaders/eotr_water.gdshader");
         Shader? foliageShader = GD.Load<Shader>("res://shaders/eotr_foliage_wind.gdshader");
         Shader? pbrShader = GD.Load<Shader>("res://shaders/eotr_triplanar_pbr.gdshader");
-        if (waterShader is null || foliageShader is null || pbrShader is null)
+        Shader? riftPortalShader = GD.Load<Shader>("res://shaders/eotr_rift_portal.gdshader");
+        if (waterShader is null || foliageShader is null || pbrShader is null ||
+            riftPortalShader is null)
         {
-            GD.PushError("[EOTR][IMPORT] Required mobile water, foliage or triplanar PBR shader resource is missing.");
+            GD.PushError("[EOTR][IMPORT] Required mobile water, foliage, triplanar PBR or Rift portal shader resource is missing.");
             return;
         }
 
         int waterSurfaces = 0;
         int foliageSurfaces = 0;
         int pbrSurfaces = 0;
+        int riftPortalSurfaces = 0;
         foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
         {
             if (mesh.Mesh is null)
@@ -424,12 +427,42 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 bool isWater = meshLooksLikeWater ||
                     identity.Contains("River_Enamel", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Water", StringComparison.OrdinalIgnoreCase);
+                bool isRiftPortal = identity.Contains("RiftPortal", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("PortalSurface", StringComparison.OrdinalIgnoreCase);
                 bool isWindFoliage = meshLooksLikeFoliage ||
                     identity.Contains("Deep_Foliage", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Forest_Canopy", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Fern_Green", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Foliage", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Leaf", StringComparison.OrdinalIgnoreCase);
+
+                if (isRiftPortal)
+                {
+                    var portal = new ShaderMaterial
+                    {
+                        Shader = riftPortalShader,
+                        ResourceName = "EOTR_HollowCitadel_RiftPortal_Mobile"
+                    };
+                    Color sourceColor = source is StandardMaterial3D standardPortal
+                        ? standardPortal.AlbedoColor
+                        : new Color(.22f, .045f, .72f, 1f);
+                    Color sourceEmission = source is StandardMaterial3D emittedPortal &&
+                        emittedPortal.EmissionEnabled
+                            ? emittedPortal.Emission
+                            : new Color(.34f, .07f, 1f, 1f);
+                    portal.SetShaderParameter("portal_color", sourceColor);
+                    portal.SetShaderParameter("core_color", new Color(.68f, .42f, 1f, 1f));
+                    portal.SetShaderParameter("rim_color", sourceEmission);
+                    portal.SetShaderParameter("portal_intensity", 2.7f);
+                    portal.SetShaderParameter("vortex_speed", .31f);
+                    portal.SetShaderParameter("swirl_scale", 7.8f);
+                    portal.SetShaderParameter("distortion_strength", .075f);
+                    mesh.SetSurfaceOverrideMaterial(surface, portal);
+                    riftPortalSurfaces++;
+                    mesh.SetMeta("eotr_animated_rift_portal", true);
+                    mesh.AddToGroup("world_rift_portal", true);
+                    continue;
+                }
 
                 if (isWater)
                 {
@@ -544,17 +577,21 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         root.SetMeta("eotr_water_shader_surface_count", waterSurfaces);
         root.SetMeta("eotr_wind_foliage_surface_count", foliageSurfaces);
         root.SetMeta("eotr_triplanar_pbr_surface_count", pbrSurfaces);
+        root.SetMeta("eotr_rift_portal_surface_count", riftPortalSurfaces);
         string importedRootName = root.Name.ToString();
+        bool portalExpected = importedRootName.Contains("HollowCitadel", StringComparison.OrdinalIgnoreCase);
         bool waterExpected =
             importedRootName.Contains("VerdantReach", StringComparison.OrdinalIgnoreCase) ||
             importedRootName.Contains("DrownedMire", StringComparison.OrdinalIgnoreCase);
+        if (portalExpected && riftPortalSurfaces == 0)
+            GD.PushError("[EOTR][IMPORT] Hollow Citadel is missing its animated Rift portal surface.");
         if ((waterExpected && waterSurfaces == 0) || foliageSurfaces == 0 || pbrSurfaces == 0)
         {
-            GD.PushWarning($"[EOTR][IMPORT] Required biome shader coverage incomplete: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}.");
+            GD.PushWarning($"[EOTR][IMPORT] Required biome shader coverage incomplete: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}, rift portal={riftPortalSurfaces} (expected={portalExpected}).");
         }
         else
         {
-            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}.");
+            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}, rift portal={riftPortalSurfaces} (expected={portalExpected}).");
         }
     }
 
