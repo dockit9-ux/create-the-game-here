@@ -12,6 +12,28 @@ public partial class MobilePerformanceProfile : Node
 {
     public static MobilePerformanceProfile Instance { get; private set; } = null!;
 
+    private const double DrsWindowSeconds = 2.0;
+    private const double DrsSlowFrameThreshold = 1.20;
+    private const float DrsStepDown = .05f;
+    private const float DrsStepUp = .025f;
+
+    private Viewport? _rootViewport;
+    private float _configuredScale = 1f;
+    private float _runtimeScale = 1f;
+    private float _minimumScale = .62f;
+    private string _appliedPreset = "";
+    private bool _drsInitialized;
+    private double _drsWindowClock;
+    private double _drsCooldown;
+    private double _stableHeadroomClock;
+    private double _cpuProcessTimeSum;
+    private int _drsWindowFrames;
+    private int _drsSlowFrames;
+
+    public float DynamicResolutionScale => _runtimeScale;
+    public float MissedFrameRatio { get; private set; }
+    public bool AdaptiveResolutionAvailable => OS.HasFeature("android");
+
     public override void _EnterTree() => Instance = this;
 
     public override void _Ready()
@@ -120,12 +142,33 @@ public partial class MobilePerformanceProfile : Node
             _ => scale
         };
 
-        Viewport viewport = GetTree().Root.GetViewport();
+        float minimumScale = preset switch
+        {
+            "low" => .55f,
+            "medium" => .62f,
+            "high" => .68f,
+            _ => .72f
+        };
+        bool profileChanged = !_drsInitialized ||
+            !string.Equals(_appliedPreset, preset, StringComparison.Ordinal) ||
+            Math.Abs(scale - _configuredScale) > .001f;
 
-        // The Android project uses the Mobile renderer. Its portable scaling path
-        // is bilinear; Forward+-only FSR upscalers are deliberately not selected.
-        viewport.Set("scaling_3d_mode", 0);
-        viewport.Scaling3DScale = scale;
+        _configuredScale = scale;
+        _minimumScale = Math.Min(minimumScale, _configuredScale);
+        if (profileChanged)
+            _runtimeScale = _configuredScale;
+        else
+            _runtimeScale = Math.Clamp(_runtimeScale, _minimumScale, _configuredScale);
+
+        _appliedPreset = preset;
+        _drsInitialized = true;
+        _rootViewport = GetTree().Root.GetViewport();
+
+        // Godot 4.8's built-in FSR1/FSR2 modes are Forward+-only. This Android
+        // project deliberately stays on the Mobile renderer, so DRS uses its
+        // supported bilinear path rather than silently enabling an unsupported mode.
+        _rootViewport.Set("scaling_3d_mode", 0);
+        _rootViewport.Scaling3DScale = _runtimeScale;
 
         int antiAliasingMode = Math.Clamp(state.AntiAliasingMode, 0, 5);
         int msaa = antiAliasingMode switch
@@ -178,8 +221,79 @@ public partial class MobilePerformanceProfile : Node
             $"anisotropy={state.AnisotropicFilteringLevel}, shadows={state.ShadowsEnabled}.");
     }
 
+    public override void _Process(double delta)
+    {
+        if (!AdaptiveResolutionAvailable || !_drsInitialized ||
+            !double.IsFinite(delta) || delta <= 0 ||
+            _rootViewport is null || !GodotObject.IsInstanceValid(_rootViewport))
+            return;
+
+        int targetFps = GameState.Instance.TargetFrameRate is 30 or 60 or 90 or 120
+            ? GameState.Instance.TargetFrameRate
+            : 60;
+        double frameBudget = 1.0 / targetFps;
+        double frameTime = delta;
+
+        _drsWindowClock += frameTime;
+        _drsWindowFrames++;
+        if (frameTime > frameBudget * DrsSlowFrameThreshold)
+            _drsSlowFrames++;
+
+        double processSeconds = Performance.GetMonitor(Performance.Monitor.TimeProcess);
+        if (double.IsFinite(processSeconds) && processSeconds > 0)
+            _cpuProcessTimeSum += processSeconds;
+
+        if (_drsWindowClock < DrsWindowSeconds)
+            return;
+
+        MissedFrameRatio = _drsWindowFrames > 0
+            ? (float)_drsSlowFrames / _drsWindowFrames
+            : 0f;
+        double averageCpuProcess = _drsWindowFrames > 0
+            ? _cpuProcessTimeSum / _drsWindowFrames
+            : 0;
+        double budgetCpuRatio = averageCpuProcess / frameBudget;
+
+        _drsCooldown = Math.Max(0, _drsCooldown - _drsWindowClock);
+        bool gpuPressureLikely = budgetCpuRatio < .70;
+        bool cpuHeadroomAvailable = budgetCpuRatio < .42;
+
+        if (MissedFrameRatio >= .12f && gpuPressureLikely &&
+            _runtimeScale > _minimumScale + .001f && _drsCooldown <= 0)
+        {
+            _runtimeScale = Math.Max(_minimumScale, _runtimeScale - DrsStepDown);
+            _rootViewport.Scaling3DScale = _runtimeScale;
+            _drsCooldown = 3.0;
+            _stableHeadroomClock = 0;
+            GD.Print($"[EOTR][DRS] GPU-bound frame misses detected; 3D scale lowered to {_runtimeScale:0.00}.");
+        }
+        else if (MissedFrameRatio <= .01f && cpuHeadroomAvailable &&
+            _runtimeScale < _configuredScale - .001f)
+        {
+            _stableHeadroomClock += _drsWindowClock;
+            if (_stableHeadroomClock >= 8.0 && _drsCooldown <= 0)
+            {
+                _runtimeScale = Math.Min(_configuredScale, _runtimeScale + DrsStepUp);
+                _rootViewport.Scaling3DScale = _runtimeScale;
+                _drsCooldown = 4.0;
+                _stableHeadroomClock = 0;
+                GD.Print($"[EOTR][DRS] Sustained frame headroom; 3D scale restored to {_runtimeScale:0.00}.");
+            }
+        }
+        else
+        {
+            _stableHeadroomClock = 0;
+        }
+
+        _drsWindowClock = 0;
+        _drsWindowFrames = 0;
+        _drsSlowFrames = 0;
+        _cpuProcessTimeSum = 0;
+    }
+
     public override void _ExitTree()
     {
+        _rootViewport = null;
         if (GameState.Instance is not null && GodotObject.IsInstanceValid(GameState.Instance))
             GameState.Instance.SettingsChanged -= Apply;
         if (Instance == this)

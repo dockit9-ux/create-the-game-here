@@ -47,6 +47,23 @@ class MobileGraphicsSettingsTests(unittest.TestCase):
         self.assertIn("activeUrp.renderScale = renderScale", source)
         self.assertIn("QualitySettings.lodBias = presetLodBias * lodDetailScale", source)
 
+    def test_android_mobile_renderer_uses_hysteretic_dynamic_resolution_scaling(self):
+        profile = (ROOT / "godot/Scripts/Systems/MobilePerformanceProfile.cs").read_text(encoding="utf-8")
+        diagnostics = (ROOT / "godot/Scripts/UI/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")
+
+        self.assertIn("AdaptiveResolutionAvailable => OS.HasFeature(\"android\")", profile)
+        self.assertIn("DrsWindowSeconds", profile)
+        self.assertIn("DrsSlowFrameThreshold", profile)
+        self.assertIn("Performance.Monitor.TimeProcess", profile)
+        self.assertIn("MissedFrameRatio >= .12f", profile)
+        self.assertIn("MissedFrameRatio <= .01f", profile)
+        self.assertIn("gpuPressureLikely", profile)
+        self.assertIn("cpuHeadroomAvailable", profile)
+        self.assertIn("_rootViewport.Scaling3DScale = _runtimeScale", profile)
+        self.assertIn("Dynamic 3D scale", diagnostics)
+        self.assertIn("دقة العرض الديناميكية", diagnostics)
+        self.assertIn("Forward+-only FSR", profile)
+
     def test_display_options_are_reachable_from_bilingual_settings_ui(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
         for ui_label in (

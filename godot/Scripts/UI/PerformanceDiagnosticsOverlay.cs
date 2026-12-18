@@ -168,6 +168,9 @@ public partial class PerformanceDiagnosticsOverlay : Control
         float managedMemoryMb = GC.GetTotalMemory(false) / (1024f * 1024f);
         string qualityPreset = GameState.Instance.QualityPreset;
         int targetFps = GameState.Instance.TargetFrameRate;
+        float dynamicResolution = MobilePerformanceProfile.Instance?.DynamicResolutionScale ??
+            GameState.Instance.RenderScale;
+        float missedFrameRatio = MobilePerformanceProfile.Instance?.MissedFrameRatio ?? 0f;
 
         _metrics.Text = english
             ? $"FPS: {fps:0.0}  |  Frame: {averageFrameSeconds * 1000:0.00} ms\n" +
@@ -181,6 +184,7 @@ public partial class PerformanceDiagnosticsOverlay : Control
               $"Audio voices SFX/Dialog: {soundVoices}/{dialogueVoices}  |  underruns: {audioUnderruns}\n" +
               $"Hit-stop: {(hitStopActive ? "ACTIVE" : "off")}  |  GC: {managedMemoryMb:0.0} MB\n" +
               $"Quality: {qualityPreset}  |  Target FPS: {targetFps}\n" +
+              $"Dynamic 3D scale: {dynamicResolution:0.00}  |  missed frames: {missedFrameRatio:P0}\n" +
               $"Pool active: {poolActive}  |  retained: {poolRetained}\n" +
               $"Region: {currentRegion}"
             : $"الإطارات: {fps:0.0}  |  زمن الإطار: {averageFrameSeconds * 1000:0.00} ms\n" +
@@ -194,6 +198,7 @@ public partial class PerformanceDiagnosticsOverlay : Control
               $"قنوات الصوت مؤثرات/حوار: {soundVoices}/{dialogueVoices}  |  انقطاعات: {audioUnderruns}\n" +
               $"Hit-stop: {(hitStopActive ? "نشط" : "متوقف")}  |  GC: {managedMemoryMb:0.0} MB\n" +
               $"الجودة: {qualityPreset}  |  FPS المستهدف: {targetFps}\n" +
+              $"دقة العرض الديناميكية: {dynamicResolution:0.00}  |  الإطارات المتأخرة: {missedFrameRatio:P0}\n" +
               $"Pool active: {poolActive}  |  retained: {poolRetained}\n" +
               $"المنطقة: {currentRegion}";
     }
