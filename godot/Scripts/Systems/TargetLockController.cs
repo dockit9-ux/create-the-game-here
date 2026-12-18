@@ -51,7 +51,15 @@ public partial class TargetLockController : Node
         return true;
     }
 
-    private EnemyCharacter? FindBestTarget()
+    public EnemyCharacter? FindAimAssistTarget()
+    {
+        if (CurrentTarget is not null && GodotObject.IsInstanceValid(CurrentTarget) &&
+            CurrentTarget.IsInsideTree())
+            return CurrentTarget;
+        return FindBestTarget(Math.Min(MaximumLockAngleDegrees, 24f));
+    }
+
+    private EnemyCharacter? FindBestTarget(float? maximumAngleOverride = null)
     {
         EnemyCharacter? best = null;
         float bestScore = float.MaxValue;
@@ -63,7 +71,8 @@ public partial class TargetLockController : Node
             float distance = offset.Length();
             if (distance < .1f || distance > MaximumLockDistance) continue;
             float angle = Mathf.RadToDeg(Mathf.Acos(Mathf.Clamp(forward.Dot(offset.Normalized()), -1, 1)));
-            if (angle > MaximumLockAngleDegrees) continue;
+            float allowedAngle = maximumAngleOverride ?? MaximumLockAngleDegrees;
+            if (angle > allowedAngle) continue;
             float score = distance + angle * .055f;
             if (score >= bestScore) continue;
             bestScore = score;
