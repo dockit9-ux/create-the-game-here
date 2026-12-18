@@ -138,17 +138,18 @@ public static class EotrProceduralPbrTextureFactory
         string ormCompression = GenerateMipmapsAndCompress(
             ormImage, Image.CompressProfile.Compressed);
 
-        var albedo = ImageTexture.CreateFromImage(albedoImage);
-        var normal = ImageTexture.CreateFromImage(normalImage);
-        var orm = ImageTexture.CreateFromImage(ormImage);
-        albedo.ResourceName = $"EOTR_{biome}_{family}_Albedo_ASTC";
-        normal.ResourceName = $"EOTR_{biome}_{family}_Normal_ASTC";
-        orm.ResourceName = $"EOTR_{biome}_{family}_ORM_ASTC";
+        var albedoTexture = ImageTexture.CreateFromImage(albedoImage);
+        var normalTexture = ImageTexture.CreateFromImage(normalImage);
+        var ormTexture = ImageTexture.CreateFromImage(ormImage);
+        albedoTexture.ResourceName = $"EOTR_{biome}_{family}_Albedo_ASTC";
+        normalTexture.ResourceName = $"EOTR_{biome}_{family}_Normal_ASTC";
+        ormTexture.ResourceName = $"EOTR_{biome}_{family}_ORM_ASTC";
 
         if (normalCompression != compression || ormCompression != compression)
             compression = $"mixed ({compression}; normal={normalCompression}; orm={ormCompression})";
 
-        return new ProceduralPbrTextureSet(albedo, normal, orm, biome, family, compression);
+        return new ProceduralPbrTextureSet(
+            albedoTexture, normalTexture, ormTexture, biome, family, compression);
     }
 
     private static string GenerateMipmapsAndCompress(
