@@ -36,6 +36,7 @@ public partial class HeroAnimationDriver : Node
     private bool _upperActionLocked;
     private string _upperLockedState = "";
     private int _upperBodyFilterTrackCount;
+    private int _visualDetailPieceCount;
     private readonly HashSet<string> _upperBodyMatchedBoneNames =
         new(StringComparer.OrdinalIgnoreCase);
     private static readonly string[] RequiredUpperBodyTrackBones =
@@ -78,6 +79,7 @@ public partial class HeroAnimationDriver : Node
     public bool IsActionLocked => _actionLocked || _upperActionLocked;
     public bool IsUpperBodyActionActive => _upperActionLocked;
     public int UpperBodyFilterTrackCount => _upperBodyFilterTrackCount;
+    public int VisualDetailPieceCount => _visualDetailPieceCount;
     public IReadOnlyCollection<string> UpperBodyMatchedBoneNames =>
         _upperBodyMatchedBoneNames;
     public string MatchedUpperBodyBoneNames =>
@@ -143,6 +145,7 @@ public partial class HeroAnimationDriver : Node
         _upperActionLocked = false;
         _upperLockedState = "";
         _upperBodyFilterTrackCount = 0;
+        _visualDetailPieceCount = 0;
         _upperBodyMatchedBoneNames.Clear();
         _footPlacementModifier = null;
         _footTargetsRoot = null;
@@ -188,6 +191,8 @@ public partial class HeroAnimationDriver : Node
             return;
         }
 
+        _visualDetailPieceCount = HeroVisualDetailLayer.Apply(
+            _boundSkeleton, originalModel.Name.ToString());
         SetupFootPlacementIK(originalModel);
         _playback!.Start(LocomotionState);
         _upperPlayback!.Start(UpperIdleState);

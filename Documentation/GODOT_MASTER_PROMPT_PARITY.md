@@ -208,3 +208,11 @@ The 47.07 MB APK is a historical Godot/.NET ARM64 debug package, not a measureme
 ## Regional LOD acceptance update (2026-12-18)
 
 The acceptance contract now matches the intended scene architecture. Each expanded region's resident scene keeps LOD1 and LOD2 HLOD plus its original terrain collision. LOD0 is stored as 16 separate spatial PackedScenes and must be catalogued as a complete 4x4 batch. This avoids forcing the monolithic LOD0 mesh into memory while the streamed near-field cells are active.
+
+
+## Rig-attached hero detail pass (2026-12-18)
+
+- A runtime-only visual layer is attached to the imported hero's original Skeleton3D with BoneAttachment3D. It adds face/eye components, collar and chest sigils, shoulder armour, forearm and shin guards, segmented waist panels and a cloth mantle.
+- The mantle is a 10x10 mesh surface animated with a sampler-free spatial shader on the GPU. Each transformation form has an independent palette and mantle silhouette/length.
+- The original Blender FBX, skin, AnimationPlayer clip library, AnimationTree, upper-body action mask and foot IK remain authoritative. The extra detail is added after the original tree is bound and performs no CPU per-vertex updates.
+- This is a mobile-cost visual enhancement layer, not a final replacement for sculpted hero meshes, facial capture or physical-device acceptance.

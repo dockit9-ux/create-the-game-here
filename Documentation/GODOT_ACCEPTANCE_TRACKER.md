@@ -235,3 +235,8 @@ Run #681 proved all 64 unique chunk FBXs re-imported, but derived scene construc
 ## Run #682 test-contract correction
 
 Run #682 passed C# compilation, full 137-FBX import, generated 4/4 expanded region scenes, 42 derived scenes, 25 ASTC PBR map families and the 64 chunk PackedScene lookup assertion. Four legacy smoke assertions failed because they still required a resident monolithic LOD0 node; the streamed architecture correctly keeps only LOD1/LOD2 HLOD in the resident region scene. The helper now checks this new contract explicitly: no monolithic LOD0, both HLOD levels, collision, and the complete spatial chunk catalog. No APK was exported.
+
+
+## Hero rig-attached detail layer
+
+The new runtime detail layer adds face/eye elements, layered armour, waist panels and a form-specific GPU-wind cape to the original Skeleton3D. Before acceptance it must compile under Godot 4.8 Mono, import the cloth shader without errors, and pass Python source regressions plus Godot gameplay/save smoke tests. Android frame/thermal and visual review remain open.
