@@ -235,7 +235,32 @@ jobs:
           missing = [path for path in required if not Path(path).is_file() or Path(path).stat().st_size == 0]
           if missing:
               raise SystemExit("Godot did not generate all source-derived scenes: " + ", ".join(missing))
-          print(f"Verified {len(required)} source-derived hero, region and actor scenes.")
+          # The import log is also a content gate: source-level markers alone do not
+          # prove that each biome's material surfaces received real packed textures.
+          pbr_lines = [line for line in log if "[EOTR][PBR_TEXTURES] Generated " in line]
+          required_biomes = (
+              "verdant_reach", "ember_scar", "frostveil",
+              "drowned_mire", "hollow_citadel",
+          )
+          for biome in required_biomes:
+              for family in ("terrain", "foliage"):
+                  marker = f"Generated {biome}/{family}:"
+                  if not any(marker in line for line in pbr_lines):
+                      raise SystemExit(f"Missing imported PBR texture set: {biome}/{family}")
+          bad_compression = [
+              line for line in pbr_lines
+              if "ASTC-6x6" not in line
+              or "normal=ASTC-4x4 normal" not in line
+              or "orm=ASTC-6x6" not in line
+              or "RGBA fallback" in line
+          ]
+          if bad_compression:
+              raise SystemExit("PBR texture import did not use the required Android ASTC formats: " +
+                               " | ".join(bad_compression))
+          print(
+              f"Verified {len(required)} source-derived hero, region and actor scenes; "
+              f"{len(pbr_lines)} tileable ASTC material-family sets across all five biomes."
+          )
           PY
       - name: Run Godot C# gameplay and save smoke tests (no APK)
         if: steps.region-art.outputs.ready == 'true'

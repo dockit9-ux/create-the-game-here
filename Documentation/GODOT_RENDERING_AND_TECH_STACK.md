@@ -102,6 +102,15 @@ Project rules:
 - The shader uses additive blending and emission for the Rift glow; the three LOD meshes use the same shader path so the energy animation remains consistent while geometry detail changes.
 - The headless renderer validates import assignment and resource parsing; actual visual appearance, transparency ordering, sustained GPU cost and frame pacing still require the Realme X2 Pro device acceptance pass.
 
+## 9. Deterministic tileable biome PBR maps (2026-12-18)
+
+- The Godot import plugin now creates and assigns a cached PBR texture set for each biome/material family. The generated 256x256 maps are deterministic and tileable; they supplement preserved Blender/FBX material colors and any source textures rather than replacing source art.
+- Families: terrain, stone, bark, foliage, metal and crystal. Each set contains albedo, tangent-space normal and packed ORM maps. ORM layout is R=ambient occlusion, G=roughness, B=metallic.
+- Import-time mipmaps are generated before ASTC compression. CI currently verifies ASTC 6x6 for albedo/ORM and ASTC 4x4 for normal maps. ETC2 is a fallback when ASTC compression is unavailable; an RGBA fallback is logged and rejected by the release source-validation workflow.
+- Terrain surfaces use world-space triplanar projection so slopes and rock faces do not stretch UVs. Non-terrain surfaces use authored UVs and material-family scale settings. The same maps feed the wind-enabled foliage material.
+- Successful Godot 4.8 headless import on 2026-12-18 reported generated terrain and foliage texture families for all five biomes and assigned the map-backed PBR shader to imported region LOD surfaces. The workflow now asserts these material families and compression formats rather than relying only on source-code tests.
+- This is a reliable mobile PBR foundation, not a claim that the procedural maps equal hand-authored 2K/4K artist textures or that final surface quality is device-approved. Final visual assessment, texture density, anisotropy, GPU bandwidth and sustained thermal performance still require a Realme X2 Pro run.
+
 ## 5. Physics: Jolt
 
 Jolt is selected explicitly as Godot's built-in 3D physics engine. It has been integrated as an engine option since Godot 4.4, so the project does not need an external Jolt plugin or paid package.

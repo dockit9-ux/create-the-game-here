@@ -157,6 +157,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("use_orm_texture", foliage)
         self.assertIn("NORMAL_MAP", foliage)
         self.assertIn("ORM(AO=R/Roughness=G/Metallic=B)", factory)
+        workflow = read(".github/workflows/godot-source-validation.yml")
+        self.assertIn('"verdant_reach", "ember_scar", "frostveil"', workflow)
+        self.assertIn('"drowned_mire", "hollow_citadel"', workflow)
+        self.assertIn("Generated {biome}/{family}", workflow)
+        self.assertIn("normal=ASTC-4x4 normal", workflow)
+        self.assertIn("orm=ASTC-6x6", workflow)
 
     def test_all_five_biomes_stream_multimesh_ground_cover_through_worker_thread_pool(self):
         streamer = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
