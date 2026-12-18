@@ -59,7 +59,7 @@ public partial class RegionalFoliageStreamer : Node3D
     private sealed class ChunkJob
     {
         public required ChunkRequest Request { get; init; }
-        public required int TaskId { get; set; }
+        public required long TaskId { get; set; }
         public ChunkBuildResult? Result { get; set; }
         public string Failure { get; set; } = "";
     }
@@ -262,7 +262,7 @@ public partial class RegionalFoliageStreamer : Node3D
                 _jobs.ContainsKey(request.Key))
                 continue;
 
-            var job = new ChunkJob { Request = request, TaskId = -1 };
+            var job = new ChunkJob { Request = request, TaskId = -1L };
             try
             {
                 job.TaskId = WorkerThreadPool.AddTask(

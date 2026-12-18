@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Tests;
 
