@@ -62,7 +62,8 @@ class MobileGraphicsSettingsTests(unittest.TestCase):
         self.assertIn("_rootViewport.Scaling3DScale = _runtimeScale", profile)
         self.assertIn("Dynamic 3D scale", diagnostics)
         self.assertIn("دقة العرض الديناميكية", diagnostics)
-        self.assertIn("Forward+-only FSR", profile)
+        self.assertIn("FSR1/FSR2 modes are Forward+-only", profile)
+        self.assertIn('scaling_3d_mode", 0', profile)
 
     def test_display_options_are_reachable_from_bilingual_settings_ui(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Settings/GameSettingsController.cs").read_text(encoding="utf-8")
