@@ -194,7 +194,6 @@ public partial class GameplayHud : CanvasLayer
     private void BuildInterface()
     {
         var root = new Control();
-        _hudRoot = root;
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         root.MouseFilter = Control.MouseFilterEnum.Pass;
         AddChild(root);
@@ -205,6 +204,7 @@ public partial class GameplayHud : CanvasLayer
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         safeRoot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _hudRoot = safeRoot;
         root.AddChild(safeRoot);
         PremiumCanvasUIFactory.ApplySafeArea(safeRoot);
 
