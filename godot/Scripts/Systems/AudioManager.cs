@@ -87,6 +87,13 @@ public partial class AudioManager : Node
     private string _weatherId = "clear";
     private double _musicClock;
     private double _ambienceClock;
+    private double _nextWildlifeCallTime = 3.8;
+    private double _wildlifeCallStartTime = -1.0;
+    private double _wildlifeCallEndTime = -1.0;
+    private double _wildlifeCallPhase;
+    private float _wildlifeCallStartFrequency;
+    private float _wildlifeCallEndFrequency;
+    private float _wildlifeCallAmplitude;
     private double _combatRemaining;
     private double _transformationRemaining;
     private double _weatherRefreshRemaining;
@@ -410,6 +417,10 @@ public partial class AudioManager : Node
 
         _regionId = normalized;
         _ambienceClock = 0;
+        _wildlifeCallStartTime = -1.0;
+        _wildlifeCallEndTime = -1.0;
+        _wildlifeCallPhase = 0;
+        _nextWildlifeCallTime = 2.8;
         PlayOneShot("ui_confirm", .55f);
     }
 
@@ -420,6 +431,11 @@ public partial class AudioManager : Node
             return;
 
         _weatherId = normalized;
+        // Severe weather suppresses wildlife calls without disabling the regional
+        // ambience bed or reallocating any audio voice/buffer.
+        _nextWildlifeCallTime = Math.Max(
+            _nextWildlifeCallTime,
+            _ambienceClock + GetWildlifeWeatherDelay(normalized));
         string cue = normalized switch
         {
             "clear" => "weather_clear",
@@ -663,7 +679,12 @@ public partial class AudioManager : Node
                 _ => 0f
             };
 
-            float sample = (lowDrone + harmonic + noise + weatherLayer + regionAccent) * _ambienceGain;
+            if (_ambienceClock >= _nextWildlifeCallTime)
+                BeginAmbientWildlifeCall(_ambienceClock);
+
+            float wildlifeCall = SampleAmbientWildlifeCall(_ambienceClock);
+            float sample = (lowDrone + harmonic + noise + weatherLayer +
+                regionAccent + wildlifeCall) * _ambienceGain;
             float stereoDrift = Mathf.Sin(t * .13f + baseFrequency) * .045f * _ambienceGain;
             _ambiencePlayback.PushFrame(new Vector2(
                 Mathf.Clamp(sample - stereoDrift, -.8f, .8f),
@@ -671,6 +692,78 @@ public partial class AudioManager : Node
             _ambienceClock += secondsPerFrame;
         }
     }
+
+    private void BeginAmbientWildlifeCall(double startTime)
+    {
+        float variation = (NextNoise() + 1f) * .5f;
+        bool severeWeather = _weatherId is
+            "blizzard" or "rift_storm" or "volcanic_ash" or "eclipse";
+        float baseFrequency = GetWildlifeBirdBaseFrequency(_regionId);
+        float duration = .29f + variation * .24f;
+
+        _wildlifeCallStartTime = startTime;
+        _wildlifeCallEndTime = startTime + duration;
+        _wildlifeCallPhase = 0.0;
+        _wildlifeCallStartFrequency = baseFrequency * (.92f + variation * .16f);
+        _wildlifeCallEndFrequency = _wildlifeCallStartFrequency *
+            (.64f + variation * .22f);
+        _wildlifeCallAmplitude = severeWeather
+            ? .0065f
+            : .014f + variation * .009f;
+
+        float interval = severeWeather
+            ? 13.5f + variation * 8.0f
+            : _weatherId is "rain" or "wind" or "fog"
+                ? 7.2f + variation * 5.2f
+                : 5.0f + variation * 4.2f;
+        _nextWildlifeCallTime = _wildlifeCallEndTime + interval;
+    }
+
+    private float SampleAmbientWildlifeCall(double time)
+    {
+        if (_wildlifeCallStartTime < 0 ||
+            time < _wildlifeCallStartTime ||
+            time >= _wildlifeCallEndTime)
+            return 0f;
+
+        float duration = (float)(_wildlifeCallEndTime - _wildlifeCallStartTime);
+        float progress = Mathf.Clamp(
+            (float)((time - _wildlifeCallStartTime) / duration), 0f, 1f);
+        float attack = Mathf.Clamp(progress * 18f, 0f, 1f);
+        float release = Mathf.Clamp((1f - progress) * 10f, 0f, 1f);
+        float envelope = attack * release;
+        float frequency = Mathf.Lerp(
+            _wildlifeCallStartFrequency,
+            _wildlifeCallEndFrequency,
+            Mathf.Pow(progress, .72f));
+        frequency += MathF.Sin(progress * Mathf.Tau * 2f) * 42f;
+        _wildlifeCallPhase += Math.PI * 2.0 * frequency / MixRate;
+
+        float carrier = (float)Math.Sin(_wildlifeCallPhase);
+        float overtone = (float)Math.Sin(_wildlifeCallPhase * 2.63) * .18f;
+        float trill = .52f + .48f * MathF.Sin(progress * Mathf.Tau * 3f);
+        return (carrier * .82f + overtone) * envelope * trill *
+            _wildlifeCallAmplitude;
+    }
+
+    public static float GetWildlifeBirdBaseFrequency(string regionId) =>
+        GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "verdant_reach" => 2180f,
+            "ember_scar" => 1240f,
+            "frostveil" => 1840f,
+            "drowned_mire" => 960f,
+            "hollow_citadel" => 1420f,
+            _ => 1700f
+        };
+
+    private static float GetWildlifeWeatherDelay(string weather) =>
+        weather switch
+        {
+            "blizzard" or "rift_storm" or "volcanic_ash" or "eclipse" => 14f,
+            "rain" or "wind" or "fog" => 7f,
+            _ => 2.2f
+        };
 
     private void FillSfxBuffer()
     {

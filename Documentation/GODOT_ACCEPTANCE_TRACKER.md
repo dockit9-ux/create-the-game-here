@@ -250,3 +250,8 @@ The first run after adding hero details ran 334 tests: 333 passed and one source
 ## Ambient wildlife implementation (pending run #691)
 
 Every region now attaches one biome-specific bird flock through a MultiMesh and GPU wing-animation shader. C# and Python tests assert that its count scales with Android quality, weather affects its flight profile, one flock uses no rigid-body/node-per-bird simulation and all five region species identities are selected. Target-device frame-time, visibility distance and thermal cost remain unmeasured; this does not close full animal-ecosystem requirements.
+
+
+## Ambient wildlife audio (pending run #692)
+
+Procedural bird chirps are mixed into the existing Ambience generator using the current ambience slider and region-specific frequency profiles. Weather changes call cadence and loudness. The implementation must pass repository tests, C# compile, Godot import and gameplay/save smoke tests. Final recorded bird calls and physical-device audio balance remain open.

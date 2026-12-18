@@ -236,3 +236,8 @@ The dynamic grass and wildflower MultiMeshes now use the cached biome foliage ma
 - The flock is a single MultiMesh draw call with per-instance colour/phase and GPU vertex-wing animation. Its V formation follows a smooth orbit around the player at a terrain-relative altitude; weather changes altitude, flight path speed and wing cadence.
 - Low/Medium/High/Ultra tiers cap the number of visible birds from 2–14. The flock is non-physical (no collision bodies, navigation agents or per-bird Nodes), is hidden when its region is not committed and rebuilds on quality changes.
 - This is ambient aerial wildlife, not a complete animal ecosystem. Ground mammals, predators/prey interactions, flocking AI, nests, animal quests and recorded animal calls remain future acceptance items; the flock's appearance and visual distance need Android device review.
+
+
+## Ambient bird-call synthesis (2026-12-18)
+
+A small set of original procedural chirps now mixes directly into the regional Ambience stream. The five biomes use distinct frequency profiles; severe weather suppresses call frequency and loudness. The layer reuses the existing AudioStreamGenerator and Ambience gain, so it adds no audio player per flock or bird. This is a procedural ambience foundation, not final recorded wildlife audio or voice performance.
