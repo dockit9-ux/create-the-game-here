@@ -1353,7 +1353,7 @@ public partial class TestRunner : Node
             "unity_pool_reuses_projectile_component_and_restores_collision_activation_state");
         Check(await TestDelayedPoolReleaseDoesNotReturnReusedLease(),
             "unity_delayed_pool_release_does_not_return_a_newer_reused_lease");
-        Check(SaveService.SlotCount == 3 && SaveService.CurrentSchemaVersion == 2,
+        Check(SaveService.SlotCount == 3 && SaveService.CurrentSchemaVersion == 3,
             "unity_save_service_preserves_three_slots_and_current_schema_contract");
         Check(TestTransformationSaveIdentityAndInvalidValues(),
             "unity_transformation_save_uses_form_identity_ignores_invalid_values_and_keeps_introductory_form_unlocked");
