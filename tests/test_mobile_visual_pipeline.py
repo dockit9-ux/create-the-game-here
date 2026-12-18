@@ -48,6 +48,9 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("SaveCompleted?.Invoke(slot, succeeded, message)", save)
         self.assertIn("TestWorkerThreadSaveRoundTrip", runner)
         self.assertIn("SaveService.Instance.QueueSaveSlot(slot)", runner)
+        self.assertIn('File.WriteAllText(primaryPath, "{ interrupted-save")', runner)
+        self.assertIn("File.Exists(backupPath)", runner)
+        self.assertIn("state.PlayerPosition.IsEqualApprox(firstPosition)", runner)
 
     def test_mobile_regions_use_bounded_once_only_reflection_probes(self):
         builder = read("godot/Scripts/World/WorldBuilder.cs")

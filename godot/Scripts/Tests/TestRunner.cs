@@ -1624,29 +1624,62 @@ public partial class TestRunner : Node
         const int slot = 2;
         GameState state = GameState.Instance;
         PlayerSnapshot original = state.Capture();
-        Vector3 expectedPosition = new(44f, 2.5f, -36f);
+        string saveDirectory = Path.Combine(OS.GetUserDataDir(), "saves");
+        string primaryPath = Path.Combine(saveDirectory, $"slot_{slot}.json");
+        string backupPath = primaryPath + ".bak";
+        string[] savePaths =
+        [
+            primaryPath,
+            backupPath,
+            primaryPath + ".tmp",
+            backupPath + ".tmp"
+        ];
+
+        var originalFiles = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        foreach (string path in savePaths)
+            if (File.Exists(path))
+                originalFiles[path] = File.ReadAllBytes(path);
+
+        Vector3 firstPosition = new(44f, 2.5f, -36f);
+        Vector3 secondPosition = new(-28f, 3.5f, 41f);
 
         try
         {
-            state.PlayerPosition = expectedPosition;
+            state.PlayerPosition = firstPosition;
             if (!SaveService.Instance.QueueSaveSlot(slot))
                 return false;
 
             for (int frame = 0; frame < 120 && SaveService.Instance.IsAsyncSavePending; frame++)
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-            if (SaveService.Instance.IsAsyncSavePending || !SaveService.Instance.HasSlot(slot))
+            if (SaveService.Instance.IsAsyncSavePending ||
+                !SaveService.Instance.HasSlot(slot) ||
+                !File.Exists(primaryPath))
                 return false;
 
+            // Commit a second valid primary so the first worker save becomes the
+            // backup. Corrupt only the primary to emulate power loss / truncation.
+            state.PlayerPosition = secondPosition;
+            if (!SaveService.Instance.SaveSlot(slot) || !File.Exists(backupPath))
+                return false;
+
+            File.WriteAllText(primaryPath, "{ interrupted-save");
             state.PlayerPosition = Vector3.Zero;
             if (!SaveService.Instance.LoadSlot(slot))
                 return false;
 
-            return state.PlayerPosition.IsEqualApprox(expectedPosition);
+            return state.PlayerPosition.IsEqualApprox(firstPosition);
         }
         finally
         {
             state.Restore(original);
+            foreach (string path in savePaths)
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+                if (originalFiles.TryGetValue(path, out byte[]? bytes))
+                    File.WriteAllBytes(path, bytes);
+            }
         }
     }
 
