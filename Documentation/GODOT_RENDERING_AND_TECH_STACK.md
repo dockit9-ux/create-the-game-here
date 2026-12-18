@@ -192,3 +192,24 @@ Until those gates pass, keep the stack lean: Godot C++ runtime + C# / .NET gamep
 - `MainMenuBackdrop` awaits a first menu frame, loads the authored energy-projectile scene and calls `RuntimeObjectPool.WarmSceneAsync`. The pooled projectile is added to the scene tree, hidden, allowed one process frame for the renderer to observe its resources, then returned inactive. This is a targeted first-effect warm-up, not a guarantee that every pipeline or GPU driver variant is precompiled.
 - `PerformanceDiagnosticsOverlay` now reads Godot's cumulative pipeline monitors for Canvas, Mesh, Surface, Draw and Specialization compilations. In particular, monitor increases in Draw during gameplay can indicate a missed pipeline precompile; Canvas has separate first-use behavior; Specialization runs in the background.
 - The counters are cumulative and can remain at zero in exported release builds depending on monitor availability. Compare values before/after a known scene transition and correlate with frame-time captures; do not label them as direct FPS results.
+
+## 12. Four-form layered hero animation (2026-12-18)
+
+- The four hero FBX variants are generated only from the separate Godot Blender derivative source. The original `Tools/Blender` generator, original master .blend, Unity FBX sources and original manifest remain immutable.
+- The source-keying order is important: set the destination frame, then apply the requested pose, then insert pose-bone keyframes. Previously applying the pose before `scene.frame_set()` allowed Blender frame evaluation to overwrite the pose; the exported files had clip names but only two imported upper-body tracks.
+- The fixed Blender 5.2.5 asset workflow verifies the official archive SHA-256, all four hero form exports, 20-bone skeleton metadata and 19 named clips, then verifies original sources are unchanged.
+- In Godot, the AnimationTree root is a BlendTree with a base locomotion/full-body state machine and a parallel upper-action state machine blended through a filtered Blend2 layer. Dodge/transformation/victory/defeat remain full-body; attacks, blocks, parries, casts and interactions use the upper layer while the locomotion BlendSpace2D continues.
+- Godot 4.8 source validation run #50318203387 passed all four hero imports with eight upper-body bone tracks per rig and the attack-plus-moving-locomotion runtime test. This proves the imported track contract and state behavior; it is not a final visual animation review or physical-device acceptance. Hand IK, gaze/facial animation, root-motion validation and complete weapon/form moveset review remain separate work.
+
+## 13. Mobile water shader (2026-12-18)
+
+- Imported Blender river/water surfaces receive a dielectric material (metallic 0, tuned roughness/specular) rather than a nearly metallic blue surface.
+- The mobile spatial shader uses one scene-depth sample to estimate water thickness and depth-based absorption, a bounded single scene-color sample for approximate refraction, and procedural shore/crest foam. The shader avoids ray-marched refraction and unbounded texture sampling.
+- The Godot 4.8 resource-import pass compiled the shader and verified the post-import material stack. Transparent sorting, real water-body geometry, shore alignment, reflections and frame-time impact still need visual review and device profiling.
+
+## 14. Immutable source and Godot derivative asset policy (2026-12-18)
+
+- Immutable Unity sources are verified at their original `Assets/EchoesOfTheRift/Art/Generated` paths and the original Blender source generator/master paths.
+- Godot-only derivatives are independently mutable. Of the 57 FBX transfers, 49 remain byte-identical; four hero FBXs and four Verdant Reach LOD/collision FBXs are regenerated derivative outputs with their own recorded Git blob hashes and byte lengths.
+- Asset acceptance must never require a Godot derivative to retain the stale byte hash of its pre-upgrade copy. It must require the original source hash, a valid derivative output hash, the expected rig/material contract and a successful Godot import.
+

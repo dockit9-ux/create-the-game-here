@@ -159,3 +159,12 @@ Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 - Run #290 [passed](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50069657082): 240 Python tests, Godot 4.8/.NET 10 build, resource import, **220 Godot tests / 0 failures**, and no-APK assertion. It also validates that all 13 catalogue NPCs have original generated portrait scenes available.
 - Remaining: verify portrait camera framing for different body proportions, face visibility and animation on device; check Arabic shaping and line reveal at phone resolution, portrait budget/overdraw, safe-area and touch reachability. The portrait is a single per-conversation viewport, not a recorded cinematic or voice-over.
 - The current narrative remains partial: complete story arcs/branching, voice acting, subtitle cinematics and full NPC quest playthrough have not been accepted. Headless renderer/Jolt/ObjectDB teardown diagnostics also remain.
+
+## Latest no-APK validation and known issues (2026-12-18)
+
+- [Godot source-validation run #50318203387](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50318203387) passed the 313 Python tests, Godot 4.8 Mono/.NET 10 solution build, all 16 additional-region FBX source checks, complete Godot import and **260 Godot C# tests / 0 failures**. No APK was exported.
+- Blender source regeneration corrected the four Godot hero animation FBXs; runtime tests now accept eight upper-body tracks per form and verify attack playback while the locomotion BlendSpace2D remains active.
+- The mobile water shader now compiles during Godot 4.8 import. It uses the supported spatial `VIEWPORT_SIZE` built-in for refraction UV scaling; the CanvasItem-only `SCREEN_PIXEL_SIZE` was rejected by the engine and removed.
+- Remaining verified issue: headless shutdown reports 866 resources still in use and renderer dummy RIDs (352 materials, 2 shaders, 33 meshes, 90 scene instances). This is not hidden or whitelisted. Inspect verbose shutdown details and identify the owning scene/resource lifetime before claiming zero leaks.
+- Not yet verified: Realme X2 Pro install, Vulkan driver behavior, touch/safe-area comfort, actual GPU frame time, 30/60-FPS consistency, memory/thermal/battery behavior and Android pause/force-stop recovery. Release acceptance remains blocked and no APK is to be exported.
+
