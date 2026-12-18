@@ -189,7 +189,7 @@ def terrain_height(region_id, x, y, rng_seed):
     return fortress + plateau + moat
 
 
-def build_terrain(region_id, collection, material, resolution=76, extent=52.0):
+def build_terrain(region_id, collection, material, resolution=160, extent=112.0):
     vertices, faces = [], []
     for row in range(resolution + 1):
         y = (row / resolution - .5) * extent
@@ -291,12 +291,73 @@ def build_ember_scar(collection, materials, rng):
             stone if index % 4 else dark, collection, 1))
     spawn = (-18.0, -18.0, .7)
     add_path(collection, metal, [(-18,-18,1),(-13,-13,1.1),(-8,-7,1.2),(-3,0,1.1)], 1.9, "EmberApproach")
+
+    # The new outer Ashwatch outpost makes the region a traversable landscape,
+    # not a single central arena. The elevated platform, smelter, ore stacks and
+    # beacon are separately authored meshes with the same source PBR materials.
+    watch_x, watch_y = 38.0, 34.0
+    watch_z = terrain_height("ember_scar", watch_x, watch_y, 701)
+    props.append(primitive_cube(
+        "Ember_Ashwatch_Platform", (watch_x, watch_y, watch_z + .42),
+        (10.5, 8.5, .62), dark, collection, .12))
+    for sx in (-4.1, 4.1):
+        for sy in (-3.1, 3.1):
+            props.append(primitive_cube(
+                "Ember_Ashwatch_Pillar", (watch_x + sx, watch_y + sy, watch_z + 3.0),
+                (.72, .72, 5.5), stone, collection, .06))
+    props.append(primitive_cube(
+        "Ember_Ashwatch_Roof", (watch_x, watch_y, watch_z + 6.0),
+        (11.6, 9.4, .62), metal, collection, .10))
+    props.append(primitive_torus(
+        "Ember_Ashwatch_RiftBeacon", (watch_x, watch_y, watch_z + 7.15),
+        1.25, .13, accent))
+    props.append(primitive_cylinder(
+        "Ember_Ashwatch_BeaconSpire",
+        (watch_x, watch_y, watch_z + 6.0),
+        (watch_x, watch_y, watch_z + 9.3),
+        .34, accent, collection, .02, 8))
+    for index, (ox, oy) in enumerate(((-3.0, -1.5), (2.8, -1.2), (0.0, 2.4))):
+        props.append(primitive_ico(
+            f"Ember_Ashwatch_OreStack_{index}",
+            (watch_x + ox, watch_y + oy, watch_z + .95),
+            (1.1, .85, .75), accent if index == 1 else stone, collection, 2))
+    mine_x, mine_y = -40.0, 34.0
+    mine_z = terrain_height("ember_scar", mine_x, mine_y, 702)
+    props.append(primitive_cube(
+        "Ember_ObsidianMine_Foundation", (mine_x, mine_y, mine_z + .38),
+        (9.0, 6.5, .6), dark, collection, .08))
+    for sign in (-1, 1):
+        props.append(primitive_cylinder(
+            "Ember_ObsidianMine_ArchPillar",
+            (mine_x + sign * 3.1, mine_y, mine_z + .55),
+            (mine_x + sign * 3.1, mine_y, mine_z + 4.8),
+            .34, metal, collection, .22, 9))
+    props.append(primitive_cube(
+        "Ember_ObsidianMine_Lintel", (mine_x, mine_y, mine_z + 4.65),
+        (7.0, .9, .62), stone, collection, .06))
+    props.append(primitive_cube(
+        "Ember_ObsidianMine_DarkEntrance", (mine_x, mine_y - .10, mine_z + 2.35),
+        (4.7, .16, 4.1), dark, collection, .04))
+    ember_outer_route = [
+        (-3.0, 0.0, terrain_height("ember_scar", -3.0, 0.0, 703) + .18),
+        (10.0, 12.0, terrain_height("ember_scar", 10.0, 12.0, 704) + .18),
+        (24.0, 23.0, terrain_height("ember_scar", 24.0, 23.0, 705) + .18),
+        (38.0, 34.0, watch_z + .18),
+    ]
+    add_path(collection, metal, ember_outer_route, 2.1, "Ember_Ashwatch_Route")
+    ember_mine_route = [
+        (-3.0, 0.0, terrain_height("ember_scar", -3.0, 0.0, 706) + .18),
+        (-17.0, 12.0, terrain_height("ember_scar", -17.0, 12.0, 707) + .18),
+        (-29.0, 25.0, terrain_height("ember_scar", -29.0, 25.0, 708) + .18),
+        (mine_x, mine_y, mine_z + .18),
+    ]
+    add_path(collection, metal, ember_mine_route, 1.9, "Ember_ObsidianMine_Route")
     return terrain, props, spawn
 
 
 def build_frostveil(collection, materials, rng):
     snow, ice, deep_ice, crystal, metal, ground = materials
-    terrain = build_terrain("frostveil", collection, ground, resolution=84, extent=56.0)
+    terrain = build_terrain("frostveil", collection, ground, resolution=168, extent=112.0)
     props = []
     frost_foliage = pbr_material(
         "EOTR_Frostveil_Foliage", (0.055, 0.19, 0.20, 1),
@@ -353,6 +414,65 @@ def build_frostveil(collection, materials, rng):
         props.append(primitive_ico(f"Crown_Crystal_{index}", (x,y,z+1.2), (.35,.35,1.5), crystal, collection, 1))
     spawn=(-18.0,-17.0,.7)
     add_path(collection, snow, [(-18,-17,1),(-12,-12,1.4),(-7,-5,1.0),(0,2,.7)], 2.1, "Frostveil_Path")
+
+    # Outer Windward Monastery: an elevated destination beyond the central ice
+    # basin, built from stone/ice arches, buttresses, roof plates and blue crystals.
+    mon_x, mon_y = -39.0, 36.0
+    mon_z = terrain_height("frostveil", mon_x, mon_y, 811)
+    props.append(primitive_cube(
+        "Frostveil_WindwardMonastery_Court", (mon_x, mon_y, mon_z + .32),
+        (14.5, 11.5, .55), deep_ice, collection, .12))
+    for sx in (-5.0, 5.0):
+        for sy in (-3.6, 3.6):
+            props.append(primitive_cylinder(
+                "Frostveil_WindwardMonastery_Tower",
+                (mon_x + sx, mon_y + sy, mon_z + .6),
+                (mon_x + sx, mon_y + sy, mon_z + 7.2),
+                .78, ice, collection, .38, 10))
+            props.append(primitive_torus(
+                "Frostveil_WindwardMonastery_Rune",
+                (mon_x + sx, mon_y + sy, mon_z + 5.3),
+                .92, .10, crystal))
+    props.append(primitive_cube(
+        "Frostveil_WindwardMonastery_Roof", (mon_x, mon_y, mon_z + 6.3),
+        (12.2, 9.2, .55), snow, collection, .08))
+    props.append(primitive_cube(
+        "Frostveil_WindwardMonastery_Door", (mon_x, mon_y - 5.82, mon_z + 2.3),
+        (3.2, .16, 4.4), metal, collection, .04))
+    for index in range(9):
+        x = mon_x - 5.4 + index * 1.35
+        z = terrain_height("frostveil", x, mon_y - 7.5, 812 + index)
+        props.append(primitive_ico(
+            f"Frostveil_WindwardMonastery_Crystal_{index:02d}",
+            (x, mon_y - 7.5, z + 1.1),
+            (.28, .28, rng.uniform(.7, 1.6)), crystal, collection, 2))
+    # A separate ridge observatory creates a second skyline target.
+    obs_x, obs_y = 39.0, -36.0
+    obs_z = terrain_height("frostveil", obs_x, obs_y, 830)
+    props.append(primitive_cylinder(
+        "Frostveil_WindwardObservatory_Base",
+        (obs_x, obs_y, obs_z), (obs_x, obs_y, obs_z + 7.8),
+        2.2, deep_ice, collection, 1.35, 12))
+    props.append(primitive_torus(
+        "Frostveil_WindwardObservatory_AuroraRing",
+        (obs_x, obs_y, obs_z + 7.9), 3.4, .16, crystal))
+    props.append(primitive_cube(
+        "Frostveil_WindwardObservatory_Deck",
+        (obs_x, obs_y, obs_z + 3.4), (8.8, 7.0, .42), metal, collection, .06))
+    frost_monastery_route = [
+        (0.0, 2.0, terrain_height("frostveil", 0.0, 2.0, 831) + .18),
+        (-16.0, 15.0, terrain_height("frostveil", -16.0, 15.0, 832) + .18),
+        (-27.0, 26.0, terrain_height("frostveil", -27.0, 26.0, 833) + .18),
+        (mon_x, mon_y, mon_z + .18),
+    ]
+    add_path(collection, snow, frost_monastery_route, 2.2, "Frostveil_Monastery_Route")
+    frost_observatory_route = [
+        (0.0, 2.0, terrain_height("frostveil", 0.0, 2.0, 834) + .18),
+        (16.0, -12.0, terrain_height("frostveil", 16.0, -12.0, 835) + .18),
+        (28.0, -26.0, terrain_height("frostveil", 28.0, -26.0, 836) + .18),
+        (obs_x, obs_y, obs_z + .18),
+    ]
+    add_path(collection, snow, frost_observatory_route, 1.9, "Frostveil_Observatory_Route")
     return terrain, props, spawn
 
 
@@ -364,7 +484,7 @@ def build_drowned_mire(collection, materials, rng):
     moss = pbr_material(
         "EOTR_DrownedMire_Foliage", (0.055, 0.22, 0.105, 1),
         metallic=.015, roughness=.94)
-    terrain = build_terrain("drowned_mire", collection, ground, resolution=80, extent=56.0)
+    terrain = build_terrain("drowned_mire", collection, ground, resolution=160, extent=112.0)
     props=[]
     # Water basins break the low wetland into islands and narrow causeways.
     for index in range(22):
@@ -417,12 +537,76 @@ def build_drowned_mire(collection, materials, rng):
         props.append(primitive_ico(f"Mire_Mushroom_Cap_{index}",(x,y,z+.62),(.38,.38,.16),amber,collection,2))
     spawn=(-18.0,-17.0,.55)
     add_path(collection,wood,[(-18,-17,.8),(-12,-12,1),(-7,-5,.8),(0,2,.6)],2.1,"Mire_Boardwalk")
+
+    # Outer Reedwater Landing expands the wetland into a real traversal space.
+    landing_x, landing_y = 39.0, -36.0
+    landing_z = terrain_height("drowned_mire", landing_x, landing_y, 901)
+    props.append(primitive_cube(
+        "Mire_ReedwaterLanding_MainDock", (landing_x, landing_y, landing_z + .72),
+        (17.0, 5.2, .38), wood, collection, .06))
+    for side in (-1, 1):
+        for index in range(6):
+            x = landing_x - 7.0 + index * 2.8
+            props.append(primitive_cylinder(
+                "Mire_ReedwaterLanding_DockPost",
+                (x, landing_y + side * 1.9, landing_z - 1.7),
+                (x, landing_y + side * 1.9, landing_z + .72),
+                .15, peat, collection, .12, 8))
+    for index, (ox, oy) in enumerate(((-5.8, 7.0), (0.0, 9.0), (6.0, 6.5), (-3.0, -7.0))):
+        x, y = landing_x + ox, landing_y + oy
+        z = terrain_height("drowned_mire", x, y, 902 + index) + 1.0
+        props.append(primitive_cube(
+            f"Mire_ReedwaterLanding_HutPlatform_{index}",
+            (x, y, z), (5.2, 4.4, .38), wood, collection, .06))
+        for post in range(4):
+            px = x + (-2.0 if post % 2 == 0 else 2.0)
+            py = y + (-1.5 if post < 2 else 1.5)
+            props.append(primitive_cylinder(
+                f"Mire_ReedwaterLanding_Stilt_{index}_{post}",
+                (px, py, z - 3.0), (px, py, z),
+                .13, peat, collection, .10, 8))
+        props.append(primitive_cube(
+            f"Mire_ReedwaterLanding_Hut_{index}",
+            (x, y, z + 1.5), (3.7, 3.0, 2.8), wood, collection, .08))
+        props.append(primitive_cylinder(
+            f"Mire_ReedwaterLanding_Roof_{index}",
+            (x, y, z + 2.6), (x, y, z + 4.1),
+            2.2, peat, collection, .03, 6))
+    # An abandoned ferry and broken mast mark the western marsh edge.
+    ferry_x, ferry_y = -40.0, 36.0
+    ferry_z = terrain_height("drowned_mire", ferry_x, ferry_y, 920)
+    props.append(primitive_cube(
+        "Mire_SunkenFerry_Hull", (ferry_x, ferry_y, ferry_z + .72),
+        (11.0, 3.2, .75), peat, collection, .18, rotation=-.12))
+    props.append(primitive_cylinder(
+        "Mire_SunkenFerry_Mast",
+        (ferry_x, ferry_y, ferry_z + .8),
+        (ferry_x - .6, ferry_y + .2, ferry_z + 9.0),
+        .22, wood, collection, .08, 10))
+    props.append(primitive_cube(
+        "Mire_SunkenFerry_TornSail",
+        (ferry_x - .4, ferry_y + .1, ferry_z + 6.0),
+        (3.2, .18, 4.8), amber, collection, .03, rotation=.12))
+    mire_landing_route = [
+        (0.0, 2.0, terrain_height("drowned_mire", 0.0, 2.0, 921) + .28),
+        (16.0, -12.0, terrain_height("drowned_mire", 16.0, -12.0, 922) + .28),
+        (27.0, -26.0, terrain_height("drowned_mire", 27.0, -26.0, 923) + .28),
+        (landing_x, landing_y, landing_z + .28),
+    ]
+    add_path(collection, wood, mire_landing_route, 2.0, "Mire_ReedwaterLanding_Boardwalk")
+    mire_ferry_route = [
+        (0.0, 2.0, terrain_height("drowned_mire", 0.0, 2.0, 924) + .25),
+        (-16.0, 16.0, terrain_height("drowned_mire", -16.0, 16.0, 925) + .25),
+        (-28.0, 27.0, terrain_height("drowned_mire", -28.0, 27.0, 926) + .25),
+        (ferry_x, ferry_y, ferry_z + .25),
+    ]
+    add_path(collection, wood, mire_ferry_route, 1.8, "Mire_SunkenFerry_Boardwalk")
     return terrain,props,spawn
 
 
 def build_hollow_citadel(collection, materials, rng):
     basalt, stone, shadow, rune, metal, ground=materials
-    terrain=build_terrain("hollow_citadel",collection,ground,resolution=76,extent=54.0)
+    terrain=build_terrain("hollow_citadel",collection,ground,resolution=160,extent=112.0)
     props=[]
     rift_foliage = pbr_material(
         "EOTR_HollowCitadel_Foliage", (0.105, 0.095, 0.15, 1),
@@ -614,6 +798,78 @@ def build_hollow_citadel(collection, materials, rng):
         props.append(primitive_ico(f"Citadel_Courtyard_Rubble_{index}",(x, -10+math.sin(index)*1.4,1.0),(.8,1.1,1.6),basalt,collection,1))
     spawn=(-18.0,-18.0,.8)
     add_path(collection,stone,[(-18,-18,1),(-12,-14,1.4),(-6,-9,1.8),(0,-4,2)],2.2,"Citadel_Approach")
+
+    # Outer Ossuary of the Last Vigil provides a large second discovery landmark
+    # outside the original curtain wall, with a courtyard, crypt arches and graves.
+    oss_x, oss_y = 39.0, 36.0
+    oss_z = terrain_height("hollow_citadel", oss_x, oss_y, 1001)
+    props.append(primitive_cube(
+        "Citadel_OuterOssuary_Court", (oss_x, oss_y, oss_z + .30),
+        (16.0, 13.0, .55), shadow, collection, .10))
+    for side in (-1, 1):
+        for index in range(4):
+            x = oss_x + side * 6.2
+            y = oss_y - 4.5 + index * 3.0
+            props.append(primitive_cylinder(
+                f"Citadel_OuterOssuary_Column_{side}_{index}",
+                (x, y, oss_z + .45), (x, y, oss_z + 5.4),
+                .42, stone, collection, .31, 10))
+    props.append(primitive_cube(
+        "Citadel_OuterOssuary_Lintel", (oss_x, oss_y - 4.5, oss_z + 5.4),
+        (13.5, 1.0, .75), basalt, collection, .06))
+    props.append(primitive_cube(
+        "Citadel_OuterOssuary_SealDoor", (oss_x, oss_y - 5.1, oss_z + 2.5),
+        (4.4, .20, 4.6), rune, collection, .06))
+    for index in range(12):
+        x = oss_x - 5.5 + (index % 6) * 2.2
+        y = oss_y + 1.2 + (index // 6) * 4.0
+        z = terrain_height("hollow_citadel", x, y, 1002 + index)
+        props.append(primitive_cube(
+            f"Citadel_OuterOssuary_Grave_{index:02d}",
+            (x, y, z + .55), (.72, .30, 1.2), stone, collection, .06,
+            rotation=(index % 3 - 1) * .08))
+        props.append(primitive_ico(
+            f"Citadel_OuterOssuary_GraveRune_{index:02d}",
+            (x, y - .18, z + .95), (.16, .08, .42), rune, collection, 1))
+    for index, x in enumerate((oss_x - 9.0, oss_x + 9.0)):
+        z = terrain_height("hollow_citadel", x, oss_y + 9.0, 1020 + index)
+        props.append(primitive_cylinder(
+            "Citadel_OuterOssuary_Brazier",
+            (x, oss_y + 9.0, z), (x, oss_y + 9.0, z + 3.2),
+            .42, metal, collection, .30, 10))
+        props.append(primitive_ico(
+            "Citadel_OuterOssuary_RiftFlame",
+            (x, oss_y + 9.0, z + 3.5), (.22, .22, .65), rune, collection, 2))
+    # A broken watch-post guards the opposite edge of the ruined territory.
+    watch_x, watch_y = -40.0, -36.0
+    watch_z = terrain_height("hollow_citadel", watch_x, watch_y, 1030)
+    props.append(primitive_cube(
+        "Citadel_OuterWatch_Foundation", (watch_x, watch_y, watch_z + .4),
+        (9.0, 7.5, .65), basalt, collection, .08))
+    for sign in (-1, 1):
+        props.append(primitive_cylinder(
+            "Citadel_OuterWatch_BrokenPillar",
+            (watch_x + sign * 3.2, watch_y, watch_z + .5),
+            (watch_x + sign * 2.8, watch_y + .2, watch_z + 8.5),
+            .62, stone, collection, .18, 10))
+    props.append(primitive_cube(
+        "Citadel_OuterWatch_RuneBanner",
+        (watch_x, watch_y - 3.8, watch_z + 5.6),
+        (3.0, .12, 4.6), rune, collection, .03))
+    citadel_ossuary_route = [
+        (0.0, -4.0, terrain_height("hollow_citadel", 0.0, -4.0, 1031) + .18),
+        (15.0, 10.0, terrain_height("hollow_citadel", 15.0, 10.0, 1032) + .18),
+        (27.0, 24.0, terrain_height("hollow_citadel", 27.0, 24.0, 1033) + .18),
+        (oss_x, oss_y, oss_z + .18),
+    ]
+    add_path(collection, stone, citadel_ossuary_route, 2.2, "Citadel_OuterOssuary_Route")
+    citadel_watch_route = [
+        (0.0, -4.0, terrain_height("hollow_citadel", 0.0, -4.0, 1034) + .18),
+        (-15.0, -16.0, terrain_height("hollow_citadel", -15.0, -16.0, 1035) + .18),
+        (-28.0, -27.0, terrain_height("hollow_citadel", -28.0, -27.0, 1036) + .18),
+        (watch_x, watch_y, watch_z + .18),
+    ]
+    add_path(collection, stone, citadel_watch_route, 1.9, "Citadel_OuterWatch_Route")
     return terrain,props,spawn
 
 

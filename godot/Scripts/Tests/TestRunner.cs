@@ -441,7 +441,7 @@ public partial class TestRunner : Node
             "all_33_original_rigged_actor_scenes_including_five_merchants_are_imported_and_registered");
         Check(GameCatalog.Enemies.Count == 10 && GameCatalog.Bosses.Count == 5 &&
             GameCatalog.NpcById.Count == 13 &&
-            World.RegionPopulationCatalog.TotalEnemySpawns == 30 &&
+            World.RegionPopulationCatalog.TotalEnemySpawns == 38 &&
             World.RegionPopulationCatalog.TotalNpcSpawns == 13 &&
             World.RegionPopulationCatalog.TotalShopkeeperSpawns == 5,
             "all_five_regions_have_catalogued_enemy_boss_and_npc_population");

@@ -259,7 +259,7 @@ public partial class RegionalFoliageStreamer : Node3D
                     : 0;
                 requests.Add(new ChunkRequest(
                     _regionId, key, distance, grassBudget, flowerBudget,
-                    StableChunkSeed(_regionId, x, z), GetHalfExtent(_regionId)));
+                    StableChunkSeed(_regionId, x, z), GetRegionHalfExtent(_regionId)));
             }
         }
 
@@ -542,7 +542,7 @@ public partial class RegionalFoliageStreamer : Node3D
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         if (!float.IsFinite(x) || !float.IsFinite(z) ||
-            Math.Abs(x) > GetHalfExtent(id) || Math.Abs(z) > GetHalfExtent(id))
+            Math.Abs(x) > GetRegionHalfExtent(id) || Math.Abs(z) > GetRegionHalfExtent(id))
             return false;
 
         switch (id)
@@ -637,14 +637,15 @@ public partial class RegionalFoliageStreamer : Node3D
         return Math.Max(0, (int)Math.Round(amount * biomeScale));
     }
 
-    private static float GetHalfExtent(string regionId) =>
+    public static float GetRegionHalfExtent(string regionId) =>
         GameCatalog.NormalizeRegionId(regionId) switch
         {
             "verdant_reach" => 26f,
-            "ember_scar" => 27f,
-            "frostveil" => 28f,
-            "drowned_mire" => 28f,
-            _ => 27f
+            "ember_scar" => 56f,
+            "frostveil" => 56f,
+            "drowned_mire" => 56f,
+            "hollow_citadel" => 56f,
+            _ => 0f
         };
 
     private static float GetMaximumSlope(string regionId) =>
@@ -694,7 +695,7 @@ public partial class RegionalFoliageStreamer : Node3D
     {
         float minX = key.X * ChunkSize;
         float minZ = key.Y * ChunkSize;
-        float half = GetHalfExtent(regionId);
+        float half = GetRegionHalfExtent(regionId);
         return minX <= half && minX + ChunkSize >= -half &&
             minZ <= half && minZ + ChunkSize >= -half;
     }

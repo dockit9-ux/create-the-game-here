@@ -164,6 +164,29 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("normal=ASTC-4x4 normal", workflow)
         self.assertIn("orm=ASTC-6x6", workflow)
 
+    def test_four_secondary_regions_expand_to_112m_with_outer_pois_and_live_population(self):
+        generator = read("Tools/Blender/generate_aaa_region_expansions.py")
+        streamer = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
+        population = read("godot/Scripts/World/RegionPopulationCatalog.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("resolution=160, extent=112.0", generator)
+        self.assertIn("resolution=168, extent=112.0", generator)
+        for landmark in (
+            "Ember_Ashwatch_Platform", "Ember_ObsidianMine_Foundation",
+            "Frostveil_WindwardMonastery_Court", "Frostveil_WindwardObservatory_Base",
+            "Mire_ReedwaterLanding_MainDock", "Mire_SunkenFerry_Hull",
+            "Citadel_OuterOssuary_Court", "Citadel_OuterWatch_Foundation",
+        ):
+            self.assertIn(landmark, generator)
+        self.assertIn("56f", streamer)
+        self.assertIn("GetRegionHalfExtent", streamer)
+        self.assertIn("TotalEnemySpawns == 38", runner)
+        self.assertIn("new(38, 6, 34)", population)
+        self.assertIn("new(-40, 6, 34)", population)
+        self.assertIn("new(39, 5, -36)", population)
+        self.assertIn("new(39, 6, 36)", population)
+
     def test_all_five_biomes_stream_multimesh_ground_cover_through_worker_thread_pool(self):
         streamer = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
         builder = read("godot/Scripts/World/WorldBuilder.cs")

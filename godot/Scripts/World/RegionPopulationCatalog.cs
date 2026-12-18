@@ -43,7 +43,9 @@ public static class RegionPopulationCatalog
                 new("elite_guard", new(-13, 6, 11), new(2f, 0, 2f)),
                 new("rift_hunter", new(13, 6, 12), new(-2f, 0, -2f)),
                 new("stalker", new(4, 6, 18), new(3f, 0, 1f)),
-                new("brute", new(-4, 6, -19), new(-2f, 0, 1f))
+                new("brute", new(-4, 6, -19), new(-2f, 0, 1f)),
+                new("brute", new(38, 6, 34), new(-2f, 0, -2f), 5.0f),
+                new("stalker", new(-40, 6, 34), new(2f, 0, -2f), 5.0f)
             ],
             ["frostveil"] =
             [
@@ -52,7 +54,9 @@ public static class RegionPopulationCatalog
                 new("arcanist", new(-13, 7, 12), new(2f, 0, -2f)),
                 new("ranger", new(13, 7, 13), new(-2f, 0, -2f)),
                 new("elite_guard", new(0, 7, -19), new(3f, 0, 1f)),
-                new("skyrake", new(19, 7, 1), new(0, 0, 3f))
+                new("skyrake", new(19, 7, 1), new(0, 0, 3f)),
+                new("wraith", new(-39, 7, 36), new(2f, 0, -2f), 5.0f),
+                new("arcanist", new(39, 7, -36), new(-2f, 0, 2f), 5.0f)
             ],
             ["drowned_mire"] =
             [
@@ -61,7 +65,9 @@ public static class RegionPopulationCatalog
                 new("stalker", new(-14, 5, 12), new(2f, 0, -2f)),
                 new("rift_hunter", new(14, 5, 13), new(-2f, 0, -2f)),
                 new("ranger", new(0, 5, 20), new(3f, 0, 1f)),
-                new("lurker", new(0, 5, -19), new(-3f, 0, 1f))
+                new("lurker", new(0, 5, -19), new(-3f, 0, 1f)),
+                new("lurker", new(39, 5, -36), new(-2f, 0, 2f), 5.5f),
+                new("ranger", new(-40, 5, 36), new(2f, 0, -2f), 5.5f)
             ],
             ["hollow_citadel"] =
             [
@@ -70,7 +76,9 @@ public static class RegionPopulationCatalog
                 new("wraith", new(-14, 6, 13), new(2f, 0, -2f)),
                 new("rift_hunter", new(14, 6, 13), new(-2f, 0, -2f)),
                 new("arcanist", new(0, 6, -21), new(3f, 0, 1f)),
-                new("lurker", new(0, 6, 21), new(-3f, 0, -1f))
+                new("lurker", new(0, 6, 21), new(-3f, 0, -1f)),
+                new("elite_guard", new(39, 6, 36), new(-2f, 0, -2f), 5.0f),
+                new("wraith", new(-40, 6, -36), new(2f, 0, 2f), 5.0f)
             ]
         };
 
