@@ -61,3 +61,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added procedural, region-specific bird-call chirps directly into AudioManager's existing Ambience AudioStreamGenerator buffer. The five biomes have different descending-frequency call profiles; storms lengthen call intervals and reduce amplitude; ambience volume remains the sole gain control. No additional AudioStreamPlayer or per-bird audio voice is allocated. | Awaiting source/C# compile, Godot import and gameplay/save smoke verification. Calls are synthesized placeholders for final recorded animal performances, not claimed as final field recordings. No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected the ambient-wildlife-audio regression test to scope the no-new-player assertion to the added bird-call mixer only. AudioManager intentionally owns four existing AudioStreamPlayers for music, ambience, SFX and dialogue; the bird-call addition must reuse the ambience mixer rather than ban the existing audio architecture. | First run #692 executed 343 source tests; 342 passed and one over-broad test assertion failed. Godot compile/import did not run because the source gate stopped. No APK. |

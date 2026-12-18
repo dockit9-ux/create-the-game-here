@@ -255,3 +255,8 @@ Every region now attaches one biome-specific bird flock through a MultiMesh and 
 ## Ambient wildlife audio (pending run #692)
 
 Procedural bird chirps are mixed into the existing Ambience generator using the current ambience slider and region-specific frequency profiles. Weather changes call cadence and loudness. The implementation must pass repository tests, C# compile, Godot import and gameplay/save smoke tests. Final recorded bird calls and physical-device audio balance remain open.
+
+
+### Ambient bird-call test scope correction
+
+Run #692 ran 343 source tests; 342 passed and one new test incorrectly prohibited any `new AudioStreamPlayer` inside AudioManager, which already owns four generator players for all existing audio buses. The test now scopes the prohibition to the bird-call mixer code and verifies it writes to the existing Ambience playback buffer. The next run must complete C# compile, import and headless smoke tests.

@@ -38,10 +38,14 @@ class AmbientWildlifeAudioTests(unittest.TestCase):
         self.assertIn("_nextWildlifeCallTime = 2.8", self.audio)
 
     def test_wildlife_calls_reuse_the_existing_ambience_stream_not_new_players(self):
-        self.assertNotIn("AudioStreamPlayer3D", self.audio)
-        self.assertNotIn("new AudioStreamPlayer", self.audio)
-        self.assertIn("private float SampleAmbientWildlifeCall", self.audio)
-        self.assertIn("private void FillAmbienceBuffer", self.audio)
+        start = self.audio.index("    private void BeginAmbientWildlifeCall(")
+        end = self.audio.index("    private void FillSfxBuffer()", start)
+        wildlife_mixer = self.audio[start:end]
+        self.assertNotIn("AudioStreamPlayer3D", wildlife_mixer)
+        self.assertNotIn("new AudioStreamPlayer", wildlife_mixer)
+        self.assertIn("private float SampleAmbientWildlifeCall", wildlife_mixer)
+        self.assertIn("_ambiencePlayback.PushFrame", self.audio)
+        self.assertIn("regionAccent + wildlifeCall", self.audio)
 
 
 if __name__ == "__main__":
