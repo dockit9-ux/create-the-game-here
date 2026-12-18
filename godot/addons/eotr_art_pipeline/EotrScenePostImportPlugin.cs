@@ -719,6 +719,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     private static void ApplyTerrainCollisionProfile(Node root)
     {
         int generated = 0;
+        int mireArchitectureComponents = ReadMireArchitectureCollisionCount(root);
         foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root).ToArray())
         {
             if (mesh.Mesh is null || mesh.HasMeta("eotr_collision_generated"))
@@ -732,7 +733,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             };
             CollisionShape3D shape = new()
             {
-                Name = "TerrainTrimesh",
+                Name = "TerrainAndSettlementTrimesh",
                 Shape = mesh.Mesh.CreateTrimeshShape()
             };
 
@@ -742,6 +743,9 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 continue;
             }
 
+            body.SetMeta(
+                "eotr_mire_hut_architecture_collision_components",
+                mireArchitectureComponents);
             mesh.AddChild(body);
             body.AddChild(shape);
             mesh.Visible = false;
@@ -750,12 +754,36 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         }
 
         root.SetMeta("eotr_collision_mesh_count", generated);
+        root.SetMeta(
+            "eotr_mire_hut_architecture_collision_components",
+            mireArchitectureComponents);
+        root.SetMeta(
+            "eotr_mire_hut_architecture_collision_present",
+            mireArchitectureComponents >= 100);
         root.SetMeta("eotr_import_validation_ok", generated > 0);
 
         if (generated == 0)
             GD.PushError("EOTR terrain collision FBX produced no valid trimesh collision shapes.");
         else
-            GD.Print($"[EOTR][IMPORT] Original terrain collision created {generated} static trimesh colliders.");
+            GD.Print(
+                $"[EOTR][IMPORT] Original terrain collision created {generated} static trimesh collider(s); " +
+                $"Drowned Mire architectural collision pieces={mireArchitectureComponents}.");
+    }
+
+    private static int ReadMireArchitectureCollisionCount(Node root)
+    {
+        const string metadataKey = "eotr_mire_hut_collision_component_count";
+        int count = root.HasMeta(metadataKey)
+            ? root.GetMeta(metadataKey).AsInt32()
+            : 0;
+
+        foreach (Node node in Descendants<Node>(root))
+        {
+            if (node.HasMeta(metadataKey))
+                count = Math.Max(count, node.GetMeta(metadataKey).AsInt32());
+        }
+
+        return Math.Max(0, count);
     }
 
     private static void MarkInvalid(Node root, string message)

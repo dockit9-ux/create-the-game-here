@@ -898,6 +898,8 @@ public partial class TestRunner : Node
             "original_verdant_environment_lod2_imports");
         Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx"),
             "original_verdant_terrain_collision_mesh_imports");
+        Check(TestMireHutArchitectureCollisionImport(),
+            "drowned_mire_village_huts_platforms_open_doors_and_boardwalks_have_static_collision");
 
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftAwakening.tscn"),
             "generated_rift_awakening_scene_is_loadable");
@@ -2213,6 +2215,45 @@ public partial class TestRunner : Node
         finally
         {
             model.Free();
+        }
+    }
+
+    private bool TestMireHutArchitectureCollisionImport()
+    {
+        const string path =
+            "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_TerrainCollision.fbx";
+        PackedScene? packed = GD.Load<PackedScene>(path);
+        if (packed is null)
+        {
+            GD.PushError("Drowned Mire terrain/settlement collider did not import as a PackedScene.");
+            return false;
+        }
+
+        Node root = packed.Instantiate();
+        try
+        {
+            int architectureComponents = root.HasMeta(
+                "eotr_mire_hut_architecture_collision_components")
+                ? root.GetMeta("eotr_mire_hut_architecture_collision_components").AsInt32()
+                : 0;
+            int staticBodies = FindDescendants<StaticBody3D>(root).Count();
+            int shapes = FindDescendants<CollisionShape3D>(root)
+                .Count(shape => shape.Shape is not null && !shape.Disabled);
+            bool metadataAccepted = root.HasMeta(
+                    "eotr_mire_hut_architecture_collision_present") &&
+                root.GetMeta("eotr_mire_hut_architecture_collision_present").AsBool();
+
+            GD.Print(
+                $"[EOTR][MIRE_COLLISION] components={architectureComponents}, " +
+                $"staticBodies={staticBodies}, shapes={shapes}.");
+            return architectureComponents >= 100 &&
+                metadataAccepted &&
+                staticBodies > 0 &&
+                shapes > 0;
+        }
+        finally
+        {
+            root.Free();
         }
     }
 

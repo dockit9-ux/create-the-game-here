@@ -38,6 +38,38 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("3.7, 3.0, 2.41", self.generator)
         self.assertNotIn('primitive_cube(\n            f"Mire_ReedwaterLanding_Hut_{index}"', self.generator)
 
+    def test_drowned_mire_collision_fbx_includes_settlement_architecture_and_opening_frames(self):
+        generator = self.generator
+        self.assertIn("collision_name_tokens=(", generator)
+        for token in (
+            '"_FrontWall_"', '"_RearWall_"', '"_SideWall_"',
+            '"_DoorHeader"', '"_RearWindowSill"', '"_RearWindowLintel"',
+            '"_DoorJamb_"', '"_OpenDoorLeaf"', '"_WindowFrame"',
+            '"MireHut_Platform_"', '"MireHut_Stilt_"',
+            '"Mire_ReedwaterLanding_MainDock"',
+            '"Mire_ReedwaterLanding_DockPost"',
+            '"Mire_ReedwaterLanding_HutPlatform_"',
+            '"Mire_ReedwaterLanding_Stilt_"',
+            '"Mire_Boardwalk_"', '"Mire_ReedwaterLanding_Boardwalk_"',
+        ):
+            self.assertIn(token, generator)
+        self.assertIn('collision_sources=[collision]', generator)
+        self.assertIn("collision_object.data=source_object.data.copy()", generator)
+        self.assertIn("collision=join_region_meshes(", generator)
+        self.assertIn('collision["eotr_mire_hut_collision_component_count"]', generator)
+        self.assertIn("architecture_collision_components < 100", generator)
+
+    def test_godot_import_turns_architecture_metadata_into_an_accepted_static_trimesh(self):
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("ReadMireArchitectureCollisionCount(root)", importer)
+        self.assertIn("eotr_mire_hut_architecture_collision_present", importer)
+        self.assertIn('Shape = mesh.Mesh.CreateTrimeshShape()', importer)
+        self.assertIn("TestMireHutArchitectureCollisionImport()", runner)
+        self.assertIn("architectureComponents >= 100", runner)
+        self.assertIn("staticBodies > 0", runner)
+        self.assertIn("shapes > 0", runner)
+
     def test_existing_additive_export_and_source_preservation_contract_is_retained(self):
         self.assertIn("Never remove or rebuild existing collections", self.generator)
         self.assertIn("source_master_was_modified\":False", self.generator)

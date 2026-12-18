@@ -1244,14 +1244,71 @@ def main():
         materials=region_materials(short_name,base,accent,shadow,glow,metal)
         terrain,props,actual_spawn=build_functions[region_id](collection,materials,rng)
         asset_prefix=f"EOTR_{short_name}_AAA"
-        # A separate terrain-only copy becomes the non-rendering collision source.
+        # Collision FBX remains one additive asset per region. Drowned Mire's
+        # collider also carries simplified static hut, dock and boardwalk geometry.
+        # Open doors/windows remain genuine gaps: only their frames and ajar leaves collide.
         collision=terrain.copy()
         collision.data=terrain.data.copy()
         collection.objects.link(collision)
         collision.name=f"{asset_prefix}_TerrainCollision"
         collision.data.name=collision.name+"_Mesh"
         collision.data.materials.clear()
-        collision["eotr_asset_role"]="Terrain-only collision mesh; no render materials"
+
+        architecture_collision_components=0
+        if region_id=="drowned_mire":
+            collision_name_tokens=(
+                "_FrontWall_", "_SideWall_", "_RearWall_", "_DoorHeader",
+                "_RearWindowSill", "_RearWindowLintel", "_DoorJamb_",
+                "_OpenDoorLeaf", "_WindowFrame",
+                "MireHut_Platform_", "MireHut_Stilt_", "MireHut_Roof_",
+                "Mire_ReedwaterLanding_MainDock",
+                "Mire_ReedwaterLanding_DockPost",
+                "Mire_ReedwaterLanding_HutPlatform_",
+                "Mire_ReedwaterLanding_Stilt_",
+                "Mire_ReedwaterLanding_Roof_",
+                "Mire_Boardwalk_",
+                "Mire_ReedwaterLanding_Boardwalk_",
+                "Mire_SunkenFerry_Boardwalk_",
+                "Mire_SunkenFerry_Hull",
+            )
+            collision_sources=[collision]
+            for source_object in list(collection.objects):
+                if source_object == terrain or source_object == collision:
+                    continue
+                if source_object.type!="MESH" or not any(
+                    token in source_object.name for token in collision_name_tokens
+                ):
+                    continue
+
+                collision_object=source_object.copy()
+                collision_object.data=source_object.data.copy()
+                collection.objects.link(collision_object)
+                collision_object.name="EOTR_MireCollision_"+source_object.name
+                collision_object.data.name=collision_object.name+"_Mesh"
+                collision_object.data.materials.clear()
+                collision_sources.append(collision_object)
+                architecture_collision_components+=1
+
+            if architecture_collision_components < 100:
+                raise RuntimeError(
+                    "Drowned Mire hut/platform/boardwalk collision batch is incomplete: "
+                    f"{architecture_collision_components} architectural pieces."
+                )
+
+            collision=join_region_meshes(
+                collection,collision_sources,f"{asset_prefix}_TerrainCollision")
+            collision.data.materials.clear()
+            collision["eotr_asset_role"]=(
+                "Terrain plus static Drowned Mire settlement architecture collision; "
+                "visual wall/window/door openings remain open"
+            )
+            collision["eotr_mire_hut_collision_component_count"]=architecture_collision_components
+            collision["eotr_collision_scope"]="terrain, six village huts, four landing huts, boardwalks"
+        else:
+            collision["eotr_asset_role"]="Terrain-only collision mesh; no render materials"
+            collision["eotr_mire_hut_collision_component_count"]=0
+
+        collision.data.name=collision.name+"_Mesh"
         objects=[terrain]+props
         combined=join_region_meshes(collection,objects,f"{asset_prefix}_Environment_LOD0")
         region_dir=output/region_id
@@ -1293,6 +1350,11 @@ def main():
             "type":"terrain-collider","region":region_id,
             "vertices":len(collision.data.vertices),
             "triangles":sum(len(poly.vertices)-2 for poly in collision.data.polygons),
+            "architectural_collision_components":architecture_collision_components,
+            "collision_scope":(
+                "terrain+six village huts+four landing huts+boardwalks"
+                if region_id=="drowned_mire" else "terrain"
+            ),
             "sha256":sha256(collision_path)
         })
         source_assets.append({
@@ -1300,7 +1362,10 @@ def main():
             "collection":collection.name,
             "spawn_position":list(actual_spawn)
         })
-        print(f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision")
+        print(
+            f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision "
+            f"+ {architecture_collision_components} architectural collision parts"
+        )
 
     expansion_blend=source_dir/"EOTR_AAA_Region_Expansion_Source.blend"
     if hasattr(bpy.context.preferences.filepaths,"save_version"):

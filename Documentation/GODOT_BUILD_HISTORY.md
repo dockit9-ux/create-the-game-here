@@ -82,3 +82,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Fixed the hero-cloth weather integration method boundary: the separate cloth MultiMesh scan and parameter update now execute inside `UpdateFoliageWind()`, alongside the foliage pass, while remaining in a dedicated group that does not receive player bend. | Run #698 reached C# compilation and stopped on an extra closing brace at the boundary between the foliage loop and new cloth loop. This exact scope error is corrected; re-run compile/import/gameplay smoke required. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added structural Drowned Mire collision components to the existing terrain-collider FBX: hut walls/frames/open door leaves, stilt platforms/posts, roofs, landing dock and boardwalk planks. The Godot importer records the component count and TestRunner now requires 100+ source components plus live StaticBody3D/CollisionShape3D nodes. Blender regeneration and Godot C# build/import/smoke follow. | Pending Blender generation and Godot import/runtime acceptance. No APK. |

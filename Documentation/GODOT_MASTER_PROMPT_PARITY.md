@@ -261,3 +261,10 @@ A small set of original procedural chirps now mixes directly into the regional A
 ## Hero cloth and weather integration refinement (2026-12-19)
 
 The Blender hero already contains eyes, brow/crest, jawguard, chestplate/core, belt, shoulder plates, forearm bracers, greaves, boots, weapon and form ornaments. The Godot additive layer now adds only a vertical back mantle and a five-panel hanging waist mantle attached to Chest/Hips. Both use four form palettes and GPU vertex wind. The separate `hero_cloth_wind` group receives the active region's wind vector/gust at the existing low update rate and does not inherit foliage's player self-bend effect.
+
+
+## Drowned Mire building collision (2026-12-19)
+
+- The existing Drowned Mire terrain-collider FBX now also carries simplified static collision for the six village huts and four Reedwater Landing huts: walls, doorway/window frames, open door leaves, platforms, stilts, roofs, dock and timber boardwalk planks. Doors/windows remain genuine gaps; furniture and lanterns remain visual-only.
+- The output remains the same manifest-listed terrain-collider asset, so the 80-FBX region contract does not grow. A custom component count is embedded in the FBX and copied to Godot metadata during import. TestRunner requires at least 100 architecture components plus actual StaticBody3D and CollisionShape3D nodes.
+- This is static collision, not a baked NavigationMesh or complete NPC path planning. Navmesh traversal and Android physical play remain open.

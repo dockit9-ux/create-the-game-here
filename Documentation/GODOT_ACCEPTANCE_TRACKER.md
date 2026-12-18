@@ -285,3 +285,8 @@ Only a back mantle and five-panel waist cloth are added to the original skinned 
 ### Run #698 compile failure and correction
 
 The initial hero cloth weather patch placed its new `foreach` loop outside `UpdateFoliageWind()` because an existing method-closing brace was left before the insertion. The compiler reported syntax/scope errors in `RegionalWeatherFx.cs`; the brace is removed so the cloth update is inside the existing method. No export occurred. The next run must pass C# compilation before proceeding.
+
+
+## Drowned Mire architecture collision (pending run #700)
+
+The original terrain-collider asset now includes a simplified static collision mesh for Drowned Mire hut wall/door/window frames, open door leaves, platforms, posts, roofs, dock and boardwalks. Importer metadata and C# acceptance require 100+ source architecture components plus actual StaticBody3D and CollisionShape3D nodes. Navigation mesh and device traversal remain separate acceptance requirements.
