@@ -85,3 +85,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added structural Drowned Mire collision components to the existing terrain-collider FBX: hut walls/frames/open door leaves, stilt platforms/posts, roofs, landing dock and boardwalk planks. The Godot importer records the component count and TestRunner now requires 100+ source components plus live StaticBody3D/CollisionShape3D nodes. Blender regeneration and Godot C# build/import/smoke follow. | Pending Blender generation and Godot import/runtime acceptance. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected the Blender collision-join failure: collision copies and duplicated architecture pieces now receive their final object names before collection linking, then the active view layer is refreshed and checked before joining. Run #27 had stopped with `No meshes were authored for EOTR_DrownedMire_AAA_TerrainCollision`; source FBX files were not accepted or committed by that failed run. | Pending Blender run #28 and a subsequent Godot import/test against the regenerated collision metadata. No APK. |

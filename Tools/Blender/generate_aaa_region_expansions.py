@@ -1249,9 +1249,9 @@ def main():
         # Open doors/windows remain genuine gaps: only their frames and ajar leaves collide.
         collision=terrain.copy()
         collision.data=terrain.data.copy()
-        collection.objects.link(collision)
         collision.name=f"{asset_prefix}_TerrainCollision"
         collision.data.name=collision.name+"_Mesh"
+        collection.objects.link(collision)
         collision.data.materials.clear()
 
         architecture_collision_components=0
@@ -1282,9 +1282,9 @@ def main():
 
                 collision_object=source_object.copy()
                 collision_object.data=source_object.data.copy()
-                collection.objects.link(collision_object)
                 collision_object.name="EOTR_MireCollision_"+source_object.name
                 collision_object.data.name=collision_object.name+"_Mesh"
+                collection.objects.link(collision_object)
                 collision_object.data.materials.clear()
                 collision_sources.append(collision_object)
                 architecture_collision_components+=1
@@ -1293,6 +1293,19 @@ def main():
                 raise RuntimeError(
                     "Drowned Mire hut/platform/boardwalk collision batch is incomplete: "
                     f"{architecture_collision_components} architectural pieces."
+                )
+
+            # Link objects under their final names before the join. Blender's
+            # view-layer membership lookup is name-based in join_region_meshes().
+            bpy.context.view_layer.update()
+            missing_collision_objects=[
+                obj.name for obj in collision_sources
+                if obj.name not in bpy.context.view_layer.objects
+            ]
+            if missing_collision_objects:
+                raise RuntimeError(
+                    "Drowned Mire collision pieces are not registered in the active view layer: "
+                    + ", ".join(missing_collision_objects[:12])
                 )
 
             collision=join_region_meshes(

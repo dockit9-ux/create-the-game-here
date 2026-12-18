@@ -268,3 +268,8 @@ The Blender hero already contains eyes, brow/crest, jawguard, chestplate/core, b
 - The existing Drowned Mire terrain-collider FBX now also carries simplified static collision for the six village huts and four Reedwater Landing huts: walls, doorway/window frames, open door leaves, platforms, stilts, roofs, dock and timber boardwalk planks. Doors/windows remain genuine gaps; furniture and lanterns remain visual-only.
 - The output remains the same manifest-listed terrain-collider asset, so the 80-FBX region contract does not grow. A custom component count is embedded in the FBX and copied to Godot metadata during import. TestRunner requires at least 100 architecture components plus actual StaticBody3D and CollisionShape3D nodes.
 - This is static collision, not a baked NavigationMesh or complete NPC path planning. Navmesh traversal and Android physical play remain open.
+
+
+### Blender collision join correction
+
+Run #27 exposed a Blender view-layer lookup issue: copied collision objects were linked under temporary names and renamed afterward, so `join_region_meshes()` could not find them in the active view layer. The final names are now assigned before linking, the view layer is updated, and missing collision objects are reported before the join. The failed run created no accepted asset commit; the next Blender run must prove the collision piece count and protected source hashes.

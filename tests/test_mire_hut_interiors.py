@@ -59,6 +59,22 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn('collision["eotr_mire_hut_collision_component_count"]', generator)
         self.assertIn("architecture_collision_components < 100", generator)
 
+    def test_collision_objects_are_named_before_the_blender_view_layer_join(self):
+        collision_start = self.generator.index("collision=terrain.copy()")
+        collision_link = self.generator.index("collection.objects.link(collision)", collision_start)
+        collision_name = self.generator.index('collision.name=f"{asset_prefix}_TerrainCollision"', collision_start)
+        self.assertLess(collision_name, collision_link)
+
+        duplicate_start = self.generator.index("collision_object=source_object.copy()")
+        duplicate_name = self.generator.index(
+            'collision_object.name="EOTR_MireCollision_"+source_object.name',
+            duplicate_start)
+        duplicate_link = self.generator.index(
+            "collection.objects.link(collision_object)", duplicate_start)
+        self.assertLess(duplicate_name, duplicate_link)
+        self.assertIn("bpy.context.view_layer.update()", self.generator)
+        self.assertIn("missing_collision_objects", self.generator)
+
     def test_godot_import_turns_architecture_metadata_into_an_accepted_static_trimesh(self):
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")

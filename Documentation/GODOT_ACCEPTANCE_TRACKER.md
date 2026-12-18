@@ -290,3 +290,8 @@ The initial hero cloth weather patch placed its new `foreach` loop outside `Upda
 ## Drowned Mire architecture collision (pending run #700)
 
 The original terrain-collider asset now includes a simplified static collision mesh for Drowned Mire hut wall/door/window frames, open door leaves, platforms, posts, roofs, dock and boardwalks. Importer metadata and C# acceptance require 100+ source architecture components plus actual StaticBody3D and CollisionShape3D nodes. Navigation mesh and device traversal remain separate acceptance requirements.
+
+
+### Blender collision join correction (pending run #28)
+
+Run #27 stopped before FBX validation because copied collision meshes were renamed after linking and did not register in Blender's name-based view-layer lookup. The generator now names objects first, refreshes the layer, and asserts all collision sources are visible before joining. Original hashes and the 80-FBX manifest must pass again before acceptance.
