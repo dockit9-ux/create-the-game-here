@@ -223,3 +223,8 @@ The acceptance contract now matches the intended scene architecture. Each expand
 - Dynamic tree trunks and crowns now use the same cached per-biome PBR texture factory as imported world materials: tileable albedo, normal maps and ORM packing (AO red, roughness green, metallic blue), with mipmaps and ASTC/ETC2 fallback.
 - Bark uses a separate low-amplitude wind response, near-zero metallic and higher roughness; broadleaf and conifer canopies retain stronger wind motion and their own translucency settings. Tree instances supply phase and wetness through MultiMesh custom data.
 - Texture sets are cached by biome and material family. Device memory, compression support and shader cost still require Android profiling.
+
+
+## Ground-cover PBR binding (2026-12-18)
+
+The dynamic grass and wildflower MultiMeshes now use the cached biome foliage map set instead of a flat shader tint: tileable albedo, tangent normal and packed ORM, with separate ground-cover/flower roughness, translucency and wind response. The map factory remains shared with the dynamic canopy and imported world materials, avoiding duplicate texture generation per cell.

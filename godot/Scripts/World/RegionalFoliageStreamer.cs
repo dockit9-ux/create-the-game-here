@@ -1,6 +1,7 @@
 using Godot;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
+using EchoesOfTheRift.Editor;
 using EchoesOfTheRift.Systems;
 using System;
 using System.Collections.Generic;
@@ -111,10 +112,14 @@ public partial class RegionalFoliageStreamer : Node3D
 
         _grassMesh = BuildGrassTuftMesh();
         _flowerMesh = _regionId == "verdant_reach" ? BuildFlowerMesh() : null;
-        _grassMaterial = BuildFoliageMaterial(GetGrassColor(_regionId), .075f);
+        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet foliageTextures =
+            EotrProceduralPbrTextureFactory.Get(_regionId, "foliage");
+        _grassMaterial = BuildFoliageMaterial(
+            GetGrassColor(_regionId), .075f, foliageTextures, "GroundCover");
         _flowerMaterial = _flowerMesh is null
             ? null
-            : BuildFoliageMaterial(new Color(.84f, .75f, .42f), .11f);
+            : BuildFoliageMaterial(
+                new Color(.84f, .75f, .42f), .11f, foliageTextures, "WildFlower");
 
         AddToGroup("world_foliage_streamers");
         // Candidate regions are intentionally dormant until WorldRegionLoader commits
@@ -820,19 +825,34 @@ public partial class RegionalFoliageStreamer : Node3D
             1f);
     }
 
-    private static ShaderMaterial BuildFoliageMaterial(Color color, float translucency)
+    private static ShaderMaterial BuildFoliageMaterial(
+        Color color,
+        float translucency,
+        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textures,
+        string surfaceFamily)
     {
         var material = new ShaderMaterial
         {
             Shader = GD.Load<Shader>(FoliageShaderPath),
-            ResourceName = "EOTR_InstancedBiomeVegetation"
+            ResourceName = $"EOTR_InstancedBiome_{surfaceFamily}_ASTC_PBR"
         };
         material.SetShaderParameter("base_color", color);
-        material.SetShaderParameter("wind_strength", .075f);
-        material.SetShaderParameter("wind_speed", 1.25f);
-        material.SetShaderParameter("gust_strength", .32f);
+        material.SetShaderParameter("albedo_texture", textures.Albedo);
+        material.SetShaderParameter("normal_texture", textures.Normal);
+        material.SetShaderParameter("orm_texture", textures.Orm);
+        material.SetShaderParameter("use_albedo_texture", true);
+        material.SetShaderParameter("use_normal_texture", true);
+        material.SetShaderParameter("use_orm_texture", true);
+        material.SetShaderParameter("wind_strength", surfaceFamily == "GroundCover" ? .075f : .045f);
+        material.SetShaderParameter("wind_speed", surfaceFamily == "GroundCover" ? 1.25f : .92f);
+        material.SetShaderParameter("gust_strength", surfaceFamily == "GroundCover" ? .32f : .22f);
         material.SetShaderParameter("foliage_translucency", translucency);
+        material.SetShaderParameter("foliage_roughness", surfaceFamily == "GroundCover" ? .88f : .78f);
+        material.SetShaderParameter("foliage_metallic", 0f);
+        material.SetShaderParameter("normal_strength", .24f);
         material.SetShaderParameter("instance_phase", 0f);
+        GD.Print($"[EOTR][GROUND_COVER_PBR] {textures.Biome}/{surfaceFamily}: " +
+            $"{textures.Compression}, ORM(AO=R/Roughness=G/Metallic=B).");
         return material;
     }
 

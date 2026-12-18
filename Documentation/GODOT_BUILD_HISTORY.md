@@ -52,3 +52,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Bound cached per-biome procedural ASTC/ETC2 Albedo, tangent Normal and packed ORM maps to runtime tree bark and foliage materials. Trunk and leaf wind parameters are tuned independently; trunk MultiMesh now supplies per-instance wind phase and wetness. | Awaiting source/C# compile, Godot resource import and smoke tests. The previous commit's 334-source-test suite passed; this commit adds a dedicated PBR binding regression. No APK. | No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Bound the asynchronously streamed grass and flower MultiMeshes to the same cached biome PBR texture set used by canopies: Albedo, tangent Normal and packed ORM. Ground-cover and flower materials now have distinct roughness, translucency and GPU wind profiles. | Awaiting source/C# compile, Godot resource import and gameplay/save smoke verification. | No APK. |

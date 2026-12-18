@@ -32,6 +32,19 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn("trunks.SetInstanceCustomData(index", self.canopy)
         self.assertIn("textures.Compression", self.canopy)
 
+    def test_ground_cover_and_flowers_use_cached_biome_pbr_maps(self):
+        foliage = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(_regionId, "foliage")', foliage)
+        self.assertIn('SetShaderParameter("albedo_texture", textures.Albedo)', foliage)
+        self.assertIn('SetShaderParameter("normal_texture", textures.Normal)', foliage)
+        self.assertIn('SetShaderParameter("orm_texture", textures.Orm)', foliage)
+        self.assertIn('SetShaderParameter("use_albedo_texture", true)', foliage)
+        self.assertIn('SetShaderParameter("use_normal_texture", true)', foliage)
+        self.assertIn('SetShaderParameter("use_orm_texture", true)', foliage)
+        self.assertIn('"GroundCover"', foliage)
+        self.assertIn('"WildFlower"', foliage)
+        self.assertIn("textures.Compression", foliage)
+
     def test_biome_canopy_streamer_is_part_of_each_runtime_region(self):
         self.assertIn("RegionalCanopyStreamer", self.builder)
         self.assertIn("canopyStreamer.ConfigureRegion(_region.Id)", self.builder)
