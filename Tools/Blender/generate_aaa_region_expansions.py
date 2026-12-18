@@ -476,6 +476,189 @@ def build_frostveil(collection, materials, rng):
     return terrain, props, spawn
 
 
+def add_stilt_hut_interior(
+    props, prefix, x, y, floor_z, width, depth, height,
+    wall_material, wood_material, trim_material, accent_material,
+    collection, variant=0
+):
+    """Build a dressed stilt hut with a real doorway gap and an open rear window."""
+    thickness = 0.14
+    door_width = min(1.02, width * 0.30)
+    door_height = min(1.72, height * 0.74)
+    front_y = y - depth * 0.5
+    back_y = y + depth * 0.5
+    wall_center_z = floor_z + height * 0.5
+
+    # The front wall is split around the doorway rather than sealing the hut
+    # with the previous single solid cube.
+    front_segment_width = (width - door_width) * 0.5
+    for side in (-1, 1):
+        props.append(primitive_cube(
+            f"{prefix}_FrontWall_{side}",
+            (x + side * (door_width * 0.5 + front_segment_width * 0.5),
+             front_y + thickness * 0.5, wall_center_z),
+            (front_segment_width, thickness, height),
+            wall_material, collection, .035))
+        props.append(primitive_cube(
+            f"{prefix}_SideWall_{side}",
+            (x + side * (width * 0.5 - thickness * 0.5), y, wall_center_z),
+            (thickness, depth, height),
+            wall_material, collection, .035))
+
+    header_height = max(.22, height - door_height)
+    props.append(primitive_cube(
+        f"{prefix}_DoorHeader",
+        (x, front_y + thickness * 0.5,
+         floor_z + door_height + header_height * 0.5),
+        (door_width + thickness, thickness, header_height),
+        wood_material, collection, .025))
+
+    # A rear opening admits daylight and makes the room readable from the village path.
+    window_width = min(.82, width * .25)
+    window_sill = min(1.02, height * .48)
+    window_height = min(.62, max(.42, height - window_sill - .30))
+    rear_segment_width = (width - window_width) * 0.5
+    for side in (-1, 1):
+        props.append(primitive_cube(
+            f"{prefix}_RearWall_{side}",
+            (x + side * (window_width * 0.5 + rear_segment_width * 0.5),
+             back_y - thickness * 0.5, wall_center_z),
+            (rear_segment_width, thickness, height),
+            wall_material, collection, .035))
+    props.append(primitive_cube(
+        f"{prefix}_RearWindowSill",
+        (x, back_y - thickness * 0.5, floor_z + window_sill * 0.5),
+        (window_width, thickness, window_sill),
+        wall_material, collection, .025))
+    top_height = max(.18, height - window_sill - window_height)
+    props.append(primitive_cube(
+        f"{prefix}_RearWindowLintel",
+        (x, back_y - thickness * 0.5,
+         floor_z + window_sill + window_height + top_height * 0.5),
+        (window_width, thickness, top_height),
+        wall_material, collection, .025))
+
+    # Timber posts and window/door trim articulate the shell.
+    for side in (-1, 1):
+        post_x = x + side * (door_width * 0.5 + .055)
+        props.append(primitive_cylinder(
+            f"{prefix}_DoorJamb_{side}",
+            (post_x, front_y - .025, floor_z),
+            (post_x, front_y - .025, floor_z + door_height + .03),
+            .075, wood_material, collection, .065, 8))
+        frame_x = x + side * (window_width * 0.5)
+        props.append(primitive_cube(
+            f"{prefix}_WindowFrame_{side}",
+            (frame_x, back_y - thickness - .025,
+             floor_z + window_sill + window_height * .5),
+            (.075, .075, window_height + .12),
+            wood_material, collection, .018))
+    props.append(primitive_cube(
+        f"{prefix}_WindowFrameTop",
+        (x, back_y - thickness - .025,
+         floor_z + window_sill + window_height),
+        (window_width + .12, .075, .075),
+        wood_material, collection, .018))
+    props.append(primitive_cube(
+        f"{prefix}_WindowFrameBottom",
+        (x, back_y - thickness - .025, floor_z + window_sill),
+        (window_width + .12, .075, .075),
+        wood_material, collection, .018))
+
+    # The door is left ajar, attached at one jamb rather than shown as a flat decal.
+    angle = .72 if variant % 2 == 0 else -.72
+    hinge_x = x - door_width * .5
+    hinge_y = front_y - .055
+    door_center_x = hinge_x + math.cos(angle) * door_width * .5
+    door_center_y = hinge_y + math.sin(angle) * door_width * .5
+    props.append(primitive_cube(
+        f"{prefix}_OpenDoorLeaf",
+        (door_center_x, door_center_y, floor_z + door_height * .5),
+        (door_width, .10, door_height),
+        wood_material, collection, .025, rotation=angle))
+    props.append(primitive_ico(
+        f"{prefix}_DoorHandle",
+        (door_center_x + .23, door_center_y - .075,
+         floor_z + door_height * .52),
+        (.065, .045, .065), trim_material, collection, 1))
+
+    # Interior work table and hand-built legs.
+    props.append(primitive_cube(
+        f"{prefix}_WovenFloorMat",
+        (x, y - .12, floor_z + .205),
+        (1.25, .82, .055), trim_material, collection, .035))
+    table_x = x + (.47 if variant % 2 == 0 else -.47)
+    table_y = y + .16
+    table_top_z = floor_z + .78
+    props.append(primitive_cube(
+        f"{prefix}_WorkTableTop",
+        (table_x, table_y, table_top_z),
+        (1.02, .68, .13), wood_material, collection, .035))
+    for leg_x in (-.40, .40):
+        for leg_y in (-.25, .25):
+            props.append(primitive_cylinder(
+                f"{prefix}_WorkTableLeg_{leg_x}_{leg_y}",
+                (table_x + leg_x, table_y + leg_y, floor_z + .20),
+                (table_x + leg_x, table_y + leg_y, table_top_z - .055),
+                .055, wood_material, collection, .045, 7))
+
+    # Bench, rear shelf, chest and storage fittings fill the small interior.
+    bench_x = x - (.90 if variant % 2 == 0 else -.90)
+    props.append(primitive_cube(
+        f"{prefix}_BenchSeat",
+        (bench_x, y + .05, floor_z + .49),
+        (.58, 1.12, .13), wood_material, collection, .035))
+    for bench_y in (-.42, .42):
+        props.append(primitive_cylinder(
+            f"{prefix}_BenchLeg_{bench_y}",
+            (bench_x, y + .05 + bench_y, floor_z + .19),
+            (bench_x, y + .05 + bench_y, floor_z + .44),
+            .055, wood_material, collection, .045, 7))
+    props.append(primitive_cube(
+        f"{prefix}_RearShelf",
+        (x, back_y - .29, floor_z + 1.36),
+        (1.05, .24, .12), wood_material, collection, .025))
+    chest_x = x + (.90 if variant % 2 == 0 else -.90)
+    props.append(primitive_cube(
+        f"{prefix}_SupplyChest",
+        (chest_x, y + .77, floor_z + .43),
+        (.62, .55, .48), wall_material, collection, .04))
+    props.append(primitive_cube(
+        f"{prefix}_SupplyChestLid",
+        (chest_x, y + .77, floor_z + .69),
+        (.68, .59, .09), trim_material, collection, .025))
+
+    # Warm hanging lantern and ceramic vessels provide clear interior silhouettes.
+    props.append(primitive_cylinder(
+        f"{prefix}_LanternCord",
+        (x, y + .08, floor_z + height - .08),
+        (x, y + .08, floor_z + height - .60),
+        .025, wood_material, collection, .018, 6))
+    props.append(primitive_ico(
+        f"{prefix}_HangingLantern",
+        (x, y + .08, floor_z + height - .73),
+        (.19, .19, .24), accent_material, collection, 2))
+    for side in (-1, 1):
+        vessel_x = x + side * .99
+        vessel_y = y - .50
+        props.append(primitive_cylinder(
+            f"{prefix}_CeramicVessel_{side}",
+            (vessel_x, vessel_y, floor_z + .20),
+            (vessel_x, vessel_y, floor_z + .57),
+            .19, trim_material, collection, .24, 10))
+        props.append(primitive_torus(
+            f"{prefix}_VesselRim_{side}",
+            (vessel_x, vessel_y, floor_z + .56),
+            .205, .035, wood_material, collection))
+    for bundle in range(3):
+        bundle_x = x - .35 + bundle * .35
+        props.append(primitive_cylinder(
+            f"{prefix}_DryingHerb_{bundle}",
+            (bundle_x, back_y - .43, floor_z + 1.65),
+            (bundle_x + .06, back_y - .43, floor_z + 1.95),
+            .045, accent_material, collection, .012, 6))
+
+
 def build_drowned_mire(collection, materials, rng):
     peat, wood, _water, _moss, amber, ground = materials
     water = pbr_material(
@@ -521,9 +704,11 @@ def build_drowned_mire(collection, materials, rng):
             sx=x+(-1.55 if post%2==0 else 1.55)
             sy=y+(-1.2 if post<2 else 1.2)
             props.append(primitive_cylinder(f"MireHut_Stilt_{index}_{post}",(sx,sy,z-2.4),(sx,sy,z),.12,wood,collection,.10,8))
-        props.append(primitive_cube(f"MireHut_Wall_{index}",(x,y,z+1.1),(3.2,2.6,2.2),peat,collection,.08))
+        add_stilt_hut_interior(
+            props, f"MireHut_{index}", x, y, z + .175,
+            3.2, 2.6, 1.925, peat, wood, amber, moss,
+            collection, variant=index)
         props.append(primitive_cylinder(f"MireHut_Roof_{index}",(x,y,z+2.1),(x,y,z+3.25),1.9,wood,collection,0,6))
-        props.append(primitive_cube(f"MireHut_Door_{index}",(x,y-1.32,z+.65),(.8,.08,1.3),amber,collection,.025))
     # Reed fields and bioluminescent fungi.
     for index in range(75):
         x,y=rng.uniform(-24,24),rng.uniform(-24,24)
@@ -565,9 +750,10 @@ def build_drowned_mire(collection, materials, rng):
                 f"Mire_ReedwaterLanding_Stilt_{index}_{post}",
                 (px, py, z - 3.0), (px, py, z),
                 .13, peat, collection, .10, 8))
-        props.append(primitive_cube(
-            f"Mire_ReedwaterLanding_Hut_{index}",
-            (x, y, z + 1.5), (3.7, 3.0, 2.8), wood, collection, .08))
+        add_stilt_hut_interior(
+            props, f"Mire_ReedwaterLanding_Hut_{index}", x, y, z + .19,
+            3.7, 3.0, 2.41, wood, peat, amber, moss,
+            collection, variant=index + 6)
         props.append(primitive_cylinder(
             f"Mire_ReedwaterLanding_Roof_{index}",
             (x, y, z + 2.6), (x, y, z + 4.1),

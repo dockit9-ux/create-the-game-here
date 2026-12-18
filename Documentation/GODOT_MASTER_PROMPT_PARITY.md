@@ -249,3 +249,10 @@ A small set of original procedural chirps now mixes directly into the regional A
 - Broadleaf crowns use six higher-resolution overlapping foliage clusters; Frostveil retains four tapered evergreen tiers. Branch counts are 4–6 per tree by region; existing Low/Medium/High/Ultra tree budgets still control the total instance count.
 - The change adds visible branching silhouettes without one Node or draw call per branch. Tree transforms remain deterministic, worker-prepared and main-thread uploaded; wind, region culling and quality rebuild behaviour remain intact.
 - This is a procedural mobile forest improvement, not a substitute for final authored species assets, scan-quality bark, physical tree collision or on-device thermal/visual approval.
+
+
+## Drowned Mire settlement interior dressing (2026-12-18)
+
+- The six Mire stilt huts and four Reedwater Landing huts in the additive Blender region expansion now use split wall segments with a real doorway gap, an open rear window, door frames and deliberately ajar leaves. The old single solid wall cubes are removed only from the new appended expansion collection.
+- Each room receives a work table, bench, shelf, supply chest, woven mat, hanging lantern, ceramic vessels and drying bundles, with small variations across all ten huts. Existing stilt platforms, posts, roofs and boardwalks are kept.
+- Blender 5.2.5 must regenerate the 80 additive FBX outputs and validate all 64 spatial LOD0 chunks; Godot import and visual/device review remain pending. These are visual interior meshes; building collision and navigation/pathing remain independent acceptance requirements.

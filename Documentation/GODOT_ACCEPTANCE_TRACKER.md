@@ -270,3 +270,8 @@ Streamed trees now use a trunk batch, a biome-specific branch batch and a crown 
 ### Branch/crown runtime assertions aligned
 
 The Godot runtime test now asserts all five biome branch-count profiles and updated crown cluster counts after the tree silhouette expansion. This removes the stale Verdant expectation from the previous five-cluster canopy.
+
+
+## Drowned Mire settlement interior dressing (pending Blender generation)
+
+Added an additive interior pass for six village huts and four Reedwater Landing huts. Source tests assert actual door/window gaps and room set dressing. The Blender 5.2.5 workflow must re-export the 80 region FBXs, keep the original source hashes identical, then Godot must re-import and pass its region scene/gameplay checks. The interiors are visual geometry; building collision and navmesh walkability remain open.

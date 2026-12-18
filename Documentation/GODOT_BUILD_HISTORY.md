@@ -73,3 +73,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected radial branch orientation so every branch points outward from its own azimuth around the trunk instead of sharing one trunk-yaw direction. Added a regression assertion for the radial basis composition. | Follow-up geometry review found all branch placements were radial but their basis had only inherited tree yaw; the correction makes the mesh axes radial per branch. New compile/import job follows. No APK. |
+
+
+| 2026-12-18 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added open-front, open-window stilt-hut interiors for all six Drowned Mire village huts and four Reedwater Landing huts. New geometry includes split wall segments, door jambs and ajar leaves, window frames, work tables, benches, shelves, supply chests, woven mats, hanging lanterns, ceramic vessels and drying herbs. Changes are confined to the additive Blender region collection; source master and protected original FBXs remain subject to the workflow hash gate. | Blender 5.2.5 regeneration and the 80-FBX/64-chunk validation are pending. Static building collision and navmesh walkability remain separate requirements. No APK. |
