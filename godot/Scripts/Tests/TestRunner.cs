@@ -434,6 +434,34 @@ public partial class TestRunner : Node
         Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn"),
             "generated_hollow_citadel_contains_lods_and_original_collision");
 
+        Vector2 lowerLeftCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(0, 0);
+        Vector2 upperRightCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(3, 3);
+        bool chunkCoordinateMathIsCorrect =
+            lowerLeftCellCenter.DistanceTo(new Vector2(-42f, -42f)) < .001f &&
+            upperRightCellCenter.DistanceTo(new Vector2(42f, 42f)) < .001f &&
+            RegionalEnvironmentChunkStreamer.GetCellKey(new Vector2(-56f, -56f)) == new Vector2I(0, 0) &&
+            RegionalEnvironmentChunkStreamer.GetCellKey(Vector2.Zero) == new Vector2I(2, 2) &&
+            RegionalEnvironmentChunkStreamer.GetCellKey(new Vector2(56f, 56f)) == new Vector2I(3, 3) &&
+            Mathf.IsEqualApprox(
+                RegionalEnvironmentChunkStreamer.DistanceSquaredToCellBounds(
+                    new Vector2(-28f, -28f), 0, 0), 0f) &&
+            Mathf.IsEqualApprox(
+                RegionalEnvironmentChunkStreamer.DistanceSquaredToCellBounds(
+                    new Vector2(-27f, -28f), 0, 0), 1f);
+        Check(chunkCoordinateMathIsCorrect,
+            "regional_lod0_streaming_grid_uses_four_by_four_cell_centres_and_edge_distance_hysteresis");
+
+        string[] streamedRegionIds = ["ember_scar", "frostveil", "drowned_mire", "hollow_citadel"];
+        bool allSixtyFourChunkScenesImported = streamedRegionIds.All(regionId =>
+            World.RegionSceneCatalog.HasSpatialChunks(regionId) &&
+            Enumerable.Range(0, World.RegionSceneCatalog.SpatialChunksPerAxis).All(cellY =>
+                Enumerable.Range(0, World.RegionSceneCatalog.SpatialChunksPerAxis).All(cellX =>
+                    World.RegionSceneCatalog.TryGetChunkScenePath(
+                        regionId, cellX, cellY, out string chunkPath) &&
+                    ResourceLoader.Exists(chunkPath, "PackedScene"))));
+        Check(allSixtyFourChunkScenesImported,
+            "all_sixty_four_additive_lod0_region_chunk_scenes_import_as_streamable_packed_scenes");
+
         Check(World.ActorSceneCatalog.AllProductionActorsAvailable() &&
             World.ActorSceneCatalog.GetMissingProductionActors().Length == 0 &&
             World.RegionPopulationCatalog.AllMerchantIds.Count == 5 &&

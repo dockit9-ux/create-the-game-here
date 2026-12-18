@@ -8,10 +8,10 @@ Updated: 2026-12-18. Active work branch: `feature/aaa-animation-tree-and-four-ti
 |---|---|---|
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
-| Source and original asset integrity | Blender run #50307549795 verified 16 expanded region FBXs; all 11 protected original Blender/FBX assets remained byte-identical | Passed |
-| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled in source-validation run #50309194282 | Passed |
-| Godot resource import | Godot 4.8 headless import passed for 4 heroes, 5 region wrappers, 33 actor scenes and the four expanded 112 m region asset batches; PBR ASTC gates passed in run #50309194282 | Passed |
-| C# smoke suite | **260 passed, 0 failed** in source-validation run [#50309194282](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50309194282) | Passed |
+| Source and original asset integrity | Blender run #25 generated and hash-validated 80 additive FBXs (64 streamable LOD0 cells, 12 HLOD meshes, 4 terrain colliders); all 11 protected original Blender/FBX sources remained byte-identical. [Run #25](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50378481831) | Passed |
+| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled successfully in source-validation run #678 after the chunk-streaming implementation. [Run #678](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50378481818) | Passed |
+| Godot resource import | The 80 new FBXs are now committed; run #678 began before generation and skipped import of the new chunk scenes. Runtime import of all 64 chunk scenes is the next acceptance check. | Pending |
+| C# smoke suite | Historical **260 passed, 0 failed** in run #50309194282; run #678 compiled current C# but skipped its in-engine suite because the 64 chunk FBXs had not yet been generated. New runtime grid/import assertions are now added. | Pending |
 | Android ARM64 debug export | Historical run #94 only; current source-validation workflow intentionally exports no APK | Historical evidence only |
 | APK package checks | Historical run #94 ZIP/manifest/ABI checks; no new package has been created under the owner’s no-APK instruction | Historical evidence only |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in historical run #94 payload | Historical evidence only |
@@ -24,7 +24,7 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 
 - Original Unity project source remains preserved under `Assets/EchoesOfTheRift/`; it is the migration reference and is not disposable.
 - Snapshot on 2026-12-18: 86 original Unity runtime C# scripts, 9 Unity Editor C# tools, and 72 Godot C# files (68 under godot/Scripts and 4 editor add-on files). The Godot count is a file count only; it does not imply all 86 Unity runtime behaviors have full parity.
-- The Godot tree contains 73 FBX resources: 4 hero forms, 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants), 20 baseline region LOD/collision resources across five regions and 16 additive AAA LOD/collision copies in godot/art/regions_aaa. The active RegionSceneCatalog uses the additive copies for the four expanded regions.
+- The active Godot tree now contains 137 FBX resources: 4 hero forms, 33 rigged actors (10 enemies, 5 bosses, 13 NPCs, 5 merchants), 20 baseline region LOD/collision resources across five regions, 16 additive AAA HLOD/collision files, and 64 additive spatial LOD0 chunks in godot/art/regions_aaa. The active RegionSceneCatalog uses the additive copies for the four expanded regions.
 - Original master Blender source scene, original generator and original manifest remain preserved; new region/actor/quest/weather derivatives are created by separate additive workflows and never overwrite the master source.
 - Not all 86 Unity runtime scripts have been ported. Port work is tracked module-by-module in `GODOT_SOURCE_PORT_LEDGER.md`.
 - Five base environment kits and all 33 rigged actor models are imported into Godot. Run #173 generated and tested all actor scenes through the runtime adapter and populated all five region roots through the same `WorldBuilder` population path. Base-form hero art, expressive facial/secondary animation, refined materials, authored merchant/quest-giver props, village/cave/dungeon interiors, complete prop sets and game audio remain open; no capsule/primitive stand-in is accepted as production character art.
@@ -43,7 +43,7 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 
 ## Owner's mandatory delivery lock
 
-- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` lists 16 full-game release gates. All remain `passed: false` with no evidence until each requirement is actually completed and accepted.
+- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` lists 17 full-game release gates. All remain `passed: false` with no evidence until each requirement is actually completed and accepted.
 - `.github/workflows/godot-android.yml` has no automatic push or pull-request build trigger. A manual run also requires final-acceptance confirmation and a passing fail-closed validator before Android tooling is installed.
 - Historical APKs are evidence of engine export only. No APK is permitted as a deliverable until content, source parity, full gameplay, art, localization, performance, device tests and QA are complete.
 
@@ -54,7 +54,7 @@ Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc05677652
 - Four secondary-region terrains now span approximately 112 m × 112 m. The new environment kits contain eight outer destinations and branching paths. The new outer POIs are represented in the bilingual map catalogue and the shared enemy population grew from 30 to 38 placements.
 - Import now produces deterministic tileable 256×256 Albedo, tangent Normal and packed ORM maps for five biome palettes and six physical surface families. CI verifies ASTC 6×6 color/ORM, ASTC 4×4 normals, mipmaps and no silent RGBA fallback.
 - Runtime foliage integration now proves real MultiMesh cell creation and a Low → Ultra density change through SettingsChanged/WorkerThreadPool generation invalidation. Async autosave integration now proves snapshot capture on the main thread, WorkerThreadPool serialization/checksum/durable file replacement and a subsequent disk roundtrip.
-- Headless shutdown still emits ObjectDB/RendererDummy/RID cleanup diagnostics; this source-validation pass does **not** establish zero leaks. Realme X2 Pro installation, Android pause/force-stop recovery, sustained FPS/frame pacing, CPU/GPU time, VRAM, thermals, battery, touch and visual acceptance remain pending. No APK was exported; all 16 final release gates remain closed.
+- Headless shutdown still emits ObjectDB/RendererDummy/RID cleanup diagnostics; this source-validation pass does **not** establish zero leaks. Realme X2 Pro installation, Android pause/force-stop recovery, sustained FPS/frame pacing, CPU/GPU time, VRAM, thermals, battery, touch and visual acceptance remain pending. No APK was exported; all 17 final release gates remain closed.
 
 ## Android-first animation asset pipeline correction (2026-12-18)
 
@@ -207,3 +207,13 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - The run created **no APK**. The 16 full-game release gates remain false; source parity remains 0/86 Unity runtime scripts and 0/9 Editor tools accepted as fully equivalent. No Realme X2 Pro installation, FPS/frame pacing, GPU time, memory, thermals, battery, touch or long-session stability measurements are available.
 - Headless shutdown still reports **866 resources in use**, 352 DummyRenderer material RIDs, 2 shader RIDs, 33 mesh RIDs and 90 scene-instance RIDs. These are tracked as unresolved shutdown diagnostics; this run does not meet the zero-leak requirement.
 
+
+
+## Run #25 Blender expansion and asynchronous LOD0 streaming implementation (2026-12-18)
+
+- Active Android-first branch: `feature/aaa-animation-tree-and-four-tier-mobile-quality`; asset-generation commit: `977b6fdc`.
+- Blender 5.2.5 run [#25](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50378481831) passed the additive pipeline: 80 FBX outputs across four expanded regions, comprising 64 individual LOD0 cells, 12 HLOD LOD1/LOD2 meshes and 4 terrain-collision exports. All 11 protected original Blender/FBX files stayed byte-identical.
+- Godot implementation commit [`6e80cb6`](https://github.com/dockit9-ux/create-the-game-here/commit/6e80cb63ead194b15fa827e62e59f8fbd1b0561c) adds `RegionalEnvironmentChunkStreamer`: threaded PackedScene requests, main-thread instantiation, WorkerThreadPool distance planning over immutable snapshots, 54 m prefetch, 64 m unload hysteresis, bounded concurrent loads and stale-generation rejection. Resident LOD1/LOD2 HLOD remains available.
+- Blender chunk meshes now have cell-centred object pivots and cell-local vertices. This corrects the prior zero-origin pivot arrangement that would undermine distance-based visibility/LOD behavior.
+- No-APK run [#678](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50378481818) passed source preservation, 86-runtime/9-editor parity inventory audit, Python regressions and Godot C# solution build. It began before Blender committed the chunk FBXs, so its workflow correctly skipped chunk-dependent resource import and in-engine tests. The new TestRunner assertions cover the 4×4 cell-coordinate map and all 64 imported PackedScene paths; a post-generation validation must pass before this streaming implementation is accepted.
+- No APK was exported. Device frame pacing, memory, thermals, visuals and touch play remain separate acceptance gates.
