@@ -11,7 +11,7 @@ public partial class SaveService : Node
 {
     public static SaveService Instance { get; private set; } = null!;
     public const int SlotCount = 3;
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
     private const string LegacySlotPrefix = "echoes-save-slot-";
     private const string LegacySingleSave = "echoes-save.json";
     private bool _autosaveRequested;
@@ -198,6 +198,13 @@ public partial class SaveService : Node
 
     private void RestorePayload(SavePayload payload)
     {
+        if (payload.SchemaVersion < 3)
+        {
+            payload.GameState.InvertCameraY = false;
+            payload.GameState.AimAssistEnabled = true;
+            payload.GameState.HudOpacity = .92f;
+            payload.SchemaVersion = 3;
+        }
         GameState.Instance.Restore(payload.GameState);
         ProgressionService.Instance.Restore(payload.Progression);
         EquipmentService.Instance.Restore(payload.Equipment);
@@ -276,6 +283,9 @@ public partial class SaveService : Node
         state.TargetFrameRate = data.TargetFrameRate is 30 or 60 or 90 or 120 ? data.TargetFrameRate : 60;
         state.CameraSensitivity = data.CameraSensitivity;
         state.ControlScale = data.ControlScale;
+        state.InvertCameraY = false;
+        state.AimAssistEnabled = true;
+        state.HudOpacity = .92f;
         state.LeftHandedLayout = data.LeftHandedLayout;
         state.VibrationEnabled = data.VibrationEnabled;
         state.ReducedCameraShake = data.ReducedCameraShake;
