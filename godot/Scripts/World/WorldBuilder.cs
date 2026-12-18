@@ -192,7 +192,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             FogEnabled = true,
             FogLightColor = _region.FogColor,
             FogDensity = _region.FogDensity,
-            TonemapMode = Godot.Environment.ToneMapper.Filmic
+            TonemapMode = Godot.Environment.ToneMapper.Aces
         };
         var worldEnvironment = new WorldEnvironment { Environment = environment };
         worldEnvironment.AddToGroup("world_environment");

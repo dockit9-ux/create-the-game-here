@@ -91,6 +91,41 @@ class MobileVisualPipelineTests(unittest.TestCase):
         ):
             self.assertNotIn(unsupported_setting, profile)
 
+    def test_mobile_cinematic_environment_uses_aces_glow_and_tiered_cascaded_shadows(self):
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        profile = read("godot/Scripts/Systems/MobilePerformanceProfile.cs")
+        self.assertIn("ToneMapper.Aces", builder)
+        self.assertIn("environment.TonemapMode = Godot.Environment.ToneMapper.Aces", profile)
+        self.assertIn("environment.GlowEnabled = preset != \"low\"", profile)
+        self.assertIn("environment.GlowHdrThreshold = .9f", profile)
+        self.assertIn("environment.GlowIntensity = 1.5f", profile)
+        self.assertIn("environment.GlowBloom", profile)
+        for setting in (
+            "DirectionalShadowSplit1", "DirectionalShadowSplit2",
+            "DirectionalShadowSplit3", "DirectionalShadowFadeStart",
+            "DirectionalShadowPancakeSize", "ShadowBias", "ShadowNormalBias",
+        ):
+            self.assertIn(setting, profile)
+        self.assertIn("DirectionalLight3D.ShadowMode.Parallel4Splits", profile)
+        self.assertIn("sun.DirectionalShadowBlendSplits = false", profile)
+
+    def test_new_region_sources_export_semantic_mobile_water_and_wind_foliage_materials(self):
+        generator = read("Tools/Blender/generate_region_expansions.py")
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        workflow = read(".github/workflows/blender-region-expansion.yml")
+        for material in (
+            "EOTR_EmberScar_Foliage",
+            "EOTR_Frostveil_Foliage",
+            "EOTR_DrownedMire_Water",
+            "EOTR_DrownedMire_Foliage",
+            "EOTR_HollowCitadel_Foliage",
+        ):
+            self.assertIn(material, generator)
+        self.assertIn('identity.Contains("Foliage"', importer)
+        self.assertIn("bool waterExpected", importer)
+        self.assertIn('Contains("DrownedMire"', importer)
+        self.assertIn("feature/aaa-animation-tree-and-four-tier-mobile-quality", workflow)
+
     def test_original_character_surfaces_receive_mobile_pbr_and_preserve_channels(self):
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         shader = read("godot/shaders/eotr_character_pbr_mobile.gdshader")

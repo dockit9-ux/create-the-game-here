@@ -228,6 +228,19 @@ def build_ember_scar(collection, materials, rng):
     stone, dark, lava, metal, accent, ground = materials
     terrain = build_terrain("ember_scar", collection, ground)
     props = []
+    ash_foliage = pbr_material(
+        "EOTR_EmberScar_Foliage", (0.19, 0.105, 0.045, 1),
+        metallic=.02, roughness=.96)
+    # Sparse scorched grass and ash reeds catch the volcanic gusts.
+    for index in range(44):
+        x, y = rng.uniform(-25, 25), rng.uniform(-25, 25)
+        z = terrain_height("ember_scar", x, y, index)
+        h = rng.uniform(.38, .92)
+        lean = rng.uniform(-.18, .18)
+        props.append(primitive_cylinder(
+            f"Ember_AshGrass_{index:02d}", (x, y, z),
+            (x + lean, y - lean * .6, z + h), rng.uniform(.035, .075),
+            ash_foliage, collection, radius_top=.006, vertices=5))
     # Basalt ribs frame a broken volcanic basin around the central rift.
     for index in range(30):
         angle = index * math.tau / 30
@@ -285,6 +298,9 @@ def build_frostveil(collection, materials, rng):
     snow, ice, deep_ice, crystal, metal, ground = materials
     terrain = build_terrain("frostveil", collection, ground, resolution=84, extent=56.0)
     props = []
+    frost_foliage = pbr_material(
+        "EOTR_Frostveil_Foliage", (0.055, 0.19, 0.20, 1),
+        metallic=.02, roughness=.92)
     # Alpine peaks and hanging glacial fins ring the central frozen basin.
     for index in range(24):
         angle = index * math.tau / 24
@@ -323,7 +339,8 @@ def build_frostveil(collection, materials, rng):
             tier_scale = 1.1 - tier * .17
             props.append(primitive_cylinder(
                 f"FrostPine_Bough_{index}_{tier}", (x,y,tier_z-.8*tier_scale),
-                (x,y,tier_z+.95*tier_scale), .86*tier_scale, snow if tier%2 else deep_ice,
+                (x,y,tier_z+.95*tier_scale), .86*tier_scale,
+                snow if tier == 3 else frost_foliage,
                 collection, .015, 7))
     # Shattered crown altar and a ring of blue crystals.
     props.append(primitive_cube("Frostveil_Altar_Base", (0, 12, .65), (5.8, 3.4, .65), deep_ice, collection))
@@ -340,7 +357,13 @@ def build_frostveil(collection, materials, rng):
 
 
 def build_drowned_mire(collection, materials, rng):
-    peat, wood, water, moss, amber, ground = materials
+    peat, wood, _water, _moss, amber, ground = materials
+    water = pbr_material(
+        "EOTR_DrownedMire_Water", (0.018, 0.105, 0.12, 1),
+        metallic=.48, roughness=.17)
+    moss = pbr_material(
+        "EOTR_DrownedMire_Foliage", (0.055, 0.22, 0.105, 1),
+        metallic=.015, roughness=.94)
     terrain = build_terrain("drowned_mire", collection, ground, resolution=80, extent=56.0)
     props=[]
     # Water basins break the low wetland into islands and narrow causeways.
@@ -401,6 +424,20 @@ def build_hollow_citadel(collection, materials, rng):
     basalt, stone, shadow, rune, metal, ground=materials
     terrain=build_terrain("hollow_citadel",collection,ground,resolution=76,extent=54.0)
     props=[]
+    rift_foliage = pbr_material(
+        "EOTR_HollowCitadel_Foliage", (0.105, 0.095, 0.15, 1),
+        metallic=.04, roughness=.9)
+    # Dark root-vines reclaim broken stone and respond subtly to Rift wind.
+    for index in range(34):
+        x = rng.choice((-1, 1)) * rng.uniform(10, 21)
+        y = rng.uniform(-17, 17)
+        z = terrain_height("hollow_citadel", x, y, index)
+        height = rng.uniform(.55, 1.8)
+        bend = rng.uniform(-.35, .35)
+        props.append(primitive_cylinder(
+            f"Citadel_RiftRoot_{index:02d}", (x, y, z),
+            (x + bend, y + bend * .35, z + height),
+            rng.uniform(.055, .12), rift_foliage, collection, .012, 6))
     # Outer curtain walls, crenellations and four gate towers.
     wall_z=3.6
     for index in range(4):

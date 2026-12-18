@@ -199,11 +199,56 @@ public partial class MobilePerformanceProfile : Node
 
             sun.ShadowEnabled = state.ShadowsEnabled && state.ShadowQuality > 0;
             sun.DirectionalShadowMaxDistance = Math.Clamp(state.ShadowDistance, 8f, 100f);
+            float shadowDistanceCap = preset switch
+            {
+                "medium" => 38f,
+                "high" => 58f,
+                "ultra" => 72f,
+                _ => 20f
+            };
+            sun.DirectionalShadowMaxDistance = Math.Clamp(
+                state.ShadowDistance, 8f, shadowDistanceCap);
             sun.DirectionalShadowMode = state.ShadowQuality switch
             {
                 <= 0 => DirectionalLight3D.ShadowMode.Orthogonal,
                 1 => DirectionalLight3D.ShadowMode.Parallel2Splits,
                 _ => DirectionalLight3D.ShadowMode.Parallel4Splits
+            };
+            // Near-camera detail is allocated first; far cascades cover the
+            // authored landmark silhouette without PC-only shadow features.
+            sun.DirectionalShadowSplit1 = .10f;
+            sun.DirectionalShadowSplit2 = .24f;
+            sun.DirectionalShadowSplit3 = .52f;
+            sun.DirectionalShadowFadeStart = preset switch
+            {
+                "ultra" => .88f,
+                "high" => .84f,
+                _ => .78f
+            };
+            sun.DirectionalShadowBlendSplits = false;
+            sun.DirectionalShadowPancakeSize = 14f;
+            sun.ShadowBias = state.ShadowQuality >= 2 ? .035f : .045f;
+            sun.ShadowNormalBias = state.ShadowQuality >= 2 ? 1.25f : 1.5f;
+        }
+
+        // Mobile renderer has a lower HDR range. Glow threshold and intensity
+        // are tuned for that path instead of copying Forward+ desktop defaults.
+        foreach (Node node in GetTree().GetNodesInGroup("world_environment"))
+        {
+            if (node is not WorldEnvironment worldEnvironment ||
+                worldEnvironment.Environment is not Godot.Environment environment)
+                continue;
+
+            environment.TonemapMode = Godot.Environment.ToneMapper.Aces;
+            environment.GlowEnabled = preset != "low";
+            environment.GlowHdrThreshold = .9f;
+            environment.GlowIntensity = 1.5f;
+            environment.GlowBloom = preset switch
+            {
+                "medium" => .018f,
+                "high" => .032f,
+                "ultra" => .048f,
+                _ => 0f
             };
         }
 

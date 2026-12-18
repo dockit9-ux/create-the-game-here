@@ -428,6 +428,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     identity.Contains("Deep_Foliage", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Forest_Canopy", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Fern_Green", StringComparison.OrdinalIgnoreCase) ||
+                    identity.Contains("Foliage", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Leaf", StringComparison.OrdinalIgnoreCase);
 
                 if (isWater)
@@ -543,13 +544,17 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         root.SetMeta("eotr_water_shader_surface_count", waterSurfaces);
         root.SetMeta("eotr_wind_foliage_surface_count", foliageSurfaces);
         root.SetMeta("eotr_triplanar_pbr_surface_count", pbrSurfaces);
-        if (waterSurfaces == 0 || foliageSurfaces == 0 || pbrSurfaces == 0)
+        string importedRootName = root.Name.ToString();
+        bool waterExpected =
+            importedRootName.Contains("VerdantReach", StringComparison.OrdinalIgnoreCase) ||
+            importedRootName.Contains("DrownedMire", StringComparison.OrdinalIgnoreCase);
+        if ((waterExpected && waterSurfaces == 0) || foliageSurfaces == 0 || pbrSurfaces == 0)
         {
-            GD.PushWarning($"[EOTR][IMPORT] Environment shader coverage incomplete: water={waterSurfaces}, wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}.");
+            GD.PushWarning($"[EOTR][IMPORT] Required biome shader coverage incomplete: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}.");
         }
         else
         {
-            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces}, wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}.");
+            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}.");
         }
     }
 
