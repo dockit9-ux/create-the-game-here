@@ -889,6 +889,109 @@ def join_region_meshes(collection, meshes, name):
     return combined
 
 
+def build_spatial_chunk_mesh(source_object, collection, asset_prefix, cell_x, cell_y):
+    """Partition a joined LOD0 mesh into one deterministic 28m spatial cell."""
+    cell_size = 28.0
+    half_extent = 56.0
+    minimum_x = -half_extent + cell_x * cell_size
+    maximum_x = minimum_x + cell_size
+    minimum_y = -half_extent + cell_y * cell_size
+    maximum_y = minimum_y + cell_size
+
+    source_mesh = source_object.data
+    source_to_world = source_object.matrix_world
+    vertex_map = {}
+    vertices = []
+    faces = []
+    material_indices = []
+    smooth_flags = []
+
+    for polygon in source_mesh.polygons:
+        center = source_to_world @ polygon.center
+        if not (
+            minimum_x - 1e-5 <= center.x <= maximum_x + 1e-5 and
+            minimum_y - 1e-5 <= center.y <= maximum_y + 1e-5
+        ):
+            continue
+
+        face = []
+        for old_index in polygon.vertices:
+            new_index = vertex_map.get(old_index)
+            if new_index is None:
+                new_index = len(vertices)
+                vertex_map[old_index] = new_index
+                vertices.append(tuple(source_to_world @ source_mesh.vertices[old_index].co))
+            face.append(new_index)
+
+        if len(face) >= 3:
+            faces.append(tuple(face))
+            material_indices.append(polygon.material_index)
+            smooth_flags.append(polygon.use_smooth)
+
+    if not faces or len(vertices) < 100:
+        raise RuntimeError(
+            f"{asset_prefix} cell ({cell_x},{cell_y}) has insufficient geometry: "
+            f"{len(vertices)} vertices / {len(faces)} faces."
+        )
+
+    mesh_name = f"{asset_prefix}_Chunk_X{cell_x}_Y{cell_y}_Mesh"
+    data = bpy.data.meshes.new(mesh_name)
+    data.from_pydata(vertices, [], faces)
+    data.update()
+
+    for material in source_mesh.materials:
+        data.materials.append(material)
+
+    for index, polygon in enumerate(data.polygons):
+        polygon.material_index = material_indices[index]
+        polygon.use_smooth = smooth_flags[index]
+
+    chunk = bpy.data.objects.new(
+        f"{asset_prefix}_Chunk_X{cell_x}_Y{cell_y}", data)
+    collection.objects.link(chunk)
+    chunk["eotr_asset_role"] = "Streaming LOD0 terrain/environment spatial cell"
+    chunk["eotr_cell_x"] = cell_x
+    chunk["eotr_cell_y"] = cell_y
+    chunk["eotr_cell_size_m"] = cell_size
+    return chunk
+
+
+def export_region_spatial_chunks(source_object, collection, region_dir, asset_prefix, region_id):
+    """Export a complete 4x4 spatial grid for near-field streamed LOD0."""
+    records = []
+    for cell_y in range(4):
+        for cell_x in range(4):
+            chunk = build_spatial_chunk_mesh(
+                source_object, collection, asset_prefix, cell_x, cell_y)
+            chunk_mesh = chunk.data
+            try:
+                filename = f"{asset_prefix}_Chunk_X{cell_x}_Y{cell_y}.fbx"
+                filepath = region_dir / filename
+                export_fbx(filepath, chunk)
+                records.append({
+                    "name": filepath.stem,
+                    "path": f"{region_id}/{filename}",
+                    "type": "spatial-chunk",
+                    "region": region_id,
+                    "cell_x": cell_x,
+                    "cell_y": cell_y,
+                    "cell_size_m": 28.0,
+                    "vertices": len(chunk.data.vertices),
+                    "triangles": sum(len(poly.vertices) - 2 for poly in chunk.data.polygons),
+                    "materials": sorted({mat.name for mat in chunk.data.materials if mat}),
+                    "sha256": sha256(filepath)
+                })
+            finally:
+                bpy.data.objects.remove(chunk, do_unlink=True)
+                if chunk_mesh.users == 0:
+                    bpy.data.meshes.remove(chunk_mesh)
+
+    if len(records) != 16:
+        raise RuntimeError(
+            f"{asset_prefix}: expected 16 spatial chunk exports; got {len(records)}.")
+    return records
+
+
 def export_fbx(filepath: Path, obj):
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
@@ -955,6 +1058,10 @@ def main():
         combined=join_region_meshes(collection,objects,f"{asset_prefix}_Environment_LOD0")
         region_dir=output/region_id
         region_dir.mkdir(parents=True,exist_ok=True)
+        # Export spatial near-field cells while keeping the complete LOD0
+        # source FBX available for preservation and fallback inspection.
+        records.extend(export_region_spatial_chunks(
+            combined, collection, region_dir, asset_prefix, region_id))
         lod_ratios=(("LOD0",1.0),("LOD1",.54),("LOD2",.26))
         for lod_name,ratio in lod_ratios:
             if lod_name=="LOD0":
@@ -1022,8 +1129,11 @@ def main():
     }
     manifest_path=output/"EOTR_Region_Expansion_Manifest.json"
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    if len(records)!=16:
-        raise RuntimeError(f"Expected 16 new region FBX files (four per region); got {len(records)}.")
+    spatial_chunks = [item for item in records if item["type"] == "spatial-chunk"]
+    if len(spatial_chunks) != 64:
+        raise RuntimeError(f"Expected 64 spatial chunk FBX files (16 per region); got {len(spatial_chunks)}.")
+    if len(records) != 80:
+        raise RuntimeError(f"Expected 80 new region FBX files (20 per region); got {len(records)}.")
     for item in records:
         path=output/item["path"]
         if not path.is_file() or path.stat().st_size<4096 or sha256(path)!=item["sha256"]:

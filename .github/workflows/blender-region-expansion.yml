@@ -161,13 +161,18 @@ jobs:
           expected = {"ember_scar", "frostveil", "drowned_mire", "hollow_citadel"}
           regions = {item["region_id"] for item in manifest["regions"]}
           assert regions == expected, regions
-          assert len(manifest["assets"]) == 16, len(manifest["assets"])
+          assert len(manifest["assets"]) == 80, len(manifest["assets"])
 
           for region in expected:
               assets = [item for item in manifest["assets"] if item.get("region") == region]
-              assert len(assets) == 4, (region, len(assets))
+              assert len(assets) == 20, (region, len(assets))
               assert {item.get("lod") for item in assets if item["type"] == "static-environment"} == {"LOD0", "LOD1", "LOD2"}
               assert len([item for item in assets if item["type"] == "terrain-collider"]) == 1
+              chunks = [item for item in assets if item["type"] == "spatial-chunk"]
+              assert len(chunks) == 16, (region, len(chunks))
+              assert {(item["cell_x"], item["cell_y"]) for item in chunks} == {
+                  (x, y) for x in range(4) for y in range(4)
+              }
 
           for item in manifest["assets"]:
               output = root / item["path"]
@@ -234,7 +239,7 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(source, destination)
 
-          print("Copied only the 16 uniquely named AAA regional FBX exports into godot/art/regions_aaa; existing actor rigs were not regenerated or overwritten.")
+          print("Copied every manifest-listed AAA regional FBX source, including spatial chunks, into godot/art/regions_aaa; existing actor rigs were not regenerated or overwritten.")
           PY
 
       - name: Run repository and source-preservation checks

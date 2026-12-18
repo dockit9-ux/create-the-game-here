@@ -397,6 +397,26 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('new(39,.45f,-36)', catalog)
         self.assertIn("Math.Abs(Math.Abs(x) - 18f) < 1.4f", streamer)
 
+    def test_blender_region_pipeline_exports_sixteen_nonoverlapping_lod0_spatial_chunks_per_biome(self):
+        generator = read("Tools/Blender/generate_aaa_region_expansions.py")
+        workflow = read(".github/workflows/blender-region-expansion.yml")
+        godot_workflow = read(".github/workflows/godot-source-validation.yml")
+
+        self.assertIn("def build_spatial_chunk_mesh(", generator)
+        self.assertIn("def export_region_spatial_chunks(", generator)
+        self.assertIn("cell_size = 28.0", generator)
+        self.assertIn("for cell_y in range(4)", generator)
+        self.assertIn("for cell_x in range(4)", generator)
+        self.assertIn('"type": "spatial-chunk"', generator)
+        self.assertIn('"cell_x": cell_x', generator)
+        self.assertIn('"cell_y": cell_y', generator)
+        self.assertIn('if len(spatial_chunks) != 64:', generator)
+        self.assertIn('if len(records) != 80:', generator)
+        self.assertIn('assert len(manifest["assets"]) == 80', workflow)
+        self.assertIn('item["type"] == "spatial-chunk"', workflow)
+        self.assertIn('{(x, y) for x in range(4) for y in range(4)}', workflow)
+        self.assertIn("Chunk_X", godot_workflow)
+
     def test_outer_biome_foliage_respects_blender_authored_routes_and_landmark_footprints(self):
         streamer = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
