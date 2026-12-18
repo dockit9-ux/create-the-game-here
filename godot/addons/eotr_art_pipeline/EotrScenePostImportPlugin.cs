@@ -53,10 +53,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             ValidateHeroRig(scene, profile["hero:".Length..]);
         }
         else if (profile.StartsWith("environment_lod", StringComparison.Ordinal) ||
-                 profile.StartsWith("region_lod", StringComparison.Ordinal))
+                 profile.StartsWith("region_lod", StringComparison.Ordinal) ||
+                 profile == "region_chunk_lod0")
         {
             ApplyLodProfile(scene, profile);
-            ApplyOriginalEnvironmentShaders(scene);
+            ApplyOriginalEnvironmentShaders(
+                scene, validateBiomeCoverage: profile != "region_chunk_lod0");
         }
         else if (profile.StartsWith("actor_", StringComparison.Ordinal))
         {
@@ -94,6 +96,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             sourcePath.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
         {
             string fileName = Path.GetFileNameWithoutExtension(sourcePath);
+            if (fileName.Contains("_Chunk_X", StringComparison.OrdinalIgnoreCase))
+                return "region_chunk_lod0";
             if (fileName.EndsWith("_Environment_LOD0", StringComparison.OrdinalIgnoreCase))
                 return "region_lod0";
             if (fileName.EndsWith("_Environment_LOD1", StringComparison.OrdinalIgnoreCase))
@@ -383,7 +387,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 $"unsupported-source={untouchedSurfaces}.");
     }
 
-    private static void ApplyOriginalEnvironmentShaders(Node root)
+    private static void ApplyOriginalEnvironmentShaders(Node root, bool validateBiomeCoverage = true)
     {
         Shader? waterShader = GD.Load<Shader>("res://shaders/eotr_water.gdshader");
         Shader? foliageShader = GD.Load<Shader>("res://shaders/eotr_foliage_wind.gdshader");
@@ -634,15 +638,20 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         bool waterExpected =
             importedRootName.Contains("VerdantReach", StringComparison.OrdinalIgnoreCase) ||
             importedRootName.Contains("DrownedMire", StringComparison.OrdinalIgnoreCase);
-        if (portalExpected && riftPortalSurfaces == 0)
+        if (validateBiomeCoverage && portalExpected && riftPortalSurfaces == 0)
             GD.PushError("[EOTR][IMPORT] Hollow Citadel is missing its animated Rift portal surface.");
-        if ((waterExpected && waterSurfaces == 0) || foliageSurfaces == 0 || pbrSurfaces == 0)
+        if (validateBiomeCoverage &&
+            ((waterExpected && waterSurfaces == 0) || foliageSurfaces == 0 || pbrSurfaces == 0))
         {
             GD.PushWarning($"[EOTR][IMPORT] Required biome shader coverage incomplete: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, triplanar PBR={pbrSurfaces}, rift portal={riftPortalSurfaces} (expected={portalExpected}).");
         }
+        else if (pbrSurfaces == 0)
+        {
+            GD.PushError($"[EOTR][IMPORT] Environment source '{importedRootName}' has no converted mobile PBR surfaces.");
+        }
         else
         {
-            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, PBR={pbrSurfaces}, procedural-map surfaces={proceduralPbrSets}, triplanar-terrain={triplanarSurfaces}, rift portal={riftPortalSurfaces} (expected={portalExpected}).");
+            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, PBR={pbrSurfaces}, procedural-map surfaces={proceduralPbrSets}, triplanar-terrain={triplanarSurfaces}, rift portal={riftPortalSurfaces} (expected={portalExpected}, biome-validation={validateBiomeCoverage}).");
         }
     }
 
@@ -691,7 +700,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     {
         (float begin, float end) = profile switch
         {
-            "environment_lod0" or "region_lod0" => (0f, 42f),
+            "environment_lod0" or "region_lod0" or "region_chunk_lod0" => (0f, 42f),
             "environment_lod1" or "region_lod1" => (42f, 90f),
             _ => (90f, 190f)
         };

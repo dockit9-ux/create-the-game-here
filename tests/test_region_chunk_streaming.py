@@ -16,6 +16,7 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         cls.builder = read("godot/Scripts/World/WorldBuilder.cs")
         cls.catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
         cls.plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        cls.post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         cls.generator = read("Tools/Blender/generate_aaa_region_expansions.py")
 
     def test_world_builder_uses_authored_lod0_streamer_without_replacing_hlod(self):
@@ -42,6 +43,14 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn("CountGeometry(chunkRoot)", self.streamer)
         self.assertIn("MaxConcurrentLoads = 2", self.streamer)
         self.assertIn("MaxRequestsPerFrame = 1", self.streamer)
+
+    def test_streaming_lod0_fbx_imports_through_mobile_environment_shader_pipeline(self):
+        self.assertIn('fileName.Contains("_Chunk_X"', self.post_import)
+        self.assertIn('return "region_chunk_lod0"', self.post_import)
+        self.assertIn('profile == "region_chunk_lod0"', self.post_import)
+        self.assertIn('validateBiomeCoverage: profile != "region_chunk_lod0"', self.post_import)
+        self.assertIn('"region_chunk_lod0" => (0f, 42f)', self.post_import)
+        self.assertIn("ApplyOriginalEnvironmentShaders(", self.post_import)
 
     def test_worker_only_calculates_immutable_distance_snapshots(self):
         start = self.streamer.index("private static void CalculatePlanOnWorker")
