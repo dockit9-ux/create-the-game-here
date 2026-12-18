@@ -512,7 +512,7 @@
         "RightLowerArm",
         "RightHand"
       ],
-      "sha256": "0be299ea781c3c4de90c52b90cb31721a7848aa781bbe950f248b228a6232b73"
+      "sha256": "b0f906df6b3effa7363ae2b590555ee3c5f9b866c083427efc457bbafce60970"
     },
     {
       "name": "EOTR_Hero_WildheartAscension",
@@ -1021,7 +1021,7 @@
         "RightLowerArm",
         "RightHand"
       ],
-      "sha256": "bcb0e946c8b7e855227a519fec1ab3420b34ee6eabe7ed6c7d1c4aaf7b7a0ec0"
+      "sha256": "a6475dc9ba9a6c13e48e51f6d85ef1c7661070010a9bc57f15e1e7d6f62067ee"
     },
     {
       "name": "EOTR_Hero_AstralAscendant",
@@ -1530,7 +1530,7 @@
         "RightLowerArm",
         "RightHand"
       ],
-      "sha256": "10e03709f558bb9ac54d3fb8e673d84d1a6d06cb053e796dc46b75ee5d38bd8d"
+      "sha256": "fd53908b1a6ae8d0490e892e3d2d6a862dfea0c2c06471dc9f65e3204b285579"
     },
     {
       "name": "EOTR_Hero_RiftSovereign",
@@ -2039,7 +2039,7 @@
         "RightLowerArm",
         "RightHand"
       ],
-      "sha256": "0a1a712f434a6853aac46c17074d07b08da692b844da5e4c1ca29501c8bdc878"
+      "sha256": "b5527376f2f5da17b59de593b481d4a6b98d7fab6afa464cb4954a448ebf7fa7"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD0",
@@ -2061,7 +2061,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "94222110d82888e72839b936ab226fac8ac1d1a3f791356813458242fe9eba23"
+      "sha256": "522fad21557d01dda83ee26f88ab758bda853ffa3293fed02b18cda948156812"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD1",
@@ -2083,7 +2083,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "55787f6a166346dbe69ca5b362fd3f5354d6e3a5ec41b3f19b3e6c01d37353c5"
+      "sha256": "7b6a1247e5ca2d849affda4926f867b59bb3aebb09765d8dd9e867bebe888866"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD2",
@@ -2105,7 +2105,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "77c26ce3d6abd533a0e083f5904f6fb2d91afce679859931960cdd9b6db86b6b"
+      "sha256": "c13001ac5c03a445950f1ca4cdbe93bc9b689cb7c715745d35e78202a954508d"
     },
     {
       "name": "EOTR_VerdantReach_TerrainCollision",
@@ -2113,12 +2113,12 @@
       "type": "terrain-collider",
       "vertices": 2025,
       "triangles": 3872,
-      "sha256": "eaac64ef0f67818f3f38e5d28f914b6cf9aaecf042c87504de44977fa30795e2"
+      "sha256": "cf14ecfcc7e01fc40bb0e99f07c770d2e95de693979324704dc55f73a830a6b7"
     }
   ],
   "source_blend": {
     "path": "godot/art/source/EOTR_Art_Godot_Derived_Source.blend",
-    "size_bytes": 1918830,
-    "sha256": "d511fa8d0a4242c07de5a9cc7b64d2c3c3f9a4ffaee63a436e24feb1f7604426"
+    "size_bytes": 1933958,
+    "sha256": "ce6a3c4d6389fcdf8dea5e103da422f3adc229b1d407543e0eb59e1268500ebb"
   }
 }
