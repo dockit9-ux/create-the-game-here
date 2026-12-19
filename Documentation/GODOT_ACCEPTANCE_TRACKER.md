@@ -351,3 +351,8 @@ Run #710 passed source tests, C# compile, FBX validation and import but navigati
 ### Run #711 harness compile correction
 
 Run #711's compile caught one invalid diagnostic call: `TestRunner` inherits Node, so it cannot call `GetWorld3D()`. The harness now reads `region.GetWorld3D().NavigationMap` from its NavigationRegion3D instance. No bake/path test ran in #711.
+
+
+### Run #712 — map rasterizer configuration correction (pending #713)
+
+Run #712 diagnostics: nav mesh resource contained 2 polygons; region RID was registered in the single active World3D map; map and region iteration IDs were 1. Region-level closest points correctly returned (-6, 0.5, 0) and (6, 0.5, 0), while map-level closest points and random point returned (0,0,0), and map path had 0 points. Godot 4.8 documents that map rasterizer cell size and cell height must match the NavigationMesh values. Both runtime builder and acceptance test now set the shared world map cell dimensions to .50/.25 m before region registration. The next run must prove map-level closest points and nonempty route. No APK.

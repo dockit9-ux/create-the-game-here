@@ -323,3 +323,8 @@ Run #710's resource bake did create two polygons, but map/region IDs being nonze
 ### Navigation test harness compile correction
 
 The map-registration diagnostic now reads the active world map from `region.GetWorld3D()`, since TestRunner itself inherits Node rather than Node3D. No runtime path acceptance from run #711.
+
+
+### Navigation map rasterizer cell profile correction (2026-12-19)
+
+Run #712 proved the region itself had a baked floor and was registered, but world-map queries returned no surface. Godot's 4.8 NavigationServer docs state the map cell size/height must match all uploaded NavigationMeshes. The active World3D map is now explicitly configured to the common .50 m / .25 m cell profile before the NavigationRegion3D is registered. All five region builders share this profile; the next runtime test must verify map-level closest points and a valid path before acceptance.

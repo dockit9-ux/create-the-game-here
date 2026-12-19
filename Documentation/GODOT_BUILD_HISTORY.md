@@ -115,3 +115,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected the navigation diagnostics harness to obtain `World3D.NavigationMap` from its NavigationRegion3D instance, not from TestRunner (which inherits Node and has no `GetWorld3D()` method). Run #711 stopped at C# compile before import or path testing. | Fresh full validation pending. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #712 confirmed the region RID was registered in the active world map, but map-level closest-point/random-point queries still returned zero while region-level closest-point queries found the baked floor. The Godot 4.8 NavigationServer documentation requires map cell size and cell height to match all meshes uploaded to the map. The runtime builder and test now set map cell size/height to the shared NavigationMesh profile (.50 m/.25 m) before registering each region. | Pending compile/import and cross-floor path regression. This is a root-cause fix candidate; not yet accepted. No APK. |

@@ -63,6 +63,13 @@ public partial class RegionalNavigationBuilder : Node3D
         mesh.Set("geometry_parsed_geometry_type", 1);
         mesh.Set("geometry_source_geometry_mode", 0);
 
+        // Godot requires a map's rasterizer cell dimensions to match every
+        // NavigationMesh uploaded to it. The same mobile profile is used by all
+        // five regions, so configure the World3D map before registering this one.
+        Rid worldNavigationMap = GetWorld3D().NavigationMap;
+        NavigationServer3D.MapSetCellSize(worldNavigationMap, mesh.CellSize);
+        NavigationServer3D.MapSetCellHeight(worldNavigationMap, mesh.CellHeight);
+
         _navigationRegion = new NavigationRegion3D
         {
             Name = "NavigationRegion_" + RegionId,
@@ -71,11 +78,7 @@ public partial class RegionalNavigationBuilder : Node3D
             UseEdgeConnections = true
         };
         AddChild(_navigationRegion);
-
-        // Explicitly bind the new region to this World3D's default map. The
-        // setter is safe after tree entry and avoids a region holding a detached
-        // server map while its map/region iteration counters appear synchronized.
-        _navigationRegion.SetNavigationMap(GetWorld3D().NavigationMap);
+        _navigationRegion.SetNavigationMap(worldNavigationMap);
 
         // The authored region collision remains byte-preserved in its imported
         // scene; only its runtime parent changes so the baker can traverse it.
