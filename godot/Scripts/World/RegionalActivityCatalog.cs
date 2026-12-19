@@ -7,7 +7,8 @@ public enum RegionalActivityType
 {
     RiftBreach,
     HiddenRelic,
-    LandmarkHoldout
+    LandmarkHoldout,
+    WeatherCrisis
 }
 
 public sealed record RegionalActivityDefinition(
@@ -24,7 +25,8 @@ public sealed record RegionalActivityDefinition(
     int RewardItemCount,
     int CurrencyReward,
     int ExperienceReward,
-    Color ThemeColor);
+    Color ThemeColor,
+    string[]? RequiredWeatherIds = null);
 
 /// <summary>
 /// Turns authored, discoverable world landmarks into persistent playable
@@ -43,10 +45,13 @@ public static class RegionalActivityCatalog
             ["hollow_citadel"] = ["wraith", "rift_hunter", "arcanist", "lurker", "elite_guard", "brute"]
         };
 
+    private static readonly RegionalActivityDefinition[] WeatherEvents = CreateWeatherEvents();
+
     private static readonly IReadOnlyList<RegionalActivityDefinition> Definitions =
         Array.AsReadOnly(GameCatalog.MapLocations
             .Where(IsActivityLocation)
             .Select(Create)
+            .Concat(WeatherEvents)
             .OrderBy(item => Array.FindIndex(
                 GameCatalog.Regions.ToArray(), region => region.Id == item.RegionId))
             .ThenBy(item => item.LocationId, StringComparer.Ordinal)
@@ -75,6 +80,17 @@ public static class RegionalActivityCatalog
     public static string PendingRewardFlag(string activityId) =>
         "world_activity_pending." + activityId;
 
+    public static string VillageProtectedFlag(string regionId) =>
+        "world.village_protected." + GameCatalog.NormalizeRegionId(regionId);
+
+    public static bool IsWeatherEligible(
+        RegionalActivityDefinition definition, string weatherId) =>
+        definition.RequiredWeatherIds is null ||
+        definition.RequiredWeatherIds.Length == 0 ||
+        definition.RequiredWeatherIds.Contains(
+            string.IsNullOrWhiteSpace(weatherId) ? "" : weatherId.Trim().ToLowerInvariant(),
+            StringComparer.Ordinal);
+
     public static bool Validate(out string[] issues)
     {
         var failures = new List<string>();
@@ -87,7 +103,19 @@ public static class RegionalActivityCatalog
 
             MapLocationDefinition? location = GameCatalog.MapLocations.FirstOrDefault(
                 item => item.Id == activity.LocationId && item.RegionId == activity.RegionId);
-            if (location is null || !IsActivityLocation(location))
+            if (activity.Type == RegionalActivityType.WeatherCrisis)
+            {
+                RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(
+                    item => item.Id == activity.RegionId);
+                if (location is null || location.Kind != MapLocationKind.Village)
+                    failures.Add("weather crisis must be anchored to an authored village: " + activity.LocationId);
+                if (region is null || activity.RequiredWeatherIds is null ||
+                    activity.RequiredWeatherIds.Length == 0 ||
+                    activity.RequiredWeatherIds.Any(weather =>
+                        !region.Weather.Contains(weather, StringComparer.Ordinal)))
+                    failures.Add("weather crisis has a weather profile outside its region: " + activity.Id);
+            }
+            else if (location is null || !IsActivityLocation(location))
                 failures.Add("missing or unsupported map location: " + activity.LocationId);
 
             if (!RegionalEnemyFamilies.ContainsKey(activity.RegionId))
@@ -153,12 +181,14 @@ public static class RegionalActivityCatalog
         {
             RegionalActivityType.RiftBreach => "صدع متفجر: " + location.NameAr,
             RegionalActivityType.HiddenRelic => "أثر منسي: " + location.NameAr,
+            RegionalActivityType.WeatherCrisis => "نجدة القرية: " + location.NameAr,
             _ => "الصمود عند: " + location.NameAr
         };
         string englishName = type switch
         {
             RegionalActivityType.RiftBreach => "Rift Breach: " + location.NameEn,
             RegionalActivityType.HiddenRelic => "Forgotten Relic: " + location.NameEn,
+            RegionalActivityType.WeatherCrisis => "Village Under Threat: " + location.NameEn,
             _ => "Last Stand: " + location.NameEn
         };
 
@@ -199,6 +229,87 @@ public static class RegionalActivityCatalog
                 [family[4], family[1]]
             ]
         };
+
+    private static RegionalActivityDefinition[] CreateWeatherEvents() =>
+    [
+        CreateWeatherEvent(
+            "event.verdant.willowhaven_storm", "verdant_reach", "loc.verdant.willowhaven",
+            "عاصفة الجذور", "Roots in the Storm",
+            "هاجمت كائنات الصدع ويلوهيفن مع هطول المطر. احمِ الأهالي وأعد صفاء ينابيع الغابة.",
+            "Rift creatures have struck Willowhaven as the rain falls. Protect the villagers and restore the forest springs.",
+            ["rain", "fog", "wind"],
+            [["stalker", "lurker"], ["brute", "rift_hunter"]],
+            "item.healing_herb", 4, 85, 110),
+
+        CreateWeatherEvent(
+            "event.ember.ashfall_rescue", "ember_scar", "loc.ember.ashfall_camp",
+            "نجدة مخيم الرماد", "Rescue at Ashfall",
+            "تخفي سحابة الرماد المهاجمين حول المخيم. افتح طريق الإخلاء وأوقف موجة الجمر.",
+            "Ashfall hides the attackers around the camp. Open the evacuation route and stop the ember assault.",
+            ["volcanic_ash", "heat_haze"],
+            [["riftling", "brute"], ["arcanist", "elite_guard"]],
+            "item.ember_core", 2, 120, 150),
+
+        CreateWeatherEvent(
+            "event.frost.frostholm_whiteout", "frostveil", "loc.frost.frostholm_refuge",
+            "نداء فروستهولم", "Frostholm's Distress Call",
+            "ضاعت دورية الحراس في العاصفة البيضاء ووصلت المخلوقات إلى الملاذ. أنقذ الناجين.",
+            "The wardens' patrol vanished in the whiteout and creatures reached the refuge. Rescue the survivors.",
+            ["snow", "blizzard"],
+            [["wraith", "skyrake"], ["arcanist", "elite_guard"]],
+            "item.frost_essence", 2, 145, 180),
+
+        CreateWeatherEvent(
+            "event.mire.reedwater_lanterns", "drowned_mire", "loc.mire.reedwater_landing",
+            "فوانيس ريدووتر", "The Reedwater Lanterns",
+            "يقترب الضباب السام من المرسى ويهدد آخر طريق آمن. أعد إشعال الفوانيس وطهّر الرصيف.",
+            "Toxic mist is closing around the landing and threatening the last safe route. Relight the lanterns and clear the docks.",
+            ["fog", "toxic_mist", "rain"],
+            [["lurker", "stalker"], ["ranger", "rift_hunter"]],
+            "item.rift_shard", 3, 175, 210),
+
+        CreateWeatherEvent(
+            "event.citadel.last_vigil_breach", "hollow_citadel", "loc.citadel.last_vigil",
+            "الحصار الأخير", "The Last Vigil Siege",
+            "فتح الكسوف صدعًا فوق مأوى الحراسة الأخيرة. اصمد أمام الموجات الثلاث قبل سقوط الملاذ.",
+            "The eclipse opened a Rift above the Last Vigil refuge. Hold against three waves before the sanctuary falls.",
+            ["rift_storm", "eclipse"],
+            [["wraith", "elite_guard"], ["brute", "rift_hunter"], ["arcanist", "elite_guard"]],
+            "item.rift_shard", 4, 230, 280)
+    ];
+
+    private static RegionalActivityDefinition CreateWeatherEvent(
+        string id,
+        string regionId,
+        string locationId,
+        string nameArabic,
+        string nameEnglish,
+        string descriptionArabic,
+        string descriptionEnglish,
+        string[] requiredWeatherIds,
+        string[][] waves,
+        string rewardItemId,
+        int rewardItemCount,
+        int currencyReward,
+        int experienceReward)
+    {
+        return new RegionalActivityDefinition(
+            id,
+            regionId,
+            locationId,
+            RegionalActivityType.WeatherCrisis,
+            nameArabic,
+            nameEnglish,
+            descriptionArabic,
+            descriptionEnglish,
+            waves,
+            rewardItemId,
+            rewardItemCount,
+            currencyReward,
+            experienceReward,
+            ResolveThemeColor(regionId),
+            requiredWeatherIds);
+    }
 
     private static Color ResolveThemeColor(string regionId) => regionId switch
     {
