@@ -67,7 +67,7 @@ public static class EotrProceduralPbrTextureFactory
             {
                 float u = x / (float)resolution;
                 float broad = SurfaceNoise(u, v, family, seed);
-                heights[y * Resolution + x] = (broad - .5f) * heightAmplitude;
+                heights[y * resolution + x] = (broad - .5f) * heightAmplitude;
             }
         }
 
