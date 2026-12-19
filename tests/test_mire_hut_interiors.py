@@ -137,6 +137,10 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("EOTR_ReedwaterHutInteriorReverb_03", world_builder)
         self.assertEqual(world_builder.count("CreateInteriorReverbZone("), 1)
         self.assertIn("huts.Length", world_builder)
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("zone.Position = parent.ToLocal(worldCenter)", audio)
+        self.assertIn("interior_reverb_zone_enters_tree_with_local_transform_and_box_volume", runner)
 
     def test_existing_additive_export_and_source_preservation_contract_is_retained(self):
         self.assertIn("Never remove or rebuild existing collections", self.generator)
