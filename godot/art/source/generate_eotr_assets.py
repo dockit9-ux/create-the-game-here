@@ -190,6 +190,15 @@ def create_armature(name):
         "Chest": ((0, 0, 1.53), (0, 0, 1.83), "Spine"),
         "Neck": ((0, 0, 1.83), (0, 0, 2.03), "Chest"),
         "Head": ((0, 0, 2.03), (0, 0, 2.35), "Neck"),
+        # Dedicated facial controls keep the eyes, jaw, brows and lids independently
+        # addressable after FBX import; they remain children of the original head rig.
+        "Jaw": ((0, -0.025, 2.115), (0, -0.055, 2.035), "Head"),
+        "Eye_L": ((-0.078, -0.145, 2.18), (-0.078, -0.225, 2.18), "Head"),
+        "Eye_R": ((0.078, -0.145, 2.18), (0.078, -0.225, 2.18), "Head"),
+        "Brow_L": ((-0.078, -0.125, 2.235), (-0.078, -0.205, 2.235), "Head"),
+        "Brow_R": ((0.078, -0.125, 2.235), (0.078, -0.205, 2.235), "Head"),
+        "Eyelid_L": ((-0.078, -0.185, 2.205), (-0.078, -0.195, 2.165), "Head"),
+        "Eyelid_R": ((0.078, -0.185, 2.205), (0.078, -0.195, 2.165), "Head"),
         "LeftShoulder": ((0, 0, 1.78), (-0.34, 0, 1.76), "Chest"),
         "LeftUpperArm": ((-0.34, 0, 1.76), (-0.51, 0, 1.48), "LeftShoulder"),
         "LeftLowerArm": ((-0.51, 0, 1.48), (-0.63, 0, 1.20), "LeftUpperArm"),
@@ -596,6 +605,31 @@ def create_hero_actions(rig, form_name):
         (9, {"Chest": (18, 0, 0), "RightUpperArm": (-35, 0, -35),
              "LeftUpperArm": (-35, 0, 35)}),
         (18, neutral)])
+
+    # Facial performances are authored as real bone animation clips, not UI-only
+    # expressions. They are imported into the same AnimationPlayer as locomotion.
+    add_action(rig, "Dialogue_Talk", [
+        (1, {"Jaw": (0, 0, 0), "Head": (0, 0, 0),
+             "Brow_L": (0, 0, -1), "Brow_R": (0, 0, 1)}),
+        (5, {"Jaw": (11, 0, 0), "Head": (1.5, 0, 0),
+             "Brow_L": (-1.5, 0, -1), "Brow_R": (-1.5, 0, 1)}),
+        (9, {"Jaw": (3, 0, 0), "Head": (0, 0, 0)}),
+        (13, {"Jaw": (9, 0, 0), "Head": (-1.0, 0, 0),
+              "Brow_L": (1, 0, -1), "Brow_R": (1, 0, 1)}),
+        (17, {"Jaw": (0, 0, 0), "Head": (0, 0, 0)})], cyclic=True)
+    add_action(rig, "Facial_Blink", [
+        (1, {"Eyelid_L": (0, 0, 0), "Eyelid_R": (0, 0, 0)}),
+        (3, {"Eyelid_L": (26, 0, 0), "Eyelid_R": (26, 0, 0)}),
+        (5, {"Eyelid_L": (0, 0, 0), "Eyelid_R": (0, 0, 0)})])
+    add_action(rig, "Facial_Anger", [
+        (1, {"Brow_L": (0, 0, 0), "Brow_R": (0, 0, 0)}),
+        (6, {"Brow_L": (0, 0, 13), "Brow_R": (0, 0, -13)}),
+        (12, {"Brow_L": (0, 0, 0), "Brow_R": (0, 0, 0)})])
+    add_action(rig, "Facial_Surprise", [
+        (1, {"Jaw": (0, 0, 0), "Brow_L": (0, 0, 0), "Brow_R": (0, 0, 0)}),
+        (6, {"Jaw": (18, 0, 0), "Brow_L": (0, 0, -9), "Brow_R": (0, 0, 9)}),
+        (12, {"Jaw": (0, 0, 0), "Brow_L": (0, 0, 0), "Brow_R": (0, 0, 0)})])
+
     bpy.context.scene.frame_set(1)
 
 
@@ -606,6 +640,11 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     aura_mat = make_material(object_name + "_Energy", aura_color, 0.42, 0.2,
                              aura_color, 3.2)
     trim_mat = make_material(object_name + "_Trim", (0.82, 0.66, 0.34, 1), 0.78, 0.25)
+    eye_white_mat = make_material(object_name + "_EyeSclera", (0.88, 0.94, 1.0, 1), 0.02, 0.22)
+    iris_mat = make_material(object_name + "_EyeIris", aura_color, 0.36, 0.24, aura_color, 0.7)
+    pupil_mat = make_material(object_name + "_EyePupil", (0.006, 0.012, 0.022, 1), 0.08, 0.16)
+    glint_mat = make_material(object_name + "_EyeGlint", (1.0, 1.0, 1.0, 1), 0.0, 0.12,
+                              (0.8, 0.92, 1.0, 1), 0.8)
     parts = []
     rig = create_armature(object_name)
 
@@ -625,19 +664,64 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     sphere("Abdomen", (0, 0, 1.31), (0.25, 0.18, 0.27), body_mat, "Spine")
     sphere("Chest", (0, 0, 1.64), (0.36, 0.22, 0.30), body_mat, "Chest")
     cyl("Neck", (0, 0, 1.82), (0, 0, 2.04), 0.095, body_mat, "Neck", 0.08)
-    sphere("Head", (0, 0, 2.16), (0.19, 0.17, 0.23), body_mat, "Head", segments=24, rings=16)
-    sphere("JawGuard", (0, -0.07, 2.06), (0.16, 0.12, 0.075), armour_mat, "Head")
+    sphere("Head", (0, 0, 2.16), (0.19, 0.17, 0.23), body_mat, "Head", segments=32, rings=20)
+    sphere("JawGuard", (0, -0.07, 2.06), (0.16, 0.12, 0.075), armour_mat, "Jaw")
+    sphere("LeftEar", (-0.183, 0.005, 2.16), (0.035, 0.075, 0.08), dark_mat, "Head")
+    sphere("RightEar", (0.183, 0.005, 2.16), (0.035, 0.075, 0.08), dark_mat, "Head")
     cube("Chestplate", (0, -0.205, 1.66), (0.51, 0.075, 0.35), armour_mat, "Chest", 0.065)
     cube("ChestInset", (0, -0.249, 1.65), (0.25, 0.035, 0.19), dark_mat, "Chest", 0.025)
     sphere("RiftCore", (0, -0.278, 1.65), (0.083, 0.035, 0.083), aura_mat, "Chest")
     torus("CoreRing", (0, -0.282, 1.65), 0.12, 0.014, trim_mat, "Chest", (math.pi / 2, 0, 0))
     cube("Belt", (0, -0.015, 1.07), (0.48, 0.30, 0.095), dark_mat, "Hips", 0.035)
     cube("Buckle", (0, -0.177, 1.08), (0.12, 0.035, 0.11), trim_mat, "Hips", 0.018)
+    for sign in (-1, 1):
+        cube("HipTasset_" + ("L" if sign < 0 else "R"),
+             (sign * 0.205, -0.135, 0.91), (0.15, 0.055, 0.27),
+             armour_mat, "Hips", 0.035)
+        cube("HipTassetInlay_" + ("L" if sign < 0 else "R"),
+             (sign * 0.205, -0.169, 0.91), (0.045, 0.018, 0.19),
+             trim_mat, "Hips", 0.012)
+    for pouch in (-1, 1):
+        cube("UtilityPouch_" + ("L" if pouch < 0 else "R"),
+             (pouch * 0.30, -0.12, 1.045), (0.105, 0.11, 0.115),
+             dark_mat, "Hips", 0.022)
+        cube("PouchLatch_" + ("L" if pouch < 0 else "R"),
+             (pouch * 0.30, -0.181, 1.055), (0.045, 0.018, 0.034),
+             trim_mat, "Hips", 0.01)
 
-    # Face, luminous eyes and an angular crest preserve the original stick-warrior identity.
-    sphere("LeftEye", (-0.075, -0.156, 2.18), (0.034, 0.025, 0.021), aura_mat, "Head")
-    sphere("RightEye", (0.075, -0.156, 2.18), (0.034, 0.025, 0.021), aura_mat, "Head")
-    cube("Brow", (0, -0.165, 2.235), (0.30, 0.035, 0.045), dark_mat, "Head", 0.015)
+    # Layered, articulated face: inset sockets, sclera, iris, pupil and catchlights.
+    # Eye and lid components are weighted to independent face bones for gaze and blink.
+    for side, sign in (("L", -1), ("R", 1)):
+        x = sign * 0.078
+        sphere("EyeSocket_" + side, (x, -0.153, 2.18), (0.064, 0.028, 0.048),
+               dark_mat, "Head", segments=24, rings=16)
+        sphere("EyeSclera_" + side, (x, -0.174, 2.18), (0.044, 0.025, 0.031),
+               eye_white_mat, "Eye_" + side, segments=24, rings=16)
+        sphere("EyeIris_" + side, (x, -0.195, 2.18), (0.022, 0.012, 0.023),
+               iris_mat, "Eye_" + side, segments=20, rings=12)
+        sphere("EyePupil_" + side, (x, -0.205, 2.18), (0.010, 0.007, 0.014),
+               pupil_mat, "Eye_" + side, segments=16, rings=10)
+        sphere("EyeGlint_" + side, (x - 0.006, -0.211, 2.19), (0.005, 0.004, 0.006),
+               glint_mat, "Eye_" + side, segments=12, rings=8)
+        sphere("UpperEyelid_" + side, (x, -0.188, 2.207), (0.050, 0.016, 0.012),
+               body_mat, "Eyelid_" + side, segments=20, rings=10)
+        sphere("LowerEyelid_" + side, (x, -0.185, 2.151), (0.047, 0.012, 0.009),
+               armour_mat, "Head", segments=20, rings=10)
+        cyl("BrowRidge_" + side,
+            (x - sign * 0.05, -0.164, 2.229),
+            (x + sign * 0.05, -0.164, 2.238),
+            0.018, dark_mat, "Brow_" + side, 0.010, 10)
+    # A compact bridge and nose tip preserve the stylized heroic face silhouette.
+    cyl("NoseBridge", (0, -0.155, 2.205), (0, -0.205, 2.135),
+        0.023, body_mat, "Head", 0.012, 10)
+    sphere("NoseTip", (0, -0.207, 2.13), (0.025, 0.022, 0.019),
+           trim_mat, "Head", segments=16, rings=10)
+    cyl("MouthLine", (-0.042, -0.171, 2.075), (0.042, -0.171, 2.075),
+        0.006, pupil_mat, "Jaw", 0.006, 10)
+    sphere("LowerLip", (0, -0.163, 2.065), (0.032, 0.012, 0.008),
+           trim_mat, "Jaw", segments=16, rings=8)
+    cube("BrowCenter", (0, -0.165, 2.235), (0.19, 0.025, 0.025),
+         dark_mat, "Head", 0.01)
     cyl("Crest", (0, 0.0, 2.28), (0, 0.0, 2.52), 0.065, armour_mat, "Head", 0.012, 8)
 
     # Arms are separate weighted upper-arm, forearm and hand segments.
@@ -653,14 +737,29 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
         sphere(side + "Hand", hand, (0.085, 0.065, 0.09), body_mat, side + "Hand")
         cyl(side + "ShoulderPlate", (sign * 0.28, 0, 1.83),
             (sign * 0.49, 0, 1.76), 0.16, armour_mat, side + "Shoulder", 0.075)
+        # Layered pauldron cap and a raised forearm shell add readable armor planes.
+        ico(side + "OuterPauldron", (sign * 0.405, -0.065, 1.815),
+            (0.19, 0.13, 0.15), armour_mat, side + "Shoulder", 2)
+        cyl(side + "PauldronRim", (sign * 0.30, -0.005, 1.86),
+            (sign * 0.47, -0.005, 1.80), 0.095, trim_mat, side + "Shoulder", 0.055, 10)
         cyl(side + "ForearmBracer", (sign * 0.53, -0.005, 1.45),
             (sign * 0.66, -0.005, 1.22), 0.105, armour_mat, side + "LowerArm", 0.065)
+        cube(side + "ForearmShell", (sign * 0.595, -0.083, 1.335),
+            (0.145, 0.045, 0.235), dark_mat, side + "LowerArm", 0.028)
+        cube(side + "BracerInlay", (sign * 0.595, -0.112, 1.34),
+            (0.052, 0.018, 0.16), trim_mat, side + "LowerArm", 0.012)
         cyl(side + "WristTrim", (sign * 0.61, -0.005, 1.25),
             (sign * 0.67, -0.005, 1.21), 0.11, trim_mat, side + "LowerArm", 0.09)
+        sphere(side + "GauntletBack", (sign * 0.715, -0.095, 1.185),
+               (0.078, 0.028, 0.064), armour_mat, side + "Hand", segments=18, rings=10)
         for finger in range(3):
             sphere(side + "Finger" + str(finger),
                    (sign * (0.69 + finger * 0.025), -0.065, 1.13),
                    (0.025, 0.045, 0.055), dark_mat, side + "Hand", segments=12, rings=8)
+        for knuckle in range(3):
+            sphere(side + "KnuckleGuard" + str(knuckle),
+                   (sign * (0.686 + knuckle * 0.032), -0.121, 1.195),
+                   (0.018, 0.014, 0.018), trim_mat, side + "Hand", segments=12, rings=8)
 
     # Legs are articulated from hips to boot soles; each segment has its own skin weight.
     for side, sign in (("Left", -1), ("Right", 1)):
@@ -672,10 +771,20 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
         cyl(side + "Thigh", hip, knee, 0.12, body_mat, side + "UpperLeg", 0.09)
         cyl(side + "Shin", knee, ankle, 0.085, body_mat, side + "LowerLeg", 0.065)
         sphere(side + "KneeJoint", knee, (0.10, 0.10, 0.095), dark_mat, side + "LowerLeg")
+        cube(side + "ThighPlate", (sign * 0.15, -0.105, 0.785),
+             (0.215, 0.07, 0.23), armour_mat, side + "UpperLeg", 0.042)
+        cube(side + "ThighInset", (sign * 0.15, -0.147, 0.79),
+             (0.09, 0.018, 0.13), dark_mat, side + "UpperLeg", 0.014)
         cube(side + "KneeGuard", (sign * 0.15, -0.09, 0.57),
              (0.19, 0.15, 0.15), armour_mat, side + "LowerLeg", 0.035)
+        sphere(side + "KneeSigil", (sign * 0.15, -0.171, 0.58),
+               (0.035, 0.012, 0.035), aura_mat, side + "LowerLeg", segments=12, rings=8)
         cyl(side + "Greave", (sign * 0.15, -0.015, 0.48),
             (sign * 0.15, -0.015, 0.22), 0.105, armour_mat, side + "LowerLeg", 0.067)
+        cube(side + "ShinRidge", (sign * 0.15, -0.104, 0.35),
+             (0.052, 0.024, 0.19), trim_mat, side + "LowerLeg", 0.014)
+        sphere(side + "AnkleRing", (sign * 0.15, -0.015, 0.205),
+               (0.11, 0.095, 0.045), dark_mat, side + "Foot", segments=16, rings=10)
         sphere(side + "Boot", (sign * 0.15, -0.095, 0.13),
                (0.13, 0.23, 0.12), dark_mat, side + "Foot")
         cube(side + "BootPlate", (sign * 0.15, -0.22, 0.17),
