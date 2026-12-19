@@ -2100,8 +2100,9 @@ public partial class TestRunner : Node
         global::System.GC.Collect();
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
+        long managedMemoryBytes = global::System.GC.GetTotalMemory(false);
         GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
-            $"remaining={GetChildCount()}; managedMemory={global::System.GC.GetTotalMemory(false)} bytes.");
+            $"remaining={GetChildCount()}; managedMemory={managedMemoryBytes} bytes.");
         tree.Quit(_failed == 0 ? 0 : 1);
     }
 
