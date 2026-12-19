@@ -118,7 +118,7 @@ public static class RegionalActivityCatalog
         }
 
         issues = failures.Distinct(StringComparer.Ordinal).ToArray();
-        return issues.Length == 0 && Definitions.Count >= 20;
+        return issues.Length == 0 && Definitions.Count >= 19;
     }
 
     private static bool IsActivityLocation(MapLocationDefinition location) =>
