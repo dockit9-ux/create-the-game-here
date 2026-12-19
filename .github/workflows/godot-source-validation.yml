@@ -173,7 +173,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 600 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 3000 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
           GODOT_IMPORT_EXIT=${PIPESTATUS[0]}
           set -e
 
