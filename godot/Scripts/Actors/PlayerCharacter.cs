@@ -578,6 +578,13 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _animationDriver.PlayAction("Jump");
     }
 
+    public void PlayCombatAction(string weaponStyle, bool heavy, int comboStep)
+    {
+        _animationDriver.PlayWeaponAttack(weaponStyle, heavy, comboStep);
+        TriggerHapticFeedback(heavy ? .52f : .28f, heavy ? .085f : .045f);
+    }
+
+    // Kept for scripted/non-weapon combat events that do not have a weapon category.
     public void PlayCombatAction(bool heavy)
     {
         _animationDriver.PlayAction(heavy ? "Attack_Heavy" : "Attack_Light");
