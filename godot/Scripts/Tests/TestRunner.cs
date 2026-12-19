@@ -375,12 +375,19 @@ public partial class TestRunner : Node
         float rainCloud = WorldAtmosphere.GetTargetCloudCoverage("rain");
         float firstBlend = WorldAtmosphere.SmoothWeatherParameter(clearCloud, rainCloud, .25f);
         float secondBlend = WorldAtmosphere.SmoothWeatherParameter(firstBlend, rainCloud, .25f);
-        float settledBlend = WorldAtmosphere.SmoothWeatherParameter(secondBlend, rainCloud, 8f);
+        float settledBlend = secondBlend;
+        // Simulate ordinary rendered frames. A single long delta is intentionally
+        // clamped after Android resume so it cannot snap the entire atmosphere.
+        for (int frame = 0; frame < 300; frame++)
+            settledBlend = WorldAtmosphere.SmoothWeatherParameter(
+                settledBlend, rainCloud, 1f / 60f);
+
         float fogTarget = WorldAtmosphere.GetTargetWeatherFogMultiplier("fog");
         float fogFirstBlend = WorldAtmosphere.SmoothWeatherParameter(1f, fogTarget, .25f);
         Check(clearCloud < firstBlend && firstBlend < secondBlend &&
-            secondBlend < rainCloud && Math.Abs(settledBlend - rainCloud) < .002f &&
+            secondBlend < rainCloud && Math.Abs(settledBlend - rainCloud) < .0015f &&
             fogFirstBlend > 1f && fogFirstBlend < fogTarget &&
+            WorldAtmosphere.SmoothWeatherParameter(1f, fogTarget, 10f) < fogTarget &&
             WorldAtmosphere.GetTargetCloudCoverage("rift_storm") >
                 WorldAtmosphere.GetTargetCloudCoverage("rain"),
             "weather_cloud_and_fog_profiles_transition_smoothly_without_visual_pops");
@@ -3189,17 +3196,47 @@ public partial class TestRunner : Node
             Rid mapSampleOwner = default;
             uint mapIteration = 0;
             uint regionIteration = 0;
+            int mapRegionCount = 0;
+            Vector3 requestedStart = new(-6f, .2f, 0f);
+            Vector3 requestedEnd = new(6f, .2f, 0f);
+            Vector3 mapStart = Vector3.Zero;
+            Vector3 mapEnd = Vector3.Zero;
+            Vector3 regionStart = Vector3.Zero;
+            Vector3 regionEnd = Vector3.Zero;
+            Vector3 randomPoint = Vector3.Zero;
+            Vector3 regionRandomPoint = Vector3.Zero;
+            Vector3 closestStartOwnerPoint = Vector3.Zero;
+            Vector3 mapUp = Vector3.Up;
+            bool mapActive = false;
+            bool regionEnabled = false;
+            uint regionLayers = 0;
+            float mapCellSize = 0f;
+            float mapCellHeight = 0f;
+            Vector3[] path = [];
+
             for (int frame = 0; frame < 120; frame++)
             {
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 synchronizedMap = region.GetNavigationMap();
-                Rid[] registeredRegions = NavigationServer3D.MapGetRegions(synchronizedMap).ToArray();
-                regionRegistered = registeredRegions.Contains(region.GetRid());
                 mapIteration = NavigationServer3D.MapGetIterationId(synchronizedMap);
                 regionIteration = NavigationServer3D.RegionGetIterationId(region.GetRid());
                 serverSynchronized =
                     mapIteration > mapIterationBeforeBake &&
                     regionIteration > regionIterationBeforeBake;
+
+                // The NavigationServer reports errors when geometry queries run
+                // before its first synchronization. Never ask for regions, points,
+                // or a path until both map and region have advanced beyond baselines.
+                if (!serverSynchronized)
+                    continue;
+
+                Rid[] registeredRegions =
+                    NavigationServer3D.MapGetRegions(synchronizedMap).ToArray();
+                mapRegionCount = registeredRegions.Length;
+                regionRegistered = registeredRegions.Contains(region.GetRid());
+                if (!regionRegistered)
+                    continue;
+
                 regionSample = NavigationServer3D.RegionGetRandomPoint(
                     region.GetRid(), 1, uniformly: false);
                 mapSample = NavigationServer3D.MapGetClosestPoint(
@@ -3210,30 +3247,37 @@ public partial class TestRunner : Node
                     regionSample.LengthSquared() > .001f &&
                     mapSampleOwner == region.GetRid() &&
                     mapSample.DistanceTo(regionSample) <= .75f;
-                if (regionRegistered && serverSynchronized && mapOwnsRegionSample)
-                    break;
-            }
+                if (!mapOwnsRegionSample)
+                    continue;
 
-            Vector3 requestedStart = new(-6f, .2f, 0f);
-            Vector3 requestedEnd = new(6f, .2f, 0f);
-            Vector3 mapStart = NavigationServer3D.MapGetClosestPoint(
-                synchronizedMap, requestedStart);
-            Vector3 mapEnd = NavigationServer3D.MapGetClosestPoint(
-                synchronizedMap, requestedEnd);
-            Vector3 regionStart = NavigationServer3D.RegionGetClosestPoint(
-                region.GetRid(), requestedStart);
-            Vector3 regionEnd = NavigationServer3D.RegionGetClosestPoint(
-                region.GetRid(), requestedEnd);
-            Vector3 randomPoint = NavigationServer3D.MapGetRandomPoint(
-                synchronizedMap, 1, uniformly: true);
-            Vector3[] path = mapOwnsRegionSample
-                ? NavigationServer3D.MapGetPath(
+                mapStart = NavigationServer3D.MapGetClosestPoint(
+                    synchronizedMap, requestedStart);
+                mapEnd = NavigationServer3D.MapGetClosestPoint(
+                    synchronizedMap, requestedEnd);
+                regionStart = NavigationServer3D.RegionGetClosestPoint(
+                    region.GetRid(), requestedStart);
+                regionEnd = NavigationServer3D.RegionGetClosestPoint(
+                    region.GetRid(), requestedEnd);
+                randomPoint = NavigationServer3D.MapGetRandomPoint(
+                    synchronizedMap, 1, uniformly: true);
+                regionRandomPoint = NavigationServer3D.RegionGetRandomPoint(
+                    region.GetRid(), 1, uniformly: true);
+                closestStartOwnerPoint = NavigationServer3D.MapGetClosestPointOwner(
+                    synchronizedMap, requestedStart);
+                mapUp = NavigationServer3D.MapGetUp(synchronizedMap);
+                mapActive = NavigationServer3D.MapIsActive(synchronizedMap);
+                regionEnabled = NavigationServer3D.RegionGetEnabled(region.GetRid());
+                regionLayers = NavigationServer3D.RegionGetNavigationLayers(region.GetRid());
+                mapCellSize = NavigationServer3D.MapGetCellSize(synchronizedMap);
+                mapCellHeight = NavigationServer3D.MapGetCellHeight(synchronizedMap);
+                path = NavigationServer3D.MapGetPath(
                     synchronizedMap,
                     mapStart,
                     mapEnd,
                     optimize: true,
-                    navigationLayers: 1)
-                : [];
+                    navigationLayers: 1);
+                break;
+            }
 
             GD.Print(
                 $"[EOTR][NAV_TEST] polygons={navigationMesh.GetPolygonCount()}, " +
@@ -3241,17 +3285,14 @@ public partial class TestRunner : Node
                 $"regionIteration={regionIteration}/{regionIterationBeforeBake}, " +
                 $"serverSynchronized={serverSynchronized}, mapOwnsRegionSample={mapOwnsRegionSample}, " +
                 $"sampleOwnerMatches={mapSampleOwner == region.GetRid()}, sample={regionSample}, mapSample={mapSample}, " +
-                $"regionRegistered={regionRegistered}, mapRegionCount={NavigationServer3D.MapGetRegions(synchronizedMap).Count}, " +
+                $"regionRegistered={regionRegistered}, mapRegionCount={mapRegionCount}, " +
                 $"worldMapMatches={synchronizedMap == expectedWorldMap}, " +
-                $"mapActive={NavigationServer3D.MapIsActive(synchronizedMap)}, " +
-                $"regionEnabled={NavigationServer3D.RegionGetEnabled(region.GetRid())}, " +
-                $"regionLayers={NavigationServer3D.RegionGetNavigationLayers(region.GetRid())}, " +
-                $"mapCellSize={NavigationServer3D.MapGetCellSize(synchronizedMap):F2}, " +
-                $"mapCellHeight={NavigationServer3D.MapGetCellHeight(synchronizedMap):F2}, " +
+                $"mapActive={mapActive}, regionEnabled={regionEnabled}, regionLayers={regionLayers}, " +
+                $"mapCellSize={mapCellSize:F2}, mapCellHeight={mapCellHeight:F2}, " +
                 $"mapStart={mapStart}, mapEnd={mapEnd}, regionStart={regionStart}, " +
-                $"regionEnd={regionEnd}, regionRandom={NavigationServer3D.RegionGetRandomPoint(region.GetRid(), 1, uniformly: true)}, " +
-                $"closestOwner={NavigationServer3D.MapGetClosestPointOwner(synchronizedMap, requestedStart)}, " +
-                $"mapUp={NavigationServer3D.MapGetUp(synchronizedMap)}, randomPoint={randomPoint}, pathPoints={path.Length}, " +
+                $"regionEnd={regionEnd}, regionRandom={regionRandomPoint}, " +
+                $"closestOwner={closestStartOwnerPoint}, mapUp={mapUp}, randomPoint={randomPoint}, " +
+                $"pathPoints={path.Length}, " +
                 $"pathDistance={(path.Length >= 2 ? path[0].DistanceTo(path[^1]) : 0f):F2}.");
 
             return regionRegistered &&

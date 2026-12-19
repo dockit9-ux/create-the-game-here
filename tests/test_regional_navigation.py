@@ -74,7 +74,17 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn("NavigationServer3D.RegionGetEnabled(region.GetRid())", self.runner)
         self.assertIn("NavigationServer3D.RegionGetNavigationLayers(region.GetRid())", self.runner)
         self.assertIn("NavigationServer3D.RegionGetRandomPoint", self.runner)
+        self.assertIn("if (!serverSynchronized)", self.runner)
+        self.assertIn("if (!regionRegistered)", self.runner)
+        self.assertIn("if (!mapOwnsRegionSample)", self.runner)
+        self.assertIn("serverSynchronized =\n                    mapIteration > mapIterationBeforeBake", self.runner)
         self.assertIn("NavigationServer3D.MapGetClosestPointOwner", self.runner)
+        self.assertLess(
+            self.runner.index("if (!serverSynchronized)"),
+            self.runner.index("NavigationServer3D.MapGetRegions(synchronizedMap)"))
+        self.assertLess(
+            self.runner.index("if (!mapOwnsRegionSample)"),
+            self.runner.index("NavigationServer3D.MapGetPath("))
         self.assertIn("NavigationServer3D.MapSetActive(worldNavigationMap, true)", self.builder)
         self.assertIn("NavigationServer3D.MapGetCellSize(synchronizedMap)", self.runner)
         self.assertIn("NavigationServer3D.MapGetCellHeight(synchronizedMap)", self.runner)
