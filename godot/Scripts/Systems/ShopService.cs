@@ -1,5 +1,6 @@
 using Godot;
 using EchoesOfTheRift.Core;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Systems;
 
@@ -64,7 +65,13 @@ public partial class ShopService : Node
         ActiveRole = role;
         ShopkeeperName = string.IsNullOrWhiteSpace(name)
             ? Local("التاجر", "Shopkeeper") : name;
-        _statusMessage = Local("مرحباً بك. اختر ما تحتاجه.", "Welcome. Choose what you need.");
+        int villageDiscount = RegionalVillageBenefits.GetTradeDiscountPercent(
+            GameState.Instance.CurrentRegion);
+        _statusMessage = villageDiscount > 0
+            ? Local(
+                $"لقد ساعدت هذه القرية. ستحصل على خصم {villageDiscount}% على بضائعها.",
+                $"You helped this village. Its goods are now {villageDiscount}% cheaper.")
+            : Local("مرحباً بك. اختر ما تحتاجه.", "Welcome. Choose what you need.");
         _previousPaused = GetTree().Paused;
         IsOpen = true;
         GetTree().Paused = true;
@@ -86,7 +93,12 @@ public partial class ShopService : Node
         _currencyLabel = null;
     }
 
-    public int GetStockPrice(string itemId) => GetStockPrice(ActiveRole, itemId);
+    public int GetStockPrice(string itemId)
+    {
+        int basePrice = GetStockPrice(ActiveRole, itemId);
+        return RegionalVillageBenefits.GetDiscountedPrice(
+            basePrice, GameState.Instance.CurrentRegion);
+    }
 
     public static int GetStockPrice(ShopRole role, string itemId)
     {
@@ -267,9 +279,10 @@ public partial class ShopService : Node
         {
             bool unlocked = EquipmentService.Instance.IsWeaponUnlocked(weapon.Id);
             string action = unlocked ? Local("تجهيز", "Equip") : Local("شراء", "Buy");
+            int price = EquipmentService.Instance.GetWeaponUnlockPrice(weapon.Id);
             string detail = Local("الضرر الخفيف ", "Light damage ") + weapon.LightDamage.ToString("0.#") +
                 Local(" • الثقيل ", " • heavy ") + weapon.HeavyDamage.ToString("0.#") +
-                " • " + Local("السعر ", "Price ") + weapon.UnlockCost;
+                " • " + Local("السعر ", "Price ") + (unlocked ? "—" : price.ToString());
             AddActionRow(Display(weapon.NameAr, weapon.NameEn), detail, action,
                 () => TryPurchaseOrEquipWeapon(weapon.Id), unlocked && GameState.Instance.EquippedWeapon == weapon.Id);
         }
@@ -279,9 +292,10 @@ public partial class ShopService : Node
         {
             bool unlocked = EquipmentService.Instance.IsArmourUnlocked(armour.Id);
             string action = unlocked ? Local("تجهيز", "Equip") : Local("شراء", "Buy");
+            int price = EquipmentService.Instance.GetArmourUnlockPrice(armour.Id);
             string detail = Local("تقليل الضرر ", "Damage reduction ") +
                 (armour.DamageReduction * 100f).ToString("0") + "% • " +
-                Local("السعر ", "Price ") + armour.UnlockCost;
+                Local("السعر ", "Price ") + (unlocked ? "—" : price.ToString());
             AddActionRow(Display(armour.NameAr, armour.NameEn), detail, action,
                 () => TryPurchaseOrEquipArmour(armour.Id), unlocked && GameState.Instance.EquippedArmour == armour.Id);
         }
@@ -290,21 +304,26 @@ public partial class ShopService : Node
         WeaponDefinition currentWeapon = GameCatalog.Weapons[GameCatalog.NormalizeWeaponId(GameState.Instance.EquippedWeapon)];
         ArmourDefinition currentArmour = GameCatalog.Armours[GameCatalog.NormalizeArmourId(GameState.Instance.EquippedArmour)];
         AddActionRow(Local("ترقية السلاح الحالي", "Upgrade equipped weapon"),
-            currentWeapon.NameAr + " / " + currentWeapon.NameEn, Local("ترقية", "Upgrade"),
-            () => TryUpgradeEquippedWeapon());
+            currentWeapon.NameAr + " / " + currentWeapon.NameEn + " • " +
+                Local("السعر: ", "Price: ") +
+                EquipmentService.Instance.GetEquippedWeaponUpgradePrice(),
+            Local("ترقية", "Upgrade"), () => TryUpgradeEquippedWeapon());
         AddActionRow(Local("ترقية الدرع الحالي", "Upgrade equipped armour"),
-            currentArmour.NameAr + " / " + currentArmour.NameEn, Local("ترقية", "Upgrade"),
-            () => TryUpgradeEquippedArmour());
+            currentArmour.NameAr + " / " + currentArmour.NameEn + " • " +
+                Local("السعر: ", "Price: ") +
+                EquipmentService.Instance.GetEquippedArmourUpgradePrice(),
+            Local("ترقية", "Upgrade"), () => TryUpgradeEquippedArmour());
     }
 
     private void BuildConsumableStockRows()
     {
         Dictionary<string, int> stock = ActiveRole == ShopRole.Herbalist ? HerbalistPrices : TraderPrices;
         AddSection(ActiveRole == ShopRole.Herbalist ? Local("مستلزمات العلاج", "Herbalist supplies") : Local("بضائع التاجر", "Trader goods"));
-        foreach ((string itemId, int price) in stock)
+        foreach (string itemId in stock.Keys.OrderBy(id => id, StringComparer.Ordinal))
         {
             ItemDefinition item = GameCatalog.Items[itemId];
             int owned = InventoryService.Instance.Count(itemId);
+            int price = GetStockPrice(itemId);
             AddActionRow(Display(item.NameAr, item.NameEn),
                 Local("المخزون: ", "Owned: ") + owned + " • " + Local("السعر: ", "Price: ") + price,
                 Local("شراء", "Buy"), () => TryPurchaseStockItem(itemId, price));
