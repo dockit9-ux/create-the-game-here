@@ -223,28 +223,43 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         if (!clips.Contains(signatureClip))
             missingClips = missingClips.Append(signatureClip).ToArray();
 
-        HashSet<string> importedWeaponStyles = Descendants<MeshInstance3D>(root)
-            .Select(mesh => mesh.Name.ToString())
-            .Select(name =>
-            {
-                int marker = name.LastIndexOf("_WeaponVisual_", StringComparison.OrdinalIgnoreCase);
-                return marker >= 0
-                    ? name[(marker + "_WeaponVisual_".Length)..].Trim().ToLowerInvariant()
-                    : "";
-            })
+        MeshInstance3D[] weaponMeshes = Descendants<MeshInstance3D>(root)
+            .Where(mesh => mesh.Mesh is not null &&
+                mesh.Name.ToString().Contains("_WeaponVisual_", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        string WeaponStyleOf(MeshInstance3D mesh)
+        {
+            string name = mesh.Name.ToString();
+            int marker = name.LastIndexOf("_WeaponVisual_", StringComparison.OrdinalIgnoreCase);
+            return marker >= 0
+                ? name[(marker + "_WeaponVisual_".Length)..].Trim().ToLowerInvariant()
+                : "";
+        }
+        HashSet<string> importedWeaponStyles = weaponMeshes
+            .Select(WeaponStyleOf)
+            .Where(style => !string.IsNullOrEmpty(style))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> skinnedWeaponStyles = weaponMeshes
+            .Where(mesh => mesh.Skin is not null)
+            .Select(WeaponStyleOf)
             .Where(style => !string.IsNullOrEmpty(style))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         string[] missingWeaponStyles = RequiredWeaponVisualStyles
             .Where(style => !importedWeaponStyles.Contains(style))
             .ToArray();
+        string[] unskinnedWeaponStyles = RequiredWeaponVisualStyles
+            .Where(style => !skinnedWeaponStyles.Contains(style))
+            .ToArray();
 
         bool valid = missingBones.Length == 0 && missingClips.Length == 0 &&
-            missingWeaponStyles.Length == 0;
+            missingWeaponStyles.Length == 0 && unskinnedWeaponStyles.Length == 0;
         root.SetMeta("eotr_import_validation_ok", valid);
         root.SetMeta("eotr_missing_bones", missingBones);
         root.SetMeta("eotr_missing_clips", missingClips);
         root.SetMeta("eotr_missing_weapon_styles", missingWeaponStyles);
+        root.SetMeta("eotr_unskinned_weapon_styles", unskinnedWeaponStyles);
         root.SetMeta("eotr_weapon_visual_count", importedWeaponStyles.Count);
+        root.SetMeta("eotr_skinned_weapon_visual_count", skinnedWeaponStyles.Count);
 
         if (!valid)
         {
@@ -252,13 +267,14 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 $"EOTR original hero import '{form}' failed parity validation. " +
                 $"Missing bones: [{string.Join(", ", missingBones)}]. " +
                 $"Missing clips: [{string.Join(", ", missingClips)}]. " +
-                $"Missing weapon styles: [{string.Join(", ", missingWeaponStyles)}].");
+                $"Missing weapon styles: [{string.Join(", ", missingWeaponStyles)}]. " +
+                $"Unskinned weapon styles: [{string.Join(", ", unskinnedWeaponStyles)}].");
             return;
         }
 
         GD.Print($"[EOTR][IMPORT] Hero '{form}' passed rig/animation/equipment import policy " +
             $"({skeleton.GetBoneCount()} bones, {clips.Count} clips, " +
-            $"{importedWeaponStyles.Count} weapon meshes).");
+            $"{importedWeaponStyles.Count} skinned weapon meshes).");
     }
 
     private static void ValidateActorRig(Node root, string profile)
