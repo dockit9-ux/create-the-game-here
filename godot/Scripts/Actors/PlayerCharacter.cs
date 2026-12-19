@@ -585,6 +585,32 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     }
 
     /// <summary>
+    /// Keeps the original hero expressive during paused NPC dialogue: face gaze,
+    /// a light speaking loop and bounded hand placement. No replacement actor is created.
+    /// </summary>
+    public void SetDialoguePresentation(bool active, Node3D? interlocutor)
+    {
+        if (_animationDriver is null || !GodotObject.IsInstanceValid(_animationDriver))
+            return;
+
+        _animationDriver.SetLookTarget(active ? interlocutor : null);
+        _animationDriver.SetDialogueMode(active);
+        if (!active)
+        {
+            _animationDriver.ClearHandIkTarget("left");
+            _animationDriver.ClearHandIkTarget("right");
+            return;
+        }
+
+        // Gesture space is authored relative to the player's facing basis and therefore
+        // remains correct after the player has rotated to face different NPCs.
+        Vector3 rightHandGesture = GlobalTransform * new Vector3(.34f, 1.20f, -.34f);
+        Vector3 leftHandRest = GlobalTransform * new Vector3(-.31f, .94f, -.12f);
+        _animationDriver.SetHandIkTarget("right", rightHandGesture, .24f);
+        _animationDriver.SetHandIkTarget("left", leftHandRest, .10f);
+    }
+
+    /// <summary>
     /// Short, additive third-person camera impulse for confirmed hits. The impulse is
     /// deliberately local and returns to the authored camera pivot; it never changes
     /// player physics or fights the transformation cinematic's camera ownership.
