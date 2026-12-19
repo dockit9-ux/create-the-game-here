@@ -169,7 +169,7 @@ public static class CombatImpactFeedback
         };
         root.AddChild(ring);
 
-        var sparks = new GPUParticles3D
+        var sparks = new GpuParticles3D
         {
             Name = "ImpactSparks",
             Amount = resources.SparkCount,
