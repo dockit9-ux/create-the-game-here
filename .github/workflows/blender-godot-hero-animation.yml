@@ -152,6 +152,14 @@ jobs:
           required_weapon_styles = {
               "single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"
           }
+          required_weapon_hands = {
+              "single_sword": {"RightHand"},
+              "dual_blades": {"LeftHand", "RightHand"},
+              "greatsword": {"LeftHand", "RightHand"},
+              "spear": {"RightHand"},
+              "bow": {"LeftHand", "RightHand"},
+              "energy_weapon": {"LeftHand", "RightHand"}
+          }
           required_upper = {
               "Spine", "Chest", "Neck", "Head", "LeftShoulder",
               "LeftUpperArm", "LeftLowerArm", "LeftHand",
@@ -173,6 +181,8 @@ jobs:
               weapon_visuals = hero["weapon_visuals"]
               assert len(weapon_visuals) == 6, (hero["name"], weapon_visuals)
               assert {item["style"] for item in weapon_visuals} == required_weapon_styles
+              assert all(set(item["hand_bones"]) == required_weapon_hands[item["style"]]
+                  for item in weapon_visuals), (hero["name"], weapon_visuals)
               assert all(item["vertices"] >= 32 and item["name"].endswith(
                   "_WeaponVisual_" + item["style"]) for item in weapon_visuals)
               assert len({item["name"] for item in weapon_visuals}) == 6
