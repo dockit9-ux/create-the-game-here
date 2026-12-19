@@ -207,6 +207,21 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('SetShaderParameter("refraction_strength", .085f)', importer)
         self.assertIn('SetShaderParameter("shore_foam_distance", 1.35f)', importer)
 
+    def test_hero_import_builds_dedicated_skin_armour_and_energy_pbr_maps(self):
+        factory = read("godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs")
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+
+        self.assertIn('"skin" => (.91f, .72f, .015f, .035f)', factory)
+        self.assertIn('"cloth" => (.85f, .88f, .01f, .075f)', factory)
+        self.assertIn('"skin" or "cloth"', factory)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get("verdant_reach", textureFamily, 512)', importer)
+        self.assertIn('isBody ? "skin" : isEnergy ? "crystal" : "metal"', importer)
+        for channel in ("albedo_texture", "orm_texture", "normal_texture"):
+            self.assertIn(f'SetShaderParameter("{channel}"', importer)
+        for flag in ("use_albedo_texture", "use_orm_texture", "use_normal_texture"):
+            self.assertIn(f'SetShaderParameter("{flag}", true)', importer)
+        self.assertIn('SetMeta("eotr_orm_channel_layout", "R=AO;G=Roughness;B=Metallic")', importer)
+
     def test_mobile_touch_targets_deadzone_and_camera_inertia_are_bounded(self):
         mobile = read("godot/Scripts/UI/MobileControls.cs")
         player = read("godot/Scripts/Actors/PlayerCharacter.cs")
