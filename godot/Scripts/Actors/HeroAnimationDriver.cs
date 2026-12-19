@@ -69,7 +69,13 @@ public partial class HeroAnimationDriver : Node
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Node3D> _handIkPoles =
         new(StringComparer.OrdinalIgnoreCase);
-
+    private readonly Dictionary<string, MeshInstance3D> _weaponVisuals =
+        new(StringComparer.OrdinalIgnoreCase);
+    private static readonly string[] RequiredWeaponVisualStyles =
+    [
+        "single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"
+    ];
+    private string _activeWeaponVisualStyle = "";
 
     private sealed class FootIkChain
     {
@@ -87,6 +93,13 @@ public partial class HeroAnimationDriver : Node
         _handIkModifiers.Values.All(modifier =>
             GodotObject.IsInstanceValid(modifier) && modifier.Active);
     public int HandIkChainCount => _handIkModifiers.Count;
+    public int AvailableWeaponVisualCount => _weaponVisuals.Count;
+    public int VisibleWeaponVisualCount => _weaponVisuals.Values.Count(mesh =>
+        GodotObject.IsInstanceValid(mesh) && mesh.Visible);
+    public string ActiveWeaponVisualStyle => _activeWeaponVisualStyle;
+    public bool HasCompleteWeaponVisualSet =>
+        RequiredWeaponVisualStyles.All(_weaponVisuals.ContainsKey);
+
     public bool HasFacialEyeRig =>
         _eyeRestRotations.Count == 2 && _eyelidRestRotations.Count == 2;
     public bool IsBlinking => _blinkActive;
@@ -185,6 +198,8 @@ public partial class HeroAnimationDriver : Node
         _handIkModifiers.Clear();
         _handIkTargets.Clear();
         _handIkPoles.Clear();
+        _weaponVisuals.Clear();
+        _activeWeaponVisualStyle = "";
         IsDialoguePresentationActive = false;
         _animationPlayer = FindAnimationPlayer(originalModel);
         _clipNames.Clear();
@@ -237,6 +252,7 @@ public partial class HeroAnimationDriver : Node
         CacheFacialEyeRig();
         SetupFootPlacementIK(originalModel);
         SetupHandPlacementIK(originalModel);
+        CacheWeaponVisuals(originalModel);
         _playback!.Start(LocomotionState);
         _upperPlayback!.Start(UpperIdleState);
         SetBlendPosition(Vector2.Zero);
@@ -947,6 +963,56 @@ public partial class HeroAnimationDriver : Node
                 SetUpperBodyBlend(0f);
             }
         }
+    }
+
+    private void CacheWeaponVisuals(Node3D originalModel)
+    {
+        _weaponVisuals.Clear();
+        _activeWeaponVisualStyle = "";
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(originalModel))
+        {
+            if (mesh.Mesh is null)
+                continue;
+            string name = mesh.Name.ToString();
+            int marker = name.LastIndexOf(
+                "_WeaponVisual_", StringComparison.OrdinalIgnoreCase);
+            if (marker < 0)
+                continue;
+
+            string style = name[(marker + "_WeaponVisual_".Length)..]
+                .Trim()
+                .ToLowerInvariant();
+            if (!RequiredWeaponVisualStyles.Contains(style, StringComparer.OrdinalIgnoreCase))
+                continue;
+
+            mesh.Visible = false;
+            _weaponVisuals[style] = mesh;
+        }
+
+        GD.Print($"[EOTR][WEAPON_VISUAL] imported={_weaponVisuals.Count}/" +
+            $"{RequiredWeaponVisualStyles.Length}; styles={string.Join(",", _weaponVisuals.Keys.OrderBy(x => x))}.");
+    }
+
+    /// <summary>
+    /// Displays exactly one Blender-authored skinned weapon on the original hero rig.
+    /// All weapon meshes remain bound to their respective hand bones; this only swaps visibility.
+    /// </summary>
+    public bool ApplyWeaponVisual(string weaponStyle)
+    {
+        string style = (weaponStyle ?? "").Trim().ToLowerInvariant();
+        if (!_weaponVisuals.TryGetValue(style, out MeshInstance3D? selected) ||
+            !GodotObject.IsInstanceValid(selected) ||
+            selected.Mesh is null)
+            return false;
+
+        foreach ((string key, MeshInstance3D mesh) in _weaponVisuals)
+        {
+            if (GodotObject.IsInstanceValid(mesh))
+                mesh.Visible = string.Equals(key, style, StringComparison.OrdinalIgnoreCase);
+        }
+
+        _activeWeaponVisualStyle = style;
+        return VisibleWeaponVisualCount == 1;
     }
 
     public static string ResolveWeaponAttackClip(
