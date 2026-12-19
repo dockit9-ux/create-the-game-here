@@ -34,6 +34,11 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn("FilterLedgeSpans = true", self.builder)
         self.assertIn("NavigationServer3D.MapGetIterationId", self.builder)
         self.assertIn("NavigationServer3D.RegionGetIterationId", self.builder)
+        self.assertIn("_mapIterationBeforeBake", self.builder)
+        self.assertIn("_regionIterationBeforeBake", self.builder)
+        self.assertIn("MapGetClosestPointOwner", self.builder)
+        self.assertIn("regionRegistered && mapChangedAfterBake && regionChangedAfterBake", self.builder)
+        self.assertIn("mergedMapOwnsSample", self.builder)
 
     def test_enemy_chase_patrol_and_roaming_use_navigation_agent_paths(self):
         self.assertIn('GetNodeOrNull<NavigationAgent3D>("NavigationAgent3D")', self.enemy)
@@ -55,6 +60,11 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn("NavigationServer3D.MapSetCellHeight(expectedWorldMap, navigationMesh.CellHeight)", self.runner)
         self.assertIn("NavigationServer3D.MapSetActive(expectedWorldMap, true)", self.runner)
         self.assertIn("NavigationServer3D.MapIsActive(synchronizedMap)", self.runner)
+        self.assertIn("mapIterationBeforeBake", self.runner)
+        self.assertIn("regionIterationBeforeBake", self.runner)
+        self.assertIn("serverSynchronized", self.runner)
+        self.assertIn("mapOwnsRegionSample", self.runner)
+        self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", self.runner)
         self.assertIn("NavigationServer3D.RegionSetEnabled(region.GetRid(), true)", self.runner)
         self.assertIn("NavigationServer3D.RegionGetEnabled(region.GetRid())", self.runner)
         self.assertIn("NavigationServer3D.RegionGetNavigationLayers(region.GetRid())", self.runner)
