@@ -295,9 +295,14 @@ public partial class CombatController : Node
                 maxDistance: 48f,
                 pitchScale: _attackIsCritical ? 1.08f : 1f);
             _owner.TriggerCombatCameraImpact(_attackIsCritical ? .052f : _heavyAttack ? .034f : .018f);
+            Vector3 impactDirection =
+                (enemy.GlobalPosition - _owner.GlobalPosition).Normalized();
             enemy.ReceiveDamage(new DamageInfo(_attackDamage, enemy.GlobalPosition,
-                (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner,
-                isCritical: _attackIsCritical));
+                impactDirection, _owner, isCritical: _attackIsCritical));
+            CombatImpactFeedback.Spawn(
+                _owner.GetTree().CurrentScene,
+                enemy.GlobalPosition + Vector3.Up * .9f,
+                impactDirection, CurrentWeapon.Style, _attackIsCritical);
             if (_attackIsCritical)
                 CriticalStrikeLanded?.Invoke();
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
@@ -308,9 +313,14 @@ public partial class CombatController : Node
             if (node is not WorldDestructible destructible || !GodotObject.IsInstanceValid(destructible)) continue;
             if (!IsWithinCurrentAttack(destructible.GlobalPosition, attackOrigin, forward)) continue;
             if (!TryRegisterHitTarget(_hitTargets, destructible.GetInstanceId())) continue;
+            Vector3 impactDirection =
+                (destructible.GlobalPosition - _owner.GlobalPosition).Normalized();
             destructible.ReceiveDamage(new DamageInfo(_attackDamage, destructible.GlobalPosition,
-                (destructible.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner,
-                isCritical: _attackIsCritical));
+                impactDirection, _owner, isCritical: _attackIsCritical));
+            CombatImpactFeedback.Spawn(
+                _owner.GetTree().CurrentScene,
+                destructible.GlobalPosition + Vector3.Up * .55f,
+                impactDirection, CurrentWeapon.Style, _attackIsCritical);
         }
     }
 
