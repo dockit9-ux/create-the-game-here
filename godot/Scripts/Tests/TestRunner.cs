@@ -3063,6 +3063,8 @@ public partial class TestRunner : Node
         });
         region.AddChild(floor);
         AddChild(region);
+        Rid expectedWorldMap = GetWorld3D().NavigationMap;
+        region.SetNavigationMap(expectedWorldMap);
 
         try
         {
@@ -3073,32 +3075,38 @@ public partial class TestRunner : Node
 
             // NavigationServer changes are synchronized at physics-frame
             // boundaries. Wait for both the region and map iteration IDs.
-            for (int frame = 0; frame < 8; frame++)
+            Rid synchronizedMap = region.GetNavigationMap();
+            bool regionRegistered = false;
+            bool serverSynchronized = false;
+            for (int frame = 0; frame < 24; frame++)
             {
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                Rid map = region.GetNavigationMap();
-                if (NavigationServer3D.MapGetIterationId(map) > 0 &&
-                    NavigationServer3D.RegionGetIterationId(region.GetRid()) > 0)
+                synchronizedMap = region.GetNavigationMap();
+                Rid[] registeredRegions = NavigationServer3D.MapGetRegions(synchronizedMap).ToArray();
+                regionRegistered = registeredRegions.Contains(region.GetRid());
+                serverSynchronized =
+                    NavigationServer3D.MapGetIterationId(synchronizedMap) > 0 &&
+                    NavigationServer3D.RegionGetIterationId(region.GetRid()) > 0;
+                if (regionRegistered && serverSynchronized)
                     break;
             }
 
-            Rid synchronizedMap = region.GetNavigationMap();
-            bool serverSynchronized =
-                NavigationServer3D.MapGetIterationId(synchronizedMap) > 0 &&
-                NavigationServer3D.RegionGetIterationId(region.GetRid()) > 0;
-            if (!serverSynchronized)
-                return false;
-
             Vector3 requestedStart = new(-6f, .2f, 0f);
             Vector3 requestedEnd = new(6f, .2f, 0f);
-            Vector3 projectedStart = NavigationServer3D.MapGetClosestPoint(
+            Vector3 mapStart = NavigationServer3D.MapGetClosestPoint(
                 synchronizedMap, requestedStart);
-            Vector3 projectedEnd = NavigationServer3D.MapGetClosestPoint(
+            Vector3 mapEnd = NavigationServer3D.MapGetClosestPoint(
                 synchronizedMap, requestedEnd);
+            Vector3 regionStart = NavigationServer3D.RegionGetClosestPoint(
+                region.GetRid(), requestedStart);
+            Vector3 regionEnd = NavigationServer3D.RegionGetClosestPoint(
+                region.GetRid(), requestedEnd);
+            Vector3 randomPoint = NavigationServer3D.MapGetRandomPoint(
+                synchronizedMap, 1, uniformly: true);
             Vector3[] path = NavigationServer3D.MapGetPath(
                 synchronizedMap,
-                projectedStart,
-                projectedEnd,
+                mapStart,
+                mapEnd,
                 optimize: true,
                 navigationLayers: 1);
 
@@ -3106,11 +3114,16 @@ public partial class TestRunner : Node
                 $"[EOTR][NAV_TEST] polygons={navigationMesh.GetPolygonCount()}, " +
                 $"mapIteration={NavigationServer3D.MapGetIterationId(synchronizedMap)}, " +
                 $"regionIteration={NavigationServer3D.RegionGetIterationId(region.GetRid())}, " +
-                $"start={projectedStart}, end={projectedEnd}, pathPoints={path.Length}, " +
+                $"regionRegistered={regionRegistered}, mapRegionCount={NavigationServer3D.MapGetRegions(synchronizedMap).Count}, " +
+                $"worldMapMatches={synchronizedMap == expectedWorldMap}, " +
+                $"mapStart={mapStart}, mapEnd={mapEnd}, regionStart={regionStart}, " +
+                $"regionEnd={regionEnd}, randomPoint={randomPoint}, pathPoints={path.Length}, " +
                 $"pathDistance={(path.Length >= 2 ? path[0].DistanceTo(path[^1]) : 0f):F2}.");
 
-            return projectedStart.DistanceTo(requestedStart) < 1f &&
-                projectedEnd.DistanceTo(requestedEnd) < 1f &&
+            return regionRegistered &&
+                serverSynchronized &&
+                mapStart.DistanceTo(requestedStart) < 1f &&
+                mapEnd.DistanceTo(requestedEnd) < 1f &&
                 path.Length >= 2 &&
                 path[0].DistanceTo(path[^1]) >= 8f;
         }

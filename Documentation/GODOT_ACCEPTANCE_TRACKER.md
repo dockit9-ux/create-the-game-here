@@ -341,3 +341,8 @@ Run #708 passed the Python/repository tests and restore, then C# compilation fou
 ### Run #709 nav path test diagnostics added
 
 Run #709 compiled and imported successfully but finished 268 passed / 1 failed because the new navigation bake/path acceptance returned false. The bake emitted Recast warnings that agent height/radius/climb values were quantized to cell units; the test did not log polygon count, synchronized iterations, projected endpoints or path length, so the precise failing condition was not visible. The next patch aligns Recast values to voxel units and adds `MapGetClosestPoint` projection plus explicit diagnostics. Navigation/path acceptance remains pending.
+
+
+### Run #710 — navigation map registration diagnostic
+
+Run #710 passed source tests, C# compile, FBX validation and import but navigation path test still failed: the resource held 2 polygons and map/region iteration IDs were 1, while `MapGetClosestPoint` returned origin for both endpoints and path length was zero. The test now checks that the region RID is actually present in `NavigationServer3D.MapGetRegions`, records `RegionGetClosestPoint`/`MapGetRandomPoint` diagnostics, and explicitly binds the region to the World3D default navigation map. Navigation is not accepted until the next run returns a nonempty cross-floor path.

@@ -72,6 +72,11 @@ public partial class RegionalNavigationBuilder : Node3D
         };
         AddChild(_navigationRegion);
 
+        // Explicitly bind the new region to this World3D's default map. The
+        // setter is safe after tree entry and avoids a region holding a detached
+        // server map while its map/region iteration counters appear synchronized.
+        _navigationRegion.SetNavigationMap(GetWorld3D().NavigationMap);
+
         // The authored region collision remains byte-preserved in its imported
         // scene; only its runtime parent changes so the baker can traverse it.
         _geometryRoot.Reparent(_navigationRegion, keepGlobalTransform: true);

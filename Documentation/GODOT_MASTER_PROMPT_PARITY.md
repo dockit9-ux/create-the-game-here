@@ -313,3 +313,8 @@ The first navigation integration compile run caught a C# binding-type mismatch: 
 ### Nav bake/path acceptance refinement (2026-12-19)
 
 The first headless path test did not pass, so a navigation mesh is not yet accepted. It now projects test endpoints onto the synchronized map before requesting a route, logs polygon count/map-region iterations/path length and uses voxel-aligned Recast values (0.50 m radius, 2.00 m height, 0.25 m climb; 0.50 m cell, 0.25 m cell height). The region builder uses the same profile to avoid Recast's rounding warnings.
+
+
+### NavigationServer map registration investigation (2026-12-19)
+
+Run #710's resource bake did create two polygons, but map/region IDs being nonzero did not prove the region had been registered with the queried map: closest-point queries returned zero vectors and no route. The builder now explicitly binds each NavigationRegion3D to the active World3D.NavigationMap. The next runtime test additionally requires its RID to be returned by MapGetRegions and records region/map closest point results and a random point before path acceptance.
