@@ -55,7 +55,7 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
     def test_combat_controller_uses_equipped_weapon_style_and_combo_step_without_changing_damage_windows(self):
         self.assertIn("visualStrikeWindow = (heavy ? weapon.HeavyActive : weapon.LightActive)", self.combat)
         self.assertIn("_owner.PlayCombatAction(", self.combat)
-        self.assertIn("weapon.Style, heavy, _comboStep, _phaseTimer, visualStrikeWindow", self.combat)
+        self.assertIn("weapon.Style, heavy, _comboStep, (float)_phaseTimer, visualStrikeWindow", self.combat)
         self.assertIn("ScanAttackTargets()", self.combat)
         self.assertIn("_phase = AttackPhase.Windup", self.combat)
         self.assertIn("_phase = AttackPhase.Active", self.combat)
