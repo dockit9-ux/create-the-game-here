@@ -224,7 +224,10 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 InteractableKind.RegionGate => "discovery",
                 _ => "ui_confirm"
             };
-            AudioManager.Instance.PlayOneShot(cue, Kind == InteractableKind.Chest ? 1f : .62f);
+            AudioManager.Instance.PlaySpatialCue(
+                cue, GlobalPosition + Vector3.Up * .9f,
+                Kind == InteractableKind.Chest ? 1f : .62f,
+                maxDistance: Kind == InteractableKind.RegionGate ? 64f : 34f);
         }
         return result;
     }
