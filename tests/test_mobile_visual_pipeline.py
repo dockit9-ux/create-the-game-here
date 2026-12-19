@@ -63,16 +63,27 @@ class MobileVisualPipelineTests(unittest.TestCase):
             self.assertTrue(required.issubset(rig_bones), (hero["form"], rig_bones))
             self.assertTrue(facial_bones.issubset(rig_bones), (hero["form"], rig_bones))
             weapon_visuals = hero["weapon_visuals"]
-            expected_weapon_styles = {
-                "single_sword", "dual_blades", "greatsword",
-                "spear", "bow", "energy_weapon",
+            expected_weapon_hands = {
+                "single_sword": {"RightHand"},
+                "dual_blades": {"LeftHand", "RightHand"},
+                "greatsword": {"LeftHand", "RightHand"},
+                "spear": {"RightHand"},
+                "bow": {"LeftHand", "RightHand"},
+                "energy_weapon": {"LeftHand", "RightHand"},
             }
+            expected_weapon_styles = set(expected_weapon_hands)
             self.assertEqual(len(weapon_visuals), 6)
             self.assertEqual(
                 {item["style"] for item in weapon_visuals},
                 expected_weapon_styles,
             )
             self.assertEqual(len({item["name"] for item in weapon_visuals}), 6)
+            for item in weapon_visuals:
+                self.assertEqual(
+                    set(item["hand_bones"]),
+                    expected_weapon_hands[item["style"]],
+                    (hero["form"], item),
+                )
             for item in weapon_visuals:
                 self.assertTrue(
                     item["name"].endswith("_WeaponVisual_" + item["style"]),
