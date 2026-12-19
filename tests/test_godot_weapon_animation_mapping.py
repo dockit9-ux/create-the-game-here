@@ -130,6 +130,17 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn("CombatImpactFeedback.Spawn(", self.combat)
         self.assertIn("CurrentWeapon.Style, _attackIsCritical", self.combat)
 
+    def test_impact_mesh_material_and_particle_resources_are_cached_per_weapon_style(self):
+        self.assertIn("Dictionary<string, ImpactResources> ResourceCache", self.impact)
+        self.assertIn("ResourceCache.TryGetValue(key, out ImpactResources? cached)", self.impact)
+        self.assertIn("ResourceCache.Add(key, resources)", self.impact)
+        self.assertIn("ImpactResources resources = GetResources(weaponStyle, critical)", self.impact)
+        self.assertIn("MaterialOverride = resources.FlashMaterial", self.impact)
+        self.assertIn("MaterialOverride = resources.RingMaterial", self.impact)
+        self.assertIn("DrawPass1 = resources.SparkMesh", self.impact)
+        self.assertIn("CachedStyleResourceSetCount", self.impact)
+        self.assertIn('new NodePath("transparency")', self.impact)
+
     def test_bow_and_ability_projectiles_preserve_style_specific_impact_feedback(self):
         self.assertIn('impactStyle = "energy_weapon"', self.projectile)
         self.assertIn("_impactStyle = string.IsNullOrWhiteSpace(impactStyle)", self.projectile)
