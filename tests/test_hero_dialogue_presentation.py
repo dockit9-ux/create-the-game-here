@@ -58,6 +58,21 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("-.34f, .34f", self.driver)
         self.assertIn("-.20f, .20f", self.driver)
 
+    def test_automatic_blink_uses_original_eyelid_bones_and_restores_them(self):
+        self.assertIn('"Eyelid_L", "Eyelid_R"', self.driver)
+        self.assertIn("_eyelidRestRotations", self.driver)
+        self.assertIn("UpdateAutomaticBlink", self.driver)
+        self.assertIn("BlinkDurationSeconds = .18f", self.driver)
+        self.assertIn("SmoothBlinkCurve", self.driver)
+        self.assertIn("GD.Randf() * 2.6f", self.driver)
+        self.assertIn("IsBlinking", self.driver)
+
+    def test_authored_facial_expressions_are_playable_without_replacing_the_hero_rig(self):
+        self.assertIn("PlayFacialExpression", self.driver)
+        self.assertIn('"Facial_Anger"', self.driver)
+        self.assertIn('"Facial_Surprise"', self.driver)
+        self.assertNotIn("QueueFree", self.driver)
+
     def test_player_and_npc_dialogue_drive_pause_safe_hero_presentation(self):
         self.assertIn("SetDialoguePresentation(bool active, Node3D? interlocutor)", self.player)
         self.assertIn("_animationDriver.SetDialogueMode(active)", self.player)
