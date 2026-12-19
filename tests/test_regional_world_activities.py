@@ -35,7 +35,7 @@ class RegionalWorldActivityTests(unittest.TestCase):
         self.assertIn("RegionalActivityCatalog.ForRegion(region.Id)", composer)
         self.assertIn("RegionalWorldActivityInteractable", composer)
         self.assertIn("RegionalActivityComposer.TryCompose", builder)
-        self.assertIn("RegionalActivityInteractionRadius", composer)
+        self.assertIn("ActivityInteractionRadius", composer)
 
     def test_encounters_have_region_specific_multi_wave_enemy_families(self):
         catalog = read("godot/Scripts/World/RegionalActivityCatalog.cs")
