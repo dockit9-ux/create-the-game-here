@@ -2460,9 +2460,17 @@ public partial class TestRunner : Node
                     "single_sword", "dual_blades", "greatsword",
                     "spear", "bow", "energy_weapon"
                 ];
+                MeshInstance3D[] importedWeaponMeshes = FindDescendants<MeshInstance3D>(heroRoot)
+                    .Where(mesh => mesh.Name.ToString().Contains(
+                        "_WeaponVisual_", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+                bool everyWeaponVisualIsSkinned =
+                    importedWeaponMeshes.Length == weaponVisualStyles.Length &&
+                    importedWeaponMeshes.All(mesh => mesh.Mesh is not null && mesh.Skin is not null);
                 bool hasCompleteWeaponVisualSet =
                     animationDriver.HasCompleteWeaponVisualSet &&
-                    animationDriver.AvailableWeaponVisualCount == weaponVisualStyles.Length;
+                    animationDriver.AvailableWeaponVisualCount == weaponVisualStyles.Length &&
+                    everyWeaponVisualIsSkinned;
                 bool everyWeaponVisualCanBeEquipped = hasCompleteWeaponVisualSet &&
                     weaponVisualStyles.All(style =>
                         animationDriver.ApplyWeaponVisual(style) &&
@@ -2524,6 +2532,7 @@ public partial class TestRunner : Node
                     $"clips={hasBaseClips}; weaponClips={completeWeaponClipSet}/{weaponResolversMatch}; " +
                     $"faceRig={hasFacialRig}; handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
                     $"weaponVisuals={hasCompleteWeaponVisualSet}/{animationDriver.AvailableWeaponVisualCount}; " +
+                    $"weaponMeshesSkinned={everyWeaponVisualIsSkinned}/{importedWeaponMeshes.Length}; " +
                     $"weaponSwap={everyWeaponVisualCanBeEquipped}/{defaultWeaponVisualRestored}; " +
                     $"characterPbr=body:{hasBodyPbr}; " +
                     $"originalPbrSurfaces={convertedMobilePbrSurfaceCount}/{authoredStandardSurfaceCount}; " +
