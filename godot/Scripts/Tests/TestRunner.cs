@@ -2561,7 +2561,7 @@ public partial class TestRunner : Node
                 bool weaponAnimationStarts =
                     animationDriver.PlayWeaponAttack(
                         "spear", heavy: false, comboStep: 2,
-                        windupSeconds: .06f, activeSeconds: .12f);
+                        windupSeconds: .20f, activeSeconds: .18f);
                 if (weaponAnimationStarts)
                 {
                     await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -2573,8 +2573,7 @@ public partial class TestRunner : Node
                     animationDriver.IsWeaponTrailPending &&
                     !animationDriver.IsRightWeaponTrailEmitting &&
                     !animationDriver.IsLeftWeaponTrailEmitting;
-                for (int frame = 0; frame < 5 && !animationDriver.IsRightWeaponTrailEmitting; frame++)
-                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                await ToSignal(GetTree().CreateTimer(.21), SceneTreeTimer.SignalName.Timeout);
                 bool spearTrailUsesRightHandOnly =
                     animationDriver.IsRightWeaponTrailEmitting &&
                     !animationDriver.IsLeftWeaponTrailEmitting;
@@ -2588,9 +2587,7 @@ public partial class TestRunner : Node
                 bool dualBladeTrailsUseBothHands =
                     animationDriver.IsRightWeaponTrailEmitting &&
                     animationDriver.IsLeftWeaponTrailEmitting;
-                for (int frame = 0; frame < 12 &&
-                    (animationDriver.IsRightWeaponTrailEmitting || animationDriver.IsLeftWeaponTrailEmitting); frame++)
-                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                await ToSignal(GetTree().CreateTimer(.15), SceneTreeTimer.SignalName.Timeout);
                 bool weaponTrailsStopAfterActiveWindow =
                     !animationDriver.IsRightWeaponTrailEmitting &&
                     !animationDriver.IsLeftWeaponTrailEmitting;
