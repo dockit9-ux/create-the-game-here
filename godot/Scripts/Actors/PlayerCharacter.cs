@@ -579,9 +579,12 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _animationDriver.PlayAction("Jump");
     }
 
-    public void PlayCombatAction(string weaponStyle, bool heavy, int comboStep)
+    public void PlayCombatAction(
+        string weaponStyle, bool heavy, int comboStep,
+        float windupSeconds = .12f, float activeSeconds = .18f)
     {
-        _animationDriver.PlayWeaponAttack(weaponStyle, heavy, comboStep);
+        _animationDriver.PlayWeaponAttack(
+            weaponStyle, heavy, comboStep, windupSeconds, activeSeconds);
         TriggerHapticFeedback(heavy ? .52f : .28f, heavy ? .085f : .045f);
     }
 
