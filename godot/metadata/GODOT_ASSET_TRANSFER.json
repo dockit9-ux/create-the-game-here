@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-17",
+  "updated_at": "2026-12-19",
   "target": "Godot Android project",
   "source_repository": "dockit9-ux/create-the-game-here",
   "source_commit": "4615201029b494451c5dad21e53a6f3331e48127",
@@ -247,8 +247,8 @@
           "bytes": 3241324,
           "git_blob_sha1": "2f704c3fedb0f25350a7f04895c00a7f27b051ad",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3241036,
-          "godot_git_blob_sha1": "9c43db39eb548e1f7e6efe0520e682de5aa1bfaf"
+          "godot_bytes": 5074012,
+          "godot_git_blob_sha1": "657d255b367c398f4222901e843649b43b01f383"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftAwakening.fbx",
@@ -256,8 +256,8 @@
           "bytes": 3220188,
           "git_blob_sha1": "48f17baadbcc565779c2aefd06ca147d54c4b2c5",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3220284,
-          "godot_git_blob_sha1": "3ef18e3eba5727d42fc7fd459b67fa6fc1961632"
+          "godot_bytes": 5052220,
+          "godot_git_blob_sha1": "bb329450c3763fbd8c8472dd3ca67202bdb3c755"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftSovereign.fbx",
@@ -265,8 +265,8 @@
           "bytes": 3239756,
           "git_blob_sha1": "4b0d8950e2cca194176795ad9d9adcfc8971348f",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3239996,
-          "godot_git_blob_sha1": "5141176edfb6ece33f473af83669bfff8ea06efa"
+          "godot_bytes": 5072492,
+          "godot_git_blob_sha1": "0d2e0a210606193fb2b738a784890d680238bc91"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_WildheartAscension.fbx",
@@ -274,8 +274,8 @@
           "bytes": 3269580,
           "git_blob_sha1": "8399886f998ece186535ce471bf65c642d21a671",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3269404,
-          "godot_git_blob_sha1": "68dbb296c86184a2a2dd203fbaefc572369faf14"
+          "godot_bytes": 5100268,
+          "godot_git_blob_sha1": "1585783daf542e845071ffdc68e2a2ee9b7b7888"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx",
@@ -539,5 +539,6 @@
       "source": "Assets/EchoesOfTheRift/Runtime/EchoesOfTheRift.Runtime.asmdef",
       "target": "godot/metadata/unity-source/EchoesOfTheRift.Runtime.asmdef"
     }
-  ]
+  ],
+  "godot_derivative_update": "2026-12-19 hero facial/armor/rig expansion; original Unity FBX sources remain protected byte-for-byte."
 }
