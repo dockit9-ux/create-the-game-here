@@ -1106,6 +1106,13 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("new AudioEffectReverb", audio)
         self.assertIn("PlaySpatialCue(", combat)
         self.assertIn("PlaySpatialCue(", player)
+        self.assertIn('string bus = "SFX"', audio)
+        self.assertIn('"Dialogue" => GameState.Instance.DialogueVolume', audio)
+        self.assertIn("selected.Bus = bus", audio)
+        self.assertIn('bus: "Dialogue"', read("godot/Scripts/World/NpcDialogueController.cs"))
+        self.assertIn("PlaySpatialCue(", read("godot/Scripts/Actors/EnemyCharacter.cs"))
+        self.assertIn("PlaySpatialCue(", read("godot/Scripts/World/WorldInteractable.cs"))
+        self.assertIn("CreateDrownedMireInteriorAcoustics()", read("godot/Scripts/World/WorldBuilder.cs"))
 
 if __name__ == "__main__":
     unittest.main()
