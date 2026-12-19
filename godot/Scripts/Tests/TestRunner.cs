@@ -21,6 +21,9 @@ public partial class TestRunner : Node
         Check(await TestNavigationMeshBakingAndPathfinding(),
             "navigation_mesh_bakes_static_geometry_and_returns_a_valid_cross_region_path");
 
+        Check(await TestCombatImpactFeedback(),
+            "mobile_combat_impact_flash_ring_and_sparks_spawn_and_clean_up_on_schedule");
+
         string[] dialogueGraphIssues = GameCatalog.GetDialogueGraphIssues();
         Check(dialogueGraphIssues.Length == 0,
             "all_bilingual_npc_dialogue_graphs_have_valid_entries_routes_conditions_and_effects");
@@ -2289,6 +2292,44 @@ public partial class TestRunner : Node
         return imported.Length == 1 &&
             imported[0].Name.ToString() == "ImportedForm_" + expectedSuffix &&
             imported[0] is Node3D;
+    }
+
+    private async Task<bool> TestCombatImpactFeedback()
+    {
+        var parent = new Node3D { Name = "CombatImpactFeedbackAcceptanceRoot" };
+        AddChild(parent);
+
+        bool normalSpawned = CombatImpactFeedback.Spawn(
+            parent, new Vector3(2f, 1f, -3f), Vector3.Forward, "spear");
+        Node3D? normal = parent.GetChildCount() > 0
+            ? parent.GetChild(0) as Node3D
+            : null;
+        bool normalReady = normalSpawned && normal is not null &&
+            normal.GetNodeOrNull<MeshInstance3D>("ImpactFlash")?.Mesh is SphereMesh &&
+            normal.GetNodeOrNull<MeshInstance3D>("ImpactEnergyRing")?.Mesh is TorusMesh &&
+            normal.GetNodeOrNull<GPUParticles3D>("ImpactSparks") is GPUParticles3D normalSparks &&
+            normalSparks.OneShot && normalSparks.Amount == 8;
+
+        bool criticalSpawned = CombatImpactFeedback.Spawn(
+            parent, new Vector3(2f, 1.4f, -3f), Vector3.Forward, "greatsword", critical: true);
+        Node3D? critical = parent.GetChildCount() > 1
+            ? parent.GetChild(1) as Node3D
+            : null;
+        bool criticalReady = criticalSpawned && critical is not null &&
+            critical.GetNodeOrNull<GPUParticles3D>("ImpactSparks") is GPUParticles3D criticalSparks &&
+            criticalSparks.OneShot && criticalSparks.Amount == 12;
+
+        Color criticalColor = CombatImpactFeedback.ResolveImpactColor("spear", critical: true);
+        bool criticalColorCorrect = criticalColor.IsEqualApprox(new Color(1f, .72f, .20f, 1f));
+        Check(normalReady, "weapon_impact_creates_flash_energy_ring_and_eight_one_shot_sparks");
+        Check(criticalReady && criticalColorCorrect,
+            "critical_weapon_impact_uses_gold_color_and_twelve_one_shot_sparks");
+
+        await ToSignal(GetTree().CreateTimer(.36), SceneTreeTimer.SignalName.Timeout);
+        bool effectsCleaned = parent.GetChildCount() == 0;
+        parent.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        return normalReady && criticalReady && criticalColorCorrect && effectsCleaned;
     }
 
     private async Task<bool> TestHeroAssetImport(string resourcePath, string uniqueClip)
