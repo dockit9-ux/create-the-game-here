@@ -875,6 +875,31 @@ public partial class HeroAnimationDriver : Node
         }
     }
 
+    public static string ResolveWeaponAttackClip(
+        string weaponStyle, bool heavy, int comboStep)
+    {
+        int step = Mathf.Clamp(comboStep, 1, 3);
+        return (weaponStyle ?? "").Trim().ToLowerInvariant() switch
+        {
+            "single_sword" => heavy ? "Attack_Sword_Heavy" : $"Attack_Sword_Light_{step}",
+            "dual_blades" => heavy ? "Attack_Dual_Heavy" : $"Attack_Dual_Light_{step}",
+            "greatsword" => heavy ? "Attack_Greatsword_Heavy" : "Attack_Greatsword_Light",
+            "spear" => heavy ? "Attack_Spear_Heavy" : "Attack_Spear_Light",
+            "bow" => heavy ? "Attack_Bow_Heavy" : "Attack_Bow_Light",
+            "energy_weapon" => heavy ? "Attack_Energy_Heavy" : "Attack_Energy_Light",
+            _ => heavy ? "Attack_Heavy" : "Attack_Light"
+        };
+    }
+
+    public bool PlayWeaponAttack(string weaponStyle, bool heavy, int comboStep)
+    {
+        string specific = ResolveWeaponAttackClip(weaponStyle, heavy, comboStep);
+        string fallback = heavy ? "Attack_Heavy" : "Attack_Light";
+        return string.Equals(specific, fallback, StringComparison.OrdinalIgnoreCase)
+            ? PlayAction(specific)
+            : PlayAction(specific, fallback);
+    }
+
     public bool PlayAction(params string[] preferredClipNames)
     {
         if (!HasOriginalAnimationRig || _playback is null ||
