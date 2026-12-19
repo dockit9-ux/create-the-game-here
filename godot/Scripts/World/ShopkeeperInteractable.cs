@@ -107,9 +107,14 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             _ => english ? "Blacksmith" : "الحداد"
         };
 
+        int discount = RegionalVillageBenefits.GetTradeDiscountPercent(
+            GameState.Instance.CurrentRegion);
+        string favour = discount > 0
+            ? (english ? $" • Protected village: {discount}% off" : $" • القرية محمية: خصم {discount}%")
+            : "";
         return english
-            ? $"Trade with {name} • {role}"
-            : $"تسوّق لدى {name} • {role}";
+            ? $"Trade with {name} • {role}{favour}"
+            : $"تسوّق لدى {name} • {role}{favour}";
     }
 
     public bool Interact(PlayerCharacter interactor)
