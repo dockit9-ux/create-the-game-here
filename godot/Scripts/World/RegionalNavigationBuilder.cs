@@ -93,8 +93,8 @@ public partial class RegionalNavigationBuilder : Node3D
         Rid map = _navigationRegion.GetNavigationMap();
         Rid region = _navigationRegion.GetRid();
 
-        int mapIteration = NavigationServer3D.MapGetIterationId(map);
-        int regionIteration = NavigationServer3D.RegionGetIterationId(region);
+        uint mapIteration = NavigationServer3D.MapGetIterationId(map);
+        uint regionIteration = NavigationServer3D.RegionGetIterationId(region);
         if (mapIteration > 0 && regionIteration > 0)
         {
             IsReady = true;

@@ -303,3 +303,8 @@ The same run passed 355 Python source tests, Godot 4.8 C# compilation, full 80-F
 - Navigation baking runs asynchronously during the existing region-load candidate phase. `WorldBuilder.EnvironmentReady` remains false until the bake contains polygons and both NavigationServer region/map iteration IDs have synchronized. A failed/empty navigation surface fails the region load instead of allowing NPCs/enemies to silently run without navigation.
 - The existing `NavigationAgent3D` in each enemy scene now receives live destinations for ground-based chase, ranged retreat, patrol and roaming. Each physics step follows `GetNextPathPosition()` and retains local raycast avoidance as a fallback while the navigation map is unavailable or a corridor is missing. Flying archetypes retain their direct 3D steering.
 - The TestRunner includes a real static-floor bake and NavigationServer path query. This is not yet acceptance for authored ramp/stair links, disconnected interiors, NPC schedule routes or performance on Realme X2 Pro; those remain separate runtime/device requirements.
+
+
+### Navigation iteration binding correction
+
+The first navigation integration compile run caught a C# binding-type mismatch: Godot 4.8 exposes map/region iteration IDs as unsigned integers. Both local variables now use `uint`. The previous run stopped before import and no gameplay path test was accepted.

@@ -331,3 +331,8 @@ Run #705's runtime test found zero StaticBody3D/CollisionShape3D nodes in the im
 ## Regional navigation implementation (pending run #708)
 
 A runtime NavigationRegion3D is built from the existing static collision for each region. The region loader waits for asynchronous bake completion, non-empty polygon count and NavigationServer map/region synchronization. Enemy NavigationAgent3D is now wired for ground chase, ranged retreat, patrol and roaming; raycast avoidance remains a fallback and flying archetypes retain 3D steering. C# runtime acceptance includes a static floor bake and a cross-floor path query. Full five-region paths, authored bridges/stairs, interior navmesh, NPC routes and device baking cost are still pending.
+
+
+### Run #708 navigation build correction
+
+Run #708 passed the Python/repository tests and restore, then C# compilation found that `NavigationServer3D.MapGetIterationId` and `RegionGetIterationId` return `uint`, not `int`. The builder now uses `uint` for both values. No import, navigation bake or gameplay smoke occurred in #708. Fresh run required.

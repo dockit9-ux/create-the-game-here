@@ -103,3 +103,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added regional static-collision navigation baking and connected the existing enemy NavigationAgent3D to chase, ranged retreat, patrol and roaming steering. WorldBuilder now delays its ready/region transition until each region's asynchronous navigation bake completes with polygons and both NavigationServer region/map iteration IDs synchronize. Added a headless floor-bake and path-query regression. | Pending Godot 4.8 C# compile, import and navigation gameplay smoke run. Runtime bake cost on Realme X2 Pro, navigation coverage through ramps/interiors and NPC pathing remain to be measured. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected the two NavigationServer synchronization iteration variables to `uint`, matching the Godot 4.8 C# bindings. Run #708 source regressions passed but compilation stopped on these two type mismatches before import or gameplay tests. | Rebuild, navigation bake/path-query smoke and five-region runtime readiness verification remain pending. No APK. |
