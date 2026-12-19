@@ -71,6 +71,11 @@ public partial class HeroAnimationDriver : Node
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, MeshInstance3D> _weaponVisuals =
         new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, BoneAttachment3D> _weaponTrailAttachments =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Trail3D> _weaponTrails =
+        new(StringComparer.OrdinalIgnoreCase);
+    private float _weaponTrailEmitRemaining;
     private static readonly string[] RequiredWeaponVisualStyles =
     [
         "single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"
@@ -99,6 +104,21 @@ public partial class HeroAnimationDriver : Node
     public string ActiveWeaponVisualStyle => _activeWeaponVisualStyle;
     public bool HasCompleteWeaponVisualSet =>
         RequiredWeaponVisualStyles.All(_weaponVisuals.ContainsKey);
+    public int WeaponTrailCount => _weaponTrails.Count;
+    public bool HasCompleteWeaponTrailSet =>
+        _weaponTrails.ContainsKey("LeftHand") && _weaponTrails.ContainsKey("RightHand");
+    public bool IsRightWeaponTrailEmitting =>
+        _weaponTrails.TryGetValue("RightHand", out Trail3D? right) &&
+        GodotObject.IsInstanceValid(right) && right.Emitting;
+    public bool IsLeftWeaponTrailEmitting =>
+        _weaponTrails.TryGetValue("LeftHand", out Trail3D? left) &&
+        GodotObject.IsInstanceValid(left) && left.Emitting;
+    public float RightWeaponTrailLength =>
+        _weaponTrails.TryGetValue("RightHand", out Trail3D? right) &&
+        GodotObject.IsInstanceValid(right) ? right.GetCurrentLength() : 0f;
+    public float LeftWeaponTrailLength =>
+        _weaponTrails.TryGetValue("LeftHand", out Trail3D? left) &&
+        GodotObject.IsInstanceValid(left) ? left.GetCurrentLength() : 0f;
 
     public bool HasFacialEyeRig =>
         _eyeRestRotations.Count == 2 && _eyelidRestRotations.Count == 2;
@@ -199,6 +219,9 @@ public partial class HeroAnimationDriver : Node
         _handIkTargets.Clear();
         _handIkPoles.Clear();
         _weaponVisuals.Clear();
+        _weaponTrailAttachments.Clear();
+        _weaponTrails.Clear();
+        _weaponTrailEmitRemaining = 0f;
         _activeWeaponVisualStyle = "";
         IsDialoguePresentationActive = false;
         _animationPlayer = FindAnimationPlayer(originalModel);
@@ -253,6 +276,7 @@ public partial class HeroAnimationDriver : Node
         SetupFootPlacementIK(originalModel);
         SetupHandPlacementIK(originalModel);
         CacheWeaponVisuals(originalModel);
+        SetupWeaponTrails();
         _playback!.Start(LocomotionState);
         _upperPlayback!.Start(UpperIdleState);
         SetBlendPosition(Vector2.Zero);
@@ -930,6 +954,13 @@ public partial class HeroAnimationDriver : Node
     {
         UpdateFacialEyeGaze();
         UpdateAutomaticBlink((float)delta);
+        if (_weaponTrailEmitRemaining > 0f)
+        {
+            _weaponTrailEmitRemaining = Math.Max(0f,
+                _weaponTrailEmitRemaining - (float)Math.Max(0d, delta));
+            if (_weaponTrailEmitRemaining <= 0f)
+                StopWeaponTrails();
+        }
         if (_actionLocked && _playback is not null &&
             GodotObject.IsInstanceValid(_playback) &&
             !string.IsNullOrEmpty(_lockedState) &&
@@ -993,6 +1024,115 @@ public partial class HeroAnimationDriver : Node
             $"{RequiredWeaponVisualStyles.Length}; styles={string.Join(",", _weaponVisuals.Keys.OrderBy(x => x))}.");
     }
 
+    private void SetupWeaponTrails()
+    {
+        _weaponTrailAttachments.Clear();
+        _weaponTrails.Clear();
+        _weaponTrailEmitRemaining = 0f;
+
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
+            return;
+
+        foreach (string handName in new[] { "LeftHand", "RightHand" })
+        {
+            int boneIndex = _boundSkeleton.FindBone(handName);
+            if (boneIndex < 0)
+                continue;
+
+            // The attachment follows the imported humanoid hand bone. It does not
+            // override the pose, so the AnimationTree remains the owner of animation.
+            var attachment = new BoneAttachment3D
+            {
+                Name = "EOTR_WeaponTrailSocket_" + handName,
+                BoneName = handName,
+                OverridePose = false
+            };
+            _boundSkeleton.AddChild(attachment);
+
+            var trail = new Trail3D
+            {
+                Name = "EOTR_WeaponSlashTrail_" + handName,
+                Lifetime = .18f,
+                Width = .105f,
+                MinSectionLength = .085f,
+                Emitting = false
+            };
+            // Godot 4.8 Trail3D enums: lifetime limit, local alignment and additive
+            // blend. Local alignment keeps the ribbon attached to the hand's swing plane.
+            trail.Set("limit_mode", 0);
+            trail.Set("mesh_alignment", 0);
+            trail.Set("material_mode", 1);
+            trail.Position = new Vector3(0f, .46f, 0f);
+            attachment.AddChild(trail);
+
+            _weaponTrailAttachments[handName] = attachment;
+            _weaponTrails[handName] = trail;
+        }
+
+        GD.Print($"[EOTR][WEAPON_TRAIL] handAttachments={_weaponTrailAttachments.Count}/2; " +
+            $"trails={_weaponTrails.Count}/2; local=true; additive=true; lifetime=.18s.");
+    }
+
+    private static Color ResolveWeaponTrailColor(string weaponStyle) =>
+        (weaponStyle ?? "").Trim().ToLowerInvariant() switch
+        {
+            "dual_blades" => new Color(.34f, .88f, 1f, .88f),
+            "greatsword" => new Color(1f, .54f, .24f, .92f),
+            "spear" => new Color(.72f, .9f, 1f, .86f),
+            "bow" => new Color(.4f, 1f, .66f, .78f),
+            "energy_weapon" => new Color(.78f, .42f, 1f, .9f),
+            _ => new Color(.52f, .9f, 1f, .86f)
+        };
+
+    private void StartWeaponTrails(string weaponStyle, bool heavy)
+    {
+        string style = (weaponStyle ?? "").Trim().ToLowerInvariant();
+        bool emitLeft = style is "dual_blades" or "greatsword" or "bow" or "energy_weapon";
+        float width = style switch
+        {
+            "greatsword" => heavy ? .19f : .15f,
+            "dual_blades" => .09f,
+            "bow" => .075f,
+            "energy_weapon" => .12f,
+            "spear" => heavy ? .13f : .095f,
+            _ => heavy ? .15f : .11f
+        };
+        Color color = ResolveWeaponTrailColor(style);
+
+        foreach ((string hand, Trail3D trail) in _weaponTrails)
+        {
+            if (!GodotObject.IsInstanceValid(trail))
+                continue;
+
+            bool shouldEmit = hand == "RightHand" ||
+                (hand == "LeftHand" && emitLeft);
+            if (!shouldEmit)
+            {
+                trail.Emitting = false;
+                continue;
+            }
+
+            trail.Emitting = false;
+            trail.Clear();
+            trail.Color = color;
+            trail.Width = width;
+            trail.Lifetime = heavy ? .22f : .18f;
+            trail.Emitting = true;
+        }
+
+        _weaponTrailEmitRemaining = heavy ? .24f : .19f;
+    }
+
+    private void StopWeaponTrails()
+    {
+        foreach (Trail3D trail in _weaponTrails.Values)
+        {
+            if (GodotObject.IsInstanceValid(trail))
+                trail.Emitting = false;
+        }
+        _weaponTrailEmitRemaining = 0f;
+    }
+
     /// <summary>
     /// Displays exactly one Blender-authored skinned weapon on the original hero rig.
     /// All weapon meshes remain bound to their respective hand bones; this only swaps visibility.
@@ -1035,9 +1175,12 @@ public partial class HeroAnimationDriver : Node
     {
         string specific = ResolveWeaponAttackClip(weaponStyle, heavy, comboStep);
         string fallback = heavy ? "Attack_Heavy" : "Attack_Light";
-        return string.Equals(specific, fallback, StringComparison.OrdinalIgnoreCase)
+        bool started = string.Equals(specific, fallback, StringComparison.OrdinalIgnoreCase)
             ? PlayAction(specific)
             : PlayAction(specific, fallback);
+        if (started)
+            StartWeaponTrails(weaponStyle, heavy);
+        return started;
     }
 
     public bool PlayAction(params string[] preferredClipNames)
