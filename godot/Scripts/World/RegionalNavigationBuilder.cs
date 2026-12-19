@@ -76,10 +76,13 @@ public partial class RegionalNavigationBuilder : Node3D
             Name = "NavigationRegion_" + RegionId,
             NavigationMesh = mesh,
             NavigationLayers = 1,
+            Enabled = true,
             UseEdgeConnections = true
         };
         AddChild(_navigationRegion);
         _navigationRegion.SetNavigationMap(worldNavigationMap);
+        NavigationServer3D.RegionSetNavigationLayers(_navigationRegion.GetRid(), 1);
+        NavigationServer3D.RegionSetEnabled(_navigationRegion.GetRid(), true);
 
         // The authored region collision remains byte-preserved in its imported
         // scene; only its runtime parent changes so the baker can traverse it.

@@ -3047,7 +3047,8 @@ public partial class TestRunner : Node
         {
             Name = "NavigationBakeAcceptanceRegion",
             NavigationMesh = navigationMesh,
-            NavigationLayers = 1
+            NavigationLayers = 1,
+            Enabled = true
         };
         var floor = new StaticBody3D
         {
@@ -3068,6 +3069,8 @@ public partial class TestRunner : Node
         NavigationServer3D.MapSetCellHeight(expectedWorldMap, navigationMesh.CellHeight);
         NavigationServer3D.MapSetActive(expectedWorldMap, true);
         region.SetNavigationMap(expectedWorldMap);
+        NavigationServer3D.RegionSetNavigationLayers(region.GetRid(), 1);
+        NavigationServer3D.RegionSetEnabled(region.GetRid(), true);
 
         try
         {
@@ -3120,10 +3123,14 @@ public partial class TestRunner : Node
                 $"regionRegistered={regionRegistered}, mapRegionCount={NavigationServer3D.MapGetRegions(synchronizedMap).Count}, " +
                 $"worldMapMatches={synchronizedMap == expectedWorldMap}, " +
                 $"mapActive={NavigationServer3D.MapIsActive(synchronizedMap)}, " +
+                $"regionEnabled={NavigationServer3D.RegionGetEnabled(region.GetRid())}, " +
+                $"regionLayers={NavigationServer3D.RegionGetNavigationLayers(region.GetRid())}, " +
                 $"mapCellSize={NavigationServer3D.MapGetCellSize(synchronizedMap):F2}, " +
                 $"mapCellHeight={NavigationServer3D.MapGetCellHeight(synchronizedMap):F2}, " +
                 $"mapStart={mapStart}, mapEnd={mapEnd}, regionStart={regionStart}, " +
-                $"regionEnd={regionEnd}, randomPoint={randomPoint}, pathPoints={path.Length}, " +
+                $"regionEnd={regionEnd}, regionRandom={NavigationServer3D.RegionGetRandomPoint(region.GetRid(), 1, uniformly: true)}, " +
+                $"closestOwner={NavigationServer3D.MapGetClosestPointOwner(synchronizedMap, requestedStart)}, " +
+                $"mapUp={NavigationServer3D.MapGetUp(synchronizedMap)}, randomPoint={randomPoint}, pathPoints={path.Length}, " +
                 $"pathDistance={(path.Length >= 2 ? path[0].DistanceTo(path[^1]) : 0f):F2}.");
 
             return regionRegistered &&

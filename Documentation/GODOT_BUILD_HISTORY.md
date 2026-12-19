@@ -121,3 +121,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #713 confirmed map cell size/height were .50/.25 and the region RID was registered, but map-level closest-point and random-point queries still returned zero while region-level closest points were valid. The runtime builder and test now explicitly set the World3D navigation map active before region registration; the test logs `MapIsActive` to rule out inactive-map queries. | Fresh navigation bake/path validation required. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added explicit `Enabled=true` and server-side `RegionSetEnabled(true)`/`RegionSetNavigationLayers(1)` to each runtime region. The test mirrors this and logs enabled/layers, region random point, map closest-point owner and up vector to isolate why map-level queries return zero while the baked region surface exists. | Pending full CI; this is diagnostic hardening, not yet path acceptance. No APK. |

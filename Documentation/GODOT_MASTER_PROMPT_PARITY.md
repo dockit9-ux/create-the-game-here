@@ -333,3 +333,8 @@ Run #712 proved the region itself had a baked floor and was registered, but worl
 ### Explicit active navigation map setting
 
 After #713, cell dimensions and region registration were verified, but map queries remained empty while direct region queries found the mesh. The builder/test now explicitly mark the World3D NavigationMap active before the region contributes to it. Next runtime acceptance requires MapIsActive=true, nonzero map closest/random points and a nonempty path.
+
+
+### Navigation region enable and layer verification
+
+The next diagnostic iteration explicitly enables the region and sets server-side navigation layers to 1, then checks those values and queries region random point, map owner RID and map up vector. Map-level route acceptance has not yet passed; no agent navigation is claimed complete until it does.

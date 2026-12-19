@@ -361,3 +361,8 @@ Run #712 diagnostics: nav mesh resource contained 2 polygons; region RID was reg
 ### Run #713 — active navigation map check (pending #714)
 
 Run #713: source/compile/import passed; 268 gameplay/save checks passed and the nav path check failed. Diagnostics showed map cell size=.50 m, cell height=.25 m, region registered=True, map region count=1, world map matched, resource polygon count=2, region-level nearest points=(-6,0.5,0)/(6,0.5,0), but map closest/random point were all zero and path length 0. The map is now explicitly set active in both runtime builder and test; the next log includes MapIsActive.
+
+
+### Region enable/layer diagnostics (pending #715)
+
+After #714, map active=true, cell sizes matched, map had 1 registered region, and map iteration IDs were nonzero, but map closest point/random point stayed zero. Runtime builder and test now explicitly enable the region and set navigation layer bitmask 1 at the NavigationServer level. The test records RegionGetEnabled, RegionGetNavigationLayers, RegionGetRandomPoint, MapGetClosestPointOwner and map up direction. Route acceptance remains pending.
