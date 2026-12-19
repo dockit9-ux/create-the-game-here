@@ -70,6 +70,10 @@ public static class RegionPopulationComposer
             created.Add(enemy);
             if (!enemy.HasOriginalActorVisual)
                 return Fail($"Enemy '{spec.ArchetypeId}' did not load its original skinned visual.", created, out summary, out failure);
+
+            RegionDifficultyProfile difficulty = RegionPopulationCatalog.DifficultyFor(region.Id);
+            enemy.ApplyEncounterScaling(
+                difficulty.Health, difficulty.Damage, difficulty.Movement);
             enemyCount++;
         }
 
