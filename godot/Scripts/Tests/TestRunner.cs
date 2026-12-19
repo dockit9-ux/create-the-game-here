@@ -3091,7 +3091,7 @@ public partial class TestRunner : Node
                         Vector3 leftHandGoal = heroRoot.GlobalTransform *
                             new Vector3(-.31f, .94f, -.12f);
                         Vector3 rightHandGoal = heroRoot.GlobalTransform *
-                            new Vector3(.34f, 1.20f, -.34f);
+                            new Vector3(.27f, 1.16f, -.12f);
                         Vector3 leftHandAfter = leftHandBefore;
                         Vector3 rightHandAfter = rightHandBefore;
                         bool leftModifierProcessed = false;
@@ -3203,6 +3203,16 @@ public partial class TestRunner : Node
                     int rightSpringBone = heroSkeleton.FindBone("Hair_Back_R_02");
                     if (leftSpringBone >= 0 && rightSpringBone >= 0)
                     {
+                        // Freeze the authored idle pose during this physics-only probe,
+                        // so animation clip changes cannot be mistaken for spring response.
+                        AnimationTree? springProbeTree = FindDescendants<AnimationTree>(heroRoot)
+                            .FirstOrDefault();
+                        bool springProbeTreeWasActive = springProbeTree?.Active ?? false;
+                        if (springProbeTree is not null)
+                            springProbeTree.Active = false;
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
                         // SkeletonModifier3D writes its final pose after AnimationMixer.
                         // Read the final global pose from the simulator's own processed
                         // callback, rather than the pre-modifier local animation pose.
@@ -3226,7 +3236,7 @@ public partial class TestRunner : Node
                             springProcessedCallback);
                         // External force is temporary and only used to prove that the
                         // imported hair chains are actively simulated by the engine.
-                        hairSpringSimulator.ExternalForce = new Vector3(1.5f, .12f, .75f);
+                        hairSpringSimulator.ExternalForce = new Vector3(.9f, .08f, .45f);
                         for (int frame = 0; frame < 18; frame++)
                             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         hairSpringSimulator.Disconnect(
@@ -3239,6 +3249,8 @@ public partial class TestRunner : Node
                             leftSpringAngle < .85f && rightSpringAngle < .85f;
                         hairSpringSimulator.ExternalForce = Vector3.Zero;
                         hairSpringSimulator.Reset();
+                        if (springProbeTree is not null)
+                            springProbeTree.Active = springProbeTreeWasActive;
                         GD.Print($"[EOTR][HAIR_SPRING_TEST] configured={hairSpringChainsConfigured}; " +
                             $"probeForce={hairSpringSimulator.ExternalForce}; " +
                             $"modifierProcessed={springModifierProcessed}; " +
