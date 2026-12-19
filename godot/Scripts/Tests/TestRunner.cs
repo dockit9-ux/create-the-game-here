@@ -331,9 +331,16 @@ public partial class TestRunner : Node
         Check(safeAreaScalesPhysicalPixels,
             "android_safe_area_maps_physical_notch_pixels_to_phone_and_tablet_viewports");
 
+        SafeAreaLayoutController? safeAreaLayout =
+            factoryRoot.GetNodeOrNull<SafeAreaLayoutController>("SafeAreaLayoutController");
+        safeAreaLayout?.RefreshNow();
         Check(factoryCanvas.Layer == 4 && factoryRoot.GetParent() == factoryCanvas &&
-            safeArea.GetParent() == factoryRoot,
-            "premium_ui_factory_builds_canvas_and_safe_area_root");
+            safeArea.GetParent() == factoryRoot &&
+            safeAreaLayout is not null &&
+            safeAreaLayout.IsConfigured &&
+            safeAreaLayout.IsMonitoringDisplayChanges &&
+            safeAreaLayout.RefreshCount >= 2,
+            "premium_ui_factory_builds_canvas_with_live_resize_and_focus_safe_area_controller");
         Check(factoryPanel.GetParent() == factoryRoot && factoryText.Text.Length > 0 &&
             factoryButtonPressed && Math.Abs(sliderValue - .7) < .001,
             "premium_ui_factory_builds_panels_text_buttons_and_functional_sliders");
