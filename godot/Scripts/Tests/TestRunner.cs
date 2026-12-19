@@ -27,6 +27,28 @@ public partial class TestRunner : Node
         Check(await TestBossPhaseTransitionFeedback(),
             "regional_boss_phase_transitions_spawn_distinct_mobile_vfx_and_clean_up_on_schedule");
 
+        bool regionalActivitiesValid = RegionalActivityCatalog.Validate(out string[] activityIssues);
+        Check(regionalActivitiesValid && RegionalActivityCatalog.Total >= 19 &&
+            GameCatalog.Regions.All(region =>
+                RegionalActivityCatalog.ForRegion(region.Id).Count >= 3) &&
+            RegionalActivityCatalog.TotalWaves >= 38,
+            "five_regions_offer_nineteen_or_more_authored_multi_wave_activities_with_valid_original_enemy_rigs");
+        if (activityIssues.Length > 0)
+            GD.PushError("[EOTR][WORLD_ACTIVITY] " + string.Join(" | ", activityIssues));
+
+        RegionDifficultyProfile[] difficultyCurve = GameCatalog.Regions
+            .Select(region => RegionPopulationCatalog.DifficultyFor(region.Id))
+            .ToArray();
+        bool difficultyEscalates = difficultyCurve.Length == 5 &&
+            difficultyCurve.Zip(difficultyCurve.Skip(1),
+                (left, right) => right.Health > left.Health &&
+                    right.Damage > left.Damage && right.Movement >= left.Movement)
+                .All(value => value);
+        Check(difficultyEscalates &&
+            difficultyCurve[0].Health == 1f &&
+            difficultyCurve[^1].Health >= 1.6f,
+            "regional_enemy_population_and_wave_pressure_scale_with_biome_progression");
+
         string[] dialogueGraphIssues = GameCatalog.GetDialogueGraphIssues();
         Check(dialogueGraphIssues.Length == 0,
             "all_bilingual_npc_dialogue_graphs_have_valid_entries_routes_conditions_and_effects");
