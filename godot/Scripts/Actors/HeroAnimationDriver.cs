@@ -111,12 +111,6 @@ public partial class HeroAnimationDriver : Node
         RequiredWeaponVisualStyles.All(_weaponVisuals.ContainsKey);
     public int WeaponTrailCount => _weaponTrails.Count;
     public bool IsWeaponTrailPending => _weaponTrailPending;
-    public bool IsRightWeaponTrailEmitting =>
-        _weaponTrails.TryGetValue("RightHand", out Trail3D? right) &&
-        GodotObject.IsInstanceValid(right) && right.Emitting;
-    public bool IsLeftWeaponTrailEmitting =>
-        _weaponTrails.TryGetValue("LeftHand", out Trail3D? left) &&
-        GodotObject.IsInstanceValid(left) && left.Emitting;
     public bool HasCompleteWeaponTrailSet =>
         _weaponTrails.ContainsKey("LeftHand") && _weaponTrails.ContainsKey("RightHand");
     public bool IsRightWeaponTrailEmitting =>
