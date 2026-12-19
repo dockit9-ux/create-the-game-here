@@ -759,25 +759,52 @@ public partial class HeroAnimationDriver : Node
     {
         if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
             return;
-        Vector3 forward = _ikPlayer is not null && GodotObject.IsInstanceValid(_ikPlayer)
+
+        Vector3 fallbackForward = _ikPlayer is not null && GodotObject.IsInstanceValid(_ikPlayer)
             ? -_ikPlayer.GlobalBasis.Z
             : -_boundSkeleton.GlobalBasis.Z;
-        forward.Y = 0;
-        if (forward.LengthSquared() < .001f)
-            forward = Vector3.Forward;
-        forward = forward.Normalized();
-
         foreach ((string side, Node3D pole) in _handIkPoles)
         {
-            if (!GodotObject.IsInstanceValid(pole))
+            if (!GodotObject.IsInstanceValid(pole) ||
+                !_handIkTargets.TryGetValue(side, out Node3D? target) ||
+                !GodotObject.IsInstanceValid(target))
                 continue;
+
+            string upperArmBone = side == "left" ? "LeftUpperArm" : "RightUpperArm";
             string elbowBone = side == "left" ? "LeftLowerArm" : "RightLowerArm";
+            int shoulderIndex = _boundSkeleton.FindBone(upperArmBone);
             int elbowIndex = _boundSkeleton.FindBone(elbowBone);
-            if (elbowIndex < 0)
+            if (shoulderIndex < 0 || elbowIndex < 0)
                 continue;
+
+            Vector3 shoulder = (_boundSkeleton.GlobalTransform *
+                _boundSkeleton.GetBoneGlobalPose(shoulderIndex)).Origin;
             Vector3 elbow = (_boundSkeleton.GlobalTransform *
                 _boundSkeleton.GetBoneGlobalPose(elbowIndex)).Origin;
-            pole.GlobalPosition = elbow + forward * .30f + Vector3.Up * .08f;
+            Vector3 shoulderToTarget = target.GlobalPosition - shoulder;
+            float axisLengthSquared = shoulderToTarget.LengthSquared();
+            if (axisLengthSquared < .0001f)
+                continue;
+
+            // Keep the elbow on its authored bend side. A fixed world-forward pole
+            // can flip the circle-intersection solution for a mirrored or rotated
+            // pose, causing the IK solver to swing the hand away from its target.
+            Vector3 axis = shoulderToTarget / Mathf.Sqrt(axisLengthSquared);
+            Vector3 projectedElbow = shoulder +
+                shoulderToTarget * ((elbow - shoulder).Dot(shoulderToTarget) / axisLengthSquared);
+            Vector3 bendDirection = elbow - projectedElbow;
+            if (bendDirection.LengthSquared() < .0004f)
+            {
+                Vector3 forward = fallbackForward;
+                if (forward.LengthSquared() < .0001f)
+                    forward = Vector3.Forward;
+                forward = forward.Normalized();
+                bendDirection = forward - axis * forward.Dot(axis);
+                if (bendDirection.LengthSquared() < .0004f)
+                    bendDirection = Vector3.Up - axis * Vector3.Up.Dot(axis);
+            }
+
+            pole.GlobalPosition = elbow + bendDirection.Normalized() * .30f;
         }
     }
 
