@@ -224,8 +224,12 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 InteractableKind.RegionGate => "discovery",
                 _ => "ui_confirm"
             };
+            // Runtime interactables are in the scene tree; source-parity tests may
+            // invoke them before attachment. Use local Position in that test-only case
+            // rather than asking Godot for a global transform on an orphaned Node3D.
+            Vector3 cueOrigin = IsInsideTree() ? GlobalPosition : Position;
             AudioManager.Instance.PlaySpatialCue(
-                cue, GlobalPosition + Vector3.Up * .9f,
+                cue, cueOrigin + Vector3.Up * .9f,
                 Kind == InteractableKind.Chest ? 1f : .62f,
                 maxDistance: Kind == InteractableKind.RegionGate ? 64f : 34f);
         }
