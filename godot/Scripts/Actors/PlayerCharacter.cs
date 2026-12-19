@@ -39,6 +39,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     private float _abilityDashSpeed;
     private Vector3 _abilityDashDirection;
     private double _abilityInvulnerabilityRemaining;
+    private float _footstepClock;
+    private int _footstepSequence;
 
     public bool IsSprinting => Input.IsActionPressed("sprint") || _mobileSprint;
     public bool IsGrounded => IsOnFloor();
@@ -194,6 +196,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             _abilityDashRemaining = Math.Max(0, _abilityDashRemaining - delta);
             if (_abilityDashRemaining <= 0)
                 Velocity = new Vector3(0, Velocity.Y, 0);
+            _footstepClock = 0f;
             _animationDriver.UpdateLocomotion(IsOnFloor(),
                 new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
             GameState.Instance.PlayerPosition = GlobalPosition;
@@ -257,10 +260,145 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         if (Input.IsActionJustPressed("interact")) InteractNearest();
 
         MoveAndSlide();
+        UpdateFootstepAudio(delta);
         _animationDriver.UpdateLocomotion(IsOnFloor(),
             new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
         GameState.Instance.PlayerPosition = GlobalPosition;
         GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
+    }
+
+
+    public static float ComputeFootstepInterval(
+        float horizontalSpeed, float walkSpeed, float sprintSpeed)
+    {
+        if (!float.IsFinite(horizontalSpeed) || horizontalSpeed < 1.1f)
+            return 0f;
+
+        float minimum = Math.Max(1.1f, walkSpeed);
+        float maximum = Math.Max(minimum + .1f, sprintSpeed);
+        float blend = Mathf.Clamp((horizontalSpeed - minimum) / (maximum - minimum), 0f, 1f);
+        return Mathf.Lerp(.50f, .32f, blend);
+    }
+
+    public static string ResolveFootstepCue(string regionId, Vector3 worldPosition)
+    {
+        string region = GameCatalog.NormalizeRegionId(regionId);
+        if (region == "drowned_mire" && IsNearDrownedMireWoodSurface(worldPosition))
+            return "footstep_wood";
+
+        return region switch
+        {
+            "verdant_reach" => "footstep_grass",
+            "ember_scar" => "footstep_ash",
+            "frostveil" => "footstep_snow",
+            "drowned_mire" => "footstep_mud",
+            "hollow_citadel" => "footstep_stone",
+            _ => "footstep_grass"
+        };
+    }
+
+    private static bool IsNearDrownedMireWoodSurface(Vector3 position)
+    {
+        // Main village stilt platforms, converted from Blender source Y to Godot -Z.
+        if (InsideSurfacePatch(position, -10f, -9f, 2.55f, 2.2f) ||
+            InsideSurfacePatch(position, -5f, -13f, 2.55f, 2.2f) ||
+            InsideSurfacePatch(position, 5f, -13f, 2.55f, 2.2f) ||
+            InsideSurfacePatch(position, 10f, -8f, 2.55f, 2.2f) ||
+            InsideSurfacePatch(position, -9f, -17f, 2.55f, 2.2f) ||
+            InsideSurfacePatch(position, 9f, -18f, 2.55f, 2.2f))
+            return true;
+
+        // Reedwater Landing's four raised hut platforms and the long main dock.
+        if (InsideSurfacePatch(position, 33.2f, 29f, 2.9f, 2.5f) ||
+            InsideSurfacePatch(position, 39f, 27f, 2.9f, 2.5f) ||
+            InsideSurfacePatch(position, 45f, 29.5f, 2.9f, 2.5f) ||
+            InsideSurfacePatch(position, 36f, 43f, 2.9f, 2.5f) ||
+            InsideSurfacePatch(position, 39f, 36f, 8.8f, 2.9f))
+            return true;
+
+        Vector2 point = new(position.X, position.Z);
+        Vector2[] boardwalk =
+        [
+            new(-18f, 17f), new(-12f, 12f), new(-7f, 5f), new(0f, -2f),
+            new(16f, 12f), new(27f, 26f), new(39f, 36f),
+            new(-16f, -16f), new(-28f, -27f), new(-40f, -36f)
+        ];
+
+        for (int index = 0; index < 3; index++)
+        {
+            if (DistanceToSegment(point, boardwalk[index], boardwalk[index + 1]) <= 1.15f)
+                return true;
+        }
+        for (int index = 3; index < 6; index++)
+        {
+            if (DistanceToSegment(point, boardwalk[index], boardwalk[index + 1]) <= 1.2f)
+                return true;
+        }
+        for (int index = 7; index < 9; index++)
+        {
+            if (DistanceToSegment(point, boardwalk[index], boardwalk[index + 1]) <= 1.1f)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool InsideSurfacePatch(
+        Vector3 position, float centerX, float centerZ, float halfWidth, float halfDepth) =>
+        Math.Abs(position.X - centerX) <= halfWidth &&
+        Math.Abs(position.Z - centerZ) <= halfDepth;
+
+    private static float DistanceToSegment(Vector2 point, Vector2 start, Vector2 end)
+    {
+        Vector2 segment = end - start;
+        float lengthSquared = segment.LengthSquared();
+        if (lengthSquared <= .0001f)
+            return point.DistanceTo(start);
+
+        float t = Mathf.Clamp((point - start).Dot(segment) / lengthSquared, 0f, 1f);
+        return point.DistanceTo(start + segment * t);
+    }
+
+    private void UpdateFootstepAudio(float delta)
+    {
+        if (!IsOnFloor() || _transformationLocked ||
+            _dodgeRemaining > 0f || _abilityDashRemaining > 0)
+        {
+            _footstepClock = 0f;
+            return;
+        }
+
+        float horizontalSpeed = new Vector2(Velocity.X, Velocity.Z).Length();
+        float interval = ComputeFootstepInterval(
+            horizontalSpeed, WalkSpeed, SprintSpeed);
+        if (interval <= 0f)
+        {
+            _footstepClock = 0f;
+            return;
+        }
+
+        _footstepClock += delta;
+        if (_footstepClock < interval)
+            return;
+
+        // Discard excess time rather than emitting bursts after a hitch.
+        _footstepClock = Math.Min(_footstepClock - interval, interval * .25f);
+        string regionId = WorldService.Instance is not null &&
+            GodotObject.IsInstanceValid(WorldService.Instance)
+                ? WorldService.Instance.CurrentRegion.Id
+                : GameState.Instance.CurrentRegion;
+        string cue = ResolveFootstepCue(regionId, GlobalPosition);
+        float side = (_footstepSequence & 1) == 0 ? -.17f : .17f;
+        float pitch = (_footstepSequence & 1) == 0 ? .97f : 1.035f;
+        Vector3 footPosition = GlobalPosition +
+            GlobalBasis.X * side + Vector3.Up * .055f;
+
+        if (AudioManager.Instance is not null &&
+            GodotObject.IsInstanceValid(AudioManager.Instance))
+            AudioManager.Instance.PlaySpatialCue(
+                cue, footPosition, .34f, maxDistance: 20f, pitchScale: pitch);
+
+        _footstepSequence++;
     }
 
     public void SetMobileMove(Vector2 value) => _mobileMove = value.LimitLength(1f);
