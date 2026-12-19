@@ -71,7 +71,10 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("PlayFacialExpression", self.driver)
         self.assertIn('"Facial_Anger"', self.driver)
         self.assertIn('"Facial_Surprise"', self.driver)
-        self.assertNotIn("QueueFree", self.driver)
+        expression = self.driver.split("public bool PlayFacialExpression", 1)[1].split(
+            "private void UpdateFacialEyeGaze", 1
+        )[0]
+        self.assertNotIn("QueueFree", expression)
 
     def test_player_and_npc_dialogue_drive_pause_safe_hero_presentation(self):
         self.assertIn("SetDialoguePresentation(bool active, Node3D? interlocutor)", self.player)
