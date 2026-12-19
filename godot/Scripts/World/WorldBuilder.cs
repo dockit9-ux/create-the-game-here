@@ -17,6 +17,24 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     private const int ThreadLoadFailed = 2;
     private const int ThreadLoadLoaded = 3;
 
+    private readonly record struct MireHutProfile(
+        float X, float SourceY, float FloorOffset,
+        float Width, float Depth, float Height, string Name);
+
+    private static readonly MireHutProfile[] DrownedMireHutProfiles =
+    [
+        new(-10f, 9f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_00"),
+        new(-5f, 13f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_01"),
+        new(5f, 13f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_02"),
+        new(10f, 8f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_03"),
+        new(-9f, 17f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_04"),
+        new(9f, 18f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_05"),
+        new(33.2f, -29f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_00"),
+        new(39f, -27f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_01"),
+        new(45f, -29.5f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_02"),
+        new(36f, -43f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_03")
+    ];
+
     private string _configuredRegionId = "";
     private string _pendingArtScenePath = "";
     private bool _importRequestStarted;
@@ -27,6 +45,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     public bool EnvironmentReady { get; private set; }
     public int MobileReflectionProbeCount => GetChildren().OfType<ReflectionProbe>().Count();
+    public int DrownedMireOcclusionQuadCount { get; private set; }
     public string EnvironmentLoadFailure { get; private set; } = "";
     public string ActiveRegionId => _region?.Id ?? "";
 
@@ -128,6 +147,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         AddChild(artRoot);
         _originalArtRoot = artRoot;
         CreateDrownedMireInteriorAcoustics();
+        CreateDrownedMireInteriorOcclusion();
 
         // The active NavigationRegion3D becomes the parent of the original
         // imported art root so its baker can parse only the region's static
@@ -350,22 +370,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         if (_region.Id != "drowned_mire")
             return;
 
-        var huts = new (float X, float SourceY, float FloorOffset,
-            float Width, float Depth, float Height, string Name)[]
-        {
-            (-10f, 9f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_00"),
-            (-5f, 13f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_01"),
-            (5f, 13f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_02"),
-            (10f, 8f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_03"),
-            (-9f, 17f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_04"),
-            (9f, 18f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_05"),
-            (33.2f, -29f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_00"),
-            (39f, -27f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_01"),
-            (45f, -29.5f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_02"),
-            (36f, -43f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_03")
-        };
-
-        foreach (var hut in huts)
+        foreach (MireHutProfile hut in DrownedMireHutProfiles)
         {
             float centerHeight = DrownedMireTerrainHeight(hut.X, hut.SourceY) +
                 hut.FloorOffset + hut.Height * .5f;
@@ -379,7 +384,177 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
                 uniformity: .72f, zoneName: hut.Name);
         }
 
-        GD.Print($"[EOTR][AUDIO] {_region.Id}: {huts.Length} authored hut interior reverb volumes registered.");
+        GD.Print($"[EOTR][AUDIO] {_region.Id}: {DrownedMireHutProfiles.Length} authored hut interior reverb volumes registered.");
+    }
+
+
+    /// <summary>
+    /// Builds one compact static occluder from the opaque wall panels in the ten
+    /// Blender-authored stilt huts. Front/back panels are split around doors and
+    /// windows; headers, sills, trim, roofs and moving doors are intentionally
+    /// omitted so the openings never become false occlusion barriers.
+    /// </summary>
+    public static ArrayOccluder3D BuildDrownedMireInteriorOccluder()
+    {
+        var vertices = new List<Vector3>(DrownedMireHutProfiles.Length * 24);
+        var indices = new List<int>(DrownedMireHutProfiles.Length * 36);
+        const float wallThickness = .14f;
+        const float conservativeInset = .045f;
+
+        foreach (MireHutProfile hut in DrownedMireHutProfiles)
+        {
+            float floor = DrownedMireTerrainHeight(hut.X, hut.SourceY) + hut.FloorOffset;
+            float top = floor + hut.Height;
+            float doorWidth = Math.Min(1.02f, hut.Width * .30f);
+            float frontSegmentWidth = (hut.Width - doorWidth) * .5f;
+            float frontZ = -hut.SourceY + hut.Depth * .5f - wallThickness * .5f;
+            float backZ = -hut.SourceY - hut.Depth * .5f + wallThickness * .5f;
+
+            // The two front panels leave the complete doorway aperture unobstructed.
+            float frontPanelWidth = Math.Max(.1f, frontSegmentWidth - conservativeInset);
+            float frontLeftCenter = hut.X - doorWidth * .5f - frontSegmentWidth * .5f;
+            float frontRightCenter = hut.X + doorWidth * .5f + frontSegmentWidth * .5f;
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(frontLeftCenter - frontPanelWidth * .5f, floor + conservativeInset, frontZ),
+                new Vector3(frontLeftCenter + frontPanelWidth * .5f, floor + conservativeInset, frontZ),
+                new Vector3(frontLeftCenter + frontPanelWidth * .5f, top - conservativeInset, frontZ),
+                new Vector3(frontLeftCenter - frontPanelWidth * .5f, top - conservativeInset, frontZ));
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(frontRightCenter - frontPanelWidth * .5f, floor + conservativeInset, frontZ),
+                new Vector3(frontRightCenter + frontPanelWidth * .5f, floor + conservativeInset, frontZ),
+                new Vector3(frontRightCenter + frontPanelWidth * .5f, top - conservativeInset, frontZ),
+                new Vector3(frontRightCenter - frontPanelWidth * .5f, top - conservativeInset, frontZ));
+
+            // Opaque left/right side walls are continuous along hut depth.
+            float sideX = hut.Width * .5f - wallThickness * .5f;
+            float halfDepth = hut.Depth * .5f - conservativeInset;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float x = hut.X + side * sideX;
+                AddOcclusionQuad(
+                    vertices, indices,
+                    new Vector3(x, floor + conservativeInset, -hut.SourceY - halfDepth),
+                    new Vector3(x, floor + conservativeInset, -hut.SourceY + halfDepth),
+                    new Vector3(x, top - conservativeInset, -hut.SourceY + halfDepth),
+                    new Vector3(x, top - conservativeInset, -hut.SourceY - halfDepth));
+            }
+
+            // Rear panels preserve the daylight window aperture.
+            float windowWidth = Math.Min(.82f, hut.Width * .25f);
+            float rearSegmentWidth = (hut.Width - windowWidth) * .5f;
+            float rearPanelWidth = Math.Max(.1f, rearSegmentWidth - conservativeInset);
+            float rearLeftCenter = hut.X - windowWidth * .5f - rearSegmentWidth * .5f;
+            float rearRightCenter = hut.X + windowWidth * .5f + rearSegmentWidth * .5f;
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(rearLeftCenter - rearPanelWidth * .5f, floor + conservativeInset, backZ),
+                new Vector3(rearLeftCenter + rearPanelWidth * .5f, floor + conservativeInset, backZ),
+                new Vector3(rearLeftCenter + rearPanelWidth * .5f, top - conservativeInset, backZ),
+                new Vector3(rearLeftCenter - rearPanelWidth * .5f, top - conservativeInset, backZ));
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(rearRightCenter - rearPanelWidth * .5f, floor + conservativeInset, backZ),
+                new Vector3(rearRightCenter + rearPanelWidth * .5f, floor + conservativeInset, backZ),
+                new Vector3(rearRightCenter + rearPanelWidth * .5f, top - conservativeInset, backZ),
+                new Vector3(rearRightCenter - rearPanelWidth * .5f, top - conservativeInset, backZ));
+        }
+
+        var occluder = new ArrayOccluder3D();
+        occluder.SetArrays(vertices.ToArray(), indices.ToArray());
+        return occluder;
+    }
+
+    public static bool HasClearDrownedMireDoorAndWindowOpenings(ArrayOccluder3D occluder)
+    {
+        ArgumentNullException.ThrowIfNull(occluder);
+        Vector3[] vertices = occluder.Vertices;
+
+        foreach (MireHutProfile hut in DrownedMireHutProfiles)
+        {
+            float floor = DrownedMireTerrainHeight(hut.X, hut.SourceY) + hut.FloorOffset;
+            float doorHeight = Math.Min(1.72f, hut.Height * .74f);
+            float frontZ = -hut.SourceY + hut.Depth * .5f - .07f;
+            Vector3 doorCenter = new(hut.X, floor + doorHeight * .5f, frontZ);
+
+            float windowSill = Math.Min(1.02f, hut.Height * .48f);
+            float windowHeight = Math.Min(.62f, Math.Max(.42f, hut.Height - windowSill - .30f));
+            float backZ = -hut.SourceY - hut.Depth * .5f + .07f;
+            Vector3 windowCenter = new(hut.X, floor + windowSill + windowHeight * .5f, backZ);
+
+            if (IsPointCoveredByOcclusionQuad(vertices, doorCenter) ||
+                IsPointCoveredByOcclusionQuad(vertices, windowCenter))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool IsPointCoveredByOcclusionQuad(Vector3[] vertices, Vector3 point)
+    {
+        for (int index = 0; index + 3 < vertices.Length; index += 4)
+        {
+            Vector3 a = vertices[index];
+            Vector3 b = vertices[index + 1];
+            Vector3 c = vertices[index + 2];
+            Vector3 d = vertices[index + 3];
+            Vector3 normal = (b - a).Cross(c - a).Normalized();
+            if (Math.Abs(normal.Dot(point - a)) > .02f)
+                continue;
+
+            float minX = Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X));
+            float maxX = Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X));
+            float minY = Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y));
+            float maxY = Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y));
+            float minZ = Math.Min(Math.Min(a.Z, b.Z), Math.Min(c.Z, d.Z));
+            float maxZ = Math.Max(Math.Max(a.Z, b.Z), Math.Max(c.Z, d.Z));
+            if (point.X >= minX - .01f && point.X <= maxX + .01f &&
+                point.Y >= minY - .01f && point.Y <= maxY + .01f &&
+                point.Z >= minZ - .01f && point.Z <= maxZ + .01f)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void AddOcclusionQuad(
+        List<Vector3> vertices,
+        List<int> indices,
+        Vector3 a,
+        Vector3 b,
+        Vector3 c,
+        Vector3 d)
+    {
+        int first = vertices.Count;
+        vertices.Add(a);
+        vertices.Add(b);
+        vertices.Add(c);
+        vertices.Add(d);
+        indices.Add(first);
+        indices.Add(first + 1);
+        indices.Add(first + 2);
+        indices.Add(first);
+        indices.Add(first + 2);
+        indices.Add(first + 3);
+    }
+
+    private void CreateDrownedMireInteriorOcclusion()
+    {
+        if (_region.Id != "drowned_mire")
+            return;
+
+        var instance = new OccluderInstance3D
+        {
+            Name = "DrownedMireStiltHutWallOccluder",
+            Occluder = BuildDrownedMireInteriorOccluder(),
+            BakeSimplificationDistance = .01f
+        };
+        AddChild(instance);
+        DrownedMireOcclusionQuadCount =
+            instance.Occluder?.GetVertices().Length / 4 ?? 0;
+        GD.Print($"[EOTR][OCCLUSION] {_region.Id}: one static ArrayOccluder3D, " +
+            $"{DrownedMireOcclusionQuadCount} wall panels; door/window apertures excluded.");
     }
 
     private static float DrownedMireTerrainHeight(float x, float sourceY)

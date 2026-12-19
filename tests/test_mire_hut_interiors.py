@@ -142,6 +142,21 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("zone.Position = parent.ToLocal(worldCenter)", audio)
         self.assertIn("interior_reverb_zone_enters_tree_with_local_transform_and_box_volume", runner)
 
+    def test_android_occlusion_uses_only_opening_preserving_hut_wall_panels(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        project = read("godot/project.godot")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("CreateDrownedMireInteriorOcclusion();", world_builder)
+        self.assertIn("ArrayOccluder3D", world_builder)
+        self.assertIn("AddOcclusionQuad(", world_builder)
+        self.assertIn("frontSegmentWidth", world_builder)
+        self.assertIn("rearSegmentWidth", world_builder)
+        self.assertIn("doorWidth", world_builder)
+        self.assertIn("windowWidth", world_builder)
+        self.assertIn("HasClearDrownedMireDoorAndWindowOpenings", world_builder)
+        self.assertIn("occlusion_culling/use_occlusion_culling=true", project)
+        self.assertIn("android_static_occlusion_uses_one_60_panel_array_without_sealing_hut_doors_or_windows", runner)
+
     def test_existing_additive_export_and_source_preservation_contract_is_retained(self):
         self.assertIn("Never remove or rebuild existing collections", self.generator)
         self.assertIn("source_master_was_modified\":False", self.generator)

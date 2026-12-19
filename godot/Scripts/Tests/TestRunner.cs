@@ -167,6 +167,15 @@ public partial class TestRunner : Node
             "interior_reverb_zone_enters_tree_with_local_transform_and_box_volume");
         acousticProbeParent.QueueFree();
 
+        ArrayOccluder3D mireOcclusionProbe = WorldBuilder.BuildDrownedMireInteriorOccluder();
+        Check(ProjectSettings.GetSetting(
+                "rendering/occlusion_culling/use_occlusion_culling").AsBool() &&
+            mireOcclusionProbe.Vertices.Length == 240 &&
+            mireOcclusionProbe.Indices.Length == 360 &&
+            WorldBuilder.HasClearDrownedMireDoorAndWindowOpenings(mireOcclusionProbe),
+            "android_static_occlusion_uses_one_60_panel_array_without_sealing_hut_doors_or_windows");
+        mireOcclusionProbe.Dispose();
+
         Check(new[]
             {
                 "footstep_grass", "footstep_stone", "footstep_wood",

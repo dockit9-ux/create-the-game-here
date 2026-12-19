@@ -297,6 +297,9 @@ class MobileVisualPipelineTests(unittest.TestCase):
         profile = read("godot/Scripts/Systems/MobilePerformanceProfile.cs")
         self.assertIn('renderer/rendering_method="mobile"', project)
         self.assertIn('renderer/rendering_method.mobile="mobile"', project)
+        self.assertIn("occlusion_culling/use_occlusion_culling=true", project)
+        self.assertIn("selective static interior occlusion culling enabled for Android Mobile",
+            read("godot/tools/validate_project.py"))
         self.assertIn("msaa_3d", profile)
         self.assertIn("screen_space_aa", profile)
         self.assertIn("anisotropic_filtering_level", profile)

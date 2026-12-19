@@ -29,6 +29,8 @@ def main() -> None:
     require('renderer/rendering_method="mobile"' in project, "mobile renderer selected")
     require('textures/vram_compression/import_etc2_astc=true' in project,
             "Android ETC2/ASTC VRAM texture compression enabled")
+    require('occlusion_culling/use_occlusion_culling=true' in project,
+            "selective static interior occlusion culling enabled for Android Mobile")
     require('3d/physics_engine="Jolt Physics"' in project,
             "Jolt Physics selected for 3D simulation")
     require("common/physics_ticks_per_second=60" in project,
