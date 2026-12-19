@@ -10,7 +10,7 @@ def read(relative):
 
 
 class MobileVisualPipelineTests(unittest.TestCase):
-    def test_regenerated_hero_fbx_manifest_contains_all_twelve_moving_upper_body_bones(self):
+    def test_regenerated_hero_fbx_manifest_contains_full_body_and_facial_rigs(self):
         manifest = json.loads(read("godot/art/EOTR_Godot_Art_Manifest.json"))
         heroes = [item for item in manifest["assets"] if item.get("type") == "skinned-character"]
         required = {
@@ -19,6 +19,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
         }
         moving = {"Neck", "Head", "LeftHand", "RightHand"}
+        facial_bones = {
+            "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R", "Eyelid_L", "Eyelid_R",
+        }
+        facial_clips = {
+            "Dialogue_Talk", "Facial_Blink", "Facial_Anger", "Facial_Surprise",
+        }
         common_clips = {
             "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
             "Transform", "Transform_End", "Block", "Parry", "HitReact",
@@ -32,16 +38,25 @@ class MobileVisualPipelineTests(unittest.TestCase):
         }
         self.assertEqual(len(heroes), 4)
         for hero in heroes:
-            self.assertEqual(hero["bones"], 20)
+            self.assertGreaterEqual(hero["bones"], 27)
+            self.assertGreaterEqual(hero["deforming_bones"], 26)
             clips = set(hero["animation_clips"])
-            self.assertEqual(len(clips), 19)
+            self.assertEqual(len(clips), 23)
             self.assertTrue(common_clips.issubset(clips), (hero["form"], clips))
-            self.assertEqual(clips - common_clips, {unique_finisher[hero["form"]]})
+            self.assertTrue(facial_clips.issubset(clips), (hero["form"], clips))
+            self.assertEqual(
+                clips - common_clips - facial_clips,
+                {unique_finisher[hero["form"]]},
+            )
+            rig_bones = set(hero["rig_bones"])
+            self.assertTrue(required.issubset(rig_bones), (hero["form"], rig_bones))
+            self.assertTrue(facial_bones.issubset(rig_bones), (hero["form"], rig_bones))
             for clip in clips:
-                self.assertEqual(hero["animation_curve_counts"][clip], 60)
+                self.assertEqual(hero["animation_curve_counts"][clip], hero["bones"] * 3)
                 tracks = set(hero["animation_bone_tracks"][clip])
-                self.assertTrue(required.issubset(tracks), (hero["form"], clip, tracks))
+                self.assertEqual(tracks, rig_bones, (hero["form"], clip, tracks))
                 self.assertTrue(moving.issubset(tracks), (hero["form"], clip, tracks))
+                self.assertTrue(facial_bones.issubset(tracks), (hero["form"], clip, tracks))
 
     def test_hero_animation_graph_layers_upper_body_attacks_over_live_locomotion(self):
         driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
