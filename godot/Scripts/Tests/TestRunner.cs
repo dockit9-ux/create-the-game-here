@@ -3035,11 +3035,14 @@ public partial class TestRunner : Node
                             heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
                         Vector3 rightHandBefore = (heroSkeleton.GlobalTransform *
                             heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
-                        // The acceptance pose mirrors the live dialogue gesture:
-                        // both hands travel slightly inward toward the chest, remaining
-                        // comfortably inside the two-bone arm's reachable workspace.
-                        Vector3 leftHandGoal = leftHandBefore + new Vector3(.06f, .035f, -.025f);
-                        Vector3 rightHandGoal = rightHandBefore + new Vector3(-.06f, .035f, -.025f);
+                        // Mirror the live dialogue gesture in the imported hero's local
+                        // facing basis. Use the same low, bounded IK influences as gameplay.
+                        Vector3 heroRight = heroRoot.GlobalBasis.X.Normalized();
+                        Vector3 heroForward = -heroRoot.GlobalBasis.Z.Normalized();
+                        Vector3 leftHandGoal = leftHandBefore +
+                            heroRight * .18f + Vector3.Up * .04f + heroForward * .07f;
+                        Vector3 rightHandGoal = rightHandBefore -
+                            heroRight * .18f + Vector3.Up * .04f + heroForward * .14f;
                         Vector3 leftHandAfter = leftHandBefore;
                         Vector3 rightHandAfter = rightHandBefore;
                         bool leftModifierProcessed = false;
@@ -3064,9 +3067,9 @@ public partial class TestRunner : Node
                             rightModifierProcessedCallback);
 
                         bool leftTargetAccepted =
-                            animationDriver.SetHandIkTarget("left", leftHandGoal, .9f);
+                            animationDriver.SetHandIkTarget("left", leftHandGoal, .10f);
                         bool rightTargetAccepted =
-                            animationDriver.SetHandIkTarget("right", rightHandGoal, .9f);
+                            animationDriver.SetHandIkTarget("right", rightHandGoal, .24f);
                         Node3D? leftHandTarget = FindDescendants<Node3D>(heroRoot)
                             .FirstOrDefault(item => item.Name == "leftHandTarget");
                         Node3D? rightHandTarget = FindDescendants<Node3D>(heroRoot)
@@ -3090,16 +3093,16 @@ public partial class TestRunner : Node
                             leftHandTarget is not null && rightHandTarget is not null &&
                             leftHandTarget.GlobalPosition.DistanceTo(leftHandGoal) < .001f &&
                             rightHandTarget.GlobalPosition.DistanceTo(rightHandGoal) < .001f;
-                        bool influenceIsSafelyClamped =
-                            Mathf.Abs(leftHandModifier.Influence - .65f) < .001f &&
-                            Mathf.Abs(rightHandModifier.Influence - .65f) < .001f;
+                        bool influenceMatchesLiveDialogueGesture =
+                            Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
+                            Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
                         bool bothHandsMoveTowardTheirTargets =
                             leftHandAfter.DistanceTo(leftHandGoal) <
                                 leftHandBefore.DistanceTo(leftHandGoal) - .002f &&
                             rightHandAfter.DistanceTo(rightHandGoal) <
                                 rightHandBefore.DistanceTo(rightHandGoal) - .002f;
                         handIkTargetsDriveBothArms = leftTargetAccepted && rightTargetAccepted &&
-                            targetNodesMatch && influenceIsSafelyClamped &&
+                            targetNodesMatch && influenceMatchesLiveDialogueGesture &&
                             leftConfiguredTargetResolves && rightConfiguredTargetResolves &&
                             leftModifierProcessed && rightModifierProcessed &&
                             bothHandsMoveTowardTheirTargets;
@@ -3107,7 +3110,7 @@ public partial class TestRunner : Node
                             $"rightAccepted={rightTargetAccepted}; targetNodes={targetNodesMatch}; " +
                             $"paths={leftConfiguredTargetResolves}/{rightConfiguredTargetResolves}; " +
                             $"modifierSignals={leftModifierProcessed}/{rightModifierProcessed}; " +
-                            $"clamped={leftHandModifier.Influence:F3}/{rightHandModifier.Influence:F3}; " +
+                            $"dialogueInfluence={leftHandModifier.Influence:F3}/{rightHandModifier.Influence:F3}; " +
                             $"leftDistance={leftHandBefore.DistanceTo(leftHandGoal):F4}->{leftHandAfter.DistanceTo(leftHandGoal):F4}; " +
                             $"rightDistance={rightHandBefore.DistanceTo(rightHandGoal):F4}->{rightHandAfter.DistanceTo(rightHandGoal):F4}; " +
                             $"goals=({leftHandGoal})/({rightHandGoal}); " +
