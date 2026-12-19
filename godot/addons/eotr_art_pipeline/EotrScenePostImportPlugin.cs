@@ -57,8 +57,11 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                  profile == "region_chunk_lod0")
         {
             ApplyLodProfile(scene, profile);
+            int textureResolution = ResolvePbrTextureResolution(profile);
             ApplyOriginalEnvironmentShaders(
-                scene, validateBiomeCoverage: profile != "region_chunk_lod0");
+                scene,
+                validateBiomeCoverage: profile != "region_chunk_lod0",
+                textureResolution: textureResolution);
         }
         else if (profile.StartsWith("actor_", StringComparison.Ordinal))
         {
@@ -387,7 +390,16 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 $"unsupported-source={untouchedSurfaces}.");
     }
 
-    private static void ApplyOriginalEnvironmentShaders(Node root, bool validateBiomeCoverage = true)
+    private static int ResolvePbrTextureResolution(string profile) =>
+        profile switch
+        {
+            "environment_lod0" or "region_lod0" or "region_chunk_lod0" => 512,
+            "environment_lod1" or "region_lod1" => 384,
+            _ => 256
+        };
+
+    private static void ApplyOriginalEnvironmentShaders(
+        Node root, bool validateBiomeCoverage = true, int textureResolution = 512)
     {
         Shader? waterShader = GD.Load<Shader>("res://shaders/eotr_water.gdshader");
         Shader? foliageShader = GD.Load<Shader>("res://shaders/eotr_foliage_wind.gdshader");
@@ -544,7 +556,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
                     string family = ResolvePbrSurfaceFamily(materialName);
                     EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textureSet =
-                        EotrProceduralPbrTextureFactory.Get(biomeId, family);
+                        EotrProceduralPbrTextureFactory.Get(biomeId, family, textureResolution);
                     Texture2D pbrAlbedo = standardPbr.AlbedoTexture ?? textureSet.Albedo;
                     Texture2D pbrOrm = standardPbr.OrmTexture ?? textureSet.Orm;
                     Texture2D pbrNormal = standardPbr.NormalEnabled &&
@@ -561,7 +573,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     pbr.SetShaderParameter("use_triplanar", terrainProjection);
                     pbr.SetShaderParameter("texture_scale",
                         terrainProjection ? .26f : family == "bark" ? 1.35f : 1.1f);
-                    pbr.SetMeta("eotr_pbr_texture_set", biomeId + "/" + family);
+                    pbr.SetMeta("eotr_pbr_texture_set",
+                        biomeId + "/" + family + "/" + textureResolution);
                     pbr.SetMeta("eotr_orm_channel_layout", "R=AO;G=Roughness;B=Metallic");
                     proceduralPbrSets++;
                     if (terrainProjection)
@@ -577,7 +590,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
                 var foliage = new ShaderMaterial { Shader = foliageShader, ResourceName = "EOTR_WindFoliage" };
                 EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet foliageTextures =
-                    EotrProceduralPbrTextureFactory.Get(biomeId, "foliage");
+                    EotrProceduralPbrTextureFactory.Get(biomeId, "foliage", textureResolution);
                 foliage.SetShaderParameter("base_color",
                     source is StandardMaterial3D baseFoliage ? baseFoliage.AlbedoColor : Colors.White);
                 foliage.SetShaderParameter("foliage_metallic",
