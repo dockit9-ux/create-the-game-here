@@ -62,6 +62,23 @@ class MobileVisualPipelineTests(unittest.TestCase):
             rig_bones = set(hero["rig_bones"])
             self.assertTrue(required.issubset(rig_bones), (hero["form"], rig_bones))
             self.assertTrue(facial_bones.issubset(rig_bones), (hero["form"], rig_bones))
+            weapon_visuals = hero["weapon_visuals"]
+            expected_weapon_styles = {
+                "single_sword", "dual_blades", "greatsword",
+                "spear", "bow", "energy_weapon",
+            }
+            self.assertEqual(len(weapon_visuals), 6)
+            self.assertEqual(
+                {item["style"] for item in weapon_visuals},
+                expected_weapon_styles,
+            )
+            self.assertEqual(len({item["name"] for item in weapon_visuals}), 6)
+            for item in weapon_visuals:
+                self.assertTrue(
+                    item["name"].endswith("_WeaponVisual_" + item["style"]),
+                    (hero["form"], item),
+                )
+                self.assertGreaterEqual(item["vertices"], 32, (hero["form"], item))
             for clip in clips:
                 self.assertEqual(hero["animation_curve_counts"][clip], hero["bones"] * 3)
                 tracks = set(hero["animation_bone_tracks"][clip])
