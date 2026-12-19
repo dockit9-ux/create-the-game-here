@@ -1131,6 +1131,16 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ResolveFootstepCue(", player)
         self.assertIn("zone.Position = parent.ToLocal(worldCenter)", audio)
         self.assertNotIn("zone.GlobalPosition = worldCenter", audio)
+        self.assertIn("ComputeFootstepHapticIntensity(", player)
+        self.assertIn("TriggerHapticFeedback(hapticIntensity, .02f)", player)
+        self.assertIn("DisplayServer.GetDisplaySafeArea()", read("godot/Scripts/UI/PremiumCanvasUIFactory.cs"))
+        self.assertIn("DisplayServer.ScreenGetSize()", read("godot/Scripts/UI/PremiumCanvasUIFactory.cs"))
+        self.assertNotIn("DisplayServer.WindowGetSize()", read("godot/Scripts/UI/PremiumCanvasUIFactory.cs"))
+        self.assertIn("CalculateSafeAreaRect(", read("godot/Scripts/UI/MobileControls.cs"))
+        self.assertIn("DisplayServer.ScreenGetSize()", read("godot/Scripts/UI/MobileControls.cs"))
+        self.assertIn("permissions/vibrate=true", read("godot/export_presets.cfg"))
+        self.assertIn("android_safe_area_maps_physical_notch_pixels_to_phone_and_tablet_viewports", read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("six_surface_footsteps_use_region_materials_speed_scaled_cadence_and_opt_in_haptics", read("godot/Scripts/Tests/TestRunner.cs"))
 
 if __name__ == "__main__":
     unittest.main()
