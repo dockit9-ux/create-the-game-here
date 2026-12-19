@@ -2316,12 +2316,39 @@ public partial class TestRunner : Node
                 "Transform", "Transform_End", "Block", "Parry", "HitReact",
                 "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"
             ];
+            string[] requiredWeaponClips =
+            [
+                "Attack_Sword_Light_1", "Attack_Sword_Light_2", "Attack_Sword_Light_3",
+                "Attack_Sword_Heavy",
+                "Attack_Dual_Light_1", "Attack_Dual_Light_2", "Attack_Dual_Light_3",
+                "Attack_Dual_Heavy",
+                "Attack_Greatsword_Light", "Attack_Greatsword_Heavy",
+                "Attack_Spear_Light", "Attack_Spear_Heavy",
+                "Attack_Bow_Light", "Attack_Bow_Heavy",
+                "Attack_Energy_Light", "Attack_Energy_Heavy"
+            ];
 
             bool completeLocomotionAndCombat = requiredBaseClips.All(required =>
                 clips.Contains(required, StringComparer.OrdinalIgnoreCase));
+            bool completeWeaponClipSet = requiredWeaponClips.All(required =>
+                clips.Contains(required, StringComparer.OrdinalIgnoreCase));
+            bool weaponResolversMatch =
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("single_sword", false, 1) == "Attack_Sword_Light_1" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("single_sword", false, 3) == "Attack_Sword_Light_3" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("single_sword", true, 1) == "Attack_Sword_Heavy" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("dual_blades", false, 2) == "Attack_Dual_Light_2" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("dual_blades", true, 1) == "Attack_Dual_Heavy" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("greatsword", false, 1) == "Attack_Greatsword_Light" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("greatsword", true, 1) == "Attack_Greatsword_Heavy" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("spear", false, 1) == "Attack_Spear_Light" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("spear", true, 1) == "Attack_Spear_Heavy" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("bow", false, 1) == "Attack_Bow_Light" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("bow", true, 1) == "Attack_Bow_Heavy" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("energy_weapon", false, 1) == "Attack_Energy_Light" &&
+                Actors.HeroAnimationDriver.ResolveWeaponAttackClip("energy_weapon", true, 1) == "Attack_Energy_Heavy";
             bool hasUniqueClip = clips.Contains(uniqueClip, StringComparer.OrdinalIgnoreCase);
-            bool hasHumanoidRig = skeletons.Any(skeleton => skeleton.GetBoneCount() >= 18);
-            bool hasClipLibrary = players.Count > 0 && clips.Length >= 19;
+            bool hasHumanoidRig = skeletons.Any(skeleton => skeleton.GetBoneCount() >= 27);
+            bool hasClipLibrary = players.Count > 0 && clips.Length >= 38;
             MeshInstance3D[] characterMeshes = FindDescendants<MeshInstance3D>(model).ToArray();
             bool HasCharacterMaterial(string category) =>
                 characterMeshes.Any(mesh =>
@@ -2366,6 +2393,9 @@ public partial class TestRunner : Node
                     animationDriver.HasClip("Walk") && animationDriver.HasClip("Run");
                 bool hasOriginalFootIk = animationDriver.HasFootPlacementIK &&
                     animationDriver.FootIkChainCount == 2;
+                bool hasHandPlacementIK = animationDriver.HasHandPlacementIK &&
+                    animationDriver.HandIkChainCount == 2;
+                bool hasFacialRig = animationDriver.HasFacialEyeRig;
                 bool attackActionStarts = animationDriver.PlayAction("Attack_Light");
                 if (attackActionStarts)
                 {
@@ -2391,7 +2421,8 @@ public partial class TestRunner : Node
                     !animationDriver.IsActionLocked;
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
-                    hasBodyPbr && allOriginalSurfacesUseMobilePbr &&
+                    hasHandPlacementIK && hasFacialRig && completeWeaponClipSet &&
+                    weaponResolversMatch && hasBodyPbr && allOriginalSurfacesUseMobilePbr &&
                     attackActionStarts && attackStateReached && attackLockHeld &&
                     locomotionContinuesDuringAttack && locomotionRestored;
                 GD.Print($"[EOTR][ANIMATION_TREE] rig={hasOriginalTree}; " +
@@ -2399,7 +2430,9 @@ public partial class TestRunner : Node
                     $"locomotion={animationDriver.LocomotionNodeType}; " +
                     $"blendPoints={animationDriver.LocomotionBlendPointCount}; " +
                     $"states={animationDriver.AnimationStateCount}; " +
-                    $"clips={hasBaseClips}; characterPbr=body:{hasBodyPbr}; " +
+                    $"clips={hasBaseClips}; weaponClips={completeWeaponClipSet}/{weaponResolversMatch}; " +
+                    $"faceRig={hasFacialRig}; handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
+                    $"characterPbr=body:{hasBodyPbr}; " +
                     $"originalPbrSurfaces={convertedMobilePbrSurfaceCount}/{authoredStandardSurfaceCount}; " +
                     $"footIk={hasOriginalFootIk}/{animationDriver.FootIkChainCount}; " +
                     $"upperBodyTracks={animationDriver.UpperBodyFilterTrackCount}/12; " +
@@ -2416,6 +2449,7 @@ public partial class TestRunner : Node
                 $"animationClips={clips.Length}, unique={hasUniqueClip}, animationTree={animationTreeReady}");
 
             return hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat &&
+                completeWeaponClipSet && weaponResolversMatch &&
                 hasUniqueClip && animationTreeReady;
         }
         finally
