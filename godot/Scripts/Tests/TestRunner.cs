@@ -1867,6 +1867,57 @@ public partial class TestRunner : Node
         Check(!GetTree().Paused && !ShopService.Instance.IsOpen,
             "shop_close_restores_gameplay_pause_state");
 
+        WorldSnapshot villageBenefitWorldBefore = WorldService.Instance.Capture();
+        string villageBenefitRegionBefore = GameState.Instance.CurrentRegion;
+        GameState.Instance.CurrentRegion = "verdant_reach";
+        foreach (RegionDefinition region in GameCatalog.Regions)
+            WorldService.Instance.SetPersistentFlag(
+                RegionalActivityCatalog.VillageProtectedFlag(region.Id));
+        bool allFiveVillageDiscounts = GameCatalog.Regions.All(region =>
+            RegionalVillageBenefits.GetTradeDiscountPercent(region.Id) == 10 &&
+            RegionalVillageBenefits.GetDiscountedPrice(100, region.Id) == 90);
+        bool unprotectedVillageHasNoDiscount =
+            RegionalVillageBenefits.GetTradeDiscountPercent("unknown_region") == 0 &&
+            RegionalVillageBenefits.GetDiscountedPrice(100, "unknown_region") == 100;
+        bool discountShopOpened = ShopService.Instance.OpenShop(
+            ShopService.ShopRole.Herbalist, "Willowhaven Herbalist");
+        int displayedHerbPrice = discountShopOpened
+            ? ShopService.Instance.GetStockPrice("item.healing_herb")
+            : -1;
+        int discountedSwordPrice =
+            EquipmentService.Instance.GetWeaponUnlockPrice("weapon.single_sword");
+        int expectedSwordPrice = RegionalVillageBenefits.GetDiscountedPrice(
+            GameCatalog.Weapons["weapon.single_sword"].UnlockCost, "verdant_reach");
+        int discountedArmourPrice =
+            EquipmentService.Instance.GetArmourUnlockPrice("armour.iron_guard");
+        int expectedArmourPrice = RegionalVillageBenefits.GetDiscountedPrice(
+            GameCatalog.Armours["armour.iron_guard"].UnlockCost, "verdant_reach");
+        int discountedWeaponUpgradePrice =
+            EquipmentService.Instance.GetEquippedWeaponUpgradePrice();
+        int discountedArmourUpgradePrice =
+            EquipmentService.Instance.GetEquippedArmourUpgradePrice();
+        bool discountPricesStayConsistent =
+            displayedHerbPrice == RegionalVillageBenefits.GetDiscountedPrice(18, "verdant_reach") &&
+            discountedSwordPrice == expectedSwordPrice &&
+            discountedArmourPrice == expectedArmourPrice &&
+            discountedWeaponUpgradePrice == RegionalVillageBenefits.GetDiscountedPrice(
+                GameCatalog.Weapons[GameCatalog.NormalizeWeaponId(GameState.Instance.EquippedWeapon)].UpgradeCostBase *
+                    (EquipmentService.Instance.WeaponUpgrades.GetValueOrDefault(
+                        GameCatalog.NormalizeWeaponId(GameState.Instance.EquippedWeapon)) + 1),
+                "verdant_reach") &&
+            discountedArmourUpgradePrice == RegionalVillageBenefits.GetDiscountedPrice(
+                GameCatalog.Armours[GameCatalog.NormalizeArmourId(GameState.Instance.EquippedArmour)].UpgradeCostBase *
+                    (EquipmentService.Instance.ArmourUpgrades.GetValueOrDefault(
+                        GameCatalog.NormalizeArmourId(GameState.Instance.EquippedArmour)) + 1),
+                "verdant_reach");
+        if (ShopService.Instance.IsOpen)
+            ShopService.Instance.CloseShop();
+        WorldService.Instance.Restore(villageBenefitWorldBefore);
+        GameState.Instance.CurrentRegion = villageBenefitRegionBefore;
+        Check(allFiveVillageDiscounts && unprotectedVillageHasNoDiscount &&
+            discountPricesStayConsistent,
+            "defending_each_village_unlocks_a_persistent_ten_percent_local_merchant_and_blacksmith_discount");
+
         GameState.Instance.Currency = 1000;
         bool blacksmithOpened = ShopService.Instance.OpenShop(
             ShopService.ShopRole.Blacksmith, "Blacksmith");
