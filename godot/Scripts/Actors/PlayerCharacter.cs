@@ -615,7 +615,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
 
         // Gesture space is authored relative to the player's facing basis and therefore
         // remains correct after the player has rotated to face different NPCs.
-        Vector3 rightHandGesture = GlobalTransform * new Vector3(.34f, 1.20f, -.34f);
+        Vector3 rightHandGesture = GlobalTransform * new Vector3(.27f, 1.16f, -.12f);
         Vector3 leftHandRest = GlobalTransform * new Vector3(-.31f, .94f, -.12f);
         _animationDriver.SetHandIkTarget("right", rightHandGesture, .24f);
         _animationDriver.SetHandIkTarget("left", leftHandRest, .10f);
