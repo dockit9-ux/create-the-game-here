@@ -176,6 +176,14 @@ class WorldPersistenceTests(unittest.TestCase):
         self.assertIn('? GetTree().GetFirstNodeInGroup("world_region_loaders")', source)
         self.assertIn(": null;", source)
 
+    def test_interactable_audio_cue_uses_local_position_when_not_attached_to_scene_tree(self):
+        source = read("godot/Scripts/World/WorldInteractable.cs")
+        self.assertIn(
+            "Vector3 cueOrigin = IsInsideTree() ? GlobalPosition : Position;",
+            source,
+        )
+        self.assertIn("cue, cueOrigin + Vector3.Up * .9f", source)
+
     def test_godot_world_discovery_ports_configure_events_restore_and_quest_signal_parity(self):
         unity_region_trigger = read("Assets/EchoesOfTheRift/Runtime/World/RegionDiscoveryTrigger.cs")
         unity_spawn_point = read("Assets/EchoesOfTheRift/Runtime/World/RegionSpawnPoint.cs")
