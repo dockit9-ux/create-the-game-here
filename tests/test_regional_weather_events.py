@@ -46,6 +46,7 @@ class RegionalWeatherEventTests(unittest.TestCase):
         self.assertIn('"world.regional_event."', activity)
         self.assertIn('signalPrefix + "started"', activity)
         self.assertIn('signalPrefix + "cleared"', activity)
+        self.assertIn("QuestService.Instance.Accept(_definition.LinkedQuestId)", activity)
         self.assertIn("RegionalActivityPresentation.Spawn", activity)
 
     def test_village_protection_is_persistent_and_updates_quest_signal_history(self):
