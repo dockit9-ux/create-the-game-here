@@ -120,7 +120,8 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
     def test_weapon_impacts_use_short_android_budgeted_flash_ring_and_gpu_sparks(self):
         self.assertIn("public static class CombatImpactFeedback", self.impact)
         self.assertIn("GPUParticles3D", self.impact)
-        self.assertIn("Amount = critical ? 12 : 8", self.impact)
+        self.assertIn("SparkCount = critical ? 12 : 8", self.impact)
+        self.assertIn("Amount = resources.SparkCount", self.impact)
         self.assertIn("Lifetime = .24", self.impact)
         self.assertIn("Explosiveness = .98f", self.impact)
         self.assertIn("TorusMesh", self.impact)
