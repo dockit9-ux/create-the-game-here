@@ -3023,6 +3023,14 @@ public partial class TestRunner : Node
                     if (leftHandBone >= 0 && rightHandBone >= 0 &&
                         leftHandModifier is not null && rightHandModifier is not null)
                     {
+                        // Let the freshly-created AnimationTree finish its initial
+                        // idle transition before measuring the IK-only displacement.
+                        // Influence 0 keeps the modifier active but leaves the animated
+                        // arm pose untouched while the baseline is sampled.
+                        animationDriver.SetHandIkTarget("left", Vector3.Zero, 0f);
+                        animationDriver.SetHandIkTarget("right", Vector3.Zero, 0f);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         Vector3 leftHandBefore = (heroSkeleton.GlobalTransform *
                             heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
                         Vector3 rightHandBefore = (heroSkeleton.GlobalTransform *
