@@ -1,0 +1,56 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class RegionalNavigationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.builder = read("godot/Scripts/World/RegionalNavigationBuilder.cs")
+        cls.world = read("godot/Scripts/World/WorldBuilder.cs")
+        cls.enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+        cls.enemy_scene = read("godot/scenes/actors/enemy.tscn")
+        cls.runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    def test_world_region_readiness_waits_for_bake_and_navigation_server_sync(self):
+        self.assertIn("RegionalNavigationBuilder", self.world)
+        self.assertIn("PollNavigationReadiness()", self.world)
+        self.assertIn("EnvironmentReady = false", self.world)
+        self.assertIn("_navigationBuilder.IsReady", self.world)
+        self.assertIn("EnvironmentReady = true", self.world)
+
+    def test_navigation_bakes_only_mobile_static_collision_geometry_asynchronously(self):
+        self.assertIn("NavigationRegion3D", self.builder)
+        self.assertIn("BakeNavigationMesh(onThread: true)", self.builder)
+        self.assertIn('mesh.Set("geometry_parsed_geometry_type", 1)', self.builder)
+        self.assertIn('mesh.Set("geometry_source_geometry_mode", 0)', self.builder)
+        self.assertIn("GeometryCollisionMask = 1", self.builder)
+        self.assertIn("AgentRadius = .42f", self.builder)
+        self.assertIn("FilterLedgeSpans = true", self.builder)
+        self.assertIn("NavigationServer3D.MapGetIterationId", self.builder)
+        self.assertIn("NavigationServer3D.RegionGetIterationId", self.builder)
+
+    def test_enemy_chase_patrol_and_roaming_use_navigation_agent_paths(self):
+        self.assertIn('GetNodeOrNull<NavigationAgent3D>("NavigationAgent3D")', self.enemy)
+        self.assertIn("SetNavigationDestination(Target.GlobalPosition)", self.enemy)
+        self.assertIn("SetNavigationDestination(destination)", self.enemy)
+        self.assertIn("SetNavigationDestination(_roamDestination)", self.enemy)
+        self.assertIn("_navigation.GetNextPathPosition()", self.enemy)
+        self.assertIn("ResolveNavigationDirection(movementDirection)", self.enemy)
+        self.assertIn("NavigationAgent3D", self.enemy_scene)
+
+    def test_runtime_acceptance_bakes_a_floor_and_queries_a_path(self):
+        self.assertIn("TestNavigationMeshBakingAndPathfinding()", self.runner)
+        self.assertIn("region.BakeNavigationMesh(onThread: false)", self.runner)
+        self.assertIn("navigationMesh.GetPolygonCount() > 0", self.runner)
+        self.assertIn("NavigationServer3D.MapGetPath(", self.runner)
+        self.assertIn("path.Length >= 2", self.runner)
+
+
+if __name__ == "__main__":
+    unittest.main()

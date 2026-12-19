@@ -17,6 +17,9 @@ public partial class TestRunner : Node
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        Check(await TestNavigationMeshBakingAndPathfinding(),
+            "navigation_mesh_bakes_static_geometry_and_returns_a_valid_cross_region_path");
+
         string[] dialogueGraphIssues = GameCatalog.GetDialogueGraphIssues();
         Check(dialogueGraphIssues.Length == 0,
             "all_bilingual_npc_dialogue_graphs_have_valid_entries_routes_conditions_and_effects");
@@ -3019,6 +3022,89 @@ public partial class TestRunner : Node
 
         return originalSceneReady && returned &&
             samePooledNode && componentAndActivationRestored;
+    }
+
+    private async Task<bool> TestNavigationMeshBakingAndPathfinding()
+    {
+        var navigationMesh = new NavigationMesh
+        {
+            AgentRadius = .42f,
+            AgentHeight = 1.8f,
+            AgentMaxClimb = .35f,
+            AgentMaxSlope = 45f,
+            CellSize = .5f,
+            CellHeight = .25f,
+            RegionMinSize = 1f,
+            RegionMergeSize = 8f,
+            GeometryCollisionMask = 1
+        };
+        navigationMesh.Set("geometry_parsed_geometry_type", 1);
+        navigationMesh.Set("geometry_source_geometry_mode", 0);
+
+        var region = new NavigationRegion3D
+        {
+            Name = "NavigationBakeAcceptanceRegion",
+            NavigationMesh = navigationMesh,
+            NavigationLayers = 1
+        };
+        var floor = new StaticBody3D
+        {
+            Name = "NavigationBakeAcceptanceFloor",
+            CollisionLayer = 1,
+            CollisionMask = 1,
+            Position = new Vector3(0f, -.25f, 0f)
+        };
+        floor.AddChild(new CollisionShape3D
+        {
+            Name = "NavigationBakeAcceptanceFloorShape",
+            Shape = new BoxShape3D { Size = new Vector3(24f, .5f, 24f) }
+        });
+        region.AddChild(floor);
+        AddChild(region);
+
+        try
+        {
+            region.BakeNavigationMesh(onThread: false);
+            bool bakedPolygonsExist = navigationMesh.GetPolygonCount() > 0;
+            if (!bakedPolygonsExist)
+                return false;
+
+            // NavigationServer changes are synchronized at physics-frame
+            // boundaries. Wait for both the region and map iteration IDs.
+            for (int frame = 0; frame < 8; frame++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                Rid map = region.GetNavigationMap();
+                if (NavigationServer3D.MapGetIterationId(map) > 0 &&
+                    NavigationServer3D.RegionGetIterationId(region.GetRid()) > 0)
+                    break;
+            }
+
+            Rid synchronizedMap = region.GetNavigationMap();
+            bool serverSynchronized =
+                NavigationServer3D.MapGetIterationId(synchronizedMap) > 0 &&
+                NavigationServer3D.RegionGetIterationId(region.GetRid()) > 0;
+            if (!serverSynchronized)
+                return false;
+
+            Vector3[] path = NavigationServer3D.MapGetPath(
+                synchronizedMap,
+                new Vector3(-6f, 0f, 0f),
+                new Vector3(6f, 0f, 0f),
+                optimize: true,
+                navigationLayers: 1);
+
+            return path.Length >= 2 &&
+                path[0].DistanceTo(path[^1]) >= 8f;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(region) && region.IsInsideTree())
+            {
+                region.QueueFree();
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+        }
     }
 
     private bool TestPoolReuse()

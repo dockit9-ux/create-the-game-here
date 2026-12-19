@@ -23,6 +23,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     private bool _compositionComplete;
     private RegionDefinition _region = null!;
     private Node3D? _originalArtRoot;
+    private RegionalNavigationBuilder? _navigationBuilder;
 
     public bool EnvironmentReady { get; private set; }
     public int MobileReflectionProbeCount => GetChildren().OfType<ReflectionProbe>().Count();
@@ -67,9 +68,14 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     public override void _Process(double delta)
     {
-        if (!_importRequestStarted || _compositionComplete ||
-            !string.IsNullOrEmpty(EnvironmentLoadFailure))
+        if (!_importRequestStarted || !string.IsNullOrEmpty(EnvironmentLoadFailure))
             return;
+
+        if (_compositionComplete)
+        {
+            PollNavigationReadiness();
+            return;
+        }
 
         ResourceLoader.ThreadLoadStatus status =
             ResourceLoader.LoadThreadedGetStatus(_pendingArtScenePath);
@@ -122,6 +128,16 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         AddChild(artRoot);
         _originalArtRoot = artRoot;
 
+        // The active NavigationRegion3D becomes the parent of the original
+        // imported art root so its baker can parse only the region's static
+        // collision geometry, excluding dynamic actors and foliage streamers.
+        _navigationBuilder = new RegionalNavigationBuilder
+        {
+            Name = "RegionalNavigationBuilder"
+        };
+        _navigationBuilder.Configure(artRoot, _region.Id);
+        AddChild(_navigationBuilder);
+
         CreateMobileReflectionProbes();
         if (_region.Id != "verdant_reach")
         {
@@ -173,11 +189,36 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         });
 
         _compositionComplete = true;
+        EnvironmentReady = false;
+        SetProcess(true);
+
+        GD.Print($"[EOTR][WORLD] Region '{_region.Id}' finished content composition; " +
+            $"navigation bake is pending ({geometryCount} geometry, {staticBodyCount} static bodies, " +
+            $"{collisionShapeCount} collision shapes).");
+    }
+
+    private void PollNavigationReadiness()
+    {
+        if (_navigationBuilder is null)
+        {
+            Fail("Regional navigation builder was not created.");
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_navigationBuilder.Failure))
+        {
+            Fail(_navigationBuilder.Failure);
+            return;
+        }
+
+        if (!_navigationBuilder.IsReady)
+            return;
+
         EnvironmentReady = true;
         SetProcess(false);
-
-        GD.Print($"[EOTR][WORLD] Region '{_region.Id}' is ready from original art: " +
-            $"geometry={geometryCount}, staticBodies={staticBodyCount}, collisionShapes={collisionShapeCount}.");
+        GD.Print(
+            $"[EOTR][WORLD] Region '{_region.Id}' is ready: " +
+            $"navigation polygons={_navigationBuilder.PolygonCount}.");
     }
 
     private bool CreateOriginalRegionPopulation(out string failure)

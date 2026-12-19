@@ -101,6 +101,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
     private bool _dead;
     private bool _rangedAttack;
     private NavigationAgent3D? _navigation;
+    private bool _hasNavigationDestination;
+    private Vector3 _lastNavigationDestination;
     private MeshInstance3D? _visual;
     private OriginalActorVisual? _actorVisual;
     private uint _streamCollisionLayer;
@@ -118,6 +120,13 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         _roamDestination = _homePosition;
         Configure(ArchetypeId);
         _navigation = GetNodeOrNull<NavigationAgent3D>("NavigationAgent3D");
+        if (_navigation is not null)
+        {
+            _navigation.Radius = .45f;
+            _navigation.PathDesiredDistance = .62f;
+            _navigation.TargetDesiredDistance = Math.Clamp(AttackRange * .42f, .72f, 1.25f);
+            _navigation.NavigationLayers = 1;
+        }
         _visual = GetNodeOrNull<MeshInstance3D>("Visual");
         if (_visual is not null)
             _visual.Visible = false; // production actor meshes are loaded from the original Blender rig
@@ -438,6 +447,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
 
         if (Target is null)
         {
+            ClearNavigationDestination();
             UpdateIdleBehaviour();
             _thinkClock = Math.Max(nearInterval, 1f);
             return;
@@ -455,6 +465,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         {
             if (distanceSquared > _ambushTriggerRange * _ambushTriggerRange)
             {
+                ClearNavigationDestination();
                 State = EnemyState.Idle;
                 _desiredMoveDirection = Vector3.Zero;
                 _desiredFacingDirection = Vector3.Zero;
@@ -492,7 +503,11 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         {
             State = EnemyState.Chasing;
             Vector3 moveDirection = direction;
-            if (!IsFlying) moveDirection.Y = 0;
+            if (!IsFlying)
+            {
+                moveDirection.Y = 0;
+                SetNavigationDestination(Target.GlobalPosition);
+            }
             _desiredMoveDirection = ApplyObstacleAvoidance(moveDirection.Normalized());
             return;
         }
@@ -500,6 +515,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         if (IsBoss && AttackCooldown > 0 && distance > AttackRange * .8f)
         {
             State = EnemyState.Chasing;
+            SetNavigationDestination(Target.GlobalPosition);
             _desiredMoveDirection = ApplyObstacleAvoidance(direction.Normalized());
             return;
         }
@@ -532,6 +548,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         {
             State = EnemyState.Chasing;
             direction.Y = 0;
+            SetNavigationDestination(Target!.GlobalPosition);
             _desiredMoveDirection = ApplyObstacleAvoidance(direction.Normalized());
             return;
         }
@@ -540,6 +557,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         {
             State = EnemyState.Chasing;
             direction.Y = 0;
+            SetNavigationDestination(Target!.GlobalPosition);
             _desiredMoveDirection = ApplyObstacleAvoidance(direction.Normalized());
             return;
         }
@@ -549,11 +567,14 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
             State = EnemyState.Chasing;
             Vector3 retreat = -direction;
             retreat.Y = 0;
+            SetNavigationDestination(
+                GlobalPosition + retreat.Normalized() * Math.Max(4f, preferred * .9f));
             _desiredMoveDirection = ApplyObstacleAvoidance(retreat.Normalized());
             return;
         }
 
         State = EnemyState.Attacking;
+        ClearNavigationDestination();
         Vector3 horizontal = direction;
         horizontal.Y = 0;
         Vector3 strafe = horizontal.LengthSquared() > .001f
@@ -746,6 +767,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
             UpdateRoaming();
             return;
         }
+        ClearNavigationDestination();
         State = EnemyState.Idle;
         _desiredMoveDirection = Vector3.Zero;
         _desiredFacingDirection = Vector3.Zero;
@@ -761,6 +783,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
             return;
         }
         Vector3 destination = PatrolWaypoints[_patrolWaypointIndex];
+        SetNavigationDestination(destination);
         Vector3 direction = destination - GlobalPosition;
         direction.Y = 0;
         if (direction.LengthSquared() <= .64f)
@@ -784,6 +807,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
             _roamDestination = _homePosition + new Vector3(
                 (float)GD.RandRange(-_roamRadius, _roamRadius), 0,
                 (float)GD.RandRange(-_roamRadius, _roamRadius));
+            SetNavigationDestination(_roamDestination);
             _nextRoam = now + _roamPauseSeconds + GD.RandRange(0, 1.2);
         }
         Vector3 direction = _roamDestination - GlobalPosition;
@@ -805,7 +829,10 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         float speed = _ambushActivated && _ambushStartedAt >= 0 &&
             Time.GetTicksMsec() / 1000.0 - _ambushStartedAt < _ambushBurstSeconds
                 ? Math.Max(MoveSpeed, _ambushBurstSpeed) : MoveSpeed;
-        Vector3 planar = moving ? _desiredMoveDirection * speed : Vector3.Zero;
+        Vector3 movementDirection = moving ? _desiredMoveDirection : Vector3.Zero;
+        if (moving && !IsFlying)
+            movementDirection = ResolveNavigationDirection(movementDirection);
+        Vector3 planar = movementDirection * speed;
 
         if (IsFlying)
         {
@@ -823,6 +850,53 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         MoveAndSlide();
     }
 
+    private void SetNavigationDestination(Vector3 destination)
+    {
+        if (IsFlying || _navigation is null ||
+            !GodotObject.IsInstanceValid(_navigation) || !_navigation.IsInsideTree())
+        {
+            _hasNavigationDestination = false;
+            return;
+        }
+
+        // Avoid rebuilding the A* path for tiny target jitter. The moving
+        // player is sampled by the existing staggered AI think cadence.
+        if (!_hasNavigationDestination ||
+            _lastNavigationDestination.DistanceSquaredTo(destination) >= .64f)
+        {
+            _navigation.TargetPosition = destination;
+            _lastNavigationDestination = destination;
+            _hasNavigationDestination = true;
+        }
+    }
+
+    private void ClearNavigationDestination()
+    {
+        _hasNavigationDestination = false;
+    }
+
+    private Vector3 ResolveNavigationDirection(Vector3 fallback)
+    {
+        if (!_hasNavigationDestination || _navigation is null ||
+            !GodotObject.IsInstanceValid(_navigation) || !_navigation.IsInsideTree())
+            return fallback;
+
+        Rid map = GetWorld3D().NavigationMap;
+        if (NavigationServer3D.MapGetIterationId(map) <= 0)
+            return fallback;
+
+        // GetNextPathPosition is queried once during this actor's physics step.
+        // If the map has no valid corridor for a temporary position, keep the
+        // existing local obstacle-avoidance direction as a safe fallback.
+        Vector3 next = _navigation.GetNextPathPosition();
+        Vector3 direction = next - GlobalPosition;
+        direction.Y = 0;
+        if (direction.LengthSquared() <= .04f)
+            return fallback;
+
+        return ApplyObstacleAvoidance(direction.Normalized());
+    }
+
     public void ApplyKnockback(Vector3 direction, float force)
     {
         if (_dead || force <= 0 || direction.LengthSquared() < .001f) return;
@@ -837,6 +911,7 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         _pendingTelegraphedAttack = false;
         RecoveryRemaining = Math.Max(RecoveryRemaining, duration);
         AttackCooldown = Math.Max(AttackCooldown, duration);
+        ClearNavigationDestination();
         State = EnemyState.Idle;
         _desiredMoveDirection = Vector3.Zero;
         RefreshMaterial(true);

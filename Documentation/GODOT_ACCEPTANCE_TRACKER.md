@@ -326,3 +326,8 @@ Run #705's runtime test found zero StaticBody3D/CollisionShape3D nodes in the im
   - Hollow Citadel: 125 / 80.
 - No APK was exported.
 - Remaining warning: headless RendererDummy shutdown reports 1,588 ObjectDB instances, 90 scene-cull RIDs, 352 dummy materials, 33 dummy meshes and 2 dummy shaders. The exact same counts occurred in run #699 prior to this collision change. These are not declared fixed; a zero-leak release gate and device memory/thermal validation remain open.
+
+
+## Regional navigation implementation (pending run #708)
+
+A runtime NavigationRegion3D is built from the existing static collision for each region. The region loader waits for asynchronous bake completion, non-empty polygon count and NavigationServer map/region synchronization. Enemy NavigationAgent3D is now wired for ground chase, ranged retreat, patrol and roaming; raycast avoidance remains a fallback and flying archetypes retain 3D steering. C# runtime acceptance includes a static floor bake and a cross-floor path query. Full five-region paths, authored bridges/stairs, interior navmesh, NPC routes and device baking cost are still pending.

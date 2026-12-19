@@ -295,3 +295,11 @@ Godot post-import-created children are now assigned the imported scene root as O
 Run #706 confirmed the four regional terrain+architecture collision PackedScenes persist one StaticBody3D and CollisionShape3D each. Accepted imported counts were Ember 141/50, Frostveil 121/70, Drowned Mire 139/100 and Hollow Citadel 125/80. The persistence bug was caused by import-created nodes lacking Owner=root; setting Owner after parenting makes them serialize in the scene.
 
 The same run passed 355 Python source tests, Godot 4.8 C# compilation, full 80-FBX validation/import and 268 gameplay/save smoke assertions. Headless shutdown still reports 1,588 ObjectDB instances, 90 scene-cull RIDs, 352 dummy materials, 33 dummy meshes and 2 dummy shaders leaked. This exact count also appeared on run #699 before the new collision work, so it is a pre-existing unresolved CI resource warning rather than a newly introduced collision-node issue. It is not accepted as zero memory leaks; target Android profiling remains required.
+
+
+## Regional navigation mesh and enemy pathfinding (2026-12-19)
+
+- Added a `NavigationRegion3D` wrapper around each imported region art root. Its `NavigationMesh` parses only layer-1 `StaticBody3D` collision (not visual LOD meshes, GPU foliage, particles or actors), with a 0.42 m agent radius, 1.82 m height, 0.40 m climb and 43-degree slope limit.
+- Navigation baking runs asynchronously during the existing region-load candidate phase. `WorldBuilder.EnvironmentReady` remains false until the bake contains polygons and both NavigationServer region/map iteration IDs have synchronized. A failed/empty navigation surface fails the region load instead of allowing NPCs/enemies to silently run without navigation.
+- The existing `NavigationAgent3D` in each enemy scene now receives live destinations for ground-based chase, ranged retreat, patrol and roaming. Each physics step follows `GetNextPathPosition()` and retains local raycast avoidance as a fallback while the navigation map is unavailable or a corridor is missing. Flying archetypes retain their direct 3D steering.
+- The TestRunner includes a real static-floor bake and NavigationServer path query. This is not yet acceptance for authored ramp/stair links, disconnected interiors, NPC schedule routes or performance on Realme X2 Pro; those remain separate runtime/device requirements.
