@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using Godot;
 using EchoesOfTheRift.Core;
 
@@ -35,10 +36,12 @@ public partial class AudioManager : Node
     private const int MixRate = 22050;
     private const int VoiceCount = 8;
     private const int DialogueVoiceCount = 4;
+    private const int SpatialVoiceCount = 12;
     private const float MusicBufferSeconds = .42f;
     private const float AmbienceBufferSeconds = .32f;
 
-    private static readonly string[] Buses = ["Music", "SFX", "Ambience", "Dialogue"];
+    private static readonly string[] Buses =
+        ["Music", "SFX", "Ambience", "Dialogue", "InteriorReverb"];
     private static readonly string[] CueIds =
     [
         "ui_confirm", "ui_back", "sword_light", "sword_heavy", "hit",
@@ -63,6 +66,9 @@ public partial class AudioManager : Node
     public static AudioManager Instance { get; private set; } = null!;
 
     private readonly Dictionary<string, float[]> _cueSamples = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, AudioStreamWav> _spatialCueStreams =
+        new(StringComparer.Ordinal);
+    private readonly List<AudioStreamPlayer3D> _spatialPlayers = [];
     private readonly Voice[] _voices = Enumerable.Range(0, VoiceCount)
         .Select(_ => new Voice()).ToArray();
     private readonly Voice[] _dialogueVoices = Enumerable.Range(0, DialogueVoiceCount)
@@ -105,6 +111,7 @@ public partial class AudioManager : Node
     private uint _noiseState = 0xA341316Cu;
     private int _voiceCursor;
     private int _dialogueVoiceCursor;
+    private int _spatialVoiceCursor;
     private int _sfxUnderrunCount;
     private int _musicUnderrunCount;
     private int _ambienceUnderrunCount;
@@ -119,6 +126,9 @@ public partial class AudioManager : Node
 
     public bool HasProceduralAudio => _initialized;
     public int AvailableCueCount => _cueSamples.Count;
+    public int AvailableSpatialCueCount => _spatialCueStreams.Count;
+    public int SpatialVoicePoolSize => _spatialPlayers.Count;
+    public int ActiveSpatialVoices => _spatialPlayers.Count(player => player.Playing);
     public string CurrentMusicState => _scoreState.ToString().ToLowerInvariant();
     public string CurrentRegionId => _regionId;
     public string CurrentWeatherId => _weatherId;
@@ -140,6 +150,9 @@ public partial class AudioManager : Node
 
         CreateGeneratorPlayers();
         BuildOriginalSoundCueLibrary();
+        BuildSpatialCueStreamBank();
+        CreateSpatialVoicePool();
+        ConfigureInteriorReverbBus();
         ApplySavedVolumes();
 
         if (WorldService.Instance is not null &&
@@ -216,6 +229,164 @@ public partial class AudioManager : Node
         AddChild(player);
         player.Play();
         return player;
+    }
+
+    private void BuildSpatialCueStreamBank()
+    {
+        _spatialCueStreams.Clear();
+        foreach ((string cueId, float[] samples) in _cueSamples)
+        {
+            if (samples.Length == 0)
+                continue;
+
+            // The existing synthesis path owns the source samples. Convert once
+            // into cached 16-bit mono WAV resources; playback never allocates PCM.
+            byte[] pcm = new byte[samples.Length * sizeof(short)];
+            for (int index = 0; index < samples.Length; index++)
+            {
+                float normalized = Math.Clamp(samples[index], -1f, 1f);
+                short sample = (short)Math.Clamp(
+                    (int)MathF.Round(normalized * short.MaxValue),
+                    short.MinValue, short.MaxValue);
+                BinaryPrimitives.WriteInt16LittleEndian(
+                    pcm.AsSpan(index * sizeof(short), sizeof(short)), sample);
+            }
+
+            _spatialCueStreams[cueId] = new AudioStreamWav
+            {
+                Data = pcm,
+                Format = AudioStreamWav.FormatEnum.Format16Bits,
+                MixRate = MixRate,
+                Stereo = false
+            };
+        }
+    }
+
+    private void CreateSpatialVoicePool()
+    {
+        _spatialPlayers.Clear();
+        for (int index = 0; index < SpatialVoiceCount; index++)
+        {
+            var player = new AudioStreamPlayer3D
+            {
+                Name = $"EOTR_SpatialSfx_{index:00}",
+                Bus = "SFX",
+                AreaMask = 1,
+                MaxDistance = 44f,
+                UnitSize = 2f,
+                MaxPolyphony = 1,
+                VolumeDb = -80f,
+                ProcessMode = ProcessModeEnum.Always
+            };
+            AddChild(player);
+            _spatialPlayers.Add(player);
+        }
+    }
+
+    private static void ConfigureInteriorReverbBus()
+    {
+        int bus = AudioServer.GetBusIndex("InteriorReverb");
+        if (bus < 0)
+            return;
+
+        for (int effectIndex = 0; effectIndex < AudioServer.GetBusEffectCount(bus); effectIndex++)
+        {
+            if (AudioServer.GetBusEffect(bus, effectIndex) is AudioEffectReverb)
+                return;
+        }
+
+        var reverb = new AudioEffectReverb
+        {
+            RoomSize = .78f,
+            Damping = .68f,
+            Spread = 1f,
+            Dry = 0f,
+            Wet = .62f
+        };
+        AudioServer.AddBusEffect(bus, reverb);
+        AudioServer.SetBusVolumeLinear(bus, 1f);
+        AudioServer.SetBusMute(bus, false);
+    }
+
+    /// <summary>
+    /// Creates an Android-safe acoustic volume for caves, enclosed halls and interiors.
+    /// The caller supplies world-space bounds from authored room-volume markers.
+    /// </summary>
+    public Area3D CreateInteriorReverbZone(
+        Node3D parent,
+        Vector3 worldCenter,
+        Vector3 worldSize,
+        float wetAmount = .58f,
+        float uniformity = .82f)
+    {
+        ArgumentNullException.ThrowIfNull(parent);
+        if (!GodotObject.IsInstanceValid(parent) || !parent.IsInsideTree())
+            throw new InvalidOperationException("An acoustic zone requires an active world parent.");
+
+        Vector3 safeSize = new(
+            Math.Max(1f, Math.Abs(worldSize.X)),
+            Math.Max(1f, Math.Abs(worldSize.Y)),
+            Math.Max(1f, Math.Abs(worldSize.Z)));
+        var zone = new Area3D
+        {
+            Name = "EOTR_InteriorReverbZone",
+            CollisionLayer = 1,
+            CollisionMask = 0,
+            Monitoring = false,
+            Monitorable = true,
+            ReverbBusEnabled = true,
+            ReverbBusName = "InteriorReverb",
+            ReverbBusAmount = Mathf.Clamp(wetAmount, 0f, 1f),
+            ReverbBusUniformity = Mathf.Clamp(uniformity, 0f, 1f)
+        };
+        zone.AddChild(new CollisionShape3D
+        {
+            Name = "AcousticVolume",
+            Shape = new BoxShape3D { Size = safeSize }
+        });
+        parent.AddChild(zone);
+        zone.GlobalPosition = worldCenter;
+        return zone;
+    }
+
+    public bool PlaySpatialCue(
+        string cueId,
+        Vector3 worldPosition,
+        float gain = 1f,
+        float maxDistance = 44f,
+        float pitchScale = 1f)
+    {
+        if (_applicationAudioSuspended ||
+            GameState.Instance.EffectsVolume <= .0001f ||
+            !_spatialCueStreams.TryGetValue(cueId, out AudioStreamWav? stream) ||
+            _spatialPlayers.Count == 0)
+            return false;
+
+        AudioStreamPlayer3D? selected = null;
+        for (int offset = 0; offset < _spatialPlayers.Count; offset++)
+        {
+            int index = (_spatialVoiceCursor + offset) % _spatialPlayers.Count;
+            if (!_spatialPlayers[index].Playing)
+            {
+                selected = _spatialPlayers[index];
+                _spatialVoiceCursor = (index + 1) % _spatialPlayers.Count;
+                break;
+            }
+        }
+
+        // A saturated pool steals the oldest round-robin slot instead of
+        // allocating another player or allowing unbounded simultaneous voices.
+        selected ??= _spatialPlayers[_spatialVoiceCursor];
+        if (selected.Playing)
+            selected.Stop();
+
+        selected.Stream = stream;
+        selected.GlobalPosition = worldPosition;
+        selected.VolumeDb = 20f * MathF.Log10(Math.Clamp(gain, .0001f, 2.5f));
+        selected.MaxDistance = Math.Clamp(maxDistance, 4f, 120f);
+        selected.PitchScale = Mathf.Clamp(pitchScale, .8f, 1.2f);
+        selected.Play();
+        return true;
     }
 
     public override void _Process(double delta)
@@ -971,6 +1142,8 @@ public partial class AudioManager : Node
             return;
 
         _applicationAudioSuspended = true;
+        foreach (AudioStreamPlayer3D player in _spatialPlayers)
+            player.Stop();
         int master = AudioServer.GetBusIndex("Master");
         if (master >= 0)
             AudioServer.SetBusMute(master, true);
@@ -997,6 +1170,10 @@ public partial class AudioManager : Node
             GodotObject.IsInstanceValid(QuestService.Instance))
             QuestService.Instance.QuestCompleted -= OnQuestCompleted;
 
+        foreach (AudioStreamPlayer3D player in _spatialPlayers)
+            player.Stop();
+        _spatialPlayers.Clear();
+        _spatialCueStreams.Clear();
         _initialized = false;
         if (Instance == this)
             Instance = null!;
