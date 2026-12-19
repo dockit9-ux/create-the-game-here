@@ -194,7 +194,8 @@ def main() -> None:
         "HeroAnimationDriver" in opening_cinematic and
         "BindOriginalHero(hero)" in opening_cinematic and
         'PlayAction("Cinematic_RiftAwakening")' in opening_cinematic and
-        "_heroAnimation" not in opening_cinematic,
+        ""private AnimationPlayer" not in opening_cinematic and
+        "PlayPreferredHeroClip" not in opening_cinematic,
         "opening cinematic uses the shared full-body hero animation, face, gaze and IK driver",
     )
     world_builder = (ROOT / "Scripts/World/WorldBuilder.cs").read_text(encoding="utf-8")
