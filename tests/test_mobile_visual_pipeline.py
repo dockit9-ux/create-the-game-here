@@ -10,7 +10,7 @@ def read(relative):
 
 
 class MobileVisualPipelineTests(unittest.TestCase):
-    def test_regenerated_hero_fbx_manifest_contains_full_body_and_facial_rigs(self):
+    def test_regenerated_hero_fbx_manifest_contains_full_body_facial_and_weapon_animation_suites(self):
         manifest = json.loads(read("godot/art/EOTR_Godot_Art_Manifest.json"))
         heroes = [item for item in manifest["assets"] if item.get("type") == "skinned-character"]
         required = {
@@ -30,6 +30,16 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "Transform", "Transform_End", "Block", "Parry", "HitReact",
             "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
         }
+        weapon_clips = {
+            "Attack_Sword_Light_1", "Attack_Sword_Light_2", "Attack_Sword_Light_3",
+            "Attack_Sword_Heavy",
+            "Attack_Dual_Light_1", "Attack_Dual_Light_2", "Attack_Dual_Light_3",
+            "Attack_Dual_Heavy",
+            "Attack_Greatsword_Light", "Attack_Greatsword_Heavy",
+            "Attack_Spear_Light", "Attack_Spear_Heavy",
+            "Attack_Bow_Light", "Attack_Bow_Heavy",
+            "Attack_Energy_Light", "Attack_Energy_Heavy",
+        }
         unique_finisher = {
             "RiftAwakening": "Technique_RiftBlast",
             "WildheartAscension": "Finisher_Wildheart",
@@ -41,11 +51,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
             self.assertGreaterEqual(hero["bones"], 27)
             self.assertGreaterEqual(hero["deforming_bones"], 26)
             clips = set(hero["animation_clips"])
-            self.assertEqual(len(clips), 23)
+            self.assertEqual(len(clips), 39)
             self.assertTrue(common_clips.issubset(clips), (hero["form"], clips))
             self.assertTrue(facial_clips.issubset(clips), (hero["form"], clips))
+            self.assertTrue(weapon_clips.issubset(clips), (hero["form"], clips))
             self.assertEqual(
-                clips - common_clips - facial_clips,
+                clips - common_clips - facial_clips - weapon_clips,
                 {unique_finisher[hero["form"]]},
             )
             rig_bones = set(hero["rig_bones"])
