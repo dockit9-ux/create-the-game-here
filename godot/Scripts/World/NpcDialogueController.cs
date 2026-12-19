@@ -147,6 +147,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
 
         _currentNpc = npc;
         _player = player;
+        _player.SetDialoguePresentation(true, this);
         _lineIndex = 0;
         _dialogueNodeId = npc.DialogueGraph is not null &&
             npc.DialogueGraph.ContainsKey(npc.DialogueEntryNodeId)
@@ -882,6 +883,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _ambientWalking = false;
         _actorVisual?.Play("Idle", restart: true);
         _actorVisual?.SetAlwaysProcess(false);
+        _player?.SetDialoguePresentation(false, null);
         CanvasLayer? layer = _uiLayer;
         _uiLayer = null;
         _speakerLabel = null;
