@@ -98,6 +98,26 @@ class MobileVisualPipelineTests(unittest.TestCase):
                 self.assertTrue(moving.issubset(tracks), (hero["form"], clip, tracks))
                 self.assertTrue(facial_bones.issubset(tracks), (hero["form"], clip, tracks))
 
+    def test_four_transformations_route_to_unique_blender_authored_full_body_cinematics(self):
+        generator = read("godot/art/source/generate_eotr_assets.py")
+        director = read("godot/Scripts/Actors/TransformationCinematicDirector.cs")
+        player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+        workflow = read(".github/workflows/blender-godot-hero-animation.yml")
+
+        clips = (
+            "Cinematic_Transform_RiftAwakening",
+            "Cinematic_Transform_WildheartAscension",
+            "Cinematic_Transform_AstralAscendant",
+            "Cinematic_Transform_RiftSovereign",
+        )
+        for clip in clips:
+            self.assertIn(clip, generator)
+            self.assertIn(clip, director)
+            self.assertIn(clip, workflow)
+        self.assertIn('PlayAction(profile.EntryClip, "Transform", "Awaken")', player)
+        self.assertIn('profiles.Select(profile => profile.EntryClip).Distinct(StringComparer.Ordinal).Count() == 4', director)
+        self.assertIn("len(clips) >= 44", workflow)
+
     def test_hero_animation_graph_layers_upper_body_attacks_over_live_locomotion(self):
         driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
