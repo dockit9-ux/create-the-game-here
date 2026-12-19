@@ -2350,6 +2350,46 @@ public partial class TestRunner : Node
             criticalColorCorrect && effectsCleaned;
     }
 
+    private static HashSet<string> GetSkinBoundBoneNames(
+        MeshInstance3D mesh, Skeleton3D skeleton)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        Skin? skin = mesh.Skin;
+        if (mesh.Mesh is null || skin is null)
+            return result;
+
+        for (int bindIndex = 0; bindIndex < skin.GetBindCount(); bindIndex++)
+        {
+            string bindName = skin.GetBindName(bindIndex).ToString();
+            if (string.IsNullOrWhiteSpace(bindName))
+            {
+                int boneIndex = skin.GetBindBone(bindIndex);
+                if (boneIndex >= 0 && boneIndex < skeleton.GetBoneCount())
+                    bindName = skeleton.GetBoneName(boneIndex).ToString();
+            }
+
+            if (!string.IsNullOrWhiteSpace(bindName))
+                result.Add(bindName);
+        }
+
+        return result;
+    }
+
+    private static bool WeaponMeshBindsToHands(
+        Node3D heroRoot, Skeleton3D skeleton,
+        string weaponStyle, params string[] requiredHands)
+    {
+        MeshInstance3D? mesh = FindDescendants<MeshInstance3D>(heroRoot)
+            .SingleOrDefault(item => item.Mesh is not null &&
+                item.Name.ToString().EndsWith(
+                    "_WeaponVisual_" + weaponStyle, StringComparison.OrdinalIgnoreCase));
+        if (mesh is null || mesh.Skin is null || mesh.Skin.GetBindCount() == 0)
+            return false;
+
+        HashSet<string> boundNames = GetSkinBoundBoneNames(mesh, skeleton);
+        return requiredHands.All(boundNames.Contains);
+    }
+
     private async Task<bool> TestHeroAssetImport(string resourcePath, string uniqueClip)
     {
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
@@ -2466,11 +2506,19 @@ public partial class TestRunner : Node
                     .ToArray();
                 bool everyWeaponVisualIsSkinned =
                     importedWeaponMeshes.Length == weaponVisualStyles.Length &&
-                    importedWeaponMeshes.All(mesh => mesh.Mesh is not null && mesh.Skin is not null);
+                    importedWeaponMeshes.All(mesh => mesh.Mesh is not null &&
+                        mesh.Skin is not null && mesh.Skin.GetBindCount() > 0);
+                bool weaponSkinBoneBindingsMatch =
+                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "single_sword", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "dual_blades", "LeftHand", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "greatsword", "LeftHand", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "spear", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "bow", "LeftHand", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "energy_weapon", "LeftHand", "RightHand");
                 bool hasCompleteWeaponVisualSet =
                     animationDriver.HasCompleteWeaponVisualSet &&
                     animationDriver.AvailableWeaponVisualCount == weaponVisualStyles.Length &&
-                    everyWeaponVisualIsSkinned;
+                    everyWeaponVisualIsSkinned && weaponSkinBoneBindingsMatch;
                 bool everyWeaponVisualCanBeEquipped = hasCompleteWeaponVisualSet &&
                     weaponVisualStyles.All(style =>
                         animationDriver.ApplyWeaponVisual(style) &&
@@ -2533,6 +2581,7 @@ public partial class TestRunner : Node
                     $"faceRig={hasFacialRig}; handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
                     $"weaponVisuals={hasCompleteWeaponVisualSet}/{animationDriver.AvailableWeaponVisualCount}; " +
                     $"weaponMeshesSkinned={everyWeaponVisualIsSkinned}/{importedWeaponMeshes.Length}; " +
+                    $"weaponSkinHands={weaponSkinBoneBindingsMatch}; " +
                     $"weaponSwap={everyWeaponVisualCanBeEquipped}/{defaultWeaponVisualRestored}; " +
                     $"characterPbr=body:{hasBodyPbr}; " +
                     $"originalPbrSurfaces={convertedMobilePbrSurfaceCount}/{authoredStandardSurfaceCount}; " +
