@@ -1,5 +1,6 @@
 using Godot;
 using System.Threading.Tasks;
+using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
