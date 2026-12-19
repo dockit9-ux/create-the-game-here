@@ -69,6 +69,7 @@ public partial class RegionalNavigationBuilder : Node3D
         Rid worldNavigationMap = GetWorld3D().NavigationMap;
         NavigationServer3D.MapSetCellSize(worldNavigationMap, mesh.CellSize);
         NavigationServer3D.MapSetCellHeight(worldNavigationMap, mesh.CellHeight);
+        NavigationServer3D.MapSetActive(worldNavigationMap, true);
 
         _navigationRegion = new NavigationRegion3D
         {

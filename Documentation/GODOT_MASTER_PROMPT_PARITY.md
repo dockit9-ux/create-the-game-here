@@ -328,3 +328,8 @@ The map-registration diagnostic now reads the active world map from `region.GetW
 ### Navigation map rasterizer cell profile correction (2026-12-19)
 
 Run #712 proved the region itself had a baked floor and was registered, but world-map queries returned no surface. Godot's 4.8 NavigationServer docs state the map cell size/height must match all uploaded NavigationMeshes. The active World3D map is now explicitly configured to the common .50 m / .25 m cell profile before the NavigationRegion3D is registered. All five region builders share this profile; the next runtime test must verify map-level closest points and a valid path before acceptance.
+
+
+### Explicit active navigation map setting
+
+After #713, cell dimensions and region registration were verified, but map queries remained empty while direct region queries found the mesh. The builder/test now explicitly mark the World3D NavigationMap active before the region contributes to it. Next runtime acceptance requires MapIsActive=true, nonzero map closest/random points and a nonempty path.

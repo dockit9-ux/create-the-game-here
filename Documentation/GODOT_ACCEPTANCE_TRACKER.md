@@ -356,3 +356,8 @@ Run #711's compile caught one invalid diagnostic call: `TestRunner` inherits Nod
 ### Run #712 — map rasterizer configuration correction (pending #713)
 
 Run #712 diagnostics: nav mesh resource contained 2 polygons; region RID was registered in the single active World3D map; map and region iteration IDs were 1. Region-level closest points correctly returned (-6, 0.5, 0) and (6, 0.5, 0), while map-level closest points and random point returned (0,0,0), and map path had 0 points. Godot 4.8 documents that map rasterizer cell size and cell height must match the NavigationMesh values. Both runtime builder and acceptance test now set the shared world map cell dimensions to .50/.25 m before region registration. The next run must prove map-level closest points and nonempty route. No APK.
+
+
+### Run #713 — active navigation map check (pending #714)
+
+Run #713: source/compile/import passed; 268 gameplay/save checks passed and the nav path check failed. Diagnostics showed map cell size=.50 m, cell height=.25 m, region registered=True, map region count=1, world map matched, resource polygon count=2, region-level nearest points=(-6,0.5,0)/(6,0.5,0), but map closest/random point were all zero and path length 0. The map is now explicitly set active in both runtime builder and test; the next log includes MapIsActive.

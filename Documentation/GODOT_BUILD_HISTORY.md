@@ -118,3 +118,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #712 confirmed the region RID was registered in the active world map, but map-level closest-point/random-point queries still returned zero while region-level closest-point queries found the baked floor. The Godot 4.8 NavigationServer documentation requires map cell size and cell height to match all meshes uploaded to the map. The runtime builder and test now set map cell size/height to the shared NavigationMesh profile (.50 m/.25 m) before registering each region. | Pending compile/import and cross-floor path regression. This is a root-cause fix candidate; not yet accepted. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #713 confirmed map cell size/height were .50/.25 and the region RID was registered, but map-level closest-point and random-point queries still returned zero while region-level closest points were valid. The runtime builder and test now explicitly set the World3D navigation map active before region registration; the test logs `MapIsActive` to rule out inactive-map queries. | Fresh navigation bake/path validation required. No APK. |

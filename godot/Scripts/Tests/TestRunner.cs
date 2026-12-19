@@ -3066,6 +3066,7 @@ public partial class TestRunner : Node
         Rid expectedWorldMap = region.GetWorld3D().NavigationMap;
         NavigationServer3D.MapSetCellSize(expectedWorldMap, navigationMesh.CellSize);
         NavigationServer3D.MapSetCellHeight(expectedWorldMap, navigationMesh.CellHeight);
+        NavigationServer3D.MapSetActive(expectedWorldMap, true);
         region.SetNavigationMap(expectedWorldMap);
 
         try
@@ -3118,6 +3119,7 @@ public partial class TestRunner : Node
                 $"regionIteration={NavigationServer3D.RegionGetIterationId(region.GetRid())}, " +
                 $"regionRegistered={regionRegistered}, mapRegionCount={NavigationServer3D.MapGetRegions(synchronizedMap).Count}, " +
                 $"worldMapMatches={synchronizedMap == expectedWorldMap}, " +
+                $"mapActive={NavigationServer3D.MapIsActive(synchronizedMap)}, " +
                 $"mapCellSize={NavigationServer3D.MapGetCellSize(synchronizedMap):F2}, " +
                 $"mapCellHeight={NavigationServer3D.MapGetCellHeight(synchronizedMap):F2}, " +
                 $"mapStart={mapStart}, mapEnd={mapEnd}, regionStart={regionStart}, " +
