@@ -3065,12 +3065,15 @@ public partial class TestRunner : Node
         region.AddChild(floor);
         AddChild(region);
         Rid expectedWorldMap = region.GetWorld3D().NavigationMap;
+        uint mapIterationBeforeBake = NavigationServer3D.MapGetIterationId(expectedWorldMap);
         NavigationServer3D.MapSetCellSize(expectedWorldMap, navigationMesh.CellSize);
         NavigationServer3D.MapSetCellHeight(expectedWorldMap, navigationMesh.CellHeight);
         NavigationServer3D.MapSetActive(expectedWorldMap, true);
         region.SetNavigationMap(expectedWorldMap);
         NavigationServer3D.RegionSetNavigationLayers(region.GetRid(), 1);
         NavigationServer3D.RegionSetEnabled(region.GetRid(), true);
+        uint regionIterationBeforeBake =
+            NavigationServer3D.RegionGetIterationId(region.GetRid());
 
         try
         {
@@ -3079,21 +3082,39 @@ public partial class TestRunner : Node
             if (!bakedPolygonsExist)
                 return false;
 
-            // NavigationServer changes are synchronized at physics-frame
-            // boundaries. Wait for both the region and map iteration IDs.
+            // Wait for a new post-bake server update and prove the merged map
+            // can resolve a sample point from this region back to its owner RID.
             Rid synchronizedMap = region.GetNavigationMap();
             bool regionRegistered = false;
             bool serverSynchronized = false;
-            for (int frame = 0; frame < 24; frame++)
+            bool mapOwnsRegionSample = false;
+            Vector3 regionSample = Vector3.Zero;
+            Vector3 mapSample = Vector3.Zero;
+            Rid mapSampleOwner = default;
+            uint mapIteration = 0;
+            uint regionIteration = 0;
+            for (int frame = 0; frame < 120; frame++)
             {
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 synchronizedMap = region.GetNavigationMap();
                 Rid[] registeredRegions = NavigationServer3D.MapGetRegions(synchronizedMap).ToArray();
                 regionRegistered = registeredRegions.Contains(region.GetRid());
+                mapIteration = NavigationServer3D.MapGetIterationId(synchronizedMap);
+                regionIteration = NavigationServer3D.RegionGetIterationId(region.GetRid());
                 serverSynchronized =
-                    NavigationServer3D.MapGetIterationId(synchronizedMap) > 0 &&
-                    NavigationServer3D.RegionGetIterationId(region.GetRid()) > 0;
-                if (regionRegistered && serverSynchronized)
+                    mapIteration > mapIterationBeforeBake &&
+                    regionIteration > regionIterationBeforeBake;
+                regionSample = NavigationServer3D.RegionGetRandomPoint(
+                    region.GetRid(), 1, uniformly: false);
+                mapSample = NavigationServer3D.MapGetClosestPoint(
+                    synchronizedMap, regionSample);
+                mapSampleOwner = NavigationServer3D.MapGetClosestPointOwner(
+                    synchronizedMap, regionSample);
+                mapOwnsRegionSample =
+                    regionSample.LengthSquared() > .001f &&
+                    mapSampleOwner == region.GetRid() &&
+                    mapSample.DistanceTo(regionSample) <= .75f;
+                if (regionRegistered && serverSynchronized && mapOwnsRegionSample)
                     break;
             }
 
@@ -3109,17 +3130,21 @@ public partial class TestRunner : Node
                 region.GetRid(), requestedEnd);
             Vector3 randomPoint = NavigationServer3D.MapGetRandomPoint(
                 synchronizedMap, 1, uniformly: true);
-            Vector3[] path = NavigationServer3D.MapGetPath(
-                synchronizedMap,
-                mapStart,
-                mapEnd,
-                optimize: true,
-                navigationLayers: 1);
+            Vector3[] path = mapOwnsRegionSample
+                ? NavigationServer3D.MapGetPath(
+                    synchronizedMap,
+                    mapStart,
+                    mapEnd,
+                    optimize: true,
+                    navigationLayers: 1)
+                : [];
 
             GD.Print(
                 $"[EOTR][NAV_TEST] polygons={navigationMesh.GetPolygonCount()}, " +
-                $"mapIteration={NavigationServer3D.MapGetIterationId(synchronizedMap)}, " +
-                $"regionIteration={NavigationServer3D.RegionGetIterationId(region.GetRid())}, " +
+                $"mapIteration={mapIteration}/{mapIterationBeforeBake}, " +
+                $"regionIteration={regionIteration}/{regionIterationBeforeBake}, " +
+                $"serverSynchronized={serverSynchronized}, mapOwnsRegionSample={mapOwnsRegionSample}, " +
+                $"sampleOwnerMatches={mapSampleOwner == region.GetRid()}, sample={regionSample}, mapSample={mapSample}, " +
                 $"regionRegistered={regionRegistered}, mapRegionCount={NavigationServer3D.MapGetRegions(synchronizedMap).Count}, " +
                 $"worldMapMatches={synchronizedMap == expectedWorldMap}, " +
                 $"mapActive={NavigationServer3D.MapIsActive(synchronizedMap)}, " +
@@ -3135,6 +3160,7 @@ public partial class TestRunner : Node
 
             return regionRegistered &&
                 serverSynchronized &&
+                mapOwnsRegionSample &&
                 mapStart.DistanceTo(requestedStart) < 1f &&
                 mapEnd.DistanceTo(requestedEnd) < 1f &&
                 path.Length >= 2 &&
