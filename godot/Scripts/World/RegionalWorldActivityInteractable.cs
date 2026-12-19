@@ -119,8 +119,6 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
         bool english = !LocaleService.Instance.IsRtl;
         if (_completed)
             return "";
-        if (!_awaitingReward && !IsWeatherAvailable)
-            return "";
         if (_active)
         {
             int remaining = _activeEnemies.Count(enemy =>
@@ -133,6 +131,8 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
             return CanAcceptReward()
                 ? (english ? "Claim the regional relic reward" : "استلم مكافأة أثر المنطقة")
                 : (english ? "Reward ready — make room in your inventory" : "المكافأة جاهزة — أفرغ مساحة في الحقيبة");
+        if (!IsWeatherAvailable)
+            return "";
         if (!CanAcceptReward())
             return english
                 ? "Inventory full — make room before starting"
@@ -376,7 +376,7 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
             return;
 
         bool visible = !_completed &&
-            (_awaitingReward || IsWeatherAvailable);
+            (_active || _awaitingReward || IsWeatherAvailable);
         if (_markerVisual.Visible != visible)
             _markerVisual.Visible = visible;
     }
