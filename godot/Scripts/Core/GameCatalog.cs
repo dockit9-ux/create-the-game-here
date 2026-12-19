@@ -588,20 +588,24 @@ public static class GameCatalog
         new("quest.frost.blueglass_cavern", "أصداء تحت الجليد", "Echoes Beneath the Ice",
             "اقتفِ أثر الحراس المفقودين في فروستفيل.", "Follow the lost watchers' trail in Frostveil.",
             [new("frost.collect_essence", "world.resource_gathered.region.frost.item.frost_essence", "اجمع جوهرين من الصقيع في فروستفيل", "Gather two Frost Essences in Frostveil", 2),
-             new("frost.find_cavern", "world.location_discovered.loc.frost.blueglass_cavern", "اكتشف كهف الزجاج الأزرق", "Discover the Blueglass Cavern", 1)], 145, 120),
+             new("frost.find_cavern", "world.location_discovered.loc.frost.blueglass_cavern", "اكتشف كهف الزجاج الأزرق", "Discover the Blueglass Cavern", 1),
+             new("frost.protect_frostholm", "world.village_protected.frostveil", "احمِ ملاذ فروستهولم خلال العاصفة البيضاء", "Protect Frostholm Refuge during the whiteout", 1)], 145, 120),
         new("quest.mire.drowned_chapel", "أنوار المستنقع", "Lanterns in the Mire",
             "أعد الشظايا إلى دليل العبّارة واكشف سر المعبد.", "Return the shards to the ferryman and uncover the chapel's secret.",
             [new("mire.collect_shards", "world.resource_gathered.region.mire.item.rift_shard", "اجمع شظيتين من الصدع في المستنقع", "Gather two Rift Shards in the Mire", 2),
-             new("mire.find_chapel", "world.location_discovered.loc.mire.drowned_chapel", "اكتشف معبد الماء الغارق", "Discover the Drowned Chapel", 1)], 170, 140),
+             new("mire.find_chapel", "world.location_discovered.loc.mire.drowned_chapel", "اكتشف معبد الماء الغارق", "Discover the Drowned Chapel", 1),
+             new("mire.protect_reedwater", "world.village_protected.drowned_mire", "احمِ مرسى ريدووتر من الضباب السام", "Protect Reedwater Landing from the toxic mist", 1)], 170, 140),
         new("quest.citadel.void_vault", "ختم الفراغ الأخير", "The Final Void Seal",
             "أكمل طقس الختم داخل القلعة الجوفاء.", "Complete the sealing rite inside the Hollow Citadel.",
             [new("citadel.collect_shard", "world.resource_gathered.region.citadel.item.rift_shard", "اجمع شظية صدع واحدة من القلعة", "Gather one Rift Shard in the Citadel", 1),
-             new("citadel.find_vault", "world.location_discovered.loc.citadel.void_vault", "اكتشف قبو الفراغ", "Discover the Void Vault", 1)], 220, 180),
+             new("citadel.find_vault", "world.location_discovered.loc.citadel.void_vault", "اكتشف قبو الفراغ", "Discover the Void Vault", 1),
+             new("citadel.protect_last_vigil", "world.village_protected.hollow_citadel", "احمِ مأوى الحراسة الأخيرة أثناء حصار الصدع", "Defend the Last Vigil refuge during the Rift siege", 1)], 220, 180),
         new("quest.verdant.roots_that_remember", "جذور تتذكّر", "Roots That Remember",
             "تقول الحكايات إن كهف الجذور يحفظ ذاكرة الغابة. اجمع الأعشاب وافتح طريقه قبل أن تخبو الهمسات.",
             "The Rootbound Cavern is said to preserve the forest's memory. Gather healing herbs and find its entrance before the whispers fade.",
             [new("alen.gather_herbs", "world.resource_gathered.item.healing_herb", "اجمع عشبتين للشفاء", "Gather two healing herbs", 2),
-             new("alen.find_cavern", "world.location_discovered.loc.verdant.rootbound_cavern", "اكتشف كهف الجذور", "Discover the Rootbound Cavern", 1)], 85, 70),
+             new("alen.find_cavern", "world.location_discovered.loc.verdant.rootbound_cavern", "اكتشف كهف الجذور", "Discover the Rootbound Cavern", 1),
+             new("alen.protect_willowhaven", "world.village_protected.verdant_reach", "احمِ ويلوهيفن عندما تشتد عاصفة الجذور", "Protect Willowhaven when the root storm intensifies", 1)], 85, 70),
         new("quest.ember.ashen_pottery", "فخار من رماد الجبل", "Kiln Beneath the Ash",
             "يحتاج باران إلى خام الجمر النقي ليعيد بناء فرن الفخار قرب منجم الأوبسيديان.",
             "Baran needs pure ember ore to rebuild his pottery kiln beside the Obsidian Mine.",
@@ -621,7 +625,8 @@ public static class GameCatalog
             "اختفت أسماء الحراس من السجل. ابحث في الأرشيف وفعّل آلية الختم لتكشف من محاها.",
             "The watcher's names have vanished from the records. Search the archive and activate the seal mechanism to learn who erased them.",
             [new("orin.find_archive", "world.location_discovered.loc.citadel.ashen_archive", "اكتشف أرشيف الرماد", "Discover the Ashen Archive", 1),
-             new("orin.activate_mechanism", "world.mechanism_activated", "فعّل آلية أثرية واحدة", "Activate one ancient mechanism", 1)], 180, 150)
+             new("orin.activate_mechanism", "world.mechanism_activated", "فعّل آلية أثرية واحدة", "Activate one ancient mechanism", 1),
+             new("orin.protect_last_vigil", "world.village_protected.hollow_citadel", "احمِ مأوى الحراسة الأخيرة من صدع الكسوف", "Protect the Last Vigil refuge from the eclipse breach", 1)], 180, 150)
     ];
     public static readonly IReadOnlyDictionary<string, QuestDefinition> Quests =
         new ReadOnlyDictionary<string, QuestDefinition>(QuestList.ToDictionary(q => q.Id));
