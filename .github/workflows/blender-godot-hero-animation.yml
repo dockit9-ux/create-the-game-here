@@ -149,6 +149,9 @@ jobs:
           required_facial_bones = {
               "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R", "Eyelid_L", "Eyelid_R"
           }
+          required_weapon_styles = {
+              "single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"
+          }
           required_upper = {
               "Spine", "Chest", "Neck", "Head", "LeftShoulder",
               "LeftUpperArm", "LeftLowerArm", "LeftHand",
@@ -167,6 +170,12 @@ jobs:
               assert hero["bones"] >= 27 and hero["deforming_bones"] >= 26, hero["name"]
               rig_bones = set(hero["rig_bones"])
               assert required_facial_bones.issubset(rig_bones), hero["name"]
+              weapon_visuals = hero["weapon_visuals"]
+              assert len(weapon_visuals) == 6, (hero["name"], weapon_visuals)
+              assert {item["style"] for item in weapon_visuals} == required_weapon_styles
+              assert all(item["vertices"] >= 32 and item["name"].endswith(
+                  "_WeaponVisual_" + item["style"]) for item in weapon_visuals)
+              assert len({item["name"] for item in weapon_visuals}) == 6
               assert len(rig_bones) == hero["bones"], hero["name"]
               assert set(hero["animation_curve_counts"]) == clips, hero["name"]
               assert set(hero["animation_bone_tracks"]) == clips, hero["name"]
