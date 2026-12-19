@@ -201,7 +201,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         {
             if (_currentNpc is null) return Array.Empty<DialogueLine>();
             if (_regionalEventReaction is not null)
-                return new[] { _regionalEventReaction };
+                return new[] { _regionalEventReaction! };
             if (_usingCompletedQuestDialogue && _currentNpc.CompletionDialogue.Count > 0)
                 return _currentNpc.CompletionDialogue;
             return _currentNpc.Dialogue;
