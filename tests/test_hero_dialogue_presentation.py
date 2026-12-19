@@ -92,7 +92,9 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn('Name = side + "HandTwoBoneIK"', driver)
         self.assertIn('Name = side + "HandTarget"', driver)
         self.assertIn("bothHandsMoveTowardTheirTargets", runner)
-        self.assertIn("influenceIsSafelyClamped", runner)
+        self.assertIn("influenceMatchesLiveDialogueGesture", runner)
+        self.assertIn('SetHandIkTarget("left", leftHandGoal, .10f)', runner)
+        self.assertIn('SetHandIkTarget("right", rightHandGoal, .24f)', runner)
         self.assertIn("handIkClearsWithoutResidualInfluence", runner)
 
     def test_runtime_acceptance_runs_facial_expressions_and_eye_gaze_toward_a_live_target(self):
