@@ -278,7 +278,8 @@ public partial class CombatController : Node
                     CombatTuning.BowProjectileCollisionRadius, 110f,
                     gravity: CombatTuning.BowProjectileGravity,
                     lifetime: CombatTuning.BowProjectileLifetimeSeconds,
-                    knockback: CombatTuning.BowProjectileKnockback);
+                    knockback: CombatTuning.BowProjectileKnockback,
+                    impactStyle: CurrentWeapon.Style);
             }
             return;
         }
