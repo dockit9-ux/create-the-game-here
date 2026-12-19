@@ -996,18 +996,147 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
             sphere("SovereignEnergyNode", (0, -0.25, z),
                    (0.028, 0.025, 0.028), aura_mat, "Chest", segments=12, rings=8)
 
-    # Weapon is part of the skinned mesh and follows the RightHand bone.
-    hand = (0.72, -0.02, 1.18)
-    blade_tip = (0.88, -0.03, 1.89 if form_name != "RiftSovereign" else 2.0)
-    cyl("SwordHandle", hand, (0.75, -0.02, 1.36), 0.035, dark_mat, "RightHand", 0.035)
-    cyl("SwordGuard", (0.64, -0.02, 1.36), (0.86, -0.02, 1.36),
-        0.025, trim_mat, "RightHand", 0.025)
-    cyl("SwordBlade", (0.75, -0.02, 1.36), blade_tip,
-        0.085, armour_mat, "RightHand", 0.008, 8)
-    cyl("SwordEnergyEdge", (0.78, -0.075, 1.45), (0.87, -0.075, blade_tip[2] - 0.05),
-        0.014, aura_mat, "RightHand", 0.002, 6)
-
+    # The character body and every equipable weapon are separate skinned meshes.
+    # All variants share the same imported Skeleton3D and are toggled at runtime.
     mesh = join_skinned_parts(parts, rig, object_name + "_SkinnedMesh")
+    weapon_meshes = []
+    weapon_specs = []
+
+    # Single sword: forged blade, fuller, guard and wrapped grip.
+    parts = []
+    hand = (0.72, -0.02, 1.18)
+    cyl("SingleSword_Handle", hand, (0.75, -0.02, 1.38), 0.034, dark_mat, "RightHand", 0.034)
+    torus("SingleSword_GripRing", (0.735, -0.02, 1.30), 0.050, 0.012, trim_mat, "RightHand")
+    cyl("SingleSword_Guard", (0.61, -0.02, 1.38), (0.89, -0.02, 1.38),
+        0.035, trim_mat, "RightHand", 0.035, 10)
+    cyl("SingleSword_Blade", (0.75, -0.02, 1.39),
+        (0.88, -0.03, 1.92 if form_name != "RiftSovereign" else 2.0),
+        0.082, armour_mat, "RightHand", 0.006, 10)
+    cyl("SingleSword_EnergyFuller", (0.78, -0.075, 1.47),
+        (0.87, -0.075, 1.84 if form_name != "RiftSovereign" else 1.92),
+        0.012, aura_mat, "RightHand", 0.002, 6)
+    weapon_mesh = join_skinned_parts(parts, rig, object_name + "_WeaponVisual_single_sword")
+    weapon_mesh["eotr_weapon_style"] = "single_sword"
+    weapon_meshes.append(weapon_mesh)
+    weapon_specs.append({"style": "single_sword", "name": weapon_mesh.name,
+                         "vertices": len(weapon_mesh.data.vertices)})
+
+    # Dual blades: matched left/right short swords, independently weighted to each hand.
+    parts = []
+    for side, sign, hand_bone in (("L", -1, "LeftHand"), ("R", 1, "RightHand")):
+        x = sign * 0.72
+        cyl("Dual_" + side + "_Grip", (x, -0.02, 1.13), (x, -0.02, 1.30),
+            0.026, dark_mat, hand_bone, 0.026, 10)
+        cyl("Dual_" + side + "_Guard", (x - sign * 0.12, -0.02, 1.29),
+            (x + sign * 0.12, -0.02, 1.29), 0.022, trim_mat, hand_bone, 0.022, 8)
+        cyl("Dual_" + side + "_Blade", (x, -0.02, 1.30),
+            (x + sign * 0.035, -0.035, 1.79), 0.061, armour_mat, hand_bone, 0.004, 8)
+        cyl("Dual_" + side + "_EnergyEdge", (x - sign * 0.025, -0.073, 1.36),
+            (x + sign * 0.015, -0.073, 1.72), 0.010, aura_mat, hand_bone, 0.001, 6)
+    weapon_mesh = join_skinned_parts(parts, rig, object_name + "_WeaponVisual_dual_blades")
+    weapon_mesh["eotr_weapon_style"] = "dual_blades"
+    weapon_meshes.append(weapon_mesh)
+    weapon_specs.append({"style": "dual_blades", "name": weapon_mesh.name,
+                         "vertices": len(weapon_mesh.data.vertices)})
+
+    # Greatsword: oversized blade and a true two-hand cross grip.
+    parts = []
+    cyl("Greatsword_Grip_L", (-0.59, -0.035, 1.19), (-0.24, -0.035, 1.19),
+        0.052, dark_mat, "LeftHand", 0.052, 10)
+    cyl("Greatsword_Grip_R", (-0.24, -0.035, 1.19), (0.53, -0.035, 1.19),
+        0.055, dark_mat, "RightHand", 0.055, 10)
+    cyl("Greatsword_Pommel", (-0.64, -0.035, 1.19), (-0.58, -0.035, 1.19),
+        0.105, trim_mat, "LeftHand", 0.035, 10)
+    cyl("Greatsword_Quillon_L", (-0.44, -0.035, 1.30), (-0.44, -0.035, 1.08),
+        0.045, trim_mat, "LeftHand", 0.045, 10)
+    cyl("Greatsword_Quillon_R", (0.34, -0.035, 1.30), (0.34, -0.035, 1.08),
+        0.045, trim_mat, "RightHand", 0.045, 10)
+    cube("Greatsword_BladeCore", (-0.055, -0.035, 1.72), (0.31, 0.075, 0.88),
+         armour_mat, "RightHand", 0.045)
+    ico("Greatsword_BladeTip", (-0.055, -0.035, 2.18), (0.16, 0.075, 0.22),
+        trim_mat, "RightHand", 2)
+    cube("Greatsword_Fuller", (-0.055, -0.078, 1.76), (0.065, 0.018, 0.66),
+         aura_mat, "RightHand", 0.018)
+    weapon_mesh = join_skinned_parts(parts, rig, object_name + "_WeaponVisual_greatsword")
+    weapon_mesh["eotr_weapon_style"] = "greatsword"
+    weapon_meshes.append(weapon_mesh)
+    weapon_specs.append({"style": "greatsword", "name": weapon_mesh.name,
+                         "vertices": len(weapon_mesh.data.vertices)})
+
+    # Spear: long shaft, reinforced socket and faceted rift-metal spearhead.
+    parts = []
+    cyl("Spear_Shaft", (0.72, 0.015, 0.40), (0.72, 0.015, 2.55),
+        0.042, dark_mat, "RightHand", 0.036, 12)
+    torus("Spear_LowerFerrule", (0.72, 0.015, 0.50), 0.050, 0.012,
+          trim_mat, "RightHand")
+    cyl("Spear_HeadSocket", (0.72, 0.015, 2.28), (0.72, 0.015, 2.52),
+        0.075, trim_mat, "RightHand", 0.045, 8)
+    ico("Spear_Head", (0.72, -0.015, 2.70), (0.105, 0.065, 0.32),
+        armour_mat, "RightHand", 2)
+    ico("Spear_RiftInlay", (0.72, -0.082, 2.70), (0.042, 0.018, 0.20),
+        aura_mat, "RightHand", 2)
+    for sign in (-1, 1):
+        cyl("Spear_Barb_" + str(sign), (0.72, 0.015, 2.38),
+            (0.72 + sign * 0.15, 0.015, 2.53), 0.035,
+            trim_mat, "RightHand", 0.004, 7)
+    weapon_mesh = join_skinned_parts(parts, rig, object_name + "_WeaponVisual_spear")
+    weapon_mesh["eotr_weapon_style"] = "spear"
+    weapon_meshes.append(weapon_mesh)
+    weapon_specs.append({"style": "spear", "name": weapon_mesh.name,
+                         "vertices": len(weapon_mesh.data.vertices)})
+
+    # Bow: recurved limbs on the left grip with a visible taut string on the draw side.
+    parts = []
+    cyl("Bow_Grip", (-0.72, -0.025, 1.10), (-0.72, -0.025, 1.38),
+        0.060, dark_mat, "LeftHand", 0.060, 10)
+    bow_points = [
+        (-0.72, -0.025, 1.12), (-0.88, -0.025, 1.40),
+        (-0.91, -0.025, 1.72), (-0.77, -0.025, 2.04),
+        (-0.72, -0.025, 2.10)
+    ]
+    for i in range(len(bow_points) - 1):
+        cyl("Bow_Limb_" + str(i), bow_points[i], bow_points[i + 1],
+            0.052 - i * 0.004, armour_mat, "LeftHand", 0.018, 8)
+    for i in range(len(bow_points) - 1):
+        a = bow_points[-1 - i]
+        b = bow_points[-2 - i]
+        if i == 0:
+            continue
+        cyl("Bow_Limb_Return_" + str(i), a, b, 0.043 - i * 0.004,
+            trim_mat, "LeftHand", 0.014, 8)
+    cyl("Bow_String_Upper", (-0.72, -0.015, 2.10), (0.42, -0.015, 1.58),
+        0.009, glint_mat, "RightHand", 0.009, 6)
+    cyl("Bow_String_Lower", (0.42, -0.015, 1.58), (-0.72, -0.015, 1.12),
+        0.009, glint_mat, "RightHand", 0.009, 6)
+    cyl("Bow_Arrow", (0.38, -0.065, 1.58), (0.92, -0.065, 1.58),
+        0.014, trim_mat, "RightHand", 0.003, 6)
+    ico("Bow_ArrowHead", (0.98, -0.065, 1.58), (0.08, 0.035, 0.035),
+        armour_mat, "RightHand", 2)
+    weapon_mesh = join_skinned_parts(parts, rig, object_name + "_WeaponVisual_bow")
+    weapon_mesh["eotr_weapon_style"] = "bow"
+    weapon_meshes.append(weapon_mesh)
+    weapon_specs.append({"style": "bow", "name": weapon_mesh.name,
+                         "vertices": len(weapon_mesh.data.vertices)})
+
+    # Energy weapon: paired emitter gauntlets and a focused rift blade/orb.
+    parts = []
+    for side, sign, hand_bone in (("L", -1, "LeftHand"), ("R", 1, "RightHand")):
+        x = sign * 0.72
+        cyl("Energy_" + side + "_Emitter", (x, -0.045, 1.12), (x, -0.045, 1.34),
+            0.105, armour_mat, hand_bone, 0.075, 10)
+        torus("Energy_" + side + "_Ring", (x, -0.045, 1.32), 0.115, 0.018,
+              trim_mat, hand_bone)
+        sphere("Energy_" + side + "_Core", (x, -0.115, 1.34),
+            (0.070, 0.035, 0.070), aura_mat, hand_bone, segments=16, rings=10)
+        cyl("Energy_" + side + "_Blade", (x, -0.045, 1.34),
+            (x + sign * 0.06, -0.045, 1.93), 0.040,
+            aura_mat, hand_bone, 0.003, 8)
+    weapon_mesh = join_skinned_parts(parts, rig, object_name + "_WeaponVisual_energy_weapon")
+    weapon_mesh["eotr_weapon_style"] = "energy_weapon"
+    weapon_meshes.append(weapon_mesh)
+    weapon_specs.append({"style": "energy_weapon", "name": weapon_mesh.name,
+                         "vertices": len(weapon_mesh.data.vertices)})
+
     add_socket(rig, "WeaponSocket_R", "RightHand")
     add_socket(rig, "WeaponSocket_L", "LeftHand")
     add_socket(rig, "BackSocket", "Chest")
@@ -1016,7 +1145,10 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     rig["eotr_form"] = form_name
     mesh["eotr_skinning"] = "Rigid per-bone weights with full humanoid hierarchy"
     mesh["eotr_vertex_count"] = len(mesh.data.vertices)
-    return rig, mesh
+    rig["eotr_weapon_variant_count"] = len(weapon_meshes)
+    rig["eotr_weapon_styles"] = json.dumps(
+        [item["style"] for item in weapon_specs], separators=(",", ":"))
+    return rig, mesh, weapon_meshes, weapon_specs
 
 
 def side_bone(sign):
@@ -1341,11 +1473,11 @@ def main():
 
     # Four distinct rigged silhouettes share a standard humanoid skeleton but use unique armour.
     for form_name, object_name, base_color, aura_color, metal_color, style in FORM_SPECS:
-        rig, mesh = build_hero_variant(
+        rig, mesh, weapon_meshes, weapon_specs = build_hero_variant(
             form_name, object_name, base_color, aura_color, metal_color, style)
         filename = object_name + ".fbx"
         filepath = hero_dir / filename
-        export_fbx(filepath, [rig, mesh] +
+        export_fbx(filepath, [rig, mesh] + weapon_meshes +
                    [obj for obj in bpy.context.scene.objects if obj.type == "EMPTY" and obj.parent == rig],
                    include_animation=True)
         clip_strips = [
@@ -1380,6 +1512,7 @@ def main():
                 "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
                 "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
             ],
+            "weapon_visuals": weapon_specs,
             "sha256": sha256(filepath),
         })
 
