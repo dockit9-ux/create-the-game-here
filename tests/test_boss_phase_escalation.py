@@ -67,7 +67,9 @@ class BossPhaseEscalationTests(unittest.TestCase):
         workflow = read(".github/workflows/godot-source-validation.yml")
         self.assertIn("--import --quit-after 600", workflow)
         self.assertIn("res://scenes/test_runner.tscn --quit-after 300", workflow)
-        self.assertIn("GetTree().Quit(_failed == 0 ? 0 : 1)", self.runner)
+        self.assertIn("tree.Quit(_failed == 0 ? 0 : 1)", self.runner)
+        self.assertIn("FinishTestRunnerAfterCleanup", self.runner)
+        self.assertIn("global::System.GC.WaitForPendingFinalizers()", self.runner)
 
 
 if __name__ == "__main__":
