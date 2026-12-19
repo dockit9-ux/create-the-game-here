@@ -24,6 +24,9 @@ public partial class TestRunner : Node
         Check(await TestCombatImpactFeedback(),
             "mobile_combat_impact_flash_ring_and_sparks_spawn_and_clean_up_on_schedule");
 
+        Check(await TestBossPhaseTransitionFeedback(),
+            "regional_boss_phase_transitions_spawn_distinct_mobile_vfx_and_clean_up_on_schedule");
+
         string[] dialogueGraphIssues = GameCatalog.GetDialogueGraphIssues();
         Check(dialogueGraphIssues.Length == 0,
             "all_bilingual_npc_dialogue_graphs_have_valid_entries_routes_conditions_and_effects");
@@ -1044,6 +1047,26 @@ public partial class TestRunner : Node
             Math.Abs(Actors.BossTuning.CooldownMultiplier(2) - .72f) < .001f &&
             Math.Abs(Actors.BossTuning.PhaseMovementMultiplier - 1.08f) < .001f,
             "boss_attack_cooldowns_and_phase_movement_match_unity");
+        Check(Math.Abs(Actors.BossTuning.TelegraphMultiplier(0) - 1f) < .001f &&
+            Math.Abs(Actors.BossTuning.TelegraphMultiplier(1) - .94f) < .001f &&
+            Math.Abs(Actors.BossTuning.TelegraphMultiplier(2) - .86f) < .001f &&
+            Math.Abs(Actors.BossTuning.RecoveryMultiplier(1) - .92f) < .001f &&
+            Math.Abs(Actors.BossTuning.RecoveryMultiplier(2) - .84f) < .001f,
+            "boss_telegraph_and_recovery_windows_escalate_without_removing_escape_time");
+        Check(Actors.BossTuning.ResolvePhaseIndex(1f, .68f, .32f) == 0 &&
+            Actors.BossTuning.ResolvePhaseIndex(.68f, .68f, .32f) == 1 &&
+            Actors.BossTuning.ResolvePhaseIndex(.32f, .68f, .32f) == 2 &&
+            Actors.BossTuning.ResolvePhaseIndex(.1f, .68f, .32f) == 2,
+            "boss_health_thresholds_resolve_three_non_repeating_phases");
+        Check(Actors.BossTuning.AttackPatternWeight(
+                2, BossAttackStyle.RiftProjectile) >
+            Actors.BossTuning.AttackPatternWeight(
+                0, BossAttackStyle.RiftProjectile) &&
+            Actors.BossTuning.AttackPatternWeight(
+                1, BossAttackStyle.GroundShockwave) >
+            Actors.BossTuning.AttackPatternWeight(
+                0, BossAttackStyle.GroundShockwave),
+            "boss_attack_mix_prioritizes_area_denial_and_rift_patterns_in_later_phases");
         Check(GameCatalog.Bosses.All(definition =>
         {
             var boss = new Actors.BossCharacter();
@@ -2388,6 +2411,64 @@ public partial class TestRunner : Node
 
         HashSet<string> boundNames = GetSkinBoundBoneNames(mesh, skeleton);
         return requiredHands.All(boundNames.Contains);
+    }
+
+    private async Task<bool> TestBossPhaseTransitionFeedback()
+    {
+        var parent = new Node3D { Name = "BossPhaseTransitionAcceptanceRoot" };
+        AddChild(parent);
+
+        bool phaseTwoSpawned = BossPhaseTransitionDirector.Spawn(
+            parent, new Vector3(1f, 0f, -2f), phaseNumber: 2);
+        Node3D? phaseTwo = parent.GetChildCount() > 0
+            ? parent.GetChild(0) as Node3D
+            : null;
+        GpuParticles3D? phaseTwoSparks =
+            phaseTwo?.GetNodeOrNull<GpuParticles3D>("PhaseRiftSparkBurst");
+        OmniLight3D? phaseTwoLight =
+            phaseTwo?.GetNodeOrNull<OmniLight3D>("PhaseTransitionLight");
+        bool phaseTwoReady = phaseTwoSpawned && phaseTwo is not null &&
+            phaseTwo.GetNodeOrNull<MeshInstance3D>("PhaseWavePrimaryRing")?.Mesh is TorusMesh &&
+            phaseTwo.GetNodeOrNull<MeshInstance3D>("PhaseWaveSecondaryRing")?.Mesh is TorusMesh &&
+            phaseTwo.GetNodeOrNull<MeshInstance3D>("PhaseEnergyColumn")?.Mesh is CylinderMesh &&
+            phaseTwoSparks is not null && phaseTwoSparks.OneShot &&
+            phaseTwoSparks.Amount == 24 &&
+            phaseTwoLight is not null && !phaseTwoLight.ShadowEnabled;
+
+        bool phaseThreeSpawned = BossPhaseTransitionDirector.Spawn(
+            parent, new Vector3(-1f, 0f, -2f), phaseNumber: 3);
+        Node3D? phaseThree = parent.GetChildCount() > 1
+            ? parent.GetChild(1) as Node3D
+            : null;
+        GpuParticles3D? phaseThreeSparks =
+            phaseThree?.GetNodeOrNull<GpuParticles3D>("PhaseRiftSparkBurst");
+        OmniLight3D? phaseThreeLight =
+            phaseThree?.GetNodeOrNull<OmniLight3D>("PhaseTransitionLight");
+        bool phaseThreeReady = phaseThreeSpawned && phaseThree is not null &&
+            phaseThree.Name == "BossFinalPhaseTransition" &&
+            phaseThreeSparks is not null && phaseThreeSparks.OneShot &&
+            phaseThreeSparks.Amount == 36 &&
+            phaseThreeLight is not null && !phaseThreeLight.ShadowEnabled;
+
+        bool phaseProfilesDistinct =
+            !BossPhaseTransitionDirector.ResolvePrimaryColor(2).IsEqualApprox(
+                BossPhaseTransitionDirector.ResolvePrimaryColor(3)) &&
+            BossPhaseTransitionDirector.ResolveLifetime(3) >
+                BossPhaseTransitionDirector.ResolveLifetime(2);
+
+        Check(phaseTwoReady,
+            "boss_phase_two_creates_double_energy_rings_column_and_24_unshadowed_gpu_sparks");
+        Check(phaseThreeReady && phaseProfilesDistinct,
+            "boss_final_phase_uses_distinct_rift_palette_longer_lifetime_and_36_gpu_sparks");
+
+        await ToSignal(GetTree().CreateTimer(1.35), SceneTreeTimer.SignalName.Timeout);
+        bool transitionsCleaned = parent.GetChildCount() == 0;
+        parent.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        Check(transitionsCleaned,
+            "boss_phase_transition_vfx_nodes_are_released_after_their_presentation_lifetime");
+        return phaseTwoReady && phaseThreeReady && phaseProfilesDistinct &&
+            transitionsCleaned;
     }
 
     private async Task<bool> TestHeroAssetImport(string resourcePath, string uniqueClip)
