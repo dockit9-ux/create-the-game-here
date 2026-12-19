@@ -18,6 +18,16 @@ public sealed record ShopkeeperSpawnSpec(
     Vector3 Position);
 
 /// <summary>
+/// Authored progression curve for each biome. Health and damage rise as the
+/// player enters later regions; movement rises more gently to preserve readable
+/// attacks and fair mobile combat.
+/// </summary>
+public readonly record struct RegionDifficultyProfile(
+    float Health,
+    float Damage,
+    float Movement);
+
+/// <summary>
 /// Authored population plan for all five regions. Each entry maps to the original
 /// game catalogue ID; model presence is a hard requirement, not a cosmetic fallback.
 /// Positions are Godot world coordinates in the region art's authored footprint.
@@ -161,6 +171,20 @@ public static class RegionPopulationCatalog
     public static IReadOnlyList<string> AllMerchantIds =>
         ShopkeeperSpawns.Values.SelectMany(items => items)
             .Select(item => item.MerchantId).ToArray();
+
+    public static RegionDifficultyProfile DifficultyFor(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        return id switch
+        {
+            "verdant_reach" => new(1.00f, 1.00f, 1.00f),
+            "ember_scar" => new(1.16f, 1.09f, 1.02f),
+            "frostveil" => new(1.32f, 1.18f, 1.04f),
+            "drowned_mire" => new(1.48f, 1.27f, 1.06f),
+            "hollow_citadel" => new(1.66f, 1.38f, 1.08f),
+            _ => new(1.00f, 1.00f, 1.00f)
+        };
+    }
 
     public static BossDefinition? BossFor(string regionId)
     {
