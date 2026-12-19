@@ -116,6 +116,13 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn("mesh.Skin is not null", self.importer)
         self.assertIn("everyWeaponVisualIsSkinned", self.runner)
         self.assertIn("mesh.Mesh is not null && mesh.Skin is not null", self.runner)
+        self.assertIn("GetSkinBoundBoneNames", self.runner)
+        self.assertIn("skin.GetBindCount()", self.runner)
+        self.assertIn("skin.GetBindBone(bindIndex)", self.runner)
+        self.assertIn("WeaponMeshBindsToHands", self.runner)
+        for hand in ('"RightHand"', '"LeftHand"'):
+            self.assertIn(hand, self.runner)
+        self.assertIn("weaponSkinBoneBindingsMatch", self.runner)
         self.assertIn("hasCompleteWeaponVisualSet", self.runner)
         self.assertIn("everyWeaponVisualCanBeEquipped", self.runner)
         self.assertIn("defaultWeaponVisualRestored", self.runner)
