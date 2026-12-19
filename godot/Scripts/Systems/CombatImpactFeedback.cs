@@ -150,8 +150,9 @@ public static class CombatImpactFeedback
         tween.TweenProperty(ringMaterial, new NodePath("albedo_color"),
             new Color(color.R, color.G, color.B, 0f), .22);
         double remainingLifetime = Math.Max(0.01, EffectLifetimeSeconds - .22);
-        tween.Chain().TweenInterval(remainingLifetime)
-            .TweenCallback(Callable.From(root.QueueFree));
+        tween.Chain();
+        tween.TweenInterval(remainingLifetime);
+        tween.TweenCallback(Callable.From(root.QueueFree));
         return true;
     }
 
