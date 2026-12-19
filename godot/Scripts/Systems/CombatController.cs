@@ -252,7 +252,7 @@ public partial class CombatController : Node
         _phaseTimer = (heavy
             ? weapon.HeavyWindup * (1f + safeCharge * .55f)
             : weapon.LightWindup) / attackSpeed;
-        _owner.PlayCombatAction(heavy);
+        _owner.PlayCombatAction(weapon.Style, heavy, _comboStep);
         AudioManager.Instance.RaiseCombatAlert();
         AudioManager.Instance.PlaySpatialCue(
             weapon.Style == "bow" ? "ability" : heavy ? "sword_heavy" : "sword_light",
