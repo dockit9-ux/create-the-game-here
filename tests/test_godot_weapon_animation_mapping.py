@@ -16,6 +16,8 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         cls.player = read("godot/Scripts/Actors/PlayerCharacter.cs")
         cls.combat = read("godot/Scripts/Systems/CombatController.cs")
         cls.runner = read("godot/Scripts/Tests/TestRunner.cs")
+        cls.equipment = read("godot/Scripts/Systems/EquipmentService.cs")
+        cls.importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
 
     def test_blender_authors_distinct_light_and_heavy_clips_for_all_six_weapon_categories(self):
         required = (
@@ -71,6 +73,47 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn('CurrentAnimationState == "Attack_Spear_Light"', self.runner)
         self.assertIn("weaponAnimationStarts && weaponStateReached", self.runner)
 
+
+    def test_blender_exports_six_independent_skinned_weapon_meshes_on_the_original_humanoid_rig(self):
+        styles = (
+            "single_sword", "dual_blades", "greatsword",
+            "spear", "bow", "energy_weapon",
+        )
+        self.assertIn("weapon_meshes = []", self.generator)
+        self.assertIn("weapon_specs = []", self.generator)
+        for style in styles:
+            self.assertIn('"_WeaponVisual_' + style + '"', self.generator)
+            self.assertIn('"eotr_weapon_style"] = "' + style + '"', self.generator)
+            self.assertIn('"style": "' + style + '"', self.generator)
+        self.assertIn('"weapon_visuals": weapon_specs', self.generator)
+        self.assertIn("export_fbx(filepath, [rig, mesh] + weapon_meshes +", self.generator)
+
+    def test_equipment_service_swaps_exactly_one_original_weapon_mesh_and_restores_on_form_change(self):
+        self.assertIn("CacheWeaponVisuals(originalModel)", self.driver)
+        self.assertIn("ApplyWeaponVisual(string weaponStyle)", self.driver)
+        self.assertIn("VisibleWeaponVisualCount == 1", self.driver)
+        self.assertIn("HasCompleteWeaponVisualSet", self.driver)
+        for style in (
+            '"single_sword"', '"dual_blades"', '"greatsword"',
+            '"spear"', '"bow"', '"energy_weapon"',
+        ):
+            self.assertIn(style, self.driver)
+        self.assertIn("EquipmentService.Instance.EquipmentChanged += OnEquippedWeaponChanged", self.player)
+        self.assertIn("EquipmentService.Instance.EquipmentChanged -= OnEquippedWeaponChanged", self.player)
+        self.assertIn("ApplyEquippedWeaponVisual()", self.player)
+        self.assertIn("GameCatalog.GetWeapon(GameState.Instance.EquippedWeapon)", self.player)
+        self.assertIn("EquipmentChanged?.Invoke()", self.equipment)
+
+    def test_runtime_import_rejects_missing_weapon_meshes_and_swaps_every_style_in_acceptance(self):
+        self.assertIn('"single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"',
+                      self.importer)
+        self.assertIn("missingWeaponStyles", self.importer)
+        self.assertIn("eotr_missing_weapon_styles", self.importer)
+        self.assertIn("hasCompleteWeaponVisualSet", self.runner)
+        self.assertIn("everyWeaponVisualCanBeEquipped", self.runner)
+        self.assertIn("defaultWeaponVisualRestored", self.runner)
+        self.assertIn('ApplyWeaponVisual(style)', self.runner)
+        self.assertIn("VisibleWeaponVisualCount == 1", self.runner)
 
 if __name__ == "__main__":
     unittest.main()
