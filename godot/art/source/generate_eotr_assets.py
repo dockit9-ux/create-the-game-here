@@ -497,6 +497,159 @@ def create_hero_actions(rig, form_name):
              "RightLowerArm": (-12, 0, -16), "LeftUpperArm": (-12, 0, 18)}),
         (16, {"Chest": (0, 0, 0), "RightUpperArm": (0, 0, 0),
               "RightLowerArm": (0, 0, 0), "LeftUpperArm": (0, 0, 0)})])
+
+    # Weapon-category performances are separate authored clips. Combat still owns
+    # its original wind-up/active/recovery timing; these clips provide the matching
+    # anticipation, contact silhouette and follow-through on the same production rig.
+    add_action(rig, "Attack_Sword_Light_1", [
+        (1, {"Chest": (0, -12, 0), "RightUpperArm": (8, -12, 30),
+             "RightLowerArm": (-8, 0, 20), "LeftUpperArm": (5, 0, -18)}),
+        (5, {"Chest": (0, 10, 0), "RightUpperArm": (-18, 8, -62),
+             "RightLowerArm": (-22, 0, -26), "LeftUpperArm": (-8, 0, -12)}),
+        (10, {"Chest": (0, -5, 0), "RightUpperArm": (4, 0, 12),
+              "RightLowerArm": (-6, 0, 6), "LeftUpperArm": (0, 0, 0)}),
+        (15, neutral)])
+    add_action(rig, "Attack_Sword_Light_2", [
+        (1, {"Chest": (0, 14, 0), "RightUpperArm": (6, 0, -42),
+             "RightLowerArm": (-18, 0, -14), "LeftUpperArm": (7, 0, -22)}),
+        (5, {"Chest": (0, -18, 0), "RightUpperArm": (-22, 0, 56),
+             "RightLowerArm": (-14, 0, 20), "LeftUpperArm": (-7, 0, -8)}),
+        (10, {"Chest": (0, 5, 0), "RightUpperArm": (-4, 0, -8),
+              "RightLowerArm": (-4, 0, 0)}),
+        (15, neutral)])
+    add_action(rig, "Attack_Sword_Light_3", [
+        (1, {"Chest": (-12, -8, 0), "RightUpperArm": (36, -12, 64),
+             "RightLowerArm": (-38, 0, 10), "LeftUpperArm": (18, 0, -32)}),
+        (6, {"Chest": (18, 14, 0), "RightUpperArm": (-48, 12, -70),
+             "RightLowerArm": (-8, 0, -32), "LeftUpperArm": (-12, 0, 16)}),
+        (11, {"Chest": (4, 0, 0), "RightUpperArm": (-4, 0, -12),
+              "RightLowerArm": (-5, 0, 0), "LeftUpperArm": (0, 0, 0)}),
+        (17, neutral)])
+    add_action(rig, "Attack_Sword_Heavy", [
+        (1, {"Hips": (-4, 0, 0), "Chest": (-18, -8, 0),
+             "RightUpperArm": (56, -10, 56), "RightLowerArm": (-64, 0, 12),
+             "LeftUpperArm": (18, 0, -34)}),
+        (8, {"Hips": (7, 0, 0), "Chest": (24, 8, 0),
+             "RightUpperArm": (-64, 8, -74), "RightLowerArm": (-16, 0, -24),
+             "LeftUpperArm": (-20, 0, 24)}),
+        (15, {"Hips": (2, 0, 0), "Chest": (7, 0, 0),
+              "RightUpperArm": (-18, 0, -14), "RightLowerArm": (-8, 0, 0)}),
+        (22, neutral)])
+
+    add_action(rig, "Attack_Dual_Light_1", [
+        (1, {"Chest": (-5, -12, 0), "RightUpperArm": (8, 0, 48),
+             "RightLowerArm": (-10, 0, -22), "LeftUpperArm": (12, 0, -46),
+             "LeftLowerArm": (-16, 0, 18)}),
+        (5, {"Chest": (6, 14, 0), "RightUpperArm": (-24, 0, -66),
+             "RightLowerArm": (-14, 0, 24), "LeftUpperArm": (-18, 0, 62),
+             "LeftLowerArm": (-12, 0, -28)}),
+        (9, {"Chest": (-3, -12, 0), "RightUpperArm": (16, 0, 56),
+             "RightLowerArm": (-18, 0, -20), "LeftUpperArm": (-14, 0, -54),
+             "LeftLowerArm": (-18, 0, 20)}),
+        (14, neutral)])
+    add_action(rig, "Attack_Dual_Light_2", [
+        (1, {"Chest": (0, 16, 0), "RightUpperArm": (18, 0, -42),
+             "RightLowerArm": (-24, 0, 12), "LeftUpperArm": (18, 0, 42),
+             "LeftLowerArm": (-24, 0, -12)}),
+        (6, {"Chest": (0, -18, 0), "RightUpperArm": (-26, 0, 62),
+             "RightLowerArm": (-10, 0, -24), "LeftUpperArm": (-26, 0, -62),
+             "LeftLowerArm": (-10, 0, 24)}),
+        (11, {"Chest": (0, 5, 0), "RightUpperArm": (-4, 0, -10),
+              "LeftUpperArm": (-4, 0, 10)}),
+        (16, neutral)])
+    add_action(rig, "Attack_Dual_Heavy", [
+        (1, {"Hips": (-6, 0, 0), "Chest": (-18, 0, 0),
+             "RightUpperArm": (42, 0, 58), "RightLowerArm": (-48, 0, 12),
+             "LeftUpperArm": (42, 0, -58), "LeftLowerArm": (-48, 0, -12)}),
+        (8, {"Hips": (8, 0, 0), "Chest": (22, 0, 0),
+             "RightUpperArm": (-54, 0, -78), "RightLowerArm": (-12, 0, -28),
+             "LeftUpperArm": (-54, 0, 78), "LeftLowerArm": (-12, 0, 28)}),
+        (16, {"Chest": (8, 0, 0), "RightUpperArm": (-12, 0, -18),
+              "LeftUpperArm": (-12, 0, 18)}),
+        (23, neutral)])
+
+    add_action(rig, "Attack_Greatsword_Light", [
+        (1, {"Hips": (-6, -10, 0), "Chest": (-14, -12, 0),
+             "RightUpperArm": (22, -8, 46), "RightLowerArm": (-28, 0, 20),
+             "LeftUpperArm": (26, 0, -44), "LeftLowerArm": (-24, 0, -16)}),
+        (7, {"Hips": (5, 8, 0), "Chest": (14, 15, 0),
+             "RightUpperArm": (-34, 8, -66), "RightLowerArm": (-14, 0, -18),
+             "LeftUpperArm": (-36, 0, 62), "LeftLowerArm": (-12, 0, 14)}),
+        (13, {"Chest": (5, 0, 0), "RightUpperArm": (-12, 0, -10),
+              "LeftUpperArm": (-12, 0, 10)}),
+        (19, neutral)])
+    add_action(rig, "Attack_Greatsword_Heavy", [
+        (1, {"Hips": (-12, 0, 0), "Spine": (-16, 0, 0), "Chest": (-18, 0, 0),
+             "RightUpperArm": (64, 0, 52), "RightLowerArm": (-68, 0, 16),
+             "LeftUpperArm": (64, 0, -52), "LeftLowerArm": (-68, 0, -16)}),
+        (9, {"Hips": (12, 0, 0), "Spine": (20, 0, 0), "Chest": (24, 0, 0),
+             "RightUpperArm": (-68, 0, -64), "RightLowerArm": (-20, 0, -20),
+             "LeftUpperArm": (-68, 0, 64), "LeftLowerArm": (-20, 0, 20)}),
+        (17, {"Hips": (4, 0, 0), "Chest": (9, 0, 0),
+              "RightUpperArm": (-22, 0, -16), "LeftUpperArm": (-22, 0, 16)}),
+        (25, neutral)])
+
+    add_action(rig, "Attack_Spear_Light", [
+        (1, {"Chest": (-9, 0, 0), "RightUpperArm": (14, 0, 50),
+             "RightLowerArm": (-32, 0, -12), "LeftUpperArm": (-24, 0, -30),
+             "LeftLowerArm": (-40, 0, 10)}),
+        (6, {"Chest": (8, 0, 0), "RightUpperArm": (-22, 0, -34),
+             "RightLowerArm": (-12, 0, -8), "LeftUpperArm": (-44, 0, 16),
+             "LeftLowerArm": (-18, 0, -8)}),
+        (12, {"Chest": (3, 0, 0), "RightUpperArm": (-8, 0, -12),
+              "LeftUpperArm": (-18, 0, 6)}),
+        (18, neutral)])
+    add_action(rig, "Attack_Spear_Heavy", [
+        (1, {"Hips": (-10, 0, 0), "Chest": (-18, 0, 0),
+             "RightUpperArm": (34, 0, 64), "RightLowerArm": (-48, 0, -18),
+             "LeftUpperArm": (-38, 0, -38), "LeftLowerArm": (-50, 0, 10)}),
+        (8, {"Hips": (8, 0, 0), "Chest": (18, 0, 0),
+             "RightUpperArm": (-42, 0, -50), "RightLowerArm": (-12, 0, -10),
+             "LeftUpperArm": (-56, 0, 18), "LeftLowerArm": (-18, 0, -8)}),
+        (16, {"Chest": (7, 0, 0), "RightUpperArm": (-12, 0, -16),
+              "LeftUpperArm": (-18, 0, 6)}),
+        (24, neutral)])
+
+    add_action(rig, "Attack_Bow_Light", [
+        (1, {"Chest": (-4, 0, 0), "LeftUpperArm": (-34, 0, -18),
+             "LeftLowerArm": (-22, 0, -8), "RightUpperArm": (12, 0, 42),
+             "RightLowerArm": (-34, 0, 14)}),
+        (7, {"Chest": (2, 0, 0), "LeftUpperArm": (-58, 0, -8),
+             "LeftLowerArm": (-8, 0, -4), "RightUpperArm": (8, 0, 62),
+             "RightLowerArm": (-58, 0, 10)}),
+        (12, {"Chest": (5, 0, 0), "LeftUpperArm": (-54, 0, -8),
+              "RightUpperArm": (-18, 0, 54), "RightLowerArm": (-20, 0, 8)}),
+        (18, neutral)])
+    add_action(rig, "Attack_Bow_Heavy", [
+        (1, {"Hips": (-5, 0, 0), "Chest": (-12, 0, 0),
+             "LeftUpperArm": (-30, 0, -18), "LeftLowerArm": (-24, 0, -10),
+             "RightUpperArm": (24, 0, 54), "RightLowerArm": (-54, 0, 18)}),
+        (9, {"Hips": (3, 0, 0), "Chest": (7, 0, 0),
+             "LeftUpperArm": (-68, 0, -8), "LeftLowerArm": (-10, 0, -6),
+             "RightUpperArm": (18, 0, 70), "RightLowerArm": (-68, 0, 12)}),
+        (16, {"Chest": (4, 0, 0), "LeftUpperArm": (-58, 0, -6),
+              "RightUpperArm": (-12, 0, 62), "RightLowerArm": (-28, 0, 8)}),
+        (24, neutral)])
+
+    add_action(rig, "Attack_Energy_Light", [
+        (1, {"Chest": (-8, 0, 0), "RightUpperArm": (16, 0, 44),
+             "RightLowerArm": (-30, 0, 16), "LeftUpperArm": (-18, 0, -34)}),
+        (6, {"Chest": (9, 0, 0), "RightUpperArm": (-34, 0, -36),
+             "RightLowerArm": (-12, 0, -6), "LeftUpperArm": (-34, 0, -10)}),
+        (12, {"Chest": (3, 0, 0), "RightUpperArm": (-12, 0, -10),
+              "LeftUpperArm": (-12, 0, -8)}),
+        (18, neutral)])
+    add_action(rig, "Attack_Energy_Heavy", [
+        (1, {"Hips": (-6, 0, 0), "Chest": (-18, 0, 0),
+             "RightUpperArm": (42, 0, 48), "RightLowerArm": (-46, 0, 20),
+             "LeftUpperArm": (42, 0, -48), "LeftLowerArm": (-46, 0, -20)}),
+        (9, {"Hips": (5, 0, 0), "Chest": (10, 0, 0),
+             "RightUpperArm": (-54, 0, -42), "RightLowerArm": (-14, 0, -12),
+             "LeftUpperArm": (-54, 0, 42), "LeftLowerArm": (-14, 0, 12)}),
+        (17, {"Chest": (4, 0, 0), "RightUpperArm": (-14, 0, -8),
+              "LeftUpperArm": (-14, 0, 8)}),
+        (24, neutral)])
+
     add_action(rig, "Dodge", [
         (1, {"Spine": (18, 0, 0), "Hips": (-12, 0, 0),
              "LeftUpperArm": (22, 0, -24), "RightUpperArm": (22, 0, 24)}),
