@@ -557,6 +557,16 @@ def create_hero_actions(rig, form_name):
         (11, {"Chest": (0, 5, 0), "RightUpperArm": (-4, 0, -10),
               "LeftUpperArm": (-4, 0, 10)}),
         (16, neutral)])
+    add_action(rig, "Attack_Dual_Light_3", [
+        (1, {"Chest": (-12, -8, 0), "RightUpperArm": (26, 0, 54),
+             "RightLowerArm": (-34, 0, -14), "LeftUpperArm": (20, 0, -54),
+             "LeftLowerArm": (-30, 0, 14)}),
+        (6, {"Chest": (18, 8, 0), "RightUpperArm": (-50, 0, -76),
+             "RightLowerArm": (-12, 0, 26), "LeftUpperArm": (-44, 0, 70),
+             "LeftLowerArm": (-10, 0, -24)}),
+        (12, {"Chest": (5, 0, 0), "RightUpperArm": (-12, 0, -16),
+              "LeftUpperArm": (-10, 0, 14)}),
+        (18, neutral)])
     add_action(rig, "Attack_Dual_Heavy", [
         (1, {"Hips": (-6, 0, 0), "Chest": (-18, 0, 0),
              "RightUpperArm": (42, 0, 58), "RightLowerArm": (-48, 0, 12),
