@@ -201,6 +201,15 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
+        if (!RegionalActivityComposer.TryCompose(
+            this, _region, out int activityCount, out string activityFailure))
+        {
+            Fail(activityFailure);
+            return;
+        }
+
+        GD.Print($"[EOTR][WORLD_ACTIVITY] {_region.Id}: {activityCount} playable authored exploration sites ready.");
+
         AddChild(new RegionActorStreamingManager
         {
             Name = "RegionActorStreamingManager",
