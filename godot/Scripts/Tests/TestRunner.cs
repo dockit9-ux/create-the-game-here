@@ -2310,10 +2310,24 @@ public partial class TestRunner : Node
             normal.GetNodeOrNull<GPUParticles3D>("ImpactSparks") is GPUParticles3D normalSparks &&
             normalSparks.OneShot && normalSparks.Amount == 8;
 
+        bool repeatedSpawned = CombatImpactFeedback.Spawn(
+            parent, new Vector3(2.2f, 1f, -3f), Vector3.Forward, "spear");
+        Node3D? repeated = parent.GetChildCount() > 1
+            ? parent.GetChild(1) as Node3D
+            : null;
+        MeshInstance3D? normalFlash = normal?.GetNodeOrNull<MeshInstance3D>("ImpactFlash");
+        MeshInstance3D? repeatedFlash = repeated?.GetNodeOrNull<MeshInstance3D>("ImpactFlash");
+        bool resourceCacheReused = repeatedSpawned &&
+            normalFlash?.Mesh is not null && repeatedFlash?.Mesh is not null &&
+            normalFlash.Mesh.GetInstanceId() == repeatedFlash.Mesh.GetInstanceId() &&
+            normalFlash.MaterialOverride is not null && repeatedFlash.MaterialOverride is not null &&
+            normalFlash.MaterialOverride.GetInstanceId() == repeatedFlash.MaterialOverride.GetInstanceId() &&
+            CombatImpactFeedback.CachedStyleResourceSetCount == 1;
+
         bool criticalSpawned = CombatImpactFeedback.Spawn(
             parent, new Vector3(2f, 1.4f, -3f), Vector3.Forward, "greatsword", critical: true);
-        Node3D? critical = parent.GetChildCount() > 1
-            ? parent.GetChild(1) as Node3D
+        Node3D? critical = parent.GetChildCount() > 2
+            ? parent.GetChild(2) as Node3D
             : null;
         bool criticalReady = criticalSpawned && critical is not null &&
             critical.GetNodeOrNull<GPUParticles3D>("ImpactSparks") is GPUParticles3D criticalSparks &&
@@ -2322,14 +2336,18 @@ public partial class TestRunner : Node
         Color criticalColor = CombatImpactFeedback.ResolveImpactColor("spear", critical: true);
         bool criticalColorCorrect = criticalColor.IsEqualApprox(new Color(1f, .72f, .20f, 1f));
         Check(normalReady, "weapon_impact_creates_flash_energy_ring_and_eight_one_shot_sparks");
-        Check(criticalReady && criticalColorCorrect,
+        Check(resourceCacheReused,
+            "repeated_weapon_impacts_reuse_cached_mesh_material_and_particle_resources");
+        Check(criticalReady && criticalColorCorrect &&
+            CombatImpactFeedback.CachedStyleResourceSetCount == 2,
             "critical_weapon_impact_uses_gold_color_and_twelve_one_shot_sparks");
 
         await ToSignal(GetTree().CreateTimer(.36), SceneTreeTimer.SignalName.Timeout);
         bool effectsCleaned = parent.GetChildCount() == 0;
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        return normalReady && criticalReady && criticalColorCorrect && effectsCleaned;
+        return normalReady && resourceCacheReused && criticalReady &&
+            criticalColorCorrect && effectsCleaned;
     }
 
     private async Task<bool> TestHeroAssetImport(string resourcePath, string uniqueClip)
