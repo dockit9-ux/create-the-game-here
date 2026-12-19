@@ -589,7 +589,11 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
             AttackCooldown = AttackCooldownDuration;
             RecoveryRemaining = Math.Max(RecoveryRemaining, .34);
             PlayActorAnimation("Cast", restart: true);
-            AudioManager.Instance.PlayOneShot(IsBoss ? "boss_telegraph" : "ability", IsBoss ? .86f : .45f);
+            AudioManager.Instance.PlaySpatialCue(
+                IsBoss ? "boss_telegraph" : "ability",
+                GlobalPosition + Vector3.Up * 1.25f,
+                IsBoss ? .86f : .45f,
+                maxDistance: IsBoss ? 64f : 42f);
             AudioManager.Instance.RaiseCombatAlert(IsBoss, IsBoss ? 24f : 14f);
             LaunchRangedProjectile(Target!);
         }
@@ -602,8 +606,11 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         _telegraphClock = _attackTelegraphSeconds;
         AttackCooldown = AttackCooldownDuration;
         PlayActorAnimation(_heavyTelegraph ? "Attack_Heavy" : "Attack_Light", restart: true);
-        AudioManager.Instance.PlayOneShot(IsBoss ? "boss_telegraph" : "sword_heavy",
-            IsBoss ? 1f : .58f);
+        AudioManager.Instance.PlaySpatialCue(
+            IsBoss ? "boss_telegraph" : "sword_heavy",
+            GlobalPosition + Vector3.Up * 1.2f,
+            IsBoss ? 1f : .58f,
+            maxDistance: IsBoss ? 72f : 44f);
         AudioManager.Instance.RaiseCombatAlert(IsBoss, IsBoss ? 24f : 14f);
         RefreshMaterial(true);
     }
@@ -681,7 +688,9 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
     private void DealMeleeDamage(PlayerCharacter victim, Vector3 direction)
     {
         if (!IsWithinMeleeArc(victim) || !HasClearLineOfSight(victim)) return;
-        AudioManager.Instance.PlayOneShot("hit", IsBoss ? .82f : .48f);
+        AudioManager.Instance.PlaySpatialCue(
+            "hit", victim.GlobalPosition + Vector3.Up * .9f,
+            IsBoss ? .82f : .48f, maxDistance: 42f);
         victim.ReceiveDamage(new DamageInfo(AttackDamage, victim.GlobalPosition, direction, this));
     }
 
@@ -976,7 +985,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
     {
         if (_dead || amount <= 0) return;
         PlayActorAnimation("HitReact", restart: true);
-        AudioManager.Instance.PlayOneShot("hit", .36f);
+        AudioManager.Instance.PlaySpatialCue(
+            "hit", GlobalPosition + Vector3.Up * .95f, .36f, maxDistance: 32f);
         Health = Math.Max(0, Health - amount * _damageTakenMultiplier);
         if (sourcePosition != Vector3.Zero)
         {
@@ -993,7 +1003,11 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         _dead = true;
         State = EnemyState.Dead;
         PlayActorAnimation("Defeat", restart: true);
-        AudioManager.Instance.PlayOneShot(IsBoss ? "boss_telegraph" : "enemy_death", IsBoss ? 1f : .76f);
+        AudioManager.Instance.PlaySpatialCue(
+            IsBoss ? "boss_telegraph" : "enemy_death",
+            GlobalPosition + Vector3.Up * 1.15f,
+            IsBoss ? 1f : .76f,
+            maxDistance: IsBoss ? 80f : 46f);
         RemoveFromGroup("enemies");
         ProgressionService.Instance.AddExperience(XpReward);
         if (CurrencyReward > 0) InventoryService.Instance.AddCurrency(CurrencyReward);
