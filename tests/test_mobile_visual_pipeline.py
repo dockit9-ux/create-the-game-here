@@ -83,6 +83,10 @@ class MobileVisualPipelineTests(unittest.TestCase):
                 "RiftSovereign": "sovereign_void_spires",
             }
             self.assertEqual(hero["hair_style"], expected_hair_styles[hero["form"]])
+            self.assertTrue({
+                "Hair_BackLock_L_Mid", "Hair_BackLock_L_Tip",
+                "Hair_BackLock_R_Mid", "Hair_BackLock_R_Tip",
+            }.issubset(hair_parts))
             self.assertTrue(facial_clips.issubset(clips), (hero["form"], clips))
             self.assertTrue(weapon_clips.issubset(clips), (hero["form"], clips))
             self.assertEqual(
@@ -270,8 +274,11 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "Hair_TempleClip_L", "Hair_TempleClip_R",
         ):
             self.assertIn(part, generator)
-        self.assertIn('add_sphere(full_name, loc, scale, material, "Head"', generator)
-        self.assertIn('add_ico(full_name, loc, scale, material, 2, "Head")', generator)
+        self.assertIn('def hair_piece(name, loc, scale, material, *, faceted=False, tilt=0.0, bone="Head")', generator)
+        self.assertIn('add_sphere(full_name, loc, scale, material, bone', generator)
+        self.assertIn('add_ico(full_name, loc, scale, material, 2, bone)', generator)
+        self.assertIn('bone="Hair_Back_L_01"', generator)
+        self.assertIn('bone="Hair_Back_R_01"', generator)
         self.assertIn('"eotr_hair_detail_parts"', generator)
         self.assertIn('"hair_detail_parts"', generator)
         self.assertIn("wildheart_leaf_crown", generator)
