@@ -2078,8 +2078,31 @@ public partial class TestRunner : Node
         // Flush queued nodes, physics shapes and renderer instances before the
         // headless test process exits. Short-lived presentation used by an assertion
         // is freed explicitly immediately after that assertion.
-        GetTree().CreateTimer(.12).Timeout += () =>
-            GetTree().Quit(_failed == 0 ? 0 : 1);
+        GetTree().CreateTimer(.12).Timeout += FinishTestRunnerAfterCleanup;
+    }
+
+    private async void FinishTestRunnerAfterCleanup()
+    {
+        SceneTree tree = GetTree();
+        Node[] fixtures = GetChildren().ToArray();
+        foreach (Node fixture in fixtures)
+        {
+            if (GodotObject.IsInstanceValid(fixture) && !fixture.IsQueuedForDeletion())
+                fixture.QueueFree();
+        }
+
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+
+        global::System.GC.Collect();
+        global::System.GC.WaitForPendingFinalizers();
+        global::System.GC.Collect();
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+
+        GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
+            $"remaining={GetChildCount()}; managedMemory={global::System.GC.GetTotalMemory(false)} bytes.");
+        tree.Quit(_failed == 0 ? 0 : 1);
     }
 
     private async Task<bool> TestWorkerThreadSaveRoundTrip()
@@ -2700,7 +2723,11 @@ public partial class TestRunner : Node
                 "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
                 "Transform", "Transform_End", "Block", "Parry", "HitReact",
                 "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
-                "Cinematic_RiftAwakening"
+                "Cinematic_RiftAwakening",
+                "Cinematic_Transform_RiftAwakening",
+                "Cinematic_Transform_WildheartAscension",
+                "Cinematic_Transform_AstralAscendant",
+                "Cinematic_Transform_RiftSovereign"
             ];
             string[] requiredWeaponClips =
             [
@@ -2738,7 +2765,7 @@ public partial class TestRunner : Node
                 .FirstOrDefault();
             bool hasHumanoidRig = heroSkeleton is not null &&
                 heroSkeleton.GetBoneCount() >= 27;
-            bool hasClipLibrary = players.Count > 0 && clips.Length >= 40;
+            bool hasClipLibrary = players.Count > 0 && clips.Length >= 44;
             MeshInstance3D[] characterMeshes = FindDescendants<MeshInstance3D>(model).ToArray();
             bool HasCharacterMaterial(string category) =>
                 characterMeshes.Any(mesh =>
@@ -2910,10 +2937,43 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
+                string[] formTransformationClips =
+                [
+                    "Cinematic_Transform_RiftAwakening",
+                    "Cinematic_Transform_WildheartAscension",
+                    "Cinematic_Transform_AstralAscendant",
+                    "Cinematic_Transform_RiftSovereign"
+                ];
+                bool hasFormSpecificTransformationClipSet =
+                    formTransformationClips.All(animationDriver.HasClip);
+                bool formTransformationsUseFullBodyLayer = hasFormSpecificTransformationClipSet;
+                foreach (string transformationClip in formTransformationClips)
+                {
+                    bool transformationActionStarts =
+                        animationDriver.PlayAction(transformationClip);
+                    if (transformationActionStarts)
+                    {
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    }
+                    formTransformationsUseFullBodyLayer &= transformationActionStarts &&
+                        animationDriver.CurrentAnimationState == transformationClip &&
+                        animationDriver.IsActionLocked &&
+                        !animationDriver.IsUpperBodyActionActive;
+                    animationDriver.ReleaseActionLock();
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+
+                bool hasWindDrivenVisualDetailLayer =
+                    animationDriver.VisualDetailPieceCount >= 5;
+
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
                     hasHandPlacementIK && hasFacialRig &&
                     hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
+                    hasFormSpecificTransformationClipSet && formTransformationsUseFullBodyLayer &&
+                    hasWindDrivenVisualDetailLayer &&
                     completeWeaponClipSet && weaponResolversMatch && hasCompleteWeaponVisualSet &&
                     everyWeaponVisualCanBeEquipped && defaultWeaponVisualRestored &&
                     hasCompleteWeaponTrailSet && weaponTrailWaitsForWindup &&
@@ -2932,6 +2992,9 @@ public partial class TestRunner : Node
                     $"clips={hasBaseClips}; weaponClips={completeWeaponClipSet}/{weaponResolversMatch}; " +
                     $"faceRig={hasFacialRig}; cinematicClip={hasCinematicAwakeningClip}; " +
                     $"cinematicFullBody={cinematicActionUsesFullBodyLayer}; " +
+                    $"formTransformClips={hasFormSpecificTransformationClipSet}; " +
+                    $"formTransformFullBody={formTransformationsUseFullBodyLayer}; " +
+                    $"windClothPieces={animationDriver.VisualDetailPieceCount}; " +
                     $"handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
                     $"weaponVisuals={hasCompleteWeaponVisualSet}/{animationDriver.AvailableWeaponVisualCount}; " +
                     $"weaponMeshesSkinned={everyWeaponVisualIsSkinned}/{importedWeaponMeshes.Length}; " +

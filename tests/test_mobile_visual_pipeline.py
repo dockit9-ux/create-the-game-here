@@ -30,6 +30,10 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "Transform", "Transform_End", "Block", "Parry", "HitReact",
             "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
             "Cinematic_RiftAwakening",
+            "Cinematic_Transform_RiftAwakening",
+            "Cinematic_Transform_WildheartAscension",
+            "Cinematic_Transform_AstralAscendant",
+            "Cinematic_Transform_RiftSovereign",
         }
         weapon_clips = {
             "Attack_Sword_Light_1", "Attack_Sword_Light_2", "Attack_Sword_Light_3",
@@ -52,8 +56,25 @@ class MobileVisualPipelineTests(unittest.TestCase):
             self.assertGreaterEqual(hero["bones"], 27)
             self.assertGreaterEqual(hero["deforming_bones"], 26)
             clips = set(hero["animation_clips"])
-            self.assertEqual(len(clips), 40)
+            self.assertEqual(len(clips), 44)
             self.assertTrue(common_clips.issubset(clips), (hero["form"], clips))
+            hair_parts = set(hero["hair_detail_parts"])
+            self.assertEqual(hero["hair_detail_count"], len(hair_parts))
+            self.assertGreaterEqual(len(hair_parts), 12)
+            self.assertTrue({
+                "Hair_ScalpCap", "Hair_CrownSweep",
+                "Hair_Fringe_Left", "Hair_Fringe_Center", "Hair_Fringe_Right",
+                "Hair_SideLock_L", "Hair_SideLock_R",
+                "Hair_BackLock_L", "Hair_BackLock_R",
+                "Hair_TempleClip_L", "Hair_TempleClip_R",
+            }.issubset(hair_parts))
+            expected_hair_styles = {
+                "RiftAwakening": "rift_swept",
+                "WildheartAscension": "wildheart_leaf_crown",
+                "AstralAscendant": "astral_star_crown",
+                "RiftSovereign": "sovereign_void_spires",
+            }
+            self.assertEqual(hero["hair_style"], expected_hair_styles[hero["form"]])
             self.assertTrue(facial_clips.issubset(clips), (hero["form"], clips))
             self.assertTrue(weapon_clips.issubset(clips), (hero["form"], clips))
             self.assertEqual(
@@ -117,6 +138,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('PlayAction(profile.EntryClip, "Transform", "Awaken")', player)
         self.assertIn('profiles.Select(profile => profile.EntryClip).Distinct(StringComparer.Ordinal).Count() == 4', director)
         self.assertIn("len(clips) >= 44", workflow)
+        self.assertIn("hasFormSpecificTransformationClipSet", read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("formTransformationsUseFullBodyLayer", read("godot/Scripts/Tests/TestRunner.cs"))
 
     def test_hero_animation_graph_layers_upper_body_attacks_over_live_locomotion(self):
         driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")

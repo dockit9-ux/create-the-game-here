@@ -74,7 +74,12 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
     def test_runtime_acceptance_loads_all_weapon_clips_and_reaches_a_real_weapon_state(self):
         self.assertIn("requiredWeaponClips", self.runner)
         self.assertIn("weaponResolversMatch", self.runner)
-        self.assertIn("clips.Length >= 40", self.runner)
+        self.assertIn("clips.Length >= 44", self.runner)
+        self.assertIn("Cinematic_Transform_RiftAwakening", self.runner)
+        self.assertIn("Cinematic_Transform_WildheartAscension", self.runner)
+        self.assertIn("Cinematic_Transform_AstralAscendant", self.runner)
+        self.assertIn("Cinematic_Transform_RiftSovereign", self.runner)
+        self.assertIn("formTransformationsUseFullBodyLayer", self.runner)
         self.assertIn('"Cinematic_RiftAwakening"', self.runner)
         self.assertIn('"spear", heavy: false, comboStep: 2', self.runner)
         self.assertIn("windupSeconds: .20f, activeSeconds: .18f", self.runner)

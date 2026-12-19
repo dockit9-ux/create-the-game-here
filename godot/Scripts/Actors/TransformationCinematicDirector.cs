@@ -83,8 +83,10 @@ public partial class TransformationCinematicDirector : Node
             profiles.Select(profile => profile.CameraOrbitRadians).Distinct().Count() == 4 &&
             profiles.Select(profile => profile.ParticleCount).Distinct().Count() == 4 &&
             profiles.Select(profile => profile.EntryClip).Distinct(StringComparer.Ordinal).Count() == 4 &&
-            profiles.All(profile => profile.EntryClip.StartsWith(
-                "Cinematic_Transform_", StringComparison.Ordinal)) &&
+            profiles[0].EntryClip == "Cinematic_Transform_RiftAwakening" &&
+            profiles[1].EntryClip == "Cinematic_Transform_WildheartAscension" &&
+            profiles[2].EntryClip == "Cinematic_Transform_AstralAscendant" &&
+            profiles[3].EntryClip == "Cinematic_Transform_RiftSovereign" &&
             profiles.All(profile => profile.ParticleCount is >= 48 and <= 96 &&
                 profile.CameraFov is >= 44f and <= 62f &&
                 profile.RingScale > 7f && profile.LightEnergy > 2f);
