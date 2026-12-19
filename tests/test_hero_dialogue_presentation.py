@@ -64,6 +64,26 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("_player?.SetDialoguePresentation(false, null)", self.dialogue)
         self.assertIn("ProcessModeEnum.Always", self.driver)
 
+    def test_enlarged_hero_fbx_files_are_tracked_as_derivatives_while_unity_sources_stay_immutable(self):
+        manifest = json.loads(
+            read("godot/metadata/GODOT_ASSET_TRANSFER.json")
+        )
+        transfer = manifest["verified_binary_assets"]["fbx"]
+        heroes = [
+            item for item in transfer["assets"]
+            if item["godot_path"].startswith("godot/art/characters/EOTR_Hero_")
+        ]
+        self.assertEqual(len(heroes), 4)
+        self.assertEqual(transfer["byte_identical_count"], 49)
+        self.assertEqual(transfer["regenerated_derivative_count"], 8)
+        for hero in heroes:
+            self.assertEqual(hero["transfer_mode"], "regenerated_godot_derivative")
+            self.assertGreater(hero["godot_bytes"], hero["bytes"])
+            self.assertTrue(hero["godot_git_blob_sha1"])
+            # Unity's source size and blob hash remain independent of Godot output.
+            self.assertGreater(hero["bytes"], 0)
+            self.assertTrue(hero["git_blob_sha1"])
+
     def test_blender_pipeline_generates_additive_assets_without_overwriting_original_unity_art(self):
         self.assertIn("godot/art/source/generate_eotr_assets.py", self.asset_workflow)
         self.assertIn("sha256sum --check", self.asset_workflow)
