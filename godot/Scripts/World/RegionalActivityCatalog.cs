@@ -60,6 +60,7 @@ public static class RegionalActivityCatalog
     public static IReadOnlyList<RegionalActivityDefinition> All => Definitions;
     public static int Total => Definitions.Count;
     public static int TotalWaves => Definitions.Sum(item => item.Waves.Length);
+    public static int WeatherEventCount => WeatherEvents.Length;
 
     public static IReadOnlyList<RegionalActivityDefinition> ForRegion(string regionId)
     {
@@ -141,12 +142,16 @@ public static class RegionalActivityCatalog
         foreach (RegionDefinition region in GameCatalog.Regions)
         {
             int count = ForRegion(region.Id).Count;
-            if (count < 3)
-                failures.Add($"region '{region.Id}' has only {count} playable exploration activities");
+            int crisisCount = ForRegion(region.Id).Count(
+                item => item.Type == RegionalActivityType.WeatherCrisis);
+            if (count < 4)
+                failures.Add($"region '{region.Id}' has only {count} playable world activities");
+            if (crisisCount != 1)
+                failures.Add($"region '{region.Id}' must have exactly one weather crisis event");
         }
 
         issues = failures.Distinct(StringComparer.Ordinal).ToArray();
-        return issues.Length == 0 && Definitions.Count >= 19;
+        return issues.Length == 0 && Definitions.Count >= 19 && WeatherEvents.Length == 5;
     }
 
     private static bool IsActivityLocation(MapLocationDefinition location) =>
