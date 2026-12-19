@@ -127,6 +127,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         artRoot.Name = "OriginalRegionArt";
         AddChild(artRoot);
         _originalArtRoot = artRoot;
+        CreateDrownedMireInteriorAcoustics();
 
         // The active NavigationRegion3D becomes the parent of the original
         // imported art root so its baker can parse only the region's static
@@ -337,6 +338,62 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
         GD.Print($"[EOTR][REFLECTION] {_region.Id}: " +
             $"{MobileReflectionProbeCount} static mobile reflection captures configured.");
+    }
+
+
+    /// <summary>
+    /// Reverb volumes follow the Blender-authored Drowned Mire hut positions.
+    /// Blender Z-up converts to Godot (X, Y-up, -source-Y).
+    /// </summary>
+    private void CreateDrownedMireInteriorAcoustics()
+    {
+        if (_region.Id != "drowned_mire")
+            return;
+
+        var huts = new (float X, float SourceY, float FloorOffset,
+            float Width, float Depth, float Height, string Name)[]
+        {
+            (-10f, 9f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_00"),
+            (-5f, 13f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_01"),
+            (5f, 13f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_02"),
+            (10f, 8f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_03"),
+            (-9f, 17f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_04"),
+            (9f, 18f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_05"),
+            (33.2f, -29f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_00"),
+            (39f, -27f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_01"),
+            (45f, -29.5f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_02"),
+            (36f, -43f, 1.19f, 3.7f, 3.0f, 2.41f, "EOTR_ReedwaterHutInteriorReverb_03")
+        };
+
+        foreach (var hut in huts)
+        {
+            float centerHeight = DrownedMireTerrainHeight(hut.X, hut.SourceY) +
+                hut.FloorOffset + hut.Height * .5f;
+            Vector3 center = new(hut.X, centerHeight, -hut.SourceY);
+            Vector3 size = new(
+                Math.Max(1f, hut.Width - .34f),
+                Math.Max(1f, hut.Height - .22f),
+                Math.Max(1f, hut.Depth - .34f));
+            AudioManager.Instance.CreateInteriorReverbZone(
+                this, center, size, wetAmount: .26f,
+                uniformity: .72f, zoneName: hut.Name);
+        }
+
+        GD.Print($"[EOTR][AUDIO] {_region.Id}: {huts.Length} authored hut interior reverb volumes registered.");
+    }
+
+    private static float DrownedMireTerrainHeight(float x, float sourceY)
+    {
+        float wetland = .22f * MathF.Sin(x * .33f) + .18f * MathF.Cos(sourceY * .28f);
+        float dx = x - 10f;
+        float dy = sourceY + 5f;
+        float islandA = .75f * MathF.Exp(-(dx * dx + dy * dy) / 75f);
+        dx = x + 12f;
+        dy = sourceY - 8f;
+        float islandB = .65f * MathF.Exp(-(dx * dx + dy * dy) / 92f);
+        float channels = -.42f * MathF.Exp(-(x * x) / 28f) -
+            .30f * MathF.Exp(-((x - 10f) * (x - 10f)) / 18f);
+        return wetland + islandA + islandB + channels;
     }
 
     private void CreateAuthoredSpawnPoint()
