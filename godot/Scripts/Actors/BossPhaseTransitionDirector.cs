@@ -198,7 +198,7 @@ public static class BossPhaseTransitionDirector
             WithAlpha(primary, 0f), lifetime * .72);
         timeline.TweenProperty(light, new NodePath("light_energy"), 0f, .72);
         timeline.Chain();
-        timeline.TweenInterval(Math.Max(.02, lifetime - .94));
+        timeline.TweenInterval(Math.Max(.02, lifetime - ringDuration));
         timeline.TweenCallback(Callable.From(root.QueueFree));
         return true;
     }
