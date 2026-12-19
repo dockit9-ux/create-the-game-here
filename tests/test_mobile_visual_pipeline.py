@@ -953,7 +953,13 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("float weatherLayer = _weatherId switch", audio)
         self.assertIn("FillAmbienceBuffer", audio)
         self.assertIn('SetBusVolume("Ambience"', audio)
-        self.assertIn("audioManager.AvailableCueCount == 28", runner)
+        self.assertIn("audioManager.AvailableCueCount == 34", runner)
+        self.assertIn('AudioManager.IsSupportedCue("footstep_grass")', runner)
+        self.assertIn('AudioManager.IsSupportedCue("footstep_stone")', runner)
+        self.assertIn('AudioManager.IsSupportedCue("footstep_wood")', runner)
+        self.assertIn('AudioManager.IsSupportedCue("footstep_snow")', runner)
+        self.assertIn('AudioManager.IsSupportedCue("footstep_mud")', runner)
+        self.assertIn('AudioManager.IsSupportedCue("footstep_ash")', runner)
 
     def test_combat_hitstop_is_bounded_overlap_safe_and_restores_on_real_time(self):
         hitstop = read("godot/Scripts/Systems/CombatHitStopController.cs")
