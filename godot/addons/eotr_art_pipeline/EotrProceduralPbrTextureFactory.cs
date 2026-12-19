@@ -12,7 +12,8 @@ namespace EchoesOfTheRift.Editor;
 /// </summary>
 public static class EotrProceduralPbrTextureFactory
 {
-    private const int Resolution = 256;
+    // LOD0 uses 512px close-field material maps, LOD1 uses 384px, and distant
+    // LOD2 retains 256px maps. This spends bandwidth where the camera can resolve it.
     private static readonly Dictionary<string, ProceduralPbrTextureSet> Cache =
         new(StringComparer.Ordinal);
 
@@ -26,30 +27,32 @@ public static class EotrProceduralPbrTextureFactory
 
     public static int CachedSetCount => Cache.Count;
 
-    public static ProceduralPbrTextureSet Get(string biomeId, string surfaceFamily)
+    public static ProceduralPbrTextureSet Get(
+        string biomeId, string surfaceFamily, int resolution = 512)
     {
         string biome = NormalizeBiome(biomeId);
         string family = NormalizeFamily(surfaceFamily);
-        string key = biome + "/" + family;
+        int targetResolution = NormalizeResolution(resolution);
+        string key = biome + "/" + family + "/" + targetResolution;
         if (Cache.TryGetValue(key, out ProceduralPbrTextureSet? cached) &&
             GodotObject.IsInstanceValid(cached.Albedo) &&
             GodotObject.IsInstanceValid(cached.Normal) &&
             GodotObject.IsInstanceValid(cached.Orm))
             return cached;
 
-        ProceduralPbrTextureSet generated = Generate(biome, family);
+        ProceduralPbrTextureSet generated = Generate(biome, family, targetResolution);
         Cache[key] = generated;
         GD.Print($"[EOTR][PBR_TEXTURES] Generated {biome}/{family}: " +
-            $"{Resolution}x{Resolution}, ORM(AO=R/Roughness=G/Metallic=B), {generated.Compression}.");
+            $"{targetResolution}x{targetResolution}, ORM(AO=R/Roughness=G/Metallic=B), {generated.Compression}.");
         return generated;
     }
 
-    private static ProceduralPbrTextureSet Generate(string biome, string family)
+    private static ProceduralPbrTextureSet Generate(string biome, string family, int resolution)
     {
-        Image albedoImage = Image.CreateEmpty(Resolution, Resolution, false, Image.Format.Rgba8);
-        Image normalImage = Image.CreateEmpty(Resolution, Resolution, false, Image.Format.Rgba8);
-        Image ormImage = Image.CreateEmpty(Resolution, Resolution, false, Image.Format.Rgba8);
-        var heights = new float[Resolution * Resolution];
+        Image albedoImage = Image.CreateEmpty(resolution, resolution, false, Image.Format.Rgba8);
+        Image normalImage = Image.CreateEmpty(resolution, resolution, false, Image.Format.Rgba8);
+        Image ormImage = Image.CreateEmpty(resolution, resolution, false, Image.Format.Rgba8);
+        var heights = new float[resolution * resolution];
         int seed = StableSeed(biome, family);
 
         GetSurfaceProfile(family, out float aoBase, out float roughnessBase,
@@ -57,28 +60,32 @@ public static class EotrProceduralPbrTextureFactory
 
         // First pass: deterministic periodic height/detail field. Integer lattice
         // periods make the texture tileable at every edge without visible seams.
-        for (int y = 0; y < Resolution; y++)
+        for (int y = 0; y < resolution; y++)
         {
-            float v = y / (float)Resolution;
-            for (int x = 0; x < Resolution; x++)
+            float v = y / (float)resolution;
+            for (int x = 0; x < resolution; x++)
             {
-                float u = x / (float)Resolution;
+                float u = x / (float)resolution;
                 float broad = SurfaceNoise(u, v, family, seed);
                 heights[y * Resolution + x] = (broad - .5f) * heightAmplitude;
             }
         }
 
         // Second pass: neutral albedo detail, tangent-space normals, and packed ORM.
-        for (int y = 0; y < Resolution; y++)
+        int ultraFineFrequency = Math.Max(96, resolution / 2);
+        float normalSlopeScale = 15f * 256f / resolution;
+        for (int y = 0; y < resolution; y++)
         {
-            int row = y * Resolution;
-            float v = y / (float)Resolution;
-            for (int x = 0; x < Resolution; x++)
+            int row = y * resolution;
+            float v = y / (float)resolution;
+            for (int x = 0; x < resolution; x++)
             {
-                float u = x / (float)Resolution;
+                float u = x / (float)resolution;
                 float broad = SurfaceNoise(u, v, family, seed);
                 float fine = ValueNoise(u, v, 48, 48, seed + 71);
                 float micro = ValueNoise(u, v, 96, 96, seed + 173);
+                float ultraFine = ValueNoise(
+                    u, v, ultraFineFrequency, ultraFineFrequency, seed + 227);
                 float grain = family == "bark"
                     ? ValueNoise(u, v, 12, 64, seed + 251)
                     : family == "metal"
@@ -87,13 +94,13 @@ public static class EotrProceduralPbrTextureFactory
 
                 float pattern = family switch
                 {
-                    "stone" => .72f * broad + .20f * fine + .08f * micro,
-                    "terrain" => .58f * broad + .27f * fine + .15f * micro,
-                    "bark" => .70f * grain + .20f * broad + .10f * micro,
-                    "foliage" => .52f * broad + .28f * fine + .20f * micro,
-                    "metal" => .78f * grain + .22f * micro,
-                    "crystal" => .52f * broad + .34f * fine + .14f * micro,
-                    _ => .65f * broad + .25f * fine + .10f * micro
+                    "stone" => .66f * broad + .18f * fine + .10f * micro + .06f * ultraFine,
+                    "terrain" => .52f * broad + .24f * fine + .15f * micro + .09f * ultraFine,
+                    "bark" => .64f * grain + .19f * broad + .11f * micro + .06f * ultraFine,
+                    "foliage" => .47f * broad + .26f * fine + .18f * micro + .09f * ultraFine,
+                    "metal" => .72f * grain + .20f * micro + .08f * ultraFine,
+                    "crystal" => .48f * broad + .31f * fine + .15f * micro + .06f * ultraFine,
+                    _ => .59f * broad + .23f * fine + .12f * micro + .06f * ultraFine
                 };
 
                 float albedo = Mathf.Clamp(.82f + (pattern - .5f) * .52f, .52f, 1.16f);
@@ -106,16 +113,18 @@ public static class EotrProceduralPbrTextureFactory
                 albedoImage.SetPixel(x, y, new Color(
                     Mathf.Clamp(albedo * (1f + (fine - .5f) * .055f), 0f, 1f),
                     Mathf.Clamp(albedo * (1f + (micro - .5f) * .045f), 0f, 1f),
-                    Mathf.Clamp(albedo * (1f - (fine - .5f) * .035f), 0f, 1f),
+                    Mathf.Clamp(albedo * (1f - (fine - .5f) * .035f) +
+                        (ultraFine - .5f) * .012f, 0f, 1f),
                     1f));
 
-                int left = (x + Resolution - 1) % Resolution;
-                int right = (x + 1) % Resolution;
-                int up = (y + Resolution - 1) % Resolution;
-                int down = (y + 1) % Resolution;
+                int left = (x + resolution - 1) % resolution;
+                int right = (x + 1) % resolution;
+                int up = (y + resolution - 1) % resolution;
+                int down = (y + 1) % resolution;
                 float dx = heights[row + right] - heights[row + left];
-                float dy = heights[down * Resolution + x] - heights[up * Resolution + x];
-                Vector3 tangentNormal = new Vector3(-dx * 15f, -dy * 15f, 1f).Normalized();
+                float dy = heights[down * resolution + x] - heights[up * resolution + x];
+                Vector3 tangentNormal = new Vector3(
+                    -dx * normalSlopeScale, -dy * normalSlopeScale, 1f).Normalized();
                 normalImage.SetPixel(x, y, new Color(
                     tangentNormal.X * .5f + .5f,
                     tangentNormal.Y * .5f + .5f,
@@ -125,7 +134,7 @@ public static class EotrProceduralPbrTextureFactory
                 float cavity = Mathf.Clamp(aoBase - Mathf.Max(0f, .5f - broad) * .24f -
                     MathF.Abs(dx + dy) * .75f, .55f, 1f);
                 float roughness = Mathf.Clamp(roughnessBase + (fine - .5f) * .16f +
-                    (micro - .5f) * .04f, .06f, 1f);
+                    (micro - .5f) * .04f + (ultraFine - .5f) * .018f, .06f, 1f);
                 float metallic = Mathf.Clamp(metallicBase + (grain - .5f) * .035f, 0f, 1f);
                 ormImage.SetPixel(x, y, new Color(cavity, roughness, metallic, 1f));
             }
@@ -261,6 +270,14 @@ public static class EotrProceduralPbrTextureFactory
             _ => (.84f, .82f, .02f, .15f)
         };
     }
+
+    private static int NormalizeResolution(int requested) =>
+        requested switch
+        {
+            <= 256 => 256,
+            <= 384 => 384,
+            _ => 512
+        };
 
     private static string NormalizeBiome(string value) =>
         value?.Trim().ToLowerInvariant() switch
