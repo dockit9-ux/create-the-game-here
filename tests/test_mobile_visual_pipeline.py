@@ -362,8 +362,15 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "Metallic=B",
         ):
             self.assertIn(contract, factory)
-        self.assertIn("EotrProceduralPbrTextureFactory.Get(biomeId, family)", importer)
-        self.assertIn('EotrProceduralPbrTextureFactory.Get(biomeId, "foliage")', importer)
+        self.assertIn("ResolvePbrTextureResolution(profile)", importer)
+        self.assertIn('"environment_lod0" or "region_lod0" or "region_chunk_lod0" => 512', importer)
+        self.assertIn('"environment_lod1" or "region_lod1" => 384', importer)
+        self.assertIn('_ => 256', importer)
+        self.assertIn("EotrProceduralPbrTextureFactory.Get(biomeId, family, textureResolution)", importer)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(biomeId, "foliage", textureResolution)', importer)
+        self.assertIn("ultraFineFrequency", factory)
+        self.assertIn("normalSlopeScale", factory)
+        self.assertIn('private static int NormalizeResolution(int requested)', factory)
         self.assertIn('SetShaderParameter("use_triplanar", terrainProjection)', importer)
         self.assertIn("use_triplanar", shader)
         self.assertIn("texture_scale", shader)
