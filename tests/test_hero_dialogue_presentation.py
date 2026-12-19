@@ -82,6 +82,7 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("_player.SetDialoguePresentation(true, this)", self.dialogue)
         self.assertIn("_player?.SetDialoguePresentation(false, null)", self.dialogue)
         self.assertIn("ProcessModeEnum.Always", self.driver)
+        self.assertIn("new Vector3(.27f, 1.16f, -.12f)", self.player)
 
     def test_runtime_acceptance_drives_both_hand_ik_chains_and_clears_targets(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
@@ -95,6 +96,8 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("influenceMatchesLiveDialogueGesture", runner)
         self.assertIn('SetHandIkTarget("left", leftHandGoal, .10f)', runner)
         self.assertIn('SetHandIkTarget("right", rightHandGoal, .24f)', runner)
+        self.assertIn("new Vector3(.27f, 1.16f, -.12f)", runner)
+        self.assertIn("poleNodesResolve", runner)
         self.assertIn("handIkClearsWithoutResidualInfluence", runner)
 
     def test_runtime_acceptance_runs_facial_expressions_and_eye_gaze_toward_a_live_target(self):
@@ -123,6 +126,9 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("simulator.SetEndBoneLength(index, .095f)", driver)
         self.assertIn('simulator.Set("settings/" + index + "/center_from", 2)', driver)
         self.assertIn("hairSpringRespondsToExternalForce", runner)
+        self.assertIn("ModificationProcessed", runner)
+        self.assertIn("GetBoneGlobalPose(leftSpringBone)", runner)
+        self.assertIn("springProbeTree.Active = false", runner)
         self.assertIn("leftSpringAngle > .002f && rightSpringAngle > .002f", runner)
 
     def test_enlarged_hero_fbx_files_are_tracked_as_derivatives_while_unity_sources_stay_immutable(self):
