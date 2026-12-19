@@ -39,7 +39,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
         "Dodge", "Transform", "Transform_End", "Block", "Parry",
         "HitReact", "Jump", "Fall", "Land", "Interact", "Cast",
-        "Victory", "Defeat",
+        "Victory", "Defeat", "Cinematic_RiftAwakening",
         "Dialogue_Talk", "Facial_Blink", "Facial_Anger", "Facial_Surprise",
         "Attack_Sword_Light_1", "Attack_Sword_Light_2", "Attack_Sword_Light_3",
         "Attack_Sword_Heavy",
