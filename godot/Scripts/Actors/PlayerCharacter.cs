@@ -584,7 +584,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _dodgeRemaining = DodgeDuration * GameState.Instance.ProgressionDodgeDistanceMultiplier;
         _dodgeCooldownRemaining = .7f * GameState.Instance.ProgressionDodgeCooldownMultiplier;
         _animationDriver.PlayAction("Dodge");
-        AudioManager.Instance.PlayOneShot("dodge", .74f);
+        AudioManager.Instance.PlaySpatialCue(
+            "dodge", GlobalPosition + Vector3.Up * .7f, .74f, maxDistance: 28f);
     }
 
     public bool IsAlive => GameState.Instance is not null && GameState.Instance.Health > 0;
