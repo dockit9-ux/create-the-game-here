@@ -15,6 +15,8 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         cls.driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
         cls.player = read("godot/Scripts/Actors/PlayerCharacter.cs")
         cls.combat = read("godot/Scripts/Systems/CombatController.cs")
+        cls.projectile = read("godot/Scripts/Actors/EnergyProjectile.cs")
+        cls.impact = read("godot/Scripts/Systems/CombatImpactFeedback.cs")
         cls.runner = read("godot/Scripts/Tests/TestRunner.cs")
         cls.equipment = read("godot/Scripts/Systems/EquipmentService.cs")
         cls.importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
@@ -114,6 +116,25 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn("defaultWeaponVisualRestored", self.runner)
         self.assertIn('ApplyWeaponVisual(style)', self.runner)
         self.assertIn("VisibleWeaponVisualCount == 1", self.runner)
+
+    def test_weapon_impacts_use_short_android_budgeted_flash_ring_and_gpu_sparks(self):
+        self.assertIn("public static class CombatImpactFeedback", self.impact)
+        self.assertIn("GPUParticles3D", self.impact)
+        self.assertIn("Amount = critical ? 12 : 8", self.impact)
+        self.assertIn("Lifetime = .24", self.impact)
+        self.assertIn("Explosiveness = .98f", self.impact)
+        self.assertIn("TorusMesh", self.impact)
+        self.assertIn("EffectLifetimeSeconds = .28f", self.impact)
+        self.assertIn("critical ? new Color(1f, .72f, .20f, 1f)", self.impact)
+        self.assertIn("CombatImpactFeedback.Spawn(", self.combat)
+        self.assertIn("CurrentWeapon.Style, _attackIsCritical", self.combat)
+
+    def test_bow_and_ability_projectiles_preserve_style_specific_impact_feedback(self):
+        self.assertIn('impactStyle = "energy_weapon"', self.projectile)
+        self.assertIn("_impactStyle = string.IsNullOrWhiteSpace(impactStyle)", self.projectile)
+        self.assertIn("CombatImpactFeedback.Spawn(", self.projectile)
+        self.assertIn("impactStyle: CurrentWeapon.Style", self.combat)
+        self.assertIn("EnergyProjectile.Spawn(", self.combat)
 
 if __name__ == "__main__":
     unittest.main()
