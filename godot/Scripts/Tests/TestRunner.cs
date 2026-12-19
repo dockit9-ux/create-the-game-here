@@ -178,8 +178,11 @@ public partial class TestRunner : Node
             PlayerCharacter.ResolveFootstepCue("hollow_citadel", Vector3.Zero) == "footstep_stone" &&
             PlayerCharacter.ResolveFootstepCue("drowned_mire", Vector3.Zero) == "footstep_mud" &&
             PlayerCharacter.ComputeFootstepInterval(8.5f, 5.2f, 8.5f) <
-                PlayerCharacter.ComputeFootstepInterval(5.2f, 5.2f, 8.5f),
-            "six_surface_footsteps_use_region_materials_and_speed_scaled_cadence");
+                PlayerCharacter.ComputeFootstepInterval(5.2f, 5.2f, 8.5f) &&
+            PlayerCharacter.ComputeFootstepHapticIntensity("footstep_stone") >
+                PlayerCharacter.ComputeFootstepHapticIntensity("footstep_grass") &&
+            PlayerCharacter.ComputeFootstepHapticIntensity("unknown") == 0f,
+            "six_surface_footsteps_use_region_materials_speed_scaled_cadence_and_opt_in_haptics");
 
         int activeSfxBeforeDialogueCue = audioManager?.ActiveSoundVoices ?? 0;
         audioManager?.PlayDialogueCue("dialogue_reveal", .5f);
@@ -306,6 +309,28 @@ public partial class TestRunner : Node
         ProgressBar factoryBar = UI.PremiumCanvasUIFactory.CreateBar(
             factoryPanel, "FactoryBar", Colors.Cyan, new Vector2(180, 12));
         UI.PremiumCanvasUIFactory.SetBar(factoryBar, .42f);
+        Rect2 phoneSafeArea = UI.PremiumCanvasUIFactory.CalculateSafeAreaRect(
+            new Rect2I(60, 30, 2280, 1020),
+            new Vector2I(2400, 1080),
+            new Vector2(1920, 864));
+        Rect2 tabletSafeArea = UI.PremiumCanvasUIFactory.CalculateSafeAreaRect(
+            new Rect2I(0, 32, 2560, 1536),
+            new Vector2I(2560, 1600),
+            new Vector2(1600, 1000));
+        Rect2 invalidSafeArea = UI.PremiumCanvasUIFactory.CalculateSafeAreaRect(
+            new Rect2I(0, 0, 0, 0),
+            new Vector2I(0, 0),
+            new Vector2(1600, 900));
+        bool safeAreaScalesPhysicalPixels =
+            phoneSafeArea.Position.DistanceTo(new Vector2(48, 24)) < .01f &&
+            phoneSafeArea.Size.DistanceTo(new Vector2(1824, 816)) < .01f &&
+            tabletSafeArea.Position.DistanceTo(new Vector2(0, 20)) < .01f &&
+            tabletSafeArea.Size.DistanceTo(new Vector2(1600, 960)) < .01f &&
+            invalidSafeArea.Position == Vector2.Zero &&
+            invalidSafeArea.Size == new Vector2(1600, 900);
+        Check(safeAreaScalesPhysicalPixels,
+            "android_safe_area_maps_physical_notch_pixels_to_phone_and_tablet_viewports");
+
         Check(factoryCanvas.Layer == 4 && factoryRoot.GetParent() == factoryCanvas &&
             safeArea.GetParent() == factoryRoot,
             "premium_ui_factory_builds_canvas_and_safe_area_root");
