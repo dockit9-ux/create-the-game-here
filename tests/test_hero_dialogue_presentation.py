@@ -35,7 +35,8 @@ class HeroDialoguePresentationTests(unittest.TestCase):
     def test_facial_animation_tracks_are_included_in_animation_tree_filter(self):
         self.assertIn("IsFacialAnimationTrack(trackText)", self.driver)
         self.assertIn('text.Contains("brow", StringComparison.Ordinal)', self.driver)
-        self.assertIn('text.Contains("eyelid"', self.driver) if 'text.Contains("eyelid"' in self.driver else None
+        self.assertIn('text.Contains("eye", StringComparison.Ordinal)', self.driver)
+        self.assertIn('text.Contains("jaw", StringComparison.Ordinal)', self.driver)
 
     def test_hero_has_two_bone_hand_ik_targets_for_both_arms(self):
         self.assertIn("SetupHandPlacementIK(originalModel)", self.driver)
