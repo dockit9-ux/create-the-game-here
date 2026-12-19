@@ -21,7 +21,11 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         "LeftUpperArm", "LeftLowerArm", "LeftHand",
         "RightUpperArm", "RightLowerArm", "RightHand",
         "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
-        "RightUpperLeg", "RightLowerLeg", "RightFoot",
+        "RightUpperLeg", "RightLowerLeg", "RightFoot"
+    ];
+
+    private static readonly string[] RequiredHeroFacialBoneNames =
+    [
         "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R", "Eyelid_L", "Eyelid_R"
     ];
 
@@ -187,16 +191,20 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         }
 
         Skeleton3D? skeleton = skeletons.OrderByDescending(item => item.GetBoneCount()).FirstOrDefault();
-        if (skeleton is null || skeleton.GetBoneCount() < RequiredBoneNames.Length)
+        int requiredHeroBoneCount = RequiredBoneNames.Length + RequiredHeroFacialBoneNames.Length;
+        if (skeleton is null || skeleton.GetBoneCount() < requiredHeroBoneCount)
         {
-            MarkInvalid(root, $"Hero FBX '{form}' has no skeleton with at least {RequiredBoneNames.Length} bones.");
+            MarkInvalid(root, $"Hero FBX '{form}' has no skeleton with at least {requiredHeroBoneCount} humanoid/facial bones.");
             return;
         }
 
         HashSet<string> boneNames = Enumerable.Range(0, skeleton.GetBoneCount())
             .Select(index => skeleton.GetBoneName(index).ToString())
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        string[] missingBones = RequiredBoneNames.Where(name => !boneNames.Contains(name)).ToArray();
+        string[] missingBones = RequiredBoneNames
+            .Concat(RequiredHeroFacialBoneNames)
+            .Where(name => !boneNames.Contains(name))
+            .ToArray();
 
         HashSet<string> clips = animationPlayers
             .SelectMany(player => player.GetAnimationList())
