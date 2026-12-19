@@ -181,6 +181,24 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
         string signalPrefix = IsRegionalWeatherEvent
             ? "world.regional_event."
             : "world.activity.";
+
+        // Weather crises are authored as linked story quests. Accept the quest
+        // at the moment the player answers the village call, then publish its
+        // start signal so the objective is visible and immediately advances.
+        if (IsRegionalWeatherEvent &&
+            !string.IsNullOrWhiteSpace(_definition.LinkedQuestId) &&
+            !QuestService.Instance.CompletedQuests.Contains(_definition.LinkedQuestId) &&
+            !QuestService.Instance.ActiveQuests.ContainsKey(_definition.LinkedQuestId))
+        {
+            if (!QuestService.Instance.Accept(_definition.LinkedQuestId))
+            {
+                GD.PushError(
+                    $"[EOTR][WORLD_ACTIVITY] Could not activate linked village quest '{_definition.LinkedQuestId}'.");
+                AbortEncounter();
+                return false;
+            }
+        }
+
         QuestSignalBus.Publish(signalPrefix + "started", 1);
         QuestSignalBus.Publish(signalPrefix + "started.region." + _definition.RegionId, 1);
         return true;
