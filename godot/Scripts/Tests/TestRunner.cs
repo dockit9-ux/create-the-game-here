@@ -135,6 +135,11 @@ public partial class TestRunner : Node
             audioManager.AvailableSpatialCueCount == audioManager.AvailableCueCount &&
             audioManager.PlaySpatialCue("hit", GameState.Instance.PlayerPosition, .4f),
             "android_spatial_audio_uses_cached_16bit_wav_cues_and_a_bounded_3d_voice_pool");
+        Check(audioManager is not null &&
+            audioManager.PlaySpatialCue(
+                "dialogue_reveal", GameState.Instance.PlayerPosition, .35f,
+                maxDistance: 22f, bus: "Dialogue"),
+            "spatial_npc_dialogue_keeps_its_independent_dialogue_bus");
         int activeSfxBeforeDialogueCue = audioManager?.ActiveSoundVoices ?? 0;
         audioManager?.PlayDialogueCue("dialogue_reveal", .5f);
         Check(audioManager is not null &&
