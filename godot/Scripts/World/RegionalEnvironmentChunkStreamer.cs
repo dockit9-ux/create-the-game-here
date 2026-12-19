@@ -454,6 +454,17 @@ public partial class RegionalEnvironmentChunkStreamer : Node3D
             chunkRoot.SetMeta("eotr_chunk_x", key.X);
             chunkRoot.SetMeta("eotr_chunk_y", key.Y);
             AddChild(chunkRoot);
+
+            DrownedMireHutBindingSummary mireBindings =
+                DrownedMireHutGameplayComposer.BindChunk(chunkRoot, _regionId);
+            if (mireBindings.TreasureCaches > 0 || mireBindings.CraftingStations > 0)
+            {
+                GD.Print(
+                    $"[EOTR][MIRE_GAMEPLAY] LOD0 cell ({key.X},{key.Y}): " +
+                    $"{mireBindings.TreasureCaches} source chests and " +
+                    $"{mireBindings.CraftingStations} source crafting tables bound.");
+            }
+
             _loadedChunks[key] = chunkRoot;
 
             GD.Print(

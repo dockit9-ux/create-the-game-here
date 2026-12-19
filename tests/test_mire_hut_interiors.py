@@ -158,6 +158,28 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("occlusion_culling/use_occlusion_culling=true", project)
         self.assertIn("android_static_occlusion_uses_one_60_panel_array_without_sealing_hut_doors_or_windows", runner)
 
+    def test_ten_authored_hut_chests_and_source_worktable_bind_on_lod0_chunk_load(self):
+        composer = read("godot/Scripts/World/DrownedMireHutGameplayComposer.cs")
+        streamer = read("godot/Scripts/World/RegionalEnvironmentChunkStreamer.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for name in (
+            "MireHut_0_SupplyChest",
+            "MireHut_5_SupplyChest",
+            "Mire_ReedwaterLanding_Hut_0_SupplyChest",
+            "Mire_ReedwaterLanding_Hut_3_SupplyChest",
+            "MireHut_0_WorkTableTop",
+        ):
+            self.assertIn(name, composer + runner + self.generator)
+        self.assertIn("DrownedMireHutGameplayComposer.BindChunk(chunkRoot, _regionId)", streamer)
+        self.assertIn("ConfigureTreasureCache(", composer)
+        self.assertIn("WorldPersistentState.Instance.IsCacheOpened(profile.StableId)", composer)
+        self.assertIn("interaction.CacheOpened += () => AnimateOpenLid(lid)", composer)
+        self.assertIn("InteractableKind.CraftingStation", composer)
+        self.assertIn("CraftingNodeName", composer)
+        self.assertIn("ten_blender_hut_chests_and_the_original_worktable_bind_to_chunk_lifetimes_and_restore_saved_open_state", runner)
+        self.assertIn("WorldPersistentState.Instance.MarkCacheOpened(mirePersistentCacheId)", runner)
+        self.assertIn("WorldPersistentState.Instance.Restore(mireWorldBeforeRebind)", runner)
+
     def test_existing_additive_export_and_source_preservation_contract_is_retained(self):
         self.assertIn("Never remove or rebuild existing collections", self.generator)
         self.assertIn("source_master_was_modified\":False", self.generator)

@@ -176,6 +176,94 @@ public partial class TestRunner : Node
             "android_static_occlusion_uses_one_60_panel_array_without_sealing_hut_doors_or_windows");
         mireOcclusionProbe.Dispose();
 
+        var mireCacheProbeChunk = new Node3D { Name = "MireCacheBindingProbe" };
+        AddChild(mireCacheProbeChunk);
+        var mireProbeChests = new List<MeshInstance3D>(10);
+        for (int hut = 0; hut < 6; hut++)
+        {
+            string chestName = $"MireHut_{hut}_SupplyChest";
+            var chestMesh = new MeshInstance3D { Name = chestName, Mesh = new BoxMesh() };
+            chestMesh.Position = new Vector3(hut * 2f, .4f, 0f);
+            mireCacheProbeChunk.AddChild(chestMesh);
+            mireProbeChests.Add(chestMesh);
+            mireCacheProbeChunk.AddChild(new MeshInstance3D
+            {
+                Name = chestName + "Lid",
+                Mesh = new BoxMesh(),
+                Position = chestMesh.Position + Vector3.Up * .24f
+            });
+        }
+        for (int hut = 0; hut < 4; hut++)
+        {
+            string chestName = $"Mire_ReedwaterLanding_Hut_{hut}_SupplyChest";
+            var chestMesh = new MeshInstance3D { Name = chestName, Mesh = new BoxMesh() };
+            chestMesh.Position = new Vector3(20f + hut * 2f, .4f, 0f);
+            mireCacheProbeChunk.AddChild(chestMesh);
+            mireProbeChests.Add(chestMesh);
+            mireCacheProbeChunk.AddChild(new MeshInstance3D
+            {
+                Name = chestName + "Lid",
+                Mesh = new BoxMesh(),
+                Position = chestMesh.Position + Vector3.Up * .24f
+            });
+        }
+        var mireWorkTableProbe = new MeshInstance3D
+        {
+            Name = "MireHut_0_WorkTableTop",
+            Mesh = new BoxMesh()
+        };
+        mireCacheProbeChunk.AddChild(mireWorkTableProbe);
+
+        DrownedMireHutBindingSummary mireBindingSummary =
+            DrownedMireHutGameplayComposer.BindChunk(mireCacheProbeChunk, "drowned_mire");
+        bool allMireCachesBound = mireBindingSummary.TreasureCaches == 10 &&
+            mireProbeChests.All((MeshInstance3D chest) =>
+                chest.GetNodeOrNull<WorldInteractable>("DrownedMireHutCacheInteraction") is { } cache &&
+                cache.Kind == WorldInteractable.InteractableKind.Chest &&
+                GameCatalog.Items.ContainsKey(cache.ItemId) &&
+                GameCatalog.Items.ContainsKey(cache.BonusItemId)) &&
+            mireProbeChests.Select(chest =>
+                chest.GetNode<WorldInteractable>("DrownedMireHutCacheInteraction").Identifier)
+                .Distinct(StringComparer.Ordinal).Count() == 10;
+        bool mireCraftingStationBound = mireBindingSummary.CraftingStations == 1 &&
+            mireWorkTableProbe.GetNodeOrNull<WorldInteractable>(
+                "DrownedMireHutCraftingInteraction")?.Kind ==
+                WorldInteractable.InteractableKind.CraftingStation;
+
+        WorldObjectSnapshot mireWorldBeforeRebind = WorldPersistentState.Instance.Capture();
+        const string mirePersistentCacheId = "cache.drowned_mire.village.0";
+        WorldPersistentState.Instance.MarkCacheOpened(mirePersistentCacheId);
+        var mireReloadProbeChunk = new Node3D { Name = "MireCacheReloadProbe" };
+        AddChild(mireReloadProbeChunk);
+        var mireReloadChest = new MeshInstance3D
+        {
+            Name = "MireHut_0_SupplyChest",
+            Mesh = new BoxMesh()
+        };
+        var mireReloadLid = new MeshInstance3D
+        {
+            Name = "MireHut_0_SupplyChestLid",
+            Mesh = new BoxMesh()
+        };
+        mireReloadProbeChunk.AddChild(mireReloadChest);
+        mireReloadProbeChunk.AddChild(mireReloadLid);
+        DrownedMireHutBindingSummary reloadedMireBinding =
+            DrownedMireHutGameplayComposer.BindChunk(mireReloadProbeChunk, "drowned_mire");
+        WorldInteractable? reloadedMireCache =
+            mireReloadChest.GetNodeOrNull<WorldInteractable>("DrownedMireHutCacheInteraction");
+        CollisionShape3D? reloadedMireHitbox =
+            reloadedMireCache?.GetNodeOrNull<CollisionShape3D>("InteractionShape");
+        bool mireOpenedStateRestored = reloadedMireBinding.TreasureCaches == 1 &&
+            reloadedMireCache is not null &&
+            !reloadedMireCache.CanInteract(null!) &&
+            reloadedMireHitbox is not null && reloadedMireHitbox.Disabled &&
+            mireReloadLid.Position.DistanceTo(new Vector3(0f, .19f, .035f)) < .001f;
+        WorldPersistentState.Instance.Restore(mireWorldBeforeRebind);
+        mireCacheProbeChunk.QueueFree();
+        mireReloadProbeChunk.QueueFree();
+        Check(allMireCachesBound && mireCraftingStationBound && mireOpenedStateRestored,
+            "ten_blender_hut_chests_and_the_original_worktable_bind_to_chunk_lifetimes_and_restore_saved_open_state");
+
         Check(new[]
             {
                 "footstep_grass", "footstep_stone", "footstep_wood",
