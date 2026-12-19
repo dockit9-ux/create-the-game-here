@@ -53,7 +53,9 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn("Mathf.Clamp(comboStep, 1, 3)", self.driver)
 
     def test_combat_controller_uses_equipped_weapon_style_and_combo_step_without_changing_damage_windows(self):
-        self.assertIn("_owner.PlayCombatAction(weapon.Style, heavy, _comboStep)", self.combat)
+        self.assertIn("visualStrikeWindow = (heavy ? weapon.HeavyActive : weapon.LightActive)", self.combat)
+        self.assertIn("_owner.PlayCombatAction(", self.combat)
+        self.assertIn("weapon.Style, heavy, _comboStep, _phaseTimer, visualStrikeWindow", self.combat)
         self.assertIn("ScanAttackTargets()", self.combat)
         self.assertIn("_phase = AttackPhase.Windup", self.combat)
         self.assertIn("_phase = AttackPhase.Active", self.combat)
@@ -62,7 +64,8 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
                       self.combat)
 
     def test_player_routes_weapon_actions_to_the_preserved_animation_tree(self):
-        self.assertIn("_animationDriver.PlayWeaponAttack(weaponStyle, heavy, comboStep)", self.player)
+        self.assertIn("_animationDriver.PlayWeaponAttack(", self.player)
+        self.assertIn("weaponStyle, heavy, comboStep, windupSeconds, activeSeconds", self.player)
         self.assertIn("public void PlayCombatAction(bool heavy)", self.player)
         self.assertIn("public bool PlayAction(params string[] preferredClipNames)", self.driver)
         self.assertIn("SetUpperBodyBlend(1f)", self.driver)
@@ -71,7 +74,8 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn("requiredWeaponClips", self.runner)
         self.assertIn("weaponResolversMatch", self.runner)
         self.assertIn("clips.Length >= 39", self.runner)
-        self.assertIn('PlayWeaponAttack("spear", heavy: false, comboStep: 2)', self.runner)
+        self.assertIn('"spear", heavy: false, comboStep: 2', self.runner)
+        self.assertIn("windupSeconds: .06f, activeSeconds: .12f", self.runner)
         self.assertIn('CurrentAnimationState == "Attack_Spear_Light"', self.runner)
         self.assertIn("weaponAnimationStarts && weaponStateReached", self.runner)
 
