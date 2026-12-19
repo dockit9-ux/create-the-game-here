@@ -346,3 +346,8 @@ Run #709 compiled and imported successfully but finished 268 passed / 1 failed b
 ### Run #710 — navigation map registration diagnostic
 
 Run #710 passed source tests, C# compile, FBX validation and import but navigation path test still failed: the resource held 2 polygons and map/region iteration IDs were 1, while `MapGetClosestPoint` returned origin for both endpoints and path length was zero. The test now checks that the region RID is actually present in `NavigationServer3D.MapGetRegions`, records `RegionGetClosestPoint`/`MapGetRandomPoint` diagnostics, and explicitly binds the region to the World3D default navigation map. Navigation is not accepted until the next run returns a nonempty cross-floor path.
+
+
+### Run #711 harness compile correction
+
+Run #711's compile caught one invalid diagnostic call: `TestRunner` inherits Node, so it cannot call `GetWorld3D()`. The harness now reads `region.GetWorld3D().NavigationMap` from its NavigationRegion3D instance. No bake/path test ran in #711.

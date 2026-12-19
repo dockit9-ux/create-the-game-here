@@ -318,3 +318,8 @@ The first headless path test did not pass, so a navigation mesh is not yet accep
 ### NavigationServer map registration investigation (2026-12-19)
 
 Run #710's resource bake did create two polygons, but map/region IDs being nonzero did not prove the region had been registered with the queried map: closest-point queries returned zero vectors and no route. The builder now explicitly binds each NavigationRegion3D to the active World3D.NavigationMap. The next runtime test additionally requires its RID to be returned by MapGetRegions and records region/map closest point results and a random point before path acceptance.
+
+
+### Navigation test harness compile correction
+
+The map-registration diagnostic now reads the active world map from `region.GetWorld3D()`, since TestRunner itself inherits Node rather than Node3D. No runtime path acceptance from run #711.

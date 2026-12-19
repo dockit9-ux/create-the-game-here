@@ -112,3 +112,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Investigated #710's navigation output: the NavigationMesh resource had 2 polygons and server iteration IDs were 1, but map closest-point queries returned (0,0,0) and no path. Both the runtime region builder and the test now explicitly bind `NavigationRegion3D` to `World3D.NavigationMap`; the test waits for the region RID to appear in `MapGetRegions` and logs map/region closest points, random point, registration and path length. | Pending a fresh compile/import/path test to determine whether explicit map registration resolves the detached-map issue. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected the navigation diagnostics harness to obtain `World3D.NavigationMap` from its NavigationRegion3D instance, not from TestRunner (which inherits Node and has no `GetWorld3D()` method). Run #711 stopped at C# compile before import or path testing. | Fresh full validation pending. No APK. |

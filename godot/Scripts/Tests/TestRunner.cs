@@ -3063,7 +3063,7 @@ public partial class TestRunner : Node
         });
         region.AddChild(floor);
         AddChild(region);
-        Rid expectedWorldMap = GetWorld3D().NavigationMap;
+        Rid expectedWorldMap = region.GetWorld3D().NavigationMap;
         region.SetNavigationMap(expectedWorldMap);
 
         try
