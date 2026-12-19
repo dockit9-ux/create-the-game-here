@@ -145,3 +145,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added `SafeAreaLayoutController` to every PremiumCanvasUIFactory canvas. Safe-area anchors now refresh on Viewport/Window size changes and Android application focus-in, with deterministic event unsubscription and no per-frame polling. | Pending Godot 4.8 C# compile/import/runtime validation. Physical-pixel mapping tests cover phone/tablet coordinate transforms; device rotation, immersive-bar and cutout behavior still need Realme X2 Pro acceptance. | No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Regional sky clouds and atmospheric fog now transition exponentially toward weather-specific target values instead of switching instantly. Target profiles remain differentiated (clear/rain/snow/blizzard/fog/toxic mist/ash/rift storm/eclipse), and the interpolation is bounded after resume hitches. | Pending C# compile, resource import and Godot runtime smoke on the same head as the live safe-area refresh. Physical mobile weather visuals and sustained frame-time remain device gates. | No APK. |

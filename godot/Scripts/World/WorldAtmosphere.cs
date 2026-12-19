@@ -19,6 +19,13 @@ public partial class WorldAtmosphere : Node
     private double _weatherClock;
     private Color _nightSky;
     private Color _daySky;
+    private string _weatherProfile = "";
+    private bool _weatherProfileInitialized;
+    private float _targetCloudCoverage = .22f;
+    private float _smoothedCloudCoverage = .22f;
+    private float _targetWeatherFog = 1f;
+    private float _smoothedWeatherFog = 1f;
+    private const float WeatherTransitionResponse = 1.2f;
 
     public override void _Ready()
     {
@@ -85,6 +92,9 @@ public partial class WorldAtmosphere : Node
         _skyMaterial?.SetShaderParameter("night_horizon_color", _nightSky.Lightened(.08f));
         _skyMaterial?.SetShaderParameter("twilight_color", region.FogColor.Lightened(.34f));
         _skyMaterial?.SetShaderParameter("sky_time_phase", region.Id.Sum(character => character) * .013f);
+        if (WorldService.Instance is not null &&
+            GodotObject.IsInstanceValid(WorldService.Instance))
+            SetWeatherTargets(WorldService.Instance.CurrentWeather, snap: true);
         ApplyTimeOfDay();
     }
 
@@ -156,6 +166,8 @@ public partial class WorldAtmosphere : Node
                 WorldService.Instance.SetWeather(next);
             }
         }
+
+        UpdateWeatherTransition((float)delta);
         ApplyTimeOfDay();
     }
 
@@ -172,8 +184,30 @@ public partial class WorldAtmosphere : Node
         _environment.BackgroundColor = _nightSky.Lerp(_daySky, daylight);
         _environment.AmbientLightColor = region.FogColor.Darkened(.2f).Lerp(region.AmbientColor, daylight);
 
-        string weather = WorldService.Instance.CurrentWeather;
-        float cloudCoverage = weather switch
+        _skyMaterial?.SetShaderParameter("daylight", daylight);
+        _skyMaterial?.SetShaderParameter("twilight", twilight);
+        _skyMaterial?.SetShaderParameter("cloud_coverage", _smoothedCloudCoverage);
+        _skyMaterial?.SetShaderParameter("cloud_opacity", .48f + _smoothedCloudCoverage * .40f);
+        _skyMaterial?.SetShaderParameter("star_intensity", (1f - daylight) * (1f - twilight * .6f));
+        _skyMaterial?.SetShaderParameter("atmosphere_haze", Math.Clamp(region.FogDensity * 32f, .12f, .82f));
+        _environment.AmbientLightEnergy = .16f + daylight * .62f + twilight * .08f;
+
+        _environment.FogEnabled = true;
+        _environment.FogLightColor = region.FogColor.Darkened(.22f).Lerp(region.FogColor, daylight);
+        _environment.FogDensity = region.FogDensity * _smoothedWeatherFog;
+
+        if (_sun is not null)
+        {
+            _sun.RotationDegrees = new Vector3(-((hour - 6f) / 24f) * 360f, -28f, 0);
+            _skyMaterial?.SetShaderParameter("sun_direction", -_sun.GlobalBasis.Z.Normalized());
+            _sun.LightEnergy = .04f + daylight * 1.18f;
+            _sun.ShadowEnabled = daylight > .22f;
+        }
+    }
+
+
+    public static float GetTargetCloudCoverage(string weatherId) =>
+        NormalizeWeatherId(weatherId) switch
         {
             "clear" => .22f,
             "wind" => .34f,
@@ -186,15 +220,9 @@ public partial class WorldAtmosphere : Node
             "rift_storm" or "eclipse" => .96f,
             _ => .38f
         };
-        _skyMaterial?.SetShaderParameter("daylight", daylight);
-        _skyMaterial?.SetShaderParameter("twilight", twilight);
-        _skyMaterial?.SetShaderParameter("cloud_coverage", cloudCoverage);
-        _skyMaterial?.SetShaderParameter("cloud_opacity", .48f + cloudCoverage * .40f);
-        _skyMaterial?.SetShaderParameter("star_intensity", (1f - daylight) * (1f - twilight * .6f));
-        _skyMaterial?.SetShaderParameter("atmosphere_haze", Math.Clamp(region.FogDensity * 32f, .12f, .82f));
-        _environment.AmbientLightEnergy = .16f + daylight * .62f + twilight * .08f;
 
-        float weatherFog = WorldService.Instance.CurrentWeather switch
+    public static float GetTargetWeatherFogMultiplier(string weatherId) =>
+        NormalizeWeatherId(weatherId) switch
         {
             "fog" => 1.85f,
             "rift_storm" => 1.6f,
@@ -207,17 +235,63 @@ public partial class WorldAtmosphere : Node
             "snow" => 1.18f,
             _ => 1f
         };
-        _environment.FogEnabled = true;
-        _environment.FogLightColor = region.FogColor.Darkened(.22f).Lerp(region.FogColor, daylight);
-        _environment.FogDensity = region.FogDensity * weatherFog;
 
-        if (_sun is not null)
+    /// <summary>
+    /// Frame-rate-independent exponential easing for cloud opacity/fog. Delta is
+    /// bounded so a resume hitch cannot instantly pop the full weather transition.
+    /// </summary>
+    public static float SmoothWeatherParameter(
+        float current, float target, float delta, float response = WeatherTransitionResponse)
+    {
+        if (!float.IsFinite(target))
+            return float.IsFinite(current) ? current : 0f;
+        if (!float.IsFinite(current))
+            current = target;
+
+        float safeDelta = Mathf.Clamp(float.IsFinite(delta) ? delta : 0f, 0f, .25f);
+        float safeResponse = Mathf.Clamp(
+            float.IsFinite(response) ? response : WeatherTransitionResponse,
+            .1f, 8f);
+        float blend = 1f - MathF.Exp(-safeResponse * safeDelta);
+        return Mathf.Lerp(current, target, blend);
+    }
+
+    private static string NormalizeWeatherId(string weatherId) =>
+        (weatherId ?? "").Trim().ToLowerInvariant();
+
+    private void SetWeatherTargets(string weatherId, bool snap)
+    {
+        string normalized = NormalizeWeatherId(weatherId);
+        if (string.IsNullOrEmpty(normalized))
+            normalized = "clear";
+
+        if (string.Equals(_weatherProfile, normalized, StringComparison.Ordinal) &&
+            _weatherProfileInitialized)
+            return;
+
+        _weatherProfile = normalized;
+        _targetCloudCoverage = GetTargetCloudCoverage(normalized);
+        _targetWeatherFog = GetTargetWeatherFogMultiplier(normalized);
+
+        if (snap || !_weatherProfileInitialized)
         {
-            _sun.RotationDegrees = new Vector3(-((hour - 6f) / 24f) * 360f, -28f, 0);
-            _skyMaterial?.SetShaderParameter("sun_direction", -_sun.GlobalBasis.Z.Normalized());
-            _sun.LightEnergy = .04f + daylight * 1.18f;
-            _sun.ShadowEnabled = daylight > .22f;
+            _smoothedCloudCoverage = _targetCloudCoverage;
+            _smoothedWeatherFog = _targetWeatherFog;
         }
+        _weatherProfileInitialized = true;
+    }
+
+    private void UpdateWeatherTransition(float delta)
+    {
+        string weather = WorldService.Instance.CurrentWeather;
+        if (!_weatherProfileInitialized ||
+            !string.Equals(_weatherProfile, NormalizeWeatherId(weather), StringComparison.Ordinal))
+            SetWeatherTargets(weather, snap: !_weatherProfileInitialized);
+
+        _smoothedCloudCoverage = SmoothWeatherParameter(
+            _smoothedCloudCoverage, _targetCloudCoverage, delta);
+        _smoothedWeatherFog = SmoothWeatherParameter(
+            _smoothedWeatherFog, _targetWeatherFog, delta);
     }
 
     public override void _ExitTree()

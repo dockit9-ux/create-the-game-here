@@ -185,6 +185,19 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("shader_type sky", shader)
         self.assertIn("void sky()", shader)
 
+    def test_regional_weather_clouds_and_fog_use_frame_rate_independent_smoothing(self):
+        atmosphere = read("godot/Scripts/World/WorldAtmosphere.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("SmoothWeatherParameter(", atmosphere)
+        self.assertIn("UpdateWeatherTransition((float)delta)", atmosphere)
+        self.assertIn("GetTargetCloudCoverage(", atmosphere)
+        self.assertIn("GetTargetWeatherFogMultiplier(", atmosphere)
+        self.assertIn("_smoothedCloudCoverage", atmosphere)
+        self.assertIn("_smoothedWeatherFog", atmosphere)
+        self.assertNotIn("float weatherFog = WorldService.Instance.CurrentWeather switch", atmosphere)
+        self.assertNotIn("float cloudCoverage = weather switch", atmosphere)
+        self.assertIn("weather_cloud_and_fog_profiles_transition_smoothly_without_visual_pops", runner)
+
     def test_android_app_focus_pause_resume_and_low_memory_use_durable_save_and_audio_lifecycle(self):
         save = read("godot/Scripts/Systems/SaveService.cs")
         audio = read("godot/Scripts/Systems/AudioManager.cs")

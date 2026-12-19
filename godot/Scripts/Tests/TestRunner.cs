@@ -371,6 +371,19 @@ public partial class TestRunner : Node
             !weatherFx.HasActiveParticles && weatherFx.ActiveParticleBudget == 0;
         Check(rainProfile && snowProfile && riftProfile && clearProfile,
             "regional_mobile_weather_profiles_switch_rain_snow_rift_storm_and_clear_with_bounded_gpu_particle_budgets");
+        float clearCloud = WorldAtmosphere.GetTargetCloudCoverage("clear");
+        float rainCloud = WorldAtmosphere.GetTargetCloudCoverage("rain");
+        float firstBlend = WorldAtmosphere.SmoothWeatherParameter(clearCloud, rainCloud, .25f);
+        float secondBlend = WorldAtmosphere.SmoothWeatherParameter(firstBlend, rainCloud, .25f);
+        float settledBlend = WorldAtmosphere.SmoothWeatherParameter(secondBlend, rainCloud, 8f);
+        float fogTarget = WorldAtmosphere.GetTargetWeatherFogMultiplier("fog");
+        float fogFirstBlend = WorldAtmosphere.SmoothWeatherParameter(1f, fogTarget, .25f);
+        Check(clearCloud < firstBlend && firstBlend < secondBlend &&
+            secondBlend < rainCloud && Math.Abs(settledBlend - rainCloud) < .002f &&
+            fogFirstBlend > 1f && fogFirstBlend < fogTarget &&
+            WorldAtmosphere.GetTargetCloudCoverage("rift_storm") >
+                WorldAtmosphere.GetTargetCloudCoverage("rain"),
+            "weather_cloud_and_fog_profiles_transition_smoothly_without_visual_pops");
         weatherHost.Free();
 
         var invalidDamage = new DamageInfo(
