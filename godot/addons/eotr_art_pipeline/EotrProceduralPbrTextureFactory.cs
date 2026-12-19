@@ -92,6 +92,9 @@ public static class EotrProceduralPbrTextureFactory
                         ? ValueNoise(u, v, 8, 40, seed + 317)
                         : fine;
 
+                float weave = .5f + .5f *
+                    MathF.Sin(u * resolution * .82f) *
+                    MathF.Sin(v * resolution * .82f);
                 float pattern = family switch
                 {
                     "stone" => .66f * broad + .18f * fine + .10f * micro + .06f * ultraFine,
@@ -100,6 +103,9 @@ public static class EotrProceduralPbrTextureFactory
                     "foliage" => .47f * broad + .26f * fine + .18f * micro + .09f * ultraFine,
                     "metal" => .72f * grain + .20f * micro + .08f * ultraFine,
                     "crystal" => .48f * broad + .31f * fine + .15f * micro + .06f * ultraFine,
+                    "skin" => .58f * broad + .25f * fine + .12f * micro + .05f * ultraFine,
+                    "cloth" => .43f * broad + .20f * fine + .14f * micro +
+                        .10f * ultraFine + .13f * weave,
                     _ => .59f * broad + .23f * fine + .12f * micro + .06f * ultraFine
                 };
 
@@ -109,6 +115,10 @@ public static class EotrProceduralPbrTextureFactory
                     albedo *= 1f - vein * (family == "crystal" ? .11f : .045f);
                 if (family == "bark")
                     albedo *= .88f + grain * .21f;
+                if (family == "skin")
+                    albedo *= .94f + (broad - .5f) * .11f + (micro - .5f) * .045f;
+                if (family == "cloth")
+                    albedo *= .91f + weave * .13f;
 
                 albedoImage.SetPixel(x, y, new Color(
                     Mathf.Clamp(albedo * (1f + (fine - .5f) * .055f), 0f, 1f),
@@ -209,6 +219,20 @@ public static class EotrProceduralPbrTextureFactory
                 .17f * ValueNoise(u, v, 47, 47, seed + 97);
         }
 
+        if (family == "skin")
+        {
+            return .62f * ValueNoise(u, v, 5, 5, seed) +
+                .25f * ValueNoise(u, v, 28, 28, seed + 61) +
+                .13f * ValueNoise(u, v, 84, 84, seed + 109);
+        }
+
+        if (family == "cloth")
+        {
+            return .46f * ValueNoise(u, v, 8, 64, seed) +
+                .31f * ValueNoise(u, v, 22, 144, seed + 83) +
+                .23f * ValueNoise(u, v, 58, 224, seed + 137);
+        }
+
         return .56f * ValueNoise(u, v, 4, 4, seed) +
             .27f * ValueNoise(u, v, 12, 12, seed + 17) +
             .17f * ValueNoise(u, v, 32, 32, seed + 43);
@@ -267,6 +291,8 @@ public static class EotrProceduralPbrTextureFactory
             "foliage" => (.77f, .82f, 0f, .10f),
             "metal" => (.93f, .34f, .78f, .035f),
             "crystal" => (.89f, .22f, .17f, .12f),
+            "skin" => (.91f, .72f, .015f, .035f),
+            "cloth" => (.85f, .88f, .01f, .075f),
             _ => (.84f, .82f, .02f, .15f)
         };
     }
@@ -289,8 +315,8 @@ public static class EotrProceduralPbrTextureFactory
     private static string NormalizeFamily(string value) =>
         value?.Trim().ToLowerInvariant() switch
         {
-            "terrain" or "stone" or "bark" or "foliage" or "metal" or "crystal" =>
-                value.Trim().ToLowerInvariant(),
+            "terrain" or "stone" or "bark" or "foliage" or "metal" or "crystal" or
+                "skin" or "cloth" => value.Trim().ToLowerInvariant(),
             _ => "stone"
         };
 }
