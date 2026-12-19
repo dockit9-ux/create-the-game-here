@@ -3127,6 +3127,48 @@ public partial class TestRunner : Node
                     }
                 }
 
+                SpringBoneSimulator3D? hairSpringSimulator =
+                    FindDescendants<SpringBoneSimulator3D>(heroRoot)
+                        .FirstOrDefault(item => item.Name == "EOTR_AAA_HairSpringSimulator");
+                bool hairSpringChainsConfigured = animationDriver.HasHairSecondaryMotion &&
+                    hairSpringSimulator is not null &&
+                    hairSpringSimulator.GetCenterBoneName(0) == "Head" &&
+                    hairSpringSimulator.GetCenterBoneName(1) == "Head";
+                bool hairSpringRespondsToExternalForce = false;
+                if (hairSpringChainsConfigured && hairSpringSimulator is not null &&
+                    heroSkeleton is not null)
+                {
+                    int leftSpringBone = heroSkeleton.FindBone("Hair_Back_L_02");
+                    int rightSpringBone = heroSkeleton.FindBone("Hair_Back_R_02");
+                    if (leftSpringBone >= 0 && rightSpringBone >= 0)
+                    {
+                        Quaternion leftSpringBefore =
+                            heroSkeleton.GetBonePoseRotation(leftSpringBone);
+                        Quaternion rightSpringBefore =
+                            heroSkeleton.GetBonePoseRotation(rightSpringBone);
+                        // External force is temporary and only used to prove that the
+                        // imported hair chains are actively simulated by the engine.
+                        hairSpringSimulator.ExternalForce = new Vector3(4f, .35f, 2f);
+                        for (int frame = 0; frame < 18; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        Quaternion leftSpringAfter =
+                            heroSkeleton.GetBonePoseRotation(leftSpringBone);
+                        Quaternion rightSpringAfter =
+                            heroSkeleton.GetBonePoseRotation(rightSpringBone);
+                        float leftSpringAngle = leftSpringBefore.AngleTo(leftSpringAfter);
+                        float rightSpringAngle = rightSpringBefore.AngleTo(rightSpringAfter);
+                        hairSpringRespondsToExternalForce =
+                            leftSpringAngle > .002f && rightSpringAngle > .002f &&
+                            leftSpringAngle < .85f && rightSpringAngle < .85f;
+                        hairSpringSimulator.ExternalForce = Vector3.Zero;
+                        hairSpringSimulator.Reset();
+                        GD.Print($"[EOTR][HAIR_SPRING_TEST] configured={hairSpringChainsConfigured}; " +
+                            $"leftAngle={leftSpringAngle:F4}; rightAngle={rightSpringAngle:F4}; " +
+                            $"jointCounts={hairSpringSimulator.GetJointCount(0)}/" +
+                            $"{hairSpringSimulator.GetJointCount(1)}.");
+                    }
+                }
+
                 string[] formTransformationClips =
                 [
                     "Cinematic_Transform_RiftAwakening",
@@ -3167,6 +3209,7 @@ public partial class TestRunner : Node
                     hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
                     hasFormSpecificTransformationClipSet && formTransformationsUseFullBodyLayer &&
                     hasWindDrivenVisualDetailLayer &&
+                    hairSpringChainsConfigured && hairSpringRespondsToExternalForce &&
                     completeWeaponClipSet && weaponResolversMatch && hasCompleteWeaponVisualSet &&
                     everyWeaponVisualCanBeEquipped && defaultWeaponVisualRestored &&
                     hasCompleteWeaponTrailSet && weaponTrailWaitsForWindup &&
@@ -3192,6 +3235,7 @@ public partial class TestRunner : Node
                     $"formTransformClips={hasFormSpecificTransformationClipSet}; " +
                     $"formTransformFullBody={formTransformationsUseFullBodyLayer}; " +
                     $"windClothPieces={animationDriver.VisualDetailPieceCount}; " +
+                    $"hairSpring={hairSpringChainsConfigured}/{hairSpringRespondsToExternalForce}; " +
                     $"handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
                     $"weaponVisuals={hasCompleteWeaponVisualSet}/{animationDriver.AvailableWeaponVisualCount}; " +
                     $"weaponMeshesSkinned={everyWeaponVisualIsSkinned}/{importedWeaponMeshes.Length}; " +

@@ -54,6 +54,7 @@ public partial class HeroAnimationDriver : Node
     private string _locomotion = "Idle";
     private Vector2 _blendPosition;
     private Skeleton3D? _boundSkeleton;
+    private SpringBoneSimulator3D? _hairSpringSimulator;
     private TwoBoneIK3D? _footPlacementModifier;
     private Node3D? _footTargetsRoot;
     private PlayerCharacter? _ikPlayer;
@@ -144,6 +145,17 @@ public partial class HeroAnimationDriver : Node
     public bool IsUpperBodyActionActive => _upperActionLocked;
     public int UpperBodyFilterTrackCount => _upperBodyFilterTrackCount;
     public int VisualDetailPieceCount => _visualDetailPieceCount;
+    public bool HasHairSecondaryMotion =>
+        _hairSpringSimulator is not null &&
+        GodotObject.IsInstanceValid(_hairSpringSimulator) &&
+        _hairSpringSimulator.Active &&
+        _hairSpringSimulator.SettingCount == 2 &&
+        _hairSpringSimulator.GetRootBoneName(0) == "Hair_Back_L_01" &&
+        _hairSpringSimulator.GetEndBoneName(0) == "Hair_Back_L_03" &&
+        _hairSpringSimulator.GetRootBoneName(1) == "Hair_Back_R_01" &&
+        _hairSpringSimulator.GetEndBoneName(1) == "Hair_Back_R_03" &&
+        _hairSpringSimulator.GetJointCount(0) >= 2 &&
+        _hairSpringSimulator.GetJointCount(1) >= 2;
     public IReadOnlyCollection<string> UpperBodyMatchedBoneNames =>
         _upperBodyMatchedBoneNames;
     public string MatchedUpperBodyBoneNames =>
@@ -214,6 +226,7 @@ public partial class HeroAnimationDriver : Node
         _footPlacementModifier = null;
         _footTargetsRoot = null;
         _boundSkeleton = null;
+        _hairSpringSimulator = null;
         _ikPlayer = null;
         _footIkChains.Clear();
         _facialLookTarget = null;
@@ -287,6 +300,7 @@ public partial class HeroAnimationDriver : Node
         CacheFacialEyeRig();
         SetupFootPlacementIK(originalModel);
         SetupHandPlacementIK(originalModel);
+        SetupHairSecondaryMotion();
         CacheWeaponVisuals(originalModel);
         SetupWeaponTrails();
         _playback!.Start(LocomotionState);
@@ -493,6 +507,60 @@ public partial class HeroAnimationDriver : Node
             text.Contains("awaken", StringComparison.Ordinal) ||
             text.Contains("reveal", StringComparison.Ordinal) ||
             text.StartsWith("dodge", StringComparison.Ordinal);
+    }
+
+    private void SetupHairSecondaryMotion()
+    {
+        _hairSpringSimulator = null;
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
+            return;
+
+        string[,] chains =
+        {
+            { "Hair_Back_L_01", "Hair_Back_L_03" },
+            { "Hair_Back_R_01", "Hair_Back_R_03" }
+        };
+        for (int chain = 0; chain < 2; chain++)
+        {
+            if (_boundSkeleton.FindBone(chains[chain, 0]) < 0 ||
+                _boundSkeleton.FindBone(chains[chain, 1]) < 0)
+            {
+                GD.PushWarning("[EOTR][HAIR_SPRING] Imported rig is missing a nape spring-bone chain.");
+                return;
+            }
+        }
+
+        var simulator = new SpringBoneSimulator3D
+        {
+            Name = "EOTR_AAA_HairSpringSimulator",
+            SettingCount = 2,
+            Active = false,
+            ExternalForce = Vector3.Zero
+        };
+        _boundSkeleton.AddChild(simulator);
+        // Match the arm/foot modifiers' deterministic physics callback phase.
+        _boundSkeleton.Set("modifier_callback_mode_process", 0);
+
+        for (int index = 0; index < 2; index++)
+        {
+            simulator.SetRootBoneName(index, chains[index, 0]);
+            simulator.SetEndBoneName(index, chains[index, 1]);
+            simulator.SetExtendEndBone(index, true);
+            simulator.SetEndBoneLength(index, .095f);
+            simulator.Set("settings/" + index + "/center_from", 2);
+            simulator.SetCenterBoneName(index, "Head");
+            simulator.SetStiffness(index, .78f);
+            simulator.SetDrag(index, .46f);
+            simulator.SetGravity(index, 0f);
+            simulator.SetGravityDirection(index, Vector3.Down);
+            simulator.SetRadius(index, .018f);
+            simulator.SetEnableAllChildCollisions(index, false);
+        }
+
+        simulator.Active = true;
+        simulator.Reset();
+        _hairSpringSimulator = simulator;
+        GD.Print("[EOTR][HAIR_SPRING] Native Godot spring simulation bound to both original nape chains.");
     }
 
     private void SetupHandPlacementIK(Node3D originalModel)

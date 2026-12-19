@@ -199,6 +199,15 @@ def create_armature(name):
         "Brow_R": ((0.078, -0.125, 2.235), (0.078, -0.205, 2.235), "Head"),
         "Eyelid_L": ((-0.078, -0.185, 2.205), (-0.078, -0.195, 2.165), "Head"),
         "Eyelid_R": ((0.078, -0.185, 2.205), (0.078, -0.195, 2.165), "Head"),
+        # Two three-joint nape chains are driven by Godot 4.8 SpringBoneSimulator3D.
+        # Their transforms are keyed by the normal clip exporter, then simulated after
+        # the AnimationTree to provide inertial hair follow-through on the same rig.
+        "Hair_Back_L_01": ((-0.078, 0.105, 2.17), (-0.090, 0.190, 2.04), "Head"),
+        "Hair_Back_L_02": ((-0.090, 0.190, 2.04), (-0.125, 0.275, 1.90), "Hair_Back_L_01"),
+        "Hair_Back_L_03": ((-0.125, 0.275, 1.90), (-0.150, 0.335, 1.77), "Hair_Back_L_02"),
+        "Hair_Back_R_01": ((0.078, 0.105, 2.17), (0.090, 0.190, 2.04), "Head"),
+        "Hair_Back_R_02": ((0.090, 0.190, 2.04), (0.125, 0.275, 1.90), "Hair_Back_R_01"),
+        "Hair_Back_R_03": ((0.125, 0.275, 1.90), (0.150, 0.335, 1.77), "Hair_Back_R_02"),
         "LeftShoulder": ((0, 0, 1.78), (-0.34, 0, 1.76), "Chest"),
         "LeftUpperArm": ((-0.34, 0, 1.76), (-0.51, 0, 1.48), "LeftShoulder"),
         "LeftLowerArm": ((-0.51, 0, 1.48), (-0.63, 0, 1.20), "LeftUpperArm"),
@@ -940,16 +949,21 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
         parts.append(add_cylinder(object_name + "_" + name, a, b, radius, mat, top, bone, vertices))
     def torus(name, loc, major, minor, mat, bone, rotation=None):
         parts.append(add_torus(object_name + "_" + name, loc, major, minor, mat, bone, rotation))
-    def hair_piece(name, loc, scale, material, *, faceted=False, tilt=0.0):
+    def hair_piece(name, loc, scale, material, *, faceted=False, tilt=0.0, bone="Head"):
         full_name = object_name + "_" + name
-        part = add_ico(full_name, loc, scale, material, 2, "Head") if faceted else \
-            add_sphere(full_name, loc, scale, material, "Head", segments=28, rings=18)
+        part = add_ico(full_name, loc, scale, material, 2, bone) if faceted else \
+            add_sphere(full_name, loc, scale, material, bone, segments=28, rings=18)
         if abs(tilt) > 0.0001:
             part.rotation_euler[1] = tilt
             apply_transform(part)
         parts.append(part)
         hair_piece_names.append(name)
         return part
+
+    def hair_strand(name, start, end, radius, tip_radius, bone):
+        # A separate tapered segment follows one joint of the spring chain.
+        cyl(name, start, end, radius, hair_mat, bone, tip_radius, 12)
+        hair_piece_names.append(name)
 
     # Fully modelled humanoid base: connected anatomical volumes and articulated armour.
     sphere("Pelvis", (0, 0, 0.99), (0.23, 0.17, 0.17), body_mat, "Hips")
@@ -1034,9 +1048,21 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     hair_piece("Hair_SideLock_R", (0.169, -0.006, 2.132),
                (0.039, 0.083, 0.158), hair_mat, tilt=0.12)
     hair_piece("Hair_BackLock_L", (-0.078, 0.132, 2.101),
-               (0.071, 0.075, 0.151), hair_mat, tilt=-0.10)
+               (0.060, 0.065, 0.122), hair_mat, tilt=-0.10, bone="Hair_Back_L_01")
+    hair_strand("Hair_BackLock_L_Mid",
+                (-0.090, 0.190, 2.04), (-0.125, 0.275, 1.90),
+                0.050, 0.034, "Hair_Back_L_02")
+    hair_strand("Hair_BackLock_L_Tip",
+                (-0.125, 0.275, 1.90), (-0.150, 0.335, 1.77),
+                0.034, 0.010, "Hair_Back_L_03")
     hair_piece("Hair_BackLock_R", (0.078, 0.132, 2.101),
-               (0.071, 0.075, 0.151), hair_mat, tilt=0.10)
+               (0.060, 0.065, 0.122), hair_mat, tilt=0.10, bone="Hair_Back_R_01")
+    hair_strand("Hair_BackLock_R_Mid",
+                (0.090, 0.190, 2.04), (0.125, 0.275, 1.90),
+                0.050, 0.034, "Hair_Back_R_02")
+    hair_strand("Hair_BackLock_R_Tip",
+                (0.125, 0.275, 1.90), (0.150, 0.335, 1.77),
+                0.034, 0.010, "Hair_Back_R_03")
     hair_piece("Hair_TempleClip_L", (-0.176, -0.080, 2.236),
                (0.021, 0.019, 0.056), hair_accent_mat, faceted=True)
     hair_piece("Hair_TempleClip_R", (0.176, -0.080, 2.236),
@@ -1343,6 +1369,12 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     rig["eotr_hair_detail_count"] = len(hair_piece_names)
     rig["eotr_hair_detail_parts"] = json.dumps(
         hair_piece_names, separators=(",", ":"))
+    hair_spring_bones = [
+        "Hair_Back_L_01", "Hair_Back_L_02", "Hair_Back_L_03",
+        "Hair_Back_R_01", "Hair_Back_R_02", "Hair_Back_R_03",
+    ]
+    rig["eotr_hair_spring_bones"] = json.dumps(
+        hair_spring_bones, separators=(",", ":"))
     return rig, mesh, weapon_meshes, weapon_specs
 
 
@@ -1712,6 +1744,8 @@ def main():
             "hair_detail_count": int(rig.get("eotr_hair_detail_count", 0)),
             "hair_detail_parts": json.loads(
                 rig.get("eotr_hair_detail_parts", "[]")),
+            "hair_spring_bones": json.loads(
+                rig.get("eotr_hair_spring_bones", "[]")),
             "sha256": sha256(filepath),
         })
 

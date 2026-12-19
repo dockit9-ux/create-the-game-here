@@ -176,7 +176,13 @@ jobs:
               "Hair_Fringe_Left", "Hair_Fringe_Center", "Hair_Fringe_Right",
               "Hair_SideLock_L", "Hair_SideLock_R",
               "Hair_BackLock_L", "Hair_BackLock_R",
+              "Hair_BackLock_L_Mid", "Hair_BackLock_L_Tip",
+              "Hair_BackLock_R_Mid", "Hair_BackLock_R_Tip",
               "Hair_TempleClip_L", "Hair_TempleClip_R",
+          }
+          required_hair_spring_bones = {
+              "Hair_Back_L_01", "Hair_Back_L_02", "Hair_Back_L_03",
+              "Hair_Back_R_01", "Hair_Back_R_02", "Hair_Back_R_03",
           }
           for hero in heroes:
               hair_parts = set(hero.get("hair_detail_parts", []))
@@ -191,8 +197,10 @@ jobs:
               assert all_required_clips.issubset(clips), (hero["name"], clips)
               assert len(clips) >= 44, (hero["name"], len(clips))
               assert required_upper.issubset(set(hero["upper_body_animation_bones"])), hero["name"]
-              assert hero["bones"] >= 27 and hero["deforming_bones"] >= 26, hero["name"]
+              assert hero["bones"] >= 33 and hero["deforming_bones"] >= 32, hero["name"]
               rig_bones = set(hero["rig_bones"])
+              assert required_hair_spring_bones.issubset(rig_bones), (hero["name"], rig_bones)
+              assert set(hero.get("hair_spring_bones", [])) == required_hair_spring_bones, hero["name"]
               assert required_facial_bones.issubset(rig_bones), hero["name"]
               weapon_visuals = hero["weapon_visuals"]
               assert len(weapon_visuals) == 6, (hero["name"], weapon_visuals)

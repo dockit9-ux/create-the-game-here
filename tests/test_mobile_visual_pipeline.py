@@ -53,8 +53,14 @@ class MobileVisualPipelineTests(unittest.TestCase):
         }
         self.assertEqual(len(heroes), 4)
         for hero in heroes:
-            self.assertGreaterEqual(hero["bones"], 27)
-            self.assertGreaterEqual(hero["deforming_bones"], 26)
+            self.assertGreaterEqual(hero["bones"], 33)
+            self.assertGreaterEqual(hero["deforming_bones"], 32)
+            expected_hair_spring_bones = {
+                "Hair_Back_L_01", "Hair_Back_L_02", "Hair_Back_L_03",
+                "Hair_Back_R_01", "Hair_Back_R_02", "Hair_Back_R_03",
+            }
+            self.assertTrue(expected_hair_spring_bones.issubset(set(hero["rig_bones"])))
+            self.assertEqual(set(hero["hair_spring_bones"]), expected_hair_spring_bones)
             clips = set(hero["animation_clips"])
             self.assertEqual(len(clips), 44)
             self.assertTrue(common_clips.issubset(clips), (hero["form"], clips))
@@ -66,6 +72,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
                 "Hair_Fringe_Left", "Hair_Fringe_Center", "Hair_Fringe_Right",
                 "Hair_SideLock_L", "Hair_SideLock_R",
                 "Hair_BackLock_L", "Hair_BackLock_R",
+                "Hair_BackLock_L_Mid", "Hair_BackLock_L_Tip",
+                "Hair_BackLock_R_Mid", "Hair_BackLock_R_Tip",
                 "Hair_TempleClip_L", "Hair_TempleClip_R",
             }.issubset(hair_parts))
             expected_hair_styles = {
@@ -271,6 +279,30 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("sovereign_void_spires", generator)
         self.assertIn("required_hair_parts.issubset(hair_parts)", workflow)
         self.assertIn('hero.get("hair_style")', workflow)
+
+    def test_original_hero_exports_native_godot_secondary_hair_motion_chains(self):
+        generator = read("godot/art/source/generate_eotr_assets.py")
+        workflow = read(".github/workflows/blender-godot-hero-animation.yml")
+        driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        for bone in (
+            "Hair_Back_L_01", "Hair_Back_L_02", "Hair_Back_L_03",
+            "Hair_Back_R_01", "Hair_Back_R_02", "Hair_Back_R_03",
+        ):
+            self.assertIn(bone, generator)
+            self.assertIn(bone, workflow)
+        self.assertIn("hair_spring_bones", generator)
+        self.assertIn("SpringBoneSimulator3D", driver)
+        self.assertIn("SetRootBoneName", driver)
+        self.assertIn("SetEndBoneName", driver)
+        self.assertIn('SetCenterBoneName(index, "Head")', driver)
+        self.assertIn("SetStiffness(index, .78f)", driver)
+        self.assertIn("SetDrag(index, .46f)", driver)
+        self.assertIn("HasHairSecondaryMotion", driver)
+        self.assertIn("hairSpringRespondsToExternalForce", runner)
+        self.assertIn("hairSpringSimulator.ExternalForce", runner)
+        self.assertIn("hairSpringSimulator.Reset()", runner)
 
     def test_hero_import_builds_dedicated_skin_armour_and_energy_pbr_maps(self):
         factory = read("godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs")

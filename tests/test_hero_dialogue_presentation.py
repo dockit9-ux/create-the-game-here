@@ -107,6 +107,24 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("bothEyesFollowTarget", runner)
         self.assertIn("eyesReturnToRest", runner)
 
+    def test_original_hero_uses_native_spring_bone_simulator_for_weighted_nape_hair(self):
+        generator = read("godot/art/source/generate_eotr_assets.py")
+        driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn('"Hair_Back_L_02"', generator)
+        self.assertIn('"Hair_Back_R_02"', generator)
+        self.assertIn('bone="Hair_Back_L_01"', generator)
+        self.assertIn('"Hair_BackLock_L_Mid"', generator)
+        self.assertIn('"Hair_BackLock_R_Tip"', generator)
+        self.assertIn("SpringBoneSimulator3D", driver)
+        self.assertIn("SetupHairSecondaryMotion()", driver)
+        self.assertIn("simulator.SetExtendEndBone(index, true)", driver)
+        self.assertIn("simulator.SetEndBoneLength(index, .095f)", driver)
+        self.assertIn('simulator.Set("settings/" + index + "/center_from", 2)', driver)
+        self.assertIn("hairSpringRespondsToExternalForce", runner)
+        self.assertIn("leftSpringAngle > .002f && rightSpringAngle > .002f", runner)
+
     def test_enlarged_hero_fbx_files_are_tracked_as_derivatives_while_unity_sources_stay_immutable(self):
         manifest = json.loads(
             read("godot/metadata/GODOT_ASSET_TRANSFER.json")
