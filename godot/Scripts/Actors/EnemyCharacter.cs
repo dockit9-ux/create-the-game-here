@@ -356,6 +356,34 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
         _thinkClock = 0;
     }
 
+    /// <summary>
+    /// Applies biome and encounter pressure after the actor has initialized its
+    /// authored archetype. Clamping prevents imported content from producing
+    /// unbounded stats or breaking attack readability.
+    /// </summary>
+    public void ApplyEncounterScaling(
+        float healthMultiplier,
+        float damageMultiplier,
+        float movementMultiplier = 1f)
+    {
+        if (!IsAlive)
+            return;
+
+        static float SafeScale(float value) =>
+            float.IsFinite(value) ? Mathf.Clamp(value, .5f, 2.5f) : 1f;
+
+        float healthRatio = MaxHealth > .01f
+            ? Mathf.Clamp(Health / MaxHealth, .05f, 1f)
+            : 1f;
+        MaxHealth = Mathf.Clamp(
+            MaxHealth * SafeScale(healthMultiplier), 1f, 50_000f);
+        Health = Mathf.Clamp(MaxHealth * healthRatio, 1f, MaxHealth);
+        AttackDamage = Mathf.Clamp(
+            AttackDamage * SafeScale(damageMultiplier), 1f, 5_000f);
+        MoveSpeed = Mathf.Clamp(
+            MoveSpeed * SafeScale(movementMultiplier), .5f, 20f);
+    }
+
     public void ConfigurePatrol(IEnumerable<Vector3> route)
     {
         PatrolWaypoints.Clear();
