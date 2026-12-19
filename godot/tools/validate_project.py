@@ -194,7 +194,7 @@ def main() -> None:
         "HeroAnimationDriver" in opening_cinematic and
         "BindOriginalHero(hero)" in opening_cinematic and
         'PlayAction("Cinematic_RiftAwakening")' in opening_cinematic and
-        '"private AnimationPlayer" not in opening_cinematic and
+        '"private AnimationPlayer"' not in opening_cinematic and
         "PlayPreferredHeroClip" not in opening_cinematic,
         "opening cinematic uses the shared full-body hero animation, face, gaze and IK driver",
     )
