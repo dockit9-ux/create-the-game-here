@@ -112,22 +112,38 @@ public partial class RegionalNavigationBuilder : Node3D
 
         uint mapIteration = NavigationServer3D.MapGetIterationId(map);
         uint regionIteration = NavigationServer3D.RegionGetIterationId(region);
-        Vector3 regionSample = NavigationServer3D.RegionGetRandomPoint(
-            region, 1, uniformly: false);
-        Vector3 mapSample = NavigationServer3D.MapGetClosestPoint(map, regionSample);
-        Rid mapSampleOwner = NavigationServer3D.MapGetClosestPointOwner(map, regionSample);
-        bool regionRegistered = NavigationServer3D.MapGetRegions(map).Contains(region);
-        bool sampleIsValid = regionSample.LengthSquared() > .001f;
-        bool mergedMapOwnsSample = sampleIsValid &&
-            mapSampleOwner == region &&
-            mapSample.DistanceTo(regionSample) <= .75f;
         bool mapChangedAfterBake = mapIteration > _mapIterationBeforeBake;
         bool regionChangedAfterBake = regionIteration > _regionIterationBeforeBake;
+        bool mapSynchronized = mapChangedAfterBake && regionChangedAfterBake;
 
-        // Non-zero iteration IDs only prove that the map existed at some point.
+        // NavigationServer map queries before the first synchronization emit engine
+        // errors and return empty data. Do not query region ownership until the map
+        // and region have both advanced beyond their pre-bake iteration baselines.
+        bool regionRegistered = false;
+        bool sampleIsValid = false;
+        bool mergedMapOwnsSample = false;
+        Vector3 regionSample = Vector3.Zero;
+        Vector3 mapSample = Vector3.Zero;
+        Rid mapSampleOwner = default;
+        if (mapSynchronized)
+        {
+            regionRegistered = NavigationServer3D.MapGetRegions(map).Contains(region);
+            if (regionRegistered)
+            {
+                regionSample = NavigationServer3D.RegionGetRandomPoint(
+                    region, 1, uniformly: false);
+                mapSample = NavigationServer3D.MapGetClosestPoint(map, regionSample);
+                mapSampleOwner = NavigationServer3D.MapGetClosestPointOwner(map, regionSample);
+                sampleIsValid = regionSample.LengthSquared() > .001f;
+                mergedMapOwnsSample = sampleIsValid &&
+                    mapSampleOwner == region &&
+                    mapSample.DistanceTo(regionSample) <= .75f;
+            }
+        }
+
+        // Non-zero iteration IDs alone do not prove the map has a queryable surface.
         // Readiness requires a post-bake update and a working query on the merged map.
-        if (regionRegistered && mapChangedAfterBake && regionChangedAfterBake &&
-            mergedMapOwnsSample)
+        if (mapSynchronized && regionRegistered && mergedMapOwnsSample)
         {
             IsReady = true;
             SetPhysicsProcess(false);

@@ -37,7 +37,12 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn("_mapIterationBeforeBake", self.builder)
         self.assertIn("_regionIterationBeforeBake", self.builder)
         self.assertIn("MapGetClosestPointOwner", self.builder)
-        self.assertIn("regionRegistered && mapChangedAfterBake && regionChangedAfterBake", self.builder)
+        self.assertIn("bool mapSynchronized = mapChangedAfterBake && regionChangedAfterBake", self.builder)
+        self.assertIn("if (mapSynchronized)", self.builder)
+        self.assertIn("if (mapSynchronized && regionRegistered && mergedMapOwnsSample)", self.builder)
+        self.assertLess(
+            self.builder.index("if (mapSynchronized)"),
+            self.builder.index("NavigationServer3D.RegionGetRandomPoint("))
         self.assertIn("mergedMapOwnsSample", self.builder)
 
     def test_enemy_chase_patrol_and_roaming_use_navigation_agent_paths(self):

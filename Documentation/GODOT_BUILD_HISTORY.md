@@ -148,3 +148,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Regional sky clouds and atmospheric fog now transition exponentially toward weather-specific target values instead of switching instantly. Target profiles remain differentiated (clear/rain/snow/blizzard/fog/toxic mist/ash/rift storm/eclipse), and the interpolation is bounded after resume hitches. | Pending C# compile, resource import and Godot runtime smoke on the same head as the live safe-area refresh. Physical mobile weather visuals and sustained frame-time remain device gates. | No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Navigation readiness now waits for both map and region iteration IDs to advance before issuing any NavigationServer geometry query, eliminating pre-synchronization query errors. Hero visual-detail binding now explicitly validates Skeleton3D before passing it to the detail layer, removing the known nullable compiler warning. | Pending C# compile/import/runtime test; the expected route acceptance remains a registered region-owned sample and a valid path. | No APK. |

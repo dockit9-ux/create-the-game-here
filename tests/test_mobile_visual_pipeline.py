@@ -62,6 +62,8 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("LeftUpperArm", driver)
         self.assertIn("RightLowerArm", driver)
         self.assertIn("FILTER_DIAGNOSTIC", driver)
+        self.assertIn("if (_boundSkeleton is not { } boundSkeleton", driver)
+        self.assertIn("HeroVisualDetailLayer.Apply(\n            boundSkeleton", driver)
         self.assertIn("trackText.Split(':', StringSplitOptions.RemoveEmptyEntries)", driver)
         self.assertIn("GetBoneName", driver)
         self.assertIn("UpperActions", driver)

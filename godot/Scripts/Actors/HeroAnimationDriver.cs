@@ -191,8 +191,15 @@ public partial class HeroAnimationDriver : Node
             return;
         }
 
+        if (_boundSkeleton is not { } boundSkeleton ||
+            !GodotObject.IsInstanceValid(boundSkeleton))
+        {
+            GD.PushError($"Original FBX hero '{originalModel.Name}' has no valid Skeleton3D for visual detail binding.");
+            return;
+        }
+
         _visualDetailPieceCount = HeroVisualDetailLayer.Apply(
-            _boundSkeleton, originalModel.Name.ToString());
+            boundSkeleton, originalModel.Name.ToString());
         SetupFootPlacementIK(originalModel);
         _playback!.Start(LocomotionState);
         _upperPlayback!.Start(UpperIdleState);
