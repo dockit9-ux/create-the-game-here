@@ -3035,8 +3035,11 @@ public partial class TestRunner : Node
                             heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
                         Vector3 rightHandBefore = (heroSkeleton.GlobalTransform *
                             heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
-                        Vector3 leftHandGoal = leftHandBefore + new Vector3(-.08f, .05f, -.08f);
-                        Vector3 rightHandGoal = rightHandBefore + new Vector3(.08f, .05f, -.08f);
+                        // The acceptance pose mirrors the live dialogue gesture:
+                        // both hands travel slightly inward toward the chest, remaining
+                        // comfortably inside the two-bone arm's reachable workspace.
+                        Vector3 leftHandGoal = leftHandBefore + new Vector3(.06f, .035f, -.025f);
+                        Vector3 rightHandGoal = rightHandBefore + new Vector3(-.06f, .035f, -.025f);
                         Vector3 leftHandAfter = leftHandBefore;
                         Vector3 rightHandAfter = rightHandBefore;
                         bool leftModifierProcessed = false;
