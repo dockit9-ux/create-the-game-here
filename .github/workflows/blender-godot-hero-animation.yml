@@ -125,7 +125,8 @@ jobs:
           expected_clips = {
               "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
               "Transform", "Transform_End", "Block", "Parry", "HitReact",
-              "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"
+              "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
+              "Cinematic_RiftAwakening"
           }
           expected_facial_clips = {
               "Dialogue_Talk", "Facial_Blink", "Facial_Anger", "Facial_Surprise"
@@ -173,7 +174,7 @@ jobs:
                   {unique_finishers[hero["form"]]}
               )
               assert all_required_clips.issubset(clips), (hero["name"], clips)
-              assert len(clips) >= 39, (hero["name"], len(clips))
+              assert len(clips) >= 40, (hero["name"], len(clips))
               assert required_upper.issubset(set(hero["upper_body_animation_bones"])), hero["name"]
               assert hero["bones"] >= 27 and hero["deforming_bones"] >= 26, hero["name"]
               rig_bones = set(hero["rig_bones"])

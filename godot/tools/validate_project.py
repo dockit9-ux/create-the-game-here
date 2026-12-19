@@ -189,6 +189,14 @@ def main() -> None:
             "menu keeps original hero/environment FBX and limits generated geometry to additive light/particle presentation")
     require("BuildAncientSourceLights" in backdrop and "BuildAmbientMotes" in backdrop,
             "menu adds bounded atmosphere without replacing original world or character assets")
+    opening_cinematic = (ROOT / "Scripts/UI/OpeningCinematic.cs").read_text(encoding="utf-8")
+    require(
+        "HeroAnimationDriver" in opening_cinematic and
+        "BindOriginalHero(hero)" in opening_cinematic and
+        'PlayAction("Cinematic_RiftAwakening")' in opening_cinematic and
+        "_heroAnimation" not in opening_cinematic,
+        "opening cinematic uses the shared full-body hero animation, face, gaze and IK driver",
+    )
     world_builder = (ROOT / "Scripts/World/WorldBuilder.cs").read_text(encoding="utf-8")
     require("TemporaryRegionCollisionFallback" not in world_builder, "no generated floor substitute")
     require("CreateTemporaryFloorCollision" not in world_builder, "no fallback world collision")

@@ -2699,7 +2699,8 @@ public partial class TestRunner : Node
             [
                 "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
                 "Transform", "Transform_End", "Block", "Parry", "HitReact",
-                "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"
+                "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
+                "Cinematic_RiftAwakening"
             ];
             string[] requiredWeaponClips =
             [
@@ -2737,7 +2738,7 @@ public partial class TestRunner : Node
                 .FirstOrDefault();
             bool hasHumanoidRig = heroSkeleton is not null &&
                 heroSkeleton.GetBoneCount() >= 27;
-            bool hasClipLibrary = players.Count > 0 && clips.Length >= 39;
+            bool hasClipLibrary = players.Count > 0 && clips.Length >= 40;
             MeshInstance3D[] characterMeshes = FindDescendants<MeshInstance3D>(model).ToArray();
             bool HasCharacterMaterial(string category) =>
                 characterMeshes.Any(mesh =>
@@ -2785,6 +2786,8 @@ public partial class TestRunner : Node
                 bool hasHandPlacementIK = animationDriver.HasHandPlacementIK &&
                     animationDriver.HandIkChainCount == 2;
                 bool hasFacialRig = animationDriver.HasFacialEyeRig;
+                bool hasCinematicAwakeningClip =
+                    animationDriver.HasClip("Cinematic_RiftAwakening");
                 string[] weaponVisualStyles =
                 [
                     "single_sword", "dual_blades", "greatsword",
@@ -2880,10 +2883,27 @@ public partial class TestRunner : Node
                 animationDriver.ReleaseActionLock();
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+                bool cinematicActionStarts = hasCinematicAwakeningClip &&
+                    animationDriver.PlayAction("Cinematic_RiftAwakening");
+                if (cinematicActionStarts)
+                {
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+                bool cinematicActionUsesFullBodyLayer = cinematicActionStarts &&
+                    animationDriver.CurrentAnimationState == "Cinematic_RiftAwakening" &&
+                    animationDriver.IsActionLocked &&
+                    !animationDriver.IsUpperBodyActionActive;
+                animationDriver.ReleaseActionLock();
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
-                    hasHandPlacementIK && hasFacialRig && completeWeaponClipSet &&
-                    weaponResolversMatch && hasCompleteWeaponVisualSet &&
+                    hasHandPlacementIK && hasFacialRig &&
+                    hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
+                    completeWeaponClipSet && weaponResolversMatch && hasCompleteWeaponVisualSet &&
                     everyWeaponVisualCanBeEquipped && defaultWeaponVisualRestored &&
                     hasCompleteWeaponTrailSet && weaponTrailWaitsForWindup &&
                     spearTrailUsesRightHandOnly && dualBladeTrailAttackStarts &&
@@ -2898,7 +2918,9 @@ public partial class TestRunner : Node
                     $"blendPoints={animationDriver.LocomotionBlendPointCount}; " +
                     $"states={animationDriver.AnimationStateCount}; " +
                     $"clips={hasBaseClips}; weaponClips={completeWeaponClipSet}/{weaponResolversMatch}; " +
-                    $"faceRig={hasFacialRig}; handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
+                    $"faceRig={hasFacialRig}; cinematicClip={hasCinematicAwakeningClip}; " +
+                    $"cinematicFullBody={cinematicActionUsesFullBodyLayer}; " +
+                    $"handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
                     $"weaponVisuals={hasCompleteWeaponVisualSet}/{animationDriver.AvailableWeaponVisualCount}; " +
                     $"weaponMeshesSkinned={everyWeaponVisualIsSkinned}/{importedWeaponMeshes.Length}; " +
                     $"weaponSkinHands={weaponSkinBoneBindingsMatch}; " +

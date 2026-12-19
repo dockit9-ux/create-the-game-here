@@ -26,7 +26,8 @@ public partial class HeroAnimationDriver : Node
 
     private static readonly HashSet<string> FullBodyActionStates = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Dodge", "Victory", "Defeat", "Transform", "Transform_End"
+        "Dodge", "Victory", "Defeat", "Transform", "Transform_End",
+        "Cinematic_RiftAwakening"
     };
 
     private AnimationPlayer? _animationPlayer;

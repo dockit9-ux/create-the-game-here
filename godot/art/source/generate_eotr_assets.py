@@ -683,6 +683,25 @@ def create_hero_actions(rig, form_name):
              "LeftUpperArm": (8, 0, -15), "RightUpperArm": (8, 0, 15)}),
         (14, neutral)])
 
+    # A bespoke full-body opening performance: the hero gathers himself,
+    # rises into the Rift light, then turns his attention toward the disturbance.
+    # It is exported in every form so the shared presentation driver can rely on
+    # a stable clip contract instead of playing raw AnimationPlayer clips.
+    add_action(rig, "Cinematic_RiftAwakening", [
+        (1, {"Hips": (16, 0, 0), "Spine": (18, 0, 0),
+             "Chest": (11, 0, 0), "Head": (-16, 0, 0),
+             "LeftUpperArm": (-20, 0, -34), "RightUpperArm": (-20, 0, 34),
+             "LeftLowerArm": (-34, 0, -12), "RightLowerArm": (-34, 0, 12)}),
+        (12, {"Hips": (5, 0, 0), "Spine": (-8, 0, 0),
+              "Chest": (-3, 0, 0), "Head": (8, -4, 0),
+              "LeftUpperArm": (-38, 0, -58), "RightUpperArm": (-38, 0, 58),
+              "LeftLowerArm": (-18, 0, -8), "RightLowerArm": (-18, 0, 8)}),
+        (26, {"Hips": (0, 0, 0), "Spine": (3, -5, 0),
+              "Chest": (6, 8, 0), "Head": (-3, -16, 0),
+              "LeftUpperArm": (-12, 0, -26), "RightUpperArm": (-12, 0, 26),
+              "LeftLowerArm": (-8, 0, -5), "RightLowerArm": (-8, 0, 5)}),
+        (40, neutral)])
+
     block_pose = {
         "Hips": (-7, 0, 0), "Spine": (-8, 0, 0),
         "LeftUpperArm": (-42, 0, -38), "LeftLowerArm": (-58, 0, -15),

@@ -38,7 +38,9 @@ public partial class OpeningCinematic : Control
     private SubViewport? _viewport;
     private Camera3D? _camera;
     private Node3D? _cameraRig;
-    private AnimationPlayer? _heroAnimation;
+    private HeroAnimationDriver? _heroAnimationDriver;
+    private Node3D? _riftLookTarget;
+    private bool _riftRevealStarted;
     private Label? _caption;
     private Label? _chapter;
     private Label? _title;
@@ -155,8 +157,20 @@ public partial class OpeningCinematic : Control
 
         if (hero is not null)
         {
-            _heroAnimation = FindDescendant<AnimationPlayer>(hero);
-            PlayPreferredHeroClip("Idle", "idle", "RESET");
+            _riftLookTarget = new Node3D
+            {
+                Name = "RiftRevealLookTarget",
+                Position = new Vector3(-3.8f, 2.8f, -7.2f)
+            };
+            worldRoot.AddChild(_riftLookTarget);
+
+            _heroAnimationDriver = new HeroAnimationDriver
+            {
+                Name = "OpeningHeroAnimationDriver"
+            };
+            worldRoot.AddChild(_heroAnimationDriver);
+            _heroAnimationDriver.BindOriginalHero(hero);
+            _heroAnimationDriver.PlayLocomotionClip("Idle");
         }
 
         AddFiveSourceLights(worldRoot);
@@ -403,7 +417,50 @@ public partial class OpeningCinematic : Control
             new Vector3(-.75f, 2.05f, 7.4f), 4.8f);
         cameraTween.Parallel().TweenProperty(
             _cameraRig, new NodePath("rotation:y"), .28f, 4.8f);
-        cameraTween.TweenCallback(Callable.From(() => PlayPreferredHeroClip("LookAround", "Idle")));
+        cameraTween.TweenCallback(Callable.From(StartRiftRevealBeat));
+    }
+
+    private void StartRiftRevealBeat()
+    {
+        if (_riftRevealStarted || _finished ||
+            _heroAnimationDriver is null ||
+            !GodotObject.IsInstanceValid(_heroAnimationDriver))
+            return;
+
+        _riftRevealStarted = true;
+        _heroAnimationDriver.SetLookTarget(_riftLookTarget);
+        if (!_heroAnimationDriver.PlayAction("Cinematic_RiftAwakening"))
+        {
+            GD.PushWarning("[EOTR][CINEMATIC] Original hero rig has no Rift Awakening performance clip.");
+            return;
+        }
+
+        double awakeningDuration = Math.Clamp(
+            _heroAnimationDriver.GetClipLength("Cinematic_RiftAwakening", 1.6f),
+            1.0f, 3.0f);
+        Tween revealBeat = CreateTween();
+        revealBeat.TweenInterval(awakeningDuration + .18);
+        revealBeat.TweenCallback(Callable.From(() =>
+        {
+            if (_finished || _heroAnimationDriver is null ||
+                !GodotObject.IsInstanceValid(_heroAnimationDriver))
+                return;
+
+            _heroAnimationDriver.PlayFacialExpression("Facial_Surprise");
+            double expressionDuration = Math.Clamp(
+                _heroAnimationDriver.GetClipLength("Facial_Surprise", .55f), .25, 1.2);
+            Tween expressionBeat = CreateTween();
+            expressionBeat.TweenInterval(expressionDuration + .12);
+            expressionBeat.TweenCallback(Callable.From(() =>
+            {
+                if (_finished || _heroAnimationDriver is null ||
+                    !GodotObject.IsInstanceValid(_heroAnimationDriver))
+                    return;
+
+                _heroAnimationDriver.SetLookTarget(null);
+                _heroAnimationDriver.PlayLocomotionClip("Idle");
+            }));
+        }));
     }
 
     public override void _Process(double delta)
@@ -438,47 +495,6 @@ public partial class OpeningCinematic : Control
         }));
         tween.TweenProperty(_caption, new NodePath("modulate:a"), 1f, .34f)
             .SetDelay(.05f);
-    }
-
-    private void PlayPreferredHeroClip(params string[] preferred)
-    {
-        if (_heroAnimation is null)
-            return;
-
-        string[] names = _heroAnimation.GetAnimationList()
-            .Select(name => name.ToString()).ToArray();
-        foreach (string requested in preferred)
-        {
-            string? clip = names.FirstOrDefault(name =>
-                string.Equals(name, requested, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(CanonicalClipName(name), requested, StringComparison.OrdinalIgnoreCase));
-            if (clip is null)
-                continue;
-            _heroAnimation.Play(clip, customBlend: .22);
-            return;
-        }
-    }
-
-    private static T? FindDescendant<T>(Node root) where T : Node
-    {
-        if (root is T match)
-            return match;
-        foreach (Node child in root.GetChildren())
-        {
-            T? found = FindDescendant<T>(child);
-            if (found is not null)
-                return found;
-        }
-        return null;
-    }
-
-    private static string CanonicalClipName(string clipName)
-    {
-        int separator = Math.Max(clipName.LastIndexOf('|'),
-            Math.Max(clipName.LastIndexOf('/'), clipName.LastIndexOf(':')));
-        return separator >= 0 && separator < clipName.Length - 1
-            ? clipName[(separator + 1)..]
-            : clipName;
     }
 
     private void Finish()
