@@ -2579,6 +2579,7 @@ public partial class TestRunner : Node
         bool weatherEventWaveSpawned = false;
         int startSignalBefore = QuestService.Instance.SignalHistory.GetValueOrDefault(
             "world.regional_event.started");
+        QuestSnapshot weatherQuestSnapshot = QuestService.Instance.Capture();
 
         if (weatherGateClosed)
         {
@@ -2605,15 +2606,22 @@ public partial class TestRunner : Node
         bool eventSignalPublished =
             QuestService.Instance.SignalHistory.GetValueOrDefault("world.regional_event.started") ==
             startSignalBefore + (weatherEventStarted ? 1 : 0);
-        Check(weatherGateClosed && weatherGateOpened && weatherEventWaveSpawned && eventSignalPublished,
-            "regional_village_event_appears_only_in_its_weather_and_spawns_original_enemy_wave_when_started");
+        bool linkedQuestActivated = weatherEventStarted && weatherEvent is not null &&
+            QuestService.Instance.ActiveQuests.TryGetValue(
+                weatherEvent.LinkedQuestId, out QuestProgress? linkedQuestProgress) &&
+            linkedQuestProgress.ObjectiveProgress.Any(pair => pair.Value > 0);
+        Check(weatherGateClosed && weatherGateOpened && weatherEventWaveSpawned &&
+            eventSignalPublished && linkedQuestActivated,
+            "regional_village_event_requires_its_weather_spawns_original_enemies_and_activates_its_story_quest");
 
+        QuestService.Instance.Restore(weatherQuestSnapshot);
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool parentReleased = !GodotObject.IsInstanceValid(parent);
         return interactionSitesReady && cinematicReady &&
             cinematicLifetimeBounded && firstWaveSpawned && weatherGateClosed &&
-            weatherGateOpened && weatherEventWaveSpawned && eventSignalPublished && parentReleased;
+            weatherGateOpened && weatherEventWaveSpawned && eventSignalPublished &&
+            linkedQuestActivated && parentReleased;
     }
 
     private async Task<bool> TestBossPhaseTransitionFeedback()
