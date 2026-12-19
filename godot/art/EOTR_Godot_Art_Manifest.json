@@ -64,6 +64,7 @@
         "Attack_Sword_Light_3",
         "Block",
         "Cast",
+        "Cinematic_RiftAwakening",
         "Defeat",
         "Dialogue_Talk",
         "Dodge",
@@ -109,6 +110,7 @@
         "Dodge": 81,
         "Transform": 81,
         "Transform_End": 81,
+        "Cinematic_RiftAwakening": 81,
         "Block": 81,
         "Parry": 81,
         "HitReact": 81,
@@ -822,6 +824,35 @@
           "Root",
           "Spine"
         ],
+        "Cinematic_RiftAwakening": [
+          "Brow_L",
+          "Brow_R",
+          "Chest",
+          "Eye_L",
+          "Eye_R",
+          "Eyelid_L",
+          "Eyelid_R",
+          "Head",
+          "Hips",
+          "Jaw",
+          "LeftFoot",
+          "LeftHand",
+          "LeftLowerArm",
+          "LeftLowerLeg",
+          "LeftShoulder",
+          "LeftUpperArm",
+          "LeftUpperLeg",
+          "Neck",
+          "RightFoot",
+          "RightHand",
+          "RightLowerArm",
+          "RightLowerLeg",
+          "RightShoulder",
+          "RightUpperArm",
+          "RightUpperLeg",
+          "Root",
+          "Spine"
+        ],
         "Block": [
           "Brow_L",
           "Brow_R",
@@ -1326,7 +1357,7 @@
           "vertices": 876
         }
       ],
-      "sha256": "e64e31a1716d5364695bef0f74f6b39ccd8d002d2fe7d1ade2091bdf1f6df917"
+      "sha256": "061f44464df2287b309e008ee1ddc1bedb98464835f6ebdc96d01dfa5a99b521"
     },
     {
       "name": "EOTR_Hero_WildheartAscension",
@@ -1387,6 +1418,7 @@
         "Attack_Sword_Light_3",
         "Block",
         "Cast",
+        "Cinematic_RiftAwakening",
         "Defeat",
         "Dialogue_Talk",
         "Dodge",
@@ -1432,6 +1464,7 @@
         "Dodge": 81,
         "Transform": 81,
         "Transform_End": 81,
+        "Cinematic_RiftAwakening": 81,
         "Block": 81,
         "Parry": 81,
         "HitReact": 81,
@@ -2145,6 +2178,35 @@
           "Root",
           "Spine"
         ],
+        "Cinematic_RiftAwakening": [
+          "Brow_L",
+          "Brow_R",
+          "Chest",
+          "Eye_L",
+          "Eye_R",
+          "Eyelid_L",
+          "Eyelid_R",
+          "Head",
+          "Hips",
+          "Jaw",
+          "LeftFoot",
+          "LeftHand",
+          "LeftLowerArm",
+          "LeftLowerLeg",
+          "LeftShoulder",
+          "LeftUpperArm",
+          "LeftUpperLeg",
+          "Neck",
+          "RightFoot",
+          "RightHand",
+          "RightLowerArm",
+          "RightLowerLeg",
+          "RightShoulder",
+          "RightUpperArm",
+          "RightUpperLeg",
+          "Root",
+          "Spine"
+        ],
         "Block": [
           "Brow_L",
           "Brow_R",
@@ -2649,7 +2711,7 @@
           "vertices": 876
         }
       ],
-      "sha256": "dce92803dee2dcc1898af3c3f8c0712aa7cb360cebc4102c5fcebd029204b8ef"
+      "sha256": "bfde2c7a6b7f3c6886a44af6aae106d93efbda22122960f788b1c18acdd41fbf"
     },
     {
       "name": "EOTR_Hero_AstralAscendant",
@@ -2710,6 +2772,7 @@
         "Attack_Sword_Light_3",
         "Block",
         "Cast",
+        "Cinematic_RiftAwakening",
         "Defeat",
         "Dialogue_Talk",
         "Dodge",
@@ -2755,6 +2818,7 @@
         "Dodge": 81,
         "Transform": 81,
         "Transform_End": 81,
+        "Cinematic_RiftAwakening": 81,
         "Block": 81,
         "Parry": 81,
         "HitReact": 81,
@@ -3468,6 +3532,35 @@
           "Root",
           "Spine"
         ],
+        "Cinematic_RiftAwakening": [
+          "Brow_L",
+          "Brow_R",
+          "Chest",
+          "Eye_L",
+          "Eye_R",
+          "Eyelid_L",
+          "Eyelid_R",
+          "Head",
+          "Hips",
+          "Jaw",
+          "LeftFoot",
+          "LeftHand",
+          "LeftLowerArm",
+          "LeftLowerLeg",
+          "LeftShoulder",
+          "LeftUpperArm",
+          "LeftUpperLeg",
+          "Neck",
+          "RightFoot",
+          "RightHand",
+          "RightLowerArm",
+          "RightLowerLeg",
+          "RightShoulder",
+          "RightUpperArm",
+          "RightUpperLeg",
+          "Root",
+          "Spine"
+        ],
         "Block": [
           "Brow_L",
           "Brow_R",
@@ -3972,7 +4065,7 @@
           "vertices": 876
         }
       ],
-      "sha256": "0d68836b559d64a84c59ce1bd5f7ccd17bc6c05cc44cdbd53abd08799c492dd3"
+      "sha256": "b7c47ac4a15a3324878e047a2fbf07c33ece03c9dc72c71aca5aac7e8e67d01b"
     },
     {
       "name": "EOTR_Hero_RiftSovereign",
@@ -4033,6 +4126,7 @@
         "Attack_Sword_Light_3",
         "Block",
         "Cast",
+        "Cinematic_RiftAwakening",
         "Defeat",
         "Dialogue_Talk",
         "Dodge",
@@ -4078,6 +4172,7 @@
         "Dodge": 81,
         "Transform": 81,
         "Transform_End": 81,
+        "Cinematic_RiftAwakening": 81,
         "Block": 81,
         "Parry": 81,
         "HitReact": 81,
@@ -4791,6 +4886,35 @@
           "Root",
           "Spine"
         ],
+        "Cinematic_RiftAwakening": [
+          "Brow_L",
+          "Brow_R",
+          "Chest",
+          "Eye_L",
+          "Eye_R",
+          "Eyelid_L",
+          "Eyelid_R",
+          "Head",
+          "Hips",
+          "Jaw",
+          "LeftFoot",
+          "LeftHand",
+          "LeftLowerArm",
+          "LeftLowerLeg",
+          "LeftShoulder",
+          "LeftUpperArm",
+          "LeftUpperLeg",
+          "Neck",
+          "RightFoot",
+          "RightHand",
+          "RightLowerArm",
+          "RightLowerLeg",
+          "RightShoulder",
+          "RightUpperArm",
+          "RightUpperLeg",
+          "Root",
+          "Spine"
+        ],
         "Block": [
           "Brow_L",
           "Brow_R",
@@ -5295,7 +5419,7 @@
           "vertices": 876
         }
       ],
-      "sha256": "6270892e4efdf9640126f1ed2bac469cd145382234f0526d7e6faf3840ac8a94"
+      "sha256": "d294b72f35d9aa92afbd3e0e381225a6b78bdf255591ee6232d760256e9e9f53"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD0",
@@ -5317,7 +5441,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "0bf2469c7cfdfa15f22178629c272d79d18948543cb46ed24964efbb2be93bf9"
+      "sha256": "1dd0f0c1d88a0f0ab7a85201e1e535de648a7092b73af21cd0b59384f8b7b12f"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD1",
@@ -5339,7 +5463,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "6772f4298b3e80162c4304120391d0ac21d7f9de1ecae721e8549cba676d019e"
+      "sha256": "6f4e12bc26b5fa088fca4624320b6c4b78510bc6d4e75b13d673d0437dd9a67d"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD2",
@@ -5361,7 +5485,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "f345057c14550797b9605f974212f5dc7eabbe5b09d23960cba53a47bbc7e86f"
+      "sha256": "f954141d7e4f0c9044b8ac14f397664020bd306526ce3cfe3d693adf875f0171"
     },
     {
       "name": "EOTR_VerdantReach_TerrainCollision",
@@ -5369,12 +5493,12 @@
       "type": "terrain-collider",
       "vertices": 2025,
       "triangles": 3872,
-      "sha256": "4aea68c98d8915acb3f537dbd30548f2fa7ed65b302ee597a5d42af08ee708bd"
+      "sha256": "c6c1e55674a78bdfeb5cb8a0126d5848106edb11979fd45263d4390e58640e64"
     }
   ],
   "source_blend": {
     "path": "godot/art/source/EOTR_Art_Godot_Derived_Source.blend",
-    "size_bytes": 3292891,
-    "sha256": "6adae749db051d04f40862f894e718cbcc24a4df025cf7b6a9626188ef242ef4"
+    "size_bytes": 3317317,
+    "sha256": "896a4d0c056dbcdd2687a083e5c7753da4888fe4144efd4144a7d47158e0e9a8"
   }
 }
