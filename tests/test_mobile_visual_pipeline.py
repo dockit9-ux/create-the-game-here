@@ -29,6 +29,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "Dodge",
             "Transform", "Transform_End", "Block", "Parry", "HitReact",
             "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
+            "Cinematic_RiftAwakening",
         }
         weapon_clips = {
             "Attack_Sword_Light_1", "Attack_Sword_Light_2", "Attack_Sword_Light_3",
@@ -51,7 +52,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
             self.assertGreaterEqual(hero["bones"], 27)
             self.assertGreaterEqual(hero["deforming_bones"], 26)
             clips = set(hero["animation_clips"])
-            self.assertEqual(len(clips), 39)
+            self.assertEqual(len(clips), 40)
             self.assertTrue(common_clips.issubset(clips), (hero["form"], clips))
             self.assertTrue(facial_clips.issubset(clips), (hero["form"], clips))
             self.assertTrue(weapon_clips.issubset(clips), (hero["form"], clips))
