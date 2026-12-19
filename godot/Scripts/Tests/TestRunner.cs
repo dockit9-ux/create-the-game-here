@@ -1889,9 +1889,9 @@ public partial class TestRunner : Node
         int expectedSwordPrice = RegionalVillageBenefits.GetDiscountedPrice(
             GameCatalog.Weapons["weapon.single_sword"].UnlockCost, "verdant_reach");
         int discountedArmourPrice =
-            EquipmentService.Instance.GetArmourUnlockPrice("armour.iron_guard");
+            EquipmentService.Instance.GetArmourUnlockPrice("armour.rootguard");
         int expectedArmourPrice = RegionalVillageBenefits.GetDiscountedPrice(
-            GameCatalog.Armours["armour.iron_guard"].UnlockCost, "verdant_reach");
+            GameCatalog.Armours["armour.rootguard"].UnlockCost, "verdant_reach");
         int discountedWeaponUpgradePrice =
             EquipmentService.Instance.GetEquippedWeaponUpgradePrice();
         int discountedArmourUpgradePrice =
