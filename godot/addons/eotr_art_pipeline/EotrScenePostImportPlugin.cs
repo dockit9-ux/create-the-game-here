@@ -391,7 +391,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 material.SetShaderParameter("detail_strength",
                     isBody ? .055f : isEnergy ? .12f : .10f);
                 material.SetShaderParameter("normal_strength",
-                    standard.NormalEnabled ? .34f : .18f);
+                    standard.NormalEnabled ? .34f : isBody ? .25f : isEnergy ? .46f : .34f);
                 material.SetShaderParameter("backlight_color",
                     isBody ? new Color(.92f, .46f, .34f) : standard.AlbedoColor.Lightened(.12f));
                 material.SetShaderParameter("backlight_strength", isBody ? .18f : 0f);
@@ -412,22 +412,28 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 material.SetShaderParameter("instance_phase",
                     (float)((mesh.GetInstanceId() % 1009) * .00621 + surface * .173));
 
-                // Retain every authored texture channel; only the shading model changes.
-                if (standard.AlbedoTexture is Texture2D albedo)
-                {
-                    material.SetShaderParameter("albedo_texture", albedo);
-                    material.SetShaderParameter("use_albedo_texture", true);
-                }
-                if (standard.OrmTexture is Texture2D orm)
-                {
-                    material.SetShaderParameter("orm_texture", orm);
-                    material.SetShaderParameter("use_orm_texture", true);
-                }
-                if (standard.NormalEnabled && standard.NormalTexture is Texture2D normal)
-                {
-                    material.SetShaderParameter("normal_texture", normal);
-                    material.SetShaderParameter("use_normal_texture", true);
-                }
+                // Preserve authored maps where present. Missing channels are supplied by
+                // the deterministic, tileable hero PBR library: skin pores, forged metal
+                // grain or crystal-energy facets. This remains an additive Godot import
+                // derivative; no original Blender or Unity material source is rewritten.
+                string textureFamily = isBody ? "skin" : isEnergy ? "crystal" : "metal";
+                EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textureSet =
+                    EotrProceduralPbrTextureFactory.Get("verdant_reach", textureFamily, 512);
+                Texture2D albedoTexture = standard.AlbedoTexture ?? textureSet.Albedo;
+                Texture2D ormTexture = standard.OrmTexture ?? textureSet.Orm;
+                Texture2D normalTexture = standard.NormalEnabled &&
+                    standard.NormalTexture is Texture2D authoredNormal
+                        ? authoredNormal
+                        : textureSet.Normal;
+
+                material.SetShaderParameter("albedo_texture", albedoTexture);
+                material.SetShaderParameter("orm_texture", ormTexture);
+                material.SetShaderParameter("normal_texture", normalTexture);
+                material.SetShaderParameter("use_albedo_texture", true);
+                material.SetShaderParameter("use_orm_texture", true);
+                material.SetShaderParameter("use_normal_texture", true);
+                material.SetMeta("eotr_pbr_texture_set", "hero/" + textureFamily + "/512");
+                material.SetMeta("eotr_orm_channel_layout", "R=AO;G=Roughness;B=Metallic");
 
                 mesh.SetSurfaceOverrideMaterial(surface, material);
                 if (isBody) bodySurfaces++;
