@@ -549,8 +549,10 @@ public partial class HeroAnimationDriver : Node
             simulator.SetEndBoneLength(index, .095f);
             simulator.Set("settings/" + index + "/center_from", 2);
             simulator.SetCenterBoneName(index, "Head");
-            simulator.SetStiffness(index, .78f);
-            simulator.SetDrag(index, .46f);
+            // The nape chains should follow acceleration while resisting large
+            // overshoot; higher stiffness and drag keep motion cinematic but tidy.
+            simulator.SetStiffness(index, 1.10f);
+            simulator.SetDrag(index, .62f);
             simulator.SetGravity(index, 0f);
             simulator.SetGravityDirection(index, Vector3.Down);
             simulator.SetRadius(index, .018f);
