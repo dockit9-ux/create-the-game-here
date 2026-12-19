@@ -58,6 +58,11 @@ public partial class HeroAnimationDriver : Node
     private PlayerCharacter? _ikPlayer;
     private Node3D? _facialLookTarget;
     private readonly Dictionary<int, Quaternion> _eyeRestRotations = new();
+    private readonly Dictionary<int, Quaternion> _eyelidRestRotations = new();
+    private float _blinkTimer = 3.8f;
+    private float _blinkElapsed;
+    private bool _blinkActive;
+    private const float BlinkDurationSeconds = .18f;
     private readonly Dictionary<string, TwoBoneIK3D> _handIkModifiers =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Node3D> _handIkTargets =
@@ -82,7 +87,10 @@ public partial class HeroAnimationDriver : Node
         _handIkModifiers.Values.All(modifier =>
             GodotObject.IsInstanceValid(modifier) && modifier.Active);
     public int HandIkChainCount => _handIkModifiers.Count;
-    public bool HasFacialEyeRig => _eyeRestRotations.Count == 2;
+    public bool HasFacialEyeRig =>
+        _eyeRestRotations.Count == 2 && _eyelidRestRotations.Count == 2;
+    public bool IsBlinking => _blinkActive;
+
     public bool IsDialoguePresentationActive { get; private set; }
 
     public bool HasOriginalAnimationRig =>
@@ -170,6 +178,10 @@ public partial class HeroAnimationDriver : Node
         _footIkChains.Clear();
         _facialLookTarget = null;
         _eyeRestRotations.Clear();
+        _eyelidRestRotations.Clear();
+        _blinkTimer = 3.8f;
+        _blinkElapsed = 0f;
+        _blinkActive = false;
         _handIkModifiers.Clear();
         _handIkTargets.Clear();
         _handIkPoles.Clear();
@@ -508,8 +520,15 @@ public partial class HeroAnimationDriver : Node
                 _eyeRestRotations[index] = _boundSkeleton.GetBonePoseRotation(index);
         }
 
-        if (_eyeRestRotations.Count != 2)
-            GD.PushWarning("[EOTR][FACE] Original hero eye-gaze bones are incomplete; authored facial clips remain available.");
+        foreach (string boneName in new[] { "Eyelid_L", "Eyelid_R" })
+        {
+            int index = _boundSkeleton.FindBone(boneName);
+            if (index >= 0)
+                _eyelidRestRotations[index] = _boundSkeleton.GetBonePoseRotation(index);
+        }
+
+        if (!HasFacialEyeRig)
+            GD.PushWarning("[EOTR][FACE] Original hero eye-gaze/eyelid rig is incomplete; authored facial clips remain available.");
     }
 
     public void SetLookTarget(Node3D? target)
@@ -595,6 +614,60 @@ public partial class HeroAnimationDriver : Node
             return;
         foreach ((int boneIndex, Quaternion rotation) in _eyeRestRotations)
             _boundSkeleton.SetBonePoseRotation(boneIndex, rotation);
+        foreach ((int boneIndex, Quaternion rotation) in _eyelidRestRotations)
+            _boundSkeleton.SetBonePoseRotation(boneIndex, rotation);
+    }
+
+    private static float SmoothBlinkCurve(float value)
+    {
+        float safe = Mathf.Clamp(value, 0f, 1f);
+        return safe * safe * (3f - 2f * safe);
+    }
+
+    private void UpdateAutomaticBlink(float delta)
+    {
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            _eyelidRestRotations.Count != 2 || delta <= 0f)
+            return;
+
+        if (!_blinkActive)
+        {
+            _blinkTimer -= delta;
+            if (_blinkTimer > 0f)
+                return;
+            _blinkActive = true;
+            _blinkElapsed = 0f;
+        }
+
+        _blinkElapsed += delta;
+        float normalized = Mathf.Clamp(_blinkElapsed / BlinkDurationSeconds, 0f, 1f);
+        float closedWeight = normalized < .5f
+            ? SmoothBlinkCurve(normalized * 2f)
+            : 1f - SmoothBlinkCurve((normalized - .5f) * 2f);
+        Quaternion closeRotation = new Quaternion(
+            Vector3.Right, Mathf.DegToRad(26f));
+
+        foreach ((int boneIndex, Quaternion rest) in _eyelidRestRotations)
+            _boundSkeleton.SetBonePoseRotation(
+                boneIndex, rest.Slerp(rest * closeRotation, closedWeight));
+
+        if (normalized >= 1f)
+        {
+            _blinkActive = false;
+            _blinkElapsed = 0f;
+            _blinkTimer = 3.4f + GD.Randf() * 2.6f;
+            foreach ((int boneIndex, Quaternion rest) in _eyelidRestRotations)
+                _boundSkeleton.SetBonePoseRotation(boneIndex, rest);
+        }
+    }
+
+    /// <summary>Play a brief authored brow/jaw expression without replacing the hero rig.</summary>
+    public bool PlayFacialExpression(string expression)
+    {
+        if (!string.Equals(expression, "Facial_Anger", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(expression, "Facial_Surprise", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return PlayAction(expression);
     }
 
     private void UpdateFacialEyeGaze()
@@ -840,6 +913,7 @@ public partial class HeroAnimationDriver : Node
     public override void _Process(double delta)
     {
         UpdateFacialEyeGaze();
+        UpdateAutomaticBlink((float)delta);
         if (_actionLocked && _playback is not null &&
             GodotObject.IsInstanceValid(_playback) &&
             !string.IsNullOrEmpty(_lockedState) &&
