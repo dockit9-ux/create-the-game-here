@@ -1,5 +1,6 @@
 using Godot;
 using EchoesOfTheRift.Core;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Systems;
 
@@ -27,13 +28,50 @@ public partial class EquipmentService : Node
     public bool IsWeaponUnlocked(string id) => UnlockedWeapons.Contains(GameCatalog.NormalizeWeaponId(id));
     public bool IsArmourUnlocked(string id) => UnlockedArmours.Contains(GameCatalog.NormalizeArmourId(id));
 
+    public int GetWeaponUnlockPrice(string weaponId) =>
+        GameCatalog.Weapons.TryGetValue(
+            GameCatalog.NormalizeWeaponId(weaponId), out WeaponDefinition? weapon)
+            ? RegionalVillageBenefits.GetDiscountedPrice(
+                weapon.UnlockCost, GameState.Instance.CurrentRegion)
+            : -1;
+
+    public int GetArmourUnlockPrice(string armourId) =>
+        GameCatalog.Armours.TryGetValue(
+            GameCatalog.NormalizeArmourId(armourId), out ArmourDefinition? armour)
+            ? RegionalVillageBenefits.GetDiscountedPrice(
+                armour.UnlockCost, GameState.Instance.CurrentRegion)
+            : -1;
+
+    public int GetEquippedWeaponUpgradePrice()
+    {
+        string id = GameCatalog.NormalizeWeaponId(GameState.Instance.EquippedWeapon);
+        if (!GameCatalog.Weapons.TryGetValue(id, out WeaponDefinition? weapon))
+            return -1;
+        int level = WeaponUpgrades.GetValueOrDefault(id);
+        return level >= 5 ? -1 : RegionalVillageBenefits.GetDiscountedPrice(
+            weapon.UpgradeCostBase * (level + 1), GameState.Instance.CurrentRegion);
+    }
+
+    public int GetEquippedArmourUpgradePrice()
+    {
+        string id = GameCatalog.NormalizeArmourId(GameState.Instance.EquippedArmour);
+        if (!GameCatalog.Armours.TryGetValue(id, out ArmourDefinition? armour))
+            return -1;
+        int level = ArmourUpgrades.GetValueOrDefault(id);
+        return level >= armour.MaximumUpgradeLevel ? -1 :
+            RegionalVillageBenefits.GetDiscountedPrice(
+                armour.UpgradeCostBase * (level + 1), GameState.Instance.CurrentRegion);
+    }
+
     public bool TryUnlockWeapon(string weaponId)
     {
         string id = GameCatalog.NormalizeWeaponId(weaponId);
-        if (!GameCatalog.Weapons.TryGetValue(id, out WeaponDefinition? weapon) ||
-            UnlockedWeapons.Contains(id) || GameState.Instance.Currency < weapon.UnlockCost)
+        if (!GameCatalog.Weapons.ContainsKey(id) || UnlockedWeapons.Contains(id))
             return false;
-        GameState.Instance.Currency -= weapon.UnlockCost;
+        int price = GetWeaponUnlockPrice(id);
+        if (price < 0 || GameState.Instance.Currency < price)
+            return false;
+        GameState.Instance.Currency -= price;
         UnlockedWeapons.Add(id);
         Changed();
         return true;
@@ -54,8 +92,8 @@ public partial class EquipmentService : Node
         if (!GameCatalog.Weapons.TryGetValue(id, out WeaponDefinition? weapon) ||
             !UnlockedWeapons.Contains(id)) return false;
         int level = WeaponUpgrades.GetValueOrDefault(id);
-        int cost = weapon.UpgradeCostBase * (level + 1);
-        if (level >= 5 || GameState.Instance.Currency < cost) return false;
+        int cost = GetEquippedWeaponUpgradePrice();
+        if (level >= 5 || cost < 0 || GameState.Instance.Currency < cost) return false;
         GameState.Instance.Currency -= cost;
         WeaponUpgrades[id] = level + 1;
         Changed();
@@ -65,10 +103,12 @@ public partial class EquipmentService : Node
     public bool TryUnlockArmour(string armourId)
     {
         string id = GameCatalog.NormalizeArmourId(armourId);
-        if (!GameCatalog.Armours.TryGetValue(id, out ArmourDefinition? armour) ||
-            UnlockedArmours.Contains(id) || GameState.Instance.Currency < armour.UnlockCost)
+        if (!GameCatalog.Armours.ContainsKey(id) || UnlockedArmours.Contains(id))
             return false;
-        GameState.Instance.Currency -= armour.UnlockCost;
+        int price = GetArmourUnlockPrice(id);
+        if (price < 0 || GameState.Instance.Currency < price)
+            return false;
+        GameState.Instance.Currency -= price;
         UnlockedArmours.Add(id);
         Changed();
         return true;
@@ -90,8 +130,9 @@ public partial class EquipmentService : Node
         if (!GameCatalog.Armours.TryGetValue(id, out ArmourDefinition? armour) ||
             !UnlockedArmours.Contains(id)) return false;
         int level = ArmourUpgrades.GetValueOrDefault(id);
-        int cost = armour.UpgradeCostBase * (level + 1);
-        if (level >= armour.MaximumUpgradeLevel || GameState.Instance.Currency < cost) return false;
+        int cost = GetEquippedArmourUpgradePrice();
+        if (level >= armour.MaximumUpgradeLevel || cost < 0 ||
+            GameState.Instance.Currency < cost) return false;
         GameState.Instance.Currency -= cost;
         ArmourUpgrades[id] = level + 1;
         GameState.Instance.RecalculateResourceMaximums();
