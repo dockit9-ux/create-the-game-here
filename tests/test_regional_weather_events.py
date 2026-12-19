@@ -43,8 +43,9 @@ class RegionalWeatherEventTests(unittest.TestCase):
         self.assertIn("ActorSceneCatalog.HasEnemy", catalog)
         self.assertIn("SpawnWave(nextWave)", activity)
         self.assertIn("ApplyEncounterScaling", activity)
-        self.assertIn("world.regional_event.started", activity)
-        self.assertIn("world.regional_event.cleared", activity)
+        self.assertIn('"world.regional_event."', activity)
+        self.assertIn('signalPrefix + "started"', activity)
+        self.assertIn('signalPrefix + "cleared"', activity)
         self.assertIn("RegionalActivityPresentation.Spawn", activity)
 
     def test_village_protection_is_persistent_and_updates_quest_signal_history(self):
@@ -82,7 +83,7 @@ class RegionalWeatherEventTests(unittest.TestCase):
 
     def test_runtime_suite_checks_weather_gate_and_real_first_wave_spawning(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
-        self.assertIn("weatherSite.IsWeatherAvailable", runner)
+        self.assertIn("weatherSite!.IsWeatherAvailable", runner)
         self.assertIn("weatherSite.Interact(null!)", runner)
         self.assertIn("weatherEventWaveSpawned", runner)
         self.assertIn("GODOT_TESTS_FAILED=0", read(".github/workflows/godot-source-validation.yml"))
