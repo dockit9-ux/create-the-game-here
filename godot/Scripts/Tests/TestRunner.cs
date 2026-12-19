@@ -28,7 +28,7 @@ public partial class TestRunner : Node
             "regional_boss_phase_transitions_spawn_distinct_mobile_vfx_and_clean_up_on_schedule");
 
         Check(await TestRegionalWorldActivityComposition(),
-            "regional_world_activities_compose_into_all_five_biomes_with_bounded_cinematic_start_feedback");
+            "regional_world_activities_compose_into_all_five_biomes_with_weather_gated_village_events");
 
         bool regionalActivitiesValid = RegionalActivityCatalog.Validate(out string[] activityIssues);
         Check(regionalActivitiesValid && RegionalActivityCatalog.Total >= 19 &&
@@ -38,6 +38,47 @@ public partial class TestRunner : Node
             "five_regions_offer_nineteen_or_more_authored_multi_wave_activities_with_valid_original_enemy_rigs");
         if (activityIssues.Length > 0)
             GD.PushError("[EOTR][WORLD_ACTIVITY] " + string.Join(" | ", activityIssues));
+
+        bool weatherEventsValid = RegionalActivityCatalog.WeatherEventCount == 5 &&
+            RegionalActivityCatalog.Total >= 24 &&
+            RegionalActivityCatalog.TotalWaves >= 55 &&
+            GameCatalog.Regions.All(region =>
+                RegionalActivityCatalog.ForRegion(region.Id).Count(item =>
+                    item.Type == RegionalActivityType.WeatherCrisis) == 1);
+        Check(weatherEventsValid,
+            "five_villages_have_one_weather_bound_multi_wave_crisis_event_each");
+
+        bool npcReactionsValid = RegionalNpcReactionCatalog.Validate(out string[] reactionIssues);
+        Check(npcReactionsValid,
+            "ten_village_npcs_have_unique_bilingual_reactions_to_saved_protection_outcomes");
+        if (reactionIssues.Length > 0)
+            GD.PushError("[EOTR][NPC_REACTION] " + string.Join(" | ", reactionIssues));
+
+        bool allRegionalQuestsLinked = GameCatalog.Regions.All(region =>
+            GameCatalog.Quests.Values.Any(quest => quest.Objectives.Any(objective =>
+                objective.SignalId == RegionalActivityCatalog.VillageProtectedFlag(region.Id))));
+        Check(allRegionalQuestsLinked,
+            "all_five_regional_side_quest_chains_include_their_village_protection_story_outcome");
+
+        WorldSnapshot npcReactionWorldBefore = WorldService.Instance.Capture();
+        RegionalNpcReaction? reactionProbe = RegionalNpcReactionCatalog.All.FirstOrDefault(
+            reaction => reaction.RegionId == GameState.Instance.CurrentRegion);
+        bool reactionHiddenBeforeOutcome = reactionProbe is not null &&
+            !RegionalNpcReactionCatalog.TryGetCompletedReaction(
+                reactionProbe.NpcId, out _);
+        if (reactionProbe is not null)
+        {
+            WorldService.Instance.SetPersistentFlag(
+                RegionalActivityCatalog.VillageProtectedFlag(reactionProbe.RegionId), true);
+        }
+        bool reactionAppearsAfterOutcome = reactionProbe is not null &&
+            RegionalNpcReactionCatalog.TryGetCompletedReaction(
+                reactionProbe.NpcId, out DialogueLine eventReaction) &&
+            !string.IsNullOrWhiteSpace(eventReaction.Arabic) &&
+            !string.IsNullOrWhiteSpace(eventReaction.English);
+        WorldService.Instance.Restore(npcReactionWorldBefore);
+        Check(reactionHiddenBeforeOutcome && reactionAppearsAfterOutcome,
+            "settlement_npc_epilogue_unlocks_only_after_the_saved_village_protection_consequence");
 
         RegionDifficultyProfile[] difficultyCurve = GameCatalog.Regions
             .Select(region => RegionPopulationCatalog.DifficultyFor(region.Id))
@@ -2488,8 +2529,8 @@ public partial class TestRunner : Node
             RegionalActivityPresentation.StartLifetimeSeconds <= 1.0 &&
             RegionalActivityPresentation.CompletionLifetimeSeconds <= 1.5;
 
-        Check(interactionSitesReady && composedCount == 19,
-            "all_five_regions_compose_nineteen_interactive_persistent_multi_wave_activity_sites");
+        Check(interactionSitesReady && composedCount == 24,
+            "all_five_regions_compose_nineteen_exploration_sites_and_five_village_crisis_events");
         Check(cinematicReady && cinematicLifetimeBounded,
             "regional_activity_start_uses_mobile_sigils_gpu_sparks_and_unshadowed_light_with_bounded_lifetime");
 
@@ -2513,11 +2554,60 @@ public partial class TestRunner : Node
         Check(firstWaveSpawned,
             "interacting_with_a_regional_site_starts_its_first_wave_with_original_enemy_rigs");
 
+        string previousWeather = WorldService.Instance.CurrentWeather;
+        RegionDefinition currentRegion = WorldService.Instance.CurrentRegion;
+        RegionalActivityDefinition? weatherEvent = RegionalActivityCatalog
+            .ForRegion(currentRegion.Id)
+            .FirstOrDefault(item => item.Type == RegionalActivityType.WeatherCrisis);
+        string? activeWeather = weatherEvent?.RequiredWeatherIds?.FirstOrDefault();
+        string? inactiveWeather = currentRegion.Weather.FirstOrDefault(weather =>
+            weatherEvent?.RequiredWeatherIds?.Contains(weather, StringComparer.Ordinal) != true);
+        RegionalWorldActivityInteractable? weatherSite = weatherEvent is null
+            ? null
+            : activities.FirstOrDefault(item => item.ActivityId == weatherEvent.Id);
+
+        bool weatherGateClosed = weatherEvent is not null &&
+            inactiveWeather is not null && weatherSite is not null;
+        bool weatherGateOpened = false;
+        bool weatherEventStarted = false;
+        bool weatherEventWaveSpawned = false;
+        int startSignalBefore = QuestService.Instance.SignalHistory.GetValueOrDefault(
+            "world.regional_event.started");
+
+        if (weatherGateClosed)
+        {
+            WorldService.Instance.SetWeather(inactiveWeather!);
+            weatherGateClosed = !weatherSite!.IsWeatherAvailable &&
+                !weatherSite.CanInteract(null!);
+            WorldService.Instance.SetWeather(activeWeather!);
+            weatherGateOpened = weatherSite!.IsWeatherAvailable &&
+                weatherSite.CanInteract(null!);
+            weatherEventStarted = weatherGateOpened && weatherSite.Interact(null!);
+            string actorPrefix = "ActivityEnemy_" + weatherEvent!.Id.Replace('.', '_');
+            EnemyCharacter[] eventActors = parent.GetChildren()
+                .OfType<EnemyCharacter>()
+                .Where(actor => actor.Name.ToString().StartsWith(
+                    actorPrefix, StringComparison.Ordinal))
+                .ToArray();
+            weatherEventWaveSpawned = weatherEventStarted &&
+                weatherSite!.IsActive && weatherSite.ActiveWave == 1 &&
+                eventActors.Length == weatherEvent.Waves[0].Length &&
+                eventActors.All(actor => actor.IsInsideTree() && actor.HasOriginalActorVisual);
+        }
+
+        WorldService.Instance.SetWeather(previousWeather);
+        bool eventSignalPublished =
+            QuestService.Instance.SignalHistory.GetValueOrDefault("world.regional_event.started") ==
+            startSignalBefore + (weatherEventStarted ? 1 : 0);
+        Check(weatherGateClosed && weatherGateOpened && weatherEventWaveSpawned && eventSignalPublished,
+            "regional_village_event_appears_only_in_its_weather_and_spawns_original_enemy_wave_when_started");
+
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool parentReleased = !GodotObject.IsInstanceValid(parent);
         return interactionSitesReady && cinematicReady &&
-            cinematicLifetimeBounded && firstWaveSpawned && parentReleased;
+            cinematicLifetimeBounded && firstWaveSpawned && weatherGateClosed &&
+            weatherGateOpened && weatherEventWaveSpawned && eventSignalPublished && parentReleased;
     }
 
     private async Task<bool> TestBossPhaseTransitionFeedback()
