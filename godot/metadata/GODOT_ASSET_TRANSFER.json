@@ -284,7 +284,7 @@
           "git_blob_sha1": "71d33134390e20d6d36c9d07b77a7ea866ca90e6",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 75596,
-          "godot_git_blob_sha1": "3349610f3c01eef51321d6fa27049fe110aa0dc0"
+          "godot_git_blob_sha1": "96c11d30e5a9f4363fd3d84bcf732546f8c16ed1"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD0.fbx",
@@ -293,7 +293,7 @@
           "git_blob_sha1": "e3fa98e23de73ce389223bf03237b706a87ce6e1",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 577532,
-          "godot_git_blob_sha1": "67f406e59c821479fdc1a6b485c659403bfc4a76"
+          "godot_git_blob_sha1": "801d4d332b3100485fa16de42ad56ec7f907ae7d"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD1.fbx",
@@ -302,7 +302,7 @@
           "git_blob_sha1": "28f45bb2372fa178fbfd8b16e39b65e95c86374f",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 425740,
-          "godot_git_blob_sha1": "feeb0e562b0a24104aba788a4e3e384324c1fee2"
+          "godot_git_blob_sha1": "a0dfab31c6367feb3adee75c196d67ec4f7cef9e"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD2.fbx",
@@ -311,7 +311,7 @@
           "git_blob_sha1": "deb00a22a5fc9c7cfaf4b7a846debaf54e16728e",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 255660,
-          "godot_git_blob_sha1": "b9b00e8f258275b4c086a64557918e822c8f18fc"
+          "godot_git_blob_sha1": "0656d577356b15db37fa8a2f0fae29caad6b8d67"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Regions/drowned_mire/EOTR_DrownedMire_Environment_LOD0.fbx",
