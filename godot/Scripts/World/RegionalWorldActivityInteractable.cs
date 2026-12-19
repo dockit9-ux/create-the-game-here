@@ -27,6 +27,15 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
     public bool IsActive => _active;
     public bool IsCompleted => _completed;
     public bool HasPendingReward => _awaitingReward;
+    public bool IsRegionalWeatherEvent =>
+        _definition?.Type == RegionalActivityType.WeatherCrisis;
+    public bool IsWeatherAvailable =>
+        !IsRegionalWeatherEvent ||
+        (string.Equals(
+            GameCatalog.NormalizeRegionId(WorldService.Instance.CurrentRegion.Id),
+            _definition.RegionId, StringComparison.Ordinal) &&
+         RegionalActivityCatalog.IsWeatherEligible(
+            _definition, WorldService.Instance.CurrentWeather));
 
     public void Configure(RegionalActivityDefinition definition)
     {
@@ -53,13 +62,13 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
         _awaitingReward = !_completed && WorldService.Instance.HasPersistentFlag(
             RegionalActivityCatalog.PendingRewardFlag(_definition.Id));
         CreateMarkerVisual();
-        if (_completed && _markerVisual is not null)
-            _markerVisual.Visible = false;
+        UpdateMarkerVisibility();
         SetProcess(true);
     }
 
     public override void _Process(double delta)
     {
+        UpdateMarkerVisibility();
         if (_markerVisual is not null && GodotObject.IsInstanceValid(_markerVisual))
             _markerVisual.RotateY((float)delta * (_active ? 1.45f : .34f));
 
@@ -74,7 +83,10 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
         if (_waveDelay <= 0f)
         {
             _waveDelay = 1.15f;
-            QuestSignalBus.Publish("world.activity.wave_cleared", 1);
+            QuestSignalBus.Publish(
+            IsRegionalWeatherEvent
+                ? "world.regional_event.wave_cleared"
+                : "world.activity.wave_cleared", 1);
             return;
         }
 
@@ -97,13 +109,17 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
     {
         if (_active || _completed || _definition is null)
             return false;
-        return CanAcceptReward();
+        // A reward earned during the event remains claimable even after the
+        // weather changes; only starting a fresh crisis requires its weather.
+        return (_awaitingReward || IsWeatherAvailable) && CanAcceptReward();
     }
 
     public string GetPrompt(PlayerCharacter interactor)
     {
         bool english = !LocaleService.Instance.IsRtl;
         if (_completed)
+            return "";
+        if (!_awaitingReward && !IsWeatherAvailable)
             return "";
         if (_active)
         {
@@ -154,13 +170,19 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
             return false;
         }
 
-        string title = LocaleService.Instance.IsRtl ? "بدأ تحدي المنطقة" : "Regional Challenge";
+        string title = _definition.Type == RegionalActivityType.WeatherCrisis
+            ? (LocaleService.Instance.IsRtl ? "إنذار القرية" : "Village Under Threat")
+            : (LocaleService.Instance.IsRtl ? "بدأ تحدي المنطقة" : "Regional Challenge");
         RegionalActivityPresentation.Spawn(
             GetParent(), GlobalPosition, _definition.ThemeColor, false, title);
         AudioManager.Instance.PlaySpatialCue(
             "boss_telegraph", GlobalPosition + Vector3.Up, .66f, maxDistance: 56f);
-        QuestSignalBus.Publish("world.activity.started", 1);
-        QuestSignalBus.Publish("world.activity.started.region." + _definition.RegionId, 1);
+
+        string signalPrefix = IsRegionalWeatherEvent
+            ? "world.regional_event."
+            : "world.activity.";
+        QuestSignalBus.Publish(signalPrefix + "started", 1);
+        QuestSignalBus.Publish(signalPrefix + "started.region." + _definition.RegionId, 1);
         return true;
     }
 
@@ -288,8 +310,11 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
             GetParent(), GlobalPosition, _definition.ThemeColor, true, title);
         AudioManager.Instance.PlaySpatialCue(
             "discovery", GlobalPosition + Vector3.Up * 1.1f, .92f, maxDistance: 58f);
-        QuestSignalBus.Publish("world.activity.cleared", 1);
-        QuestSignalBus.Publish("world.activity.cleared.region." + _definition.RegionId, 1);
+        string signalPrefix = IsRegionalWeatherEvent
+            ? "world.regional_event."
+            : "world.activity.";
+        QuestSignalBus.Publish(signalPrefix + "cleared", 1);
+        QuestSignalBus.Publish(signalPrefix + "cleared.region." + _definition.RegionId, 1);
     }
 
     private bool ClaimReward()
@@ -311,11 +336,22 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
         WorldService.Instance.SetPersistentFlag(
             RegionalActivityCatalog.CompletedFlag(_definition.Id), true);
 
-        QuestSignalBus.Publish("world.activity.completed", 1);
-        QuestSignalBus.Publish("world.activity.completed.region." + _definition.RegionId, 1);
-        QuestSignalBus.Publish("world.activity.completed." + _definition.Id, 1);
+        string signalPrefix = IsRegionalWeatherEvent
+            ? "world.regional_event."
+            : "world.activity.";
+        QuestSignalBus.Publish(signalPrefix + "completed", 1);
+        QuestSignalBus.Publish(signalPrefix + "completed.region." + _definition.RegionId, 1);
+        QuestSignalBus.Publish(signalPrefix + "completed." + _definition.Id, 1);
         QuestSignalBus.Publish(
-            "world.activity.completed.type." + _definition.Type.ToString().ToLowerInvariant(), 1);
+            signalPrefix + "completed.type." + _definition.Type.ToString().ToLowerInvariant(), 1);
+
+        if (IsRegionalWeatherEvent)
+        {
+            WorldService.Instance.SetPersistentFlag(
+                RegionalActivityCatalog.VillageProtectedFlag(_definition.RegionId));
+            QuestSignalBus.Publish(
+                RegionalActivityCatalog.VillageProtectedFlag(_definition.RegionId), 1);
+        }
 
         AudioManager.Instance.PlaySpatialCue(
             "chest_open", GlobalPosition + Vector3.Up, .86f, maxDistance: 42f);
@@ -333,6 +369,17 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
         InventoryService.Instance.CanAddItem(
             GameCatalog.NormalizeItemId(_definition.RewardItemId),
             Math.Max(1, _definition.RewardItemCount));
+
+    private void UpdateMarkerVisibility()
+    {
+        if (_markerVisual is null || !GodotObject.IsInstanceValid(_markerVisual))
+            return;
+
+        bool visible = !_completed &&
+            (_awaitingReward || IsWeatherAvailable);
+        if (_markerVisual.Visible != visible)
+            _markerVisual.Visible = visible;
+    }
 
     private void CreateMarkerVisual()
     {
