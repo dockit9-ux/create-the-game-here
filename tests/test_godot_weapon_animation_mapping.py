@@ -20,6 +20,7 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         cls.runner = read("godot/Scripts/Tests/TestRunner.cs")
         cls.equipment = read("godot/Scripts/Systems/EquipmentService.cs")
         cls.importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        cls.opening = read("godot/Scripts/UI/OpeningCinematic.cs")
 
     def test_blender_authors_distinct_light_and_heavy_clips_for_all_six_weapon_categories(self):
         required = (
@@ -73,7 +74,8 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
     def test_runtime_acceptance_loads_all_weapon_clips_and_reaches_a_real_weapon_state(self):
         self.assertIn("requiredWeaponClips", self.runner)
         self.assertIn("weaponResolversMatch", self.runner)
-        self.assertIn("clips.Length >= 39", self.runner)
+        self.assertIn("clips.Length >= 40", self.runner)
+        self.assertIn('"Cinematic_RiftAwakening"', self.runner)
         self.assertIn('"spear", heavy: false, comboStep: 2', self.runner)
         self.assertIn("windupSeconds: .20f, activeSeconds: .18f", self.runner)
         self.assertIn("CreateTimer(.21)", self.runner)
@@ -81,6 +83,15 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn('CurrentAnimationState == "Attack_Spear_Light"', self.runner)
         self.assertIn("weaponAnimationStarts && weaponStateReached", self.runner)
 
+
+    def test_opening_cinematic_uses_the_shared_hero_driver_and_authored_full_body_awakening(self):
+        self.assertIn('add_action(rig, "Cinematic_RiftAwakening"', self.generator)
+        self.assertIn('"Cinematic_RiftAwakening"', self.driver)
+        self.assertIn("HeroAnimationDriver", self.opening)
+        self.assertIn("BindOriginalHero(hero)", self.opening)
+        self.assertIn('PlayAction("Cinematic_RiftAwakening")', self.opening)
+        self.assertNotIn("private AnimationPlayer", self.opening)
+        self.assertNotIn("PlayPreferredHeroClip", self.opening)
 
     def test_blender_exports_six_independent_skinned_weapon_meshes_on_the_original_humanoid_rig(self):
         styles = (
