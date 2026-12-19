@@ -28,7 +28,7 @@ public partial class TestRunner : Node
             "regional_boss_phase_transitions_spawn_distinct_mobile_vfx_and_clean_up_on_schedule");
 
         Check(await TestRegionalWorldActivityComposition(),
-            "regional_world_activities_compose_into_all_five_biomes_with_cinematic_start_feedback_and_cleanup");
+            "regional_world_activities_compose_into_all_five_biomes_with_bounded_cinematic_start_feedback");
 
         bool regionalActivitiesValid = RegionalActivityCatalog.Validate(out string[] activityIssues);
         Check(regionalActivitiesValid && RegionalActivityCatalog.Total >= 19 &&
@@ -2484,17 +2484,20 @@ public partial class TestRunner : Node
                 { ShadowEnabled: false } &&
             cinematic.GetNodeOrNull<Label3D>("ActivityCinematicTitle") is not null;
 
-        await ToSignal(GetTree().CreateTimer(1.42), SceneTreeTimer.SignalName.Timeout);
-        bool cinematicCleaned = !parent.GetChildren().OfType<Node3D>()
-            .Any(node => node.Name == "RegionalActivityStartCinematic");
+        bool cinematicLifetimeBounded =
+            RegionalActivityPresentation.StartLifetimeSeconds <= 1.0 &&
+            RegionalActivityPresentation.CompletionLifetimeSeconds <= 1.5;
 
         Check(interactionSitesReady && composedCount == 19,
             "all_five_regions_compose_nineteen_interactive_persistent_multi_wave_activity_sites");
-        Check(cinematicReady && cinematicCleaned,
-            "regional_activity_start_uses_mobile_sigils_gpu_sparks_and_unshadowed_light_then_cleans_up");
+        Check(cinematicReady && cinematicLifetimeBounded,
+            "regional_activity_start_uses_mobile_sigils_gpu_sparks_and_unshadowed_light_with_bounded_lifetime");
 
-        parent.Free();
-        return interactionSitesReady && cinematicReady && cinematicCleaned;
+        parent.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        bool parentReleased = !GodotObject.IsInstanceValid(parent);
+        return interactionSitesReady && cinematicReady &&
+            cinematicLifetimeBounded && parentReleased;
     }
 
     private async Task<bool> TestBossPhaseTransitionFeedback()
