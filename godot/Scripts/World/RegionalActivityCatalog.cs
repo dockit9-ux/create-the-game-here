@@ -26,7 +26,8 @@ public sealed record RegionalActivityDefinition(
     int CurrencyReward,
     int ExperienceReward,
     Color ThemeColor,
-    string[]? RequiredWeatherIds = null);
+    string[]? RequiredWeatherIds = null,
+    string LinkedQuestId = "");
 
 /// <summary>
 /// Turns authored, discoverable world landmarks into persistent playable
@@ -115,6 +116,15 @@ public static class RegionalActivityCatalog
                     activity.RequiredWeatherIds.Any(weather =>
                         !region.Weather.Contains(weather, StringComparer.Ordinal)))
                     failures.Add("weather crisis has a weather profile outside its region: " + activity.Id);
+
+                if (string.IsNullOrWhiteSpace(activity.LinkedQuestId) ||
+                    !GameCatalog.Quests.TryGetValue(activity.LinkedQuestId, out QuestDefinition? eventQuest))
+                    failures.Add("weather crisis has no linked side quest: " + activity.Id);
+                else if (!eventQuest.Objectives.Any(objective =>
+                        objective.SignalId == "world.regional_event.started.region." + activity.RegionId) ||
+                    !eventQuest.Objectives.Any(objective =>
+                        objective.SignalId == VillageProtectedFlag(activity.RegionId)))
+                    failures.Add("weather crisis side quest does not track both start and village protection: " + activity.Id);
             }
             else if (location is null || !IsActivityLocation(location))
                 failures.Add("missing or unsupported map location: " + activity.LocationId);
@@ -238,7 +248,7 @@ public static class RegionalActivityCatalog
     private static RegionalActivityDefinition[] CreateWeatherEvents() =>
     [
         CreateWeatherEvent(
-            "event.verdant.willowhaven_storm", "verdant_reach", "loc.verdant.willowhaven",
+            "event.verdant.willowhaven_storm", "verdant_reach", "loc.verdant.willowhaven", "quest.event.verdant.willowhaven_storm",
             "عاصفة الجذور", "Roots in the Storm",
             "هاجمت كائنات الصدع ويلوهيفن مع هطول المطر. احمِ الأهالي وأعد صفاء ينابيع الغابة.",
             "Rift creatures have struck Willowhaven as the rain falls. Protect the villagers and restore the forest springs.",
@@ -247,7 +257,7 @@ public static class RegionalActivityCatalog
             "item.healing_herb", 4, 85, 110),
 
         CreateWeatherEvent(
-            "event.ember.ashfall_rescue", "ember_scar", "loc.ember.ashfall_camp",
+            "event.ember.ashfall_rescue", "ember_scar", "loc.ember.ashfall_camp", "quest.event.ember.ashfall_rescue",
             "نجدة مخيم الرماد", "Rescue at Ashfall",
             "تخفي سحابة الرماد المهاجمين حول المخيم. افتح طريق الإخلاء وأوقف موجة الجمر.",
             "Ashfall hides the attackers around the camp. Open the evacuation route and stop the ember assault.",
@@ -256,7 +266,7 @@ public static class RegionalActivityCatalog
             "item.ember_core", 2, 120, 150),
 
         CreateWeatherEvent(
-            "event.frost.frostholm_whiteout", "frostveil", "loc.frost.frostholm_refuge",
+            "event.frost.frostholm_whiteout", "frostveil", "loc.frost.frostholm_refuge", "quest.event.frost.frostholm_whiteout",
             "نداء فروستهولم", "Frostholm's Distress Call",
             "ضاعت دورية الحراس في العاصفة البيضاء ووصلت المخلوقات إلى الملاذ. أنقذ الناجين.",
             "The wardens' patrol vanished in the whiteout and creatures reached the refuge. Rescue the survivors.",
@@ -265,7 +275,7 @@ public static class RegionalActivityCatalog
             "item.frost_essence", 2, 145, 180),
 
         CreateWeatherEvent(
-            "event.mire.reedwater_lanterns", "drowned_mire", "loc.mire.reedwater_landing",
+            "event.mire.reedwater_lanterns", "drowned_mire", "loc.mire.reedwater_landing", "quest.event.mire.reedwater_lanterns",
             "فوانيس ريدووتر", "The Reedwater Lanterns",
             "يقترب الضباب السام من المرسى ويهدد آخر طريق آمن. أعد إشعال الفوانيس وطهّر الرصيف.",
             "Toxic mist is closing around the landing and threatening the last safe route. Relight the lanterns and clear the docks.",
@@ -274,7 +284,7 @@ public static class RegionalActivityCatalog
             "item.rift_shard", 3, 175, 210),
 
         CreateWeatherEvent(
-            "event.citadel.last_vigil_breach", "hollow_citadel", "loc.citadel.last_vigil",
+            "event.citadel.last_vigil_breach", "hollow_citadel", "loc.citadel.last_vigil", "quest.event.citadel.last_vigil_siege",
             "الحصار الأخير", "The Last Vigil Siege",
             "فتح الكسوف صدعًا فوق مأوى الحراسة الأخيرة. اصمد أمام الموجات الثلاث قبل سقوط الملاذ.",
             "The eclipse opened a Rift above the Last Vigil refuge. Hold against three waves before the sanctuary falls.",
@@ -287,6 +297,7 @@ public static class RegionalActivityCatalog
         string id,
         string regionId,
         string locationId,
+        string linkedQuestId,
         string nameArabic,
         string nameEnglish,
         string descriptionArabic,
@@ -313,7 +324,8 @@ public static class RegionalActivityCatalog
             currencyReward,
             experienceReward,
             ResolveThemeColor(regionId),
-            requiredWeatherIds);
+            requiredWeatherIds,
+            linkedQuestId);
     }
 
     private static Color ResolveThemeColor(string regionId) => regionId switch
