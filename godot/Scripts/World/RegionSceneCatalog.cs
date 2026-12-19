@@ -91,6 +91,17 @@ public static class RegionSceneCatalog
 
     public const int SpatialChunksPerAxis = 4;
 
+    /// <summary>
+    /// Blender's positive source Y axis becomes negative Godot Z on FBX import.
+    /// Runtime cell rows are therefore the vertical mirror of source FBX rows.
+    /// </summary>
+    public static int GetSourceBlenderCellY(int godotCellY)
+    {
+        if (godotCellY < 0 || godotCellY >= SpatialChunksPerAxis)
+            throw new ArgumentOutOfRangeException(nameof(godotCellY));
+        return SpatialChunksPerAxis - 1 - godotCellY;
+    }
+
     public static bool TryGetChunkScenePath(
         string regionId, int cellX, int cellY, out string scenePath)
     {
@@ -101,8 +112,9 @@ public static class RegionSceneCatalog
             definition.Id == "verdant_reach")
             return false;
 
+        int sourceCellY = GetSourceBlenderCellY(cellY);
         string folder = "res://scenes/generated/regions/" + definition.Id + "/chunks/";
-        scenePath = folder + $"{definition.SourcePrefix}_Chunk_X{cellX}_Y{cellY}.tscn";
+        scenePath = folder + $"{definition.SourcePrefix}_Chunk_X{cellX}_Y{sourceCellY}.tscn";
         return true;
     }
 

@@ -5,9 +5,10 @@ using EchoesOfTheRift.Systems;
 namespace EchoesOfTheRift.World;
 
 /// <summary>
-/// Connects the actual Blender-exported Mire hut props to persistent gameplay.
-/// It is called only after an authored LOD0 chunk has entered the scene tree,
-/// so every interaction collider shares the lifetime of its real rendered chest.
+/// Adds persistent gameplay Areas at the exact positions of the chest and worktable
+/// meshes authored by Blender. The source mesh is merged into each 28m LOD0 chunk,
+/// so interactions are spatial children of that chunk rather than name lookups.
+/// They unload with the streamed cell and are reconstructed from saved stable IDs.
 /// </summary>
 public readonly record struct DrownedMireHutBindingSummary(
     int TreasureCaches,
@@ -15,13 +16,17 @@ public readonly record struct DrownedMireHutBindingSummary(
 
 public static class DrownedMireHutGameplayComposer
 {
-    private const string InteractionNodeName = "DrownedMireHutCacheInteraction";
-    private const string CraftingNodeName = "DrownedMireHutCraftingInteraction";
-    private const string VillagePrefix = "MireHut_";
-    private const string LandingPrefix = "Mire_ReedwaterLanding_Hut_";
-    private const string ChestSuffix = "_SupplyChest";
-    private const string LidSuffix = "Lid";
-    private static readonly Vector3 OpenLidOffset = new(0f, .19f, .035f);
+    private const string CacheNodePrefix = "MireTreasureCacheInteraction_";
+    private const string CraftingNodeName = "MireHutCraftingStationInteraction";
+    private static readonly (float X, float SourceY)[] VillageHuts =
+    [
+        (-10f, 9f), (-5f, 13f), (5f, 13f),
+        (10f, 8f), (-9f, 17f), (9f, 18f)
+    ];
+    private static readonly (float OffsetX, float OffsetY)[] ReedwaterHuts =
+    [
+        (-5.8f, 7f), (0f, 9f), (6f, 6.5f), (-3f, -7f)
+    ];
 
     private readonly record struct CacheRewardProfile(
         string StableId,
@@ -48,45 +53,90 @@ public static class DrownedMireHutGameplayComposer
     public static string[] GetStableCacheIds() =>
         RewardProfiles.Select(profile => profile.StableId).ToArray();
 
-    public static bool TryGetCacheProfile(
-        string chestMeshName, out string stableId,
-        out string itemId, out int itemQuantity,
-        out string bonusItemId, out int bonusItemQuantity,
-        out int currencyReward)
+    /// <summary>
+    /// Blender source coordinates are (X, Y, Z-up); Godot region coordinates
+    /// are (X, Z-up converted to Y, -Y converted to Z).
+    /// </summary>
+    public static Vector3 GetChestRegionPosition(int profileIndex)
     {
-        stableId = "";
-        itemId = "";
-        itemQuantity = 0;
-        bonusItemId = "";
-        bonusItemQuantity = 0;
-        currencyReward = 0;
+        if (profileIndex < 0 || profileIndex >= RewardProfiles.Length)
+            throw new ArgumentOutOfRangeException(nameof(profileIndex));
 
-        if (!TryResolveProfileIndex(chestMeshName, out int profileIndex))
-            return false;
+        float hutX;
+        float hutSourceY;
+        float floorZ;
+        int variant;
 
-        CacheRewardProfile profile = RewardProfiles[profileIndex];
-        stableId = profile.StableId;
-        itemId = profile.ItemId;
-        itemQuantity = profile.ItemQuantity;
-        bonusItemId = profile.BonusItemId;
-        bonusItemQuantity = profile.BonusItemQuantity;
-        currencyReward = profile.CurrencyReward;
-        return true;
+        if (profileIndex < VillageHuts.Length)
+        {
+            (hutX, hutSourceY) = VillageHuts[profileIndex];
+            float platformCenterZ =
+                WorldBuilder.DrownedMireTerrainHeight(hutX, hutSourceY) + .65f;
+            floorZ = platformCenterZ + .175f;
+            variant = profileIndex;
+        }
+        else
+        {
+            int landingIndex = profileIndex - VillageHuts.Length;
+            (float offsetX, float offsetY) = ReedwaterHuts[landingIndex];
+            hutX = 39f + offsetX;
+            hutSourceY = -36f + offsetY;
+            float platformCenterZ =
+                WorldBuilder.DrownedMireTerrainHeight(hutX, hutSourceY, 902 + landingIndex) + 1f;
+            floorZ = platformCenterZ + .19f;
+            variant = landingIndex + VillageHuts.Length;
+        }
+
+        float chestX = hutX + (variant % 2 == 0 ? .90f : -.90f);
+        float chestSourceY = hutSourceY + .77f;
+        float chestSourceZ = floorZ + .43f;
+        return new Vector3(chestX, chestSourceZ, -chestSourceY);
     }
 
-    public static DrownedMireHutBindingSummary BindChunk(Node3D chunkRoot, string regionId)
+    /// <summary>Exact center of the source work table in MireHut_0.</summary>
+    public static Vector3 GetWorkTableRegionPosition()
+    {
+        (float hutX, float hutSourceY) = VillageHuts[0];
+        float floorZ =
+            WorldBuilder.DrownedMireTerrainHeight(hutX, hutSourceY) + .65f + .175f;
+        float tableX = hutX + .47f;
+        float tableSourceY = hutSourceY + .16f;
+        float tableSourceZ = floorZ + .78f;
+        return new Vector3(tableX, tableSourceZ, -tableSourceY);
+    }
+
+    public static Vector2I GetChestCellKey(int profileIndex)
+    {
+        Vector3 position = GetChestRegionPosition(profileIndex);
+        return RegionalEnvironmentChunkStreamer.GetCellKey(
+            new Vector2(position.X, position.Z));
+    }
+
+    public static DrownedMireHutBindingSummary BindChunk(
+        Node3D chunkRoot,
+        Node3D regionSpace,
+        string regionId,
+        int godotCellX,
+        int godotCellY)
     {
         ArgumentNullException.ThrowIfNull(chunkRoot);
+        ArgumentNullException.ThrowIfNull(regionSpace);
+
         if (!GodotObject.IsInstanceValid(chunkRoot) ||
+            !GodotObject.IsInstanceValid(regionSpace) ||
             !chunkRoot.IsInsideTree() ||
+            !regionSpace.IsInsideTree() ||
             GameCatalog.NormalizeRegionId(regionId) != "drowned_mire")
             return default;
 
         int cacheCount = 0;
-        foreach (MeshInstance3D chestMesh in FindDescendants<MeshInstance3D>(chunkRoot).ToArray())
+        for (int profileIndex = 0; profileIndex < RewardProfiles.Length; profileIndex++)
         {
-            if (!TryResolveProfileIndex(chestMesh.Name.ToString(), out int profileIndex) ||
-                chestMesh.GetNodeOrNull<WorldInteractable>(InteractionNodeName) is not null)
+            if (GetChestCellKey(profileIndex) != new Vector2I(godotCellX, godotCellY))
+                continue;
+
+            string nodeName = CacheNodePrefix + profileIndex.ToString("00");
+            if (chunkRoot.GetNodeOrNull<WorldInteractable>(nodeName) is not null)
                 continue;
 
             CacheRewardProfile profile = RewardProfiles[profileIndex];
@@ -99,10 +149,12 @@ public static class DrownedMireHutGameplayComposer
                 continue;
             }
 
+            Vector3 regionPosition = GetChestRegionPosition(profileIndex);
             var interaction = new WorldInteractable
             {
-                Name = InteractionNodeName,
-                Kind = WorldInteractable.InteractableKind.Chest
+                Name = nodeName,
+                Kind = WorldInteractable.InteractableKind.Chest,
+                Position = chunkRoot.ToLocal(regionSpace.ToGlobal(regionPosition))
             };
             interaction.ConfigureTreasureCache(
                 profile.StableId,
@@ -111,7 +163,6 @@ public static class DrownedMireHutGameplayComposer
                 profile.CurrencyReward,
                 profile.BonusItemId,
                 profile.BonusItemQuantity);
-
             interaction.AddChild(new CollisionShape3D
             {
                 Name = "InteractionShape",
@@ -119,124 +170,36 @@ public static class DrownedMireHutGameplayComposer
                 Shape = new BoxShape3D { Size = new Vector3(1.15f, 1.0f, 1.05f) }
             });
 
-            // The physics body is a child of the real imported chest mesh. When
-            // this LOD0 cell unloads, the interaction disappears with the asset.
-            chestMesh.AddChild(interaction);
-
-            Node3D? lid = FindNodeByName<Node3D>(
-                chunkRoot, chestMesh.Name.ToString() + LidSuffix);
-            if (lid is not null)
-            {
-                if (WorldPersistentState.Instance is not null &&
-                    GodotObject.IsInstanceValid(WorldPersistentState.Instance) &&
-                    WorldPersistentState.Instance.IsCacheOpened(profile.StableId))
-                {
-                    lid.Position += OpenLidOffset;
-                }
-                else
-                {
-                    interaction.CacheOpened += () => AnimateOpenLid(lid);
-                }
-            }
-
+            // The FBX cell contains merged visual geometry. This Area3D is located
+            // at the original chest center and shares the cell's complete lifetime.
+            chunkRoot.AddChild(interaction);
             cacheCount++;
         }
 
-        int craftingCount = BindVillageCraftingStation(chunkRoot);
+        int craftingCount = 0;
+        Vector3 tablePosition = GetWorkTableRegionPosition();
+        Vector2I tableCell = RegionalEnvironmentChunkStreamer.GetCellKey(
+            new Vector2(tablePosition.X, tablePosition.Z));
+        if (tableCell == new Vector2I(godotCellX, godotCellY) &&
+            chunkRoot.GetNodeOrNull<WorldInteractable>(CraftingNodeName) is null)
+        {
+            var station = new WorldInteractable
+            {
+                Name = CraftingNodeName,
+                Kind = WorldInteractable.InteractableKind.CraftingStation,
+                Identifier = "station.drowned_mire.village.0",
+                Position = chunkRoot.ToLocal(regionSpace.ToGlobal(tablePosition))
+            };
+            station.AddChild(new CollisionShape3D
+            {
+                Name = "InteractionShape",
+                Position = new Vector3(0f, .34f, 0f),
+                Shape = new BoxShape3D { Size = new Vector3(1.45f, 1.15f, 1.2f) }
+            });
+            chunkRoot.AddChild(station);
+            craftingCount = 1;
+        }
+
         return new DrownedMireHutBindingSummary(cacheCount, craftingCount);
-    }
-
-    private static int BindVillageCraftingStation(Node3D chunkRoot)
-    {
-        // This is the source Blender worktable in the first stilt hut, not a
-        // replacement prop. It opens the existing bilingual CraftingService UI.
-        Node3D? workTable = FindNodeByName<Node3D>(
-            chunkRoot, "MireHut_0_WorkTableTop");
-        if (workTable is null ||
-            workTable.GetNodeOrNull<WorldInteractable>(CraftingNodeName) is not null)
-            return 0;
-
-        var station = new WorldInteractable
-        {
-            Name = CraftingNodeName,
-            Kind = WorldInteractable.InteractableKind.CraftingStation,
-            Identifier = "station.drowned_mire.village.0"
-        };
-        station.AddChild(new CollisionShape3D
-        {
-            Name = "InteractionShape",
-            Position = new Vector3(0f, .34f, 0f),
-            Shape = new BoxShape3D { Size = new Vector3(1.45f, 1.15f, 1.2f) }
-        });
-        workTable.AddChild(station);
-        return 1;
-    }
-
-    private static void AnimateOpenLid(Node3D lid)
-    {
-        if (!GodotObject.IsInstanceValid(lid) || !lid.IsInsideTree())
-            return;
-
-        Tween tween = lid.CreateTween();
-        tween.TweenProperty(
-            lid, "position", lid.Position + OpenLidOffset, .28f)
-            .SetTrans(Tween.TransitionType.Cubic)
-            .SetEase(Tween.EaseType.Out);
-    }
-
-    private static bool TryResolveProfileIndex(string nodeName, out int profileIndex)
-    {
-        profileIndex = -1;
-        if (TryReadNumericSuffix(nodeName, VillagePrefix, ChestSuffix, out int villageIndex) &&
-            villageIndex is >= 0 and < 6)
-        {
-            profileIndex = villageIndex;
-            return true;
-        }
-
-        if (TryReadNumericSuffix(nodeName, LandingPrefix, ChestSuffix, out int landingIndex) &&
-            landingIndex is >= 0 and < 4)
-        {
-            profileIndex = 6 + landingIndex;
-            return true;
-        }
-
-        return false;
-    }
-
-    private static bool TryReadNumericSuffix(
-        string value, string prefix, string suffix, out int index)
-    {
-        index = -1;
-        if (!value.StartsWith(prefix, StringComparison.Ordinal) ||
-            !value.EndsWith(suffix, StringComparison.Ordinal) ||
-            value.Length <= prefix.Length + suffix.Length)
-            return false;
-
-        string token = value[prefix.Length..^suffix.Length];
-        return int.TryParse(token, out index);
-    }
-
-    private static Node3D? FindNodeByName<T>(Node root, string exactName)
-        where T : Node3D
-    {
-        foreach (T node in FindDescendants<T>(root))
-        {
-            if (string.Equals(node.Name.ToString(), exactName, StringComparison.Ordinal))
-                return node;
-        }
-        return null;
-    }
-
-    private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
-    {
-        if (root is T match)
-            yield return match;
-
-        foreach (Node child in root.GetChildren())
-        {
-            foreach (T nested in FindDescendants<T>(child))
-                yield return nested;
-        }
     }
 }

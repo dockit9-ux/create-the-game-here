@@ -456,7 +456,8 @@ public partial class RegionalEnvironmentChunkStreamer : Node3D
             AddChild(chunkRoot);
 
             DrownedMireHutBindingSummary mireBindings =
-                DrownedMireHutGameplayComposer.BindChunk(chunkRoot, _regionId);
+                DrownedMireHutGameplayComposer.BindChunk(
+                    chunkRoot, this, _regionId, key.X, key.Y);
             if (mireBindings.TreasureCaches > 0 || mireBindings.CraftingStations > 0)
             {
                 GD.Print(

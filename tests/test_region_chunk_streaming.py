@@ -101,6 +101,15 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn("UnloadRadiusMeters = 64f", self.streamer)
         self.assertIn("DistanceSquaredToCellBounds", self.streamer)
 
+    def test_runtime_godot_chunk_rows_map_to_mirrored_blender_source_rows(self):
+        self.assertIn("GetSourceBlenderCellY(int godotCellY)", self.catalog)
+        self.assertIn("SpatialChunksPerAxis - 1 - godotCellY", self.catalog)
+        self.assertIn("_Chunk_X{cellX}_Y{sourceCellY}.tscn", self.catalog)
+        self.assertIn("Blender's positive source Y axis becomes negative Godot Z", self.catalog)
+        self.assertIn("blender_positive_y_chunk_rows_are_mirrored_to_negative_godot_z_streaming_rows",
+            read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("chunk.location = (cell_center_x, cell_center_y, 0.0)", self.generator)
+
     def test_chunk_resources_load_asynchronously_and_are_instantiated_on_main_thread(self):
         self.assertIn("ResourceLoader.LoadThreadedRequest", self.streamer)
         self.assertIn("ResourceLoader.LoadThreadedGetStatus", self.streamer)

@@ -557,8 +557,10 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             $"{DrownedMireOcclusionQuadCount} wall panels; door/window apertures excluded.");
     }
 
-    private static float DrownedMireTerrainHeight(float x, float sourceY)
+    public static float DrownedMireTerrainHeight(
+        float x, float sourceY, int seed = 0)
     {
+        _ = seed; // Kept for parity with Blender's deterministic terrain_height signature.
         float wetland = .22f * MathF.Sin(x * .33f) + .18f * MathF.Cos(sourceY * .28f);
         float dx = x - 10f;
         float dy = sourceY + 5f;
