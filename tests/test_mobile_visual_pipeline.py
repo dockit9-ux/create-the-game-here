@@ -1113,6 +1113,18 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("PlaySpatialCue(", read("godot/Scripts/Actors/EnemyCharacter.cs"))
         self.assertIn("PlaySpatialCue(", read("godot/Scripts/World/WorldInteractable.cs"))
         self.assertIn("CreateDrownedMireInteriorAcoustics()", read("godot/Scripts/World/WorldBuilder.cs"))
+        self.assertIn("private static float[] CreateFootstep(", audio)
+        self.assertIn('"footstep_grass"', audio)
+        self.assertIn('"footstep_stone"', audio)
+        self.assertIn('"footstep_wood"', audio)
+        self.assertIn('"footstep_snow"', audio)
+        self.assertIn('"footstep_mud"', audio)
+        self.assertIn('"footstep_ash"', audio)
+        self.assertIn("UpdateFootstepAudio(delta)", player)
+        self.assertIn("ComputeFootstepInterval(", player)
+        self.assertIn("ResolveFootstepCue(", player)
+        self.assertIn("zone.Position = parent.ToLocal(worldCenter)", audio)
+        self.assertNotIn("zone.GlobalPosition = worldCenter", audio)
 
 if __name__ == "__main__":
     unittest.main()
