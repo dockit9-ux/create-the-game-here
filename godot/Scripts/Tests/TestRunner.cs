@@ -1919,8 +1919,8 @@ public partial class TestRunner : Node
             quest.Objectives.Select(objective => objective.SignalId)
                 .SequenceEqual(entry.Signals) &&
             quest.ExperienceReward > 0 && quest.CurrencyReward > 0);
-        Check(GameCatalog.Quests.Count == 13 && sideQuestDataIsComplete,
-            "five_bilingual_regional_side_quests_are_bound_to_real_npcs_and_world_signals");
+        Check(GameCatalog.Quests.Count == 18 && sideQuestDataIsComplete,
+            "five_bilingual_regional_side_quests_are_bound_to_real_npcs_and_world_signals_and_five_weather_story_quests_are_registered");
 
         bool alenCavernWasDiscoveredEarly =
             WorldService.Instance.DiscoverLocation("loc.verdant.rootbound_cavern");
@@ -1941,6 +1941,12 @@ public partial class TestRunner : Node
             GameCatalog.Quests["quest.verdant.roots_that_remember"].CurrencyReward;
         bool alenQuestRewardGranted =
             GameState.Instance.Currency == alenCurrencyBeforeReward + alenExpectedCurrencyReward;
+        GD.Print(
+            $"[EOTR][QUEST_DIAGNOSTIC] alen: discovered={alenCavernWasDiscoveredEarly}, " +
+            $"accepted={alenQuestAccepted}, priorDiscovery={priorDiscoveryWasReconciled}, " +
+            $"herbs={herbsGathered}, cavernSignal={cavernDiscovered}, completed={alenQuestCompletedAndAutoClaimed}, " +
+            $"reward={alenQuestRewardGranted}, historyHerbs={QuestService.Instance.SignalHistory.GetValueOrDefault("world.resource_gathered.item.healing_herb")}, " +
+            $"historyCavern={QuestService.Instance.SignalHistory.GetValueOrDefault("world.location_discovered.loc.verdant.rootbound_cavern")}.");
         Check(alenCavernWasDiscoveredEarly && alenQuestAccepted && priorDiscoveryWasReconciled &&
             herbsGathered == 1 && cavernDiscovered == 0 &&
             alenQuestCompletedAndAutoClaimed && alenQuestRewardGranted,
@@ -1982,7 +1988,7 @@ public partial class TestRunner : Node
         GameState.Instance.CurrentRegion = previousRegionForQuestTests;
 
         Check(baranQuestCompleted && heliaQuestCompleted && sadaQuestCompleted &&
-            orinQuestCompleted && GameCatalog.Quests.Count == 13,
+            orinQuestCompleted && GameCatalog.Quests.Count == 18,
             "all_five_regional_side_quests_complete_from_their_actual_world_events_and_claim_rewards");
 
         var signalHistorySnapshot = QuestService.Instance.Capture();
