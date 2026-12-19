@@ -4,12 +4,26 @@ namespace EchoesOfTheRift.Systems;
 
 /// <summary>
 /// Short-lived, Android-budgeted combat impact feedback.
-/// Uses one small unshaded flash, one thin energy ring and eight GPU sparks.
-/// It creates no lights, shadows, collision bodies or persistent world nodes.
+/// Immutable meshes, materials and particle process resources are cached by weapon
+/// style. Each hit allocates only its short-lived scene nodes and tween state.
+/// No lights, shadows, physics bodies or per-hit material duplication are created.
 /// </summary>
 public static class CombatImpactFeedback
 {
     private const float EffectLifetimeSeconds = .28f;
+    private static readonly Dictionary<string, ImpactResources> ResourceCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private sealed class ImpactResources
+    {
+        public required SphereMesh FlashMesh { get; init; }
+        public required StandardMaterial3D FlashMaterial { get; init; }
+        public required TorusMesh RingMesh { get; init; }
+        public required StandardMaterial3D RingMaterial { get; init; }
+        public required SphereMesh SparkMesh { get; init; }
+        public required ParticleProcessMaterial ParticleProcess { get; init; }
+        public required int SparkCount { get; init; }
+    }
 
     public static Color ResolveImpactColor(string weaponStyle, bool critical)
     {
@@ -27,24 +41,18 @@ public static class CombatImpactFeedback
         };
     }
 
-    public static bool Spawn(
-        Node? parent,
-        Vector3 worldPosition,
-        Vector3 direction,
-        string weaponStyle,
-        bool critical = false)
+    private static string ResolveCacheKey(string weaponStyle, bool critical) =>
+        critical ? "critical" :
+        string.IsNullOrWhiteSpace(weaponStyle) ? "single_sword" :
+        weaponStyle.Trim().ToLowerInvariant();
+
+    private static ImpactResources GetResources(string weaponStyle, bool critical)
     {
-        if (parent is null || !GodotObject.IsInstanceValid(parent) ||
-            !worldPosition.IsFinite() || !direction.IsFinite())
-            return false;
+        string key = ResolveCacheKey(weaponStyle, critical);
+        if (ResourceCache.TryGetValue(key, out ImpactResources? cached))
+            return cached;
 
         Color color = ResolveImpactColor(weaponStyle, critical);
-        var root = new Node3D { Name = "CombatImpactFeedback" };
-        parent.AddChild(root);
-        root.GlobalPosition = worldPosition;
-        if (direction.LengthSquared() > .001f)
-            root.LookAt(worldPosition + direction.Normalized(), Vector3.Up);
-
         var flashMaterial = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
@@ -55,7 +63,6 @@ public static class CombatImpactFeedback
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
             CullMode = BaseMaterial3D.CullModeEnum.Disabled
         };
-
         var flashMesh = new SphereMesh
         {
             Radius = critical ? .105f : .075f,
@@ -64,13 +71,6 @@ public static class CombatImpactFeedback
             Rings = 6
         };
         flashMesh.SurfaceSetMaterial(0, flashMaterial);
-        var flash = new MeshInstance3D
-        {
-            Name = "ImpactFlash",
-            Mesh = flashMesh,
-            Scale = Vector3.One * .25f
-        };
-        root.AddChild(flash);
 
         var ringMaterial = new StandardMaterial3D
         {
@@ -90,13 +90,6 @@ public static class CombatImpactFeedback
             RingSegments = 16
         };
         ringMesh.SurfaceSetMaterial(0, ringMaterial);
-        var ring = new MeshInstance3D
-        {
-            Name = "ImpactEnergyRing",
-            Mesh = ringMesh,
-            Scale = Vector3.One * .22f
-        };
-        root.AddChild(ring);
 
         var sparkMaterial = new StandardMaterial3D
         {
@@ -114,6 +107,7 @@ public static class CombatImpactFeedback
             Rings = 3
         };
         sparkMesh.SurfaceSetMaterial(0, sparkMaterial);
+
         var process = new ParticleProcessMaterial
         {
             Direction = Vector3.Up,
@@ -124,16 +118,67 @@ public static class CombatImpactFeedback
             ScaleMin = .45f,
             ScaleMax = 1.1f
         };
+
+        var resources = new ImpactResources
+        {
+            FlashMesh = flashMesh,
+            FlashMaterial = flashMaterial,
+            RingMesh = ringMesh,
+            RingMaterial = ringMaterial,
+            SparkMesh = sparkMesh,
+            ParticleProcess = process,
+            SparkCount = critical ? 12 : 8
+        };
+        ResourceCache.Add(key, resources);
+        return resources;
+    }
+
+    public static bool Spawn(
+        Node? parent,
+        Vector3 worldPosition,
+        Vector3 direction,
+        string weaponStyle,
+        bool critical = false)
+    {
+        if (parent is null || !GodotObject.IsInstanceValid(parent) ||
+            !worldPosition.IsFinite() || !direction.IsFinite())
+            return false;
+
+        ImpactResources resources = GetResources(weaponStyle, critical);
+        var root = new Node3D { Name = "CombatImpactFeedback" };
+        parent.AddChild(root);
+        root.GlobalPosition = worldPosition;
+        if (direction.LengthSquared() > .001f)
+            root.LookAt(worldPosition + direction.Normalized(), Vector3.Up);
+
+        var flash = new MeshInstance3D
+        {
+            Name = "ImpactFlash",
+            Mesh = resources.FlashMesh,
+            MaterialOverride = resources.FlashMaterial,
+            Scale = Vector3.One * .25f
+        };
+        root.AddChild(flash);
+
+        var ring = new MeshInstance3D
+        {
+            Name = "ImpactEnergyRing",
+            Mesh = resources.RingMesh,
+            MaterialOverride = resources.RingMaterial,
+            Scale = Vector3.One * .22f
+        };
+        root.AddChild(ring);
+
         var sparks = new GPUParticles3D
         {
             Name = "ImpactSparks",
-            Amount = critical ? 12 : 8,
+            Amount = resources.SparkCount,
             Lifetime = .24,
             OneShot = true,
             Explosiveness = .98f,
             LocalCoords = false,
-            ProcessMaterial = process,
-            DrawPass1 = sparkMesh,
+            ProcessMaterial = resources.ParticleProcess,
+            DrawPass1 = resources.SparkMesh,
             Emitting = false
         };
         root.AddChild(sparks);
@@ -145,17 +190,15 @@ public static class CombatImpactFeedback
             Vector3.One * (critical ? 1.65f : 1.25f), .16);
         tween.TweenProperty(ring, new NodePath("scale"),
             Vector3.One * (critical ? 2.0f : 1.6f), .22);
-        tween.TweenProperty(flashMaterial, new NodePath("albedo_color"),
-            new Color(color.R, color.G, color.B, 0f), .19);
-        tween.TweenProperty(ringMaterial, new NodePath("albedo_color"),
-            new Color(color.R, color.G, color.B, 0f), .22);
-        double remainingLifetime = Math.Max(0.01, EffectLifetimeSeconds - .22);
+        tween.TweenProperty(flash, new NodePath("transparency"), 1f, .19);
+        tween.TweenProperty(ring, new NodePath("transparency"), 1f, .22);
         tween.Chain();
-        tween.TweenInterval(remainingLifetime);
+        tween.TweenInterval(Math.Max(0.01, EffectLifetimeSeconds - .22));
         tween.TweenCallback(Callable.From(root.QueueFree));
         return true;
     }
 
     public static float ResolveFlashScale(bool critical) => critical ? 1.65f : 1.25f;
     public static int ResolveSparkCount(bool critical) => critical ? 12 : 8;
+    public static int CachedStyleResourceSetCount => ResourceCache.Count;
 }
