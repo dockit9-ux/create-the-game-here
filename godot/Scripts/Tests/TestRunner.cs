@@ -331,8 +331,8 @@ public partial class TestRunner : Node
         Check(safeAreaScalesPhysicalPixels,
             "android_safe_area_maps_physical_notch_pixels_to_phone_and_tablet_viewports");
 
-        SafeAreaLayoutController? safeAreaLayout =
-            factoryRoot.GetNodeOrNull<SafeAreaLayoutController>("SafeAreaLayoutController");
+        UI.SafeAreaLayoutController? safeAreaLayout =
+            factoryRoot.GetNodeOrNull<UI.SafeAreaLayoutController>("SafeAreaLayoutController");
         safeAreaLayout?.RefreshNow();
         Check(factoryCanvas.Layer == 4 && factoryRoot.GetParent() == factoryCanvas &&
             safeArea.GetParent() == factoryRoot &&
