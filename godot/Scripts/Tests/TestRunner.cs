@@ -3029,6 +3029,29 @@ public partial class TestRunner : Node
                             heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
                         Vector3 leftHandGoal = leftHandBefore + new Vector3(-.08f, .05f, -.08f);
                         Vector3 rightHandGoal = rightHandBefore + new Vector3(.08f, .05f, -.08f);
+                        Vector3 leftHandAfter = leftHandBefore;
+                        Vector3 rightHandAfter = rightHandBefore;
+                        bool leftModifierProcessed = false;
+                        bool rightModifierProcessed = false;
+                        Callable leftModifierProcessedCallback = Callable.From(() =>
+                        {
+                            leftHandAfter = (heroSkeleton.GlobalTransform *
+                                heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
+                            leftModifierProcessed = true;
+                        });
+                        Callable rightModifierProcessedCallback = Callable.From(() =>
+                        {
+                            rightHandAfter = (heroSkeleton.GlobalTransform *
+                                heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                            rightModifierProcessed = true;
+                        });
+                        leftHandModifier.Connect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed,
+                            leftModifierProcessedCallback);
+                        rightHandModifier.Connect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed,
+                            rightModifierProcessedCallback);
+
                         bool leftTargetAccepted =
                             animationDriver.SetHandIkTarget("left", leftHandGoal, .9f);
                         bool rightTargetAccepted =
@@ -3037,13 +3060,21 @@ public partial class TestRunner : Node
                             .FirstOrDefault(item => item.Name == "leftHandTarget");
                         Node3D? rightHandTarget = FindDescendants<Node3D>(heroRoot)
                             .FirstOrDefault(item => item.Name == "rightHandTarget");
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-
-                        Vector3 leftHandAfter = (heroSkeleton.GlobalTransform *
-                            heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
-                        Vector3 rightHandAfter = (heroSkeleton.GlobalTransform *
-                            heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                        NodePath leftConfiguredTargetPath = leftHandModifier.GetTargetNode(0);
+                        NodePath rightConfiguredTargetPath = rightHandModifier.GetTargetNode(0);
+                        bool leftConfiguredTargetResolves =
+                            leftHandModifier.GetNodeOrNull<Node3D>(leftConfiguredTargetPath) == leftHandTarget;
+                        bool rightConfiguredTargetResolves =
+                            rightHandModifier.GetNodeOrNull<Node3D>(rightConfiguredTargetPath) == rightHandTarget;
+                        for (int frame = 0; frame < 4 &&
+                            (!leftModifierProcessed || !rightModifierProcessed); frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        leftHandModifier.Disconnect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed,
+                            leftModifierProcessedCallback);
+                        rightHandModifier.Disconnect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed,
+                            rightModifierProcessedCallback);
                         bool targetNodesMatch =
                             leftHandTarget is not null && rightHandTarget is not null &&
                             leftHandTarget.GlobalPosition.DistanceTo(leftHandGoal) < .001f &&
@@ -3058,7 +3089,19 @@ public partial class TestRunner : Node
                                 rightHandBefore.DistanceTo(rightHandGoal) - .002f;
                         handIkTargetsDriveBothArms = leftTargetAccepted && rightTargetAccepted &&
                             targetNodesMatch && influenceIsSafelyClamped &&
+                            leftConfiguredTargetResolves && rightConfiguredTargetResolves &&
+                            leftModifierProcessed && rightModifierProcessed &&
                             bothHandsMoveTowardTheirTargets;
+                        GD.Print($"[EOTR][IK_TEST] leftAccepted={leftTargetAccepted}; " +
+                            $"rightAccepted={rightTargetAccepted}; targetNodes={targetNodesMatch}; " +
+                            $"paths={leftConfiguredTargetResolves}/{rightConfiguredTargetResolves}; " +
+                            $"modifierSignals={leftModifierProcessed}/{rightModifierProcessed}; " +
+                            $"clamped={leftHandModifier.Influence:F3}/{rightHandModifier.Influence:F3}; " +
+                            $"leftDistance={leftHandBefore.DistanceTo(leftHandGoal):F4}->{leftHandAfter.DistanceTo(leftHandGoal):F4}; " +
+                            $"rightDistance={rightHandBefore.DistanceTo(rightHandGoal):F4}->{rightHandAfter.DistanceTo(rightHandGoal):F4}; " +
+                            $"goals=({leftHandGoal})/({rightHandGoal}); " +
+                            $"after=({leftHandAfter})/({rightHandAfter}); " +
+                            $"configuredPaths=({leftConfiguredTargetPath})/({rightConfiguredTargetPath}).");
 
                         animationDriver.ClearHandIkTarget("left");
                         animationDriver.ClearHandIkTarget("right");
