@@ -140,6 +140,40 @@ public partial class TestRunner : Node
                 "dialogue_reveal", GameState.Instance.PlayerPosition, .35f,
                 maxDistance: 22f, bus: "Dialogue"),
             "spatial_npc_dialogue_keeps_its_independent_dialogue_bus");
+        var acousticProbeParent = new Node3D { Name = "AudioAcceptanceProbeParent" };
+        AddChild(acousticProbeParent);
+        Vector3 acousticProbeCenter = new(4.5f, 2.1f, -3.2f);
+        Area3D? acousticProbe = audioManager?.CreateInteriorReverbZone(
+            acousticProbeParent, acousticProbeCenter, new Vector3(4f, 2.5f, 3f),
+            wetAmount: .3f, uniformity: .7f, zoneName: "AudioAcceptanceProbeZone");
+        bool acousticZoneReady = acousticProbe is not null &&
+            acousticProbe.IsInsideTree() &&
+            acousticProbe.Name == "AudioAcceptanceProbeZone" &&
+            acousticProbe.ReverbBusEnabled &&
+            acousticProbe.ReverbBusName == "InteriorReverb" &&
+            acousticProbe.Position.DistanceTo(acousticProbeParent.ToLocal(acousticProbeCenter)) < .001f &&
+            acousticProbe.GetChildCount() == 1 &&
+            acousticProbe.GetChild(0) is CollisionShape3D acousticShape &&
+            acousticShape.Shape is BoxShape3D acousticBox &&
+            acousticBox.Size.DistanceTo(new Vector3(4f, 2.5f, 3f)) < .001f;
+        Check(acousticZoneReady,
+            "interior_reverb_zone_enters_tree_with_local_transform_and_box_volume");
+        acousticProbeParent.QueueFree();
+
+        Check(new[]
+            {
+                "footstep_grass", "footstep_stone", "footstep_wood",
+                "footstep_snow", "footstep_mud", "footstep_ash"
+            }.All(AudioManager.IsSupportedCue) &&
+            PlayerCharacter.ResolveFootstepCue("verdant_reach", Vector3.Zero) == "footstep_grass" &&
+            PlayerCharacter.ResolveFootstepCue("ember_scar", Vector3.Zero) == "footstep_ash" &&
+            PlayerCharacter.ResolveFootstepCue("frostveil", Vector3.Zero) == "footstep_snow" &&
+            PlayerCharacter.ResolveFootstepCue("hollow_citadel", Vector3.Zero) == "footstep_stone" &&
+            PlayerCharacter.ResolveFootstepCue("drowned_mire", Vector3.Zero) == "footstep_mud" &&
+            PlayerCharacter.ComputeFootstepInterval(8.5f, 5.2f, 8.5f) <
+                PlayerCharacter.ComputeFootstepInterval(5.2f, 5.2f, 8.5f),
+            "six_surface_footsteps_use_region_materials_and_speed_scaled_cadence");
+
         int activeSfxBeforeDialogueCue = audioManager?.ActiveSoundVoices ?? 0;
         audioManager?.PlayDialogueCue("dialogue_reveal", .5f);
         Check(audioManager is not null &&
