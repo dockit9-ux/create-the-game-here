@@ -184,3 +184,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #773 compiled and imported successfully; runtime source-row mapping passed. The first coordinate-based hut acceptance still failed (278 passed / 2 failed), and a duplicated legacy Check line remained from the earlier synthetic test. | Removed the duplicate assertion and added per-cell/per-cache diagnostic output to distinguish binding counts, node lifetime, and world-position conversion. The merged-FBX gameplay gate remains pending. | No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #774 confirmed all 10 hut cache Areas bind to the correct four mirrored runtime cells, all 10 global positions match the Blender-authored prop centers, and the original worktable station is correctly placed. Its only remaining assertion failure expected two caches in cell (1,1); the verified layout contains three (cache indices 0, 1 and 4). | Corrected the reload-cell count expectation from 2 to 3; saved-open-state checks remain unchanged. Re-run required. | No APK. |

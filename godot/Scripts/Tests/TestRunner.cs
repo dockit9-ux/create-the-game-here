@@ -287,7 +287,7 @@ public partial class TestRunner : Node
                 "MireTreasureCacheInteraction_00");
         CollisionShape3D? reloadedMireHitbox =
             reloadedMireCache?.GetNodeOrNull<CollisionShape3D>("InteractionShape");
-        bool mireOpenedStateRestored = reloadedMireBinding.TreasureCaches == 2 &&
+        bool mireOpenedStateRestored = reloadedMireBinding.TreasureCaches == 3 &&
             reloadedMireCache is not null &&
             !reloadedMireCache.CanInteract(null!) &&
             reloadedMireHitbox is not null && reloadedMireHitbox.Disabled;
