@@ -162,14 +162,15 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         composer = read("godot/Scripts/World/DrownedMireHutGameplayComposer.cs")
         streamer = read("godot/Scripts/World/RegionalEnvironmentChunkStreamer.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
-        for name in (
-            "MireHut_0_SupplyChest",
-            "MireHut_5_SupplyChest",
-            "Mire_ReedwaterLanding_Hut_0_SupplyChest",
-            "Mire_ReedwaterLanding_Hut_3_SupplyChest",
-            "MireHut_0_WorkTableTop",
-        ):
-            self.assertIn(name, composer + runner + self.generator)
+        self.assertIn('f"{prefix}_SupplyChest"', self.generator)
+        self.assertIn('f"{prefix}_SupplyChestLid"', self.generator)
+        self.assertIn('props, f"MireHut_{index}"', self.generator)
+        self.assertIn('props, f"Mire_ReedwaterLanding_Hut_{index}"', self.generator)
+        self.assertIn('const string VillagePrefix = "MireHut_"', composer)
+        self.assertIn('const string LandingPrefix = "Mire_ReedwaterLanding_Hut_"', composer)
+        self.assertIn('MireHut_{hut}_SupplyChest', runner)
+        self.assertIn('Mire_ReedwaterLanding_Hut_{hut}_SupplyChest', runner)
+        self.assertIn("MireHut_0_WorkTableTop", composer + runner)
         self.assertIn("DrownedMireHutGameplayComposer.BindChunk(chunkRoot, _regionId)", streamer)
         self.assertIn("ConfigureTreasureCache(", composer)
         self.assertIn("WorldPersistentState.Instance.IsCacheOpened(profile.StableId)", composer)
