@@ -13,6 +13,8 @@ public partial class RegionalNavigationBuilder : Node3D
     private NavigationRegion3D? _navigationRegion;
     private bool _bakeFinished;
     private int _physicsFramesAfterBake;
+    private uint _mapIterationBeforeBake;
+    private uint _regionIterationBeforeBake;
 
     public string RegionId { get; private set; } = "";
     public string Failure { get; private set; } = "";
@@ -67,6 +69,7 @@ public partial class RegionalNavigationBuilder : Node3D
         // NavigationMesh uploaded to it. The same mobile profile is used by all
         // five regions, so configure the World3D map before registering this one.
         Rid worldNavigationMap = GetWorld3D().NavigationMap;
+        _mapIterationBeforeBake = NavigationServer3D.MapGetIterationId(worldNavigationMap);
         NavigationServer3D.MapSetCellSize(worldNavigationMap, mesh.CellSize);
         NavigationServer3D.MapSetCellHeight(worldNavigationMap, mesh.CellHeight);
         NavigationServer3D.MapSetActive(worldNavigationMap, true);
@@ -83,6 +86,8 @@ public partial class RegionalNavigationBuilder : Node3D
         _navigationRegion.SetNavigationMap(worldNavigationMap);
         NavigationServer3D.RegionSetNavigationLayers(_navigationRegion.GetRid(), 1);
         NavigationServer3D.RegionSetEnabled(_navigationRegion.GetRid(), true);
+        _regionIterationBeforeBake =
+            NavigationServer3D.RegionGetIterationId(_navigationRegion.GetRid());
 
         // The authored region collision remains byte-preserved in its imported
         // scene; only its runtime parent changes so the baker can traverse it.
@@ -107,21 +112,42 @@ public partial class RegionalNavigationBuilder : Node3D
 
         uint mapIteration = NavigationServer3D.MapGetIterationId(map);
         uint regionIteration = NavigationServer3D.RegionGetIterationId(region);
-        if (mapIteration > 0 && regionIteration > 0)
+        Vector3 regionSample = NavigationServer3D.RegionGetRandomPoint(
+            region, 1, uniformly: false);
+        Vector3 mapSample = NavigationServer3D.MapGetClosestPoint(map, regionSample);
+        Rid mapSampleOwner = NavigationServer3D.MapGetClosestPointOwner(map, regionSample);
+        bool regionRegistered = NavigationServer3D.MapGetRegions(map).Contains(region);
+        bool sampleIsValid = regionSample.LengthSquared() > .001f;
+        bool mergedMapOwnsSample = sampleIsValid &&
+            mapSampleOwner == region &&
+            mapSample.DistanceTo(regionSample) <= .75f;
+        bool mapChangedAfterBake = mapIteration > _mapIterationBeforeBake;
+        bool regionChangedAfterBake = regionIteration > _regionIterationBeforeBake;
+
+        // Non-zero iteration IDs only prove that the map existed at some point.
+        // Readiness requires a post-bake update and a working query on the merged map.
+        if (regionRegistered && mapChangedAfterBake && regionChangedAfterBake &&
+            mergedMapOwnsSample)
         {
             IsReady = true;
             SetPhysicsProcess(false);
             GD.Print(
-                $"[EOTR][NAV] Region '{RegionId}' synchronized: " +
-                $"{PolygonCount} polygons, map iteration={mapIteration}, " +
-                $"region iteration={regionIteration}.");
+                $"[EOTR][NAV] Region '{RegionId}' accepted: {PolygonCount} polygons, " +
+                $"map={mapIteration} (before {_mapIterationBeforeBake}), " +
+                $"region={regionIteration} (before {_regionIterationBeforeBake}), " +
+                $"mapOwnsSample={mergedMapOwnsSample}.");
             return;
         }
 
         if (_physicsFramesAfterBake > 120)
             Fail(
-                $"Navigation bake for '{RegionId}' completed but the NavigationServer " +
-                "map did not synchronize within 120 physics frames.");
+                $"Navigation bake for '{RegionId}' produced {PolygonCount} polygons, but " +
+                $"the merged map did not accept its surface within 120 physics frames. " +
+                $"registered={regionRegistered}, sampleValid={sampleIsValid}, " +
+                $"mapOwnsSample={mergedMapOwnsSample}, ownerMatches={mapSampleOwner == region}, " +
+                $"mapIteration={mapIteration}/{_mapIterationBeforeBake}, " +
+                $"regionIteration={regionIteration}/{_regionIterationBeforeBake}, " +
+                $"sample={regionSample}, mapPoint={mapSample}.");
     }
 
     private void OnBakeFinished()
