@@ -2751,6 +2751,10 @@ public partial class TestRunner : Node
                             material.ResourceName.StartsWith(
                                 "EOTR_Character_" + category + "_", StringComparison.Ordinal)));
             bool hasBodyPbr = HasCharacterMaterial("Body");
+            bool HasCompleteHeroPbrMaps(ShaderMaterial material) =>
+                material.GetShaderParameter("use_albedo_texture").AsBool() &&
+                material.GetShaderParameter("use_orm_texture").AsBool() &&
+                material.GetShaderParameter("use_normal_texture").AsBool();
             int authoredStandardSurfaceCount = characterMeshes.Sum(mesh =>
                 Enumerable.Range(0, mesh.Mesh?.GetSurfaceCount() ?? 0)
                     .Count(index => mesh.Mesh!.SurfaceGetMaterial(index) is StandardMaterial3D));
@@ -2761,6 +2765,13 @@ public partial class TestRunner : Node
             bool allOriginalSurfacesUseMobilePbr =
                 authoredStandardSurfaceCount > 0 &&
                 convertedMobilePbrSurfaceCount == authoredStandardSurfaceCount;
+            int heroPbrSurfaceCount = characterMeshes.Sum(mesh =>
+                Enumerable.Range(0, mesh.Mesh?.GetSurfaceCount() ?? 0)
+                    .Count(index => mesh.GetSurfaceOverrideMaterial(index) is ShaderMaterial material &&
+                        material.Shader?.ResourcePath == "res://shaders/eotr_character_pbr_mobile.gdshader" &&
+                        HasCompleteHeroPbrMaps(material)));
+            bool allHeroSurfacesHaveAlbedoOrmAndNormalMaps =
+                heroPbrSurfaceCount == convertedMobilePbrSurfaceCount;
 
             bool animationTreeReady = false;
             if (model is Node3D heroRoot)
@@ -2909,6 +2920,7 @@ public partial class TestRunner : Node
                     spearTrailUsesRightHandOnly && dualBladeTrailAttackStarts &&
                     dualBladeTrailsUseBothHands && weaponTrailsStopAfterActiveWindow &&
                     hasBodyPbr && allOriginalSurfacesUseMobilePbr &&
+                    allHeroSurfacesHaveAlbedoOrmAndNormalMaps &&
                     attackActionStarts && attackStateReached && attackLockHeld &&
                     locomotionContinuesDuringAttack && locomotionRestored &&
                     weaponAnimationStarts && weaponStateReached;
@@ -2930,6 +2942,7 @@ public partial class TestRunner : Node
                     $"dualTrail={dualBladeTrailsUseBothHands}/{weaponTrailsStopAfterActiveWindow}; " +
                     $"characterPbr=body:{hasBodyPbr}; " +
                     $"originalPbrSurfaces={convertedMobilePbrSurfaceCount}/{authoredStandardSurfaceCount}; " +
+                    $"heroPbrMaps={heroPbrSurfaceCount}/{convertedMobilePbrSurfaceCount}; " +
                     $"footIk={hasOriginalFootIk}/{animationDriver.FootIkChainCount}; " +
                     $"upperBodyTracks={animationDriver.UpperBodyFilterTrackCount}/12; " +
                     $"upperBones={animationDriver.MatchedUpperBodyBoneNames}; attackRequest={attackActionStarts}; " +
