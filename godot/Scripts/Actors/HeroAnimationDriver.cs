@@ -75,7 +75,12 @@ public partial class HeroAnimationDriver : Node
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Trail3D> _weaponTrails =
         new(StringComparer.OrdinalIgnoreCase);
+    private float _weaponTrailStartDelayRemaining;
     private float _weaponTrailEmitRemaining;
+    private float _weaponTrailActiveDuration;
+    private string _pendingWeaponTrailStyle = "";
+    private bool _pendingWeaponTrailHeavy;
+    private bool _weaponTrailPending;
     private static readonly string[] RequiredWeaponVisualStyles =
     [
         "single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"
@@ -105,6 +110,13 @@ public partial class HeroAnimationDriver : Node
     public bool HasCompleteWeaponVisualSet =>
         RequiredWeaponVisualStyles.All(_weaponVisuals.ContainsKey);
     public int WeaponTrailCount => _weaponTrails.Count;
+    public bool IsWeaponTrailPending => _weaponTrailPending;
+    public bool IsRightWeaponTrailEmitting =>
+        _weaponTrails.TryGetValue("RightHand", out Trail3D? right) &&
+        GodotObject.IsInstanceValid(right) && right.Emitting;
+    public bool IsLeftWeaponTrailEmitting =>
+        _weaponTrails.TryGetValue("LeftHand", out Trail3D? left) &&
+        GodotObject.IsInstanceValid(left) && left.Emitting;
     public bool HasCompleteWeaponTrailSet =>
         _weaponTrails.ContainsKey("LeftHand") && _weaponTrails.ContainsKey("RightHand");
     public bool IsRightWeaponTrailEmitting =>
@@ -221,7 +233,12 @@ public partial class HeroAnimationDriver : Node
         _weaponVisuals.Clear();
         _weaponTrailAttachments.Clear();
         _weaponTrails.Clear();
+        _weaponTrailStartDelayRemaining = 0f;
         _weaponTrailEmitRemaining = 0f;
+        _weaponTrailActiveDuration = 0f;
+        _pendingWeaponTrailStyle = "";
+        _pendingWeaponTrailHeavy = false;
+        _weaponTrailPending = false;
         _activeWeaponVisualStyle = "";
         IsDialoguePresentationActive = false;
         _animationPlayer = FindAnimationPlayer(originalModel);
@@ -954,10 +971,21 @@ public partial class HeroAnimationDriver : Node
     {
         UpdateFacialEyeGaze();
         UpdateAutomaticBlink((float)delta);
+        float trailDelta = (float)Math.Max(0d, delta);
+        if (_weaponTrailPending)
+        {
+            _weaponTrailStartDelayRemaining = Math.Max(
+                0f, _weaponTrailStartDelayRemaining - trailDelta);
+            if (_weaponTrailStartDelayRemaining <= 0f)
+            {
+                _weaponTrailPending = false;
+                BeginWeaponTrailEmission();
+            }
+        }
         if (_weaponTrailEmitRemaining > 0f)
         {
             _weaponTrailEmitRemaining = Math.Max(0f,
-                _weaponTrailEmitRemaining - (float)Math.Max(0d, delta));
+                _weaponTrailEmitRemaining - trailDelta);
             if (_weaponTrailEmitRemaining <= 0f)
                 StopWeaponTrails();
         }
@@ -1062,7 +1090,15 @@ public partial class HeroAnimationDriver : Node
             trail.Set("limit_mode", 0);
             trail.Set("mesh_alignment", 0);
             trail.Set("material_mode", 1);
-            trail.Position = new Vector3(0f, .46f, 0f);
+            trail.MinSectionLength = .075f;
+            var widthCurve = new Curve();
+            widthCurve.AddPoint(new Vector2(0f, .04f));
+            widthCurve.AddPoint(new Vector2(.18f, .72f));
+            widthCurve.AddPoint(new Vector2(.52f, 1f));
+            widthCurve.AddPoint(new Vector2(.88f, .58f));
+            widthCurve.AddPoint(new Vector2(1f, .025f));
+            trail.Set("width_curve", widthCurve);
+            trail.Position = ResolveWeaponTrailLocalOffset("single_sword", handName);
             attachment.AddChild(trail);
 
             _weaponTrailAttachments[handName] = attachment;
@@ -1084,9 +1120,45 @@ public partial class HeroAnimationDriver : Node
             _ => new Color(.52f, .9f, 1f, .86f)
         };
 
-    private void StartWeaponTrails(string weaponStyle, bool heavy)
+    private static Vector3 ResolveWeaponTrailLocalOffset(string weaponStyle, string hand)
     {
-        string style = (weaponStyle ?? "").Trim().ToLowerInvariant();
+        bool left = string.Equals(hand, "LeftHand", StringComparison.OrdinalIgnoreCase);
+        return (weaponStyle ?? "").Trim().ToLowerInvariant() switch
+        {
+            "greatsword" => new Vector3(0f, left ? .66f : .86f, 0f),
+            "spear" => new Vector3(0f, 1.28f, 0f),
+            "dual_blades" => new Vector3(0f, .43f, 0f),
+            "bow" => left
+                ? new Vector3(0f, .54f, 0f)
+                : new Vector3(.12f, .16f, 0f),
+            "energy_weapon" => new Vector3(0f, .52f, 0f),
+            _ => new Vector3(0f, .48f, 0f)
+        };
+    }
+
+    private void ScheduleWeaponTrails(
+        string weaponStyle, bool heavy, float windupSeconds, float activeSeconds)
+    {
+        StopWeaponTrails();
+        _pendingWeaponTrailStyle = (weaponStyle ?? "").Trim().ToLowerInvariant();
+        _pendingWeaponTrailHeavy = heavy;
+        _weaponTrailActiveDuration = Mathf.Clamp(
+            float.IsFinite(activeSeconds) ? activeSeconds : .16f, .035f, .72f);
+        _weaponTrailStartDelayRemaining = Mathf.Clamp(
+            float.IsFinite(windupSeconds) ? windupSeconds : .12f, 0f, 1.8f);
+        _weaponTrailPending = true;
+
+        if (_weaponTrailStartDelayRemaining <= .001f)
+        {
+            _weaponTrailPending = false;
+            BeginWeaponTrailEmission();
+        }
+    }
+
+    private void BeginWeaponTrailEmission()
+    {
+        string style = _pendingWeaponTrailStyle;
+        bool heavy = _pendingWeaponTrailHeavy;
         bool emitLeft = style is "dual_blades" or "greatsword" or "bow" or "energy_weapon";
         float width = style switch
         {
@@ -1114,23 +1186,28 @@ public partial class HeroAnimationDriver : Node
 
             trail.Emitting = false;
             trail.Clear();
+            trail.Position = ResolveWeaponTrailLocalOffset(style, hand);
             trail.Color = color;
             trail.Width = width;
-            trail.Lifetime = heavy ? .22f : .18f;
+            trail.Lifetime = Mathf.Clamp(_weaponTrailActiveDuration + .055f, .12f, .42f);
+            trail.MinSectionLength = style == "spear" ? .052f : .075f;
             trail.Emitting = true;
         }
 
-        _weaponTrailEmitRemaining = heavy ? .24f : .19f;
+        _weaponTrailEmitRemaining = _weaponTrailActiveDuration;
     }
 
     private void StopWeaponTrails()
     {
+        _weaponTrailPending = false;
+        _weaponTrailStartDelayRemaining = 0f;
         foreach (Trail3D trail in _weaponTrails.Values)
         {
             if (GodotObject.IsInstanceValid(trail))
                 trail.Emitting = false;
         }
         _weaponTrailEmitRemaining = 0f;
+        _weaponTrailActiveDuration = 0f;
     }
 
     /// <summary>
@@ -1171,7 +1248,9 @@ public partial class HeroAnimationDriver : Node
         };
     }
 
-    public bool PlayWeaponAttack(string weaponStyle, bool heavy, int comboStep)
+    public bool PlayWeaponAttack(
+        string weaponStyle, bool heavy, int comboStep,
+        float windupSeconds = .12f, float activeSeconds = .18f)
     {
         string specific = ResolveWeaponAttackClip(weaponStyle, heavy, comboStep);
         string fallback = heavy ? "Attack_Heavy" : "Attack_Light";
@@ -1179,7 +1258,7 @@ public partial class HeroAnimationDriver : Node
             ? PlayAction(specific)
             : PlayAction(specific, fallback);
         if (started)
-            StartWeaponTrails(weaponStyle, heavy);
+            ScheduleWeaponTrails(weaponStyle, heavy, windupSeconds, activeSeconds);
         return started;
     }
 
