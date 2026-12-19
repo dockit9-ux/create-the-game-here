@@ -1167,5 +1167,21 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("android_safe_area_maps_physical_notch_pixels_to_phone_and_tablet_viewports", read("godot/Scripts/Tests/TestRunner.cs"))
         self.assertIn("six_surface_footsteps_use_region_materials_speed_scaled_cadence_and_opt_in_haptics", read("godot/Scripts/Tests/TestRunner.cs"))
 
+    def test_camera_adjacent_foliage_fade_tracks_the_live_mobile_camera(self):
+        shader = read("godot/shaders/eotr_foliage_wind.gdshader")
+        weather = read("godot/Scripts/World/RegionalWeatherFx.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("varying vec3 foliage_world_position", shader)
+        self.assertIn("camera_world_position", shader)
+        self.assertIn("camera_fade_radius", shader)
+        self.assertIn("camera_fade_softness", shader)
+        self.assertIn("camera_fade_strength", shader)
+        self.assertIn("mix(1.0, camera_fade, clamp(camera_fade_strength", shader)
+        self.assertIn("GetViewport().GetCamera3D()", weather)
+        self.assertIn('SetShaderParameter("camera_world_position"', weather)
+        self.assertIn("ComputeCameraFoliageFadeAlpha(", weather)
+        self.assertIn("camera_adjacent_foliage_fades_smoothly_without_disabling_distant_canopies", runner)
+
 if __name__ == "__main__":
     unittest.main()

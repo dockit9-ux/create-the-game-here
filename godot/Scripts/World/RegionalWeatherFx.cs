@@ -162,11 +162,40 @@ public partial class RegionalWeatherFx : Node3D
         return false;
     }
 
+    public static float ComputeCameraFoliageFadeAlpha(
+        float cameraDistance, float fadeRadius, float fadeSoftness, float fadeStrength)
+    {
+        if (!float.IsFinite(cameraDistance) ||
+            !float.IsFinite(fadeRadius) ||
+            !float.IsFinite(fadeSoftness) ||
+            !float.IsFinite(fadeStrength))
+            return 1f;
+
+        float safeDistance = Math.Max(0f, cameraDistance);
+        float safeRadius = Math.Clamp(fadeRadius, 0f, 4f);
+        float safeSoftness = Math.Clamp(fadeSoftness, .05f, 4f);
+        float safeStrength = Mathf.Clamp(fadeStrength, 0f, 1f);
+        float fade = Mathf.SmoothStep(
+            safeRadius, safeRadius + safeSoftness, safeDistance);
+        return Mathf.Lerp(1f, fade, safeStrength);
+    }
+
     private void UpdateFoliageWind()
     {
         if (_player is null || !GodotObject.IsInstanceValid(_player) ||
             !_player.IsInsideTree())
             return;
+
+        Camera3D? activeCamera = GetViewport().GetCamera3D();
+        Vector3 cameraPosition =
+            activeCamera is not null &&
+            GodotObject.IsInstanceValid(activeCamera) &&
+            activeCamera.IsInsideTree()
+                ? activeCamera.GlobalPosition
+                : _player.GlobalPosition + Vector3.Up * 1.5f;
+        float cameraFadeRadius = Mathf.Lerp(1.05f, 1.55f, _qualityScale);
+        float cameraFadeSoftness = .9f;
+        float cameraFadeStrength = Mathf.Lerp(.58f, .86f, _qualityScale);
 
         Vector3 direction = _activeProfile switch
         {
@@ -215,7 +244,9 @@ public partial class RegionalWeatherFx : Node3D
             if (geometry is MultiMeshInstance3D multi)
             {
                 ApplyWindParameters(multi.MaterialOverride as ShaderMaterial,
-                    direction, windStrength, windSpeed, gustStrength, playerPosition, playerBend);
+                    direction, windStrength, windSpeed, gustStrength,
+                    playerPosition, playerBend, cameraPosition,
+                    cameraFadeRadius, cameraFadeSoftness, cameraFadeStrength);
                 continue;
             }
 
@@ -228,7 +259,8 @@ public partial class RegionalWeatherFx : Node3D
                     mesh.GetSurfaceOverrideMaterial(surface) as ShaderMaterial ??
                     mesh.Mesh.SurfaceGetMaterial(surface) as ShaderMaterial;
                 ApplyWindParameters(material, direction, windStrength, windSpeed,
-                    gustStrength, playerPosition, playerBend);
+                    gustStrength, playerPosition, playerBend, cameraPosition,
+                    cameraFadeRadius, cameraFadeSoftness, cameraFadeStrength);
             }
         }
 
@@ -267,7 +299,9 @@ public partial class RegionalWeatherFx : Node3D
 
     private static void ApplyWindParameters(
         ShaderMaterial? material, Vector3 direction, float strength, float speed,
-        float gust, Vector3 playerPosition, float playerBend)
+        float gust, Vector3 playerPosition, float playerBend,
+        Vector3 cameraPosition, float cameraFadeRadius,
+        float cameraFadeSoftness, float cameraFadeStrength)
     {
         if (material is null || !GodotObject.IsInstanceValid(material))
             return;
@@ -279,6 +313,10 @@ public partial class RegionalWeatherFx : Node3D
         material.SetShaderParameter("player_world_position", playerPosition);
         material.SetShaderParameter("player_bend_radius", 2.8f);
         material.SetShaderParameter("player_bend_strength", playerBend);
+        material.SetShaderParameter("camera_world_position", cameraPosition);
+        material.SetShaderParameter("camera_fade_radius", cameraFadeRadius);
+        material.SetShaderParameter("camera_fade_softness", cameraFadeSoftness);
+        material.SetShaderParameter("camera_fade_strength", cameraFadeStrength);
     }
 
     public void ApplyWeatherProfile(string weather)

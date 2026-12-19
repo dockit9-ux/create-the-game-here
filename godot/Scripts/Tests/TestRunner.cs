@@ -380,6 +380,17 @@ public partial class TestRunner : Node
             !weatherFx.HasActiveParticles && weatherFx.ActiveParticleBudget == 0;
         Check(rainProfile && snowProfile && riftProfile && clearProfile,
             "regional_mobile_weather_profiles_switch_rain_snow_rift_storm_and_clear_with_bounded_gpu_particle_budgets");
+
+        float foliageFadeInside = weatherFx.ComputeCameraFoliageFadeAlpha(0f, 1.4f, .9f, .84f);
+        float foliageFadeNear = weatherFx.ComputeCameraFoliageFadeAlpha(1.8f, 1.4f, .9f, .84f);
+        float foliageFadeOutside = weatherFx.ComputeCameraFoliageFadeAlpha(3f, 1.4f, .9f, .84f);
+        float foliageFadeDisabled = weatherFx.ComputeCameraFoliageFadeAlpha(0f, 1.4f, .9f, 0f);
+        Check(foliageFadeInside < foliageFadeNear &&
+            foliageFadeNear < foliageFadeOutside &&
+            Math.Abs(foliageFadeOutside - 1f) < .001f &&
+            Math.Abs(foliageFadeDisabled - 1f) < .001f,
+            "camera_adjacent_foliage_fades_smoothly_without_disabling_distant_canopies");
+
         float clearCloud = WorldAtmosphere.GetTargetCloudCoverage("clear");
         float rainCloud = WorldAtmosphere.GetTargetCloudCoverage("rain");
         float firstBlend = WorldAtmosphere.SmoothWeatherParameter(clearCloud, rainCloud, .25f);

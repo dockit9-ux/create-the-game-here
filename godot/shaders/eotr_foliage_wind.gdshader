@@ -24,9 +24,14 @@ uniform vec3 wind_direction = vec3(0.82, 0.0, 0.35);
 uniform vec3 player_world_position = vec3(100000.0, 0.0, 100000.0);
 uniform float player_bend_radius : hint_range(0.0, 8.0, 0.1) = 2.8;
 uniform float player_bend_strength : hint_range(0.0, 0.4, 0.01) = 0.12;
+uniform vec3 camera_world_position = vec3(100000.0, 0.0, 100000.0);
+uniform float camera_fade_radius : hint_range(0.0, 4.0, 0.05) = 1.3;
+uniform float camera_fade_softness : hint_range(0.05, 4.0, 0.05) = 0.9;
+uniform float camera_fade_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 
 varying float wind_luminance;
 varying vec4 foliage_instance_data;
+varying vec3 foliage_world_position;
 
 void vertex() {
     vec3 world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -61,6 +66,7 @@ void vertex() {
 
     VERTEX.x += local_wind.x * sway * wind_strength * bend * per_instance_bend + local_away.x * player_bend;
     VERTEX.z += local_wind.y * sway * wind_strength * 0.34 * bend * per_instance_bend + local_away.y * player_bend;
+    foliage_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     wind_luminance = broad_gust * gust_strength;
 }
 
@@ -75,7 +81,18 @@ void fragment() {
     vec3 foliage_color = base_color.rgb * instance_tint;
     foliage_color = mix(vec3(dot(foliage_color, vec3(0.299, 0.587, 0.114))), foliage_color, instance_saturation);
     ALBEDO = foliage_color * texel.rgb;
-    ALPHA = base_color.a * texel.a;
+
+    // Fade camera-adjacent foliage when the SpringArm compresses near trees or
+    // bushes. The radius/strength are updated by the active region at low Hz.
+    float camera_distance = distance(foliage_world_position, camera_world_position);
+    float safe_fade_radius = max(camera_fade_radius, 0.0);
+    float safe_fade_softness = max(camera_fade_softness, 0.05);
+    float camera_fade = smoothstep(
+        safe_fade_radius,
+        safe_fade_radius + safe_fade_softness,
+        camera_distance);
+    ALPHA = base_color.a * texel.a *
+        mix(1.0, camera_fade, clamp(camera_fade_strength, 0.0, 1.0));
     METALLIC = clamp(orm.b, 0.0, 0.12);
     ROUGHNESS = clamp(mix(orm.g, max(0.24, orm.g * 0.52), wetness), .35, 1.0);
     AO = clamp(orm.r, 0.55, 1.0);
