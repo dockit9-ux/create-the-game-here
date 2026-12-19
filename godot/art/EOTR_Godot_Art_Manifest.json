@@ -49,6 +49,7 @@
         "Attack_Dual_Heavy",
         "Attack_Dual_Light_1",
         "Attack_Dual_Light_2",
+        "Attack_Dual_Light_3",
         "Attack_Energy_Heavy",
         "Attack_Energy_Light",
         "Attack_Greatsword_Heavy",
@@ -95,6 +96,7 @@
         "Attack_Sword_Heavy": 81,
         "Attack_Dual_Light_1": 81,
         "Attack_Dual_Light_2": 81,
+        "Attack_Dual_Light_3": 81,
         "Attack_Dual_Heavy": 81,
         "Attack_Greatsword_Light": 81,
         "Attack_Greatsword_Heavy": 81,
@@ -415,6 +417,35 @@
           "Spine"
         ],
         "Attack_Dual_Light_2": [
+          "Brow_L",
+          "Brow_R",
+          "Chest",
+          "Eye_L",
+          "Eye_R",
+          "Eyelid_L",
+          "Eyelid_R",
+          "Head",
+          "Hips",
+          "Jaw",
+          "LeftFoot",
+          "LeftHand",
+          "LeftLowerArm",
+          "LeftLowerLeg",
+          "LeftShoulder",
+          "LeftUpperArm",
+          "LeftUpperLeg",
+          "Neck",
+          "RightFoot",
+          "RightHand",
+          "RightLowerArm",
+          "RightLowerLeg",
+          "RightShoulder",
+          "RightUpperArm",
+          "RightUpperLeg",
+          "Root",
+          "Spine"
+        ],
+        "Attack_Dual_Light_3": [
           "Brow_L",
           "Brow_R",
           "Chest",
@@ -1241,7 +1272,7 @@
         "RightLowerArm",
         "RightHand"
       ],
-      "sha256": "7efdcf679ed5e1768215e4247aedc24833730586e4b06125514f03a034500a1e"
+      "sha256": "42d9d5ca3df9c960c80f09542c894689fa3ea3b64af4e759fa2132744dc5cccf"
     },
     {
       "name": "EOTR_Hero_WildheartAscension",
@@ -1287,6 +1318,7 @@
         "Attack_Dual_Heavy",
         "Attack_Dual_Light_1",
         "Attack_Dual_Light_2",
+        "Attack_Dual_Light_3",
         "Attack_Energy_Heavy",
         "Attack_Energy_Light",
         "Attack_Greatsword_Heavy",
@@ -1333,6 +1365,7 @@
         "Attack_Sword_Heavy": 81,
         "Attack_Dual_Light_1": 81,
         "Attack_Dual_Light_2": 81,
+        "Attack_Dual_Light_3": 81,
         "Attack_Dual_Heavy": 81,
         "Attack_Greatsword_Light": 81,
         "Attack_Greatsword_Heavy": 81,
@@ -1653,6 +1686,35 @@
           "Spine"
         ],
         "Attack_Dual_Light_2": [
+          "Brow_L",
+          "Brow_R",
+          "Chest",
+          "Eye_L",
+          "Eye_R",
+          "Eyelid_L",
+          "Eyelid_R",
+          "Head",
+          "Hips",
+          "Jaw",
+          "LeftFoot",
+          "LeftHand",
+          "LeftLowerArm",
+          "LeftLowerLeg",
+          "LeftShoulder",
+          "LeftUpperArm",
+          "LeftUpperLeg",
+          "Neck",
+          "RightFoot",
+          "RightHand",
+          "RightLowerArm",
+          "RightLowerLeg",
+          "RightShoulder",
+          "RightUpperArm",
+          "RightUpperLeg",
+          "Root",
+          "Spine"
+        ],
+        "Attack_Dual_Light_3": [
           "Brow_L",
           "Brow_R",
           "Chest",
@@ -2479,7 +2541,7 @@
         "RightLowerArm",
         "RightHand"
       ],
-      "sha256": "d97ec78fb035b99632098a3a5872948fad1e6d0aa7c110ae6c981a46b571ca7f"
+      "sha256": "03be77c596fb3e36b03b2d247e6dfdad2c7ffa2e7563f6c6daef80e78f1686b3"
     },
     {
       "name": "EOTR_Hero_AstralAscendant",
@@ -2525,6 +2587,7 @@
         "Attack_Dual_Heavy",
         "Attack_Dual_Light_1",
         "Attack_Dual_Light_2",
+        "Attack_Dual_Light_3",
         "Attack_Energy_Heavy",
         "Attack_Energy_Light",
         "Attack_Greatsword_Heavy",
@@ -2571,6 +2634,7 @@
         "Attack_Sword_Heavy": 81,
         "Attack_Dual_Light_1": 81,
         "Attack_Dual_Light_2": 81,
+        "Attack_Dual_Light_3": 81,
         "Attack_Dual_Heavy": 81,
         "Attack_Greatsword_Light": 81,
         "Attack_Greatsword_Heavy": 81,
@@ -2891,6 +2955,35 @@
           "Spine"
         ],
         "Attack_Dual_Light_2": [
+          "Brow_L",
+          "Brow_R",
+          "Chest",
+          "Eye_L",
+          "Eye_R",
+          "Eyelid_L",
+          "Eyelid_R",
+          "Head",
+          "Hips",
+          "Jaw",
+          "LeftFoot",
+          "LeftHand",
+          "LeftLowerArm",
+          "LeftLowerLeg",
+          "LeftShoulder",
+          "LeftUpperArm",
+          "LeftUpperLeg",
+          "Neck",
+          "RightFoot",
+          "RightHand",
+          "RightLowerArm",
+          "RightLowerLeg",
+          "RightShoulder",
+          "RightUpperArm",
+          "RightUpperLeg",
+          "Root",
+          "Spine"
+        ],
+        "Attack_Dual_Light_3": [
           "Brow_L",
           "Brow_R",
           "Chest",
@@ -3717,7 +3810,7 @@
         "RightLowerArm",
         "RightHand"
       ],
-      "sha256": "bc571978d44649dc4100648671a70d2f1c6a4dba1bf6ac41e5333283051619b1"
+      "sha256": "4d7e6a68166a21670233c6f18d43cc17ffede005879fafa67de925d2969afc55"
     },
     {
       "name": "EOTR_Hero_RiftSovereign",
@@ -3763,6 +3856,7 @@
         "Attack_Dual_Heavy",
         "Attack_Dual_Light_1",
         "Attack_Dual_Light_2",
+        "Attack_Dual_Light_3",
         "Attack_Energy_Heavy",
         "Attack_Energy_Light",
         "Attack_Greatsword_Heavy",
@@ -3809,6 +3903,7 @@
         "Attack_Sword_Heavy": 81,
         "Attack_Dual_Light_1": 81,
         "Attack_Dual_Light_2": 81,
+        "Attack_Dual_Light_3": 81,
         "Attack_Dual_Heavy": 81,
         "Attack_Greatsword_Light": 81,
         "Attack_Greatsword_Heavy": 81,
@@ -4129,6 +4224,35 @@
           "Spine"
         ],
         "Attack_Dual_Light_2": [
+          "Brow_L",
+          "Brow_R",
+          "Chest",
+          "Eye_L",
+          "Eye_R",
+          "Eyelid_L",
+          "Eyelid_R",
+          "Head",
+          "Hips",
+          "Jaw",
+          "LeftFoot",
+          "LeftHand",
+          "LeftLowerArm",
+          "LeftLowerLeg",
+          "LeftShoulder",
+          "LeftUpperArm",
+          "LeftUpperLeg",
+          "Neck",
+          "RightFoot",
+          "RightHand",
+          "RightLowerArm",
+          "RightLowerLeg",
+          "RightShoulder",
+          "RightUpperArm",
+          "RightUpperLeg",
+          "Root",
+          "Spine"
+        ],
+        "Attack_Dual_Light_3": [
           "Brow_L",
           "Brow_R",
           "Chest",
@@ -4955,7 +5079,7 @@
         "RightLowerArm",
         "RightHand"
       ],
-      "sha256": "729bb92b442a47d9bfcfce46a5d569c2b90de54ac4ce06b8f94e037b20fe47b6"
+      "sha256": "2a1061da66f6b57427dcdd90a66c2e23fb2a00ac43d7a5bb0c1bfd7bf51bb7d0"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD0",
@@ -4977,7 +5101,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "53b5afcae6c807f114876dc0e4f359d533576d18030528629ed179e5278245dc"
+      "sha256": "ea5c1e85d48b67994f036ecef4eb2cd05a3aacc1b8d162bf06119b2003b3c00e"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD1",
@@ -4999,7 +5123,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "bd149aedffa6ec805e480ac0fdc4f22bb3a1988914a3d3a11aeb2095a3848ac7"
+      "sha256": "6c02f41e9fd02f5c0bb72b4875f8463081f97658ae0303b09ac300d6fe377bc8"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD2",
@@ -5021,7 +5145,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "6a941347660e0eecfa1fce07d4e7eeb1f45d6f6395dbd89e007c3dfb1ce28297"
+      "sha256": "b5b18cae1e62b72f0a2d50f97dd0c53a3716c22878de5f86f3ca37259eed1c9e"
     },
     {
       "name": "EOTR_VerdantReach_TerrainCollision",
@@ -5029,12 +5153,12 @@
       "type": "terrain-collider",
       "vertices": 2025,
       "triangles": 3872,
-      "sha256": "384da860c8b93db4facb75c02683821695972c15666bcc4fb594e281b4ecc56b"
+      "sha256": "874f57a935b9dd07e25fe5e7a8893f161cc7613b799d605125ed75590af79cd2"
     }
   ],
   "source_blend": {
     "path": "godot/art/source/EOTR_Art_Godot_Derived_Source.blend",
-    "size_bytes": 3109283,
-    "sha256": "ea571d0303c83d73b47b8d699a2b28421935d1b84f2c8fa889609f1de8324cd9"
+    "size_bytes": 3130548,
+    "sha256": "413877330528b773cad005b5cb282c4dddd957dfc57623813f7bbcc8137e48f0"
   }
 }
