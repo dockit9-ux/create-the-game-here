@@ -255,7 +255,7 @@ public partial class CombatController : Node
         float visualStrikeWindow = (heavy ? weapon.HeavyActive : weapon.LightActive) /
             attackSpeed;
         _owner.PlayCombatAction(
-            weapon.Style, heavy, _comboStep, _phaseTimer, visualStrikeWindow);
+            weapon.Style, heavy, _comboStep, (float)_phaseTimer, visualStrikeWindow);
         AudioManager.Instance.RaiseCombatAlert();
         AudioManager.Instance.PlaySpatialCue(
             weapon.Style == "bow" ? "ability" : heavy ? "sword_heavy" : "sword_light",
