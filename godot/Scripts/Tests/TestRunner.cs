@@ -2493,11 +2493,31 @@ public partial class TestRunner : Node
         Check(cinematicReady && cinematicLifetimeBounded,
             "regional_activity_start_uses_mobile_sigils_gpu_sparks_and_unshadowed_light_with_bounded_lifetime");
 
+        RegionalWorldActivityInteractable? liveActivity = activities.FirstOrDefault(
+            activity => activity.ActivityId == "activity.loc.verdant.bridge");
+        bool activityCanStart = liveActivity is not null && liveActivity.CanInteract(null!);
+        bool activityStarted = activityCanStart && liveActivity!.Interact(null!);
+        RegionalActivityDefinition? liveDefinition =
+            RegionalActivityCatalog.All.FirstOrDefault(item =>
+                item.Id == "activity.loc.verdant.bridge");
+        EnemyCharacter[] firstWaveActors = parent.GetChildren()
+            .OfType<EnemyCharacter>()
+            .Where(actor => actor.IsInGroup("regional_activity_enemies"))
+            .ToArray();
+        bool firstWaveSpawned = activityStarted && liveActivity!.IsActive &&
+            liveActivity.ActiveWave == 1 && liveDefinition is not null &&
+            firstWaveActors.Length == liveDefinition.Waves[0].Length &&
+            firstWaveActors.All(actor =>
+                actor.IsInsideTree() && actor.HasOriginalActorVisual);
+
+        Check(firstWaveSpawned,
+            "interacting_with_a_regional_site_starts_its_first_wave_with_original_enemy_rigs");
+
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool parentReleased = !GodotObject.IsInstanceValid(parent);
         return interactionSitesReady && cinematicReady &&
-            cinematicLifetimeBounded && parentReleased;
+            cinematicLifetimeBounded && firstWaveSpawned && parentReleased;
     }
 
     private async Task<bool> TestBossPhaseTransitionFeedback()
