@@ -66,22 +66,11 @@ public partial class MobileControls : Control
 
     public override void _ExitTree() => ResetPointers();
 
-    private Rect2 SafeRect()
-    {
-        Rect2 result = new(Vector2.Zero, Size);
-        Vector2I screen = DisplayServer.WindowGetSize();
-        Rect2I safe = DisplayServer.GetDisplaySafeArea();
-        if (screen.X > 0 && screen.Y > 0 && safe.Size.X > 0 && safe.Size.Y > 0)
-        {
-            result.Position = new Vector2(
-                safe.Position.X / (float)screen.X * Size.X,
-                safe.Position.Y / (float)screen.Y * Size.Y);
-            result.Size = new Vector2(
-                safe.Size.X / (float)screen.X * Size.X,
-                safe.Size.Y / (float)screen.Y * Size.Y);
-        }
-        return result;
-    }
+    private Rect2 SafeRect() =>
+        PremiumCanvasUIFactory.CalculateSafeAreaRect(
+            DisplayServer.GetDisplaySafeArea(),
+            DisplayServer.ScreenGetSize(),
+            Size);
 
     private Vector2 EffectiveAnchor(Vector2 anchor)
     {
