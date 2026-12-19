@@ -53,6 +53,8 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
         _awaitingReward = !_completed && WorldService.Instance.HasPersistentFlag(
             RegionalActivityCatalog.PendingRewardFlag(_definition.Id));
         CreateMarkerVisual();
+        if (_completed && _markerVisual is not null)
+            _markerVisual.Visible = false;
         SetProcess(true);
     }
 
@@ -68,18 +70,23 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
             GodotObject.IsInstanceValid(enemy) && enemy.IsAlive))
             return;
 
-        if (_waveDelay > 0f)
+        // A deliberate pause between waves lets the player read the next spawn cue.
+        if (_waveDelay <= 0f)
         {
-            _waveDelay = Math.Max(0f, _waveDelay - (float)delta);
+            _waveDelay = 1.15f;
+            QuestSignalBus.Publish("world.activity.wave_cleared", 1);
             return;
         }
 
-        QuestSignalBus.Publish("world.activity.wave_cleared", 1);
+        _waveDelay = Math.Max(0f, _waveDelay - (float)delta);
+        if (_waveDelay > 0f)
+            return;
+
         int nextWave = _waveIndex + 1;
         if (nextWave < _definition.Waves.Length)
         {
-            _waveDelay = 1.15f;
-            SpawnWave(nextWave);
+            if (!SpawnWave(nextWave))
+                AbortEncounter();
             return;
         }
 
@@ -249,6 +256,21 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
         AudioManager.Instance.PlaySpatialCue(
             "discovery", GlobalPosition + Vector3.Up * .8f, .48f, maxDistance: 44f);
         return true;
+    }
+
+    private void AbortEncounter()
+    {
+        foreach (EnemyCharacter enemy in _activeEnemies)
+        {
+            if (GodotObject.IsInstanceValid(enemy) && enemy.IsInsideTree())
+                enemy.QueueFree();
+        }
+        _activeEnemies.Clear();
+        _active = false;
+        _awaitingReward = false;
+        _waveIndex = -1;
+        _waveDelay = 0f;
+        GD.PushError($"[EOTR][WORLD_ACTIVITY] Encounter '{_definition.Id}' was safely rolled back after a spawn failure.");
     }
 
     private void ClearEncounter()
