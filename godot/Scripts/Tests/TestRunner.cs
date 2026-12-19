@@ -1941,12 +1941,6 @@ public partial class TestRunner : Node
             GameCatalog.Quests["quest.verdant.roots_that_remember"].CurrencyReward;
         bool alenQuestRewardGranted =
             GameState.Instance.Currency == alenCurrencyBeforeReward + alenExpectedCurrencyReward;
-        GD.Print(
-            $"[EOTR][QUEST_DIAGNOSTIC] alen: discovered={alenCavernWasDiscoveredEarly}, " +
-            $"accepted={alenQuestAccepted}, priorDiscovery={priorDiscoveryWasReconciled}, " +
-            $"herbs={herbsGathered}, cavernSignal={cavernDiscovered}, completed={alenQuestCompletedAndAutoClaimed}, " +
-            $"reward={alenQuestRewardGranted}, historyHerbs={QuestService.Instance.SignalHistory.GetValueOrDefault("world.resource_gathered.item.healing_herb")}, " +
-            $"historyCavern={QuestService.Instance.SignalHistory.GetValueOrDefault("world.location_discovered.loc.verdant.rootbound_cavern")}.");
         Check(alenCavernWasDiscoveredEarly && alenQuestAccepted && priorDiscoveryWasReconciled &&
             herbsGathered == 1 && cavernDiscovered == 0 &&
             alenQuestCompletedAndAutoClaimed && alenQuestRewardGranted,
