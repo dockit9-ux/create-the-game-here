@@ -212,6 +212,10 @@ public partial class TestRunner : Node
             DrownedMireHutBindingSummary summary =
                 DrownedMireHutGameplayComposer.BindChunk(
                     chunk, mireRegionSpace, "drowned_mire", cellKey.X, cellKey.Y);
+            GD.Print(
+                $"[EOTR][MIRE_ACCEPT] cell={cellKey}, regionInTree={mireRegionSpace.IsInsideTree()}, " +
+                $"chunkInTree={chunk.IsInsideTree()}, globalOrigin={chunk.GlobalPosition}, " +
+                $"caches={summary.TreasureCaches}, stations={summary.CraftingStations}.");
             totalBoundMireCaches += summary.TreasureCaches;
             totalBoundMireStations += summary.CraftingStations;
         }
@@ -239,11 +243,19 @@ public partial class TestRunner : Node
             Vector2I expectedCell = DrownedMireHutGameplayComposer.GetChestCellKey(cacheIndex);
             WorldInteractable? cache = boundMireCaches.SingleOrDefault(
                 item => item.Identifier == expectedMireCacheIds[cacheIndex]);
-            mireCachePositionsCorrect &=
+            bool cachePositionMatches =
                 cache is not null &&
                 mireProbeChunks.TryGetValue(expectedCell, out Node3D? expectedParent) &&
                 cache.GetParent() == expectedParent &&
                 cache.GlobalPosition.DistanceTo(expectedGlobalPosition) < .02f;
+            if (!cachePositionMatches)
+                GD.PrintErr(
+                    $"[EOTR][MIRE_ACCEPT] cache={expectedMireCacheIds[cacheIndex]}, " +
+                    $"key={expectedCell}, found={cache is not null}, " +
+                    $"actual={(cache is null ? Vector3.Zero : cache.GlobalPosition)}, " +
+                    $"expected={expectedGlobalPosition}, " +
+                    $"parent={(cache?.GetParent()?.Name.ToString() ?? "null")}.");
+            mireCachePositionsCorrect &= cachePositionMatches;
         }
 
         Node3D firstVillageChunk = mireProbeChunks[new Vector2I(1, 1)];
@@ -281,13 +293,16 @@ public partial class TestRunner : Node
             reloadedMireHitbox is not null && reloadedMireHitbox.Disabled;
 
         WorldPersistentState.Instance.Restore(mireWorldBeforeRebind);
-        mireReloadProbeChunk.QueueFree();
+        GD.Print(
+            $"[EOTR][MIRE_ACCEPT] totals: caches={totalBoundMireCaches}, " +
+            $"boundNodes={boundMireCaches.Length}, positions={mireCachePositionsCorrect}, " +
+            $"stations={totalBoundMireStations}/{mireCraftingStationBound}, " +
+            $"openedRestore={mireOpenedStateRestored}.");
         mireRegionSpace.QueueFree();
 
         Check(allMireCachesBound && mireCachePositionsCorrect &&
             mireCraftingStationBound && mireOpenedStateRestored,
-            "ten_blender_hut_chests_and_original_worktable_bind_at_exact_merged_fbx_positions_and_restore_saved_open_state");        Check(allMireCachesBound && mireCraftingStationBound && mireOpenedStateRestored,
-            "ten_blender_hut_chests_and_the_original_worktable_bind_to_chunk_lifetimes_and_restore_saved_open_state");
+            "ten_blender_hut_chests_and_original_worktable_bind_at_exact_merged_fbx_positions_and_restore_saved_open_state");
 
         Check(new[]
             {

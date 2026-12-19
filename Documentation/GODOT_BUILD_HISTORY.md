@@ -181,3 +181,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #772 stopped during C# compilation because the runtime test passed `TestRunner : Node` as a `Node3D` coordinate frame and called `ToGlobal` on it. | Replaced it with an explicit in-tree `Node3D` region-coordinate probe; all streamed test chunks now share that transform, matching the production parent/child structure. C# compilation and runtime gates must be rerun. | No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #773 compiled and imported successfully; runtime source-row mapping passed. The first coordinate-based hut acceptance still failed (278 passed / 2 failed), and a duplicated legacy Check line remained from the earlier synthetic test. | Removed the duplicate assertion and added per-cell/per-cache diagnostic output to distinguish binding counts, node lifetime, and world-position conversion. The merged-FBX gameplay gate remains pending. | No APK. |
