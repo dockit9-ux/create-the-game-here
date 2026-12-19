@@ -75,7 +75,9 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn("weaponResolversMatch", self.runner)
         self.assertIn("clips.Length >= 39", self.runner)
         self.assertIn('"spear", heavy: false, comboStep: 2', self.runner)
-        self.assertIn("windupSeconds: .06f, activeSeconds: .12f", self.runner)
+        self.assertIn("windupSeconds: .20f, activeSeconds: .18f", self.runner)
+        self.assertIn("CreateTimer(.21)", self.runner)
+        self.assertIn("CreateTimer(.15)", self.runner)
         self.assertIn('CurrentAnimationState == "Attack_Spear_Light"', self.runner)
         self.assertIn("weaponAnimationStarts && weaponStateReached", self.runner)
 
