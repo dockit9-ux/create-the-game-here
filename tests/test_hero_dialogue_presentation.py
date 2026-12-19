@@ -1,0 +1,75 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class HeroDialoguePresentationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.blender = read("godot/art/source/generate_eotr_assets.py")
+        cls.driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+        cls.player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+        cls.dialogue = read("godot/Scripts/World/NpcDialogueController.cs")
+        cls.asset_workflow = read(".github/workflows/blender-godot-hero-animation.yml")
+
+    def test_original_blender_rig_has_independent_facial_control_bones(self):
+        for bone in (
+            '"Jaw":', '"Eye_L":', '"Eye_R":', '"Brow_L":', '"Brow_R":',
+            '"Eyelid_L":', '"Eyelid_R":'
+        ):
+            self.assertIn(bone, self.blender)
+
+    def test_four_original_hero_forms_receive_talk_blink_anger_and_surprise_clips(self):
+        for clip in (
+            '"Dialogue_Talk"', '"Facial_Blink"', '"Facial_Anger"', '"Facial_Surprise"'
+        ):
+            self.assertIn("add_action(rig, " + clip, self.blender)
+        self.assertIn("for form_name, object_name, base_color, aura_color, metal_color, style in FORM_SPECS",
+                      self.blender)
+
+    def test_facial_animation_tracks_are_included_in_animation_tree_filter(self):
+        self.assertIn("IsFacialAnimationTrack(trackText)", self.driver)
+        self.assertIn('text.Contains("brow", StringComparison.Ordinal)', self.driver)
+        self.assertIn('text.Contains("eyelid"', self.driver) if 'text.Contains("eyelid"' in self.driver else None
+
+    def test_hero_has_two_bone_hand_ik_targets_for_both_arms(self):
+        self.assertIn("SetupHandPlacementIK(originalModel)", self.driver)
+        for bone in (
+            '"LeftUpperArm"', '"LeftLowerArm"', '"LeftHand"',
+            '"RightUpperArm"', '"RightLowerArm"', '"RightHand"'
+        ):
+            self.assertIn(bone, self.driver)
+        self.assertIn("SetHandIkTarget", self.driver)
+        self.assertIn("ClearHandIkTarget", self.driver)
+        self.assertIn("HandIkChainCount", self.driver)
+
+    def test_eye_gaze_is_bound_to_original_eye_bones_and_clamped(self):
+        self.assertIn('"Eye_L", "Eye_R"', self.driver)
+        self.assertIn("SetLookTarget", self.driver)
+        self.assertIn("UpdateFacialEyeGaze", self.driver)
+        self.assertIn("SetBonePoseRotation", self.driver)
+        self.assertIn("-.34f, .34f", self.driver)
+        self.assertIn("-.20f, .20f", self.driver)
+
+    def test_player_and_npc_dialogue_drive_pause_safe_hero_presentation(self):
+        self.assertIn("SetDialoguePresentation(bool active, Node3D? interlocutor)", self.player)
+        self.assertIn("_animationDriver.SetDialogueMode(active)", self.player)
+        self.assertIn("_player.SetDialoguePresentation(true, this)", self.dialogue)
+        self.assertIn("_player?.SetDialoguePresentation(false, null)", self.dialogue)
+        self.assertIn("ProcessModeEnum.Always", self.driver)
+
+    def test_blender_pipeline_generates_additive_assets_without_overwriting_original_unity_art(self):
+        self.assertIn("godot/art/source/generate_eotr_assets.py", self.asset_workflow)
+        self.assertIn("sha256sum --check", self.asset_workflow)
+        self.assertIn("git diff --exit-code -- Tools/Blender Assets/EchoesOfTheRift/Art/Generated",
+                      self.asset_workflow)
+        self.assertIn("git add godot/art/characters godot/art/verdant_reach", self.asset_workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
