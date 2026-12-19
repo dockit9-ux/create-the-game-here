@@ -521,7 +521,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         return frame;
     }
 
-    private static Button MakeButton(string text, Action action)
+    private Button MakeButton(string text, Action action)
     {
         var button = new Button
         {
