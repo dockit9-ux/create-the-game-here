@@ -50,7 +50,9 @@ public partial class AudioManager : Node
         "dialogue_advance", "dialogue_reveal",
         "weather_clear", "weather_rain", "weather_snow", "weather_blizzard",
         "weather_ash", "weather_rift_storm", "weather_eclipse", "weather_fog",
-        "weather_toxic_mist", "weather_wind", "weather_heat_haze"
+        "weather_toxic_mist", "weather_wind", "weather_heat_haze",
+        "footstep_grass", "footstep_stone", "footstep_wood",
+        "footstep_snow", "footstep_mud", "footstep_ash"
     ];
 
     private static readonly int[][] ChordDegrees =
@@ -347,8 +349,10 @@ public partial class AudioManager : Node
             Name = "AcousticVolume",
             Shape = new BoxShape3D { Size = safeSize }
         });
+        // Resolve the world position against the live parent before adding the
+        // Area3D. This avoids querying an off-tree node's global transform.
+        zone.Position = parent.ToLocal(worldCenter);
         parent.AddChild(zone);
-        zone.GlobalPosition = worldCenter;
         return zone;
     }
 
@@ -1057,6 +1061,52 @@ public partial class AudioManager : Node
         _cueSamples["weather_toxic_mist"] = CreateSweep(.52f, 260f, 74f, .22f, .25f, .22f);
         _cueSamples["weather_wind"] = CreateSweep(.44f, 540f, 160f, .18f, .21f, .17f);
         _cueSamples["weather_heat_haze"] = CreateSweep(.36f, 180f, 250f, .12f, .04f, .12f);
+
+        _cueSamples["footstep_grass"] = CreateFootstep(.125f, 82f, 245f, .20f, .78f, .50f, 0xA11CE001u);
+        _cueSamples["footstep_stone"] = CreateFootstep(.082f, 145f, 760f, .42f, .52f, .54f, 0xA11CE002u);
+        _cueSamples["footstep_wood"] = CreateFootstep(.108f, 96f, 390f, .58f, .34f, .56f, 0xA11CE003u);
+        _cueSamples["footstep_snow"] = CreateFootstep(.145f, 118f, 520f, .12f, .92f, .48f, 0xA11CE004u);
+        _cueSamples["footstep_mud"] = CreateFootstep(.138f, 58f, 205f, .46f, .48f, .53f, 0xA11CE005u);
+        _cueSamples["footstep_ash"] = CreateFootstep(.096f, 92f, 340f, .23f, .82f, .47f, 0xA11CE006u);
+    }
+
+    private static float[] CreateFootstep(
+        float seconds,
+        float lowFrequency,
+        float highFrequency,
+        float tonalMix,
+        float gritMix,
+        float amplitude,
+        uint seed)
+    {
+        int count = Math.Max(1, (int)(seconds * MixRate));
+        var samples = new float[count];
+        double phase = 0;
+        uint noiseState = seed;
+
+        for (int index = 0; index < count; index++)
+        {
+            float t = count <= 1 ? 1f : index / (float)(count - 1);
+            float frequency = Mathf.Lerp(lowFrequency, highFrequency, t);
+            phase += Math.PI * 2.0 * frequency / MixRate;
+
+            float grain = NextNoise(ref noiseState);
+            float fineGrain = NextNoise(ref noiseState);
+            float thump = (float)Math.Sin(phase) * .72f +
+                (float)Math.Sin(phase * 2.37) * .28f;
+            float transient = MathF.Exp(-t * 34f);
+            float envelope = MathF.Min(1f, t * 32f) *
+                MathF.Pow(1f - t, 2.65f);
+            float texture = grain * gritMix * (.78f + fineGrain * .22f);
+            float body = thump * tonalMix;
+            float snap = fineGrain * transient * .12f;
+
+            samples[index] = Mathf.Clamp(
+                (body + texture + snap) * envelope * amplitude,
+                -1f, 1f);
+        }
+
+        return samples;
     }
 
     private float[] CreateSweep(
