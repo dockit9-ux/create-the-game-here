@@ -106,3 +106,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Corrected the two NavigationServer synchronization iteration variables to `uint`, matching the Godot 4.8 C# bindings. Run #708 source regressions passed but compilation stopped on these two type mismatches before import or gameplay tests. | Rebuild, navigation bake/path-query smoke and five-region runtime readiness verification remain pending. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Refined the navigation acceptance harness after #709 returned 268 passed / 1 failed. The bake completed, but the path assertion had no endpoint diagnostics and used positions exactly on the sampled floor plane. The test now projects both endpoints with `MapGetClosestPoint`, logs polygons/map and region iterations/path points/distance, and uses Recast settings that are exact multiples of cell dimensions (.50 m radius, 2.00 m height, .25 m climb, .50/.25 m voxels) to avoid silent parameter quantization. The runtime region builder uses the same quantized profile. | Pending a fresh full Godot validation; no nav path acceptance is claimed from #709. No APK. |

@@ -30,7 +30,7 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn('mesh.Set("geometry_parsed_geometry_type", 1)', self.builder)
         self.assertIn('mesh.Set("geometry_source_geometry_mode", 0)', self.builder)
         self.assertIn("GeometryCollisionMask = 1", self.builder)
-        self.assertIn("AgentRadius = .42f", self.builder)
+        self.assertIn("AgentRadius = .5f", self.builder)
         self.assertIn("FilterLedgeSpans = true", self.builder)
         self.assertIn("NavigationServer3D.MapGetIterationId", self.builder)
         self.assertIn("NavigationServer3D.RegionGetIterationId", self.builder)
@@ -48,7 +48,9 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn("TestNavigationMeshBakingAndPathfinding()", self.runner)
         self.assertIn("region.BakeNavigationMesh(onThread: false)", self.runner)
         self.assertIn("navigationMesh.GetPolygonCount() > 0", self.runner)
+        self.assertIn("NavigationServer3D.MapGetClosestPoint(", self.runner)
         self.assertIn("NavigationServer3D.MapGetPath(", self.runner)
+        self.assertIn("[EOTR][NAV_TEST]", self.runner)
         self.assertIn("path.Length >= 2", self.runner)
 
 

@@ -44,9 +44,9 @@ public partial class RegionalNavigationBuilder : Node3D
 
         var mesh = new NavigationMesh
         {
-            AgentRadius = .42f,
-            AgentHeight = 1.82f,
-            AgentMaxClimb = .40f,
+            AgentRadius = .5f,
+            AgentHeight = 2.0f,
+            AgentMaxClimb = .25f,
             AgentMaxSlope = 43f,
             CellSize = .50f,
             CellHeight = .25f,
@@ -81,7 +81,7 @@ public partial class RegionalNavigationBuilder : Node3D
         _navigationRegion.BakeNavigationMesh(onThread: true);
         GD.Print(
             $"[EOTR][NAV] Started static-collision navigation bake for '{RegionId}' " +
-            $"(cell=.50m, agent=.42m, async=true).");
+            $"(cell=.50m, radius=.50m, height=2.00m, async=true).");
     }
 
     public override void _PhysicsProcess(double delta)

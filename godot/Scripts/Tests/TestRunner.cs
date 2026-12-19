@@ -3028,9 +3028,11 @@ public partial class TestRunner : Node
     {
         var navigationMesh = new NavigationMesh
         {
-            AgentRadius = .42f,
-            AgentHeight = 1.8f,
-            AgentMaxClimb = .35f,
+            // Recast values are exact multiples of their voxel dimensions;
+            // avoiding silent ceil/floor quantization keeps the test deterministic.
+            AgentRadius = .5f,
+            AgentHeight = 2.0f,
+            AgentMaxClimb = .25f,
             AgentMaxSlope = 45f,
             CellSize = .5f,
             CellHeight = .25f,
@@ -3087,14 +3089,29 @@ public partial class TestRunner : Node
             if (!serverSynchronized)
                 return false;
 
+            Vector3 requestedStart = new(-6f, .2f, 0f);
+            Vector3 requestedEnd = new(6f, .2f, 0f);
+            Vector3 projectedStart = NavigationServer3D.MapGetClosestPoint(
+                synchronizedMap, requestedStart);
+            Vector3 projectedEnd = NavigationServer3D.MapGetClosestPoint(
+                synchronizedMap, requestedEnd);
             Vector3[] path = NavigationServer3D.MapGetPath(
                 synchronizedMap,
-                new Vector3(-6f, 0f, 0f),
-                new Vector3(6f, 0f, 0f),
+                projectedStart,
+                projectedEnd,
                 optimize: true,
                 navigationLayers: 1);
 
-            return path.Length >= 2 &&
+            GD.Print(
+                $"[EOTR][NAV_TEST] polygons={navigationMesh.GetPolygonCount()}, " +
+                $"mapIteration={NavigationServer3D.MapGetIterationId(synchronizedMap)}, " +
+                $"regionIteration={NavigationServer3D.RegionGetIterationId(region.GetRid())}, " +
+                $"start={projectedStart}, end={projectedEnd}, pathPoints={path.Length}, " +
+                $"pathDistance={(path.Length >= 2 ? path[0].DistanceTo(path[^1]) : 0f):F2}.");
+
+            return projectedStart.DistanceTo(requestedStart) < 1f &&
+                projectedEnd.DistanceTo(requestedEnd) < 1f &&
+                path.Length >= 2 &&
                 path[0].DistanceTo(path[^1]) >= 8f;
         }
         finally

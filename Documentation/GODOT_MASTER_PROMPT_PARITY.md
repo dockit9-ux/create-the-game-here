@@ -308,3 +308,8 @@ The same run passed 355 Python source tests, Godot 4.8 C# compilation, full 80-F
 ### Navigation iteration binding correction
 
 The first navigation integration compile run caught a C# binding-type mismatch: Godot 4.8 exposes map/region iteration IDs as unsigned integers. Both local variables now use `uint`. The previous run stopped before import and no gameplay path test was accepted.
+
+
+### Nav bake/path acceptance refinement (2026-12-19)
+
+The first headless path test did not pass, so a navigation mesh is not yet accepted. It now projects test endpoints onto the synchronized map before requesting a route, logs polygon count/map-region iterations/path length and uses voxel-aligned Recast values (0.50 m radius, 2.00 m height, 0.25 m climb; 0.50 m cell, 0.25 m cell height). The region builder uses the same profile to avoid Recast's rounding warnings.

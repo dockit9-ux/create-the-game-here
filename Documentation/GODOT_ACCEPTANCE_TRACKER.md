@@ -336,3 +336,8 @@ A runtime NavigationRegion3D is built from the existing static collision for eac
 ### Run #708 navigation build correction
 
 Run #708 passed the Python/repository tests and restore, then C# compilation found that `NavigationServer3D.MapGetIterationId` and `RegionGetIterationId` return `uint`, not `int`. The builder now uses `uint` for both values. No import, navigation bake or gameplay smoke occurred in #708. Fresh run required.
+
+
+### Run #709 nav path test diagnostics added
+
+Run #709 compiled and imported successfully but finished 268 passed / 1 failed because the new navigation bake/path acceptance returned false. The bake emitted Recast warnings that agent height/radius/climb values were quantized to cell units; the test did not log polygon count, synchronized iterations, projected endpoints or path length, so the precise failing condition was not visible. The next patch aligns Recast values to voxel units and adds `MapGetClosestPoint` projection plus explicit diagnostics. Navigation/path acceptance remains pending.
