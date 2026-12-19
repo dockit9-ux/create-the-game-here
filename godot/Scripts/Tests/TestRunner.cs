@@ -2307,7 +2307,7 @@ public partial class TestRunner : Node
         bool normalReady = normalSpawned && normal is not null &&
             normal.GetNodeOrNull<MeshInstance3D>("ImpactFlash")?.Mesh is SphereMesh &&
             normal.GetNodeOrNull<MeshInstance3D>("ImpactEnergyRing")?.Mesh is TorusMesh &&
-            normal.GetNodeOrNull<GPUParticles3D>("ImpactSparks") is GPUParticles3D normalSparks &&
+            normal.GetNodeOrNull<GpuParticles3D>("ImpactSparks") is GpuParticles3D normalSparks &&
             normalSparks.OneShot && normalSparks.Amount == 8;
 
         bool repeatedSpawned = CombatImpactFeedback.Spawn(
@@ -2330,7 +2330,7 @@ public partial class TestRunner : Node
             ? parent.GetChild(2) as Node3D
             : null;
         bool criticalReady = criticalSpawned && critical is not null &&
-            critical.GetNodeOrNull<GPUParticles3D>("ImpactSparks") is GPUParticles3D criticalSparks &&
+            critical.GetNodeOrNull<GpuParticles3D>("ImpactSparks") is GpuParticles3D criticalSparks &&
             criticalSparks.OneShot && criticalSparks.Amount == 12;
 
         Color criticalColor = CombatImpactFeedback.ResolveImpactColor("spear", critical: true);
