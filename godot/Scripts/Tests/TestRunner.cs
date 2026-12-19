@@ -3205,7 +3205,7 @@ public partial class TestRunner : Node
             Vector3 regionEnd = Vector3.Zero;
             Vector3 randomPoint = Vector3.Zero;
             Vector3 regionRandomPoint = Vector3.Zero;
-            Vector3 closestStartOwnerPoint = Vector3.Zero;
+            Rid closestStartOwnerPoint = default;
             Vector3 mapUp = Vector3.Up;
             bool mapActive = false;
             bool regionEnabled = false;
