@@ -1089,5 +1089,23 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('["exit"]="Exit"', locale)
 
 
+    def test_android_spatial_audio_uses_cached_pcm_and_bounded_3d_voice_pool(self):
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        combat = read("godot/Scripts/Systems/CombatController.cs")
+        player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+
+        self.assertIn("AudioStreamPlayer3D", audio)
+        self.assertIn("AudioStreamWav.FormatEnum.Format16Bits", audio)
+        self.assertIn("BinaryPrimitives.WriteInt16LittleEndian", audio)
+        self.assertIn("private const int SpatialVoiceCount = 12", audio)
+        self.assertIn("CreateSpatialVoicePool()", audio)
+        self.assertIn("BuildSpatialCueStreamBank()", audio)
+        self.assertIn("public bool PlaySpatialCue(", audio)
+        self.assertIn("AreaMask = 1", audio)
+        self.assertIn('ReverbBusName = "InteriorReverb"', audio)
+        self.assertIn("new AudioEffectReverb", audio)
+        self.assertIn("PlaySpatialCue(", combat)
+        self.assertIn("PlaySpatialCue(", player)
+
 if __name__ == "__main__":
     unittest.main()
