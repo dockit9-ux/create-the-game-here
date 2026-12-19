@@ -73,6 +73,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _combat = GetNode<CombatController>("CombatController");
         _transformation = GetNode<TransformationController>("TransformationController");
         _animationDriver = GetNode<HeroAnimationDriver>("HeroAnimationDriver");
+        EquipmentService.Instance.EquipmentChanged += OnEquippedWeaponChanged;
         _targetLock = GetNode<TargetLockController>("TargetLockController");
         _playerInteractor = GetNode<PlayerInteractor>("PlayerInteractor");
         _playerInteractor.PromptChanged += OnInteractionPromptChanged;
@@ -846,6 +847,10 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             _playerInteractor.PromptChanged -= OnInteractionPromptChanged;
             _playerInteractor.Interacted -= OnWorldInteractionCompleted;
         }
+        if (EquipmentService.Instance is not null &&
+            GodotObject.IsInstanceValid(EquipmentService.Instance))
+            EquipmentService.Instance.EquipmentChanged -= OnEquippedWeaponChanged;
+        _cameraImpactTween?.Kill();
     }
 
     /// <summary>
@@ -947,6 +952,19 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         }
 
         _animationDriver.BindOriginalHero(model);
+        ApplyEquippedWeaponVisual();
+    }
+
+    private void OnEquippedWeaponChanged() => ApplyEquippedWeaponVisual();
+
+    private void ApplyEquippedWeaponVisual()
+    {
+        if (_animationDriver is null || !GodotObject.IsInstanceValid(_animationDriver))
+            return;
+
+        WeaponDefinition weapon = GameCatalog.GetWeapon(GameState.Instance.EquippedWeapon);
+        if (!_animationDriver.ApplyWeaponVisual(weapon.Style))
+            GD.PushWarning($"[EOTR][WEAPON_VISUAL] Original hero FBX has no visible weapon mesh for style '{weapon.Style}'.");
     }
 
     /// <summary>The introductory Rift Awakening FBX is the preserved base-form hero rig.</summary>
