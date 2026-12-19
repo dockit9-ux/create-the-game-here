@@ -247,8 +247,8 @@
           "bytes": 3241324,
           "git_blob_sha1": "2f704c3fedb0f25350a7f04895c00a7f27b051ad",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 8297580,
-          "godot_git_blob_sha1": "bc7a8e8f8dd6443b8adb4efc02d0065ba01a3242"
+          "godot_bytes": 8559676,
+          "godot_git_blob_sha1": "e6135f976b158751a3c16e50dba4a92353c08a09"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftAwakening.fbx",
@@ -256,8 +256,8 @@
           "bytes": 3220188,
           "git_blob_sha1": "48f17baadbcc565779c2aefd06ca147d54c4b2c5",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 8276300,
-          "godot_git_blob_sha1": "4435bba70fa6c2ab6b034300efa43c3e2f879ad7"
+          "godot_bytes": 8538604,
+          "godot_git_blob_sha1": "f53e61c139d727e5cac71126e1dcc3e813a69771"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftSovereign.fbx",
@@ -265,8 +265,8 @@
           "bytes": 3239756,
           "git_blob_sha1": "4b0d8950e2cca194176795ad9d9adcfc8971348f",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 8297100,
-          "godot_git_blob_sha1": "ec1724a97e3f98bc6645beb5aeb114a754b0f782"
+          "godot_bytes": 8558492,
+          "godot_git_blob_sha1": "fe6000b6e902660c4e17fef729053cee6aa05727"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_WildheartAscension.fbx",
@@ -274,8 +274,8 @@
           "bytes": 3269580,
           "git_blob_sha1": "8399886f998ece186535ce471bf65c642d21a671",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 8324444,
-          "godot_git_blob_sha1": "ce4e790aa2715a65dcfec3b128dc79bf4a2753e0"
+          "godot_bytes": 8587484,
+          "godot_git_blob_sha1": "67ad3512b8c9c160f2b8cd21db734fe58b2b3e57"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx",
@@ -284,7 +284,7 @@
           "git_blob_sha1": "71d33134390e20d6d36c9d07b77a7ea866ca90e6",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 75596,
-          "godot_git_blob_sha1": "823b6077d3233d1b9e5eaad4fa48d43305a05a94"
+          "godot_git_blob_sha1": "593b3c70d804df85c315d334c66df4b45683daa4"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD0.fbx",
@@ -293,7 +293,7 @@
           "git_blob_sha1": "e3fa98e23de73ce389223bf03237b706a87ce6e1",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 577532,
-          "godot_git_blob_sha1": "37c11a9db3139f671489cddae5f5f93b4c2c9010"
+          "godot_git_blob_sha1": "ed60a8fc3c66929b35900b796f5ec6d8bed80b06"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD1.fbx",
@@ -302,7 +302,7 @@
           "git_blob_sha1": "28f45bb2372fa178fbfd8b16e39b65e95c86374f",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 425740,
-          "godot_git_blob_sha1": "bf5eb5a958688a71f22110cb45e6254d12c06478"
+          "godot_git_blob_sha1": "96674bb9607670743e80b92d87509e227abaa826"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD2.fbx",
@@ -311,7 +311,7 @@
           "git_blob_sha1": "deb00a22a5fc9c7cfaf4b7a846debaf54e16728e",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 255660,
-          "godot_git_blob_sha1": "ff89bf2f16e45f83e064998a6ad81052865f627a"
+          "godot_git_blob_sha1": "f8fd51b20c30a397a360c3e5444fd2b764ab5dbd"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Regions/drowned_mire/EOTR_DrownedMire_Environment_LOD0.fbx",
@@ -540,5 +540,5 @@
       "target": "godot/metadata/unity-source/EchoesOfTheRift.Runtime.asmdef"
     }
   ],
-  "godot_derivative_update": "2026-12-19 hero production pass: 27-bone facial rig, 39 animation clips and category-specific weapon attacks. Original Unity source hashes remain unchanged."
+  "godot_derivative_update": "2026-12-19 equipment visual pass: each of four 27-bone hero forms now exports six separate skinned weapon meshes (single sword, dual blades, greatsword, spear, bow and energy weapon). Original Unity FBX/Blender source hashes remain protected and unchanged."
 }
