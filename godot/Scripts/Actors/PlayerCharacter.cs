@@ -359,6 +359,18 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         return point.DistanceTo(start + segment * t);
     }
 
+    public static float ComputeFootstepHapticIntensity(string cue) =>
+        cue switch
+        {
+            "footstep_stone" => .12f,
+            "footstep_wood" => .10f,
+            "footstep_mud" => .08f,
+            "footstep_ash" => .07f,
+            "footstep_grass" => .055f,
+            "footstep_snow" => .05f,
+            _ => 0f
+        };
+
     private void UpdateFootstepAudio(float delta)
     {
         if (!IsOnFloor() || _transformationLocked ||
@@ -397,6 +409,10 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             GodotObject.IsInstanceValid(AudioManager.Instance))
             AudioManager.Instance.PlaySpatialCue(
                 cue, footPosition, .34f, maxDistance: 20f, pitchScale: pitch);
+
+        float hapticIntensity = ComputeFootstepHapticIntensity(cue);
+        if (hapticIntensity > 0f)
+            TriggerHapticFeedback(hapticIntensity, .02f);
 
         _footstepSequence++;
     }
