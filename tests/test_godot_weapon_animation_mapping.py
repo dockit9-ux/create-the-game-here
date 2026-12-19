@@ -130,6 +130,29 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn('ApplyWeaponVisual(style)', self.runner)
         self.assertIn("VisibleWeaponVisualCount == 1", self.runner)
 
+    def test_weapon_trails_are_synchronized_to_the_real_combat_windup_and_active_window(self):
+        self.assertIn("ScheduleWeaponTrails(weaponStyle, heavy, windupSeconds, activeSeconds)", self.driver)
+        self.assertIn("_weaponTrailStartDelayRemaining", self.driver)
+        self.assertIn("_weaponTrailPending", self.driver)
+        self.assertIn("_weaponTrailEmitRemaining = _weaponTrailActiveDuration", self.driver)
+        self.assertIn("visualStrikeWindow = (heavy ? weapon.HeavyActive : weapon.LightActive)", self.combat)
+        self.assertIn("_phaseTimer, visualStrikeWindow", self.combat)
+        self.assertIn("float windupSeconds = .12f, float activeSeconds = .18f", self.player)
+        self.assertIn("weaponTrailWaitsForWindup", self.runner)
+        self.assertIn("weaponTrailsStopAfterActiveWindow", self.runner)
+
+    def test_weapon_trails_follow_weapon_specific_tip_offsets_and_taper_the_ribbon(self):
+        self.assertIn("ResolveWeaponTrailLocalOffset", self.driver)
+        self.assertIn('"greatsword" => new Vector3(0f, left ? .66f : .86f, 0f)', self.driver)
+        self.assertIn('"spear" => new Vector3(0f, 1.28f, 0f)', self.driver)
+        self.assertIn('"dual_blades" => new Vector3(0f, .43f, 0f)', self.driver)
+        self.assertIn('"bow"', self.driver)
+        self.assertIn('trail.Set("width_curve", widthCurve)', self.driver)
+        self.assertIn("MinSectionLength = .075f", self.driver)
+        self.assertIn("style == \"spear\" ? .052f : .075f", self.driver)
+        self.assertIn("dualBladeTrailsUseBothHands", self.runner)
+        self.assertIn("spearTrailUsesRightHandOnly", self.runner)
+
     def test_weapon_impacts_use_short_android_budgeted_flash_ring_and_gpu_sparks(self):
         self.assertIn("public static class CombatImpactFeedback", self.impact)
         self.assertIn("GpuParticles3D", self.impact)
