@@ -128,6 +128,16 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("staticBodies > 0", runner)
         self.assertIn("shapes > 0", runner)
 
+    def test_ten_blender_huts_receive_positioned_godot_interior_reverb_volumes(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        self.assertIn("CreateDrownedMireInteriorAcoustics();", world_builder)
+        self.assertIn("DrownedMireTerrainHeight(hut.X, hut.SourceY)", world_builder)
+        self.assertIn("Vector3 center = new(hut.X, centerHeight, -hut.SourceY)", world_builder)
+        self.assertIn("EOTR_MireHutInteriorReverb_05", world_builder)
+        self.assertIn("EOTR_ReedwaterHutInteriorReverb_03", world_builder)
+        self.assertEqual(world_builder.count("CreateInteriorReverbZone("), 1)
+        self.assertIn("huts.Length", world_builder)
+
     def test_existing_additive_export_and_source_preservation_contract_is_retained(self):
         self.assertIn("Never remove or rebuild existing collections", self.generator)
         self.assertIn("source_master_was_modified\":False", self.generator)
