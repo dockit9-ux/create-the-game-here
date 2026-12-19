@@ -125,7 +125,8 @@ class GodotWeaponAnimationMappingTests(unittest.TestCase):
         self.assertIn("Explosiveness = .98f", self.impact)
         self.assertIn("TorusMesh", self.impact)
         self.assertIn("EffectLifetimeSeconds = .28f", self.impact)
-        self.assertIn("critical ? new Color(1f, .72f, .20f, 1f)", self.impact)
+        self.assertIn("if (critical)", self.impact)
+        self.assertIn("return new Color(1f, .72f, .20f, 1f)", self.impact)
         self.assertIn("CombatImpactFeedback.Spawn(", self.combat)
         self.assertIn("CurrentWeapon.Style, _attackIsCritical", self.combat)
 
