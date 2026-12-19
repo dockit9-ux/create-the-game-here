@@ -3140,10 +3140,20 @@ public partial class TestRunner : Node
                         rightHandModifier.Disconnect(
                             SkeletonModifier3D.SignalName.ModificationProcessed,
                             rightModifierProcessedCallback);
+                        Node3D? leftElbowPole = FindDescendants<Node3D>(heroRoot)
+                            .FirstOrDefault(item => item.Name == "leftElbowPole");
+                        Node3D? rightElbowPole = FindDescendants<Node3D>(heroRoot)
+                            .FirstOrDefault(item => item.Name == "rightElbowPole");
                         bool targetNodesMatch =
                             leftHandTarget is not null && rightHandTarget is not null &&
                             leftHandTarget.GlobalPosition.DistanceTo(leftHandGoal) < .001f &&
                             rightHandTarget.GlobalPosition.DistanceTo(rightHandGoal) < .001f;
+                        bool poleNodesResolve =
+                            leftElbowPole is not null && rightElbowPole is not null &&
+                            leftHandModifier.GetNodeOrNull<Node3D>(
+                                leftHandModifier.GetPoleNode(0)) == leftElbowPole &&
+                            rightHandModifier.GetNodeOrNull<Node3D>(
+                                rightHandModifier.GetPoleNode(0)) == rightElbowPole;
                         bool influenceMatchesLiveDialogueGesture =
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
@@ -3153,12 +3163,14 @@ public partial class TestRunner : Node
                             rightHandAfter.DistanceTo(rightHandGoal) <
                                 rightHandBefore.DistanceTo(rightHandGoal) - .002f;
                         handIkTargetsDriveBothArms = leftTargetAccepted && rightTargetAccepted &&
-                            targetNodesMatch && influenceMatchesLiveDialogueGesture &&
+                            targetNodesMatch && poleNodesResolve && influenceMatchesLiveDialogueGesture &&
                             leftConfiguredTargetResolves && rightConfiguredTargetResolves &&
                             leftModifierProcessed && rightModifierProcessed &&
                             bothHandsMoveTowardTheirTargets;
                         GD.Print($"[EOTR][IK_TEST] leftAccepted={leftTargetAccepted}; " +
                             $"rightAccepted={rightTargetAccepted}; targetNodes={targetNodesMatch}; " +
+                            $"poleNodes={poleNodesResolve}; " +
+                            $"poles=({leftElbowPole?.GlobalPosition})/({rightElbowPole?.GlobalPosition}); " +
                             $"paths={leftConfiguredTargetResolves}/{rightConfiguredTargetResolves}; " +
                             $"modifierSignals={leftModifierProcessed}/{rightModifierProcessed}; " +
                             $"dialogueInfluence={leftHandModifier.Influence:F3}/{rightHandModifier.Influence:F3}; " +
@@ -3193,27 +3205,44 @@ public partial class TestRunner : Node
                     int rightSpringBone = heroSkeleton.FindBone("Hair_Back_R_02");
                     if (leftSpringBone >= 0 && rightSpringBone >= 0)
                     {
+                        // SkeletonModifier3D writes its final pose after AnimationMixer.
+                        // Read the final global pose from the simulator's own processed
+                        // callback, rather than the pre-modifier local animation pose.
                         Quaternion leftSpringBefore =
-                            heroSkeleton.GetBonePoseRotation(leftSpringBone);
+                            heroSkeleton.GetBoneGlobalPose(leftSpringBone).Basis.GetRotationQuaternion();
                         Quaternion rightSpringBefore =
-                            heroSkeleton.GetBonePoseRotation(rightSpringBone);
+                            heroSkeleton.GetBoneGlobalPose(rightSpringBone).Basis.GetRotationQuaternion();
+                        Quaternion leftSpringAfter = leftSpringBefore;
+                        Quaternion rightSpringAfter = rightSpringBefore;
+                        bool springModifierProcessed = false;
+                        Callable springProcessedCallback = Callable.From(() =>
+                        {
+                            leftSpringAfter = heroSkeleton.GetBoneGlobalPose(leftSpringBone)
+                                .Basis.GetRotationQuaternion();
+                            rightSpringAfter = heroSkeleton.GetBoneGlobalPose(rightSpringBone)
+                                .Basis.GetRotationQuaternion();
+                            springModifierProcessed = true;
+                        });
+                        hairSpringSimulator.Connect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed,
+                            springProcessedCallback);
                         // External force is temporary and only used to prove that the
                         // imported hair chains are actively simulated by the engine.
                         hairSpringSimulator.ExternalForce = new Vector3(4f, .35f, 2f);
                         for (int frame = 0; frame < 18; frame++)
                             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                        Quaternion leftSpringAfter =
-                            heroSkeleton.GetBonePoseRotation(leftSpringBone);
-                        Quaternion rightSpringAfter =
-                            heroSkeleton.GetBonePoseRotation(rightSpringBone);
+                        hairSpringSimulator.Disconnect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed,
+                            springProcessedCallback);
                         float leftSpringAngle = leftSpringBefore.AngleTo(leftSpringAfter);
                         float rightSpringAngle = rightSpringBefore.AngleTo(rightSpringAfter);
-                        hairSpringRespondsToExternalForce =
+                        hairSpringRespondsToExternalForce = springModifierProcessed &&
                             leftSpringAngle > .002f && rightSpringAngle > .002f &&
                             leftSpringAngle < .85f && rightSpringAngle < .85f;
                         hairSpringSimulator.ExternalForce = Vector3.Zero;
                         hairSpringSimulator.Reset();
                         GD.Print($"[EOTR][HAIR_SPRING_TEST] configured={hairSpringChainsConfigured}; " +
+                            $"modifierProcessed={springModifierProcessed}; " +
                             $"leftAngle={leftSpringAngle:F4}; rightAngle={rightSpringAngle:F4}; " +
                             $"jointCounts={hairSpringSimulator.GetJointCount(0)}/" +
                             $"{hairSpringSimulator.GetJointCount(1)}.");
