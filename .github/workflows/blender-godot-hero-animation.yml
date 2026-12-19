@@ -127,6 +127,28 @@ jobs:
               "Transform", "Transform_End", "Block", "Parry", "HitReact",
               "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat"
           }
+          expected_facial_clips = {
+              "Dialogue_Talk", "Facial_Blink", "Facial_Anger", "Facial_Surprise"
+          }
+          expected_weapon_clips = {
+              "Attack_Sword_Light_1", "Attack_Sword_Light_2", "Attack_Sword_Light_3",
+              "Attack_Sword_Heavy",
+              "Attack_Dual_Light_1", "Attack_Dual_Light_2", "Attack_Dual_Light_3",
+              "Attack_Dual_Heavy",
+              "Attack_Greatsword_Light", "Attack_Greatsword_Heavy",
+              "Attack_Spear_Light", "Attack_Spear_Heavy",
+              "Attack_Bow_Light", "Attack_Bow_Heavy",
+              "Attack_Energy_Light", "Attack_Energy_Heavy"
+          }
+          unique_finishers = {
+              "RiftAwakening": "Technique_RiftBlast",
+              "WildheartAscension": "Finisher_Wildheart",
+              "AstralAscendant": "Technique_CelestialSpear",
+              "RiftSovereign": "Ultimate_VoidImpact"
+          }
+          required_facial_bones = {
+              "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R", "Eyelid_L", "Eyelid_R"
+          }
           required_upper = {
               "Spine", "Chest", "Neck", "Head", "LeftShoulder",
               "LeftUpperArm", "LeftLowerArm", "LeftHand",
@@ -134,14 +156,21 @@ jobs:
           }
           required_animated_upper = {"Neck", "Head", "LeftHand", "RightHand"}
           for hero in heroes:
-              assert expected_clips.issubset(set(hero["animation_clips"])), hero["name"]
+              clips = set(hero["animation_clips"])
+              all_required_clips = (
+                  expected_clips | expected_facial_clips | expected_weapon_clips |
+                  {unique_finishers[hero["form"]]}
+              )
+              assert all_required_clips.issubset(clips), (hero["name"], clips)
+              assert len(clips) >= 39, (hero["name"], len(clips))
               assert required_upper.issubset(set(hero["upper_body_animation_bones"])), hero["name"]
-              assert hero["bones"] >= 20 and hero["deforming_bones"] >= 19, hero["name"]
+              assert hero["bones"] >= 27 and hero["deforming_bones"] >= 26, hero["name"]
               rig_bones = set(hero["rig_bones"])
+              assert required_facial_bones.issubset(rig_bones), hero["name"]
               assert len(rig_bones) == hero["bones"], hero["name"]
-              assert set(hero["animation_curve_counts"]) == set(hero["animation_clips"]), hero["name"]
-              assert set(hero["animation_bone_tracks"]) == set(hero["animation_clips"]), hero["name"]
-              for clip in expected_clips:
+              assert set(hero["animation_curve_counts"]) == clips, hero["name"]
+              assert set(hero["animation_bone_tracks"]) == clips, hero["name"]
+              for clip in all_required_clips:
                   assert hero["animation_curve_counts"][clip] == hero["bones"] * 3, (hero["name"], clip, hero["animation_curve_counts"][clip])
                   assert set(hero["animation_bone_tracks"][clip]) == rig_bones, (hero["name"], clip, hero["animation_bone_tracks"][clip])
                   assert required_animated_upper.issubset(set(hero["animation_bone_tracks"][clip])), (hero["name"], clip, hero["animation_bone_tracks"][clip])
