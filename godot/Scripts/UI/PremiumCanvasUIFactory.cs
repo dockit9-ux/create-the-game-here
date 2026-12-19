@@ -42,6 +42,13 @@ public static class PremiumCanvasUIFactory
         root.AddChild(safeArea);
         safeArea.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         ApplySafeArea(safeArea);
+
+        var safeAreaLayout = new SafeAreaLayoutController
+        {
+            Name = "SafeAreaLayoutController"
+        };
+        safeAreaLayout.Configure(safeArea);
+        root.AddChild(safeAreaLayout);
         return layer;
     }
 
