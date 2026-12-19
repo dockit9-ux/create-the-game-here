@@ -124,11 +124,13 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("SetupHairSecondaryMotion()", driver)
         self.assertIn("simulator.SetExtendEndBone(index, true)", driver)
         self.assertIn("simulator.SetEndBoneLength(index, .095f)", driver)
+        self.assertIn("simulator.SetStiffness(index, 1.10f)", driver)
+        self.assertIn("simulator.SetDrag(index, .62f)", driver)
         self.assertIn('simulator.Set("settings/" + index + "/center_from", 2)', driver)
         self.assertIn("hairSpringRespondsToExternalForce", runner)
         self.assertIn("ModificationProcessed", runner)
         self.assertIn("GetBoneGlobalPose(leftSpringBone)", runner)
-        self.assertIn("springProbeTree.Active = false", runner)
+        self.assertIn("ExternalForce = new Vector3(.35f, .03f, .18f)", runner)
         self.assertIn("leftSpringAngle > .002f && rightSpringAngle > .002f", runner)
 
     def test_enlarged_hero_fbx_files_are_tracked_as_derivatives_while_unity_sources_stay_immutable(self):
