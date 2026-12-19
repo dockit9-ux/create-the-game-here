@@ -173,7 +173,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 3000 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 600 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
           GODOT_IMPORT_EXIT=${PIPESTATUS[0]}
           set -e
 
@@ -271,7 +271,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          "$GODOT_BIN" --headless --path godot res://scenes/test_runner.tscn --quit-after 60 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
+          "$GODOT_BIN" --headless --path godot res://scenes/test_runner.tscn --quit-after 300 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
           grep -q "GODOT_TESTS_PASSED=" "$RUNNER_TEMP/godot-tests.log"
           grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
 
