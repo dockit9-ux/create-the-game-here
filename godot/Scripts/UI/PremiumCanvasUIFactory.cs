@@ -46,34 +46,60 @@ public static class PremiumCanvasUIFactory
     }
 
     /// <summary>
-    /// Converts the physical display's safe rectangle into the current viewport's
-    /// coordinate space. Full-rect fallback is used when the platform returns no data.
+    /// Converts the OS safe rectangle, expressed in physical display pixels, into
+    /// the target viewport's coordinate space. Safe-area and screen-size values
+    /// must use the same physical-screen coordinate system; window dimensions are
+    /// not interchangeable with the physical display on scaled/mobile windows.
     /// </summary>
+    public static Rect2 CalculateSafeAreaRect(
+        Rect2I safePixels,
+        Vector2I physicalScreenPixels,
+        Vector2 viewportSize)
+    {
+        if (physicalScreenPixels.X <= 0 || physicalScreenPixels.Y <= 0 ||
+            viewportSize.X <= 0 || viewportSize.Y <= 0 ||
+            safePixels.Size.X <= 0 || safePixels.Size.Y <= 0)
+            return new Rect2(Vector2.Zero, viewportSize);
+
+        int left = Math.Clamp(safePixels.Position.X, 0, physicalScreenPixels.X);
+        int top = Math.Clamp(safePixels.Position.Y, 0, physicalScreenPixels.Y);
+        int right = Math.Clamp(
+            safePixels.Position.X + safePixels.Size.X, left, physicalScreenPixels.X);
+        int bottom = Math.Clamp(
+            safePixels.Position.Y + safePixels.Size.Y, top, physicalScreenPixels.Y);
+        if (right <= left || bottom <= top)
+            return new Rect2(Vector2.Zero, viewportSize);
+
+        Vector2 pixelToViewport = viewportSize /
+            new Vector2(physicalScreenPixels.X, physicalScreenPixels.Y);
+        Vector2 position = new(left * pixelToViewport.X, top * pixelToViewport.Y);
+        Vector2 size = new((right - left) * pixelToViewport.X,
+            (bottom - top) * pixelToViewport.Y);
+        return new Rect2(position, size);
+    }
+
     public static void ApplySafeArea(Control target)
     {
         ArgumentNullException.ThrowIfNull(target);
         Vector2 viewportSize = target.GetViewportRect().Size;
-        Vector2I windowPixels = DisplayServer.WindowGetSize();
-        Rect2I safePixels = DisplayServer.GetDisplaySafeArea();
+        Rect2 safeRect = CalculateSafeAreaRect(
+            DisplayServer.GetDisplaySafeArea(),
+            DisplayServer.ScreenGetSize(),
+            viewportSize);
 
         if (viewportSize.X <= 0 || viewportSize.Y <= 0 ||
-            windowPixels.X <= 0 || windowPixels.Y <= 0 ||
-            safePixels.Size.X <= 0 || safePixels.Size.Y <= 0)
+            safeRect.Size.X <= 0 || safeRect.Size.Y <= 0)
         {
             target.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             return;
         }
 
-        Vector2 pixelToViewport = viewportSize / new Vector2(windowPixels.X, windowPixels.Y);
-        Vector2 safePosition = new(safePixels.Position.X * pixelToViewport.X,
-            safePixels.Position.Y * pixelToViewport.Y);
-        Vector2 safeSize = new(safePixels.Size.X * pixelToViewport.X,
-            safePixels.Size.Y * pixelToViewport.Y);
-
-        target.AnchorLeft = Mathf.Clamp(safePosition.X / viewportSize.X, 0f, 1f);
-        target.AnchorTop = Mathf.Clamp(safePosition.Y / viewportSize.Y, 0f, 1f);
-        target.AnchorRight = Mathf.Clamp((safePosition.X + safeSize.X) / viewportSize.X, 0f, 1f);
-        target.AnchorBottom = Mathf.Clamp((safePosition.Y + safeSize.Y) / viewportSize.Y, 0f, 1f);
+        target.AnchorLeft = Mathf.Clamp(safeRect.Position.X / viewportSize.X, 0f, 1f);
+        target.AnchorTop = Mathf.Clamp(safeRect.Position.Y / viewportSize.Y, 0f, 1f);
+        target.AnchorRight = Mathf.Clamp(
+            (safeRect.Position.X + safeRect.Size.X) / viewportSize.X, 0f, 1f);
+        target.AnchorBottom = Mathf.Clamp(
+            (safeRect.Position.Y + safeRect.Size.Y) / viewportSize.Y, 0f, 1f);
         target.OffsetLeft = 0;
         target.OffsetTop = 0;
         target.OffsetRight = 0;
