@@ -65,7 +65,8 @@ class BossPhaseEscalationTests(unittest.TestCase):
 
     def test_headless_test_runner_has_time_to_finish_async_vfx_cleanup_checks(self):
         workflow = read(".github/workflows/godot-source-validation.yml")
-        self.assertIn("--quit-after 300", workflow)
+        self.assertIn("--import --quit-after 600", workflow)
+        self.assertIn("res://scenes/test_runner.tscn --quit-after 300", workflow)
         self.assertIn("GetTree().Quit(_failed == 0 ? 0 : 1)", self.runner)
 
 
