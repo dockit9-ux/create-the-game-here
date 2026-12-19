@@ -254,10 +254,12 @@ public partial class CombatController : Node
             : weapon.LightWindup) / attackSpeed;
         _owner.PlayCombatAction(heavy);
         AudioManager.Instance.RaiseCombatAlert();
-        AudioManager.Instance.PlayOneShot(
+        AudioManager.Instance.PlaySpatialCue(
             weapon.Style == "bow" ? "ability" : heavy ? "sword_heavy" : "sword_light",
+            _owner.GlobalPosition + Vector3.Up * 1.1f,
             heavy ? 1f : .68f,
-            (_comboStep - 2) * .12f);
+            maxDistance: 44f,
+            pitchScale: heavy ? .94f : 1f + (_comboStep - 2) * .035f);
         return true;
     }
 
@@ -286,10 +288,12 @@ public partial class CombatController : Node
             if (node is not EnemyCharacter enemy || !GodotObject.IsInstanceValid(enemy)) continue;
             if (!IsWithinCurrentAttack(enemy.GlobalPosition, attackOrigin, forward)) continue;
             if (!TryRegisterHitTarget(_hitTargets, enemy.GetInstanceId())) continue;
-            AudioManager.Instance.PlayOneShot(
+            AudioManager.Instance.PlaySpatialCue(
                 _attackIsCritical ? "critical" : "hit",
+                enemy.GlobalPosition + Vector3.Up * .9f,
                 _attackIsCritical ? .92f : .52f,
-                Math.Clamp((enemy.GlobalPosition.X - _owner.GlobalPosition.X) * .035f, -0.7f, 0.7f));
+                maxDistance: 48f,
+                pitchScale: _attackIsCritical ? 1.08f : 1f);
             _owner.TriggerCombatCameraImpact(_attackIsCritical ? .052f : _heavyAttack ? .034f : .018f);
             enemy.ReceiveDamage(new DamageInfo(_attackDamage, enemy.GlobalPosition,
                 (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner,
@@ -375,7 +379,8 @@ public partial class CombatController : Node
             _perfectParryConsumed = true;
             GameState.Instance.RestoreEnergy(12f);
             _owner.PlayParryAction();
-            AudioManager.Instance.PlayOneShot("parry", .88f);
+            AudioManager.Instance.PlaySpatialCue(
+                "parry", _owner.GlobalPosition + Vector3.Up * 1.1f, .88f, maxDistance: 32f);
             AudioManager.Instance.RaiseCombatAlert();
             return 0;
         }
