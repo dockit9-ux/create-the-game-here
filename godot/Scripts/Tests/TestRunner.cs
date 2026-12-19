@@ -130,6 +130,11 @@ public partial class TestRunner : Node
             AudioManager.IsSupportedCue("weather_heat_haze") &&
             AudioManager.IsSupportedCue("weather_clear"),
             "original_procedural_audio_engine_builds_adaptive_score_with_separate_dialogue_cue_channel");
+        Check(audioManager is not null &&
+            audioManager.SpatialVoicePoolSize == 12 &&
+            audioManager.AvailableSpatialCueCount == audioManager.AvailableCueCount &&
+            audioManager.PlaySpatialCue("hit", GameState.Instance.PlayerPosition, .4f),
+            "android_spatial_audio_uses_cached_16bit_wav_cues_and_a_bounded_3d_voice_pool");
         int activeSfxBeforeDialogueCue = audioManager?.ActiveSoundVoices ?? 0;
         audioManager?.PlayDialogueCue("dialogue_reveal", .5f);
         Check(audioManager is not null &&
