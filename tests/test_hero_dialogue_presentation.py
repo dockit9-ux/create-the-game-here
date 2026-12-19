@@ -85,10 +85,12 @@ class HeroDialoguePresentationTests(unittest.TestCase):
 
     def test_runtime_acceptance_drives_both_hand_ik_chains_and_clears_targets(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
+        driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
         for side in ("left", "right"):
             self.assertIn(f'SetHandIkTarget("{side}"', runner)
             self.assertIn(f'ClearHandIkTarget("{side}")', runner)
-            self.assertIn(f'"{side}HandTwoBoneIK"', read("godot/Scripts/Actors/HeroAnimationDriver.cs"))
+        self.assertIn('Name = side + "HandTwoBoneIK"', driver)
+        self.assertIn('Name = side + "HandTarget"', driver)
         self.assertIn("bothHandsMoveTowardTheirTargets", runner)
         self.assertIn("influenceIsSafelyClamped", runner)
         self.assertIn("handIkClearsWithoutResidualInfluence", runner)
