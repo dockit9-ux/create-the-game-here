@@ -83,6 +83,26 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("_player?.SetDialoguePresentation(false, null)", self.dialogue)
         self.assertIn("ProcessModeEnum.Always", self.driver)
 
+    def test_runtime_acceptance_drives_both_hand_ik_chains_and_clears_targets(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for side in ("left", "right"):
+            self.assertIn(f'SetHandIkTarget("{side}"', runner)
+            self.assertIn(f'ClearHandIkTarget("{side}")', runner)
+            self.assertIn(f'"{side}HandTwoBoneIK"', read("godot/Scripts/Actors/HeroAnimationDriver.cs"))
+        self.assertIn("bothHandsMoveTowardTheirTargets", runner)
+        self.assertIn("influenceIsSafelyClamped", runner)
+        self.assertIn("handIkClearsWithoutResidualInfluence", runner)
+
+    def test_runtime_acceptance_runs_facial_expressions_and_eye_gaze_toward_a_live_target(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for clip in ("Dialogue_Talk", "Facial_Blink", "Facial_Anger", "Facial_Surprise"):
+            self.assertIn(f'"{clip}"', runner)
+        self.assertIn('PlayFacialExpression("Facial_Anger")', runner)
+        self.assertIn('PlayFacialExpression("Facial_Surprise")', runner)
+        self.assertIn("SetLookTarget(gazeTarget)", runner)
+        self.assertIn("bothEyesFollowTarget", runner)
+        self.assertIn("eyesReturnToRest", runner)
+
     def test_enlarged_hero_fbx_files_are_tracked_as_derivatives_while_unity_sources_stay_immutable(self):
         manifest = json.loads(
             read("godot/metadata/GODOT_ASSET_TRANSFER.json")

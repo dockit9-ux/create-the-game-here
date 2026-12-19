@@ -2825,6 +2825,12 @@ public partial class TestRunner : Node
                 bool hasHandPlacementIK = animationDriver.HasHandPlacementIK &&
                     animationDriver.HandIkChainCount == 2;
                 bool hasFacialRig = animationDriver.HasFacialEyeRig;
+                string[] requiredFacialClips =
+                [
+                    "Dialogue_Talk", "Facial_Blink", "Facial_Anger", "Facial_Surprise"
+                ];
+                bool hasCompleteFacialClipSet =
+                    requiredFacialClips.All(animationDriver.HasClip);
                 bool hasCinematicAwakeningClip =
                     animationDriver.HasClip("Cinematic_RiftAwakening");
                 string[] weaponVisualStyles =
@@ -2938,6 +2944,132 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
+                bool angerExpressionStarts = hasCompleteFacialClipSet &&
+                    animationDriver.PlayFacialExpression("Facial_Anger");
+                if (angerExpressionStarts)
+                {
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+                bool angerExpressionUsesFacialLayer = angerExpressionStarts &&
+                    animationDriver.CurrentAnimationState == "Facial_Anger" &&
+                    animationDriver.IsUpperBodyActionActive;
+                animationDriver.ReleaseActionLock();
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+                bool surpriseExpressionStarts =
+                    animationDriver.PlayFacialExpression("Facial_Surprise");
+                if (surpriseExpressionStarts)
+                {
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+                bool surpriseExpressionUsesFacialLayer = surpriseExpressionStarts &&
+                    animationDriver.CurrentAnimationState == "Facial_Surprise" &&
+                    animationDriver.IsUpperBodyActionActive;
+                animationDriver.ReleaseActionLock();
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+                bool eyeGazeRespondsAndRestores = false;
+                if (hasFacialRig && heroSkeleton is not null)
+                {
+                    int headBone = heroSkeleton.FindBone("Head");
+                    int leftEyeBone = heroSkeleton.FindBone("Eye_L");
+                    int rightEyeBone = heroSkeleton.FindBone("Eye_R");
+                    if (headBone >= 0 && leftEyeBone >= 0 && rightEyeBone >= 0)
+                    {
+                        Quaternion leftEyeRest = heroSkeleton.GetBonePoseRotation(leftEyeBone);
+                        Quaternion rightEyeRest = heroSkeleton.GetBonePoseRotation(rightEyeBone);
+                        Vector3 headWorld = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(headBone)).Origin;
+                        var gazeTarget = new Node3D { Name = "HeroGazeAcceptanceTarget" };
+                        AddChild(gazeTarget);
+                        gazeTarget.GlobalPosition = headWorld + new Vector3(2.2f, .15f, -2.8f);
+                        animationDriver.SetLookTarget(gazeTarget);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+                        Quaternion leftEyeLook = heroSkeleton.GetBonePoseRotation(leftEyeBone);
+                        Quaternion rightEyeLook = heroSkeleton.GetBonePoseRotation(rightEyeBone);
+                        float leftGazeAngle = leftEyeRest.AngleTo(leftEyeLook);
+                        float rightGazeAngle = rightEyeRest.AngleTo(rightEyeLook);
+                        bool bothEyesFollowTarget =
+                            leftGazeAngle > .01f && leftGazeAngle < .55f &&
+                            rightGazeAngle > .01f && rightGazeAngle < .55f;
+
+                        animationDriver.SetLookTarget(null);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        bool eyesReturnToRest =
+                            leftEyeRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftEyeBone)) < .04f &&
+                            rightEyeRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightEyeBone)) < .04f;
+                        eyeGazeRespondsAndRestores = bothEyesFollowTarget && eyesReturnToRest;
+                        gazeTarget.QueueFree();
+                    }
+                }
+
+                bool handIkTargetsDriveBothArms = false;
+                bool handIkClearsWithoutResidualInfluence = false;
+                if (heroSkeleton is not null)
+                {
+                    int leftHandBone = heroSkeleton.FindBone("LeftHand");
+                    int rightHandBone = heroSkeleton.FindBone("RightHand");
+                    TwoBoneIK3D? leftHandModifier = FindDescendants<TwoBoneIK3D>(heroRoot)
+                        .FirstOrDefault(item => item.Name == "leftHandTwoBoneIK");
+                    TwoBoneIK3D? rightHandModifier = FindDescendants<TwoBoneIK3D>(heroRoot)
+                        .FirstOrDefault(item => item.Name == "rightHandTwoBoneIK");
+                    if (leftHandBone >= 0 && rightHandBone >= 0 &&
+                        leftHandModifier is not null && rightHandModifier is not null)
+                    {
+                        Vector3 leftHandBefore = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
+                        Vector3 rightHandBefore = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                        Vector3 leftHandGoal = leftHandBefore + new Vector3(-.08f, .05f, -.08f);
+                        Vector3 rightHandGoal = rightHandBefore + new Vector3(.08f, .05f, -.08f);
+                        bool leftTargetAccepted =
+                            animationDriver.SetHandIkTarget("left", leftHandGoal, .9f);
+                        bool rightTargetAccepted =
+                            animationDriver.SetHandIkTarget("right", rightHandGoal, .9f);
+                        Node3D? leftHandTarget = FindDescendants<Node3D>(heroRoot)
+                            .FirstOrDefault(item => item.Name == "leftHandTarget");
+                        Node3D? rightHandTarget = FindDescendants<Node3D>(heroRoot)
+                            .FirstOrDefault(item => item.Name == "rightHandTarget");
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+                        Vector3 leftHandAfter = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
+                        Vector3 rightHandAfter = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                        bool targetNodesMatch =
+                            leftHandTarget is not null && rightHandTarget is not null &&
+                            leftHandTarget.GlobalPosition.DistanceTo(leftHandGoal) < .001f &&
+                            rightHandTarget.GlobalPosition.DistanceTo(rightHandGoal) < .001f;
+                        bool influenceIsSafelyClamped =
+                            Mathf.Abs(leftHandModifier.Influence - .65f) < .001f &&
+                            Mathf.Abs(rightHandModifier.Influence - .65f) < .001f;
+                        bool bothHandsMoveTowardTheirTargets =
+                            leftHandAfter.DistanceTo(leftHandGoal) <
+                                leftHandBefore.DistanceTo(leftHandGoal) - .002f &&
+                            rightHandAfter.DistanceTo(rightHandGoal) <
+                                rightHandBefore.DistanceTo(rightHandGoal) - .002f;
+                        handIkTargetsDriveBothArms = leftTargetAccepted && rightTargetAccepted &&
+                            targetNodesMatch && influenceIsSafelyClamped &&
+                            bothHandsMoveTowardTheirTargets;
+
+                        animationDriver.ClearHandIkTarget("left");
+                        animationDriver.ClearHandIkTarget("right");
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        handIkClearsWithoutResidualInfluence =
+                            Mathf.Abs(leftHandModifier.Influence) < .001f &&
+                            Mathf.Abs(rightHandModifier.Influence) < .001f;
+                    }
+                }
+
                 string[] formTransformationClips =
                 [
                     "Cinematic_Transform_RiftAwakening",
@@ -2971,7 +3103,10 @@ public partial class TestRunner : Node
 
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
-                    hasHandPlacementIK && hasFacialRig &&
+                    hasHandPlacementIK && hasFacialRig && hasCompleteFacialClipSet &&
+                    angerExpressionUsesFacialLayer && surpriseExpressionUsesFacialLayer &&
+                    eyeGazeRespondsAndRestores &&
+                    handIkTargetsDriveBothArms && handIkClearsWithoutResidualInfluence &&
                     hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
                     hasFormSpecificTransformationClipSet && formTransformationsUseFullBodyLayer &&
                     hasWindDrivenVisualDetailLayer &&
@@ -2991,7 +3126,11 @@ public partial class TestRunner : Node
                     $"blendPoints={animationDriver.LocomotionBlendPointCount}; " +
                     $"states={animationDriver.AnimationStateCount}; " +
                     $"clips={hasBaseClips}; weaponClips={completeWeaponClipSet}/{weaponResolversMatch}; " +
-                    $"faceRig={hasFacialRig}; cinematicClip={hasCinematicAwakeningClip}; " +
+                    $"faceRig={hasFacialRig}; faceClips={hasCompleteFacialClipSet}; " +
+                    $"anger={angerExpressionUsesFacialLayer}; surprise={surpriseExpressionUsesFacialLayer}; " +
+                    $"eyeGaze={eyeGazeRespondsAndRestores}; handIkTargets={handIkTargetsDriveBothArms}; " +
+                    $"handIkClear={handIkClearsWithoutResidualInfluence}; " +
+                    $"cinematicClip={hasCinematicAwakeningClip}; " +
                     $"cinematicFullBody={cinematicActionUsesFullBodyLayer}; " +
                     $"formTransformClips={hasFormSpecificTransformationClipSet}; " +
                     $"formTransformFullBody={formTransformationsUseFullBodyLayer}; " +
