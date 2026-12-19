@@ -2396,6 +2396,23 @@ public partial class TestRunner : Node
                 bool hasHandPlacementIK = animationDriver.HasHandPlacementIK &&
                     animationDriver.HandIkChainCount == 2;
                 bool hasFacialRig = animationDriver.HasFacialEyeRig;
+                string[] weaponVisualStyles =
+                [
+                    "single_sword", "dual_blades", "greatsword",
+                    "spear", "bow", "energy_weapon"
+                ];
+                bool hasCompleteWeaponVisualSet =
+                    animationDriver.HasCompleteWeaponVisualSet &&
+                    animationDriver.AvailableWeaponVisualCount == weaponVisualStyles.Length;
+                bool everyWeaponVisualCanBeEquipped = hasCompleteWeaponVisualSet &&
+                    weaponVisualStyles.All(style =>
+                        animationDriver.ApplyWeaponVisual(style) &&
+                        animationDriver.VisibleWeaponVisualCount == 1 &&
+                        animationDriver.ActiveWeaponVisualStyle == style);
+                bool defaultWeaponVisualRestored =
+                    animationDriver.ApplyWeaponVisual("single_sword") &&
+                    animationDriver.VisibleWeaponVisualCount == 1 &&
+                    animationDriver.ActiveWeaponVisualStyle == "single_sword";
                 bool attackActionStarts = animationDriver.PlayAction("Attack_Light");
                 if (attackActionStarts)
                 {
@@ -2434,7 +2451,9 @@ public partial class TestRunner : Node
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
                     hasHandPlacementIK && hasFacialRig && completeWeaponClipSet &&
-                    weaponResolversMatch && hasBodyPbr && allOriginalSurfacesUseMobilePbr &&
+                    weaponResolversMatch && hasCompleteWeaponVisualSet &&
+                    everyWeaponVisualCanBeEquipped && defaultWeaponVisualRestored &&
+                    hasBodyPbr && allOriginalSurfacesUseMobilePbr &&
                     attackActionStarts && attackStateReached && attackLockHeld &&
                     locomotionContinuesDuringAttack && locomotionRestored &&
                     weaponAnimationStarts && weaponStateReached;
@@ -2445,6 +2464,8 @@ public partial class TestRunner : Node
                     $"states={animationDriver.AnimationStateCount}; " +
                     $"clips={hasBaseClips}; weaponClips={completeWeaponClipSet}/{weaponResolversMatch}; " +
                     $"faceRig={hasFacialRig}; handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
+                    $"weaponVisuals={hasCompleteWeaponVisualSet}/{animationDriver.AvailableWeaponVisualCount}; " +
+                    $"weaponSwap={everyWeaponVisualCanBeEquipped}/{defaultWeaponVisualRestored}; " +
                     $"characterPbr=body:{hasBodyPbr}; " +
                     $"originalPbrSurfaces={convertedMobilePbrSurfaceCount}/{authoredStandardSurfaceCount}; " +
                     $"footIk={hasOriginalFootIk}/{animationDriver.FootIkChainCount}; " +
