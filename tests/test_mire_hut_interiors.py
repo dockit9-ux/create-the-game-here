@@ -183,6 +183,13 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("InteractableKind.CraftingStation", composer)
         self.assertIn("MireHutCraftingStationInteraction", composer)
         self.assertIn("ten_blender_hut_chests_and_original_worktable_bind_at_exact_merged_fbx_positions_and_restore_saved_open_state", runner)
+        self.assertIn("interaction.CacheOpened += () => CreateCacheOpenFeedback(interaction)", composer)
+        self.assertIn('Name = "CacheOpenSparkBurst"', composer)
+        self.assertIn("Amount = 14", composer)
+        self.assertIn("OneShot = true", composer)
+        self.assertIn('Name = "CacheOpenGoldGlow"', composer)
+        self.assertIn('TweenProperty(glow, "light_energy", 0f, .62f)', composer)
+        self.assertIn("cache_open_uses_a_bounded_gpu_gold_burst_and_non_shadowing_fading_omni_light", runner)
         self.assertIn("WorldPersistentState.Instance.MarkCacheOpened(mirePersistentCacheId)", runner)
         self.assertIn("WorldPersistentState.Instance.Restore(mireWorldBeforeRebind)", runner)
 

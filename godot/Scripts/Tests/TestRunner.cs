@@ -292,6 +292,29 @@ public partial class TestRunner : Node
             !reloadedMireCache.CanInteract(null!) &&
             reloadedMireHitbox is not null && reloadedMireHitbox.Disabled;
 
+        var cacheFxProbe = new WorldInteractable
+        {
+            Name = "CacheOpenFeedbackAcceptanceProbe",
+            Kind = WorldInteractable.InteractableKind.Chest
+        };
+        mireRegionSpace.AddChild(cacheFxProbe);
+        bool cacheOpenFeedbackCreated =
+            DrownedMireHutGameplayComposer.CreateCacheOpenFeedback(cacheFxProbe);
+        GpuParticles3D? cacheSparkBurst =
+            cacheFxProbe.GetNodeOrNull<GpuParticles3D>("CacheOpenSparkBurst");
+        OmniLight3D? cacheGoldGlow =
+            cacheFxProbe.GetNodeOrNull<OmniLight3D>("CacheOpenGoldGlow");
+        bool cacheFeedbackBounded =
+            cacheOpenFeedbackCreated &&
+            cacheSparkBurst is not null &&
+            cacheSparkBurst.Amount == 14 &&
+            cacheSparkBurst.OneShot &&
+            cacheSparkBurst.Lifetime <= .6f &&
+            cacheGoldGlow is not null &&
+            cacheGoldGlow.LightEnergy > 0f &&
+            !cacheGoldGlow.ShadowEnabled;
+        cacheFxProbe.QueueFree();
+
         WorldPersistentState.Instance.Restore(mireWorldBeforeRebind);
         GD.Print(
             $"[EOTR][MIRE_ACCEPT] totals: caches={totalBoundMireCaches}, " +
@@ -303,6 +326,8 @@ public partial class TestRunner : Node
         Check(allMireCachesBound && mireCachePositionsCorrect &&
             mireCraftingStationBound && mireOpenedStateRestored,
             "ten_blender_hut_chests_and_original_worktable_bind_at_exact_merged_fbx_positions_and_restore_saved_open_state");
+        Check(cacheFeedbackBounded,
+            "cache_open_uses_a_bounded_gpu_gold_burst_and_non_shadowing_fading_omni_light");
 
         Check(new[]
             {

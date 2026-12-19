@@ -112,6 +112,100 @@ public static class DrownedMireHutGameplayComposer
             new Vector2(position.X, position.Z));
     }
 
+    /// <summary>
+    /// Gives a successful treasure-cache opening a brief visual reward cue.
+    /// The effect is local to the interaction, limited to 14 GPU particles and
+    /// a non-shadowing OmniLight3D, and released automatically after 0.62s.
+    /// </summary>
+    public static bool CreateCacheOpenFeedback(WorldInteractable interaction)
+    {
+        if (interaction is null ||
+            !GodotObject.IsInstanceValid(interaction) ||
+            !interaction.IsInsideTree() ||
+            interaction.GetNodeOrNull<GpuParticles3D>("CacheOpenSparkBurst") is not null)
+            return false;
+
+        Color gold = new(1f, .72f, .24f, .96f);
+        var sparkMaterial = new StandardMaterial3D
+        {
+            AlbedoColor = gold,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            EmissionEnabled = true,
+            Emission = new Color(1f, .55f, .12f, 1f),
+            EmissionEnergyMultiplier = 2.1f
+        };
+
+        var sparkMesh = new SphereMesh
+        {
+            Radius = .035f,
+            Height = .07f,
+            RadialSegments = 6,
+            Rings = 3
+        };
+        sparkMesh.SurfaceSetMaterial(0, sparkMaterial);
+
+        var sparkProcess = new ParticleProcessMaterial
+        {
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
+            EmissionBoxExtents = new Vector3(.12f, .09f, .12f),
+            Direction = Vector3.Up,
+            Spread = 155f,
+            Gravity = new Vector3(0f, -2.8f, 0f),
+            InitialVelocityMin = .55f,
+            InitialVelocityMax = 1.7f,
+            ScaleMin = .045f,
+            ScaleMax = .10f,
+            Color = gold,
+            DampingMin = .08f,
+            DampingMax = .28f
+        };
+
+        var particles = new GpuParticles3D
+        {
+            Name = "CacheOpenSparkBurst",
+            Amount = 14,
+            Lifetime = .55f,
+            OneShot = true,
+            Explosiveness = .96f,
+            LocalCoords = true,
+            VisibilityAabb = new Aabb(
+                new Vector3(-1.4f, -1.0f, -1.4f),
+                new Vector3(2.8f, 2.8f, 2.8f)),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            DrawPass1 = sparkMesh,
+            ProcessMaterial = sparkProcess
+        };
+        interaction.AddChild(particles);
+        particles.Restart();
+        particles.Emitting = true;
+
+        var glow = new OmniLight3D
+        {
+            Name = "CacheOpenGoldGlow",
+            LightColor = new Color(1f, .67f, .24f, 1f),
+            LightEnergy = 1.35f,
+            OmniRange = 2.7f,
+            ShadowEnabled = false
+        };
+        interaction.AddChild(glow);
+
+        Tween cleanup = interaction.CreateTween();
+        cleanup.TweenProperty(glow, "light_energy", 0f, .62f)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        cleanup.TweenCallback(Callable.From(() =>
+        {
+            if (GodotObject.IsInstanceValid(particles))
+                particles.QueueFree();
+            if (GodotObject.IsInstanceValid(glow))
+                glow.QueueFree();
+        }));
+
+        return true;
+    }
+
     public static DrownedMireHutBindingSummary BindChunk(
         Node3D chunkRoot,
         Node3D regionSpace,
@@ -163,6 +257,7 @@ public static class DrownedMireHutGameplayComposer
                 profile.CurrencyReward,
                 profile.BonusItemId,
                 profile.BonusItemQuantity);
+            interaction.CacheOpened += () => CreateCacheOpenFeedback(interaction);
             interaction.AddChild(new CollisionShape3D
             {
                 Name = "InteractionShape",
