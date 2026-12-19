@@ -21,7 +21,13 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         "LeftUpperArm", "LeftLowerArm", "LeftHand",
         "RightUpperArm", "RightLowerArm", "RightHand",
         "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
-        "RightUpperLeg", "RightLowerLeg", "RightFoot"
+        "RightUpperLeg", "RightLowerLeg", "RightFoot",
+        "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R", "Eyelid_L", "Eyelid_R"
+    ];
+
+    private static readonly string[] RequiredWeaponVisualStyles =
+    [
+        "single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"
     ];
 
     private static readonly string[] RequiredBaseClips =
@@ -29,7 +35,16 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
         "Dodge", "Transform", "Transform_End", "Block", "Parry",
         "HitReact", "Jump", "Fall", "Land", "Interact", "Cast",
-        "Victory", "Defeat"
+        "Victory", "Defeat",
+        "Dialogue_Talk", "Facial_Blink", "Facial_Anger", "Facial_Surprise",
+        "Attack_Sword_Light_1", "Attack_Sword_Light_2", "Attack_Sword_Light_3",
+        "Attack_Sword_Heavy",
+        "Attack_Dual_Light_1", "Attack_Dual_Light_2", "Attack_Dual_Light_3",
+        "Attack_Dual_Heavy",
+        "Attack_Greatsword_Light", "Attack_Greatsword_Heavy",
+        "Attack_Spear_Light", "Attack_Spear_Heavy",
+        "Attack_Bow_Light", "Attack_Bow_Heavy",
+        "Attack_Energy_Light", "Attack_Energy_Heavy"
     ];
 
     public override void _GetImportOptions(string path)
@@ -200,22 +215,42 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         if (!clips.Contains(signatureClip))
             missingClips = missingClips.Append(signatureClip).ToArray();
 
-        bool valid = missingBones.Length == 0 && missingClips.Length == 0;
+        HashSet<string> importedWeaponStyles = Descendants<MeshInstance3D>(root)
+            .Select(mesh => mesh.Name.ToString())
+            .Select(name =>
+            {
+                int marker = name.LastIndexOf("_WeaponVisual_", StringComparison.OrdinalIgnoreCase);
+                return marker >= 0
+                    ? name[(marker + "_WeaponVisual_".Length)..].Trim().ToLowerInvariant()
+                    : "";
+            })
+            .Where(style => !string.IsNullOrEmpty(style))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string[] missingWeaponStyles = RequiredWeaponVisualStyles
+            .Where(style => !importedWeaponStyles.Contains(style))
+            .ToArray();
+
+        bool valid = missingBones.Length == 0 && missingClips.Length == 0 &&
+            missingWeaponStyles.Length == 0;
         root.SetMeta("eotr_import_validation_ok", valid);
         root.SetMeta("eotr_missing_bones", missingBones);
         root.SetMeta("eotr_missing_clips", missingClips);
+        root.SetMeta("eotr_missing_weapon_styles", missingWeaponStyles);
+        root.SetMeta("eotr_weapon_visual_count", importedWeaponStyles.Count);
 
         if (!valid)
         {
             GD.PushError(
                 $"EOTR original hero import '{form}' failed parity validation. " +
                 $"Missing bones: [{string.Join(", ", missingBones)}]. " +
-                $"Missing clips: [{string.Join(", ", missingClips)}].");
+                $"Missing clips: [{string.Join(", ", missingClips)}]. " +
+                $"Missing weapon styles: [{string.Join(", ", missingWeaponStyles)}].");
             return;
         }
 
-        GD.Print($"[EOTR][IMPORT] Hero '{form}' passed rig/animation import policy " +
-            $"({skeleton.GetBoneCount()} bones, {clips.Count} clips).");
+        GD.Print($"[EOTR][IMPORT] Hero '{form}' passed rig/animation/equipment import policy " +
+            $"({skeleton.GetBoneCount()} bones, {clips.Count} clips, " +
+            $"{importedWeaponStyles.Count} weapon meshes).");
     }
 
     private static void ValidateActorRig(Node root, string profile)
