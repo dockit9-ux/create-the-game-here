@@ -27,6 +27,9 @@ public partial class TestRunner : Node
         Check(await TestBossPhaseTransitionFeedback(),
             "regional_boss_phase_transitions_spawn_distinct_mobile_vfx_and_clean_up_on_schedule");
 
+        Check(await TestRegionalWorldActivityComposition(),
+            "regional_world_activities_compose_into_all_five_biomes_with_cinematic_start_feedback_and_cleanup");
+
         bool regionalActivitiesValid = RegionalActivityCatalog.Validate(out string[] activityIssues);
         Check(regionalActivitiesValid && RegionalActivityCatalog.Total >= 19 &&
             GameCatalog.Regions.All(region =>
@@ -2433,6 +2436,65 @@ public partial class TestRunner : Node
 
         HashSet<string> boundNames = GetSkinBoundBoneNames(mesh, skeleton);
         return requiredHands.All(boundNames.Contains);
+    }
+
+    private async Task<bool> TestRegionalWorldActivityComposition()
+    {
+        var parent = new Node3D { Name = "RegionalActivityCompositionAcceptanceRoot" };
+        AddChild(parent);
+
+        bool everyRegionComposed = true;
+        int composedCount = 0;
+        foreach (RegionDefinition region in GameCatalog.Regions)
+        {
+            if (!RegionalActivityComposer.TryCompose(
+                parent, region, out int created, out string failure))
+            {
+                everyRegionComposed = false;
+                GD.PushError("[EOTR][TEST][WORLD_ACTIVITY] " + failure);
+                continue;
+            }
+            composedCount += created;
+        }
+
+        RegionalWorldActivityInteractable[] activities = parent.GetChildren()
+            .OfType<RegionalWorldActivityInteractable>().ToArray();
+        bool interactionSitesReady = everyRegionComposed &&
+            composedCount == RegionalActivityCatalog.Total &&
+            activities.Length == RegionalActivityCatalog.Total &&
+            activities.All(activity =>
+                activity.IsInsideTree() &&
+                activity.CollisionLayer == WorldInteractionLayers.Interactable &&
+                activity.GetNodeOrNull<CollisionShape3D>("ActivityInteractionRadius")?
+                    .Shape is SphereShape3D &&
+                activity.WaveCount >= 2);
+
+        bool presentationSpawned = RegionalActivityPresentation.Spawn(
+            parent, parent.GlobalPosition, new Color(.32f, .84f, .53f, 1f),
+            completed: false, title: "Regional Challenge");
+        Node3D? cinematic = parent.GetChildren().OfType<Node3D>()
+            .FirstOrDefault(node => node.Name == "RegionalActivityStartCinematic");
+        bool cinematicReady = presentationSpawned && cinematic is not null &&
+            cinematic.GetNodeOrNull<MeshInstance3D>("ActivityOuterSigil")?.Mesh is TorusMesh &&
+            cinematic.GetNodeOrNull<MeshInstance3D>("ActivityInnerSigil")?.Mesh is TorusMesh &&
+            cinematic.GetNodeOrNull<MeshInstance3D>("ActivityRiftColumn")?.Mesh is CylinderMesh &&
+            cinematic.GetNodeOrNull<GpuParticles3D>("ActivityRiftSparks") is
+                { OneShot: true, Amount: 18 } &&
+            cinematic.GetNodeOrNull<OmniLight3D>("ActivityPresentationLight") is
+                { ShadowEnabled: false } &&
+            cinematic.GetNodeOrNull<Label3D>("ActivityCinematicTitle") is not null;
+
+        await ToSignal(GetTree().CreateTimer(1.42), SceneTreeTimer.SignalName.Timeout);
+        bool cinematicCleaned = !parent.GetChildren().OfType<Node3D>()
+            .Any(node => node.Name == "RegionalActivityStartCinematic");
+
+        Check(interactionSitesReady && composedCount == 19,
+            "all_five_regions_compose_nineteen_interactive_persistent_multi_wave_activity_sites");
+        Check(cinematicReady && cinematicCleaned,
+            "regional_activity_start_uses_mobile_sigils_gpu_sparks_and_unshadowed_light_then_cleans_up");
+
+        parent.Free();
+        return interactionSitesReady && cinematicReady && cinematicCleaned;
     }
 
     private async Task<bool> TestBossPhaseTransitionFeedback()
