@@ -2555,8 +2555,13 @@ public partial class TestRunner : Node
                 bool locomotionRestored =
                     animationDriver.CurrentAnimationState == "Locomotion" &&
                     !animationDriver.IsActionLocked;
+                bool hasCompleteWeaponTrailSet =
+                    animationDriver.HasCompleteWeaponTrailSet &&
+                    animationDriver.WeaponTrailCount == 2;
                 bool weaponAnimationStarts =
-                    animationDriver.PlayWeaponAttack("spear", heavy: false, comboStep: 2);
+                    animationDriver.PlayWeaponAttack(
+                        "spear", heavy: false, comboStep: 2,
+                        windupSeconds: .06f, activeSeconds: .12f);
                 if (weaponAnimationStarts)
                 {
                     await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -2564,6 +2569,31 @@ public partial class TestRunner : Node
                 }
                 bool weaponStateReached =
                     animationDriver.CurrentAnimationState == "Attack_Spear_Light";
+                bool weaponTrailWaitsForWindup =
+                    animationDriver.IsWeaponTrailPending &&
+                    !animationDriver.IsRightWeaponTrailEmitting &&
+                    !animationDriver.IsLeftWeaponTrailEmitting;
+                for (int frame = 0; frame < 5 && !animationDriver.IsRightWeaponTrailEmitting; frame++)
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                bool spearTrailUsesRightHandOnly =
+                    animationDriver.IsRightWeaponTrailEmitting &&
+                    !animationDriver.IsLeftWeaponTrailEmitting;
+                animationDriver.ReleaseActionLock();
+                bool dualBladeTrailAttackStarts =
+                    animationDriver.PlayWeaponAttack(
+                        "dual_blades", heavy: false, comboStep: 1,
+                        windupSeconds: 0f, activeSeconds: .12f);
+                if (dualBladeTrailAttackStarts)
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                bool dualBladeTrailsUseBothHands =
+                    animationDriver.IsRightWeaponTrailEmitting &&
+                    animationDriver.IsLeftWeaponTrailEmitting;
+                for (int frame = 0; frame < 12 &&
+                    (animationDriver.IsRightWeaponTrailEmitting || animationDriver.IsLeftWeaponTrailEmitting); frame++)
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                bool weaponTrailsStopAfterActiveWindow =
+                    !animationDriver.IsRightWeaponTrailEmitting &&
+                    !animationDriver.IsLeftWeaponTrailEmitting;
                 animationDriver.ReleaseActionLock();
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -2572,6 +2602,9 @@ public partial class TestRunner : Node
                     hasHandPlacementIK && hasFacialRig && completeWeaponClipSet &&
                     weaponResolversMatch && hasCompleteWeaponVisualSet &&
                     everyWeaponVisualCanBeEquipped && defaultWeaponVisualRestored &&
+                    hasCompleteWeaponTrailSet && weaponTrailWaitsForWindup &&
+                    spearTrailUsesRightHandOnly && dualBladeTrailAttackStarts &&
+                    dualBladeTrailsUseBothHands && weaponTrailsStopAfterActiveWindow &&
                     hasBodyPbr && allOriginalSurfacesUseMobilePbr &&
                     attackActionStarts && attackStateReached && attackLockHeld &&
                     locomotionContinuesDuringAttack && locomotionRestored &&
@@ -2587,6 +2620,9 @@ public partial class TestRunner : Node
                     $"weaponMeshesSkinned={everyWeaponVisualIsSkinned}/{importedWeaponMeshes.Length}; " +
                     $"weaponSkinHands={weaponSkinBoneBindingsMatch}; " +
                     $"weaponSwap={everyWeaponVisualCanBeEquipped}/{defaultWeaponVisualRestored}; " +
+                    $"weaponTrails={hasCompleteWeaponTrailSet}/{animationDriver.WeaponTrailCount}; " +
+                    $"trailTiming={weaponTrailWaitsForWindup}/{spearTrailUsesRightHandOnly}; " +
+                    $"dualTrail={dualBladeTrailsUseBothHands}/{weaponTrailsStopAfterActiveWindow}; " +
                     $"characterPbr=body:{hasBodyPbr}; " +
                     $"originalPbrSurfaces={convertedMobilePbrSurfaceCount}/{authoredStandardSurfaceCount}; " +
                     $"footIk={hasOriginalFootIk}/{animationDriver.FootIkChainCount}; " +
