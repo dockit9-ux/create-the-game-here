@@ -2446,7 +2446,11 @@ public partial class TestRunner : Node
                 Actors.HeroAnimationDriver.ResolveWeaponAttackClip("energy_weapon", false, 1) == "Attack_Energy_Light" &&
                 Actors.HeroAnimationDriver.ResolveWeaponAttackClip("energy_weapon", true, 1) == "Attack_Energy_Heavy";
             bool hasUniqueClip = clips.Contains(uniqueClip, StringComparer.OrdinalIgnoreCase);
-            bool hasHumanoidRig = skeletons.Any(skeleton => skeleton.GetBoneCount() >= 27);
+            Skeleton3D? heroSkeleton = skeletons
+                .OrderByDescending(skeleton => skeleton.GetBoneCount())
+                .FirstOrDefault();
+            bool hasHumanoidRig = heroSkeleton is not null &&
+                heroSkeleton.GetBoneCount() >= 27;
             bool hasClipLibrary = players.Count > 0 && clips.Length >= 39;
             MeshInstance3D[] characterMeshes = FindDescendants<MeshInstance3D>(model).ToArray();
             bool HasCharacterMaterial(string category) =>
@@ -2508,13 +2512,13 @@ public partial class TestRunner : Node
                     importedWeaponMeshes.Length == weaponVisualStyles.Length &&
                     importedWeaponMeshes.All(mesh => mesh.Mesh is not null &&
                         mesh.Skin is not null && mesh.Skin.GetBindCount() > 0);
-                bool weaponSkinBoneBindingsMatch =
-                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "single_sword", "RightHand") &&
-                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "dual_blades", "LeftHand", "RightHand") &&
-                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "greatsword", "LeftHand", "RightHand") &&
-                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "spear", "RightHand") &&
-                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "bow", "LeftHand", "RightHand") &&
-                    WeaponMeshBindsToHands(heroRoot, skeletons[0], "energy_weapon", "LeftHand", "RightHand");
+                bool weaponSkinBoneBindingsMatch = heroSkeleton is not null &&
+                    WeaponMeshBindsToHands(heroRoot, heroSkeleton, "single_sword", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, heroSkeleton, "dual_blades", "LeftHand", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, heroSkeleton, "greatsword", "LeftHand", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, heroSkeleton, "spear", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, heroSkeleton, "bow", "LeftHand", "RightHand") &&
+                    WeaponMeshBindsToHands(heroRoot, heroSkeleton, "energy_weapon", "LeftHand", "RightHand");
                 bool hasCompleteWeaponVisualSet =
                     animationDriver.HasCompleteWeaponVisualSet &&
                     animationDriver.AvailableWeaponVisualCount == weaponVisualStyles.Length &&
