@@ -167,7 +167,18 @@ jobs:
               "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
           }
           required_animated_upper = {"Neck", "Head", "LeftHand", "RightHand"}
+          required_hair_parts = {
+              "Hair_ScalpCap", "Hair_CrownSweep",
+              "Hair_Fringe_Left", "Hair_Fringe_Center", "Hair_Fringe_Right",
+              "Hair_SideLock_L", "Hair_SideLock_R",
+              "Hair_BackLock_L", "Hair_BackLock_R",
+              "Hair_TempleClip_L", "Hair_TempleClip_R",
+          }
           for hero in heroes:
+              hair_parts = set(hero.get("hair_detail_parts", []))
+              assert hero.get("hair_style"), (hero["name"], "missing authored hair style")
+              assert hero.get("hair_detail_count") == len(hair_parts), (hero["name"], hair_parts)
+              assert len(hair_parts) >= 12 and required_hair_parts.issubset(hair_parts), (hero["name"], hair_parts)
               clips = set(hero["animation_clips"])
               all_required_clips = (
                   expected_clips | expected_facial_clips | expected_weapon_clips |

@@ -827,7 +827,20 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     pupil_mat = make_material(object_name + "_EyePupil", (0.006, 0.012, 0.022, 1), 0.08, 0.16)
     glint_mat = make_material(object_name + "_EyeGlint", (1.0, 1.0, 1.0, 1), 0.0, 0.12,
                               (0.8, 0.92, 1.0, 1), 0.8)
+    hair_palettes = {
+        "RiftAwakening": ((0.008, 0.032, 0.043, 1), (0.035, 0.42, 0.43, 1)),
+        "WildheartAscension": ((0.034, 0.026, 0.014, 1), (0.27, 0.52, 0.12, 1)),
+        "AstralAscendant": ((0.014, 0.028, 0.075, 1), (0.38, 0.62, 0.96, 1)),
+        "RiftSovereign": ((0.025, 0.010, 0.042, 1), (0.58, 0.18, 0.82, 1)),
+    }
+    hair_color, hair_accent = hair_palettes[form_name]
+    hair_mat = make_material(
+        object_name + "_Hair", hair_color, 0.12, 0.34)
+    hair_accent_mat = make_material(
+        object_name + "_HairAccent", hair_accent, 0.38, 0.26,
+        hair_accent, 0.22)
     parts = []
+    hair_piece_names = []
     rig = create_armature(object_name)
 
     def sphere(name, loc, scale, mat, bone, **kwargs):
@@ -840,6 +853,16 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
         parts.append(add_cylinder(object_name + "_" + name, a, b, radius, mat, top, bone, vertices))
     def torus(name, loc, major, minor, mat, bone, rotation=None):
         parts.append(add_torus(object_name + "_" + name, loc, major, minor, mat, bone, rotation))
+    def hair_piece(name, loc, scale, material, *, faceted=False, tilt=0.0):
+        full_name = object_name + "_" + name
+        part = add_ico(full_name, loc, scale, material, 2, "Head") if faceted else \
+            add_sphere(full_name, loc, scale, material, "Head", segments=28, rings=18)
+        if abs(tilt) > 0.0001:
+            part.rotation_euler[1] = tilt
+            apply_transform(part)
+        parts.append(part)
+        hair_piece_names.append(name)
+        return part
 
     # Fully modelled humanoid base: connected anatomical volumes and articulated armour.
     sphere("Pelvis", (0, 0, 0.99), (0.23, 0.17, 0.17), body_mat, "Hips")
@@ -905,6 +928,56 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     cube("BrowCenter", (0, -0.165, 2.235), (0.19, 0.025, 0.025),
          dark_mat, "Head", 0.01)
     cyl("Crest", (0, 0.0, 2.28), (0, 0.0, 2.52), 0.065, armour_mat, "Head", 0.012, 8)
+
+    # Production hair silhouette: a sculpted scalp cap, three swept fringe locks,
+    # tapered temple locks and layered nape strands. Every piece is weighted to
+    # the preserved Head bone, so it follows gaze, dialogue, combat and cutscenes.
+    hair_piece("Hair_ScalpCap", (0, 0.018, 2.302),
+               (0.194, 0.174, 0.135), hair_mat)
+    hair_piece("Hair_CrownSweep", (0.035, -0.105, 2.365),
+               (0.105, 0.060, 0.084), hair_mat, faceted=True, tilt=0.18)
+    hair_piece("Hair_Fringe_Left", (-0.092, -0.151, 2.305),
+               (0.071, 0.043, 0.082), hair_mat, faceted=True, tilt=-0.34)
+    hair_piece("Hair_Fringe_Center", (0.005, -0.174, 2.326),
+               (0.083, 0.042, 0.074), hair_mat, faceted=True, tilt=0.10)
+    hair_piece("Hair_Fringe_Right", (0.096, -0.151, 2.305),
+               (0.070, 0.043, 0.080), hair_mat, faceted=True, tilt=0.38)
+    hair_piece("Hair_SideLock_L", (-0.169, -0.006, 2.132),
+               (0.039, 0.083, 0.158), hair_mat, tilt=-0.12)
+    hair_piece("Hair_SideLock_R", (0.169, -0.006, 2.132),
+               (0.039, 0.083, 0.158), hair_mat, tilt=0.12)
+    hair_piece("Hair_BackLock_L", (-0.078, 0.132, 2.101),
+               (0.071, 0.075, 0.151), hair_mat, tilt=-0.10)
+    hair_piece("Hair_BackLock_R", (0.078, 0.132, 2.101),
+               (0.071, 0.075, 0.151), hair_mat, tilt=0.10)
+    hair_piece("Hair_TempleClip_L", (-0.176, -0.080, 2.236),
+               (0.021, 0.019, 0.056), hair_accent_mat, faceted=True)
+    hair_piece("Hair_TempleClip_R", (0.176, -0.080, 2.236),
+               (0.021, 0.019, 0.056), hair_accent_mat, faceted=True)
+
+    # The transformations keep a common readable haircut while adding a distinct
+    # crown treatment and colour signature to each authored form.
+    if form_name == "WildheartAscension":
+        for sign in (-1, 1):
+            hair_piece("Hair_LeafCrown_" + ("L" if sign < 0 else "R"),
+                       (sign * 0.105, -0.040, 2.395),
+                       (0.043, 0.036, 0.088), hair_accent_mat,
+                       faceted=True, tilt=sign * 0.28)
+    elif form_name == "AstralAscendant":
+        for sign in (-1, 1):
+            hair_piece("Hair_StarShard_" + ("L" if sign < 0 else "R"),
+                       (sign * 0.118, -0.020, 2.382),
+                       (0.032, 0.030, 0.068), hair_accent_mat,
+                       faceted=True, tilt=sign * 0.22)
+    elif form_name == "RiftSovereign":
+        for sign in (-1, 1):
+            hair_piece("Hair_VoidSpire_" + ("L" if sign < 0 else "R"),
+                       (sign * 0.091, 0.028, 2.402),
+                       (0.038, 0.044, 0.108), hair_accent_mat,
+                       faceted=True, tilt=-sign * 0.34)
+    else:
+        hair_piece("Hair_RiftSigil", (0, -0.204, 2.288),
+                   (0.021, 0.014, 0.044), hair_accent_mat, faceted=True)
 
     # Arms are separate weighted upper-arm, forearm and hand segments.
     for side, sign in (("Left", -1), ("Right", 1)):
@@ -1173,6 +1246,16 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     rig["eotr_weapon_variant_count"] = len(weapon_meshes)
     rig["eotr_weapon_styles"] = json.dumps(
         [item["style"] for item in weapon_specs], separators=(",", ":"))
+    hair_style = {
+        "RiftAwakening": "rift_swept",
+        "WildheartAscension": "wildheart_leaf_crown",
+        "AstralAscendant": "astral_star_crown",
+        "RiftSovereign": "sovereign_void_spires",
+    }[form_name]
+    rig["eotr_hair_style"] = hair_style
+    rig["eotr_hair_detail_count"] = len(hair_piece_names)
+    rig["eotr_hair_detail_parts"] = json.dumps(
+        hair_piece_names, separators=(",", ":"))
     return rig, mesh, weapon_meshes, weapon_specs
 
 
@@ -1538,6 +1621,10 @@ def main():
                 "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
             ],
             "weapon_visuals": weapon_specs,
+            "hair_style": str(rig.get("eotr_hair_style", "")),
+            "hair_detail_count": int(rig.get("eotr_hair_detail_count", 0)),
+            "hair_detail_parts": json.loads(
+                rig.get("eotr_hair_detail_parts", "[]")),
             "sha256": sha256(filepath),
         })
 

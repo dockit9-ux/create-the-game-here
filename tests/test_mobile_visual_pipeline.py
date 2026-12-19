@@ -207,6 +207,28 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('SetShaderParameter("refraction_strength", .085f)', importer)
         self.assertIn('SetShaderParameter("shore_foam_distance", 1.35f)', importer)
 
+    def test_all_four_hero_forms_have_head_weighted_authored_hair_silhouettes(self):
+        generator = read("godot/art/source/generate_eotr_assets.py")
+        workflow = read(".github/workflows/blender-godot-hero-animation.yml")
+
+        for part in (
+            "Hair_ScalpCap", "Hair_CrownSweep",
+            "Hair_Fringe_Left", "Hair_Fringe_Center", "Hair_Fringe_Right",
+            "Hair_SideLock_L", "Hair_SideLock_R",
+            "Hair_BackLock_L", "Hair_BackLock_R",
+            "Hair_TempleClip_L", "Hair_TempleClip_R",
+        ):
+            self.assertIn(part, generator)
+        self.assertIn('add_sphere(full_name, loc, scale, material, "Head"', generator)
+        self.assertIn('add_ico(full_name, loc, scale, material, 2, "Head")', generator)
+        self.assertIn('"eotr_hair_detail_parts"', generator)
+        self.assertIn('"hair_detail_parts"', generator)
+        self.assertIn("wildheart_leaf_crown", generator)
+        self.assertIn("astral_star_crown", generator)
+        self.assertIn("sovereign_void_spires", generator)
+        self.assertIn("required_hair_parts.issubset(hair_parts)", workflow)
+        self.assertIn('hero.get("hair_style")', workflow)
+
     def test_hero_import_builds_dedicated_skin_armour_and_energy_pbr_maps(self):
         factory = read("godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs")
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
