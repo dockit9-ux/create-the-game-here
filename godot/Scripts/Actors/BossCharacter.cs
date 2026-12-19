@@ -120,7 +120,8 @@ public partial class BossCharacter : EnemyCharacter
         };
         PlayActorAnimation(animation, restart: true);
         float phaseCooldown = BossTuning.CooldownMultiplier(_phaseIndex);
-        _telegraphClock = pattern.TelegraphSeconds;
+        _telegraphClock = Math.Max(
+            .48f, pattern.TelegraphSeconds * BossTuning.TelegraphMultiplier(_phaseIndex));
         AttackCooldown = pattern.CooldownSeconds * phaseCooldown;
         _lastAttackId = pattern.AttackId;
         CreateTelegraph(pattern, _warnedPosition);
@@ -138,7 +139,8 @@ public partial class BossCharacter : EnemyCharacter
             return;
         }
 
-        RecoveryRemaining = pattern.RecoverySeconds;
+        RecoveryRemaining = pattern.RecoverySeconds *
+            BossTuning.RecoveryMultiplier(_phaseIndex);
         if (IsDefeated || Target is null || !GodotObject.IsInstanceValid(Target) ||
             !Target.IsInsideTree() || GameState.Instance.Health <= 0)
         {
@@ -284,24 +286,42 @@ public partial class BossCharacter : EnemyCharacter
 
     private BossAttackPatternDefinition? ChoosePattern(float distance)
     {
-        if (_definition is null || _definition.AttackPatterns.Count == 0) return null;
-        IReadOnlyList<BossAttackPatternDefinition> attacks = _definition.AttackPatterns;
-        int start = (int)GD.RandRange(0, attacks.Count - 1);
-        BossAttackPatternDefinition? repeatedFallback = null;
-        for (int offset = 0; offset < attacks.Count; offset++)
-        {
-            BossAttackPatternDefinition candidate = attacks[(start + offset) % attacks.Count];
-            if (distance < candidate.MinimumRange || distance > candidate.MaximumRange)
-                continue;
-            if (_phaseIndex == 0 && candidate.Style == BossAttackStyle.RiftProjectile &&
-                distance < _definition.Range)
-                continue;
+        if (_definition is null || _definition.AttackPatterns.Count == 0)
+            return null;
 
-            if (candidate.AttackId != _lastAttackId)
+        List<BossAttackPatternDefinition> eligible = _definition.AttackPatterns
+            .Where(candidate =>
+                distance >= candidate.MinimumRange &&
+                distance <= candidate.MaximumRange &&
+                !(_phaseIndex == 0 &&
+                    candidate.Style == BossAttackStyle.RiftProjectile &&
+                    distance < _definition.Range))
+            .ToList();
+        if (eligible.Count == 0)
+            return null;
+
+        // Keep the no-immediate-repeat rule whenever another authored pattern
+        // is valid at this distance. A single valid pattern remains a safe fallback.
+        List<BossAttackPatternDefinition> alternatives = eligible
+            .Where(candidate => candidate.AttackId != _lastAttackId)
+            .ToList();
+        if (alternatives.Count > 0)
+            eligible = alternatives;
+
+        float totalWeight = eligible.Sum(candidate =>
+            BossTuning.AttackPatternWeight(_phaseIndex, candidate.Style));
+        if (!float.IsFinite(totalWeight) || totalWeight <= 0f)
+            return eligible[0];
+
+        float roll = GD.Randf() * totalWeight;
+        foreach (BossAttackPatternDefinition candidate in eligible)
+        {
+            roll -= BossTuning.AttackPatternWeight(_phaseIndex, candidate.Style);
+            if (roll <= 0f)
                 return candidate;
-            repeatedFallback ??= candidate;
         }
-        return repeatedFallback;
+
+        return eligible[^1];
     }
 
     public override void ApplyStagger(float duration)
@@ -319,18 +339,43 @@ public partial class BossCharacter : EnemyCharacter
         if (Health <= 0 || _definition is null) return;
 
         float fraction = Health / Math.Max(1f, MaxHealth);
-        int phase = fraction <= _definition.FinalPhaseThreshold ? 2 :
-            fraction <= _definition.SecondPhaseThreshold ? 1 : 0;
+        int phase = BossTuning.ResolvePhaseIndex(
+            fraction, _definition.SecondPhaseThreshold, _definition.FinalPhaseThreshold);
         if (phase <= _phaseIndex) return;
 
         _phaseIndex = phase;
-        PlayActorAnimation("Boss_Shockwave", restart: true);
+        _pendingPattern = null;
+        ClearTelegraph();
+        PlayActorAnimation(
+            phase == 2 ? "Boss_RiftProjectile" : "Boss_Shockwave",
+            restart: true);
         AttackCooldown = Math.Min(AttackCooldown, .5);
         RecoveryRemaining = Math.Min(RecoveryRemaining, .35);
         MoveSpeed *= BossTuning.PhaseMovementMultiplier;
+
+        Node presentationRoot = GetTree().CurrentScene ?? GetTree().Root;
+        bool transitionShown = BossPhaseTransitionDirector.Spawn(
+            presentationRoot, GlobalPosition, CurrentPhase);
+        if (Target is not null && GodotObject.IsInstanceValid(Target))
+        {
+            Target.TriggerCombatCameraImpact(phase == 2 ? .068f : .048f);
+            AudioManager.Instance.PlaySpatialCue(
+                "boss_telegraph",
+                GlobalPosition + Vector3.Up * 1.4f,
+                phase == 2 ? 1f : .88f,
+                maxDistance: 90f,
+                pitchScale: phase == 2 ? 1.14f : .98f);
+        }
+
         EmitSignal(SignalName.BossPhaseChanged, _phaseIndex);
         RefreshMaterial(true);
-        GD.Print($"[EOTR] {_definition.NameEn} entered phase {CurrentPhase}/3.");
+        GD.Print(
+            $"[EOTR] {_definition.NameEn} entered phase {CurrentPhase}/3; " +
+            $"transitionVfx={transitionShown}; " +
+            $"telegraphScale={BossTuning.TelegraphMultiplier(_phaseIndex):F2}; " +
+            $"patternWeights=sweep:{BossTuning.AttackPatternWeight(_phaseIndex, BossAttackStyle.MeleeSweep):F2}," +
+            $"shockwave:{BossTuning.AttackPatternWeight(_phaseIndex, BossAttackStyle.GroundShockwave):F2}," +
+            $"rift:{BossTuning.AttackPatternWeight(_phaseIndex, BossAttackStyle.RiftProjectile):F2}.");
     }
 
     protected override void Die()
