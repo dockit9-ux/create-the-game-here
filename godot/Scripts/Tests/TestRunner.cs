@@ -192,6 +192,8 @@ public partial class TestRunner : Node
         [
             new(1, 1), new(2, 1), new(3, 2), new(3, 3)
         ];
+        var mireRegionSpace = new Node3D { Name = "MireRegionCoordinateProbe" };
+        AddChild(mireRegionSpace);
         var mireProbeChunks = new Dictionary<Vector2I, Node3D>();
         int totalBoundMireCaches = 0;
         int totalBoundMireStations = 0;
@@ -204,12 +206,12 @@ public partial class TestRunner : Node
                 Name = $"MireMergedChunkProbe_{cellKey.X}_{cellKey.Y}",
                 Position = new Vector3(cellCenter.X, 0f, cellCenter.Y)
             };
-            AddChild(chunk);
+            mireRegionSpace.AddChild(chunk);
             mireProbeChunks[cellKey] = chunk;
 
             DrownedMireHutBindingSummary summary =
                 DrownedMireHutGameplayComposer.BindChunk(
-                    chunk, this, "drowned_mire", cellKey.X, cellKey.Y);
+                    chunk, mireRegionSpace, "drowned_mire", cellKey.X, cellKey.Y);
             totalBoundMireCaches += summary.TreasureCaches;
             totalBoundMireStations += summary.CraftingStations;
         }
@@ -233,7 +235,7 @@ public partial class TestRunner : Node
         {
             Vector3 regionPosition =
                 DrownedMireHutGameplayComposer.GetChestRegionPosition(cacheIndex);
-            Vector3 expectedGlobalPosition = ToGlobal(regionPosition);
+            Vector3 expectedGlobalPosition = mireRegionSpace.ToGlobal(regionPosition);
             Vector2I expectedCell = DrownedMireHutGameplayComposer.GetChestCellKey(cacheIndex);
             WorldInteractable? cache = boundMireCaches.SingleOrDefault(
                 item => item.Identifier == expectedMireCacheIds[cacheIndex]);
@@ -252,7 +254,8 @@ public partial class TestRunner : Node
         bool mireCraftingStationBound = totalBoundMireStations == 1 &&
             mireCraftingStation is not null &&
             mireCraftingStation.Kind == WorldInteractable.InteractableKind.CraftingStation &&
-            mireCraftingStation.GlobalPosition.DistanceTo(ToGlobal(workTableRegionPosition)) < .02f;
+            mireCraftingStation.GlobalPosition.DistanceTo(
+                mireRegionSpace.ToGlobal(workTableRegionPosition)) < .02f;
 
         WorldObjectSnapshot mireWorldBeforeRebind = WorldPersistentState.Instance.Capture();
         const string mirePersistentCacheId = "cache.drowned_mire.village.0";
@@ -263,10 +266,10 @@ public partial class TestRunner : Node
             Name = "MireMergedCacheReloadProbe",
             Position = new Vector3(firstCellCenter.X, 0f, firstCellCenter.Y)
         };
-        AddChild(mireReloadProbeChunk);
+        mireRegionSpace.AddChild(mireReloadProbeChunk);
         DrownedMireHutBindingSummary reloadedMireBinding =
             DrownedMireHutGameplayComposer.BindChunk(
-                mireReloadProbeChunk, this, "drowned_mire", 1, 1);
+                mireReloadProbeChunk, mireRegionSpace, "drowned_mire", 1, 1);
         WorldInteractable? reloadedMireCache =
             mireReloadProbeChunk.GetNodeOrNull<WorldInteractable>(
                 "MireTreasureCacheInteraction_00");
@@ -279,8 +282,7 @@ public partial class TestRunner : Node
 
         WorldPersistentState.Instance.Restore(mireWorldBeforeRebind);
         mireReloadProbeChunk.QueueFree();
-        foreach (Node3D chunk in mireProbeChunks.Values)
-            chunk.QueueFree();
+        mireRegionSpace.QueueFree();
 
         Check(allMireCachesBound && mireCachePositionsCorrect &&
             mireCraftingStationBound && mireOpenedStateRestored,

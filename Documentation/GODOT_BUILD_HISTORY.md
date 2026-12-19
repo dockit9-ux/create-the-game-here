@@ -178,3 +178,6 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #771 stopped at the repository Python source gate before C# compilation: two assertions looked for a single-line cell-key call and for the persistent opened-cache check in the composer, although the call is split across lines and the check belongs to `WorldInteractable.ConfigureTreasureCache/_Ready`. | Test-only correction; engine validation was not reached in #771. | No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Run #772 stopped during C# compilation because the runtime test passed `TestRunner : Node` as a `Node3D` coordinate frame and called `ToGlobal` on it. | Replaced it with an explicit in-tree `Node3D` region-coordinate probe; all streamed test chunks now share that transform, matching the production parent/child structure. C# compilation and runtime gates must be rerun. | No APK. |
