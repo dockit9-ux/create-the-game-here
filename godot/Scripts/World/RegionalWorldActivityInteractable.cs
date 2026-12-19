@@ -248,11 +248,14 @@ public partial class RegionalWorldActivityInteractable : StaticBody3D, IWorldInt
         _activeEnemies.AddRange(spawned);
         _waveIndex = waveIndex;
 
-        string waveTitle = LocaleService.Instance.IsRtl
-            ? $"الموجة {_waveIndex + 1} من {_definition.Waves.Length}"
-            : $"Wave {_waveIndex + 1} of {_definition.Waves.Length}";
-        RegionalActivityPresentation.Spawn(
-            GetParent(), GlobalPosition, _definition.ThemeColor, false, waveTitle);
+        if (waveIndex > 0)
+        {
+            string waveTitle = LocaleService.Instance.IsRtl
+                ? $"الموجة {_waveIndex + 1} من {_definition.Waves.Length}"
+                : $"Wave {_waveIndex + 1} of {_definition.Waves.Length}";
+            RegionalActivityPresentation.Spawn(
+                GetParent(), GlobalPosition, _definition.ThemeColor, false, waveTitle);
+        }
         AudioManager.Instance.PlaySpatialCue(
             "discovery", GlobalPosition + Vector3.Up * .8f, .48f, maxDistance: 44f);
         return true;
