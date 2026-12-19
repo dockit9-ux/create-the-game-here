@@ -13,10 +13,12 @@ class RegionalVillageBenefitTests(unittest.TestCase):
         benefits = read("godot/Scripts/World/RegionalVillageBenefits.cs")
         events = read("godot/Scripts/World/RegionalActivityCatalog.cs")
         activity = read("godot/Scripts/World/RegionalWorldActivityInteractable.cs")
+        quests = read("godot/Scripts/Core/GameCatalog.cs")
         for region in ("verdant_reach", "ember_scar", "frostveil",
                        "drowned_mire", "hollow_citadel"):
-            self.assertIn(f'world.village_protected.{region}', activity + events)
+            self.assertIn(f'world.village_protected.{region}', quests)
             self.assertIn(f'["{region}"]', events)
+        self.assertIn("VillageProtectedFlag(_definition.RegionId)", activity)
         self.assertIn("ProtectedVillageTradeDiscountPercent = 10", benefits)
         self.assertIn("VillageProtectedFlag(regionId)", benefits)
         self.assertIn("GetDiscountedPrice", benefits)
