@@ -1019,6 +1019,7 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     weapon_mesh["eotr_weapon_style"] = "single_sword"
     weapon_meshes.append(weapon_mesh)
     weapon_specs.append({"style": "single_sword", "name": weapon_mesh.name,
+                         "hand_bones": ["RightHand"],
                          "vertices": len(weapon_mesh.data.vertices)})
 
     # Dual blades: matched left/right short swords, independently weighted to each hand.
@@ -1037,6 +1038,7 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     weapon_mesh["eotr_weapon_style"] = "dual_blades"
     weapon_meshes.append(weapon_mesh)
     weapon_specs.append({"style": "dual_blades", "name": weapon_mesh.name,
+                         "hand_bones": ["LeftHand", "RightHand"],
                          "vertices": len(weapon_mesh.data.vertices)})
 
     # Greatsword: oversized blade and a true two-hand cross grip.
@@ -1061,6 +1063,7 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     weapon_mesh["eotr_weapon_style"] = "greatsword"
     weapon_meshes.append(weapon_mesh)
     weapon_specs.append({"style": "greatsword", "name": weapon_mesh.name,
+                         "hand_bones": ["LeftHand", "RightHand"],
                          "vertices": len(weapon_mesh.data.vertices)})
 
     # Spear: long shaft, reinforced socket and faceted rift-metal spearhead.
@@ -1083,6 +1086,7 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     weapon_mesh["eotr_weapon_style"] = "spear"
     weapon_meshes.append(weapon_mesh)
     weapon_specs.append({"style": "spear", "name": weapon_mesh.name,
+                         "hand_bones": ["RightHand"],
                          "vertices": len(weapon_mesh.data.vertices)})
 
     # Bow: recurved limbs on the left grip with a visible taut string on the draw side.
@@ -1116,6 +1120,7 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     weapon_mesh["eotr_weapon_style"] = "bow"
     weapon_meshes.append(weapon_mesh)
     weapon_specs.append({"style": "bow", "name": weapon_mesh.name,
+                         "hand_bones": ["LeftHand", "RightHand"],
                          "vertices": len(weapon_mesh.data.vertices)})
 
     # Energy weapon: paired emitter gauntlets and a focused rift blade/orb.
@@ -1135,6 +1140,7 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     weapon_mesh["eotr_weapon_style"] = "energy_weapon"
     weapon_meshes.append(weapon_mesh)
     weapon_specs.append({"style": "energy_weapon", "name": weapon_mesh.name,
+                         "hand_bones": ["LeftHand", "RightHand"],
                          "vertices": len(weapon_mesh.data.vertices)})
 
     add_socket(rig, "WeaponSocket_R", "RightHand")
