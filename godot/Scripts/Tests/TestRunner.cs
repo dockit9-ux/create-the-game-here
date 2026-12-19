@@ -381,10 +381,10 @@ public partial class TestRunner : Node
         Check(rainProfile && snowProfile && riftProfile && clearProfile,
             "regional_mobile_weather_profiles_switch_rain_snow_rift_storm_and_clear_with_bounded_gpu_particle_budgets");
 
-        float foliageFadeInside = weatherFx.ComputeCameraFoliageFadeAlpha(0f, 1.4f, .9f, .84f);
-        float foliageFadeNear = weatherFx.ComputeCameraFoliageFadeAlpha(1.8f, 1.4f, .9f, .84f);
-        float foliageFadeOutside = weatherFx.ComputeCameraFoliageFadeAlpha(3f, 1.4f, .9f, .84f);
-        float foliageFadeDisabled = weatherFx.ComputeCameraFoliageFadeAlpha(0f, 1.4f, .9f, 0f);
+        float foliageFadeInside = World.RegionalWeatherFx.ComputeCameraFoliageFadeAlpha(0f, 1.4f, .9f, .84f);
+        float foliageFadeNear = World.RegionalWeatherFx.ComputeCameraFoliageFadeAlpha(1.8f, 1.4f, .9f, .84f);
+        float foliageFadeOutside = World.RegionalWeatherFx.ComputeCameraFoliageFadeAlpha(3f, 1.4f, .9f, .84f);
+        float foliageFadeDisabled = World.RegionalWeatherFx.ComputeCameraFoliageFadeAlpha(0f, 1.4f, .9f, 0f);
         Check(foliageFadeInside < foliageFadeNear &&
             foliageFadeNear < foliageFadeOutside &&
             Math.Abs(foliageFadeOutside - 1f) < .001f &&
