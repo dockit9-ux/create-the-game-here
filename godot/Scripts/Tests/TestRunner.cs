@@ -3086,14 +3086,12 @@ public partial class TestRunner : Node
                             heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
                         Vector3 rightHandBefore = (heroSkeleton.GlobalTransform *
                             heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
-                        // Mirror the live dialogue gesture in the imported hero's local
-                        // facing basis. Use the same low, bounded IK influences as gameplay.
-                        Vector3 heroRight = heroRoot.GlobalBasis.X.Normalized();
-                        Vector3 heroForward = -heroRoot.GlobalBasis.Z.Normalized();
-                        Vector3 leftHandGoal = leftHandBefore +
-                            heroRight * .18f + Vector3.Up * .04f + heroForward * .07f;
-                        Vector3 rightHandGoal = rightHandBefore -
-                            heroRight * .18f + Vector3.Up * .04f + heroForward * .14f;
+                        // Match PlayerCharacter.SetDialoguePresentation exactly:
+                        // both targets are authored in the actor's local facing space.
+                        Vector3 leftHandGoal = heroRoot.GlobalTransform *
+                            new Vector3(-.31f, .94f, -.12f);
+                        Vector3 rightHandGoal = heroRoot.GlobalTransform *
+                            new Vector3(.34f, 1.20f, -.34f);
                         Vector3 leftHandAfter = leftHandBefore;
                         Vector3 rightHandAfter = rightHandBefore;
                         bool leftModifierProcessed = false;
@@ -3228,7 +3226,7 @@ public partial class TestRunner : Node
                             springProcessedCallback);
                         // External force is temporary and only used to prove that the
                         // imported hair chains are actively simulated by the engine.
-                        hairSpringSimulator.ExternalForce = new Vector3(4f, .35f, 2f);
+                        hairSpringSimulator.ExternalForce = new Vector3(1.5f, .12f, .75f);
                         for (int frame = 0; frame < 18; frame++)
                             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         hairSpringSimulator.Disconnect(
@@ -3242,6 +3240,7 @@ public partial class TestRunner : Node
                         hairSpringSimulator.ExternalForce = Vector3.Zero;
                         hairSpringSimulator.Reset();
                         GD.Print($"[EOTR][HAIR_SPRING_TEST] configured={hairSpringChainsConfigured}; " +
+                            $"probeForce={hairSpringSimulator.ExternalForce}; " +
                             $"modifierProcessed={springModifierProcessed}; " +
                             $"leftAngle={leftSpringAngle:F4}; rightAngle={rightSpringAngle:F4}; " +
                             $"jointCounts={hairSpringSimulator.GetJointCount(0)}/" +
