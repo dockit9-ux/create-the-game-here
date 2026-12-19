@@ -114,7 +114,13 @@ public partial class TestRunner : Node
         Check(audioManager is not null &&
             audioManager.HasProceduralAudio &&
             audioManager.ProceduralAudioReady &&
-            audioManager.AvailableCueCount == 28 &&
+            audioManager.AvailableCueCount == 34 &&
+            AudioManager.IsSupportedCue("footstep_grass") &&
+            AudioManager.IsSupportedCue("footstep_stone") &&
+            AudioManager.IsSupportedCue("footstep_wood") &&
+            AudioManager.IsSupportedCue("footstep_snow") &&
+            AudioManager.IsSupportedCue("footstep_mud") &&
+            AudioManager.IsSupportedCue("footstep_ash") &&
             AudioManager.IsSupportedCue("dialogue_advance") &&
             AudioManager.IsSupportedCue("dialogue_reveal") &&
             AudioManager.IsSupportedCue("transformation") &&
