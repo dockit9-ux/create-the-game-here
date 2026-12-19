@@ -174,7 +174,9 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
 
         ActiveSession = this;
         AudioManager.Instance.SetMusicState("dialogue", 1.4f);
-        AudioManager.Instance.PlayDialogueCue("dialogue_reveal", .7f);
+        AudioManager.Instance.PlaySpatialCue(
+            "dialogue_reveal", GlobalPosition + Vector3.Up * 1.35f,
+            .7f, maxDistance: 26f, bus: "Dialogue");
         _ambientWalking = false;
         _actorVisual?.Play("Talk", restart: true);
         _actorVisual?.SetAlwaysProcess(true);
@@ -214,7 +216,9 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         if (_dialogueTyping)
         {
             FinishDialogueTyping();
-            AudioManager.Instance.PlayDialogueCue("dialogue_advance", .55f);
+            AudioManager.Instance.PlaySpatialCue(
+                "dialogue_advance", GlobalPosition + Vector3.Up * 1.35f,
+                .55f, maxDistance: 24f, bus: "Dialogue");
             return;
         }
 
@@ -529,7 +533,9 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         button.AddThemeFontSizeOverride("font_size", 17);
         button.Pressed += () =>
         {
-            AudioManager.Instance.PlayDialogueCue("dialogue_advance", .55f);
+            AudioManager.Instance.PlaySpatialCue(
+                "dialogue_advance", GlobalPosition + Vector3.Up * 1.35f,
+                .55f, maxDistance: 24f, bus: "Dialogue");
             action();
         };
         return button;
@@ -756,7 +762,9 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         }
 
         _dialogueNodeId = choice.NextNodeId;
-        AudioManager.Instance.PlayDialogueCue("dialogue_reveal", .65f);
+        AudioManager.Instance.PlaySpatialCue(
+            "dialogue_reveal", GlobalPosition + Vector3.Up * 1.35f,
+            .65f, maxDistance: 26f, bus: "Dialogue");
         RefreshDialogueInterface();
     }
 
@@ -895,7 +903,9 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         if (GodotObject.IsInstanceValid(layer)) layer.QueueFree();
         if (AudioManager.Instance.CurrentMusicState == "dialogue")
             AudioManager.Instance.SetMusicState("explore", 1.4f);
-        AudioManager.Instance.PlayDialogueCue("dialogue_advance", .4f);
+        AudioManager.Instance.PlaySpatialCue(
+            "dialogue_advance", GlobalPosition + Vector3.Up * 1.35f,
+            .4f, maxDistance: 24f, bus: "Dialogue");
 
         if (IsInsideTree())
             GetTree().Paused = _treeWasPaused;
