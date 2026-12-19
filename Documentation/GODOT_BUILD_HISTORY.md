@@ -124,3 +124,8 @@ A successful C# compile does not equal successful Godot import. An exported APK 
 
 
 | 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added explicit `Enabled=true` and server-side `RegionSetEnabled(true)`/`RegionSetNavigationLayers(1)` to each runtime region. The test mirrors this and logs enabled/layers, region random point, map closest-point owner and up vector to isolate why map-level queries return zero while the baked region surface exists. | Pending full CI; this is diagnostic hardening, not yet path acceptance. No APK. |
+
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Added distance-tiered Android PBR texture generation: LOD0 and streamed LOD0 chunks use 512px maps, LOD1 uses 384px, and LOD2 uses 256px; additional high-frequency material detail and resolution-correct normal gradients are generated with ASTC/ETC2 compression and mipmaps. | Source tests are updated; full Godot compile/import and memory/frame-time impact remain pending. | No APK. |
+
+| 2026-12-19 | `feature/aaa-animation-tree-and-four-tier-mobile-quality` | Navigation readiness and its runtime test now require a fresh post-bake map/region iteration and a functional map query whose closest-point owner is the baked region; non-zero iteration IDs alone no longer count as route readiness. | Pending fresh Godot C# compile/import and navigation path smoke. The previous #715 run found region-level baked queries valid but map-level closest-point/random-point queries empty and the route had zero points. | No APK. |
