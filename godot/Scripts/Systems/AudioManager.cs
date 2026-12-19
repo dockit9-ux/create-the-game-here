@@ -317,7 +317,8 @@ public partial class AudioManager : Node
         Vector3 worldCenter,
         Vector3 worldSize,
         float wetAmount = .58f,
-        float uniformity = .82f)
+        float uniformity = .82f,
+        string zoneName = "EOTR_InteriorReverbZone")
     {
         ArgumentNullException.ThrowIfNull(parent);
         if (!GodotObject.IsInstanceValid(parent) || !parent.IsInsideTree())
@@ -329,7 +330,9 @@ public partial class AudioManager : Node
             Math.Max(1f, Math.Abs(worldSize.Z)));
         var zone = new Area3D
         {
-            Name = "EOTR_InteriorReverbZone",
+            Name = string.IsNullOrWhiteSpace(zoneName)
+                ? "EOTR_InteriorReverbZone"
+                : zoneName,
             CollisionLayer = 1,
             CollisionMask = 0,
             Monitoring = false,
@@ -354,10 +357,19 @@ public partial class AudioManager : Node
         Vector3 worldPosition,
         float gain = 1f,
         float maxDistance = 44f,
-        float pitchScale = 1f)
+        float pitchScale = 1f,
+        string bus = "SFX")
     {
+        float channelVolume = bus switch
+        {
+            "SFX" => GameState.Instance.EffectsVolume,
+            "Dialogue" => GameState.Instance.DialogueVolume,
+            _ => 0f
+        };
         if (_applicationAudioSuspended ||
-            GameState.Instance.EffectsVolume <= .0001f ||
+            channelVolume <= .0001f ||
+            (bus != "SFX" && bus != "Dialogue") ||
+            AudioServer.GetBusIndex(bus) < 0 ||
             !_spatialCueStreams.TryGetValue(cueId, out AudioStreamWav? stream) ||
             _spatialPlayers.Count == 0)
             return false;
@@ -380,6 +392,7 @@ public partial class AudioManager : Node
         if (selected.Playing)
             selected.Stop();
 
+        selected.Bus = bus;
         selected.Stream = stream;
         selected.GlobalPosition = worldPosition;
         selected.VolumeDb = 20f * MathF.Log10(Math.Clamp(gain, .0001f, 2.5f));
