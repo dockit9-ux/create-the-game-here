@@ -1276,35 +1276,57 @@
         {
           "style": "single_sword",
           "name": "EOTR_Hero_RiftAwakening_WeaponVisual_single_sword",
+          "hand_bones": [
+            "RightHand"
+          ],
           "vertices": 332
         },
         {
           "style": "dual_blades",
           "name": "EOTR_Hero_RiftAwakening_WeaponVisual_dual_blades",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 128
         },
         {
           "style": "greatsword",
           "name": "EOTR_Hero_RiftAwakening_WeaponVisual_greatsword",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 254
         },
         {
           "style": "spear",
           "name": "EOTR_Hero_RiftAwakening_WeaponVisual_spear",
+          "hand_bones": [
+            "RightHand"
+          ],
           "vertices": 408
         },
         {
           "style": "bow",
           "name": "EOTR_Hero_RiftAwakening_WeaponVisual_bow",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 210
         },
         {
           "style": "energy_weapon",
           "name": "EOTR_Hero_RiftAwakening_WeaponVisual_energy_weapon",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 876
         }
       ],
-      "sha256": "4b8231af1b9a4118df5fc0fa8f8294aef6b3184a000765da81f5d098c687fef7"
+      "sha256": "e55d44dc2c9d1522ef3f7b7a65ac7651d575e52cd4b6fdabec903dc4bf762061"
     },
     {
       "name": "EOTR_Hero_WildheartAscension",
@@ -2577,35 +2599,57 @@
         {
           "style": "single_sword",
           "name": "EOTR_Hero_WildheartAscension_WeaponVisual_single_sword",
+          "hand_bones": [
+            "RightHand"
+          ],
           "vertices": 332
         },
         {
           "style": "dual_blades",
           "name": "EOTR_Hero_WildheartAscension_WeaponVisual_dual_blades",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 128
         },
         {
           "style": "greatsword",
           "name": "EOTR_Hero_WildheartAscension_WeaponVisual_greatsword",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 254
         },
         {
           "style": "spear",
           "name": "EOTR_Hero_WildheartAscension_WeaponVisual_spear",
+          "hand_bones": [
+            "RightHand"
+          ],
           "vertices": 408
         },
         {
           "style": "bow",
           "name": "EOTR_Hero_WildheartAscension_WeaponVisual_bow",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 210
         },
         {
           "style": "energy_weapon",
           "name": "EOTR_Hero_WildheartAscension_WeaponVisual_energy_weapon",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 876
         }
       ],
-      "sha256": "b91e3f205eaab14e4b29e0ca6ab04f6b1aebac16281d16722e3beff8aa09d960"
+      "sha256": "943d52e1fd57e3ba008395983c09b2dced9e86fa18689a3abe79e0a89c62783d"
     },
     {
       "name": "EOTR_Hero_AstralAscendant",
@@ -3878,35 +3922,57 @@
         {
           "style": "single_sword",
           "name": "EOTR_Hero_AstralAscendant_WeaponVisual_single_sword",
+          "hand_bones": [
+            "RightHand"
+          ],
           "vertices": 332
         },
         {
           "style": "dual_blades",
           "name": "EOTR_Hero_AstralAscendant_WeaponVisual_dual_blades",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 128
         },
         {
           "style": "greatsword",
           "name": "EOTR_Hero_AstralAscendant_WeaponVisual_greatsword",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 254
         },
         {
           "style": "spear",
           "name": "EOTR_Hero_AstralAscendant_WeaponVisual_spear",
+          "hand_bones": [
+            "RightHand"
+          ],
           "vertices": 408
         },
         {
           "style": "bow",
           "name": "EOTR_Hero_AstralAscendant_WeaponVisual_bow",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 210
         },
         {
           "style": "energy_weapon",
           "name": "EOTR_Hero_AstralAscendant_WeaponVisual_energy_weapon",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 876
         }
       ],
-      "sha256": "66746bf531d56756d4275e45e66c3a4785f8e8458477ab469800c15afc823bc3"
+      "sha256": "c5098cf4e3b1239d0fbb76348f4dd4434d75b1c0ab433f946f0b4c30d7eefa05"
     },
     {
       "name": "EOTR_Hero_RiftSovereign",
@@ -5179,35 +5245,57 @@
         {
           "style": "single_sword",
           "name": "EOTR_Hero_RiftSovereign_WeaponVisual_single_sword",
+          "hand_bones": [
+            "RightHand"
+          ],
           "vertices": 332
         },
         {
           "style": "dual_blades",
           "name": "EOTR_Hero_RiftSovereign_WeaponVisual_dual_blades",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 128
         },
         {
           "style": "greatsword",
           "name": "EOTR_Hero_RiftSovereign_WeaponVisual_greatsword",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 254
         },
         {
           "style": "spear",
           "name": "EOTR_Hero_RiftSovereign_WeaponVisual_spear",
+          "hand_bones": [
+            "RightHand"
+          ],
           "vertices": 408
         },
         {
           "style": "bow",
           "name": "EOTR_Hero_RiftSovereign_WeaponVisual_bow",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 210
         },
         {
           "style": "energy_weapon",
           "name": "EOTR_Hero_RiftSovereign_WeaponVisual_energy_weapon",
+          "hand_bones": [
+            "LeftHand",
+            "RightHand"
+          ],
           "vertices": 876
         }
       ],
-      "sha256": "6e676bc8b8c07873803efcbd61f53c9406575f0081b1ea5cfcf56503bef1e596"
+      "sha256": "8ce12f928c270a47079e9da66a3210fd8fb09ec53caa6224b0a846c8628a8c46"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD0",
@@ -5229,7 +5317,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "8dcdcef709129adc7f3e4be8d6a27ef74a4414e37b2845c765363de97fd47572"
+      "sha256": "df2429a9e4503f784b1f12e25ca0a6735c88f41aa1710beb3525ecc007f10b9e"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD1",
@@ -5251,7 +5339,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "25e83b13190267197df147ce84ae5ae86a6cd6c0bc9ee45693545a91d65cdfe4"
+      "sha256": "7fa894da2eb1d1b6136901422e74727f94546aa08c1cb93669d605272aad3cbc"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD2",
@@ -5273,7 +5361,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "4c278a713a4fd497359b4e6fc7cca35ef4ad78d8ff6f82f8fbd7fe8515a6704a"
+      "sha256": "f655794b2062a4d1cd2942dad3ce2bd843383da5d86fff93668af34851f801d2"
     },
     {
       "name": "EOTR_VerdantReach_TerrainCollision",
@@ -5281,12 +5369,12 @@
       "type": "terrain-collider",
       "vertices": 2025,
       "triangles": 3872,
-      "sha256": "d31c1daf5558d4869b1e6352bf57ad0877de419fd57fb2e6717a3f848e1c7a93"
+      "sha256": "50b15ef7a1999ba2a6ddabcba967f5164737f41cd9555b20305ffec3eebd3dd2"
     }
   ],
   "source_blend": {
     "path": "godot/art/source/EOTR_Art_Godot_Derived_Source.blend",
-    "size_bytes": 3292782,
-    "sha256": "f89d9709804c7034eeb4189ad8e299baaa251976fd3009342b33996d7703f84e"
+    "size_bytes": 3297421,
+    "sha256": "c78f4e1a0a46d4e320934a38dd98c92dfac39f5d649d8061da9239d9b81dfb70"
   }
 }
