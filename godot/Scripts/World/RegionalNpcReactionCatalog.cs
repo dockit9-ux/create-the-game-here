@@ -83,8 +83,8 @@ public static class RegionalNpcReactionCatalog
                 failures.Add("regional NPC reaction references unknown character: " + reaction.NpcId);
             if (!GameCatalog.Regions.Any(region => region.Id == reaction.RegionId))
                 failures.Add("regional NPC reaction references unknown region: " + reaction.RegionId);
-            if (string.IsNullOrWhiteSpace(reaction.Reaction.Ar) ||
-                string.IsNullOrWhiteSpace(reaction.Reaction.En))
+            if (string.IsNullOrWhiteSpace(reaction.Reaction.Arabic) ||
+                string.IsNullOrWhiteSpace(reaction.Reaction.English))
                 failures.Add("regional NPC reaction is not bilingual: " + reaction.NpcId);
         }
 
