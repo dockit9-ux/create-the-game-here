@@ -2348,7 +2348,7 @@ public partial class TestRunner : Node
                 Actors.HeroAnimationDriver.ResolveWeaponAttackClip("energy_weapon", true, 1) == "Attack_Energy_Heavy";
             bool hasUniqueClip = clips.Contains(uniqueClip, StringComparer.OrdinalIgnoreCase);
             bool hasHumanoidRig = skeletons.Any(skeleton => skeleton.GetBoneCount() >= 27);
-            bool hasClipLibrary = players.Count > 0 && clips.Length >= 38;
+            bool hasClipLibrary = players.Count > 0 && clips.Length >= 39;
             MeshInstance3D[] characterMeshes = FindDescendants<MeshInstance3D>(model).ToArray();
             bool HasCharacterMaterial(string category) =>
                 characterMeshes.Any(mesh =>
@@ -2419,12 +2419,25 @@ public partial class TestRunner : Node
                 bool locomotionRestored =
                     animationDriver.CurrentAnimationState == "Locomotion" &&
                     !animationDriver.IsActionLocked;
+                bool weaponAnimationStarts =
+                    animationDriver.PlayWeaponAttack("spear", heavy: false, comboStep: 2);
+                if (weaponAnimationStarts)
+                {
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+                bool weaponStateReached =
+                    animationDriver.CurrentAnimationState == "Attack_Spear_Light";
+                animationDriver.ReleaseActionLock();
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
                     hasHandPlacementIK && hasFacialRig && completeWeaponClipSet &&
                     weaponResolversMatch && hasBodyPbr && allOriginalSurfacesUseMobilePbr &&
                     attackActionStarts && attackStateReached && attackLockHeld &&
-                    locomotionContinuesDuringAttack && locomotionRestored;
+                    locomotionContinuesDuringAttack && locomotionRestored &&
+                    weaponAnimationStarts && weaponStateReached;
                 GD.Print($"[EOTR][ANIMATION_TREE] rig={hasOriginalTree}; " +
                     $"root={animationDriver.AnimationTreeRootType}; " +
                     $"locomotion={animationDriver.LocomotionNodeType}; " +
@@ -2439,6 +2452,7 @@ public partial class TestRunner : Node
                     $"upperBones={animationDriver.MatchedUpperBodyBoneNames}; attackRequest={attackActionStarts}; " +
                     $"attackReached={attackStateReached}; lockHeld={attackLockHeld}; " +
                     $"movingDuringAttack={locomotionContinuesDuringAttack}; restored={locomotionRestored}; " +
+                    $"weaponClip={weaponAnimationStarts}; weaponState={weaponStateReached}; " +
                     $"current={animationDriver.CurrentAnimationState}");
                 if (!animationTreeReady)
                     GD.PushError($"AnimationTree/BlendSpace2D acceptance failed for {resourcePath}.");
