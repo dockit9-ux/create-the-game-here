@@ -158,15 +158,29 @@ def _save_float_image(name, filepath, resolution, pixels, non_color=False):
     if image is not None:
         bpy.data.images.remove(image)
     image = bpy.data.images.new(name, width=resolution, height=resolution, alpha=False, float_buffer=False)
-    image.pixels.foreach_set(array("f", pixels))
-    image.update()
-    image.filepath_raw = str(filepath.resolve())
-    image.file_format = "PNG"
+    # Set the color-space before writing pixels. Changing to Non-Color after
+    # buffer assignment can invalidate generated map data in some Blender builds.
     if non_color:
         try:
             image.colorspace_settings.name = "Non-Color"
         except TypeError:
             pass
+    source_channels = [pixels[channel::4] for channel in range(3)]
+    source_ranges = [(min(values), max(values)) for values in source_channels]
+    if any(high - low < 0.01 for low, high in source_ranges[:2]) and non_color:
+        raise RuntimeError(f"Source normal/ORM pixel buffer is unexpectedly flat for {name}: {source_ranges}")
+    image.pixels.foreach_set(array("f", pixels))
+    image.update()
+    image.filepath_raw = str(filepath.resolve())
+    image.file_format = "PNG"
+    memory_pixels = image.pixels[:]
+    memory_ranges = []
+    for channel in range(3):
+        values = memory_pixels[channel::4]
+        memory_ranges.append((min(values), max(values)))
+    print(f"EOTR_TEXTURE_MEMORY {name} ranges={memory_ranges}")
+    if non_color and any(high - low < 0.01 for low, high in memory_ranges[:2]):
+        raise RuntimeError(f"Blender image buffer lost normal/ORM data for {name}: {memory_ranges}")
     image.save()
     # Keep the appended .blend self-contained while retaining the standalone PNG
     # files used by Godot's runtime mobile material factory.
