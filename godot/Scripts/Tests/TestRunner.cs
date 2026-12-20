@@ -1764,7 +1764,8 @@ public partial class TestRunner : Node
                 $"unassigned={summary.UnassignedSurfaces}; details=[{string.Join(" || ", summary.UnassignedSurfaceDetails)}].");
 
             bool expectsFoliage = regionId is
-                "frostveil" or "drowned_mire" or "hollow_citadel" or "verdant_reach";
+                "ember_scar" or "frostveil" or "drowned_mire" or
+                "hollow_citadel" or "verdant_reach";
             bool expectsWater = regionId is "ember_scar" or "drowned_mire" or "verdant_reach";
             bool categoryCoverage =
                 summary.TerrainSurfaces > 0 &&
