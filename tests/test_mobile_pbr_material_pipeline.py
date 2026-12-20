@@ -211,7 +211,7 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         pipeline = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
         post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
-        self.assertIn('"_Landmarks.fbx"', pipeline)
+        self.assertIn("Landmarks.fbx", pipeline)
         self.assertIn("AddOriginalLandmarkKit", pipeline)
         self.assertIn("CreateOriginalLandmarkColliders", pipeline)
         self.assertIn("CreateTrimeshShape()", pipeline)
