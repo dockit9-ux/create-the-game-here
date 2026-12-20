@@ -47,6 +47,7 @@ class RegionalWeatherEventTests(unittest.TestCase):
         self.assertIn('signalPrefix + "started"', activity)
         self.assertIn('signalPrefix + "cleared"', activity)
         self.assertIn("QuestService.Instance.Accept(_definition.LinkedQuestId)", activity)
+        self.assertIn("VillageProtectedFlag(_definition.RegionId)", activity)
         self.assertIn("RegionalActivityPresentation.Spawn", activity)
 
     def test_village_protection_is_persistent_and_updates_quest_signal_history(self):
@@ -71,6 +72,8 @@ class RegionalWeatherEventTests(unittest.TestCase):
         dialogue = read("godot/Scripts/World/NpcDialogueController.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("TryGetCompletedReaction", reactions)
+        self.assertIn("MarkReactionSeen", reactions)
+        self.assertIn("SeenReactionFlag", reactions)
         self.assertIn("VillageProtectedFlag", reactions)
         self.assertIn("npc.mira", reactions)
         self.assertIn("npc.ember.marek", reactions)
