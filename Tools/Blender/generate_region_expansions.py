@@ -146,7 +146,11 @@ def _periodic_height(u, v, seed, category):
         grain = .45 * math.sin(math.tau * (21 * u + 17 * v + phase))
     elif category == "foliage":
         grain = .5 * math.cos(math.tau * (13 * u + 7 * v + phase))
-    return .5 + .19 * macro + .105 * middle + .045 * fine + .025 * grain
+    # A second, higher-frequency periodic layer supplies real tangent-space
+    # detail without introducing tile seams at the UV boundary.
+    micro = math.sin(math.tau * ((d + 17) * u + (a + 29) * v + phase * 2.1)) * \
+        math.cos(math.tau * ((c + 13) * u - (b + 23) * v - phase * 1.3))
+    return .5 + .19 * macro + .105 * middle + .045 * fine + .025 * grain + .014 * micro
 
 
 def _save_float_image(name, filepath, resolution, pixels, non_color=False):
@@ -188,13 +192,13 @@ def generate_pbr_texture_set(region_id, category, output_root, seed):
             left = height_field[y][(x - 1) % resolution]
             down = height_field[(y + 1) % resolution][x]
             up = height_field[(y - 1) % resolution][x]
-            dx = (right - left) * 2.7
-            dy = (down - up) * 2.7
+            dx = (right - left) * 11.5
+            dy = (down - up) * 11.5
             length = math.sqrt(dx * dx + dy * dy + 1.0)
             nx, ny, nz = -dx / length, -dy / length, 1.0 / length
 
-            detail_dx = dx * 2.15
-            detail_dy = dy * 2.15
+            detail_dx = dx * 3.8
+            detail_dy = dy * 3.8
             detail_length = math.sqrt(detail_dx * detail_dx + detail_dy * detail_dy + 1.0)
             dnx, dny, dnz = -detail_dx / detail_length, -detail_dy / detail_length, 1.0 / detail_length
 
@@ -210,8 +214,8 @@ def generate_pbr_texture_set(region_id, category, output_root, seed):
             normal_pixels.extend((nx * .5 + .5, ny * .5 + .5, nz * .5 + .5, 1.0))
             detail_pixels.extend((dnx * .5 + .5, dny * .5 + .5, dnz * .5 + .5, 1.0))
 
-            occlusion = max(.72, min(1.0, .94 - max(0.0, .5 - value) * .32))
-            rough = max(.055, min(1.0, base_roughness + (value - .5) * .18))
+            occlusion = max(.68, min(1.0, .96 - max(0.0, .5 - value) * .48))
+            rough = max(.055, min(1.0, base_roughness + (value - .5) * .30))
             orm_pixels.extend((occlusion, rough, metallic, 1.0))
 
     prefix = category
