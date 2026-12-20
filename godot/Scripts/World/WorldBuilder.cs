@@ -159,18 +159,64 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     private void CreateRegionEnvironment()
     {
+        Shader? skyShader = GD.Load<Shader>("res://Shaders/Mobile/regional_sky.gdshader");
+        if (skyShader is null)
+        {
+            Fail("The authored Android regional sky shader could not be loaded.");
+            return;
+        }
+
+        var skyMaterial = new ShaderMaterial { Shader = skyShader };
+        skyMaterial.SetShaderParameter("day_zenith", ToVector3(_region.AmbientColor.Lightened(.30f)));
+        skyMaterial.SetShaderParameter("day_horizon", ToVector3(_region.FogColor.Lightened(.18f)));
+        skyMaterial.SetShaderParameter("night_zenith", ToVector3(_region.FogColor.Darkened(.70f)));
+        skyMaterial.SetShaderParameter("night_horizon", ToVector3(_region.FogColor.Darkened(.45f)));
+        skyMaterial.SetShaderParameter("cloud_tint", ToVector3(_region.FogColor.Lightened(.12f)));
+        skyMaterial.SetShaderParameter("sun_color", new Vector3(1.0f, .75f, .50f));
+        skyMaterial.SetShaderParameter("sun_direction", new Vector3(.0f, .45f, .89f).Normalized());
+        skyMaterial.SetShaderParameter("day_factor", 1.0f);
+        skyMaterial.SetShaderParameter("sun_strength", 1.0f);
+        skyMaterial.SetShaderParameter("cloud_coverage", .72f);
+        skyMaterial.SetShaderParameter("cloud_opacity", .52f);
+        skyMaterial.SetShaderParameter("cloud_scale", 2.25f);
+        skyMaterial.SetShaderParameter("wind_offset", Vector2.Zero);
+
+        var sky = new Sky { SkyMaterial = skyMaterial };
+        // Custom uniforms select Godot's automatic incremental radiance update mode.
+        // The sky contains no TIME/POSITION dependency, avoiding a cubemap rebuild each frame.
+        var colorLut = MobileColorLutFactory.CreateForRegion(_region.Id);
         var environment = new Godot.Environment
         {
-            BackgroundMode = Godot.Environment.BGMode.Color,
-            BackgroundColor = _region.FogColor.Darkened(.28f),
+            BackgroundMode = Godot.Environment.BGMode.Sky,
+            Sky = sky,
             AmbientLightSource = Godot.Environment.AmbientSource.Color,
             AmbientLightColor = _region.AmbientColor,
             AmbientLightEnergy = .72f,
             FogEnabled = true,
             FogLightColor = _region.FogColor,
             FogDensity = _region.FogDensity,
-            TonemapMode = Godot.Environment.ToneMapper.Filmic
+            TonemapMode = Godot.Environment.ToneMapper.Aces,
+            TonemapWhite = 2.0f,
+            GlowEnabled = true,
+            GlowIntensity = 1.25f,
+            GlowStrength = 1.15f,
+            GlowHdrThreshold = .90f,
+            GlowBloom = .035f,
+            AdjustmentEnabled = true,
+            AdjustmentColorCorrection = colorLut,
+            AdjustmentContrast = 1.01f,
+            AdjustmentSaturation = 1.0f
         };
+        // The Mobile renderer has a lower HDR range. Keep the glow restrained and
+        // only enable the two middle blur levels to reduce unnecessary fill-rate work.
+        environment.Set("glow_levels/1", 0.0f);
+        environment.Set("glow_levels/2", .24f);
+        environment.Set("glow_levels/3", .08f);
+        environment.Set("glow_levels/4", 0.0f);
+        environment.Set("glow_levels/5", 0.0f);
+        environment.Set("glow_levels/6", 0.0f);
+        environment.Set("glow_levels/7", 0.0f);
+
         var worldEnvironment = new WorldEnvironment { Environment = environment };
         worldEnvironment.AddToGroup("world_environment");
         AddChild(worldEnvironment);
@@ -179,7 +225,14 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         {
             RotationDegrees = new Vector3(-47, -28, 0),
             LightEnergy = 1.05f,
-            ShadowEnabled = true
+            ShadowEnabled = true,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits,
+            DirectionalShadowMaxDistance = 38f,
+            DirectionalShadowFadeStart = .78f,
+            DirectionalShadowSplit1 = .18f,
+            DirectionalShadowPancakeSize = 20f,
+            ShadowBias = .035f,
+            ShadowNormalBias = 1.35f
         };
         sun.AddToGroup("world_sun");
         AddChild(sun);
@@ -191,6 +244,8 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
         MobilePerformanceProfile.Instance.Apply();
     }
+
+    private static Vector3 ToVector3(Color color) => new(color.R, color.G, color.B);
 
     private void CreateAuthoredSpawnPoint()
     {
