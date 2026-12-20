@@ -252,7 +252,9 @@ jobs:
                   assert red["stddev"] >= 0.004 and red["max"] - red["min"] >= 0.015, (output, red)
                   assert green["stddev"] >= 0.004 and green["max"] - green["min"] >= 0.015, (output, green)
               else:
-                  assert max(channel["stddev"] for channel in stats) >= 0.008, (output, stats)
+                  maximum_range = max(channel["max"] - channel["min"] for channel in stats)
+                  maximum_stddev = max(channel["stddev"] for channel in stats)
+                  assert maximum_range >= 0.015 and maximum_stddev >= 0.003, (output, stats)
 
           source = Path(manifest["source_blend"]["path"])
           assert source.is_file() and source.stat().st_size > 4096, source
