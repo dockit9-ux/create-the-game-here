@@ -202,7 +202,8 @@ def main() -> None:
             "floor.SealPositions.Length != 2" in dungeon_catalog and
             '"boss.ember_tyrant"' in dungeon_catalog and
             '"boss.mire_oracle"' in dungeon_catalog and
-            '"boss.rift_sovereign"' in dungeon_catalog,
+            '"boss.rift_sovereign"' in dungeon_catalog and
+            "bool hasAssignedBoss" in dungeon_catalog,
             "three original regional dungeons each define three floors, two seals and an original regional boss")
     require("WorldDungeonComposer.Compose(this, _region.Id)" in world_builder and
             "public static class WorldDungeonComposer" in dungeon_catalog and

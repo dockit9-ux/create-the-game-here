@@ -380,6 +380,8 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("dungeonBoss.IsDungeonEchoBoss = true", director)
         self.assertIn("DungeonEchoHealthMultiplier = 1.32f", director)
         self.assertIn("DungeonEchoDamageMultiplier = 1.12f", director)
+        self.assertIn("bool hasAssignedBoss = !string.IsNullOrWhiteSpace(floor.BossId)", catalog)
+        self.assertIn("(hasAssignedBoss &&", catalog)
         self.assertIn("IsDungeonEchoBoss", boss)
         self.assertIn("BossPhaseCount", boss)
         self.assertIn("this is not BossCharacter { IsDungeonEchoBoss: true }", enemy)

@@ -240,13 +240,14 @@ public static class WorldDungeonCatalog
 
             foreach (WorldDungeonFloorDefinition floor in dungeon.Floors)
             {
-                int expectedAdds = string.IsNullOrWhiteSpace(floor.BossId) ? 3 : 2;
+                bool hasAssignedBoss = !string.IsNullOrWhiteSpace(floor.BossId);
+                int expectedAdds = hasAssignedBoss ? 2 : 3;
                 bool invalidBossAssignment =
-                    (floor.Index == 3 && string.IsNullOrWhiteSpace(floor.BossId)) ||
-                    (floor.Index < 3 && !string.IsNullOrWhiteSpace(floor.BossId)) ||
-                    (!string.IsNullOrWhiteSpace(floor.BossId) &&
-                     !GameCatalog.Bosses.Any(boss => boss.Id == floor.BossId) ||
-                     !ActorSceneCatalog.HasBoss(floor.BossId));
+                    (floor.Index == 3 && !hasAssignedBoss) ||
+                    (floor.Index < 3 && hasAssignedBoss) ||
+                    (hasAssignedBoss &&
+                     (!GameCatalog.Bosses.Any(boss => boss.Id == floor.BossId) ||
+                      !ActorSceneCatalog.HasBoss(floor.BossId)));
 
                 if (floor.EnemyArchetypes.Length != expectedAdds ||
                     floor.SealPositions.Length != 2 ||
