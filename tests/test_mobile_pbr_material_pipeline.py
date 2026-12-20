@@ -306,6 +306,11 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         ):
             self.assertIn(f'"{room_id}"', catalog)
         self.assertIn("PersistentWorldDrop = true", catalog)
+        validator = read("godot/tools/validate_project.py")
+        self.assertLess(
+            validator.index('world_builder = (ROOT / "Scripts/World/WorldBuilder.cs")'),
+            validator.index('require("InteriorPortal" in world_builder')
+        )
         self.assertIn("CampfireHealthRestore = 55", catalog)
         self.assertIn("CraftingStation", catalog)
         self.assertIn("Shopkeeper", catalog)

@@ -157,6 +157,7 @@ def main() -> None:
         require(interiors.is_file() and interiors.stat().st_size > 4096,
                 f"walkable interior FBX exists for {region_id}")
 
+    world_builder = (ROOT / "Scripts/World/WorldBuilder.cs").read_text(encoding="utf-8")
     interior_catalog = (ROOT / "Scripts/World/WorldInteriorCatalog.cs").read_text(encoding="utf-8")
     interior_portal = (ROOT / "Scripts/World/WorldInteriorPortal.cs").read_text(encoding="utf-8")
     persistent_state = (ROOT / "Scripts/Systems/WorldPersistentState.cs").read_text(encoding="utf-8")
@@ -210,7 +211,6 @@ def main() -> None:
             "menu keeps original hero/environment FBX and limits generated geometry to additive light/particle presentation")
     require("BuildAncientSourceLights" in backdrop and "BuildAmbientMotes" in backdrop,
             "menu adds bounded atmosphere without replacing original world or character assets")
-    world_builder = (ROOT / "Scripts/World/WorldBuilder.cs").read_text(encoding="utf-8")
     require("TemporaryRegionCollisionFallback" not in world_builder, "no generated floor substitute")
     require("CreateTemporaryFloorCollision" not in world_builder, "no fallback world collision")
     require("new BoxMesh" not in world_builder and "new SphereMesh" not in world_builder,
