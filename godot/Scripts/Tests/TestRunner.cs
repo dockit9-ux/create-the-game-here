@@ -349,6 +349,20 @@ public partial class TestRunner : Node
         Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn"),
             "generated_hollow_citadel_contains_lods_and_original_collision");
 
+        Check(TestMobilePbrMaterialApplication(
+            "ember_scar", "res://scenes/generated/regions/EOTR_EmberScar_Art.tscn"),
+            "ember_scar_imported_fbxs_receive_live_mobile_pbr_materials");
+        Check(TestMobilePbrMaterialApplication(
+            "frostveil", "res://scenes/generated/regions/EOTR_Frostveil_Art.tscn"),
+            "frostveil_imported_fbxs_receive_live_mobile_pbr_materials");
+        Check(TestMobilePbrMaterialApplication(
+            "drowned_mire", "res://scenes/generated/regions/EOTR_DrownedMire_Art.tscn"),
+            "drowned_mire_imported_fbxs_receive_live_mobile_pbr_materials");
+        Check(TestMobilePbrMaterialApplication(
+            "hollow_citadel", "res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn"),
+            "hollow_citadel_imported_fbxs_receive_live_mobile_pbr_materials");
+
+
         Check(World.ActorSceneCatalog.AllProductionActorsAvailable() &&
             World.ActorSceneCatalog.GetMissingProductionActors().Length == 0 &&
             World.RegionPopulationCatalog.AllMerchantIds.Count == 5 &&
@@ -1699,6 +1713,52 @@ public partial class TestRunner : Node
         int nodeCount = state.GetNodeCount();
         GD.Print($"[EOTR][DERIVED_HERO] {resourcePath}: packedNodes={nodeCount}");
         return nodeCount >= 2;
+    }
+
+    private bool TestMobilePbrMaterialApplication(string regionId, string resourcePath)
+    {
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        if (packed is null)
+        {
+            GD.PushError($"Mobile PBR acceptance could not load region art: {resourcePath}");
+            return false;
+        }
+
+        Node? instance = packed.Instantiate();
+        if (instance is not Node3D artRoot)
+        {
+            instance?.Free();
+            GD.PushError($"Mobile PBR art root is not Node3D: {resourcePath}");
+            return false;
+        }
+
+        try
+        {
+            MobilePbrMaterialFactory.ApplicationSummary summary =
+                MobilePbrMaterialFactory.ApplyToRegion(regionId, artRoot);
+            GD.Print($"[EOTR][PBR_ACCEPTANCE] {regionId}: " +
+                $"meshes={summary.MeshInstances}, surfaces={summary.Surfaces}, " +
+                $"applied={summary.AppliedSurfaces}, terrain={summary.TerrainSurfaces}, " +
+                $"stone={summary.StoneSurfaces}, wood={summary.WoodSurfaces}, " +
+                $"metal={summary.MetalSurfaces}, crystal={summary.CrystalSurfaces}, " +
+                $"foliage={summary.FoliageSurfaces}, water={summary.WaterSurfaces}, " +
+                $"unassigned={summary.UnassignedSurfaces}.");
+
+            return summary.MeshInstances > 0 &&
+                summary.Surfaces > 0 &&
+                summary.AppliedSurfaces > 0 &&
+                summary.TerrainSurfaces > 0 &&
+                summary.StoneSurfaces > 0;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"Mobile PBR acceptance failed for '{regionId}': {exception}");
+            return false;
+        }
+        finally
+        {
+            artRoot.Free();
+        }
     }
 
     private bool TestGeneratedRegionArt(string path)
