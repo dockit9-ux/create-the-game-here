@@ -19,6 +19,7 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
             "generate_mobile_material_library",
             "generate_pbr_texture_set",
             "add_biome_microdetail",
+            "foliage_card_mesh",
             "build_terrain",
             "region_materials",
             "build_ember_scar",
@@ -53,7 +54,10 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn('("Foliage", (*MATERIAL_LIBRARY[region_id]["foliage"][0], 1.0)', source)
         self.assertIn('("Wood", (*MATERIAL_LIBRARY[region_id]["wood"][0], 1.0)', source)
         self.assertIn('FrostPine_Trunk_{index}', source)
-        self.assertIn('FrostPine_Bough_{index}_{tier}', source)
+        self.assertIn('FrostPine_NeedleCluster_{index:02d}', source)
+        self.assertIn('Mire_Canopy_Leaves_{index:02d}', source)
+        self.assertIn('eotr_leaf_card_count', source)
+        self.assertIn('UVMap', source)
         self.assertIn('Mire_Reed_{index}', source)
         self.assertIn('Citadel_RuneLichen_{index:02d}', source)
 
