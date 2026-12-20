@@ -185,6 +185,18 @@ public partial class WorldService : Node
     public void RecordMechanismActivated() => QuestService.Instance.AddProgressBySignal("world.mechanism_activated");
     public void RecordObjectDestroyed() => QuestService.Instance.AddProgressBySignal("world.object_destroyed");
 
+    public void RecordEncounterCleared(string regionId, string encounterId)
+    {
+        string region = GameCatalog.NormalizeRegionId(regionId);
+        if (string.IsNullOrWhiteSpace(encounterId) ||
+            !GameCatalog.Regions.Any(item => item.Id == region))
+            return;
+
+        QuestService.Instance.AddProgressBySignal("world.encounter_cleared");
+        QuestService.Instance.AddProgressBySignal("world.encounter_cleared.region." + region);
+        QuestService.Instance.AddProgressBySignal("world.encounter_cleared.id." + encounterId);
+    }
+
     public void RecordResourceGathered(string itemId, int quantity)
     {
         string canonical = GameCatalog.NormalizeItemId(itemId);
