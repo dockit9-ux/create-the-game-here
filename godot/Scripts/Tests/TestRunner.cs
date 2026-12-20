@@ -1873,7 +1873,7 @@ public partial class TestRunner : Node
         }
 
         var material = new ShaderMaterial { Shader = shader };
-        var controller = new FoliageInteractionController
+        var controller = new World.FoliageInteractionController
         {
             Name = "FoliageProximityAcceptance"
         };
