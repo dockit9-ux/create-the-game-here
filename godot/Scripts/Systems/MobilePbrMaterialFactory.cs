@@ -105,8 +105,7 @@ public static class MobilePbrMaterialFactory
             name.Contains("pool", StringComparison.Ordinal) ||
             name.Contains("enamel", StringComparison.Ordinal) ||
             name.Contains("lava", StringComparison.Ordinal) ||
-            ((region == "drowned_mire" || region == "ember_scar") &&
-             name.Contains("energy", StringComparison.Ordinal)))
+            (region == "ember_scar" && name.Contains("energy", StringComparison.Ordinal)))
         {
             category = "water";
             return true;
