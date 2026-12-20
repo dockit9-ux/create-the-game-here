@@ -148,6 +148,20 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
+        IReadOnlyList<ShaderMaterial> foliageMaterials =
+            MobilePbrMaterialFactory.CollectFoliageMaterials(artRoot);
+        if (foliageMaterials.Count > 0)
+        {
+            var foliageInteraction = new FoliageInteractionController
+            {
+                Name = "FoliageInteractionController"
+            };
+            foliageInteraction.Configure(foliageMaterials, GameState.Instance.PlayerPosition);
+            AddChild(foliageInteraction);
+            GD.Print($"[EOTR][FOLIAGE] {_region.Id}: " +
+                $"{foliageMaterials.Count} shared foliage materials have wind and player proximity bending.");
+        }
+
         ApplyRuntimeLodScale(artRoot, Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f));
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();
