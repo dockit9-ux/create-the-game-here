@@ -18,6 +18,12 @@ public partial class WorldAtmosphere : Node
     private double _weatherClock;
     private Color _nightSky;
     private Color _daySky;
+    private ShaderMaterial? _skyMaterial;
+    private double _skyUpdateClock;
+    private Vector2 _skyWindOffset;
+    private float _lastSkyDayFactor = -1f;
+    private float _lastSkySunStrength = -1f;
+    private string _lastSkyWeather = "";
 
     public override void _Ready()
     {
@@ -37,8 +43,10 @@ public partial class WorldAtmosphere : Node
             }
         }
 
+        _skyMaterial = _environment?.Sky?.SkyMaterial as ShaderMaterial;
         WorldService.Instance.RegionChanged += OnRegionChanged;
         RefreshRegionPalette();
+        ApplyWeatherSkyProfile(force: true);
     }
 
     private bool IsActiveRegion
@@ -67,7 +75,9 @@ public partial class WorldAtmosphere : Node
     {
         if (!IsActiveRegion) return;
         _weatherClock = 0;
+        _lastSkyWeather = "";
         RefreshRegionPalette();
+        ApplyWeatherSkyProfile(force: true);
     }
 
     public override void _Process(double delta)
@@ -89,10 +99,28 @@ public partial class WorldAtmosphere : Node
             string[] weather = WorldService.Instance.CurrentRegion.Weather;
             if (weather.Length > 1)
             {
-                string next = weather[GD.RandRange(0, weather.Length - 1)];
+                string current = WorldService.Instance.CurrentWeather;
+                string[] choices = weather.Where(value => value != current).ToArray();
+                if (choices.Length == 0) choices = weather;
+                string next = choices[GD.RandRange(0, choices.Length - 1)];
                 WorldService.Instance.CurrentWeather = next;
             }
         }
+
+        // Change cloud uniforms at a restrained rate. Sky shader uniform changes
+        // invalidate the radiance cubemap; the automatic sky process mode handles
+        // the update incrementally rather than forcing a full cubemap rebuild per frame.
+        _skyUpdateClock += delta;
+        if (_skyUpdateClock >= .5)
+        {
+            _skyUpdateClock = 0;
+            _skyWindOffset = new Vector2(
+                (_skyWindOffset.X + .018f) % 100f,
+                (_skyWindOffset.Y + .009f) % 100f);
+            _skyMaterial?.SetShaderParameter("wind_offset", _skyWindOffset);
+            ApplyWeatherSkyProfile();
+        }
+
         ApplyTimeOfDay();
     }
 
@@ -107,6 +135,14 @@ public partial class WorldAtmosphere : Node
         twilight = Math.Max(twilight, 1f - Math.Clamp(Math.Abs(hour - 18f) / 2f, 0f, 1f));
 
         _environment.BackgroundColor = _nightSky.Lerp(_daySky, daylight);
+        float skyDayFactor = Math.Clamp(MathF.Round(daylight * 100f) / 100f, 0f, 1f);
+        if (_skyMaterial is not null && Math.Abs(skyDayFactor - _lastSkyDayFactor) >= .009f)
+        {
+            _lastSkyDayFactor = skyDayFactor;
+            _skyMaterial.SetShaderParameter("day_factor", skyDayFactor);
+            _skyMaterial.SetShaderParameter("sun_strength", .15f + daylight * .95f);
+            _lastSkySunStrength = .15f + daylight * .95f;
+        }
         _environment.AmbientLightColor = region.FogColor.Darkened(.2f).Lerp(region.AmbientColor, daylight);
         _environment.AmbientLightEnergy = .16f + daylight * .62f + twilight * .08f;
 
@@ -131,8 +167,52 @@ public partial class WorldAtmosphere : Node
         {
             _sun.RotationDegrees = new Vector3(-((hour - 6f) / 24f) * 360f, -28f, 0);
             _sun.LightEnergy = .04f + daylight * 1.18f;
-            _sun.ShadowEnabled = daylight > .22f;
+            _sun.ShadowEnabled = daylight > .22f && GameState.Instance.ShadowsEnabled;
+            if (_skyMaterial is not null)
+            {
+                Vector3 towardSun = _sun.GlobalBasis.Z.Normalized();
+                _skyMaterial.SetShaderParameter("sun_direction", towardSun);
+            }
         }
+    }
+
+    private void ApplyWeatherSkyProfile(bool force = false)
+    {
+        if (_skyMaterial is null)
+            return;
+
+        string weather = WorldService.Instance.CurrentWeather;
+        if (!force && string.Equals(weather, _lastSkyWeather, StringComparison.Ordinal))
+            return;
+
+        _lastSkyWeather = weather;
+        (float coverage, float opacity) = weather switch
+        {
+            "rain" => (.48f, .82f),
+            "snow" => (.56f, .74f),
+            "blizzard" => (.34f, .96f),
+            "volcanic_ash" => (.38f, .92f),
+            "rift_storm" => (.32f, .98f),
+            "eclipse" => (.44f, .94f),
+            "fog" => (.62f, .62f),
+            "toxic_mist" => (.56f, .72f),
+            "wind" => (.72f, .58f),
+            "heat_haze" => (.86f, .34f),
+            _ => (.76f, .48f)
+        };
+
+        RegionDefinition region = WorldService.Instance.CurrentRegion;
+        Color cloudColor = region.FogColor.Lerp(region.AmbientColor, .28f);
+        if (weather is "volcanic_ash")
+            cloudColor = new Color(.42f, .29f, .25f);
+        else if (weather is "blizzard" or "snow")
+            cloudColor = new Color(.76f, .84f, .92f);
+        else if (weather is "rift_storm" or "eclipse")
+            cloudColor = new Color(.25f, .31f, .52f);
+
+        _skyMaterial.SetShaderParameter("cloud_coverage", coverage);
+        _skyMaterial.SetShaderParameter("cloud_opacity", opacity);
+        _skyMaterial.SetShaderParameter("cloud_tint", new Vector3(cloudColor.R, cloudColor.G, cloudColor.B));
     }
 
     public override void _ExitTree()
