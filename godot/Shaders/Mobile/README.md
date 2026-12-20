@@ -16,7 +16,8 @@ not raw desktop GLSL pasted into a material.
 - foliage_wind.gdshader: vertex wind deformation with player-proximity bending driven by
   the active region's FoliageInteractionController. The controller publishes the player
   world position only after meaningful movement, so the wind remains GPU-driven and the
-  CPU only updates one shared foliage material per region. The authored Frostveil pines
+  CPU only updates one shared foliage material per region. Weather profiles also scale speed, strength and direction for rain,
+  snow, blizzard, volcanic ash, rift storms, fog, wind and clear conditions. The authored Frostveil pines
   and Drowned Mire mangroves use merged, UV-mapped leaf-card meshes rather than hundreds
   of independent leaf objects. Alpha is cut out to preserve the opaque depth path and
   avoid a transparent overdraw layer.
