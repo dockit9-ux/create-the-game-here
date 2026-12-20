@@ -264,6 +264,16 @@ def main() -> None:
             "NavigationAgent3D" not in npc_navigation,
             "NPC daily routines query shared baked navigation paths without per-NPC agent RIDs")
 
+    require("def build_region_settlement_kit" in blender_regions and
+            "SETTLEMENT_LAYOUTS" in blender_regions and
+            "len(definitions) != 6" in blender_regions and
+            "export_objects = poi_objects + settlement_objects" in blender_regions and
+            '"settlement_building_count": len(settlement_objects)' in blender_regions,
+            "five original Blender regions each add six joined service-building exteriors to collision and navigation")
+    require("EOTR_SETTLEMENT_" in (ROOT / "Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8") and
+            "settlementBuildingMeshCount == 6" in (ROOT / "Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8"),
+            "Godot acceptance checks all six visible settlement buildings and their static colliders per region")
+
     population_catalog = (ROOT / "Scripts/World/RegionPopulationCatalog.cs").read_text(encoding="utf-8")
     require("ShopkeeperInteractable" in (ROOT / "Scripts/World/RegionPopulationComposer.cs").read_text(encoding="utf-8") and
             "WorldInteriorActivityComposer" in activity_catalog and

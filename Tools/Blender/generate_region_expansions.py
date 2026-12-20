@@ -1232,6 +1232,328 @@ def build_region_landmark_kit(region_id, short_name, collection, materials, seed
     return created
 
 
+# Six regional service buildings are deliberately placed away from every
+# named shrine, dungeon entrance, boss arena, bridge and player start. Coordinates
+# are authored in Godot X/Z, then converted to Blender X/Y at export time.
+SETTLEMENT_LAYOUTS = {
+    "verdant_reach": (
+        (-14.0, -2.0, "home", -.12),
+        (-8.0, -7.5, "herbalist", .18),
+        (-15.5, -8.5, "workshop", -.22),
+        (-2.5, -12.5, "inn", .08),
+        (6.0, -9.5, "stall", .14),
+        (11.5, -2.5, "watchpost", -.18),
+    ),
+    "ember_scar": (
+        (-16.0, -3.0, "home", .10),
+        (-11.0, -10.0, "smithy", -.18),
+        (-4.0, -14.0, "supply", .12),
+        (4.0, -14.0, "inn", -.10),
+        (13.0, -10.0, "stall", .18),
+        (15.0, -3.0, "watchpost", -.12),
+    ),
+    "frostveil": (
+        (-16.0, -5.0, "home", -.12),
+        (-12.0, -12.0, "warmhouse", .16),
+        (-2.0, -16.0, "fishery", -.08),
+        (8.0, -15.0, "inn", .12),
+        (16.0, -7.0, "stall", -.18),
+        (16.0, -1.0, "watchpost", .10),
+    ),
+    "drowned_mire": (
+        (-17.0, -4.0, "stilt_home", -.10),
+        (-17.0, 3.5, "reed_market", .12),
+        (-16.0, 10.5, "netmaker", -.16),
+        (15.0, -4.0, "stilt_home", .16),
+        (16.0, 2.5, "apothecary", -.10),
+        (15.0, 10.0, "lantern_post", .12),
+    ),
+    "hollow_citadel": (
+        (-13.0, -9.0, "ruined_home", -.10),
+        (-13.0, -2.0, "blacksmith", .12),
+        (-13.0, 5.0, "guardhouse", -.14),
+        (13.0, -9.0, "market", .10),
+        (13.0, -2.0, "apothecary", -.12),
+        (13.0, 5.0, "ruined_home", .16),
+    ),
+}
+
+
+def settlement_surface(region_id, godot_x, godot_z, seed):
+    """Sample the exact authored height function at a Godot X/Z settlement anchor."""
+    x, y = float(godot_x), -float(godot_z)
+    if region_id == "verdant_reach":
+        height = (
+            math.sin(x * .31) * .22 +
+            math.cos(y * .27) * .18 +
+            math.sin((x + y) * .18) * .11
+        )
+        corridor = max(0.0, 1.0 - abs(x) / 3.6) * .65
+        height *= 1.0 - corridor
+    else:
+        height = terrain_height(region_id, x, y, seed)
+    return x, y, height
+
+
+def _join_settlement_building(objects, region_id, short_name, index, kind):
+    meshes = [obj for obj in objects if obj and obj.type == "MESH"]
+    if not meshes:
+        raise RuntimeError("Settlement building produced no meshes: " + kind)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in meshes:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.join()
+    combined = bpy.context.object
+    combined.name = f"EOTR_SETTLEMENT_{short_name}_{index:02d}_{kind}"
+    combined.data.name = combined.name + "_Mesh"
+    combined["eotr_asset_role"] = "Original regional settlement service building"
+    combined["eotr_settlement_region"] = region_id
+    combined["eotr_settlement_kind"] = kind
+    combined["eotr_collision_policy"] = "Visible service-building mesh receives a static trimesh collider in Godot"
+    return combined
+
+
+def build_settlement_building(region_id, short_name, index, kind, anchor,
+                              materials, collection, yaw):
+    """Author a complete regional service exterior from original Blender geometry."""
+    stone, shadow, energy, metal, accent, ground, foliage, wood = materials
+    x, y, z = anchor
+    objects = []
+
+    def box(name, location, size, material, bevel=.045, rotation=0.0):
+        obj = primitive_cube(name, location, size, material, collection, bevel, rotation)
+        objects.append(obj)
+        return obj
+
+    def sloped_box(name, location, size, material, rotation_x, rotation_z=0.0):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=location)
+        obj = move_to_collection(bpy.context.object, collection)
+        obj.name = name
+        obj.scale = size
+        obj.rotation_euler = (rotation_x, 0.0, rotation_z)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        if material:
+            obj.data.materials.append(material)
+        bevel = obj.modifiers.new("Weathered roof bevel", "BEVEL")
+        bevel.width = .055
+        bevel.segments = 2
+        bevel.limit_method = "ANGLE"
+        objects.append(obj)
+        return obj
+
+    def post(name, start, end, radius, material, top=None, sides=8):
+        obj = primitive_cylinder(name, start, end, radius, material, collection,
+                                 radius_top=top, vertices=sides)
+        objects.append(obj)
+        return obj
+
+    # Each footprint is approximately 5.0 x 4.6 m. Foundations, walls and
+    # the pitched roof use different material slots to read as real buildings
+    # from the third-person camera rather than as single coloured blocks.
+    stilted = kind in ("stilt_home", "netmaker", "lantern_post")
+    compact = kind in ("stall", "reed_market", "market", "lantern_post")
+    width = 3.2 if compact else 4.65
+    depth = 3.0 if compact else 4.15
+    wall_height = 2.35 if compact else 2.72
+    foundation_z = z + (1.1 if stilted else .18)
+    floor_top = foundation_z + .22
+    wall_base = floor_top + .18
+    wall_center = wall_base + wall_height * .5
+    roof_eave = wall_base + wall_height + .25
+    front_y = y - depth * .5 + .10
+    rear_y = y + depth * .5 - .10
+
+    if stilted:
+        platform_z = z + 1.02
+        for corner_x in (-width * .39, width * .39):
+            for corner_y in (-depth * .36, depth * .36):
+                post(f"Settle_{index}_Stilt",
+                     (x + corner_x, y + corner_y, z + .02),
+                     (x + corner_x, y + corner_y, platform_z),
+                     .13, wood, .10, 8)
+        box(f"Settle_{index}_RaisedPlatform",
+            (x, y, platform_z + .08), (width + .34, depth + .32, .30), wood, .06)
+    else:
+        box(f"Settle_{index}_Foundation",
+            (x, y, foundation_z), (width + .38, depth + .32, .34), shadow, .07)
+
+    # The rear and side walls are continuous. The front wall is split to leave
+    # a clear doorway and a visible wood door with a small stone threshold.
+    box(f"Settle_{index}_RearWall",
+        (x, rear_y, wall_center), (width, .24, wall_height), stone, .045)
+    for side in (-1, 1):
+        box(f"Settle_{index}_SideWall",
+            (x + side * width * .5, y, wall_center), (.24, depth, wall_height), stone, .045)
+        post(f"Settle_{index}_CornerBeam",
+             (x + side * (width * .5 - .16), y - depth * .5 + .12, floor_top),
+             (x + side * (width * .5 - .16), y - depth * .5 + .12,
+              wall_base + wall_height + .05), .105, wood, .085, 6)
+
+    if compact:
+        front_segments = (-.93, .93)
+        segment_width = 1.12
+    else:
+        front_segments = (-1.56, 1.56)
+        segment_width = 1.42
+    for side in front_segments:
+        box(f"Settle_{index}_FrontWing",
+            (x + side, front_y, wall_center),
+            (segment_width, .24, wall_height), stone, .045)
+
+    door_width = .88 if compact else 1.05
+    box(f"Settle_{index}_DoorLintel",
+        (x, front_y, wall_base + wall_height - .20),
+        (door_width + .48, .30, .32), wood, .035)
+    box(f"Settle_{index}_Door",
+        (x, front_y - .025, wall_base + .93),
+        (door_width, .15, 1.86), shadow if kind == "ruined_home" else wood, .035)
+    box(f"Settle_{index}_Threshold",
+        (x, front_y - .12, floor_top + .13),
+        (door_width + .45, .58, .20), metal, .035)
+
+    # Window shutters and tinted glass are placed symmetrically on the front
+    # facade. They are not transparent planes that can create overdraw.
+    for side in (-1, 1):
+        wx = x + side * (1.55 if not compact else .90)
+        box(f"Settle_{index}_WindowFrame",
+            (wx, front_y - .04, wall_base + 1.50),
+            (.74, .18, .70), wood, .035)
+        box(f"Settle_{index}_WindowGlass",
+            (wx, front_y - .145, wall_base + 1.50),
+            (.52, .035, .48), accent, .018)
+        box(f"Settle_{index}_WindowSill",
+            (wx, front_y - .20, wall_base + 1.12),
+            (.90, .32, .12), metal, .02)
+
+    # Two separate roof planes create a readable ridge silhouette. The panel
+    # normals are baked by Blender, so the imported meshes keep consistent PBR.
+    roof_material = metal if region_id == "hollow_citadel" else wood
+    sloped_box(f"Settle_{index}_RoofLeft",
+        (x, y - .68, roof_eave + .73),
+        (width + .72, 2.03, .22), roof_material, math.radians(35), yaw)
+    sloped_box(f"Settle_{index}_RoofRight",
+        (x, y + .68, roof_eave + .73),
+        (width + .72, 2.03, .22), roof_material, math.radians(-35), yaw)
+    post(f"Settle_{index}_RoofRidge",
+         (x - width * .58, y, roof_eave + 1.48),
+         (x + width * .58, y, roof_eave + 1.48),
+         .105, accent if region_id == "hollow_citadel" else shadow,
+         .105, 8)
+
+    # Visible service props make each building communicate its gameplay role.
+    if kind in ("shop", "smithy", "blacksmith", "herbalist", "apothecary",
+                "reed_market", "market", "fishery", "netmaker", "supply"):
+        counter_width = 2.6 if compact else 3.25
+        box(f"Settle_{index}_ServiceCounter",
+            (x, front_y - .90, floor_top + .84),
+            (counter_width, .72, 1.18), wood, .05)
+        box(f"Settle_{index}_CounterTop",
+            (x, front_y - .90, floor_top + 1.47),
+            (counter_width + .16, .88, .15), metal, .025)
+        # An extended awning with two supports gives markets a distinct silhouette.
+        awning_y = front_y - 1.40
+        for side in (-1, 1):
+            post(f"Settle_{index}_AwningSupport",
+                 (x + side * (counter_width * .43), awning_y, floor_top + .18),
+                 (x + side * (counter_width * .43), awning_y, wall_base + wall_height + .52),
+                 .075, metal, .055, 6)
+        sloped_box(f"Settle_{index}_Awning",
+            (x, awning_y, wall_base + wall_height + .43),
+            (counter_width + .55, 1.40, .16), accent, math.radians(8), yaw)
+
+    if kind in ("smithy", "blacksmith", "workshop"):
+        # A forge chimney, anvil and tool rack are unique to craft workshops.
+        post(f"Settle_{index}_Chimney",
+             (x + width * .32, y + depth * .26, roof_eave + .08),
+             (x + width * .32, y + depth * .26, roof_eave + 2.10),
+             .32, shadow, .23, 8)
+        box(f"Settle_{index}_Anvil",
+            (x - width * .38, front_y - .94, floor_top + .70),
+            (.95, .62, .74), metal, .08)
+        for level in range(3):
+            box(f"Settle_{index}_ToolRack",
+                (x + width * .37, y + depth * .12, floor_top + .95 + level * .36),
+                (.82, .20, .10), wood, .018)
+
+    if kind in ("inn", "warmhouse"):
+        # A chimney and hanging lantern identify shelters from the approach.
+        post(f"Settle_{index}_InnChimney",
+             (x - width * .32, y + depth * .26, roof_eave + .06),
+             (x - width * .32, y + depth * .26, roof_eave + 1.75),
+             .26, stone, .20, 8)
+        post(f"Settle_{index}_LanternHook",
+             (x + width * .52, front_y - .28, floor_top + 1.85),
+             (x + width * .52, front_y - .28, floor_top + 2.55),
+             .045, metal, .035, 6)
+        objects.append(primitive_ico(
+            f"Settle_{index}_Lantern",
+            (x + width * .52, front_y - .32, floor_top + 1.86),
+            (.17, .17, .22), energy, collection, 1))
+
+    if kind in ("watchpost", "guardhouse", "lantern_post"):
+        # A raised signal lantern makes guards' posts visible above nearby roofs.
+        post(f"Settle_{index}_SignalPole",
+             (x + width * .52, y + depth * .35, floor_top),
+             (x + width * .52, y + depth * .35, roof_eave + 1.45),
+             .095, metal, .065, 8)
+        objects.append(primitive_ico(
+            f"Settle_{index}_SignalCrystal",
+            (x + width * .52, y + depth * .35, roof_eave + 1.52),
+            (.30, .30, .42), energy, collection, 1))
+
+    # Distinct regional ornamentation: carved timber, volcanic vents, ice fins,
+    # reeds/rope and citadel runes. They remain merged into one collider per house.
+    if region_id == "verdant_reach":
+        for side in (-1, 1):
+            post(f"Settle_{index}_CarvedPost",
+                 (x + side * (width * .55), front_y - .05, floor_top + .10),
+                 (x + side * (width * .55), front_y - .05, roof_eave + .10),
+                 .055, accent, .045, 6)
+    elif region_id == "ember_scar":
+        for vent in (-1, 1):
+            post(f"Settle_{index}_HeatVent",
+                 (x + vent * width * .25, y + depth * .38, roof_eave),
+                 (x + vent * width * .25, y + depth * .38, roof_eave + .62),
+                 .12, energy, .025, 6)
+    elif region_id == "frostveil":
+        for fin in (-1, 1):
+            post(f"Settle_{index}_IceFin",
+                 (x + fin * width * .52, y + depth * .42, floor_top + .08),
+                 (x + fin * width * .52, y + depth * .42, roof_eave + .48),
+                 .18, energy, .015, 6)
+    elif region_id == "drowned_mire":
+        for rope_side in (-1, 1):
+            post(f"Settle_{index}_RopePost",
+                 (x + rope_side * width * .55, front_y - .65, floor_top + .12),
+                 (x + rope_side * width * .55, front_y - .65, roof_eave),
+                 .055, wood, .04, 6)
+    else:
+        for rune_side in (-1, 1):
+            box(f"Settle_{index}_CitadelRune",
+                (x + rune_side * width * .50, front_y - .19, wall_base + 1.65),
+                (.20, .06, .88), energy, .015)
+
+    return _join_settlement_building(objects, region_id, short_name, index, kind)
+
+
+def build_region_settlement_kit(region_id, short_name, collection, materials, seed):
+    """Build six unique, collision-ready service buildings in each region."""
+    definitions = SETTLEMENT_LAYOUTS.get(region_id)
+    if definitions is None or len(definitions) != 6:
+        raise RuntimeError(f"Region '{region_id}' must define six settlement service buildings.")
+
+    created = []
+    for index, (godot_x, godot_z, kind, yaw) in enumerate(definitions, start=1):
+        anchor = settlement_surface(region_id, godot_x, godot_z, seed + index * 43)
+        created.append(build_settlement_building(
+            region_id, short_name, index, kind, anchor, materials,
+            collection, yaw))
+    if len(created) != 6 or len({obj.name for obj in created}) != 6:
+        raise RuntimeError(f"Settlement kit '{region_id}' has incomplete or duplicate buildings.")
+    return created
+
+
 def export_fbx_collection(filepath: Path, objects):
     meshes = [obj for obj in objects if obj and obj.type == "MESH"]
     if not meshes:
@@ -1839,13 +2161,20 @@ def main():
         poi_objects = build_region_landmark_kit(
             region_id, short_name, landmark_collection, poi_materials,
             args.seed + 7000 + landmark_index * 313)
+        settlement_objects = build_region_settlement_kit(
+            region_id, short_name, landmark_collection, poi_materials,
+            args.seed + 11000 + landmark_index * 571)
+        export_objects = poi_objects + settlement_objects
         region_dir = output / region_id
         region_dir.mkdir(parents=True, exist_ok=True)
         landmark_path = region_dir / f"EOTR_{short_name}_Landmarks.fbx"
-        export_fbx_collection(landmark_path, poi_objects)
+        export_fbx_collection(landmark_path, export_objects)
         poi_ids = [item[1] for item in LANDMARK_LOCATIONS if item[0] == region_id]
-        vertices = sum(len(obj.data.vertices) for obj in poi_objects)
-        triangles = sum(sum(len(poly.vertices) - 2 for poly in obj.data.polygons) for obj in poi_objects)
+        settlement_ids = [obj.name for obj in settlement_objects]
+        vertices = sum(len(obj.data.vertices) for obj in export_objects)
+        triangles = sum(
+            sum(len(poly.vertices) - 2 for poly in obj.data.polygons)
+            for obj in export_objects)
         asset = {
             "name": landmark_path.stem,
             "path": f"{region_id}/{landmark_path.name}",
@@ -1855,6 +2184,8 @@ def main():
             "triangles": triangles,
             "poi_count": len(poi_objects),
             "poi_ids": poi_ids,
+            "settlement_building_count": len(settlement_objects),
+            "settlement_ids": settlement_ids,
             "sha256": sha256(landmark_path),
         }
         records.append(asset)
@@ -1863,12 +2194,16 @@ def main():
             "path": asset["path"],
             "poi_count": len(poi_ids),
             "poi_ids": poi_ids,
+            "settlement_building_count": len(settlement_objects),
+            "settlement_ids": settlement_ids,
             "vertices": vertices,
             "triangles": triangles,
         })
         if len(poi_objects) != len(poi_ids):
             raise RuntimeError(f"Landmark POI count mismatch for {region_id}.")
-        print(f"EOTR_LANDMARK_KIT_BUILT {region_id}: {len(poi_ids)} POIs")
+        print(
+            f"EOTR_LANDMARK_KIT_BUILT {region_id}: "
+            f"{len(poi_ids)} POIs + {len(settlement_objects)} settlement buildings")
 
     # Build five additive interior libraries (16 walkable rooms) and keep each
     # room addressable by the same MapLocation ID used by the runtime portals.

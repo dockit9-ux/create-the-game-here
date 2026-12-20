@@ -210,7 +210,31 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("eotr_poi_kind", source)
         self.assertIn("use_custom_props=True", source)
 
-    def test_godot_integrates_visible_landmark_fbx_with_static_collision(self):
+    def test_blender_authors_six_collision_ready_service_buildings_in_each_region(self):
+        source = read("Tools/Blender/generate_region_expansions.py")
+        tree = ast.parse(source)
+        assignment = next(
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "SETTLEMENT_LAYOUTS"
+                    for target in node.targets)
+        )
+        layouts = ast.literal_eval(assignment.value)
+        self.assertEqual(len(layouts), 5)
+        for region_id in (
+            "verdant_reach", "ember_scar", "frostveil",
+            "drowned_mire", "hollow_citadel"
+        ):
+            self.assertIn(region_id, layouts)
+            self.assertEqual(len(layouts[region_id]), 6)
+            self.assertEqual(len({(entry[0], entry[1]) for entry in layouts[region_id]}), 6)
+            self.assertGreaterEqual(len({entry[2] for entry in layouts[region_id]}), 4)
+        self.assertIn("def build_region_settlement_kit", source)
+        self.assertIn("_join_settlement_building", source)
+        self.assertIn("EOTR_SETTLEMENT_", source)
+        self.assertIn("export_objects = poi_objects + settlement_objects", source)
+        self.assertIn('"settlement_building_count": len(settlement_objects)', source)
+
         pipeline = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
         post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")

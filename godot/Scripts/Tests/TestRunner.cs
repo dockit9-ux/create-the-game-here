@@ -2036,6 +2036,7 @@ public partial class TestRunner : Node
         int staticBodyCount = 0;
         int collisionShapeCount = 0;
         int landmarkPoiMeshCount = 0;
+        int settlementBuildingMeshCount = 0;
         int landmarkStaticBodyCount = 0;
         int landmarkCollisionShapeCount = 0;
         bool landmarkRoot = false;
@@ -2063,6 +2064,9 @@ public partial class TestRunner : Node
             if (nodeType == "MeshInstance3D" &&
                 nodeName.StartsWith("EOTR_POI_", StringComparison.Ordinal))
                 landmarkPoiMeshCount++;
+            if (nodeType == "MeshInstance3D" &&
+                nodeName.StartsWith("EOTR_SETTLEMENT_", StringComparison.Ordinal))
+                settlementBuildingMeshCount++;
             if (nodeType == "StaticBody3D" &&
                 nodeName.EndsWith("_LandmarkStaticBody", StringComparison.Ordinal))
                 landmarkStaticBodyCount++;
@@ -2105,6 +2109,7 @@ public partial class TestRunner : Node
         GD.Print($"[EOTR][DERIVED_REGION] nodes={state.GetNodeCount()}, " +
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, " +
             $"collisionShapes={collisionShapeCount}, POIs={landmarkPoiMeshCount}, " +
+            $"settlementBuildings={settlementBuildingMeshCount}, " +
             $"landmarkBodies={landmarkStaticBodyCount}, landmarkShapes={landmarkCollisionShapeCount}, " +
             $"interiorRooms={interiorRoomMeshCount}, interiorBodies={interiorStaticBodyCount}, " +
             $"interiorShapes={interiorCollisionShapeCount}, interiorRoot={interiorRoot}, " +
@@ -2113,8 +2118,9 @@ public partial class TestRunner : Node
         return geometryCount >= 4 && staticBodyCount > 0 &&
             collisionShapeCount > 0 && lod0 && lod1 && lod2 &&
             landmarkRoot && landmarkPoiMeshCount >= 7 &&
-            landmarkStaticBodyCount >= landmarkPoiMeshCount &&
-            landmarkCollisionShapeCount >= landmarkPoiMeshCount &&
+            settlementBuildingMeshCount == 6 &&
+            landmarkStaticBodyCount >= landmarkPoiMeshCount + settlementBuildingMeshCount &&
+            landmarkCollisionShapeCount >= landmarkPoiMeshCount + settlementBuildingMeshCount &&
             interiorRoot &&
             interiorRoomMeshCount == WorldInteriorCatalog.ForRegion(regionId).Count &&
             interiorStaticBodyCount >= interiorRoomMeshCount &&
