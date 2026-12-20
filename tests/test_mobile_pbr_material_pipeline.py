@@ -146,6 +146,12 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn('SetShaderParameter("player_world_position", worldPosition)', controller)
         self.assertIn("player_bend_enabled > 0.5", shader)
         self.assertIn("player_world_position", shader)
+        self.assertIn("ApplyWeatherProfile", controller)
+        self.assertIn('"blizzard" => (2.15f, 2.05f', controller)
+        self.assertIn('"volcanic_ash" => (1.85f, 1.70f', controller)
+        self.assertIn("IsActiveRegion", controller)
+        self.assertIn("WorldService.Instance.CurrentWeather", builder)
+        self.assertIn("weatherWindResponds", tests)
         self.assertIn("mobile_foliage_shader_bends_when_player_moves_near_authored_leaf_cards", tests)
 
     def test_blender_workflow_validates_and_copies_all_120_pbr_maps(self):
