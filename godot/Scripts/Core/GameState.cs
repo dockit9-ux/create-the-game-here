@@ -57,6 +57,7 @@ public partial class GameState : Node
     public float ShadowDistance { get; set; } = 38f;
     public float LodDetailScale { get; set; } = 1f;
     public bool SoftParticles { get; set; } = true;
+    public bool AdaptiveResolutionEnabled { get; set; } = true;
 
     private double _staminaRegenDelay;
 
@@ -249,7 +250,8 @@ public partial class GameState : Node
         ReducedCameraShake = ReducedCameraShake, RenderScale = RenderScale,
         TextureMipmapLimit = TextureMipmapLimit, ShadowsEnabled = ShadowsEnabled,
         ShadowQuality = ShadowQuality, ShadowDistance = ShadowDistance,
-        LodDetailScale = LodDetailScale, SoftParticles = SoftParticles
+        LodDetailScale = LodDetailScale, SoftParticles = SoftParticles,
+        AdaptiveResolutionEnabled = AdaptiveResolutionEnabled
     };
 
     public void Restore(PlayerSnapshot s)
@@ -306,6 +308,7 @@ public partial class GameState : Node
         ShadowDistance = Math.Clamp(s.ShadowDistance, 0, 100);
         LodDetailScale = Math.Clamp(s.LodDetailScale, .5f, 2f);
         SoftParticles = s.SoftParticles;
+        AdaptiveResolutionEnabled = s.AdaptiveResolutionEnabled;
         RecalculateResourceMaximums();
         EmitSignal(SignalName.SettingsChanged);
         EmitSignal(SignalName.StateChanged);
@@ -354,4 +357,5 @@ public sealed class PlayerSnapshot
     public float ShadowDistance { get; set; } = 38;
     public float LodDetailScale { get; set; } = 1;
     public bool SoftParticles { get; set; } = true;
+    public bool AdaptiveResolutionEnabled { get; set; } = true;
 }
