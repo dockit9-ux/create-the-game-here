@@ -42,6 +42,12 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("len(texture_records) != 120", source)
         self.assertIn("image.pack()", source)
         self.assertIn("R=AO, G=roughness, B=metallic", source)
+        self.assertIn('("Foliage", (*MATERIAL_LIBRARY[region_id]["foliage"][0], 1.0)', source)
+        self.assertIn('("Wood", (*MATERIAL_LIBRARY[region_id]["wood"][0], 1.0)', source)
+        self.assertIn('FrostPine_Trunk_{index}', source)
+        self.assertIn('FrostPine_Bough_{index}_{tier}', source)
+        self.assertIn('Mire_Reed_{index}', source)
+        self.assertIn('Citadel_RuneLichen_{index:02d}', source)
 
     def test_blender_source_uses_higher_density_render_terrain_and_separate_collision(self):
         source = read("Tools/Blender/generate_region_expansions.py")
