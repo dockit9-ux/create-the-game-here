@@ -973,7 +973,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 FilterLowHangingObstacles = true,
                 RegionMinSize = 1.5f,
                 RegionMergeSize = 16.0f,
-                SamplePartitionType = NavigationMesh.SamplePartitionType.Monotone,
+                SamplePartitionType = NavigationMesh.SamplePartitionTypeEnum.Monotone,
                 VerticesPerPolygon = 6
             };
 
