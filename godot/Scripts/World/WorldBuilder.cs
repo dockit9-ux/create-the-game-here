@@ -51,6 +51,8 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         }
 
         CreateRegionEnvironment();
+        if (!string.IsNullOrEmpty(EnvironmentLoadFailure))
+            return;
 
         Error request = ResourceLoader.LoadThreadedRequest(
             _pendingArtScenePath, "PackedScene", useSubThreads: false);
