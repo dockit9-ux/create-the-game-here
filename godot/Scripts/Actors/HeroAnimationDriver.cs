@@ -108,15 +108,41 @@ public partial class HeroAnimationDriver : Node
             return false;
         }
 
+        AnimationNodeBlendTree graph =
+            CreateAnimationTreeGraph(idle, walk, run, jump, fall);
+
+        var tree = new AnimationTree
+        {
+            Name = "HeroAnimationTree",
+            TreeRoot = graph
+        };
+        AddChild(tree);
+        tree.AnimPlayer = tree.GetPathTo(_animationPlayer);
+        tree.Active = true;
+        _animationTree = tree;
+
+        tree.Set("parameters/GroundLocomotion/blend_position", 0f);
+        tree.Set("parameters/AirLocomotion/blend_position", 0f);
+        tree.Set("parameters/GroundAir/blend_amount", 0f);
+        return true;
+    }
+
+    public static AnimationNodeBlendTree CreateAnimationTreeGraph(
+        string idleClip,
+        string walkClip,
+        string runClip,
+        string jumpClip,
+        string fallClip)
+    {
         var ground = new AnimationNodeBlendSpace1D
         {
             MinSpace = 0f,
             MaxSpace = 1f,
             Snap = .01f
         };
-        ground.AddBlendPoint(CreateClipNode(idle), 0f);
-        ground.AddBlendPoint(CreateClipNode(walk), .40f);
-        ground.AddBlendPoint(CreateClipNode(run), 1f);
+        ground.AddBlendPoint(CreateClipNode(idleClip), 0f);
+        ground.AddBlendPoint(CreateClipNode(walkClip), .40f);
+        ground.AddBlendPoint(CreateClipNode(runClip), 1f);
 
         var air = new AnimationNodeBlendSpace1D
         {
@@ -124,10 +150,10 @@ public partial class HeroAnimationDriver : Node
             MaxSpace = 1f,
             Snap = .01f
         };
-        air.AddBlendPoint(CreateClipNode(jump), 0f);
-        air.AddBlendPoint(CreateClipNode(fall), 1f);
+        air.AddBlendPoint(CreateClipNode(jumpClip), 0f);
+        air.AddBlendPoint(CreateClipNode(fallClip), 1f);
 
-        var actionClip = CreateClipNode(idle);
+        var actionClip = CreateClipNode(idleClip);
         var action = new AnimationNodeOneShot();
         action.Set("fadein_time", .075f);
         action.Set("fadeout_time", ActionFadeOutSeconds);
@@ -149,21 +175,7 @@ public partial class HeroAnimationDriver : Node
         graph.ConnectNode(new StringName(ActionNode), 0, new StringName(GroundAirNode));
         graph.ConnectNode(new StringName(ActionNode), 1, new StringName(ActionClipNode));
         graph.ConnectNode(new StringName("output"), 0, new StringName(ActionNode));
-
-        var tree = new AnimationTree
-        {
-            Name = "HeroAnimationTree",
-            TreeRoot = graph
-        };
-        AddChild(tree);
-        tree.AnimPlayer = tree.GetPathTo(_animationPlayer);
-        tree.Active = true;
-        _animationTree = tree;
-
-        tree.Set("parameters/GroundLocomotion/blend_position", 0f);
-        tree.Set("parameters/AirLocomotion/blend_position", 0f);
-        tree.Set("parameters/GroundAir/blend_amount", 0f);
-        return true;
+        return graph;
     }
 
     private static AnimationNodeAnimation CreateClipNode(string clip) => new()
