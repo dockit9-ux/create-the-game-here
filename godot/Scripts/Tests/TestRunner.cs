@@ -32,26 +32,26 @@ public partial class TestRunner : Node
         Check(regionalSkyResourceLoaded && regionalLutCreated,
             "android_regional_sky_shader_and_region_specific_16_cube_color_lut_load");
 
-        Check(Systems.MobilePbrMaterialFactory.ValidateAllTextureLibraries(out string mobileTextureFailure),
+        Check(MobilePbrMaterialFactory.ValidateAllTextureLibraries(out string mobileTextureFailure),
             "all_five_regions_have_complete_original_mobile_pbr_texture_libraries");
 
         bool materialCategoriesResolve =
-            Systems.MobilePbrMaterialFactory.TryResolveMaterialCategory(
+            MobilePbrMaterialFactory.TryResolveMaterialCategory(
                 "verdant_reach", "EOTR_VerdantReach_Terrain", out string terrainCategory) &&
             terrainCategory == "terrain" &&
-            Systems.MobilePbrMaterialFactory.TryResolveMaterialCategory(
+            MobilePbrMaterialFactory.TryResolveMaterialCategory(
                 "verdant_reach", "EOTR_Ancient_Bark", out string barkCategory) &&
             barkCategory == "wood" &&
-            Systems.MobilePbrMaterialFactory.TryResolveMaterialCategory(
+            MobilePbrMaterialFactory.TryResolveMaterialCategory(
                 "verdant_reach", "EOTR_Deep_Foliage", out string foliageCategory) &&
             foliageCategory == "foliage" &&
-            Systems.MobilePbrMaterialFactory.TryResolveMaterialCategory(
+            MobilePbrMaterialFactory.TryResolveMaterialCategory(
                 "verdant_reach", "EOTR_River_Enamel", out string riverCategory) &&
             riverCategory == "water" &&
-            Systems.MobilePbrMaterialFactory.TryResolveMaterialCategory(
+            MobilePbrMaterialFactory.TryResolveMaterialCategory(
                 "drowned_mire", "EOTR_DrownedMire_Energy", out string mireWaterCategory) &&
             mireWaterCategory == "water" &&
-            Systems.MobilePbrMaterialFactory.TryResolveMaterialCategory(
+            MobilePbrMaterialFactory.TryResolveMaterialCategory(
                 "hollow_citadel", "EOTR_HollowCitadel_Metal", out string metalCategory) &&
             metalCategory == "metal";
         Check(materialCategoriesResolve,
