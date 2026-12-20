@@ -3239,8 +3239,10 @@ public partial class TestRunner : Node
                         // Restore the exact previous tree state before cinematic tests.
                         AnimationTree? springProbeTree = FindDescendants<AnimationTree>(heroRoot)
                             .FirstOrDefault();
+                        ProcessModeEnum springProbeProcessMode =
+                            springProbeTree?.ProcessMode ?? ProcessModeEnum.Inherit;
                         if (springProbeTree is not null)
-                            springProbeTree.Active = false;
+                            springProbeTree.ProcessMode = ProcessModeEnum.Disabled;
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
@@ -3281,7 +3283,7 @@ public partial class TestRunner : Node
                         hairSpringSimulator.ExternalForce = Vector3.Zero;
                         hairSpringSimulator.Reset();
                         if (springProbeTree is not null)
-                            springProbeTree.Active = true;
+                            springProbeTree.ProcessMode = springProbeProcessMode;
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         animationDriver.PlayLocomotionClip("Idle");
