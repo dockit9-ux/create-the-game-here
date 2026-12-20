@@ -43,9 +43,10 @@ public static class MobilePbrMaterialFactory
         int MetalSurfaces,
         int CrystalSurfaces,
         int FoliageSurfaces,
-        int WaterSurfaces)
+        int WaterSurfaces,
+        string[] UnassignedSurfaceDetails)
     {
-        public int UnassignedSurfaces => Math.Max(0, Surfaces - AppliedSurfaces);
+        public int UnassignedSurfaces => UnassignedSurfaceDetails?.Length ?? Math.Max(0, Surfaces - AppliedSurfaces);
     }
 
     public static string TexturePath(string regionId, string category, string map) =>
@@ -196,6 +197,7 @@ public static class MobilePbrMaterialFactory
         int crystalCount = 0;
         int foliageCount = 0;
         int waterCount = 0;
+        var unassignedSurfaceDetails = new List<string>();
 
         foreach (MeshInstance3D meshInstance in FindDescendants<MeshInstance3D>(artRoot))
         {
@@ -208,9 +210,21 @@ public static class MobilePbrMaterialFactory
             {
                 surfaces++;
                 Material? sourceMaterial = mesh.SurfaceGetMaterial(surfaceIndex);
-                if (sourceMaterial is null ||
-                    !TryResolveMaterialCategory(normalized, sourceMaterial.ResourceName, out string category))
+                if (sourceMaterial is null)
+                {
+                    unassignedSurfaceDetails.Add(
+                        $"{meshInstance.Name}[surface:{surfaceIndex}]: no imported source material");
                     continue;
+                }
+
+                if (!TryResolveMaterialCategory(
+                    normalized, sourceMaterial.ResourceName, out string category))
+                {
+                    unassignedSurfaceDetails.Add(
+                        $"{meshInstance.Name}[surface:{surfaceIndex}]: " +
+                        $"name='{sourceMaterial.ResourceName}', path='{sourceMaterial.ResourcePath}'");
+                    continue;
+                }
 
                 if (!materials.TryGetValue(category, out ShaderMaterial? overrideMaterial))
                 {
@@ -238,7 +252,7 @@ public static class MobilePbrMaterialFactory
         return new ApplicationSummary(
             meshes, surfaces, applied,
             terrainCount, stoneCount, woodCount, metalCount,
-            crystalCount, foliageCount, waterCount);
+            crystalCount, foliageCount, waterCount, unassignedSurfaceDetails.ToArray());
     }
 
     private static ShaderMaterial CreateMaterial(
