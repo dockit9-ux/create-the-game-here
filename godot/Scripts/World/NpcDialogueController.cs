@@ -41,6 +41,15 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
 
+    public void SetAmbientAnimation(string clip)
+    {
+        if (IsDialogueActive || _actorVisual is null || !GodotObject.IsInstanceValid(_actorVisual))
+            return;
+
+        string safeClip = _actorVisual.HasClip(clip) ? clip : "Idle";
+        _actorVisual.Play(safeClip);
+    }
+
     public bool AttachOriginalVisual(string scenePath)
     {
         if (_actorVisual is not null)
