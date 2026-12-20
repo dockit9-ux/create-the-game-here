@@ -242,6 +242,27 @@ def main() -> None:
             'room["eotr_floor_count"] = 3 if is_multifloor_dungeon else 1' in blender_regions,
             "forge, chapel and archive source meshes contain three connected walkable levels")
 
+    navigation_plugin = (ROOT / "addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+    enemy_navigation = (ROOT / "Scripts/Actors/EnemyCharacter.cs").read_text(encoding="utf-8")
+    npc_navigation = (ROOT / "Scripts/World/NpcDailyRoutineController.cs").read_text(encoding="utf-8")
+    require("NavigationServer3D.BakeFromSourceGeometryData" in navigation_plugin and
+            "OutdoorNavigationRegion" in navigation_plugin and
+            "InteriorNavigation_" in navigation_plugin and
+            "TryBakeOriginalNavigationMesh" in navigation_plugin,
+            "original Blender terrain, landmarks, rooms and stairs are baked into saved Godot navigation regions")
+    require("NavigationServer3D.MapGetIterationId" in enemy_navigation and
+            "_navigation.GetNextPathPosition()" in enemy_navigation and
+            "VelocityComputed += OnNavigationVelocityComputed" in enemy_navigation and
+            "SetNavigationDestination(Target.GlobalPosition)" in enemy_navigation,
+            "enemy chase, patrol and avoidance follow synchronized navigation paths")
+    require("DailyRoutineNavigationAgent" in npc_navigation and
+            "NavigationServer3D.MapGetIterationId" in npc_navigation and
+            "_navigation.GetNextPathPosition()" in npc_navigation and
+            "override void _PhysicsProcess" in npc_navigation and
+            "SetPhysicsProcess(true)" in npc_navigation and
+            "override void _ExitTree()" in npc_navigation,
+            "NPC daily routines follow navigation paths in physics time and stop on exit")
+
     population_catalog = (ROOT / "Scripts/World/RegionPopulationCatalog.cs").read_text(encoding="utf-8")
     require("ShopkeeperInteractable" in (ROOT / "Scripts/World/RegionPopulationComposer.cs").read_text(encoding="utf-8") and
             "WorldInteriorActivityComposer" in activity_catalog and

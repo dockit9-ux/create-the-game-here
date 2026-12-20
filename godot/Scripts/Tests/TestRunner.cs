@@ -450,8 +450,10 @@ public partial class TestRunner : Node
             ReleaseImportedActorResources(populationHost);
             populationHost.ProcessMode = Node.ProcessModeEnum.Disabled;
             FreeNodeTreeImmediately(populationHost);
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            // NavigationAgent3D unregisters its server RID on physics sync.
+            // Wait for two physics frames so no live NavAgent3D RID reaches shutdown.
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         }
 
         string[] enemyClips =

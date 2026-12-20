@@ -72,7 +72,7 @@ public partial class NpcDailyRoutineController : Node
         _phase = NpcDailyScheduleCatalog.PhaseAt(WorldService.Instance.WorldTimeHours);
         SetDestination(_phase, initial: true);
         _readyForRoutine = true;
-        SetProcess(true);
+        SetPhysicsProcess(true);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -151,6 +151,17 @@ public partial class NpcDailyRoutineController : Node
             rotation.Y, wantedYaw, Mathf.DegToRad(360f) * safeDelta);
         _npc.Rotation = rotation;
         _npc.SetAmbientAnimation("Walk");
+    }
+
+    public override void _ExitTree()
+    {
+        // The agent is a child of the NPC's Node3D so it follows the NPC's
+        // transform. Stop physics requests before the parent releases its RID.
+        SetPhysicsProcess(false);
+        _readyForRoutine = false;
+        if (_navigation is not null && GodotObject.IsInstanceValid(_navigation))
+            _navigation.Velocity = Vector3.Zero;
+        _navigation = null;
     }
 
     private bool IsActiveRegion()

@@ -410,6 +410,26 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
             for node in tree.body
         ))
 
+    def test_original_world_and_indoor_navigation_is_baked_and_followed(self):
+        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+        npc = read("godot/Scripts/World/NpcDailyRoutineController.cs")
+        runtime_tests = read("godot/Scripts/Tests/TestRunner.cs")
+        validator = read("godot/tools/validate_project.py")
+        self.assertIn("NavigationServer3D.BakeFromSourceGeometryData", plugin)
+        self.assertIn("OutdoorNavigationRegion", plugin)
+        self.assertIn("InteriorNavigation_", plugin)
+        self.assertIn("TryBakeOriginalNavigationMesh", plugin)
+        self.assertIn("_navigation.GetNextPathPosition()", enemy)
+        self.assertIn("SetNavigationDestination(Target.GlobalPosition)", enemy)
+        self.assertIn("VelocityComputed += OnNavigationVelocityComputed", enemy)
+        self.assertIn("DailyRoutineNavigationAgent", npc)
+        self.assertIn("_navigation.GetNextPathPosition()", npc)
+        self.assertIn("SetPhysicsProcess(true)", npc)
+        self.assertIn("override void _ExitTree()", npc)
+        self.assertIn("SceneTree.SignalName.PhysicsFrame", runtime_tests)
+        self.assertIn("original Blender terrain, landmarks, rooms and stairs are baked", validator)
+
     def test_runtime_acceptance_checks_texture_library_and_material_categories(self):
         tests = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("all_five_regions_have_complete_original_mobile_pbr_texture_libraries", tests)
