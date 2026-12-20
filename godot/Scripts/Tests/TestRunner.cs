@@ -363,6 +363,9 @@ public partial class TestRunner : Node
             "hollow_citadel", "res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn"),
             "hollow_citadel_imported_fbxs_receive_live_mobile_pbr_materials");
 
+        Check(TestFoliageProximityInteraction(),
+            "mobile_foliage_shader_bends_when_player_moves_near_authored_leaf_cards");
+
 
         Check(World.ActorSceneCatalog.AllProductionActorsAvailable() &&
             World.ActorSceneCatalog.GetMissingProductionActors().Length == 0 &&
@@ -1858,6 +1861,41 @@ public partial class TestRunner : Node
         return separator >= 0 && separator < clipName.Length - 1
             ? clipName[(separator + 1)..]
             : clipName;
+    }
+
+    private bool TestFoliageProximityInteraction()
+    {
+        Shader? shader = GD.Load<Shader>("res://Shaders/Mobile/foliage_wind.gdshader");
+        if (shader is null)
+        {
+            GD.PushError("Foliage proximity acceptance could not load the authored foliage shader.");
+            return false;
+        }
+
+        var material = new ShaderMaterial { Shader = shader };
+        var controller = new FoliageInteractionController
+        {
+            Name = "FoliageProximityAcceptance"
+        };
+        AddChild(controller);
+
+        Vector3 initial = new(4.0f, 1.0f, -7.0f);
+        controller.Configure(new[] { material }, initial);
+
+        bool materialEnabled = material.GetShaderParameter("player_bend_enabled").AsDouble() > .5;
+        bool initialPositionPublished = material.GetShaderParameter("player_world_position")
+            .AsVector3().IsEqualApprox(initial);
+        bool smallMotionThrottled = !controller.PublishPlayerPosition(
+            initial + new Vector3(.02f, 0f, 0f));
+        Vector3 moved = initial + new Vector3(1.1f, 0f, -.4f);
+        bool meaningfulMotionPublished = controller.PublishPlayerPosition(moved) &&
+            material.GetShaderParameter("player_world_position")
+                .AsVector3().IsEqualApprox(moved);
+        bool oneSharedMaterialManaged = controller.ManagedMaterialCount == 1;
+
+        controller.Free();
+        return materialEnabled && initialPositionPublished && smallMotionThrottled &&
+            meaningfulMotionPublished && oneSharedMaterialManaged;
     }
 
     private bool TestPoolReuse()
