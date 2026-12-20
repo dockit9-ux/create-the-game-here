@@ -65,7 +65,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "148464ef3b8985daf1795011f162babb0380ed8127e982c768d4e3e2861e89a8"
+      "sha256": "0538a886f039b7e204b640b33afd6e4f93d01d8cb8b7226f3a5896bfc909aa04"
     },
     {
       "name": "EOTR_EmberScar_Environment_LOD1",
@@ -84,7 +84,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "b72207dbd662d3e090ca686bbb7815424d9ec78a3585278769222c31d3e17ea4"
+      "sha256": "eb9949bc53080be7af12f2e48853715360deb14672a18549b39f8cd71e513b4d"
     },
     {
       "name": "EOTR_EmberScar_Environment_LOD2",
@@ -103,7 +103,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "c25128c12be7e32a2983802d491f87762d4a379ba7c83de3760d669b10eddd17"
+      "sha256": "03bf565c97dab4767812a6994bff710eb354707de4a52135607cd546d000136d"
     },
     {
       "name": "EOTR_EmberScar_TerrainCollision",
@@ -112,7 +112,7 @@
       "region": "ember_scar",
       "vertices": 3249,
       "triangles": 6272,
-      "sha256": "4bcc3e805ca2d42d5be53cd1ee4eae5ab2402df09199ffd72b77dc87bd02c98d"
+      "sha256": "71331653abed0385e68501f5199349df715a114b78e559c751aff8e2e985f1c1"
     },
     {
       "name": "EOTR_Frostveil_Environment_LOD0",
@@ -121,8 +121,8 @@
       "region": "frostveil",
       "display_name": "The Shattered Crown",
       "lod": "LOD0",
-      "vertices": 20121,
-      "triangles": 38404,
+      "vertices": 23449,
+      "triangles": 37892,
       "materials": [
         "EOTR_Frostveil_Energy",
         "EOTR_Frostveil_Foliage",
@@ -132,7 +132,7 @@
         "EOTR_Frostveil_Terrain",
         "EOTR_Frostveil_Wood"
       ],
-      "sha256": "a44313ad70d425d6b262fbfe0e0c41c042a24292aa6978c5593f8c4780c60555"
+      "sha256": "919ed4fc4ccc961981a00338711c89b35a019c7a85b743ff8cbfd5a97f497d6c"
     },
     {
       "name": "EOTR_Frostveil_Environment_LOD1",
@@ -141,8 +141,8 @@
       "region": "frostveil",
       "display_name": "The Shattered Crown",
       "lod": "LOD1",
-      "vertices": 11176,
-      "triangles": 20737,
+      "vertices": 14616,
+      "triangles": 20461,
       "materials": [
         "EOTR_Frostveil_Energy",
         "EOTR_Frostveil_Foliage",
@@ -152,7 +152,7 @@
         "EOTR_Frostveil_Terrain",
         "EOTR_Frostveil_Wood"
       ],
-      "sha256": "a772de0dc363a68d20203b90847683fc20a5e84ba213c378b31526336d8031c9"
+      "sha256": "460a8ab3b2bf893d7f84723e60db8df8ab5c9cb6a25593461121e5550374e52c"
     },
     {
       "name": "EOTR_Frostveil_Environment_LOD2",
@@ -161,8 +161,8 @@
       "region": "frostveil",
       "display_name": "The Shattered Crown",
       "lod": "LOD2",
-      "vertices": 5731,
-      "triangles": 9984,
+      "vertices": 9240,
+      "triangles": 9835,
       "materials": [
         "EOTR_Frostveil_Energy",
         "EOTR_Frostveil_Foliage",
@@ -172,7 +172,7 @@
         "EOTR_Frostveil_Terrain",
         "EOTR_Frostveil_Wood"
       ],
-      "sha256": "6b8411ebcaf79f289eea953f78d57eb225547d1f454d849e4c05fd843e2ce6a0"
+      "sha256": "8d5eb4d523c09ee3cd6b2482868c17aa554fc9d9eeaf010d7c629a2e965ab058"
     },
     {
       "name": "EOTR_Frostveil_TerrainCollision",
@@ -181,7 +181,7 @@
       "region": "frostveil",
       "vertices": 3721,
       "triangles": 7200,
-      "sha256": "e96cca78a7a5554f7eb0c26d54e177b983bb20cbfa1ae4a1ca6b63f6133f28f8"
+      "sha256": "5928b8733f69e318c6cbf34ffd7cb653b123fba19290b7943cff7aeb798131f5"
     },
     {
       "name": "EOTR_DrownedMire_Environment_LOD0",
@@ -190,8 +190,8 @@
       "region": "drowned_mire",
       "display_name": "The Drowned Choir",
       "lod": "LOD0",
-      "vertices": 23435,
-      "triangles": 44444,
+      "vertices": 22813,
+      "triangles": 38936,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -201,7 +201,7 @@
         "EOTR_DrownedMire_Water",
         "EOTR_DrownedMire_Wood"
       ],
-      "sha256": "5fb813356e2c3bd6328d8213ff288e77ba60029f770f0b4b01821ee53c466576"
+      "sha256": "25b10f346f6f5ca57fbb406bbdf36b5be33b3b887700e46e58794f25eddb1ec5"
     },
     {
       "name": "EOTR_DrownedMire_Environment_LOD1",
@@ -210,8 +210,8 @@
       "region": "drowned_mire",
       "display_name": "The Drowned Choir",
       "lod": "LOD1",
-      "vertices": 13073,
-      "triangles": 23998,
+      "vertices": 13730,
+      "triangles": 21025,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -221,7 +221,7 @@
         "EOTR_DrownedMire_Water",
         "EOTR_DrownedMire_Wood"
       ],
-      "sha256": "fa9427457997b053812940b27149ef1431804d69797cb7c745abc72ca03888ae"
+      "sha256": "1166817debd7235544f91478905b8ba678de92e75b5e79e5085d665a821a853f"
     },
     {
       "name": "EOTR_DrownedMire_Environment_LOD2",
@@ -230,8 +230,8 @@
       "region": "drowned_mire",
       "display_name": "The Drowned Choir",
       "lod": "LOD2",
-      "vertices": 6811,
-      "triangles": 11509,
+      "vertices": 8237,
+      "triangles": 10110,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -241,7 +241,7 @@
         "EOTR_DrownedMire_Water",
         "EOTR_DrownedMire_Wood"
       ],
-      "sha256": "0de2b15a16db3f3fcb488842ed07e19f083012fce8045c76cab703d213fd2416"
+      "sha256": "951545f5d9cb688f489026d928f663498dc26c80228187b4ef5114de9f03c8d0"
     },
     {
       "name": "EOTR_DrownedMire_TerrainCollision",
@@ -250,7 +250,7 @@
       "region": "drowned_mire",
       "vertices": 3249,
       "triangles": 6272,
-      "sha256": "652418127991748ec9fa44eabd15795dab7a189e0a71ecfdc37bb296e4216115"
+      "sha256": "03f183322796eeb2f9e5f370ca74bcf05ec3aaa2f89205a8058b262e0413e58e"
     },
     {
       "name": "EOTR_HollowCitadel_Environment_LOD0",
@@ -259,8 +259,8 @@
       "region": "hollow_citadel",
       "display_name": "The Hollow Crown",
       "lod": "LOD0",
-      "vertices": 16799,
-      "triangles": 32280,
+      "vertices": 16881,
+      "triangles": 32416,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -270,7 +270,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "92de40dbc68db4b21ed91ad6126188d553f869f0cb843360fc8e53999d672c6c"
+      "sha256": "0e35714c2923b9858d17e778a27ac26e4be4b690ee89ee30a82d4ac980833935"
     },
     {
       "name": "EOTR_HollowCitadel_Environment_LOD1",
@@ -279,8 +279,8 @@
       "region": "hollow_citadel",
       "display_name": "The Hollow Crown",
       "lod": "LOD1",
-      "vertices": 9255,
-      "triangles": 17431,
+      "vertices": 9305,
+      "triangles": 17504,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -290,7 +290,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "72ccc0fe90e36eab4be53468b9c0e236cc22362e045fda70c7d862742f58b13c"
+      "sha256": "7f74aba24d27f9e6dd17242bea8e01193d444bb4eadc2b46b584f3d2bf6e0dd3"
     },
     {
       "name": "EOTR_HollowCitadel_Environment_LOD2",
@@ -299,8 +299,8 @@
       "region": "hollow_citadel",
       "display_name": "The Hollow Crown",
       "lod": "LOD2",
-      "vertices": 4683,
-      "triangles": 8392,
+      "vertices": 4715,
+      "triangles": 8424,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -310,7 +310,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "6385b41eda3e796665ff7aebe22d7451891492c84ba99581ace058499437e4b1"
+      "sha256": "2053fd1170b6aafbee9a19e282ff4e66c0a7037fcd704a98602eae61d0ce02e4"
     },
     {
       "name": "EOTR_HollowCitadel_TerrainCollision",
@@ -319,7 +319,7 @@
       "region": "hollow_citadel",
       "vertices": 3249,
       "triangles": 6272,
-      "sha256": "1b5543e0c7824d1a5638cfe17e30e051862490ee333a86669e9de54a1c2dbb7e"
+      "sha256": "7175367d7f135eb02b22ca8f6c2180aa11f0e916bda0bfcd9e287eff18a76b71"
     }
   ],
   "textures": [
@@ -3686,7 +3686,7 @@
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend",
-    "size_bytes": 8241438,
-    "sha256": "1297b5211e072c2a6d03c3873d99f1b92ff28855a6f933f422a9e55f0f5f3750"
+    "size_bytes": 8107873,
+    "sha256": "9f7d14100834b87d18e9f26d3e42667b2db662cd7c40b377e6d1c3b700f75a10"
   }
 }
