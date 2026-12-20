@@ -174,8 +174,13 @@ def main() -> None:
             "interior occupancy and return position are persisted in world saves")
     require("InteriorPortal" in world_builder and "ExitPortalPosition" in world_builder,
             "region world builder creates paired entry and exit portals")
-    require("INTERIOR_" in interior_catalog and "loc.citadel.ashen_archive" in interior_catalog,
-            "five-region walkable interior catalogue is present")
+    require(interior_catalog.count('new("loc.') == 16 and
+            all(location_id in interior_catalog for location_id in (
+                "loc.verdant.mira", "loc.ember.obsidian_mine",
+                "loc.frost.blueglass_cavern", "loc.mire.sunken_ferry",
+                "loc.citadel.ashen_archive"
+            )),
+            "all sixteen walkable interiors are catalogued across five regions")
 
     activity_catalog = (ROOT / "Scripts/World/WorldInteriorActivityCatalog.cs").read_text(encoding="utf-8")
     require("WorldInteriorActivityComposer.Compose" in world_builder and
