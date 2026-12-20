@@ -147,10 +147,11 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         if (tree.Paused) return false;
 
         _currentNpc = npc;
-        _regionalEventReaction =
-            RegionalNpcReactionCatalog.TryGetCompletedReaction(npc.Id, out DialogueLine eventReaction)
-                ? eventReaction
-                : null;
+        bool hasRegionalEventReaction =
+            RegionalNpcReactionCatalog.TryGetCompletedReaction(npc.Id, out DialogueLine eventReaction);
+        _regionalEventReaction = hasRegionalEventReaction ? eventReaction : null;
+        if (hasRegionalEventReaction)
+            RegionalNpcReactionCatalog.MarkReactionSeen(npc.Id);
         _player = player;
         _player.SetDialoguePresentation(true, this);
         _lineIndex = 0;
