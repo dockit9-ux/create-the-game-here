@@ -1,0 +1,136 @@
+using Godot;
+using EchoesOfTheRift.Systems;
+
+namespace EchoesOfTheRift.UI;
+
+/// <summary>
+/// Localized epilogue presentation shown only after the saved final boss victory.
+/// It stays over gameplay until the player chooses to return to free exploration.
+/// </summary>
+public partial class RiftConvergenceEnding : CanvasLayer
+{
+    public override void _Ready()
+    {
+        Layer = 90;
+        ProcessMode = ProcessModeEnum.Always;
+
+        bool english = !LocaleService.Instance.IsRtl;
+        var backdrop = new ColorRect
+        {
+            Name = "EpilogueBackdrop",
+            Color = new Color(.006f, .009f, .026f, 0f),
+            MouseFilter = Control.MouseFilterEnum.Stop
+        };
+        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(backdrop);
+
+        var panel = new PanelContainer
+        {
+            Name = "EpiloguePanel",
+            AnchorLeft = .09f,
+            AnchorTop = .18f,
+            AnchorRight = .91f,
+            AnchorBottom = .82f,
+            Modulate = new Color(1, 1, 1, 0)
+        };
+        panel.AddThemeStyleboxOverride("panel", BuildPanelStyle());
+        AddChild(panel);
+
+        var margin = new MarginContainer();
+        margin.AddThemeConstantOverride("margin_left", 30);
+        margin.AddThemeConstantOverride("margin_top", 28);
+        margin.AddThemeConstantOverride("margin_right", 30);
+        margin.AddThemeConstantOverride("margin_bottom", 26);
+        panel.AddChild(margin);
+
+        var column = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        column.AddThemeConstantOverride("separation", 20);
+        margin.AddChild(column);
+
+        var chapter = new Label
+        {
+            Text = english ? "THE FIVEFOLD RESONANCE" : "رنين المزارات الخمسة",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Modulate = new Color(.54f, .76f, 1f)
+        };
+        chapter.AddThemeFontSizeOverride("font_size", 19);
+        column.AddChild(chapter);
+
+        var title = new Label
+        {
+            Text = english ? "THE LAST SILENCE" : "صمت الصدع الأخير",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        title.AddThemeFontSizeOverride("font_size", 38);
+        column.AddChild(title);
+
+        var story = new Label
+        {
+            Text = english
+                ? "The Rift fell silent. The five ancient sources began to beat as one, and the lost kingdoms saw their first dawn in an age. The names erased from history were remembered again. Aetheria was no longer waiting for a saviour — it had found its guardian."
+                : "خفت صوت الصدع، وعادت الينابيع الخمسة تنبض كقلب واحد. أشرقت أول شمس على الممالك منذ زمن طويل، وعادت الأسماء التي مُحيت من التاريخ إلى الذاكرة. لم تعد أثيريا تنتظر من ينقذها... فقد وجدت حارسها.",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        story.AddThemeFontSizeOverride("font_size", 23);
+        column.AddChild(story);
+
+        var subtitle = new Label
+        {
+            Text = english
+                ? "The story is complete. The world remains open for exploration."
+                : "اكتملت الحكاية، لكن العالم ما زال مفتوحاً لاستكشافه.",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Modulate = new Color(.76f, .82f, .96f),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        subtitle.AddThemeFontSizeOverride("font_size", 18);
+        column.AddChild(subtitle);
+
+        var continueButton = new Button
+        {
+            Text = english ? "Continue Exploring" : "تابع استكشاف العالم",
+            CustomMinimumSize = new Vector2(260, 58),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter
+        };
+        continueButton.Pressed += () =>
+        {
+            AudioManager.Instance.SetMusicState("explore", 2.0f);
+            QueueFree();
+        };
+        column.AddChild(continueButton);
+
+        Tween reveal = CreateTween();
+        reveal.TweenProperty(backdrop, "color:a", .93f, 1.6)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        reveal.Parallel().TweenProperty(panel, "modulate:a", 1f, 2.0)
+            .SetDelay(.65);
+    }
+
+    private static StyleBoxFlat BuildPanelStyle()
+    {
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color(.018f, .026f, .075f, .96f),
+            BorderColor = new Color(.34f, .54f, .92f, .88f),
+            BorderWidthBottom = 2,
+            BorderWidthLeft = 2,
+            BorderWidthRight = 2,
+            BorderWidthTop = 2,
+            CornerRadiusBottomLeft = 22,
+            CornerRadiusBottomRight = 22,
+            CornerRadiusTopLeft = 22,
+            CornerRadiusTopRight = 22
+        };
+        style.ShadowColor = new Color(.08f, .12f, .45f, .55f);
+        style.ShadowSize = 22;
+        style.ContentMarginLeft = 24;
+        style.ContentMarginRight = 24;
+        style.ContentMarginTop = 24;
+        style.ContentMarginBottom = 24;
+        return style;
+    }
+}

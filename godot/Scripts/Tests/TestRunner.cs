@@ -111,8 +111,8 @@ public partial class TestRunner : Node
         bool trueEndingIsAssignedAfterFivefoldResonance =
             QuestCampaignCatalog.ArePrerequisitesMet("quest.campaign.rift_convergence",
                 new HashSet<string>(StringComparer.Ordinal) { "quest.campaign.final_resonance" }) &&
-            GameCatalog.Quests["quest.campaign.rift_convergence"].Objectives.Single().SignalId ==
-                "world.rift_convergence.completed" &&
+            GameCatalog.Quests["quest.campaign.rift_convergence"].Objectives.Any(objective =>
+                objective.SignalId == "world.rift_convergence.completed") &&
             GameCatalog.NpcById["npc.citadel.orin"].AdditionalQuestIds?.Contains(
                 "quest.campaign.rift_convergence") == true &&
             GameCatalog.Quests["quest.campaign.rift_convergence"].ExperienceReward >= 2500;

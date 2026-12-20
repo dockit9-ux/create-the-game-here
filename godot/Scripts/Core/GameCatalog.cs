@@ -406,7 +406,8 @@ public static class GameCatalog
         new("quest.campaign.rift_convergence", "صمت الصدع الأخير", "The Last Silence",
             "استجاب الصدع للمزارات الخمسة وفتح قلبه الحقيقي. اعبر البوابة الأخيرة، واصمد أمام موجات الحراس، ثم واجه سيد الصدع في صورته النهائية.",
             "The five shrines have awakened the Rift's true heart. Enter the final gate, survive its guardian waves, and face the Rift Sovereign in his final form.",
-            [new("campaign.final.convergence", "world.rift_convergence.completed", "اهزم سيد الصدع في المواجهة الختامية", "Defeat the Rift Sovereign in the final convergence", 1)], 2800, 2200)
+            [new("campaign.final.enter", "world.rift_convergence.started", "اعبر البوابة النهائية", "Enter the final rift gate", 1),
+             new("campaign.final.convergence", "world.rift_convergence.completed", "اهزم سيد الصدع في المواجهة الختامية", "Defeat the Rift Sovereign in the final convergence", 1)], 2800, 2200)
     ];
     public static readonly IReadOnlyDictionary<string, QuestDefinition> Quests =
         new ReadOnlyDictionary<string, QuestDefinition>(QuestList.ToDictionary(q => q.Id));
