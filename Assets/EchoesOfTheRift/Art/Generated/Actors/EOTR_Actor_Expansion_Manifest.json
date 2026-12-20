@@ -41,7 +41,7 @@
         "Walk"
       ],
       "style": "slender",
-      "sha256": "dc7c8d08dcbf1a133e76ad7faf8cdec7465b31a346c5769cc74b3293f0bc7830"
+      "sha256": "1919e0d81fd6333f7ba055d37a3f8eaab8bae7fcd2ccb44acac235bdca6d73e9"
     },
     {
       "id": "stalker",
@@ -72,7 +72,7 @@
         "Walk"
       ],
       "style": "predator",
-      "sha256": "1f042354ddf67a30e4a5dea84be51359c4407923474ae0e1af9ca3521041ce57"
+      "sha256": "ce6750820ef3c845db2775e2cd9b571134747c0a48e180e206131e48a6638c7a"
     },
     {
       "id": "brute",
@@ -103,7 +103,7 @@
         "Walk"
       ],
       "style": "heavy",
-      "sha256": "36dc8227cf74ea26cc921fae69577be5e1a0b98b58b64bf178d797263ca57dd7"
+      "sha256": "e1d3b3a2eaa151d084009e1fa6996a8e56e201e1ac6996d4cc60b01566eb21df"
     },
     {
       "id": "ranger",
@@ -134,7 +134,7 @@
         "Walk"
       ],
       "style": "ranged",
-      "sha256": "e76e86ce8532df876199d1360fbc176cfdc5213665a8cd41ad019005ef49a32c"
+      "sha256": "38448758826c98de4f4cd170c37b89c98ace8ec624d5cd093f025b6e827c982c"
     },
     {
       "id": "wraith",
@@ -165,7 +165,7 @@
         "Walk"
       ],
       "style": "spectral",
-      "sha256": "c778911585a340e93db206a54e35a763ce1f67861b0f0d3b69e4e54b18c8ecb6"
+      "sha256": "830989808685c7604621e74b5668c44c19b45537c75a12095e2813bcd027cbef"
     },
     {
       "id": "arcanist",
@@ -196,7 +196,7 @@
         "Walk"
       ],
       "style": "caster",
-      "sha256": "cb91c331a54f7a5640e15604eeb290a06ade9a053e5dfb5f82cc97a4ddc9642f"
+      "sha256": "ff02d0983137d1fc2cae3823283dc9ed9f0955800bef58d0e412f9ab61f64c7c"
     },
     {
       "id": "skyrake",
@@ -227,7 +227,7 @@
         "Walk"
       ],
       "style": "winged",
-      "sha256": "e15f7faa16c66ac987c9bb4f93d4beca68e4c0ed65a4ba3f8a6571c416a2440f"
+      "sha256": "a881a3b45e13f08c7a6b2fea7a25619df2f9546a9170980c68b15d036d42c70a"
     },
     {
       "id": "lurker",
@@ -258,7 +258,7 @@
         "Walk"
       ],
       "style": "burrow",
-      "sha256": "173af373cffb6799a185604b50bc3f2f3d67ad444621cb859e274d006e38ed34"
+      "sha256": "fa9f10917e3c659e01022bc66f434d69659b86ea8274f4f9cf318c0714ea1a4e"
     },
     {
       "id": "elite_guard",
@@ -289,7 +289,7 @@
         "Walk"
       ],
       "style": "armoured",
-      "sha256": "05df172124aee746a33e8e28948c0ca1020117e06cadea454d95ce8a70a1d840"
+      "sha256": "e086ddfba67b167b0bcb74ac015fb8719416a6905286101e9934597699cd92df"
     },
     {
       "id": "rift_hunter",
@@ -320,7 +320,7 @@
         "Walk"
       ],
       "style": "corrupted",
-      "sha256": "95c32e115e6ac789e3b521b8b9326903dad7bd09681d865f779647676c1e7325"
+      "sha256": "915e6b453d20a190432fffda951b1bd8a1ccd1722d9e62b3f6aa16818a1b40f8"
     },
     {
       "id": "boss.verdant_guardian",
@@ -354,7 +354,7 @@
         "Walk"
       ],
       "style": "colossus",
-      "sha256": "c41981572613d74d6f8a7925d9da395253ba4a97fd8f5f428233054a7d39d224"
+      "sha256": "91501012fb995c20e8bb2014fc470202aea96941cdc284b4e3b50c15ca82e78e"
     },
     {
       "id": "boss.ember_tyrant",
@@ -388,7 +388,7 @@
         "Walk"
       ],
       "style": "infernal",
-      "sha256": "9f1855653725ad5923293d225d1c97d73d0d58733b817d0b5f845afbede5b8c5"
+      "sha256": "9f0815b1eb113ca060075394492072b6c1fcf598c0e042baca6a066397895319"
     },
     {
       "id": "boss.frost_warden",
@@ -422,7 +422,7 @@
         "Walk"
       ],
       "style": "glacial",
-      "sha256": "443c7b72512d754fd7969fc6911e391bab4c8a5bb713fa76e906de36ab18f83a"
+      "sha256": "2fc6ff65066e1811845d7ccbfd181654ce351ab5c80f1f02e7e90bf33625c62b"
     },
     {
       "id": "boss.mire_oracle",
@@ -456,7 +456,7 @@
         "Walk"
       ],
       "style": "oracle",
-      "sha256": "1c0b6adb32a44f8fa36d545b1f5c66a0b383de98a4995b5702233eafbd72af82"
+      "sha256": "5ed00618e8df42e032676b3cb27c31f28fdb9cb98d2b09248268486253f48026"
     },
     {
       "id": "boss.rift_sovereign",
@@ -490,7 +490,7 @@
         "Walk"
       ],
       "style": "sovereign",
-      "sha256": "0b92f84273df09a1dfdfe0bc8c27e08c0efec291e632557c11c85080fdc18b5b"
+      "sha256": "e6038801b9cd110e7931f2874af58823f2aa48b0d6fa50c8f28ee8fb22373c0f"
     },
     {
       "id": "npc.mira",
@@ -513,7 +513,7 @@
         "Work"
       ],
       "style": "keeper",
-      "sha256": "644563f6709c327cc9b634193dad225d725b24e5d2d15a6776e8d6ca6ffb5098"
+      "sha256": "0230cb418d265acbecf81bd3f0a1149232e520671b3a962a22fb609638214df9"
     },
     {
       "id": "npc.rami",
@@ -536,7 +536,7 @@
         "Work"
       ],
       "style": "hunter",
-      "sha256": "ac1db8a49a1ee3004f529e9276a012659d6ecb2b8c11a61b2b73321207a3fbcb"
+      "sha256": "a2aae53cf1bf1f838c0f4001f3e912e683131d18f10afbf6e244f3ef0bff59b6"
     },
     {
       "id": "npc.sahar",
@@ -559,7 +559,7 @@
         "Work"
       ],
       "style": "scholar",
-      "sha256": "2934b65a2060ccec9b0114fc19ee66c9274f1d8005e4e61935cb6d1ad5fe7314"
+      "sha256": "83a601401541246373f14527789ce7a632d26799bc1227c77fe493ae54365283"
     },
     {
       "id": "npc.nabil",
@@ -582,7 +582,7 @@
         "Work"
       ],
       "style": "cartographer",
-      "sha256": "cdcec1ce39796d416e1a09e1176110dc1a4d6a788f0f9dfc177b49052942a64a"
+      "sha256": "48747aa044b3e1ee80abc7dfaabdee7e84d5a8efc78fbecdbdc86975cb007ce7"
     },
     {
       "id": "npc.ember.marek",
@@ -605,7 +605,7 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "e1da4a8a9e6114684f9121588eb71ad1e9e734da43ca7779efb16ba125cae372"
+      "sha256": "186b9825a09f1cd723bbf50600d7cb87c46d01c73cd86ae5e08b21e145704a1e"
     },
     {
       "id": "npc.frost.eira",
@@ -628,7 +628,7 @@
         "Work"
       ],
       "style": "watcher",
-      "sha256": "b03f376133c926304c6f01e399b0835b8aa6fb369103b02ca226e6c4499f95a3"
+      "sha256": "8a1805381d5c67b47141c371babc1e011a8f798e765165c049ec6ba193e25365"
     },
     {
       "id": "npc.mire.salim",
@@ -651,7 +651,7 @@
         "Work"
       ],
       "style": "ferryman",
-      "sha256": "1a55aa6fb0aeb0e1cd8bdfd2fddab15f2b29f7c8e14e4c5d78a97d907f20f831"
+      "sha256": "a8a00fd4865e9691c89d70053cddc97037b8d9c55e5308799452d3eab92def71"
     },
     {
       "id": "npc.citadel.veyra",
@@ -674,7 +674,7 @@
         "Work"
       ],
       "style": "keeper",
-      "sha256": "bee07ca1fef9a2f9f83321082d60bf6278cb404898d05eab1bc745a2cb114f75"
+      "sha256": "3ef6866f4966b5d33876d0f1b9bf37ffe3aeee4e8ff932bc4821035830e996ba"
     },
     {
       "id": "npc.verdant.alen",
@@ -697,7 +697,7 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "8c1dba5fb8943e9e9459e10ca19cda27528506f9a5d8779053c63c55ed022865"
+      "sha256": "fcbd4345fc5b0b39e0128e9f6ce73b3a09afc8765d6fd8770ce658434e2eac80"
     },
     {
       "id": "npc.ember.baran",
@@ -720,7 +720,7 @@
         "Work"
       ],
       "style": "potter",
-      "sha256": "99fbddc80498442f7695a97dd5f9967bf4563a10f3b80878761aec54f5c69f0d"
+      "sha256": "109965346fb7343b5c1ef2c71daf8ab7230c82fc4f28b86c9b2dc54187d63d6c"
     },
     {
       "id": "npc.frost.helia",
@@ -743,7 +743,7 @@
         "Work"
       ],
       "style": "weaver",
-      "sha256": "4a72efe93c2b421ac88f6bb726bcf94a2ebb2ccf64af189d066a1543c2c6fb22"
+      "sha256": "b2dc3bc20a53cf336dfedb1fc4b551a16e101980461dce132609847a7402f60e"
     },
     {
       "id": "npc.mire.sada",
@@ -766,7 +766,7 @@
         "Work"
       ],
       "style": "lantern",
-      "sha256": "db83141ff7b86503924705fdfdbdac720093b46312b152a7b89e910d516fb1ab"
+      "sha256": "0d3b876d02d4a0e47b52685802e0b14c54ada4361b432f05e7488dd2c3c415ec"
     },
     {
       "id": "npc.citadel.orin",
@@ -789,7 +789,7 @@
         "Work"
       ],
       "style": "scribe",
-      "sha256": "89f7fb4abbe066a9f4d34a589468b1ff4caf469a90ce411e17b8ebbdd0f916ef"
+      "sha256": "ddd5aa8e84b128b329fd7a979465e80030cda6909a397ba979083619097b7ae0"
     },
     {
       "id": "merchant.verdant.lina",
@@ -815,7 +815,7 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "f5a1fff6b025cf9840055d4c85e1724e4fa4454add6cd2a4a3a647b40f346440"
+      "sha256": "e7a75a4adaaaf885c47308aa71afb35761bb320b82e560455d457e4e4b4d186e"
     },
     {
       "id": "merchant.ember.tarek",
@@ -841,7 +841,7 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "8ab559b3a941e3ba1d7baa862fec5331414b9dce9bb605c6644683d3b6bb6c58"
+      "sha256": "7b3779e289b45563752a3829776131ad090076ff8bdcbe69eee293941727a776"
     },
     {
       "id": "merchant.frost.edda",
@@ -867,7 +867,7 @@
         "Work"
       ],
       "style": "trader",
-      "sha256": "208e57983a6f3467ede503896c5abd8a5ed7dfb2ce981d34a865ac76217a6908"
+      "sha256": "068176e11b292c4396010ef2b9e8293baf1830511d4630416ee3ade44c3ea028"
     },
     {
       "id": "merchant.mire.nour",
@@ -893,7 +893,7 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "3546bc57330ff2d816e5b4e19e6cdfa4402a770be677c592fedfa023b4db98d6"
+      "sha256": "164f6343d8d4e48512029c50c0fa020712f953ec97da7746bb8458e846dc3e42"
     },
     {
       "id": "merchant.citadel.khal",
@@ -919,12 +919,12 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "4dd7441f202cf6137761e6061cfb59d340bfe9e219aeb6b68427655f3cb81643"
+      "sha256": "96d4d08855d5c11c58f3fa0c935b12bc31d27244d383260f67cf00dee6906379"
     }
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend",
-    "size_bytes": 13338988,
-    "sha256": "f5e0f81a133b99643101134686056a2c7c4dcddd23d6f750e7c9d15478af52dc"
+    "size_bytes": 13377252,
+    "sha256": "c8e574d497933644e5d75c552222117d10f599febd9e0557b7672379e30cdf04"
   }
 }
