@@ -1,0 +1,191 @@
+name: Godot 4.8 C# Source Validation — No APK
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - migration/godot-4.8-csharp
+    paths:
+      - "godot/**"
+      - "Assets/EchoesOfTheRift/Art/Generated/**"
+      - "Tools/Blender/**"
+      - "tests/**"
+      - "Documentation/GODOT_*.md"
+      - ".github/workflows/godot-source-validation.yml"
+      - ".github/workflows/blender-region-expansion.yml"
+  pull_request:
+    branches:
+      - migration/godot-4.8-csharp
+    paths:
+      - "godot/**"
+      - "Assets/EchoesOfTheRift/Art/Generated/**"
+      - "Tools/Blender/**"
+      - "tests/**"
+      - "Documentation/GODOT_*.md"
+      - ".github/workflows/godot-source-validation.yml"
+      - ".github/workflows/blender-region-expansion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-source-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-validation:
+    name: Validate, compile, import and run tests (no Android export)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up .NET 10 with NuGet cache
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: godot/EchoesOfTheRift.csproj
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache immutable Godot 4.8 Mono editor
+        id: godot-mono-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/godot-mono.zip
+            ${{ runner.temp }}/godot-mono
+          key: godot-4.8-stable-mono-linux-x86_64-f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324
+
+      - name: Download pinned Godot Mono editor on cache miss
+        if: steps.godot-mono-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_BASE="https://github.com/godotengine/godot/releases/download/4.8-stable"
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/godot-mono.zip" \
+            "$GODOT_BASE/Godot_v4.8-stable_mono_linux_x86_64.zip"
+          mkdir -p "$RUNNER_TEMP/godot-mono"
+          unzip -q "$RUNNER_TEMP/godot-mono.zip" -d "$RUNNER_TEMP/godot-mono"
+
+      - name: Verify cached Godot checksum and register editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "f470bda737ca82c46049b8a94886f56242652b3d65e3dae40606a34a53d60324  $RUNNER_TEMP/godot-mono.zip" | sha256sum --check
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot-mono" -maxdepth 2 -type f -name 'Godot_v4.8-stable_mono_linux.x86_64' -print -quit)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version | tee "$RUNNER_TEMP/godot-version.txt"
+          grep -q "4.8.stable" "$RUNNER_TEMP/godot-version.txt"
+
+      - name: Validate preserved Unity and Godot migration source
+        run: python3 godot/tools/validate_project.py
+      - name: Audit all 86 Unity runtime and 9 editor source files against Godot
+        run: python3 godot/tools/validate_source_parity.py
+
+      - name: Run repository and release-gate regression tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Restore and compile Godot C# solution
+        run: |
+          set -euo pipefail
+          test -s godot/EchoesOfTheRift.sln
+          dotnet restore godot/EchoesOfTheRift.sln
+          dotnet build godot/EchoesOfTheRift.sln --configuration Debug --no-restore
+
+      - name: Import Godot resources (no export)
+        shell: bash
+        run: |
+          set +e
+          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 600 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          GODOT_IMPORT_EXIT=${PIPESTATUS[0]}
+          set -e
+
+          # Godot 4.8 headless import may emit these two EditorSettings diagnostics
+          # while Android export settings are queried during editor shutdown. They
+          # are accepted only as exact known messages, at most once each, and only
+          # after all required imported FBX-derived scenes are confirmed below.
+          python3 - "$RUNNER_TEMP/godot-import.log" "$GODOT_IMPORT_EXIT" <<'PY'
+          import sys
+          from pathlib import Path
+
+          log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          exit_code = int(sys.argv[2])
+          errors = [line for line in log if "ERROR:" in line]
+          allowed = {
+              'ERROR: EditorSettings not instantiated yet when getting setting "export/android/android_sdk_path".',
+              'ERROR: EditorSettings not instantiated yet when getting setting "export/android/shutdown_adb_on_exit".',
+          }
+
+          unexpected = [line for line in errors if line not in allowed]
+          duplicates = [message for message in allowed if errors.count(message) > 1]
+          if unexpected or duplicates:
+              raise SystemExit(
+                  f"Godot import emitted unexpected errors or duplicate EditorSettings diagnostics: "
+                  f"unexpected={unexpected}, duplicates={duplicates}, all={errors}"
+              )
+          if exit_code != 0 and not errors:
+              raise SystemExit(
+                  f"Godot import exited {exit_code} without one of the two isolated known EditorSettings diagnostics."
+              )
+          if errors:
+              print("Accepted only the exact, isolated Godot headless EditorSettings Android-setting diagnostics.")
+
+          required = [
+              "godot/scenes/generated/characters/EOTR_Hero_RiftAwakening.tscn",
+              "godot/scenes/generated/characters/EOTR_Hero_WildheartAscension.tscn",
+              "godot/scenes/generated/characters/EOTR_Hero_AstralAscendant.tscn",
+              "godot/scenes/generated/characters/EOTR_Hero_RiftSovereign.tscn",
+              "godot/scenes/generated/regions/EOTR_VerdantReach_Art.tscn",
+              "godot/scenes/generated/regions/EOTR_EmberScar_Art.tscn",
+              "godot/scenes/generated/regions/EOTR_Frostveil_Art.tscn",
+              "godot/scenes/generated/regions/EOTR_DrownedMire_Art.tscn",
+              "godot/scenes/generated/regions/EOTR_HollowCitadel_Art.tscn",
+          ]
+          actor_families = {
+              "enemies": ("enemy", ["riftling", "stalker", "brute", "ranger", "wraith", "arcanist",
+                  "skyrake", "lurker", "elite_guard", "rift_hunter"]),
+              "bosses": ("boss", ["boss_verdant_guardian", "boss_ember_tyrant", "boss_frost_warden",
+                  "boss_mire_oracle", "boss_rift_sovereign"]),
+              "npcs": ("npc", ["npc_mira", "npc_rami", "npc_sahar", "npc_nabil",
+                  "npc_ember_marek", "npc_frost_eira", "npc_mire_salim", "npc_citadel_veyra",
+                  "npc_verdant_alen", "npc_ember_baran", "npc_frost_helia", "npc_mire_sada",
+                  "npc_citadel_orin"]),
+              "merchants": ("merchant", ["merchant_verdant_lina", "merchant_ember_tarek", "merchant_frost_edda",
+                  "merchant_mire_nour", "merchant_citadel_khal"]),
+          }
+          for folder, (prefix, ids) in actor_families.items():
+              required.extend(
+                  f"godot/scenes/generated/actors/{folder}/EOTR_{prefix.title()}_{actor_id}.tscn"
+                  for actor_id in ids
+              )
+
+          missing = [path for path in required if not Path(path).is_file() or Path(path).stat().st_size == 0]
+          if missing:
+              raise SystemExit("Godot did not generate all source-derived scenes: " + ", ".join(missing))
+          print(f"Verified {len(required)} source-derived hero, region and actor scenes.")
+          PY
+      - name: Run Godot C# gameplay and save smoke tests (no APK)
+        shell: bash
+        run: |
+          set -o pipefail
+          "$GODOT_BIN" --headless --verbose --path godot res://scenes/test_runner.tscn --quit-after 900 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
+          grep -q "GODOT_TESTS_PASSED=" "$RUNNER_TEMP/godot-tests.log"
+          grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
+          if grep -Eq "SHADER ERROR:|Shader compilation failed\\." "$RUNNER_TEMP/godot-tests.log"; then
+            echo "Godot shader compilation errors are not accepted."
+            exit 1
+          fi
+
+      - name: Assert this validation job never packaged Android binaries
+        run: |
+          test ! -e godot/Builds/Android/EchoesOfTheRift-debug.apk
+          echo "Source validation completed without an APK export."
