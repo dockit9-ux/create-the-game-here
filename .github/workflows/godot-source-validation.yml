@@ -1,13 +1,14 @@
 name: Godot 4.8 C# Source Validation — No APK
 
 on:
-  workflow_run:
-    workflows:
-      - "Blender Five-Region Landmark and Environment Expansion"
-    types:
-      - completed
+  push:
     branches:
       - "feature/aaa-android-visual-gameplay-overhaul"
+    paths:
+      - "godot/**"
+      - "Assets/EchoesOfTheRift/Art/Generated/**"
+      - "tests/**"
+      - "Documentation/GODOT_*.md"
   pull_request:
     branches:
       - migration/godot-4.8-csharp
@@ -28,14 +29,11 @@ concurrency:
 jobs:
   source-validation:
     name: Validate, compile, import and run tests (no Android export)
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref }}
 
       - name: Set up .NET 10 with NuGet cache
         uses: actions/setup-dotnet@v5

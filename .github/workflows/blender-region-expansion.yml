@@ -8,9 +8,6 @@ on:
     paths:
       - "Tools/Blender/generate_region_expansions.py"
       - "Tools/Blender/generate_actor_expansions.py"
-      - "godot/**"
-      - "tests/**"
-      - ".github/workflows/blender-region-expansion.yml"
   workflow_dispatch:
 
 permissions:
