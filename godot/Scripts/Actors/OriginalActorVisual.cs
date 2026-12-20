@@ -139,7 +139,10 @@ public partial class OriginalActorVisual : Node3D
         if (_importedRoot is not null && GodotObject.IsInstanceValid(_importedRoot))
         {
             _importedRoot.ProcessMode = ProcessModeEnum.Disabled;
-            _importedRoot.QueueFree();
+            // This explicit release is used only when a test/preview tears down
+            // an already stopped imported rig. Immediate destruction prevents
+            // orphaned Skeleton3D/BoneAttachment3D nodes from surviving shutdown.
+            _importedRoot.Free();
         }
 
         _importedRoot = null;
