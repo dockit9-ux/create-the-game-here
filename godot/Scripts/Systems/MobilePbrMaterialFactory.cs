@@ -267,6 +267,33 @@ public static class MobilePbrMaterialFactory
             unassignedSurfaceDetails.ToArray());
     }
 
+    public static IReadOnlyList<ShaderMaterial> CollectFoliageMaterials(Node3D artRoot)
+    {
+        if (artRoot is null || !GodotObject.IsInstanceValid(artRoot))
+            throw new ArgumentException("A valid authored region art root is required.", nameof(artRoot));
+
+        var result = new List<ShaderMaterial>();
+        var seenInstanceIds = new HashSet<ulong>();
+        foreach (MeshInstance3D meshInstance in FindDescendants<MeshInstance3D>(artRoot))
+        {
+            Mesh? mesh = meshInstance.Mesh;
+            if (mesh is null)
+                continue;
+
+            for (int surfaceIndex = 0; surfaceIndex < mesh.GetSurfaceCount(); surfaceIndex++)
+            {
+                if (meshInstance.GetSurfaceOverrideMaterial(surfaceIndex) is not ShaderMaterial material ||
+                    material.Shader?.ResourcePath != FoliageShaderPath ||
+                    !seenInstanceIds.Add(material.GetInstanceId()))
+                    continue;
+
+                result.Add(material);
+            }
+        }
+
+        return result;
+    }
+
     private static ShaderMaterial CreateMaterial(
         string regionId,
         string category,
