@@ -169,6 +169,18 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();
 
+        if (!RegionSettlementServiceComposer.ValidateCatalog(out string settlementCatalogueFailure))
+        {
+            Fail("Settlement service catalogue is invalid: " + settlementCatalogueFailure);
+            return;
+        }
+        int settlementServices = RegionSettlementServiceComposer.Compose(this, _region.Id);
+        if (settlementServices != 6)
+        {
+            Fail($"Region '{_region.Id}' must connect all six original settlement buildings; composed {settlementServices}.");
+            return;
+        }
+
         if (!WorldInteriorActivityCatalog.Validate(out string activityFailure))
         {
             Fail("Interior gameplay activity catalogue is invalid: " + activityFailure);

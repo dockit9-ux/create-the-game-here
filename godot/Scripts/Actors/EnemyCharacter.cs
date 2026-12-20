@@ -1000,6 +1000,9 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         ProgressionService.Instance.AddExperience(XpReward);
         if (CurrencyReward > 0) InventoryService.Instance.AddCurrency(CurrencyReward);
         QuestService.Instance.AddProgressBySignal("combat.enemy_defeated");
+        QuestService.Instance.AddProgressBySignal(
+            "combat.enemy_defeated.region." +
+            GameCatalog.NormalizeRegionId(GameState.Instance.CurrentRegion));
         if (IsBoss && !string.IsNullOrEmpty(BossId) &&
             this is not BossCharacter { IsDungeonEchoBoss: true })
             WorldService.Instance.MarkBossDefeated(BossId);

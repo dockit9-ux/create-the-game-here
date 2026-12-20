@@ -101,7 +101,7 @@ def main() -> None:
         "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs", "Scripts/World/WorldInteriorCatalog.cs", "Scripts/World/WorldInteriorPortal.cs",
         "Scripts/Systems/CraftingService.cs", "Scripts/Systems/ShopService.cs",
         "Scripts/World/AmbientVillagerWanderBehaviour.cs",
-        "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs", "Scripts/World/WorldDungeonCatalog.cs", "Scripts/World/WorldInteriorPortal.cs", "Scripts/World/WorldInteriorCatalog.cs", "Scripts/World/WorldInteriorActivityCatalog.cs", "Scripts/World/WorldDungeonCatalog.cs",
+        "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs", "Scripts/World/WorldDungeonCatalog.cs", "Scripts/World/WorldInteriorPortal.cs", "Scripts/World/WorldInteriorCatalog.cs", "Scripts/World/WorldInteriorActivityCatalog.cs", "Scripts/World/RegionSettlementServiceComposer.cs",
         "Scripts/World/EnvironmentalHazard.cs", "Scripts/World/WorldDestructible.cs",
         "Scripts/World/NpcDialogueController.cs", "Scripts/UI/MobileControls.cs",
         "Scripts/UI/GameplayHud.cs", "Scripts/UI/MainMenuController.cs",
@@ -186,6 +186,21 @@ def main() -> None:
     require("WorldInteriorActivityComposer.Compose" in world_builder and
             "WorldInteriorActivityCatalog.Validate" in world_builder,
             "region composition instantiates and validates interior gameplay activities")
+    settlement_composer = (ROOT / "Scripts/World/RegionSettlementServiceComposer.cs").read_text(encoding="utf-8")
+    require("RegionSettlementServiceComposer.ValidateCatalog" in world_builder and
+            "RegionSettlementServiceComposer.Compose(this, _region.Id)" in world_builder and
+            "EOTR_SETTLEMENT_" in settlement_composer and
+            "created.Count != 6" in settlement_composer and
+            "CollisionShape3D" in settlement_composer,
+            "all six imported Blender settlement buildings become collision-backed interactive services in every region")
+    require("InnRest" in settlement_composer and "QuestBoard" in settlement_composer and
+            "CraftingStation" in settlement_composer and "Shopkeeper" in settlement_composer and
+            "Campfire" in settlement_composer,
+            "settlement homes, inns, markets, workshops and watchposts expose real gameplay systems")
+    require("CanAccept(string questId)" in (ROOT / "Scripts/Systems/QuestService.cs").read_text(encoding="utf-8") and
+            "RestAtInn()" in (ROOT / "Scripts/World/WorldInteractable.cs").read_text(encoding="utf-8") and
+            "QuestService.Instance.Accept(QuestId)" in (ROOT / "Scripts/World/WorldInteractable.cs").read_text(encoding="utf-8"),
+            "inn sleep and settlement contract boards persist rest and quest progress")
     require("Definitions.Length < 30" in activity_catalog and
             "PersistentWorldDrop = true" in activity_catalog,
             "interior resource and cache activities use a validated persistent activity catalog")

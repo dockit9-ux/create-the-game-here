@@ -1,4 +1,5 @@
 import ast
+import json
 import unittest
 from pathlib import Path
 
@@ -354,6 +355,42 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("AddMesh(parent", catalog)
         self.assertIn("MeshInstance3D", catalog)
         self.assertIn("SetResourceVisible(false)", read("godot/Scripts/World/WorldInteractable.cs"))
+
+    def test_all_thirty_original_settlement_buildings_are_interactive(self):
+        source = read("Tools/Blender/generate_region_expansions.py")
+        manifest = json.loads(read("Assets/EchoesOfTheRift/Art/Generated/Regions/EOTR_Region_Expansion_Manifest.json"))
+        settlement_assets = [item for item in manifest["assets"] if item["type"] == "landmark-kit"]
+        self.assertEqual(len(settlement_assets), 5)
+        self.assertEqual(sum(item["settlement_building_count"] for item in settlement_assets), 30)
+        composer = read("godot/Scripts/World/RegionSettlementServiceComposer.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        interactable = read("godot/Scripts/World/WorldInteractable.cs")
+        quest_service = read("godot/Scripts/Systems/QuestService.cs")
+        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+        game_catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        self.assertIn("EOTR_SETTLEMENT_", composer)
+        self.assertIn("created.Count != 6", composer)
+        self.assertIn("RegionSettlementServiceComposer.Compose(this, _region.Id)", builder)
+        for kind in (
+            "home", "herbalist", "workshop", "inn", "stall", "watchpost",
+            "smithy", "supply", "warmhouse", "fishery", "stilt_home",
+            "reed_market", "netmaker", "apothecary", "lantern_post",
+            "ruined_home", "blacksmith", "guardhouse", "market",
+        ):
+            self.assertIn(f'["{kind}"]', composer)
+        self.assertIn("InnRest", interactable)
+        self.assertIn("QuestBoard", interactable)
+        self.assertIn("RestAtInn()", interactable)
+        self.assertIn("CanAccept(string questId)", quest_service)
+        self.assertIn("combat.enemy_defeated.region.", enemy)
+        for quest_id in (
+            "quest.settlement.verdant.rift_bounty",
+            "quest.settlement.ember.ash_hunters",
+            "quest.settlement.frost.whiteout",
+            "quest.settlement.mire.lantern_patrol",
+            "quest.settlement.citadel.last_guard",
+        ):
+            self.assertIn(f'"{quest_id}"', game_catalog)
 
     def test_three_dungeons_have_persistent_multifloor_progression(self):
         catalog = read("godot/Scripts/World/WorldDungeonCatalog.cs")

@@ -65,6 +65,15 @@ public partial class TestRunner : Node
         Check(World.RegionalEncounterCatalog.IsValid(out string encounterCatalogFailure),
             "fifteen_original_actor_encounters_are_distributed_three_per_region");
 
+        Check(World.RegionSettlementServiceComposer.ValidateCatalog(out string settlementCatalogFailure),
+            "thirty_original_settlement_buildings_map_to_five_regional_service_networks_and_contract_boards");
+        Check(GameCatalog.Regions.All(region =>
+            World.RegionSettlementServiceComposer.HasRegionalContract(region.Id) &&
+            GameCatalog.Quests.TryGetValue(World.RegionSettlementServiceComposer.RegionalContractId(region.Id), out QuestDefinition? contract) &&
+            contract.Objectives.Count == 1 &&
+            contract.Objectives[0].SignalId == "combat.enemy_defeated.region." + region.Id),
+            "five_settlement_boards_offer_region_scoped_hunts_and_persist_contract_progress");
+
         Check(World.WorldDungeonCatalog.Validate(out string dungeonCatalogFailure),
             "three_original_dungeons_have_three_floors_with_unique_encounters_two_seals_and_treasure_per_floor");
         Check(World.WorldDungeonCatalog.All.All(dungeon =>

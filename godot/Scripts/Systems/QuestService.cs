@@ -18,6 +18,14 @@ public partial class QuestService : Node
 
     public override void _EnterTree() => Instance = this;
 
+    public bool CanAccept(string questId)
+    {
+        string id = GameCatalog.NormalizeQuestId(questId);
+        return GameCatalog.Quests.ContainsKey(id) &&
+            !ActiveQuests.ContainsKey(id) &&
+            !CompletedQuests.Contains(id);
+    }
+
     public bool Accept(string questId)
     {
         string id = GameCatalog.NormalizeQuestId(questId);

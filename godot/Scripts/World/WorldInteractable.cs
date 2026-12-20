@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.World;
 
 public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 {
-    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate, DungeonSigil, DungeonStair }
+    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate, DungeonSigil, DungeonStair, InnRest, QuestBoard }
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
@@ -40,6 +40,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     [Export] public string DungeonId { get; set; } = "";
     [Export] public int DungeonFloor { get; set; }
     [Export] public int DungeonTargetFloor { get; set; }
+    [Export] public string QuestId { get; set; } = "";
     private bool _interacting;
     private bool _doorOpening;
     private bool _leverMoving;
@@ -113,6 +114,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.DungeonSigil => IsDungeonActivityActive() &&
                 !WorldPersistentState.Instance.IsMechanismActivated(Identifier),
             InteractableKind.DungeonStair => IsDungeonActivityActive(),
+            InteractableKind.InnRest => CanRestAtInn(),
+            InteractableKind.QuestBoard => QuestService.Instance.CanAccept(QuestId),
             InteractableKind.RegionGate => CanEnterRegion(),
             InteractableKind.CraftingStation => !CraftingService.Instance.IsOpen &&
                 !ShopService.Instance.IsOpen,
@@ -160,8 +163,38 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.DungeonSigil => english ? "Activate floor seal" : "فعّل ختم الطابق",
             InteractableKind.DungeonStair when !IsDungeonActivityActive() => "",
             InteractableKind.DungeonStair => GetDungeonStairPrompt(english),
+            InteractableKind.InnRest => GetInnRestPrompt(english),
+            InteractableKind.QuestBoard => GetQuestBoardPrompt(english),
             _ => ""
         };
+    }
+
+    private bool CanRestAtInn()
+    {
+        float hour = WorldService.Instance.WorldTimeHours;
+        bool night = hour >= 19f || hour < 5.5f;
+        bool needsRecovery = GameState.Instance.Health < GameState.Instance.MaxHealth ||
+            GameState.Instance.Energy < GameState.Instance.MaxEnergy ||
+            GameState.Instance.Stamina < GameState.Instance.MaxStamina;
+        return night || needsRecovery;
+    }
+
+    private string GetInnRestPrompt(bool english)
+    {
+        bool night = WorldService.Instance.WorldTimeHours >= 19f ||
+            WorldService.Instance.WorldTimeHours < 5.5f;
+        return night
+            ? (english ? "Sleep until dawn and fully recover" : "نم حتى الفجر واستعد عافيتك بالكامل")
+            : (english ? "Rest at the inn and recover" : "استرح في النُزل واستعد عافيتك");
+    }
+
+    private string GetQuestBoardPrompt(bool english)
+    {
+        if (!QuestService.Instance.CanAccept(QuestId) ||
+            !GameCatalog.Quests.TryGetValue(GameCatalog.NormalizeQuestId(QuestId), out QuestDefinition? quest))
+            return "";
+        string title = english ? quest.NameEn : quest.NameAr;
+        return english ? "Accept contract: " + title : "اقبل العقد: " + title;
     }
 
     private bool NeedsCampfireRest() =>
@@ -193,7 +226,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             _ => english ? "Blacksmith" : "الحداد"
         };
         string name = english ? ShopkeeperNameEnglish : ShopkeeperNameArabic;
-        return english ? "Talk to " + name + " • " + role : "تحدث مع " + name + " • " + role;
+        return english ? "Open " + name + " • " + role : "افتح " + name + " • " + role;
     }
 
     public bool Interact(PlayerCharacter player)
@@ -215,6 +248,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 ShopkeeperRoleId, ShopkeeperNameArabic, ShopkeeperNameEnglish),
             InteractableKind.DungeonSigil => ActivateDungeonSigil(),
             InteractableKind.DungeonStair => AdvanceDungeonFloor(player),
+            InteractableKind.InnRest => RestAtInn(),
+            InteractableKind.QuestBoard => QuestService.Instance.Accept(QuestId),
             _ => false
         };
         _interacting = false;
@@ -225,6 +260,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 InteractableKind.Chest => "chest_open",
                 InteractableKind.Shrine => "discovery",
                 InteractableKind.Shopkeeper or InteractableKind.CraftingStation => "ui_confirm",
+                InteractableKind.InnRest or InteractableKind.QuestBoard => "ui_confirm",
                 InteractableKind.RegionGate => "discovery",
                 _ => "ui_confirm"
             };
@@ -439,6 +475,26 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         QuestService.Instance.AddProgressBySignal("world.campfire_used");
         if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
             GD.PushWarning($"Campfire '{Identifier}' was used, but the checkpoint could not be written.");
+        return true;
+    }
+
+    private bool RestAtInn()
+    {
+        if (!CanRestAtInn())
+            return false;
+
+        GameState state = GameState.Instance;
+        state.Heal(state.MaxHealth);
+        state.RestoreEnergy(state.MaxEnergy);
+        state.Stamina = state.MaxStamina;
+
+        float hour = WorldService.Instance.WorldTimeHours;
+        if (hour >= 19f || hour < 5.5f)
+            WorldService.Instance.WorldTimeHours = 6f;
+
+        QuestService.Instance.AddProgressBySignal("world.inn_used");
+        if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
+            GD.PushWarning($"Inn '{Identifier}' was used, but the checkpoint could not be written.");
         return true;
     }
 

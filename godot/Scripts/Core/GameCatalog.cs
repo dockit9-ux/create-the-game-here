@@ -338,7 +338,27 @@ public static class GameCatalog
             "The watcher's names have vanished from the records. Search the archive and activate the seal mechanism to learn who erased them.",
             [new("orin.find_archive", "world.location_discovered.loc.citadel.ashen_archive", "اكتشف أرشيف الرماد", "Discover the Ashen Archive", 1),
              new("orin.activate_mechanism", "world.mechanism_activated", "فعّل آلية أثرية واحدة", "Activate one ancient mechanism", 1),
-             new("orin.clear_archive", "world.dungeon.completed.dungeon.citadel.ashen_archive", "أكمل دهاليز أرشيف الرماد واجمع سجلاته", "Complete the Ashen Archive Descent and recover its records", 1)], 260, 220)
+             new("orin.clear_archive", "world.dungeon.completed.dungeon.citadel.ashen_archive", "أكمل دهاليز أرشيف الرماد واجمع سجلاته", "Complete the Ashen Archive Descent and recover its records", 1)], 260, 220),
+        new("quest.settlement.verdant.rift_bounty", "عقد حراسة الغابة", "Verdant Watch Bounty",
+            "تحتاج دورية الحراسة إلى تخفيف أعداد مخلوقات الصدع حول القرية. عد إلى اللوحة بعد إتمام المهمة لتحصيل مكافأتك.",
+            "The watch patrol needs the Rift creatures around the settlement thinned. Return to the board after the hunt to claim your reward.",
+            [new("verdant_bounty.defeat", "combat.enemy_defeated.region.verdant_reach", "اهزم ثلاثة أعداء في الغابة", "Defeat three enemies in Verdant Reach", 3)], 95, 85),
+        new("quest.settlement.ember.ash_hunters", "صيادو ندبة الجمر", "Ash Scar Hunt",
+            "تخرج المخلوقات من شقوق الرماد قرب المساكن. أوقف أربعة منها قبل أن تصل إلى الورش.",
+            "Creatures are emerging from ash fissures near the homes. Stop four before they reach the workshops.",
+            [new("ember_bounty.defeat", "combat.enemy_defeated.region.ember_scar", "اهزم أربعة أعداء في ندبة الجمر", "Defeat four enemies in Ember Scar", 4)], 120, 105),
+        new("quest.settlement.frost.whiteout", "حراس العاصفة البيضاء", "Whiteout Wardens",
+            "لا تستطيع دورية فروستفيل حماية الخانة والأسواق مع تزايد المخلوقات. ساعدهم في تأمين الطريق.",
+            "Frostveil's patrol cannot protect the warmhouses and market as the creatures gather. Secure the route.",
+            [new("frost_bounty.defeat", "combat.enemy_defeated.region.frostveil", "اهزم أربعة أعداء في فروستفيل", "Defeat four enemies in Frostveil", 4)], 135, 120),
+        new("quest.settlement.mire.lantern_patrol", "دورية الفوانيس", "Lantern Patrol",
+            "تخفت الفوانيس على الممرات الطينية كلما اقتربت مخلوقات الصدع. أعد الأمان إلى السوق والمنازل.",
+            "The lanterns along the mud paths dim whenever Rift creatures approach. Make the market and homes safe again.",
+            [new("mire_bounty.defeat", "combat.enemy_defeated.region.drowned_mire", "اهزم أربعة أعداء في المستنقع", "Defeat four enemies in the Drowned Mire", 4)], 150, 135),
+        new("quest.settlement.citadel.last_guard", "آخر نوبة حراسة", "The Last Watch",
+            "لم يبق في الحرس إلا القليل. أزل خطر المخلوقات حول السوق والحامية قبل حلول الليل.",
+            "Only a few guards remain. Remove the creature threat around the market and garrison before nightfall.",
+            [new("citadel_bounty.defeat", "combat.enemy_defeated.region.hollow_citadel", "اهزم خمسة أعداء في القلعة الجوفاء", "Defeat five enemies in the Hollow Citadel", 5)], 180, 160)
     ];
     public static readonly IReadOnlyDictionary<string, QuestDefinition> Quests =
         new ReadOnlyDictionary<string, QuestDefinition>(QuestList.ToDictionary(q => q.Id));
