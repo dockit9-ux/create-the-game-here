@@ -44,6 +44,7 @@ public static class MobilePbrMaterialFactory
         int CrystalSurfaces,
         int FoliageSurfaces,
         int WaterSurfaces,
+        int ExcludedCollisionMeshes,
         string[] UnassignedSurfaceDetails)
     {
         public int UnassignedSurfaces => UnassignedSurfaceDetails?.Length ?? Math.Max(0, Surfaces - AppliedSurfaces);
@@ -197,10 +198,20 @@ public static class MobilePbrMaterialFactory
         int crystalCount = 0;
         int foliageCount = 0;
         int waterCount = 0;
+        int excludedCollisionMeshes = 0;
         var unassignedSurfaceDetails = new List<string>();
 
         foreach (MeshInstance3D meshInstance in FindDescendants<MeshInstance3D>(artRoot))
         {
+            // The terrain collider is a physics-only duplicate. It is never part
+            // of the visible PBR material pass and must not count as an unassigned
+            // render surface.
+            if (meshInstance.Name.ToString().Contains("TerrainCollision", StringComparison.OrdinalIgnoreCase))
+            {
+                excludedCollisionMeshes++;
+                continue;
+            }
+
             Mesh? mesh = meshInstance.Mesh;
             if (mesh is null)
                 continue;
@@ -252,7 +263,8 @@ public static class MobilePbrMaterialFactory
         return new ApplicationSummary(
             meshes, surfaces, applied,
             terrainCount, stoneCount, woodCount, metalCount,
-            crystalCount, foliageCount, waterCount, unassignedSurfaceDetails.ToArray());
+            crystalCount, foliageCount, waterCount, excludedCollisionMeshes,
+            unassignedSurfaceDetails.ToArray());
     }
 
     private static ShaderMaterial CreateMaterial(
