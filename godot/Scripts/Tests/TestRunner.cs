@@ -433,17 +433,7 @@ public partial class TestRunner : Node
             // Stop rig animation tracks before removing imported skeleton/mesh nodes.
             // The headless DummyRenderer otherwise retains animation dependencies
             // while deferred scene-tree deletion is in flight.
-            foreach (Actors.OriginalActorVisual actorVisual in
-                FindDescendants<Actors.OriginalActorVisual>(populationHost))
-            {
-                actorVisual.Stop();
-                actorVisual.ProcessMode = Node.ProcessModeEnum.Disabled;
-            }
-            foreach (AnimationPlayer animationPlayer in FindDescendants<AnimationPlayer>(populationHost))
-            {
-                animationPlayer.Stop();
-                animationPlayer.ProcessMode = Node.ProcessModeEnum.Disabled;
-            }
+            ReleaseImportedActorResources(populationHost);
             populationHost.ProcessMode = Node.ProcessModeEnum.Disabled;
             populationHost.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -1510,7 +1500,9 @@ public partial class TestRunner : Node
         }
         finally
         {
-            instance.QueueFree();
+            // This dependency-only instance intentionally never entered the tree.
+            // Free it immediately rather than queueing a deletion for a detached node.
+            instance.Free();
         }
     }
 
@@ -1729,19 +1721,38 @@ public partial class TestRunner : Node
         // Stop every imported animation before the actor leaves the tree. This
         // clears live track activity on Skeleton3D/BoneAttachment3D and lets the
         // DummyRenderer release its mesh dependencies during deferred deletion.
-        visual.Stop();
-        visual.ProcessMode = Node.ProcessModeEnum.Disabled;
-        foreach (AnimationPlayer animationPlayer in FindDescendants<AnimationPlayer>(host))
-        {
-            animationPlayer.Stop();
-            animationPlayer.ProcessMode = Node.ProcessModeEnum.Disabled;
-        }
+        ReleaseImportedActorResources(host);
         host.ProcessMode = Node.ProcessModeEnum.Disabled;
         host.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;
+    }
+
+    private static void ReleaseImportedActorResources(Node root)
+    {
+        foreach (Actors.OriginalActorVisual visual in
+            FindDescendants<Actors.OriginalActorVisual>(root))
+        {
+            visual.ReleaseImportedScene();
+            visual.ProcessMode = Node.ProcessModeEnum.Disabled;
+        }
+
+        // Imported FBX scenes may include more than one AnimationPlayer per actor.
+        // Clear every remaining track cache before the host is removed.
+        foreach (AnimationPlayer animationPlayer in FindDescendants<AnimationPlayer>(root))
+        {
+            animationPlayer.Stop();
+            animationPlayer.ClearCaches();
+            animationPlayer.ProcessMode = Node.ProcessModeEnum.Disabled;
+        }
+
+        foreach (AnimationTree animationTree in FindDescendants<AnimationTree>(root))
+        {
+            animationTree.Active = false;
+            animationTree.ProcessMode = Node.ProcessModeEnum.Disabled;
+        }
     }
 
     private bool TestGeneratedHeroScene(string resourcePath)
