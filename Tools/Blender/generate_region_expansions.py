@@ -160,7 +160,7 @@ def _save_float_image(name, filepath, resolution, pixels, non_color=False):
     image = bpy.data.images.new(name, width=resolution, height=resolution, alpha=False, float_buffer=False)
     image.pixels.foreach_set(array("f", pixels))
     image.update()
-    image.filepath_raw = str(filepath)
+    image.filepath_raw = str(filepath.resolve())
     image.file_format = "PNG"
     if non_color:
         try:
@@ -178,7 +178,8 @@ def _save_float_image(name, filepath, resolution, pixels, non_color=False):
 
 def png_channel_statistics(filepath, non_color=False):
     """Read the saved PNG back and report RGB min/max/stddev after disk encoding."""
-    check_image = bpy.data.images.load(str(filepath), check_existing=False)
+    resolved_path = Path(filepath).resolve()
+    check_image = bpy.data.images.load(str(resolved_path), check_existing=False)
     try:
         if non_color:
             try:
