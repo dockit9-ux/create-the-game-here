@@ -5,8 +5,8 @@ using EchoesOfTheRift.Systems;
 namespace EchoesOfTheRift.World;
 
 /// <summary>
-/// Drives time of day and regional atmospheric parameters using the already-imported world.
-/// Weather presentation is lighting/fog only until original weather VFX/audio assets are available.
+/// Drives the active region's day/night, regional sky palette, cloud motion and weather response.
+/// Particle profiles are supplied by RegionalWeatherFx; authored weather audio and surface response remain separate acceptance items.
 /// </summary>
 public partial class WorldAtmosphere : Node
 {
@@ -22,7 +22,6 @@ public partial class WorldAtmosphere : Node
     private double _skyUpdateClock;
     private Vector2 _skyWindOffset;
     private float _lastSkyDayFactor = -1f;
-    private float _lastSkySunStrength = -1f;
     private Vector3 _lastSkySunDirection = Vector3.Zero;
     private string _lastSkyWeather = "";
 
@@ -142,7 +141,6 @@ public partial class WorldAtmosphere : Node
             _lastSkyDayFactor = skyDayFactor;
             _skyMaterial.SetShaderParameter("day_factor", skyDayFactor);
             _skyMaterial.SetShaderParameter("sun_strength", .15f + daylight * .95f);
-            _lastSkySunStrength = .15f + daylight * .95f;
         }
         _environment.AmbientLightColor = region.FogColor.Darkened(.2f).Lerp(region.AmbientColor, daylight);
         _environment.AmbientLightEnergy = .16f + daylight * .62f + twilight * .08f;
