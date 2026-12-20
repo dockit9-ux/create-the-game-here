@@ -180,6 +180,10 @@ jobs:
           "$GODOT_BIN" --headless --path godot res://scenes/test_runner.tscn --quit-after 15 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
           grep -q "GODOT_TESTS_PASSED=" "$RUNNER_TEMP/godot-tests.log"
           grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
+          if grep -Eq "SHADER ERROR:|Shader compilation failed\\." "$RUNNER_TEMP/godot-tests.log"; then
+            echo "Godot shader compilation errors are not accepted."
+            exit 1
+          fi
 
       - name: Assert this validation job never packaged Android binaries
         run: |
