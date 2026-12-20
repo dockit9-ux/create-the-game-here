@@ -156,7 +156,10 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             {
                 Name = "FoliageInteractionController"
             };
-            foliageInteraction.Configure(foliageMaterials, GameState.Instance.PlayerPosition);
+            foliageInteraction.Configure(
+                foliageMaterials,
+                GameState.Instance.PlayerPosition,
+                WorldService.Instance.CurrentWeather);
             AddChild(foliageInteraction);
             GD.Print($"[EOTR][FOLIAGE] {_region.Id}: " +
                 $"{foliageMaterials.Count} shared foliage materials have wind and player proximity bending.");
