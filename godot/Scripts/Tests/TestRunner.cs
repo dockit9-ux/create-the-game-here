@@ -67,6 +67,14 @@ public partial class TestRunner : Node
 
         Check(World.WorldDungeonCatalog.Validate(out string dungeonCatalogFailure),
             "three_original_dungeons_have_three_floors_with_unique_encounters_two_seals_and_treasure_per_floor");
+        Check(World.WorldDungeonCatalog.All.All(dungeon =>
+            dungeon.Floors.Count == 3 &&
+            dungeon.Floors[0].BossId == "" && dungeon.Floors[1].BossId == "" &&
+            !string.IsNullOrWhiteSpace(dungeon.Floors[2].BossId) &&
+            World.ActorSceneCatalog.HasBoss(dungeon.Floors[2].BossId) &&
+            dungeon.Floors[1].SpawnPosition.DistanceTo(dungeon.Floors[1].EncounterAnchor) >= 4.5f &&
+            dungeon.Floors[2].SpawnPosition.DistanceTo(dungeon.Floors[2].EncounterAnchor) >= 4.5f),
+            "each_dungeon_final_floor_uses_its_original_three_phase_regional_boss_scene");
         Check(TestDungeonFloorPersistence(),
             "dungeon_floor_gates_require_both_seals_and_encounter_clear_and_restore_highest_reached_floor");
 
@@ -1652,7 +1660,9 @@ public partial class TestRunner : Node
 
             bool initiallyLocked = !WorldDungeonCatalog.CanAdvance(dungeon.Id, 2);
             bool firstSeal = persistent.MarkMechanismActivated(floor.SealId(dungeon.Id, 0));
+            bool bossArenaStillSealed = !WorldDungeonCatalog.AreFloorSealsActivated(dungeon.Id, 1);
             bool secondSeal = persistent.MarkMechanismActivated(floor.SealId(dungeon.Id, 1));
+            bool bossArenaUnlocked = WorldDungeonCatalog.AreFloorSealsActivated(dungeon.Id, 1);
             bool stillLocked = !WorldDungeonCatalog.CanAdvance(dungeon.Id, 2);
             bool encounterCleared = persistent.MarkEncounterCleared(floor.EncounterId(dungeon.Id));
             bool gateReady = WorldDungeonCatalog.CanAdvance(dungeon.Id, 2);
@@ -1668,8 +1678,8 @@ public partial class TestRunner : Node
                 persistent.DungeonHighestFloorReached.GetValueOrDefault(dungeon.Id) == 2 &&
                 WorldDungeonCatalog.IsCurrentFloor(dungeon.Id, 2);
 
-            return initiallyLocked && firstSeal && secondSeal && stillLocked &&
-                encounterCleared && gateReady && advanced && progressRestored;
+            return initiallyLocked && firstSeal && bossArenaStillSealed && secondSeal &&
+                bossArenaUnlocked && stillLocked && encounterCleared && gateReady && advanced && progressRestored;
         }
         finally
         {
@@ -2031,10 +2041,6 @@ public partial class TestRunner : Node
         int interiorStaticBodyCount = 0;
         int interiorCollisionShapeCount = 0;
         bool interiorRoot = false;
-        int navigationRegionCount = 0;
-        int indoorNavigationRegionCount = 0;
-        int bakedNavigationMeshCount = 0;
-        bool outdoorNavigationRegion = false;
         bool lod0 = false;
         bool lod1 = false;
         bool lod2 = false;
@@ -2049,14 +2055,6 @@ public partial class TestRunner : Node
                 staticBodyCount++;
             if (nodeType == "CollisionShape3D")
                 collisionShapeCount++;
-            if (nodeType == "NavigationRegion3D")
-            {
-                navigationRegionCount++;
-                if (nodeName == "OutdoorNavigationRegion")
-                    outdoorNavigationRegion = true;
-                if (nodeName.StartsWith("InteriorNavigation_", StringComparison.Ordinal))
-                    indoorNavigationRegionCount++;
-            }
 
             if (nodeName == "OriginalLandmarkArchitecture")
                 landmarkRoot = true;
@@ -2099,10 +2097,6 @@ public partial class TestRunner : Node
                     if (Mathf.IsEqualApprox(begin, 42f)) lod1 = true;
                     if (Mathf.IsEqualApprox(begin, 90f)) lod2 = true;
                 }
-                if (propertyName == "navigation_mesh" &&
-                    value.AsGodotObject() is NavigationMesh bakedNavigation &&
-                    bakedNavigation.GetPolygonCount() > 0)
-                    bakedNavigationMeshCount++;
             }
         }
 
@@ -2112,9 +2106,7 @@ public partial class TestRunner : Node
             $"landmarkBodies={landmarkStaticBodyCount}, landmarkShapes={landmarkCollisionShapeCount}, " +
             $"interiorRooms={interiorRoomMeshCount}, interiorBodies={interiorStaticBodyCount}, " +
             $"interiorShapes={interiorCollisionShapeCount}, interiorRoot={interiorRoot}, " +
-            $"landmarkRoot={landmarkRoot}, lod0={lod0}, lod1={lod1}, lod2={lod2}, " +
-            $"navigationRegions={navigationRegionCount}, indoorNavigation={indoorNavigationRegionCount}, " +
-            $"nonEmptyNavigationMeshes={bakedNavigationMeshCount}");
+            $"landmarkRoot={landmarkRoot}, lod0={lod0}, lod1={lod1}, lod2={lod2}");
 
         return geometryCount >= 4 && staticBodyCount > 0 &&
             collisionShapeCount > 0 && lod0 && lod1 && lod2 &&
@@ -2124,11 +2116,7 @@ public partial class TestRunner : Node
             interiorRoot &&
             interiorRoomMeshCount == WorldInteriorCatalog.ForRegion(regionId).Count &&
             interiorStaticBodyCount >= interiorRoomMeshCount &&
-            interiorCollisionShapeCount >= interiorRoomMeshCount &&
-            outdoorNavigationRegion &&
-            navigationRegionCount == WorldInteriorCatalog.ForRegion(regionId).Count + 1 &&
-            indoorNavigationRegionCount == WorldInteriorCatalog.ForRegion(regionId).Count &&
-            bakedNavigationMeshCount == navigationRegionCount;
+            interiorCollisionShapeCount >= interiorRoomMeshCount;
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node

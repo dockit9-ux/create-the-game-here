@@ -19,6 +19,9 @@ public partial class BossCharacter : EnemyCharacter
     public static event Action<BossCharacter>? BossRemoved;
 
     [Export] public int BossPhaseCount { get; set; } = 3;
+    [Export] public bool IsDungeonEchoBoss { get; set; }
+    [Export(PropertyHint.Range, "1,2.5,0.05")] public float DungeonEchoHealthMultiplier { get; set; } = 1.3f;
+    [Export(PropertyHint.Range, "1,1.5,0.05")] public float DungeonEchoDamageMultiplier { get; set; } = 1.12f;
     public int CurrentPhase => _phaseIndex + 1;
     public int PhaseIndex => _phaseIndex;
     public BossDefinition? Definition => _definition;
@@ -43,7 +46,7 @@ public partial class BossCharacter : EnemyCharacter
         }
 
         ApplyDefinition(_definition);
-        if (WorldService.Instance.CompletedBosses.Contains(_definition.Id))
+        if (!IsDungeonEchoBoss && WorldService.Instance.CompletedBosses.Contains(_definition.Id))
         {
             _phaseIndex = 3;
             Health = 0;
@@ -68,16 +71,19 @@ public partial class BossCharacter : EnemyCharacter
     private void ApplyDefinition(BossDefinition definition)
     {
         BossId = definition.Id;
-        DisplayName = LocaleService.Instance.IsRtl ? definition.NameAr : definition.NameEn;
-        MaxHealth = Health = definition.Health;
-        MoveSpeed = definition.Speed;
-        AttackDamage = Math.Max(AttackDamage, 18f);
+        DisplayName = IsDungeonEchoBoss
+            ? (LocaleService.Instance.IsRtl ? "صدى " + definition.NameAr : "Echo of " + definition.NameEn)
+            : (LocaleService.Instance.IsRtl ? definition.NameAr : definition.NameEn);
+        float echoHealth = IsDungeonEchoBoss ? Math.Max(1f, DungeonEchoHealthMultiplier) : 1f;
+        MaxHealth = Health = definition.Health * echoHealth;
+        MoveSpeed = definition.Speed * (IsDungeonEchoBoss ? 1.04f : 1f);
+        AttackDamage = Math.Max(AttackDamage, 18f) * (IsDungeonEchoBoss ? DungeonEchoDamageMultiplier : 1f);
         // Source BossBrain accepts authored patterns across a 0-20m selection envelope.
         AttackRange = 20f;
         AggroRange = 45f;
         DisengageRange = 48f;
-        XpReward = definition.ExperienceReward;
-        CurrencyReward = 0;
+        XpReward = (int)MathF.Round(definition.ExperienceReward * (IsDungeonEchoBoss ? 1.15f : 1f));
+        CurrencyReward = IsDungeonEchoBoss ? 120 : 0;
         BossPhaseCount = definition.PhaseCount;
         ThinkInterval = .18f;
         RefreshMaterial();
@@ -150,7 +156,8 @@ public partial class BossCharacter : EnemyCharacter
         Vector3 offset = playerPosition - GlobalPosition;
         offset.Y = 0;
         float distance = offset.Length();
-        float phaseDamage = BossTuning.DamageMultiplier(_phaseIndex);
+        float phaseDamage = BossTuning.DamageMultiplier(_phaseIndex) *
+            (IsDungeonEchoBoss ? DungeonEchoDamageMultiplier : 1f);
 
         switch (pattern.Style)
         {
@@ -340,7 +347,7 @@ public partial class BossCharacter : EnemyCharacter
         _pendingPattern = null;
         ClearTelegraph();
         base.Die();
-        if (_definition is not null)
+        if (_definition is not null && !IsDungeonEchoBoss)
             QuestService.Instance.AddProgressBySignal("boss." + _definition.RegionId + ".defeated");
     }
 

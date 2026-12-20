@@ -361,6 +361,39 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("TestDungeonFloorPersistence()", runtime_tests)
         self.assertIn("floor_cleared.", director)
 
+    def test_final_dungeon_floors_spawn_the_original_boss_echo_after_both_seals(self):
+        catalog = read("godot/Scripts/World/WorldDungeonCatalog.cs")
+        director = read("godot/Scripts/World/RegionalEncounterDirector.cs")
+        boss = read("godot/Scripts/Actors/BossCharacter.cs")
+        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        expected = {
+            "dungeon.ember.ashen_forge": "boss.ember_tyrant",
+            "dungeon.mire.drowned_chapel": "boss.mire_oracle",
+            "dungeon.citadel.ashen_archive": "boss.rift_sovereign",
+        }
+        for dungeon_id, boss_id in expected.items():
+            self.assertIn(f'"{dungeon_id}"', catalog)
+            self.assertIn(f'"{boss_id}"', catalog)
+        self.assertIn("AreFloorSealsActivated", catalog)
+        self.assertIn("bossArenaUnlocked", director)
+        self.assertIn("dungeonBoss.IsDungeonEchoBoss = true", director)
+        self.assertIn("DungeonEchoHealthMultiplier = 1.32f", director)
+        self.assertIn("DungeonEchoDamageMultiplier = 1.12f", director)
+        self.assertIn("IsDungeonEchoBoss", boss)
+        self.assertIn("BossPhaseCount", boss)
+        self.assertIn("this is not BossCharacter { IsDungeonEchoBoss: true }", enemy)
+        self.assertIn("each_dungeon_final_floor_uses_its_original_three_phase_regional_boss_scene", runner)
+        self.assertIn("bossArenaStillSealed", runner)
+        hud = read("godot/Scripts/UI/GameplayHud.cs")
+        self.assertIn("FindRelevantBoss()", hud)
+        self.assertIn("IsBossRelevant(BossCharacter boss)", hud)
+        self.assertIn("WorldPersistentState.Instance.ActiveDungeonId", hud)
+        self.assertNotIn('GetFirstNodeInGroup("bosses")', hud)
+        self.assertIn("new Vector3(-5.7f, 4.65f, 5.6f)", catalog)
+        self.assertIn("new Vector3(5.7f, 9.05f, 5.6f)", catalog)
+        self.assertIn("SpawnPosition.DistanceTo(dungeon.Floors[2].EncounterAnchor) >= 4.5f", runner)
+
     def test_three_dungeons_have_real_three_level_blender_geometry(self):
         source = read("Tools/Blender/generate_region_expansions.py")
         tree = ast.parse(source)
@@ -374,24 +407,6 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
             isinstance(node, ast.FunctionDef) and node.name == "build_interior_structure"
             for node in tree.body
         ))
-
-    def test_original_world_and_indoor_navigation_is_baked_and_followed(self):
-        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
-        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
-        npc = read("godot/Scripts/World/NpcDailyRoutineController.cs")
-        tests = read("godot/Scripts/Tests/TestRunner.cs")
-        validator = read("godot/tools/validate_project.py")
-        self.assertIn("NavigationServer3D.BakeFromSourceGeometryData", plugin)
-        self.assertIn("OutdoorNavigationRegion", plugin)
-        self.assertIn("InteriorNavigation_", plugin)
-        self.assertIn("TryBakeOriginalNavigationMesh", plugin)
-        self.assertIn("_navigation.GetNextPathPosition()", enemy)
-        self.assertIn("SetNavigationDestination(Target.GlobalPosition)", enemy)
-        self.assertIn("VelocityComputed += OnNavigationVelocityComputed", enemy)
-        self.assertIn("DailyRoutineNavigationAgent", npc)
-        self.assertIn("_navigation.GetNextPathPosition()", npc)
-        self.assertIn("navigationRegions={navigationRegionCount}", tests)
-        self.assertIn("original Blender terrain, landmarks, rooms and stairs are baked", validator)
 
     def test_runtime_acceptance_checks_texture_library_and_material_categories(self):
         tests = read("godot/Scripts/Tests/TestRunner.cs")

@@ -16,7 +16,8 @@ public sealed record WorldDungeonFloorDefinition(
     string[] EnemyArchetypes,
     string RewardItemId,
     int RewardQuantity,
-    int CurrencyReward)
+    int CurrencyReward,
+    string BossId = "")
 {
     public string EncounterId(string dungeonId) => $"{dungeonId}.floor.{Index}.encounter";
     public string SealId(string dungeonId, int sealIndex) =>
@@ -41,11 +42,11 @@ public static class WorldDungeonCatalog
     private static WorldDungeonDefinition Create(
         string id, string regionId, string interiorId,
         string nameArabic, string nameEnglish, Vector3 center,
-        string[][] enemyFloors, string[][] rewards)
+        string[][] enemyFloors, string[][] rewards, string finalBossId)
     {
         Vector3 floorOneSpawn = center + new Vector3(0, 1.1f, 1.6f);
-        Vector3 floorTwoSpawn = center + new Vector3(-1.35f, 5.65f, -5.85f);
-        Vector3 floorThreeSpawn = center + new Vector3(1.35f, 9.95f, 5.85f);
+        Vector3 floorTwoSpawn = center + new Vector3(-5.7f, 4.65f, 5.6f);
+        Vector3 floorThreeSpawn = center + new Vector3(5.7f, 9.05f, 5.6f);
 
         return new WorldDungeonDefinition(id, regionId, interiorId, nameArabic, nameEnglish,
         [
@@ -69,7 +70,7 @@ public static class WorldDungeonCatalog
                 [center + new Vector3(-6.0f, 9.25f, -2.7f), center + new Vector3(6.0f, 9.25f, 2.7f)],
                 null,
                 center + new Vector3(6.0f, 9.55f, -4.8f),
-                enemyFloors[2], rewards[2][0], int.Parse(rewards[2][1]), int.Parse(rewards[2][2]))
+                enemyFloors[2], rewards[2][0], int.Parse(rewards[2][1]), int.Parse(rewards[2][2]), finalBossId)
         ]);
     }
 
@@ -80,37 +81,37 @@ public static class WorldDungeonCatalog
             [
                 ["brute", "riftling", "elite_guard"],
                 ["arcanist", "rift_hunter", "brute"],
-                ["elite_guard", "brute", "arcanist"]
+                ["elite_guard", "brute"]
             ],
             [
                 ["item.ember_core", "1", "55"],
                 ["item.rift_shard", "2", "90"],
                 ["item.riftsteel_ingot", "1", "180"]
-            ]),
+            ], "boss.ember_tyrant"),
         Create("dungeon.mire.drowned_chapel", "drowned_mire", "loc.mire.drowned_chapel",
             "أقبية الكنيسة الغارقة", "Drowned Chapel Catacombs", new(700, 0, 220),
             [
                 ["lurker", "wraith", "stalker"],
                 ["arcanist", "wraith", "rift_hunter"],
-                ["wraith", "lurker", "elite_guard"]
+                ["wraith", "lurker"]
             ],
             [
                 ["item.healing_herb", "2", "65"],
                 ["item.ancient_key", "1", "100"],
                 ["item.rift_elixir", "1", "190"]
-            ]),
+            ], "boss.mire_oracle"),
         Create("dungeon.citadel.ashen_archive", "hollow_citadel", "loc.citadel.ashen_archive",
             "دهاليز أرشيف الرماد", "Ashen Archive Descent", new(780, 0, 220),
             [
                 ["elite_guard", "arcanist", "wraith"],
                 ["rift_hunter", "arcanist", "wraith"],
-                ["brute", "elite_guard", "arcanist"]
+                ["brute", "elite_guard"]
             ],
             [
                 ["item.rift_shard", "2", "80"],
                 ["item.ancient_key", "1", "135"],
                 ["item.riftsteel_ingot", "2", "260"]
-            ])
+            ], "boss.rift_sovereign")
     ];
 
     public static IReadOnlyList<WorldDungeonDefinition> All => Definitions;
@@ -172,17 +173,24 @@ public static class WorldDungeonCatalog
         return state.ActiveDungeonId == dungeonId && state.ActiveDungeonFloor == floorIndex;
     }
 
+    public static bool AreFloorSealsActivated(string dungeonId, int floorIndex)
+    {
+        if (!TryGetFloor(dungeonId, floorIndex, out WorldDungeonFloorDefinition floor))
+            return false;
+
+        return Enumerable.Range(0, floor.SealPositions.Length)
+            .All(index => WorldPersistentState.Instance.IsMechanismActivated(
+                floor.SealId(dungeonId, index)));
+    }
+
     public static bool IsFloorComplete(string dungeonId, int floorIndex)
     {
-        if (!TryGet(dungeonId, out WorldDungeonDefinition dungeon) ||
+        if (!TryGet(dungeonId, out _) ||
             !TryGetFloor(dungeonId, floorIndex, out WorldDungeonFloorDefinition floor))
             return false;
 
-        WorldPersistentState state = WorldPersistentState.Instance;
-        bool encounterCleared = state.IsEncounterCleared(floor.EncounterId(dungeonId));
-        bool sealsActivated = Enumerable.Range(0, floor.SealPositions.Length)
-            .All(index => state.IsMechanismActivated(floor.SealId(dungeonId, index)));
-        return encounterCleared && sealsActivated;
+        return WorldPersistentState.Instance.IsEncounterCleared(floor.EncounterId(dungeonId)) &&
+            AreFloorSealsActivated(dungeonId, floorIndex);
     }
 
     public static bool CanAdvance(string dungeonId, int targetFloor)
@@ -232,9 +240,18 @@ public static class WorldDungeonCatalog
 
             foreach (WorldDungeonFloorDefinition floor in dungeon.Floors)
             {
-                if (floor.EnemyArchetypes.Length != 3 ||
+                int expectedAdds = string.IsNullOrWhiteSpace(floor.BossId) ? 3 : 2;
+                bool invalidBossAssignment =
+                    (floor.Index == 3 && string.IsNullOrWhiteSpace(floor.BossId)) ||
+                    (floor.Index < 3 && !string.IsNullOrWhiteSpace(floor.BossId)) ||
+                    (!string.IsNullOrWhiteSpace(floor.BossId) &&
+                     !GameCatalog.Bosses.Any(boss => boss.Id == floor.BossId) ||
+                     !ActorSceneCatalog.HasBoss(floor.BossId));
+
+                if (floor.EnemyArchetypes.Length != expectedAdds ||
                     floor.SealPositions.Length != 2 ||
                     floor.RewardQuantity <= 0 ||
+                    invalidBossAssignment ||
                     !GameCatalog.Items.ContainsKey(GameCatalog.NormalizeItemId(floor.RewardItemId)) ||
                     floor.EnemyArchetypes.Any(item => !GameCatalog.Enemies.ContainsKey(item)) ||
                     string.IsNullOrWhiteSpace(floor.EncounterId(dungeon.Id)))

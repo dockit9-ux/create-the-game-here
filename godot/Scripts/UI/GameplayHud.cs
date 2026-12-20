@@ -55,14 +55,31 @@ public partial class GameplayHud : CanvasLayer
         RefreshBars();
         RefreshStatus();
 
-        BossCharacter? alreadyPresentBoss = GetTree().GetFirstNodeInGroup("bosses") as BossCharacter;
-        if (alreadyPresentBoss is not null && GodotObject.IsInstanceValid(alreadyPresentBoss))
+        BossCharacter? alreadyPresentBoss = FindRelevantBoss();
+        if (alreadyPresentBoss is not null)
             OnBossReady(alreadyPresentBoss);
+    }
+
+    private bool IsBossRelevant(BossCharacter boss)
+    {
+        bool insideDungeon = !string.IsNullOrWhiteSpace(WorldPersistentState.Instance.ActiveDungeonId);
+        return insideDungeon ? boss.IsDungeonEchoBoss : !boss.IsDungeonEchoBoss;
+    }
+
+    private BossCharacter? FindRelevantBoss()
+    {
+        foreach (Node node in GetTree().GetNodesInGroup("bosses"))
+        {
+            if (node is BossCharacter boss && GodotObject.IsInstanceValid(boss) &&
+                boss.IsInsideTree() && !boss.IsDefeated && IsBossRelevant(boss))
+                return boss;
+        }
+        return null;
     }
 
     private void OnBossReady(BossCharacter boss)
     {
-        if (!GodotObject.IsInstanceValid(boss) || !boss.IsInsideTree() || boss.IsDefeated)
+        if (!GodotObject.IsInstanceValid(boss) || !boss.IsInsideTree() || boss.IsDefeated || !IsBossRelevant(boss))
             return;
 
         if (_trackedBosses.Add(boss))
@@ -183,9 +200,12 @@ public partial class GameplayHud : CanvasLayer
         if (_trackedBosses.Remove(boss) && GodotObject.IsInstanceValid(boss))
             boss.BossPhaseChanged -= OnBossPhaseChanged;
 
-        AudioManager.Instance.PlayOneShot("quest_complete", .82f);
-        if (GetTree().GetNodesInGroup("bosses").Count == 0)
-            AudioManager.Instance.SetMusicState("explore", 2.8f);
+        if (IsBossRelevant(boss))
+        {
+            AudioManager.Instance.PlayOneShot("quest_complete", .82f);
+            if (FindRelevantBoss() is null)
+                AudioManager.Instance.SetMusicState("explore", 2.8f);
+        }
     }
 
     private void BuildInterface()
@@ -449,7 +469,7 @@ public partial class GameplayHud : CanvasLayer
         else
             _targetStatus.Text = "";
 
-        BossCharacter? boss = GetTree().GetFirstNodeInGroup("bosses") as BossCharacter;
+        BossCharacter? boss = FindRelevantBoss();
         if (boss is not null && GodotObject.IsInstanceValid(boss))
         {
             _bossName.Text = boss.DisplayName;

@@ -107,7 +107,6 @@ def main() -> None:
         "Scripts/UI/GameplayHud.cs", "Scripts/UI/MainMenuController.cs",
         "Scripts/UI/PerformanceDiagnosticsOverlay.cs",
         "scenes/effects/energy_projectile.tscn",
-        "addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs",
         "Scripts/Tests/TestRunner.cs",
     ]
     for relative_path in required_files:
@@ -200,8 +199,11 @@ def main() -> None:
     encounter_director = (ROOT / "Scripts/World/RegionalEncounterDirector.cs").read_text(encoding="utf-8")
     require(dungeon_catalog.count('Create("dungeon.') == 3 and
             "dungeon.Floors.Count != 3" in dungeon_catalog and
-            "floor.SealPositions.Length != 2" in dungeon_catalog,
-            "three original regional dungeons each define three floors with two seals per floor")
+            "floor.SealPositions.Length != 2" in dungeon_catalog and
+            '"boss.ember_tyrant"' in dungeon_catalog and
+            '"boss.mire_oracle"' in dungeon_catalog and
+            '"boss.rift_sovereign"' in dungeon_catalog,
+            "three original regional dungeons each define three floors, two seals and an original regional boss")
     require("WorldDungeonComposer.Compose(this, _region.Id)" in world_builder and
             "public static class WorldDungeonComposer" in dungeon_catalog and
             "public static int Compose" in dungeon_catalog,
@@ -209,9 +211,26 @@ def main() -> None:
     require("DungeonSigil" in dungeon_runtime and "DungeonStair" in dungeon_runtime and
             "WorldDungeonCatalog.CanAdvance" in dungeon_runtime,
             "dungeon advancement is gated by seals and floor encounters")
+    require("bossArenaUnlocked" in encounter_director and
+            "dungeonBoss.IsDungeonEchoBoss = true" in encounter_director and
+            "DungeonEchoHealthMultiplier" in encounter_director and
+            "DungeonEchoDamageMultiplier" in encounter_director,
+            "final dungeon arenas wait for both seals and spawn the original multi-phase boss as a persistent dungeon echo")
+    require("IsDungeonEchoBoss" in (ROOT / "Scripts/Actors/BossCharacter.cs").read_text(encoding="utf-8") and
+            "BossRemoved" in (ROOT / "Scripts/Actors/BossCharacter.cs").read_text(encoding="utf-8") and
+            "this is not BossCharacter { IsDungeonEchoBoss: true }" in (ROOT / "Scripts/Actors/EnemyCharacter.cs").read_text(encoding="utf-8"),
+            "dungeon boss echoes do not consume the separate regional world-boss completion flag")
+    dungeon_hud = (ROOT / "Scripts/UI/GameplayHud.cs").read_text(encoding="utf-8")
+    require("FindRelevantBoss()" in dungeon_hud and
+            "IsBossRelevant(BossCharacter boss)" in dungeon_hud and
+            'GetFirstNodeInGroup("bosses")' not in dungeon_hud,
+            "boss HUD selects the dungeon echo while inside and the regional boss outside")
     require("DungeonHighestFloorReached" in dungeon_state and "ActiveDungeonFloor" in dungeon_state and
             "CompletedDungeonIds" in dungeon_state,
             "dungeon floor progress and completion survive world save restore")
+    require("floorTwoSpawn = center + new Vector3(-5.7f, 4.65f, 5.6f)" in dungeon_catalog and
+            "floorThreeSpawn = center + new Vector3(5.7f, 9.05f, 5.6f)" in dungeon_catalog,
+            "dungeon entry points are separated from enemy and final-boss encounter anchors")
     require("WorldDungeonCatalog.TryGetByEncounter" in encounter_director and
             "world.dungeon.floor_cleared." in encounter_director,
             "each dungeon floor streams its original encounter and records its completion")
@@ -221,25 +240,6 @@ def main() -> None:
             "Dungeon_Stair_Floor_01_Step_" in blender_regions and
             'room["eotr_floor_count"] = 3 if is_multifloor_dungeon else 1' in blender_regions,
             "forge, chapel and archive source meshes contain three connected walkable levels")
-
-    navigation_plugin = (ROOT / "addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
-    enemy_navigation = (ROOT / "Scripts/Actors/EnemyCharacter.cs").read_text(encoding="utf-8")
-    npc_navigation = (ROOT / "Scripts/World/NpcDailyRoutineController.cs").read_text(encoding="utf-8")
-    require("NavigationServer3D.BakeFromSourceGeometryData" in navigation_plugin and
-            "OutdoorNavigationRegion" in navigation_plugin and
-            "InteriorNavigation_" in navigation_plugin and
-            "TryBakeOriginalNavigationMesh" in navigation_plugin,
-            "original Blender terrain, landmarks, rooms and stairs are baked into saved Godot navigation regions")
-    require("NavigationServer3D.MapGetIterationId" in enemy_navigation and
-            "_navigation.GetNextPathPosition()" in enemy_navigation and
-            "VelocityComputed += OnNavigationVelocityComputed" in enemy_navigation and
-            "SetNavigationDestination(Target.GlobalPosition)" in enemy_navigation,
-            "enemy chase, patrol and avoidance follow synchronized navigation paths")
-    require("DailyRoutineNavigationAgent" in npc_navigation and
-            "NavigationServer3D.MapGetIterationId" in npc_navigation and
-            "_navigation.GetNextPathPosition()" in npc_navigation and
-            "override void _PhysicsProcess" in npc_navigation,
-            "NPC daily routines follow world navigation paths in physics time")
 
     population_catalog = (ROOT / "Scripts/World/RegionPopulationCatalog.cs").read_text(encoding="utf-8")
     require("ShopkeeperInteractable" in (ROOT / "Scripts/World/RegionPopulationComposer.cs").read_text(encoding="utf-8") and

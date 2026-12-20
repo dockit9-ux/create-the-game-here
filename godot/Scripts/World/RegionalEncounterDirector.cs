@@ -33,6 +33,7 @@ public partial class RegionalEncounterDirector : Node
     private string _regionId = "";
     private Node3D? _regionRoot;
     private PackedScene? _enemyTemplate;
+    private PackedScene? _bossTemplate;
     private readonly List<ActiveEncounter> _activeEncounters = [];
     private readonly HashSet<string> _failedEncounterIds = new(StringComparer.Ordinal);
     private double _pollClock;
@@ -69,9 +70,10 @@ public partial class RegionalEncounterDirector : Node
         }
 
         _enemyTemplate = GD.Load<PackedScene>("res://scenes/actors/enemy.tscn");
-        if (_enemyTemplate is null)
+        _bossTemplate = GD.Load<PackedScene>("res://scenes/actors/boss.tscn");
+        if (_enemyTemplate is null || _bossTemplate is null)
         {
-            GD.PushError("[EOTR][ENCOUNTERS] Original enemy gameplay scene is unavailable.");
+            GD.PushError("[EOTR][ENCOUNTERS] Original enemy or boss gameplay scene is unavailable.");
             return;
         }
 
@@ -115,7 +117,10 @@ public partial class RegionalEncounterDirector : Node
                 WorldPersistentState.Instance.ActiveDungeonFloor, out WorldDungeonFloorDefinition floor))
         {
             string encounterId = floor.EncounterId(dungeon.Id);
-            if (!WorldPersistentState.Instance.IsEncounterCleared(encounterId) &&
+            bool bossArenaUnlocked = string.IsNullOrWhiteSpace(floor.BossId) ||
+                WorldDungeonCatalog.AreFloorSealsActivated(dungeon.Id, floor.Index);
+            if (bossArenaUnlocked &&
+                !WorldPersistentState.Instance.IsEncounterCleared(encounterId) &&
                 !_failedEncounterIds.Contains(encounterId) &&
                 IsNear(player.GlobalPosition, floor.EncounterAnchor, ActivationRadius))
             {
@@ -149,10 +154,54 @@ public partial class RegionalEncounterDirector : Node
 
     private void SpawnEncounter(RegionalEncounterDefinition definition, bool useAuthoredFloorHeight = false)
     {
-        if (_regionRoot is null || _enemyTemplate is null)
+        if (_regionRoot is null || _enemyTemplate is null || _bossTemplate is null)
             return;
 
-        var spawned = new List<EnemyCharacter>(definition.EnemyArchetypes.Length);
+        bool hasDungeonBoss = WorldDungeonCatalog.TryGetByEncounter(
+            definition.Id, out WorldDungeonDefinition dungeon, out WorldDungeonFloorDefinition dungeonFloor) &&
+            !string.IsNullOrWhiteSpace(dungeonFloor.BossId);
+        var spawned = new List<EnemyCharacter>(MaxConcurrentEncounterActors);
+
+        if (hasDungeonBoss)
+        {
+            if (!ActorSceneCatalog.HasBoss(dungeonFloor.BossId))
+            {
+                RejectSpawn(definition.Id, spawned,
+                    $"Required original dungeon boss scene is missing for '{dungeonFloor.BossId}'.");
+                return;
+            }
+
+            BossCharacter? dungeonBoss = _bossTemplate.Instantiate<BossCharacter>();
+            if (dungeonBoss is null)
+            {
+                RejectSpawn(definition.Id, spawned,
+                    $"Could not instantiate dungeon boss '{dungeonFloor.BossId}'.");
+                return;
+            }
+
+            dungeonBoss.BossId = dungeonFloor.BossId;
+            dungeonBoss.IsDungeonEchoBoss = true;
+            dungeonBoss.DungeonEchoHealthMultiplier = 1.32f;
+            dungeonBoss.DungeonEchoDamageMultiplier = 1.12f;
+            dungeonBoss.Name = "DungeonEchoBoss_" + dungeonFloor.BossId.Replace('.', '_');
+            dungeonBoss.Position = useAuthoredFloorHeight
+                ? dungeonFloor.EncounterAnchor
+                : ResolveGroundPosition(dungeonFloor.EncounterAnchor);
+            _regionRoot.AddChild(dungeonBoss);
+
+            if (!GodotObject.IsInstanceValid(dungeonBoss) || !dungeonBoss.HasOriginalActorVisual)
+            {
+                if (GodotObject.IsInstanceValid(dungeonBoss))
+                    dungeonBoss.QueueFree();
+                RejectSpawn(definition.Id, spawned,
+                    $"Original rigged dungeon boss '{dungeonFloor.BossId}' failed to initialize.");
+                return;
+            }
+
+            spawned.Add(dungeonBoss);
+            GD.Print($"[EOTR][DUNGEON] Boss arena opened: {dungeonFloor.BossId} — " +
+                $"{(LocaleService.Instance.IsRtl ? "صدى الزعيم" : "Dungeon Echo Boss")}.");
+        }
 
         for (int index = 0; index < definition.EnemyArchetypes.Length; index++)
         {
@@ -200,7 +249,7 @@ public partial class RegionalEncounterDirector : Node
         if (spawned.Count != MaxConcurrentEncounterActors)
         {
             RejectSpawn(definition.Id, spawned,
-                "Encounter did not produce its complete three-enemy squad.");
+                "Encounter did not produce its full squad (three actors, including the original dungeon boss on final floors).");
             return;
         }
 
