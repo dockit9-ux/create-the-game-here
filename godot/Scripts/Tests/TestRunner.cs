@@ -1745,7 +1745,7 @@ public partial class TestRunner : Node
                 $"stone={summary.StoneSurfaces}, wood={summary.WoodSurfaces}, " +
                 $"metal={summary.MetalSurfaces}, crystal={summary.CrystalSurfaces}, " +
                 $"foliage={summary.FoliageSurfaces}, water={summary.WaterSurfaces}, " +
-                $"unassigned={summary.UnassignedSurfaces}.");
+                $"unassigned={summary.UnassignedSurfaces}; details=[{string.Join(" || ", summary.UnassignedSurfaceDetails)}].");
 
             return summary.MeshInstances > 0 &&
                 summary.Surfaces > 0 &&
