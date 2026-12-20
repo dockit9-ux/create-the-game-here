@@ -49,8 +49,11 @@ public partial class TestRunner : Node
                 "verdant_reach", "EOTR_River_Enamel", out string riverCategory) &&
             riverCategory == "water" &&
             MobilePbrMaterialFactory.TryResolveMaterialCategory(
-                "drowned_mire", "EOTR_DrownedMire_Energy", out string mireWaterCategory) &&
+                "drowned_mire", "EOTR_DrownedMire_Water", out string mireWaterCategory) &&
             mireWaterCategory == "water" &&
+            MobilePbrMaterialFactory.TryResolveMaterialCategory(
+                "drowned_mire", "EOTR_DrownedMire_Energy", out string mireCrystalCategory) &&
+            mireCrystalCategory == "crystal" &&
             MobilePbrMaterialFactory.TryResolveMaterialCategory(
                 "hollow_citadel", "EOTR_HollowCitadel_Metal", out string metalCategory) &&
             metalCategory == "metal";
