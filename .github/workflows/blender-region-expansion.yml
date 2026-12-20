@@ -237,7 +237,8 @@ jobs:
               assert {item["map"] for item in selected} == expected_maps
           for item in textures:
               output = root / item["path"]
-              assert output.is_file() and output.stat().st_size >= 1024, output
+              minimum_bytes = 2048 if item["map"] in {"normal", "detail_normal", "orm"} else 1024
+              assert output.is_file() and output.stat().st_size >= minimum_bytes, (output, output.stat().st_size, minimum_bytes)
               digest = hashlib.sha256(output.read_bytes()).hexdigest()
               assert digest == item["sha256"], (output, digest, item["sha256"])
               assert item["width"] == item["height"]
