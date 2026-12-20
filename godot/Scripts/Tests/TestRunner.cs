@@ -58,6 +58,26 @@ public partial class TestRunner : Node
         Check(performanceConfigured && balancedConfigured && highConfigured && invalidPresetRejected,
             "mobile_quality_presets_apply_distinct_render_shadow_particle_profiles_without_overriding_user_fps_cap");
 
+        float adaptiveDownscale = MobilePerformanceProfile.EvaluateAdaptiveRenderScale(
+            .85f, .85f, 19f, 3f, 60);
+        float adaptiveRecovery = MobilePerformanceProfile.EvaluateAdaptiveRenderScale(
+            .70f, .85f, 11f, 2f, 60);
+        float cpuBoundUnchanged = MobilePerformanceProfile.EvaluateAdaptiveRenderScale(
+            .70f, .85f, 20f, 12f, 60);
+        float adaptiveFloor = MobilePerformanceProfile.EvaluateAdaptiveRenderScale(
+            .55f, .85f, 30f, 2f, 60);
+        Check(Math.Abs(adaptiveDownscale - .815f) < .001f &&
+            Math.Abs(adaptiveRecovery - .7125f) < .001f &&
+            Math.Abs(cpuBoundUnchanged - .70f) < .001f &&
+            Math.Abs(adaptiveFloor - .55f) < .001f,
+            "mobile_adaptive_resolution_downscales_recovers_avoids_cpu_bound_frames_and_respects_floor");
+
+        var adaptiveSaveProbe = new GameState { AdaptiveResolutionEnabled = false };
+        bool adaptivePreferencePersists = !adaptiveSaveProbe.Capture().AdaptiveResolutionEnabled;
+        adaptiveSaveProbe.Free();
+        Check(adaptivePreferencePersists,
+            "adaptive_resolution_preference_is_included_in_player_save_snapshot");
+
         var settingsSignalProbe = new GameState();
         int settingsNotificationCount = 0;
         settingsSignalProbe.SettingsChanged += () => settingsNotificationCount++;
