@@ -237,12 +237,22 @@ jobs:
               assert {item["map"] for item in selected} == expected_maps
           for item in textures:
               output = root / item["path"]
-              minimum_bytes = 2048 if item["map"] in {"normal", "detail_normal", "orm"} else 1024
-              assert output.is_file() and output.stat().st_size >= minimum_bytes, (output, output.stat().st_size, minimum_bytes)
+              assert output.is_file() and output.stat().st_size >= 1024, (output, output.stat().st_size)
               digest = hashlib.sha256(output.read_bytes()).hexdigest()
               assert digest == item["sha256"], (output, digest, item["sha256"])
               assert item["width"] == item["height"]
               assert item["width"] >= 256
+              stats = item.get("channel_statistics", [])
+              assert len(stats) == 3, (output, stats)
+              red, green, blue = stats
+              if item["map"] in {"normal", "detail_normal"}:
+                  assert red["stddev"] >= 0.035 and red["max"] - red["min"] >= 0.16, (output, red)
+                  assert green["stddev"] >= 0.035 and green["max"] - green["min"] >= 0.16, (output, green)
+              elif item["map"] == "orm":
+                  assert red["stddev"] >= 0.004 and red["max"] - red["min"] >= 0.015, (output, red)
+                  assert green["stddev"] >= 0.004 and green["max"] - green["min"] >= 0.015, (output, green)
+              else:
+                  assert max(channel["stddev"] for channel in stats) >= 0.008, (output, stats)
 
           source = Path(manifest["source_blend"]["path"])
           assert source.is_file() and source.stat().st_size > 4096, source
