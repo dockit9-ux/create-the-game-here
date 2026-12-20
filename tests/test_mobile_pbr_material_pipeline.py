@@ -13,6 +13,7 @@ def read(path: str) -> str:
 class MobilePbrMaterialPipelineTests(unittest.TestCase):
     def test_blender_region_source_generates_five_biome_pbr_libraries(self):
         source = read("Tools/Blender/generate_region_expansions.py")
+        workflow = read(".github/workflows/blender-region-expansion.yml")
         tree = ast.parse(source)
         functions = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
         required = {
