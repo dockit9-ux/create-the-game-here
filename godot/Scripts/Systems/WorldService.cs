@@ -143,11 +143,13 @@ public partial class WorldService : Node
 
     public bool ActivateShrine(string shrineId)
     {
-        if (string.IsNullOrWhiteSpace(shrineId) ||
-            !GameCatalog.MapLocations.Any(location =>
-                location.Id == shrineId && location.Kind == MapLocationKind.Shrine) ||
-            !ActivatedShrines.Add(shrineId)) return false;
+        if (string.IsNullOrWhiteSpace(shrineId)) return false;
+        MapLocationDefinition? shrine = GameCatalog.MapLocations.FirstOrDefault(location =>
+            location.Id == shrineId && location.Kind == MapLocationKind.Shrine);
+        if (shrine is null || !ActivatedShrines.Add(shrineId)) return false;
+
         DiscoverLocation(shrineId);
+        QuestService.Instance.AddProgressBySignal("world.shrine_activated." + shrine.RegionId);
         SaveService.Instance.RequestAutosave();
         return true;
     }

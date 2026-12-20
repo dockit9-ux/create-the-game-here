@@ -23,14 +23,15 @@ public partial class QuestService : Node
         string id = GameCatalog.NormalizeQuestId(questId);
         return GameCatalog.Quests.ContainsKey(id) &&
             !ActiveQuests.ContainsKey(id) &&
-            !CompletedQuests.Contains(id);
+            !CompletedQuests.Contains(id) &&
+            QuestCampaignCatalog.ArePrerequisitesMet(id, CompletedQuests);
     }
 
     public bool Accept(string questId)
     {
         string id = GameCatalog.NormalizeQuestId(questId);
         if (!GameCatalog.Quests.TryGetValue(id, out QuestDefinition? definition) ||
-            ActiveQuests.ContainsKey(id) || CompletedQuests.Contains(id))
+            !CanAccept(id))
             return false;
         QuestProgress progress = new()
         {
@@ -57,6 +58,14 @@ public partial class QuestService : Node
             {
                 progress.ObjectiveProgress[objective.Id] = Math.Max(
                     progress.ObjectiveProgress.GetValueOrDefault(objective.Id), 1);
+            }
+            else if (objective.SignalId.StartsWith("world.shrine_activated.", StringComparison.Ordinal))
+            {
+                string regionId = objective.SignalId["world.shrine_activated.".Length..];
+                MapLocationDefinition? shrine = GameCatalog.MapLocations.FirstOrDefault(location =>
+                    location.RegionId == regionId && location.Kind == MapLocationKind.Shrine);
+                if (shrine is not null && WorldService.Instance.ActivatedShrines.Contains(shrine.Id))
+                    progress.ObjectiveProgress[objective.Id] = objective.RequiredCount;
             }
         }
 

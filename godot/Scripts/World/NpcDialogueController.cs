@@ -29,6 +29,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private PlayerCharacter? _player;
     private int _lineIndex;
     private bool _usingCompletedQuestDialogue;
+    private string _offeredQuestId = "";
     private bool _offeringQuest;
     private bool _showingResult;
     private bool _treeWasPaused;
@@ -113,6 +114,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _player = player;
         _lineIndex = 0;
         _offeringQuest = false;
+        _offeredQuestId = "";
         _showingResult = false;
         _treeWasPaused = tree.Paused;
 
@@ -144,15 +146,97 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         }
     }
 
+    private IEnumerable<string> GetNpcQuestSequence()
+    {
+        if (_currentNpc is null)
+            yield break;
+
+        if (!string.IsNullOrWhiteSpace(_currentNpc.QuestId))
+            yield return GameCatalog.NormalizeQuestId(_currentNpc.QuestId);
+
+        if (_currentNpc.AdditionalQuestIds is null)
+            yield break;
+
+        foreach (string questId in _currentNpc.AdditionalQuestIds)
+            if (!string.IsNullOrWhiteSpace(questId))
+                yield return GameCatalog.NormalizeQuestId(questId);
+    }
+
+    private string ResolvePendingNpcQuest()
+    {
+        foreach (string questId in GetNpcQuestSequence())
+        {
+            if (!GameCatalog.Quests.ContainsKey(questId) ||
+                QuestService.Instance.CompletedQuests.Contains(questId))
+                continue;
+
+            if (QuestService.Instance.ActiveQuests.ContainsKey(questId))
+                return "";
+
+            return questId;
+        }
+
+        return "";
+    }
+
     private bool CanOfferQuest()
     {
-        if (_currentNpc is null || string.IsNullOrWhiteSpace(_currentNpc.QuestId))
-            return false;
+        _offeredQuestId = ResolvePendingNpcQuest();
+        return !string.IsNullOrWhiteSpace(_offeredQuestId) &&
+            QuestService.Instance.CanAccept(_offeredQuestId);
+    }
 
-        string questId = GameCatalog.NormalizeQuestId(_currentNpc.QuestId);
-        return GameCatalog.Quests.ContainsKey(questId) &&
-            !QuestService.Instance.ActiveQuests.ContainsKey(questId) &&
-            !QuestService.Instance.CompletedQuests.Contains(questId);
+    private string GetQuestFlowHint()
+    {
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        foreach (string questId in GetNpcQuestSequence())
+        {
+            if (QuestService.Instance.CompletedQuests.Contains(questId))
+                continue;
+
+            if (QuestService.Instance.ActiveQuests.TryGetValue(
+                questId, out QuestProgress? activeProgress))
+            {
+                if (!activeProgress.Completed)
+                    return "";
+
+                string questName = GameCatalog.Quests.TryGetValue(
+                    questId, out QuestDefinition? activeDefinition)
+                    ? (english ? activeDefinition.NameEn : activeDefinition.NameAr)
+                    : questId;
+                return english
+                    ? $"The chapter is complete. Claim the reward for \"{questName}\" in your journal to continue."
+                    : $"اكتملت هذه المرحلة. استلم مكافأة \"{questName}\" من سجل المهام كي تتابع.";
+            }
+
+            IReadOnlyList<string> missing =
+                QuestCampaignCatalog.GetMissingPrerequisites(
+                    questId, QuestService.Instance.CompletedQuests);
+            if (missing.Count == 0)
+                return "";
+
+            string prerequisiteId = missing[0];
+            string prerequisiteName = GameCatalog.Quests.TryGetValue(
+                prerequisiteId, out QuestDefinition? prerequisite)
+                ? (english ? prerequisite.NameEn : prerequisite.NameAr)
+                : prerequisiteId;
+            return english
+                ? $"The next chapter is sealed. First complete and claim \"{prerequisiteName}\"."
+                : $"الفصل التالي مختوم. أكمل مهمة \"{prerequisiteName}\" واستلم مكافأتها أولاً.";
+        }
+
+        return "";
+    }
+
+    private void ShowDialogueResult(string message)
+    {
+        _showingResult = true;
+        ShowDialogueLine(message, animate: false);
+        _nextButton!.Visible = false;
+        _acceptButton!.Visible = false;
+        _declineButton!.Visible = false;
+        _closeButton!.Visible = true;
+        _closeButton.Text = LocaleService.Instance.CurrentLocale == "en" ? "Close" : "إغلاق";
     }
 
     private void AdvanceDialogue()
@@ -181,6 +265,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             return;
         }
 
+        string questFlowHint = GetQuestFlowHint();
+        if (!string.IsNullOrWhiteSpace(questFlowHint))
+        {
+            ShowDialogueResult(questFlowHint);
+            return;
+        }
+
         CloseDialogue();
     }
 
@@ -188,24 +279,19 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     {
         if (!IsDialogueActive || !_offeringQuest || _currentNpc is null) return;
 
-        string questId = GameCatalog.NormalizeQuestId(_currentNpc.QuestId);
-        bool accepted = QuestService.Instance.Accept(questId);
+        string questId = _offeredQuestId;
+        bool accepted = !string.IsNullOrWhiteSpace(questId) &&
+            QuestService.Instance.Accept(questId);
         bool english = LocaleService.Instance.CurrentLocale == "en";
-        ShowDialogueLine(accepted
+        string result = accepted
             ? (english
                 ? "Quest accepted. Check your objective tracker."
-                : "قُبلت المهمة. راقب هدفك في سجل المهمات.")
+                : "قُبلت المهمة. راقب أهدافك في سجل المهمات.")
             : (english
-                ? "This quest is already active or completed."
-                : "هذه المهمة مقبولة أو مكتملة بالفعل."), animate: false);
-
+                ? "This chapter is not available yet. Review its prerequisites in the journal."
+                : "هذا الفصل غير متاح بعد. راجع متطلباته في سجل المهمات.");
         _offeringQuest = false;
-        _showingResult = true;
-        _acceptButton!.Visible = false;
-        _declineButton!.Visible = false;
-        _nextButton!.Visible = false;
-        _closeButton!.Visible = true;
-        _closeButton.Text = english ? "Close" : "إغلاق";
+        ShowDialogueResult(result);
     }
 
     private void BuildDialogueInterface()
@@ -538,9 +624,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
 
         if (_offeringQuest)
         {
-            ShowDialogueLine(english
-                ? "Will you accept this quest?"
-                : "هل تقبل هذه المهمة؟", animate: false);
+            string offerText = GameCatalog.Quests.TryGetValue(
+                _offeredQuestId, out QuestDefinition? offeredQuest)
+                ? (english
+                    ? offeredQuest.NameEn + "\n\n" + offeredQuest.DescriptionEn
+                    : offeredQuest.NameAr + "\n\n" + offeredQuest.DescriptionAr)
+                : (english ? "Will you accept this quest?" : "هل تقبل هذه المهمة؟");
+            ShowDialogueLine(offerText, animate: false);
             _nextButton!.Visible = false;
             _acceptButton!.Visible = true;
             _declineButton!.Visible = true;
@@ -592,6 +682,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _offeringQuest = false;
         _showingResult = false;
         _usingCompletedQuestDialogue = false;
+        _offeredQuestId = "";
 
         if (ActiveSession == this) ActiveSession = null;
         if (GodotObject.IsInstanceValid(layer)) layer.QueueFree();

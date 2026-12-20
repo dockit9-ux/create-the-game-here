@@ -62,6 +62,58 @@ public partial class TestRunner : Node
         Check(materialCategoriesResolve,
             "original_blender_material_slots_resolve_to_mobile_pbr_foliage_and_water_shaders");
 
+        Check(QuestCampaignCatalog.Validate(out string campaignCatalogFailure),
+            "six_chapter_main_campaign_has_valid_quests_prerequisites_assignments_and_no_cycles");
+
+        var campaignStartPrerequisites = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "quest.first_echoes"
+        };
+        bool campaignStaysLockedUntilBothVerdantStoryThreadsAreClaimed =
+            !QuestCampaignCatalog.ArePrerequisitesMet(
+                "quest.campaign.verdant_seal", campaignStartPrerequisites);
+        campaignStartPrerequisites.Add("quest.verdant.roots_that_remember");
+        bool verdantCampaignUnlocksAfterItsStoryPrerequisites =
+            QuestCampaignCatalog.ArePrerequisitesMet(
+                "quest.campaign.verdant_seal", campaignStartPrerequisites);
+        Check(campaignStaysLockedUntilBothVerdantStoryThreadsAreClaimed &&
+            verdantCampaignUnlocksAfterItsStoryPrerequisites,
+            "campaign_first_seal_waits_for_both_intro_and_rootbound_cavern_story_quests");
+
+        var allCampaignPrerequisites = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "quest.first_echoes", "quest.verdant.roots_that_remember",
+            "quest.campaign.verdant_seal", "quest.ember.ashen_forge",
+            "quest.campaign.ember_seal", "quest.frost.blueglass_cavern",
+            "quest.campaign.frost_seal", "quest.mire.drowned_chapel",
+            "quest.campaign.mire_seal", "quest.citadel.void_vault",
+            "quest.campaign.citadel_seal", "quest.citadel.names_in_ash"
+        };
+        bool finaleRequiresEveryRegionalSealAndArchiveStory =
+            QuestCampaignCatalog.ArePrerequisitesMet(
+                "quest.campaign.final_resonance", allCampaignPrerequisites);
+        bool optionalBountiesRemainOutsideTheMainCampaign =
+            !QuestCampaignCatalog.IsCampaignQuest("quest.settlement.verdant.rift_bounty") &&
+            QuestCampaignCatalog.GetPrerequisites("quest.settlement.verdant.rift_bounty").Count == 0;
+        bool sixFollowUpsAreReachableFromTheirOriginalNpcActors =
+            GameCatalog.NpcById["npc.mira"].AdditionalQuestIds?.Contains("quest.campaign.verdant_seal") == true &&
+            GameCatalog.NpcById["npc.ember.marek"].AdditionalQuestIds?.Contains("quest.campaign.ember_seal") == true &&
+            GameCatalog.NpcById["npc.frost.eira"].AdditionalQuestIds?.Contains("quest.campaign.frost_seal") == true &&
+            GameCatalog.NpcById["npc.mire.salim"].AdditionalQuestIds?.Contains("quest.campaign.mire_seal") == true &&
+            GameCatalog.NpcById["npc.citadel.veyra"].AdditionalQuestIds?.Contains("quest.campaign.citadel_seal") == true &&
+            GameCatalog.NpcById["npc.citadel.orin"].AdditionalQuestIds?.Contains("quest.campaign.final_resonance") == true;
+        bool finaleRequiresFiveDistinctRegionalShrineEvents =
+            GameCatalog.Quests["quest.campaign.final_resonance"].Objectives.Count == 5 &&
+            GameCatalog.Quests["quest.campaign.final_resonance"].Objectives
+                .Select(objective => objective.SignalId).Distinct(StringComparer.Ordinal).Count() == 5 &&
+            GameCatalog.Quests["quest.campaign.final_resonance"].Objectives.All(objective =>
+                objective.SignalId.StartsWith("world.shrine_activated.", StringComparison.Ordinal));
+        Check(finaleRequiresEveryRegionalSealAndArchiveStory &&
+            optionalBountiesRemainOutsideTheMainCampaign &&
+            sixFollowUpsAreReachableFromTheirOriginalNpcActors &&
+            finaleRequiresFiveDistinctRegionalShrineEvents,
+            "campaign_finale_requires_five_region_story_seals_and_five_unique_shrines_without_locking_optional_bounties");
+
         Check(World.RegionalEncounterCatalog.IsValid(out string encounterCatalogFailure),
             "fifteen_original_actor_encounters_are_distributed_three_per_region");
 
