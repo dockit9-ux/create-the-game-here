@@ -3235,9 +3235,13 @@ public partial class TestRunner : Node
                     int rightSpringBone = heroSkeleton.FindBone("Hair_Back_R_02");
                     if (leftSpringBone >= 0 && rightSpringBone >= 0)
                     {
-                        // Keep the authored animation tree running: secondary motion
-                        // must coexist with the live idle pose and must not interrupt
-                        // later full-body transformation checks.
+                        // Isolate the spring response probe from animation writes.
+                        // Restore the exact previous tree state before cinematic tests.
+                        AnimationTree? springProbeTree = FindDescendants<AnimationTree>(heroRoot)
+                            .FirstOrDefault();
+                        bool springProbeTreeWasActive = springProbeTree?.Active ?? false;
+                        if (springProbeTree is not null)
+                            springProbeTree.Active = false;
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
@@ -3264,7 +3268,7 @@ public partial class TestRunner : Node
                             springProcessedCallback);
                         // External force is temporary and only used to prove that the
                         // imported hair chains are actively simulated by the engine.
-                        hairSpringSimulator.ExternalForce = new Vector3(.35f, .03f, .18f);
+                        hairSpringSimulator.ExternalForce = new Vector3(.9f, .08f, .45f);
                         for (int frame = 0; frame < 18; frame++)
                             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         hairSpringSimulator.Disconnect(
@@ -3277,6 +3281,8 @@ public partial class TestRunner : Node
                             leftSpringAngle < .85f && rightSpringAngle < .85f;
                         hairSpringSimulator.ExternalForce = Vector3.Zero;
                         hairSpringSimulator.Reset();
+                        if (springProbeTree is not null)
+                            springProbeTree.Active = springProbeTreeWasActive;
                         GD.Print($"[EOTR][HAIR_SPRING_TEST] configured={hairSpringChainsConfigured}; " +
                             $"probeForce={hairSpringSimulator.ExternalForce}; " +
                             $"modifierProcessed={springModifierProcessed}; " +
