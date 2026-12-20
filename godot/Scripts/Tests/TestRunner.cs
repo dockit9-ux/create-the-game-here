@@ -72,6 +72,32 @@ public partial class TestRunner : Node
             Math.Abs(adaptiveFloor - .55f) < .001f,
             "mobile_adaptive_resolution_downscales_recovers_avoids_cpu_bound_frames_and_respects_floor");
 
+        bool manualRenderScaleChangeRebasesGovernor =
+            MobilePerformanceProfile.HasRenderProfileChanged("balanced", .82f, "balanced", .90f);
+        bool unchangedRenderProfileKeepsGovernor =
+            !MobilePerformanceProfile.HasRenderProfileChanged("balanced", .85f, "balanced", .85f);
+        bool presetChangeRebasesGovernor =
+            MobilePerformanceProfile.HasRenderProfileChanged("balanced", .85f, "performance", .70f);
+        Check(manualRenderScaleChangeRebasesGovernor &&
+            unchangedRenderProfileKeepsGovernor &&
+            presetChangeRebasesGovernor,
+            "adaptive_resolution_respects_manual_render_scale_and_quality_preset_changes");
+
+        var heroAnimationGraph = Actors.HeroAnimationDriver.CreateAnimationTreeGraph(
+            "Idle", "Walk", "Run", "Jump", "Fall");
+        bool heroAnimationGraphHasGroundBlend =
+            heroAnimationGraph.GetNode(new StringName("GroundLocomotion")) is AnimationNodeBlendSpace1D;
+        bool heroAnimationGraphHasAirBlend =
+            heroAnimationGraph.GetNode(new StringName("AirLocomotion")) is AnimationNodeBlendSpace1D;
+        bool heroAnimationGraphHasGroundAirBlend =
+            heroAnimationGraph.GetNode(new StringName("GroundAir")) is AnimationNodeBlend2;
+        bool heroAnimationGraphHasActionOverlay =
+            heroAnimationGraph.GetNode(new StringName("Action")) is AnimationNodeOneShot &&
+            heroAnimationGraph.GetNode(new StringName("ActionClip")) is AnimationNodeAnimation;
+        Check(heroAnimationGraphHasGroundBlend && heroAnimationGraphHasAirBlend &&
+            heroAnimationGraphHasGroundAirBlend && heroAnimationGraphHasActionOverlay,
+            "hero_animation_tree_builds_ground_air_blends_and_transient_action_overlay");
+
         var adaptiveSaveProbe = new GameState { AdaptiveResolutionEnabled = false };
         bool adaptivePreferencePersists = !adaptiveSaveProbe.Capture().AdaptiveResolutionEnabled;
         adaptiveSaveProbe.Free();
