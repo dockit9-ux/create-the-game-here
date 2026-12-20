@@ -140,14 +140,14 @@ public partial class MobilePerformanceProfile : Node
         GameState state = GameState.Instance;
         int targetFps = state.TargetFrameRate is 30 or 60 or 90 or 120
             ? state.TargetFrameRate : 60;
-        float frameSeconds = Performance.GetMonitor(Performance.Monitor.TimeProcess);
-        float physicsSeconds = Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess);
-        if (!float.IsFinite(frameSeconds) || !float.IsFinite(physicsSeconds) ||
-            frameSeconds <= 0f || physicsSeconds < 0f)
+        double frameSeconds = Performance.GetMonitor(Performance.Monitor.TimeProcess);
+        double physicsSeconds = Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess);
+        if (!double.IsFinite(frameSeconds) || !double.IsFinite(physicsSeconds) ||
+            frameSeconds <= 0.0 || physicsSeconds < 0.0)
             return;
 
-        float frameMs = frameSeconds * 1000f;
-        float physicsMs = physicsSeconds * 1000f;
+        float frameMs = (float)(frameSeconds * 1000.0);
+        float physicsMs = (float)(physicsSeconds * 1000.0);
         float budgetMs = 1000f / targetFps;
         bool overBudget = frameMs > budgetMs * 1.08f &&
             physicsMs < budgetMs * .58f;
