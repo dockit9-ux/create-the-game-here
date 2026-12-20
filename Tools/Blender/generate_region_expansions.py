@@ -455,6 +455,10 @@ def primitive_torus(name, location, major, minor, material, collection, rotation
 
 
 def terrain_height(region_id, x, y, rng_seed):
+    if region_id == "verdant_reach":
+        height = (math.sin(x * .31) * .22 + math.cos(y * .27) * .18 + math.sin((x + y) * .18) * .11)
+        corridor = max(0.0, 1.0 - abs(x) / 3.6) * .65
+        return height * (1.0 - corridor)
     if region_id == "ember_scar":
         ridges = 0.7 * math.sin(x * .22) + 0.42 * math.cos(y * .19)
         volcanic = 2.5 * math.exp(-((x - 11) ** 2 + (y - 5) ** 2) / 105)
@@ -869,6 +873,384 @@ def build_hollow_citadel(collection, materials, rng):
     return terrain,props,spawn
 
 
+
+# The following POI inventory mirrors GameCatalog.MapLocations. Each location is
+# exported as its own named mesh object so Godot can preserve identity and add
+# visible static trimesh collision without replacing the original region art.
+LANDMARK_LOCATIONS = (
+    ("verdant_reach", "loc.verdant.shrine", -2.4, 1.0, "shrine"),
+    ("verdant_reach", "loc.verdant.bridge", 0.0, 9.0, "bridge"),
+    ("verdant_reach", "loc.verdant.mira", -1.65, 1.75, "camp"),
+    ("verdant_reach", "loc.verdant.boss", 7.0, 7.0, "arena"),
+    ("verdant_reach", "loc.verdant.gate", 0.0, 13.5, "gate"),
+    ("verdant_reach", "loc.verdant.rootbound_cavern", -8.0, 16.0, "cave"),
+    ("verdant_reach", "loc.verdant.watchtower", 8.0, 16.0, "tower"),
+    ("verdant_reach", "loc.verdant.willowhaven", -3.0, -0.5, "village"),
+    ("ember_scar", "loc.ember.shrine", -5.0, 1.0, "shrine"),
+    ("ember_scar", "loc.ember.crater", -5.0, 10.0, "crater"),
+    ("ember_scar", "loc.ember.boss", 7.0, 7.0, "arena"),
+    ("ember_scar", "loc.ember.gate", 0.0, 13.5, "gate"),
+    ("ember_scar", "loc.ember.obsidian_mine", -8.0, 3.0, "mine"),
+    ("ember_scar", "loc.ember.ashen_forge", 6.0, 3.0, "forge"),
+    ("ember_scar", "loc.ember.ashfall_camp", -3.0, -0.5, "village"),
+    ("frostveil", "loc.frost.shrine", -5.0, 1.0, "shrine"),
+    ("frostveil", "loc.frost.lake", 0.0, 6.0, "lake"),
+    ("frostveil", "loc.frost.boss", 7.0, 7.0, "arena"),
+    ("frostveil", "loc.frost.gate", 0.0, 13.5, "gate"),
+    ("frostveil", "loc.frost.blueglass_cavern", -8.0, 15.0, "cave"),
+    ("frostveil", "loc.frost.windward_observatory", 8.0, 4.0, "observatory"),
+    ("frostveil", "loc.frost.frostholm_refuge", -3.0, -0.5, "village"),
+    ("drowned_mire", "loc.mire.shrine", -5.0, 1.0, "shrine"),
+    ("drowned_mire", "loc.mire.pool", -4.5, 6.0, "pool"),
+    ("drowned_mire", "loc.mire.boss", 7.0, 7.0, "arena"),
+    ("drowned_mire", "loc.mire.gate", 0.0, 13.5, "gate"),
+    ("drowned_mire", "loc.mire.sunken_ferry", -8.0, 14.0, "ferry"),
+    ("drowned_mire", "loc.mire.drowned_chapel", 8.0, 16.0, "chapel"),
+    ("drowned_mire", "loc.mire.reedwater_landing", -3.0, -0.5, "village"),
+    ("hollow_citadel", "loc.citadel.shrine", 0.0, 3.0, "shrine"),
+    ("hollow_citadel", "loc.citadel.core", 0.0, 12.0, "core"),
+    ("hollow_citadel", "loc.citadel.boss", 7.0, 7.0, "arena"),
+    ("hollow_citadel", "loc.citadel.final", 0.0, 18.0, "vault"),
+    ("hollow_citadel", "loc.citadel.last_vigil", -3.0, -0.5, "village"),
+    ("hollow_citadel", "loc.citadel.ashen_archive", -7.0, 14.0, "archive"),
+    ("hollow_citadel", "loc.citadel.void_vault", 7.0, 14.0, "vault"),
+)
+
+
+def poi_surface(region_id, godot_x, godot_z, seed):
+    """Convert Godot X/Z anchors to Blender X/Y and sample the authored terrain."""
+    x, y = float(godot_x), -float(godot_z)
+    if region_id == "verdant_reach":
+        height = (math.sin(x * .31) * .22 + math.cos(y * .27) * .18 +
+                  math.sin((x + y) * .18) * .11)
+        corridor = max(0.0, 1.0 - abs(x) / 3.6) * .65
+        height *= 1.0 - corridor
+    else:
+        height = terrain_height(region_id, x, y, seed)
+    return x, y, height
+
+
+def _join_landmark_poi(objects, location_id, kind):
+    meshes = [obj for obj in objects if obj and obj.type == "MESH"]
+    if not meshes:
+        raise RuntimeError("Landmark POI produced no visible mesh: " + location_id)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in meshes:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.join()
+    combined = bpy.context.object
+    combined.name = "EOTR_POI_" + location_id.replace(".", "_")
+    combined.data.name = combined.name + "_Mesh"
+    combined["eotr_asset_role"] = "Original authored regional point-of-interest landmark"
+    combined["eotr_poi_location_id"] = location_id
+    combined["eotr_poi_kind"] = kind
+    combined["eotr_poi_component_count"] = len(meshes)
+    combined["eotr_collision_policy"] = "Visible landmark mesh receives static trimesh collision in Godot"
+    return combined
+
+
+def build_poi_structure(region_id, location_id, kind, anchor, materials, collection, rng):
+    """Create a distinct landmark exterior; every POI remains a separate named mesh."""
+    stone, shadow, energy, metal, accent, ground, foliage, wood = materials
+    x, y, z = anchor
+    objects = []
+
+    def box(name, location, size, material, bevel=.045, rotation=0.0):
+        obj = primitive_cube(name, location, size, material, collection, bevel, rotation)
+        objects.append(obj)
+        return obj
+
+    def ico(name, location, size, material, subdivisions=2):
+        obj = primitive_ico(name, location, size, material, collection, subdivisions)
+        objects.append(obj)
+        return obj
+
+    def post(name, start, end, radius, material, top=None, sides=10):
+        obj = primitive_cylinder(name, start, end, radius, material, collection,
+                                  radius_top=top, vertices=sides)
+        objects.append(obj)
+        return obj
+
+    def ring(name, location, major, minor, material, rotation=None):
+        obj = primitive_torus(name, location, major, minor, material, collection, rotation)
+        objects.append(obj)
+        return obj
+
+    if kind == "village":
+        # Four roofed homes, market canopy, water well, notice board and shared fire.
+        for index, (ox, oy) in enumerate(((-5.0, -4.5), (4.6, -4.4), (-5.0, 4.4), (4.8, 4.6))):
+            hx, hy, hz = poi_surface(region_id, x + ox, -(y + oy), 300 + index)
+            width, depth, wall_h = 3.35, 2.9, 2.2
+            box(f"Village_House_{index}_Foundation", (hx, hy, hz + .16),
+                (width + .3, depth + .3, .32), shadow)
+            box(f"Village_House_{index}_Walls", (hx, hy, hz + 1.25),
+                (width, depth, wall_h), stone)
+            post(f"Village_House_{index}_Roof", (hx, hy, hz + 2.2),
+                 (hx, hy, hz + 3.45), width * .72, wood, 0.0, 6)
+            box(f"Village_House_{index}_Door", (hx, hy - depth * .505, hz + .76),
+                (.72, .10, 1.5), shadow, .025)
+            for side in (-1, 1):
+                box(f"Village_House_{index}_Window_{side}",
+                    (hx + side * width * .31, hy - depth * .515, hz + 1.5),
+                    (.42, .075, .48), accent, .02)
+            post(f"Village_House_{index}_Chimney",
+                 (hx + width * .28, hy + depth * .18, hz + 2.35),
+                 (hx + width * .28, hy + depth * .18, hz + 3.2),
+                 .19, stone, .13, 8)
+        box("Village_Well_Base", (x, y, z + .35), (1.8, 1.8, .7), stone, .12)
+        post("Village_Well_Rim", (x, y, z + .75), (x, y, z + 1.1), .86, shadow, .86, 12)
+        box("Village_Well_Cap", (x, y, z + 1.22), (1.95, 1.95, .18), metal, .04)
+        for dx in (-1.35, 1.35):
+            for dy in (-1.05, 1.05):
+                post("Village_Market_Post", (x + dx, y + dy, z),
+                     (x + dx, y + dy, z + 2.45), .09, wood, .07, 8)
+        box("Village_Market_Canopy", (x, y, z + 2.3), (3.2, 2.65, .22), accent, .06)
+        box("Village_Notice_Board", (x - 2.2, y - 1.3, z + 1.1), (1.2, .16, 1.8), wood, .025)
+        ring("Village_Campfire_Ring", (x + 2.4, y + 1.8, z + .16), .72, .12, stone)
+
+    elif kind == "camp":
+        for index, (ox, oy) in enumerate(((-2.8, 0.0), (2.8, .2), (0.0, 3.2))):
+            tx, ty, tz = poi_surface(region_id, x + ox, -(y + oy), 410 + index)
+            box(f"Quest_Camp_Tent_{index}", (tx, ty, tz + 1.05), (2.7, 2.1, 1.95), wood, .06)
+            post(f"Quest_Camp_Ridge_{index}", (tx, ty, tz + .8), (tx, ty, tz + 2.3),
+                 .12, accent, .015, 6)
+        for ox in (-1.3, 1.3):
+            box("Quest_Camp_Supply_Crate", (x + ox, y - 2.7, z + .42), (1.0, 1.0, .84), wood, .06)
+        box("Quest_Camp_Weapon_Rack", (x, y + 4.5, z + 1.25), (2.4, .2, 2.5), shadow, .04)
+        ring("Quest_Campfire_Ring", (x, y + 1.6, z + .16), .8, .15, stone)
+        ico("Quest_Campfire_Rift_Shard", (x, y + 1.6, z + .88), (.22, .22, .52), energy, 2)
+
+    elif kind == "shrine":
+        box("Shrine_Foundation", (x, y, z + .18), (5.8, 4.4, .36), shadow, .08)
+        for step in range(3):
+            box(f"Shrine_Step_{step}", (x, y - 1.25 + step * .44, z + .34 + step * .22),
+                (4.2 - step * .48, 2.25 - step * .28, .24), stone, .035)
+        box("Shrine_Altar", (x, y + .25, z + 1.5), (1.9, 1.3, 1.75), metal, .07)
+        ring("Shrine_Rift_Ring", (x, y + .2, z + 2.55), 1.25, .12, accent, (math.pi / 2, 0, 0))
+        ico("Shrine_Heart", (x, y + .18, z + 2.55), (.46, .46, .92), energy, 2)
+        for side in (-1, 1):
+            post("Shrine_Side_Crystal", (x + side * 1.8, y + .2, z + .45),
+                 (x + side * 2.15, y + .2, z + 2.3), .28, energy, .012, 6)
+
+    elif kind == "bridge":
+        for index in range(12):
+            by = y - 5.5 + index
+            bx = x + math.sin(index * .26) * .65
+            box(f"Landmark_Bridge_Deck_{index:02d}", (bx, by, z + .52), (4.0, 1.05, .28), stone, .05)
+            if index % 2 == 0:
+                for side in (-1, 1):
+                    post("Landmark_Bridge_Rail_Post", (bx + side * 1.72, by, z + .56),
+                         (bx + side * 1.72, by, z + 1.42), .095, shadow, .075, 8)
+        for side in (-1, 1):
+            box("Landmark_Bridge_Rail", (x + side * 1.72, y, z + 1.42), (.18, 11.4, .2), metal, .03)
+            post("Landmark_Bridge_Support", (x + side * 1.45, y, z - 1.5),
+                 (x + side * 1.45, y, z + .45), .22, shadow, .16, 8)
+
+    elif kind in ("cave", "mine"):
+        width = 5.2 if kind == "cave" else 4.2
+        box("Cave_Mouth_Darkness", (x, y - .08, z + 1.65), (width, .22, 3.3), shadow, .08)
+        for side in (-1, 1):
+            box("Cave_Entrance_Pillar", (x + side * width * .48, y, z + 1.9), (.72, 1.0, 3.8), stone, .06)
+            post("Cave_Rune_Crystal", (x + side * width * .7, y - .25, z + .45),
+                 (x + side * width * .7, y - .25, z + 1.75), .18, energy, .01, 6)
+        box("Cave_Entrance_Lintel", (x, y, z + 3.8), (width + .85, 1.0, .7), stone, .08)
+        ring("Cave_Entrance_Rune", (x, y - .58, z + 2.15), 1.12, .11, accent, (math.pi / 2, 0, 0))
+        for index in range(7):
+            angle = math.pi + index * math.pi / 6
+            ico("Cave_Entrance_Rubble",
+                (x + math.cos(angle) * 3.3, y + math.sin(angle) * 1.1, z + .38),
+                (.55, .7, .45), shadow if index % 2 else stone, 1)
+        if kind == "mine":
+            for side in (-1, 1):
+                post("Mine_Timber_Brace", (x + side * 1.8, y - .25, z + .1),
+                     (x, y - .25, z + 4.0), .18, wood, .09, 8)
+            box("Mine_Timber_Header", (x, y - .28, z + 3.55), (4.8, .26, .25), wood)
+            for index in range(5):
+                box("Mine_Rail_Sleeper", (x, y + 1.8 + index * 1.1, z + .16),
+                    (1.8, .28, .16), wood, .025)
+
+    elif kind == "tower":
+        for dx in (-1.5, 1.5):
+            for dy in (-1.5, 1.5):
+                post("Watchtower_Leg", (x + dx, y + dy, z),
+                     (x + dx * 1.12, y + dy * 1.12, z + 5.7), .18, wood, .13, 8)
+        box("Watchtower_Platform", (x, y, z + 4.2), (4.0, 4.0, .42), wood, .08)
+        box("Watchtower_Railing", (x, y, z + 5.05), (4.0, .18, 1.45), stone, .04)
+        box("Watchtower_Railing_Front", (x, y - 1.92, z + 5.05), (4.0, .18, 1.45), stone, .04)
+        post("Watchtower_Roof", (x, y, z + 5.85), (x, y, z + 7.4), 2.35, wood, .02, 6)
+        for side in (-1, 1):
+            post("Watchtower_Ladder", (x + side * .8, y - 2.0, z),
+                 (x + side * .8, y - 2.0, z + 4.2), .08, metal, .08, 6)
+
+    elif kind == "arena":
+        ring("Boss_Arena_Outer_Ring", (x, y, z + .18), 6.2, .32, metal)
+        ring("Boss_Arena_Rift_Seal", (x, y, z + .28), 3.7, .15, accent)
+        for index in range(8):
+            angle = index * math.tau / 8
+            px, py = x + math.cos(angle) * 6.0, y + math.sin(angle) * 6.0
+            post("Boss_Arena_Pillar", (px, py, z), (px, py, z + 4.2), .38, stone, .12, 8)
+            ico("Boss_Arena_Crystal", (px, py, z + 3.5), (.36, .36, .9), energy, 1)
+        ico("Boss_Arena_Obelisk", (x, y, z + 1.45), (.7, .7, 2.5), shadow, 1)
+
+    elif kind in ("gate", "vault"):
+        height, width = (8.0, 8.0) if kind == "vault" else (6.8, 7.0)
+        for side in (-1, 1):
+            box("Rift_Gate_Pillar", (x + side * width * .42, y, z + height * .45),
+                (1.0, 1.35, height * .9), stone, .08)
+            for level in range(3):
+                box("Rift_Gate_Inset", (x + side * width * .42, y - .72, z + 1.0 + level * 1.65),
+                    (.56, .12, .75), metal, .02)
+        box("Rift_Gate_Lintel", (x, y, z + height * .94), (width + 1.7, 1.5, .82), shadow, .09)
+        ring("Rift_Gate_Portal_Ring", (x, y - .9, z + height * .48),
+             2.15 if kind == "vault" else 1.8, .18, accent, (math.pi / 2, 0, 0))
+        box("Rift_Gate_Threshold", (x, y - .9, z + .22), (width + 1.0, 2.2, .42), metal, .05)
+        for side in (-1, 1):
+            ico("Rift_Gate_Sigil", (x + side * 2.55, y - .85, z + height * .48),
+                (.32, .32, .78), energy, 1)
+
+    elif kind == "crater":
+        for index in range(18):
+            angle = index * math.tau / 18
+            radius = 5.2 + .45 * math.sin(index * 1.7)
+            px, py = x + math.cos(angle) * radius, y + math.sin(angle) * radius
+            size = rng.uniform(.75, 1.45)
+            ico("Crater_Rim_Basalt", (px, py, z + rng.uniform(.6, 1.2)),
+                (size, size, size * 1.65), shadow if index % 3 else stone, 1)
+        ico("Crater_Ember_Core", (x, y, z + .7), (1.4, 1.4, .72), energy, 2)
+        ring("Crater_Heat_Ring", (x, y, z + .55), 3.0, .24, accent)
+
+    elif kind == "forge":
+        box("Forge_Foundation", (x, y, z + .2), (7.0, 6.0, .4), shadow, .08)
+        box("Forge_Hearth", (x, y, z + 1.85), (5.2, 4.2, 3.3), stone, .08)
+        box("Forge_Furnace_Mouth", (x, y - 2.16, z + 1.3), (2.0, .18, 1.8), shadow, .03)
+        ico("Forge_Glowing_Core", (x, y - 2.3, z + 1.4), (.72, .22, .66), energy, 2)
+        for side in (-1, 1):
+            post("Forge_Chimney", (x + side * 2.0, y + 1.15, z + 2.6),
+                 (x + side * 2.0, y + 1.15, z + 6.1), .52, metal, .38, 8)
+        box("Forge_Sign", (x, y - 3.2, z + 3.0), (2.6, .16, .8), wood, .03)
+        box("Forge_Anvil", (x + 2.4, y - 2.3, z + .82), (1.45, .82, .8), metal, .08)
+
+    elif kind == "observatory":
+        post("Observatory_Foundation", (x, y, z), (x, y, z + .85), 3.3, shadow, 3.3, 16)
+        for index in range(6):
+            angle = index * math.tau / 6
+            px, py = x + math.cos(angle) * 2.65, y + math.sin(angle) * 2.65
+            post("Observatory_Pillar", (px, py, z + .8), (px, py, z + 4.4), .22, stone, .14, 8)
+        ring("Observatory_Astral_Ring", (x, y, z + 4.1), 2.6, .13, accent)
+        post("Observatory_Telescope", (x - 1.2, y, z + 1.2), (x + 1.2, y - 1.5, z + 4.9),
+             .22, metal, .10, 10)
+        ico("Observatory_Lens", (x + 1.2, y - 1.5, z + 4.9), (.42, .42, .42), energy, 2)
+
+    elif kind == "lake":
+        for index in range(8):
+            box("Frozen_Lake_Pier_Plate", (x, y - 4.0 + index * 1.1, z + .16),
+                (3.0, 1.16, .28), accent if index % 3 == 0 else stone, .05)
+        for side in (-1, 1):
+            for index in range(4):
+                px, py = x + side * 1.35, y - 3.2 + index * 2.0
+                post("Lake_Pier_Crystal", (px, py, z + .2), (px, py, z + 1.65),
+                     .22, energy, .01, 6)
+
+    elif kind == "pool":
+        for index in range(9):
+            box("Mire_Pool_Boardwalk", (x, y - 4.0 + index, z + .38),
+                (3.2, 1.05, .2), wood, .035)
+        for side in (-1, 1):
+            for index in range(4):
+                px, py = x + side * 1.8, y - 3.0 + index * 2.0
+                post("Mire_Lantern_Post", (px, py, z), (px, py, z + 2.4), .11, wood, .08, 8)
+                ico("Mire_Lantern", (px, py, z + 2.1), (.2, .2, .28), energy, 1)
+        for index in range(12):
+            angle = index * math.tau / 12
+            px, py = x + math.cos(angle) * 4.2, y + math.sin(angle) * 3.2
+            post("Mire_Reed_Cluster", (px, py, z), (px, py, z + rng.uniform(1.0, 2.0)),
+                 .07, foliage, .01, 6)
+
+    elif kind == "ferry":
+        ico("Sunken_Ferry_Hull", (x, y, z + .52), (3.5, 1.45, .66), wood, 2)
+        box("Sunken_Ferry_Deck", (x, y, z + 1.0), (5.6, 2.4, .22), shadow, .05)
+        box("Sunken_Ferry_Cabin", (x, y + .35, z + 1.9), (2.2, 1.75, 1.75), wood, .05)
+        post("Sunken_Ferry_Mast", (x, y, z + 1.0), (x, y, z + 6.0), .14, metal, .08, 8)
+        box("Sunken_Ferry_Sail", (x, y - .12, z + 4.0), (2.8, .12, 2.7), accent, .035)
+        for side in (-1, 1):
+            post("Sunken_Ferry_Mooring", (x + side * 3.6, y + .5, z),
+                 (x + side * 3.6, y + .5, z + 1.6), .11, wood, .08, 8)
+
+    elif kind == "chapel":
+        box("Drowned_Chapel_Foundation", (x, y, z + .22), (7.0, 9.0, .44), shadow, .08)
+        box("Drowned_Chapel_Walls", (x, y, z + 2.0), (5.8, 7.6, 3.6), stone, .06)
+        post("Drowned_Chapel_Roof", (x, y, z + 3.7), (x, y, z + 6.0), 3.65, wood, .03, 6)
+        box("Chapel_Door", (x, y - 3.85, z + 1.35), (1.4, .12, 2.7), shadow, .025)
+        for side in (-1, 1):
+            box("Chapel_Glass_Window", (x + side * 1.95, y - 3.88, z + 2.3),
+                (.8, .1, 1.35), energy, .02)
+        post("Chapel_Bell_Tower", (x + 2.1, y + 2.3, z + 4.1),
+             (x + 2.1, y + 2.3, z + 7.4), .52, metal, .28, 8)
+        ring("Chapel_Bell", (x + 2.1, y + 2.3, z + 6.35), .42, .07, accent)
+
+    elif kind == "archive":
+        box("Ashen_Archive_Foundation", (x, y, z + .2), (8.0, 7.0, .4), shadow, .08)
+        box("Ashen_Archive_Hall", (x, y, z + 2.0), (6.8, 5.8, 3.6), stone, .07)
+        for side in (-1, 1):
+            post("Archive_Pillar", (x + side * 3.0, y - 2.7, z + .35),
+                 (x + side * 3.0, y - 2.7, z + 4.5), .32, metal, .2, 10)
+            for shelf in range(3):
+                box("Archive_Shelf", (x + side * 2.0, y + .2, z + .8 + shelf * .8),
+                    (1.25, 2.7, .14), wood, .025)
+        box("Archive_Entry", (x, y - 2.97, z + 1.25), (1.35, .12, 2.5), shadow, .025)
+        post("Archive_Rune_Spire", (x, y + 2.5, z + 3.5),
+             (x, y + 2.5, z + 7.0), .34, energy, .02, 6)
+
+    elif kind == "core":
+        ring("Rift_Core_Outer", (x, y, z + .25), 5.0, .26, metal)
+        ring("Rift_Core_Inner", (x, y, z + .38), 2.6, .16, accent)
+        for index in range(9):
+            angle = index * math.tau / 9
+            px, py = x + math.cos(angle) * 4.3, y + math.sin(angle) * 4.3
+            post("Rift_Core_Monolith", (px, py, z), (px, py, z + rng.uniform(3.0, 5.2)),
+                 .42, shadow, .03, 7)
+        ico("Rift_Core_Heart", (x, y, z + 1.8), (1.0, 1.0, 1.8), energy, 2)
+
+    else:
+        raise ValueError(f"Unknown regional POI kind '{kind}' for {location_id}")
+
+    return _join_landmark_poi(objects, location_id, kind)
+
+
+def build_region_landmark_kit(region_id, short_name, collection, materials, seed):
+    """Build all visible POIs that already exist in GameCatalog.MapLocations."""
+    definitions = [item for item in LANDMARK_LOCATIONS if item[0] == region_id]
+    if not definitions:
+        raise RuntimeError("No landmark locations are catalogued for " + region_id)
+    created = []
+    for index, (_region, location_id, godot_x, godot_z, kind) in enumerate(definitions):
+        anchor = poi_surface(region_id, godot_x, godot_z, seed + index * 37)
+        created.append(build_poi_structure(
+            region_id, location_id, kind, anchor, materials, collection,
+            random.Random(seed + index * 1009)))
+    return created
+
+
+def export_fbx_collection(filepath: Path, objects):
+    meshes = [obj for obj in objects if obj and obj.type == "MESH"]
+    if not meshes:
+        raise RuntimeError("Landmark FBX export has no visible meshes: " + str(filepath))
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in meshes:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.export_scene.fbx(
+        filepath=str(filepath), use_selection=True, object_types={"MESH"},
+        apply_scale_options="FBX_SCALE_ALL", global_scale=1.0,
+        axis_forward="-Z", axis_up="Y", use_mesh_modifiers=True,
+        mesh_smooth_type="FACE", use_custom_props=True,
+        path_mode="COPY", embed_textures=True, bake_anim=False)
+    if not filepath.is_file() or filepath.stat().st_size < 4096:
+        raise RuntimeError("Landmark FBX export is missing or unexpectedly small: " + str(filepath))
+
+
+
 def add_biome_microdetail(region_id, collection, materials, rng, count=108):
     """Adds lightweight, non-interactive close-range scatter while preserving authored landmarks."""
     stone, shadow, energy, metal, accent, ground, foliage, wood = materials
@@ -1083,6 +1465,58 @@ def main():
         })
         print(f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision")
 
+    # Build additive, named POI architecture for all five mapped regions.
+    landmark_kits = []
+    for landmark_index, region_id in enumerate(MATERIAL_LIBRARY):
+        short_name = {
+            "verdant_reach": "VerdantReach",
+            "ember_scar": "EmberScar",
+            "frostveil": "Frostveil",
+            "drowned_mire": "DrownedMire",
+            "hollow_citadel": "HollowCitadel",
+        }[region_id]
+        stone_color = (*MATERIAL_LIBRARY[region_id]["stone"][0], 1.0)
+        crystal_color = (*MATERIAL_LIBRARY[region_id]["crystal"][0], 1.0)
+        metal_color = (*MATERIAL_LIBRARY[region_id]["metal"][0], 1.0)
+        shadow_color = tuple(channel * .46 for channel in stone_color[:3]) + (1.0,)
+        poi_materials = region_materials(
+            region_id, short_name, stone_color, crystal_color, shadow_color,
+            crystal_color, metal_color, texture_lookup)
+        landmark_collection = make_collection("EOTR_RegionalLandmarks_" + short_name)
+        poi_objects = build_region_landmark_kit(
+            region_id, short_name, landmark_collection, poi_materials,
+            args.seed + 7000 + landmark_index * 313)
+        region_dir = output / region_id
+        region_dir.mkdir(parents=True, exist_ok=True)
+        landmark_path = region_dir / f"EOTR_{short_name}_Landmarks.fbx"
+        export_fbx_collection(landmark_path, poi_objects)
+        poi_ids = [item[1] for item in LANDMARK_LOCATIONS if item[0] == region_id]
+        vertices = sum(len(obj.data.vertices) for obj in poi_objects)
+        triangles = sum(sum(len(poly.vertices) - 2 for poly in obj.data.polygons) for obj in poi_objects)
+        asset = {
+            "name": landmark_path.stem,
+            "path": f"{region_id}/{landmark_path.name}",
+            "type": "landmark-kit",
+            "region": region_id,
+            "vertices": vertices,
+            "triangles": triangles,
+            "poi_count": len(poi_objects),
+            "poi_ids": poi_ids,
+            "sha256": sha256(landmark_path),
+        }
+        records.append(asset)
+        landmark_kits.append({
+            "region_id": region_id,
+            "path": asset["path"],
+            "poi_count": len(poi_ids),
+            "poi_ids": poi_ids,
+            "vertices": vertices,
+            "triangles": triangles,
+        })
+        if len(poi_objects) != len(poi_ids):
+            raise RuntimeError(f"Landmark POI count mismatch for {region_id}.")
+        print(f"EOTR_LANDMARK_KIT_BUILT {region_id}: {len(poi_ids)} POIs")
+
     expansion_blend=source_dir/"EOTR_Region_Expansion_Source.blend"
     if hasattr(bpy.context.preferences.filepaths,"save_version"):
         bpy.context.preferences.filepaths.save_version=0
@@ -1099,6 +1533,7 @@ def main():
         "source_master_was_modified":False,
         "license":"Original procedural region geometry appended in this repository; no external art assets used.",
         "regions":source_assets,
+        "landmark_kits":landmark_kits,
         "assets":records,
         "textures":texture_records,
         "source_blend":{
@@ -1109,8 +1544,8 @@ def main():
     }
     manifest_path=output/"EOTR_Region_Expansion_Manifest.json"
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    if len(records)!=16:
-        raise RuntimeError(f"Expected 16 new region FBX files (four per region); got {len(records)}.")
+    if len(records)!=21:
+        raise RuntimeError(f"Expected 21 regional FBX files (16 environment/collision + 5 landmark kits); got {len(records)}.")
     for item in records:
         path=output/item["path"]
         if not path.is_file() or path.stat().st_size<4096 or sha256(path)!=item["sha256"]:
@@ -1122,7 +1557,7 @@ def main():
         if not path.is_file() or path.stat().st_size < 1024 or sha256(path) != item["sha256"]:
             raise RuntimeError("PBR texture failed integrity validation: " + str(path))
     print("EOTR_REGION_EXPANSION_OK")
-    print("New region FBX count:",len(records))
+    print("Regional FBX count (environment, collision and landmark kits):",len(records))
     print("Mobile PBR texture map count:",len(texture_records))
     print("Expansion source:",expansion_blend)
     print("Manifest:",manifest_path)
