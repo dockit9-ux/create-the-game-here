@@ -1860,7 +1860,12 @@ public partial class TestRunner : Node
         }
         finally
         {
-            FreeNodeTreeImmediately(artRoot);
+            // A derived region is one imported scene hierarchy. Free the hierarchy
+            // root as a unit so Godot can release its FBX child-name tables and
+            // renderer dependencies together; manually freeing each imported
+            // MeshInstance child causes stale-parent warnings in Godot 4.8.
+            if (GodotObject.IsInstanceValid(artRoot))
+                artRoot.Free();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
