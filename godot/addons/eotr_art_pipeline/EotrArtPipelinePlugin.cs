@@ -857,7 +857,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
         if (!TryBakeOriginalNavigationMesh(
                 regionRoot, outdoorMeshes, regionId + "_Outdoor",
-                agentRadius: .36f, cellSize: .34f,
+                agentRadius: .42f, cellSize: .21f,
                 out NavigationMesh? outdoorNavigation, out int outdoorPolygons) ||
             outdoorNavigation is null)
             return false;
@@ -886,21 +886,27 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         }
 
         int indoorPolygonTotal = 0;
-        foreach (MeshInstance3D roomMesh in roomMeshes)
+        foreach (WorldInteriorDefinition room in WorldInteriorCatalog.ForRegion(regionId))
         {
-            string roomId = roomMesh.Name.ToString()
-                .Replace("EOTR_INTERIOR_", "", StringComparison.Ordinal)
-                .Replace('_', '.');
-
-            if (!WorldInteriorCatalog.TryGet(roomId, out _))
+            // Use the original catalogue ID as the source of truth. FBX export
+            // turns dots into underscores, but underscores can also occur inside
+            // an ID token, so the name cannot safely be reversed by replacement.
+            string roomId = room.Id;
+            string expectedMeshName = "EOTR_INTERIOR_" + roomId.Replace('.', '_');
+            MeshInstance3D[] matchingMeshes = roomMeshes.Where(mesh =>
+                string.Equals(mesh.Name.ToString(), expectedMeshName, StringComparison.Ordinal))
+                .ToArray();
+            if (matchingMeshes.Length != 1)
             {
-                GD.PushError($"[EOTR][NAV] Unrecognized original room mesh '{roomMesh.Name}'.");
+                GD.PushError(
+                    $"[EOTR][NAV] Room '{roomId}' resolved to {matchingMeshes.Length} FBX meshes; expected one.");
                 return false;
             }
 
+            MeshInstance3D roomMesh = matchingMeshes[0];
             if (!TryBakeOriginalNavigationMesh(
                     regionRoot, [roomMesh], regionId + "_" + roomId,
-                    agentRadius: .30f, cellSize: .22f,
+                    agentRadius: .42f, cellSize: .21f,
                     out NavigationMesh? roomNavigation, out int roomPolygons) ||
                 roomNavigation is null)
                 return false;
@@ -962,9 +968,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
             var baked = new NavigationMesh
             {
-                AgentHeight = 1.78f,
+                AgentHeight = 1.8f,
                 AgentRadius = agentRadius,
-                AgentMaxClimb = .44f,
+                AgentMaxClimb = .4f,
                 AgentMaxSlope = 48f,
                 CellSize = cellSize,
                 CellHeight = .10f,
