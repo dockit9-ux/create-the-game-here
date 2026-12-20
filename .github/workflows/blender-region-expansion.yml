@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/full-source-parity-no-apk
+      - feature/aaa-android-visual-gameplay-overhaul
     paths:
       - "Tools/Blender/generate_region_expansions.py"
       - "Tools/Blender/generate_actor_expansions.py"
@@ -103,6 +104,20 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m py_compile Tools/Blender/generate_region_expansions.py
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+
+          source = ast.parse(Path("Tools/Blender/generate_region_expansions.py").read_text())
+          functions = {node.name for node in source.body if isinstance(node, ast.FunctionDef)}
+          required = {
+              "generate_mobile_material_library", "generate_pbr_texture_set",
+              "add_biome_microdetail", "build_terrain", "region_materials"
+          }
+          missing = required - functions
+          assert not missing, missing
+          print("Verified Blender region and PBR texture pipeline entry points.")
+          PY
           "$BLENDER_BIN" --background \
             Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
             --python-exit-code 1 \
@@ -197,8 +212,30 @@ jobs:
               assert output.is_file() and output.stat().st_size > 4096, output
               digest = hashlib.sha256(output.read_bytes()).hexdigest()
               assert digest == item["sha256"], (output, digest, item["sha256"])
-              assert item["vertices"] >= 1000, item
-              assert item["triangles"] >= 800, item
+              if item["type"] == "static-environment":
+                  assert item["vertices"] >= 10000, item
+                  assert item["triangles"] >= 12000, item
+              else:
+                  assert item["vertices"] >= 2000, item
+                  assert item["triangles"] >= 3000, item
+
+          textures = manifest.get("textures", [])
+          assert len(textures) == 120, len(textures)
+          expected_regions = {"verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"}
+          expected_categories = {"terrain", "stone", "wood", "metal", "crystal", "foliage"}
+          expected_maps = {"albedo", "normal", "detail_normal", "orm"}
+          for region in expected_regions:
+              selected = [item for item in textures if item["region"] == region]
+              assert len(selected) == 24, (region, len(selected))
+              assert {item["category"] for item in selected} == expected_categories
+              assert {item["map"] for item in selected} == expected_maps
+          for item in textures:
+              output = root / item["path"]
+              assert output.is_file() and output.stat().st_size >= 1024, output
+              digest = hashlib.sha256(output.read_bytes()).hexdigest()
+              assert digest == item["sha256"], (output, digest, item["sha256"])
+              assert item["width"] == item["height"]
+              assert item["width"] >= 256
 
           source = Path(manifest["source_blend"]["path"])
           assert source.is_file() and source.stat().st_size > 4096, source
@@ -268,7 +305,13 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(source, destination)
 
-          print("Copied 16 original regional and 33 original rigged actor FBX files into Godot.")
+          for texture in region_manifest["textures"]:
+              source = region_root / texture["path"]
+              destination = Path("godot/art/regions/materials") / texture["region"] / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          print("Copied 16 original regional and 33 original rigged actor FBX files, plus 120 mobile PBR maps for all five biomes, into Godot.")
           PY
 
       - name: Run repository and source-preservation checks
