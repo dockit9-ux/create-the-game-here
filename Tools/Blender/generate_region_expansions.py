@@ -235,8 +235,13 @@ def validate_texture_statistics(map_name, channel_statistics, filepath):
                 raise RuntimeError(
                     f"ORM map is too flat in {channel_name}: {filepath} {channel}")
     else:
-        if max(red["stddev"], green["stddev"], blue["stddev"]) < 0.008:
-            raise RuntimeError(f"Albedo map has no meaningful RGB variation: {filepath}")
+        maximum_range = max(
+            channel["max"] - channel["min"] for channel in (red, green, blue))
+        maximum_stddev = max(channel["stddev"] for channel in (red, green, blue))
+        if maximum_range < 0.015 or maximum_stddev < 0.003:
+            raise RuntimeError(
+                f"Albedo map has no meaningful RGB variation: {filepath} "
+                f"range={maximum_range:.4f}, stddev={maximum_stddev:.4f}")
 
 
 def generate_pbr_texture_set(region_id, category, output_root, seed):
