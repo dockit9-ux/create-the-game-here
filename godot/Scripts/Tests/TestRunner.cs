@@ -35,6 +35,33 @@ public partial class TestRunner : Node
         Check(World.RegionalEncounterCatalog.IsValid(out string encounterCatalogFailure),
             "fifteen_original_actor_encounters_are_distributed_three_per_region");
 
+        WorldPersistentState encounterPersistence = WorldPersistentState.Instance;
+        WorldObjectSnapshot worldObjectsBeforeEncounterTest = encounterPersistence.Capture();
+        bool encounterSnapshotRoundTrip = false;
+        try
+        {
+            encounterPersistence.Restore(new WorldObjectSnapshot
+            {
+                ClearedEncounterIds = ["encounter.persistence.acceptance"]
+            });
+            string encounterSnapshotJson = System.Text.Json.JsonSerializer.Serialize(
+                encounterPersistence.Capture());
+            WorldObjectSnapshot? restoredEncounterSnapshot =
+                System.Text.Json.JsonSerializer.Deserialize<WorldObjectSnapshot>(encounterSnapshotJson);
+            encounterPersistence.Restore(restoredEncounterSnapshot ?? new WorldObjectSnapshot());
+            encounterSnapshotRoundTrip =
+                encounterPersistence.IsEncounterCleared("encounter.persistence.acceptance") &&
+                encounterPersistence.Capture().ClearedEncounterIds?.Contains(
+                    "encounter.persistence.acceptance") == true;
+        }
+        finally
+        {
+            encounterPersistence.Restore(worldObjectsBeforeEncounterTest);
+        }
+
+        Check(encounterSnapshotRoundTrip,
+            "cleared_exploration_encounters_roundtrip_through_world_save_snapshot");
+
         Check(World.NpcDailyScheduleCatalog.IsCompleteForSpawnedPopulation(out string npcScheduleFailure) &&
             World.NpcDailyScheduleCatalog.ScheduledNpcCount == 13 &&
             World.NpcDailyScheduleCatalog.PhaseAt(2f) == World.NpcDailyPhase.Rest &&
