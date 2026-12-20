@@ -46,6 +46,20 @@ class AndroidAaaRenderingContractTests(unittest.TestCase):
         self.assertIn("AdaptiveResolutionEnabled", menu)
         self.assertIn("mobile_adaptive_resolution_downscales", tests)
 
+    def test_hero_animation_tree_has_ground_air_blends_and_one_shot_action_layer(self):
+        source = (GODOT / "Scripts/Actors/HeroAnimationDriver.cs").read_text(encoding="utf-8")
+        self.assertIn("AnimationTree", source)
+        self.assertIn("AnimationNodeBlendSpace1D", source)
+        self.assertIn("AnimationNodeBlend2", source)
+        self.assertIn("AnimationNodeOneShot", source)
+        self.assertIn('GroundAirNode), 0, new StringName(GroundSpaceNode)', source)
+        self.assertIn('GroundAirNode), 1, new StringName(AirSpaceNode)', source)
+        self.assertIn('ActionNode), 0, new StringName(GroundAirNode)', source)
+        self.assertIn('ActionNode), 1, new StringName(ActionClipNode)', source)
+        self.assertIn('new StringName("output"), 0, new StringName(ActionNode)', source)
+        self.assertIn("BuildAnimationTree", source)
+        self.assertIn("PlayLocomotionClip", source)
+
     def test_mobile_renderer_and_android_texture_import_remain_selected(self):
         project = (GODOT / "project.godot").read_text(encoding="utf-8")
         self.assertIn('renderer/rendering_method.mobile="mobile"', project)
