@@ -160,7 +160,8 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("ReleaseImportedActorResources", tests)
         self.assertIn("animationPlayer.ClearCaches()", tests)
         self.assertIn("FreeNodeTreeImmediately(populationHost)", tests)
-        self.assertIn("FreeNodeTreeImmediately(artRoot)", tests)
+        self.assertIn("artRoot.Free()", tests)
+        self.assertIn("FreeNodeTreeImmediately(host)", tests)
         self.assertIn("FreeNodeTreeImmediately(host)", tests)
         self.assertIn("instance.Free()", tests)
 
