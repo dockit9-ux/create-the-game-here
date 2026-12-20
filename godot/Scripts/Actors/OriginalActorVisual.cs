@@ -139,14 +139,26 @@ public partial class OriginalActorVisual : Node3D
         if (_importedRoot is not null && GodotObject.IsInstanceValid(_importedRoot))
         {
             Node3D importedRoot = _importedRoot;
-            Node[] importedNodes = FindDescendants<Node>(importedRoot).ToArray();
+            Node[] importedNodes = FindDescendants<Node>(importedRoot).Reverse().ToArray();
             int importedNodeCount = importedNodes.Length;
             importedRoot.ProcessMode = ProcessModeEnum.Disabled;
 
-            // This explicit release is used only when a test/preview tears down
-            // an already stopped imported rig. Immediate destruction prevents
-            // orphaned Skeleton3D/BoneAttachment3D nodes from surviving shutdown.
-            importedRoot.Free();
+            // Some imported FBX rig nodes retain separate Skeleton3D and
+            // BoneAttachment3D instances after the PackedScene root is removed.
+            // Release every captured descendant leaf-first while its parent
+            // hierarchy is still valid, then destroy the root last.
+            foreach (Node importedNode in importedNodes)
+            {
+                if (!GodotObject.IsInstanceValid(importedNode) ||
+                    ReferenceEquals(importedNode, importedRoot))
+                    continue;
+
+                importedNode.ProcessMode = ProcessModeEnum.Disabled;
+                importedNode.Free();
+            }
+
+            if (GodotObject.IsInstanceValid(importedRoot))
+                importedRoot.Free();
 
             Node[] survivingNodeList = importedNodes
                 .Where(GodotObject.IsInstanceValid)
