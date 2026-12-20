@@ -768,8 +768,8 @@ def region_materials(region_id, short_name, base, accent, shadow, glow, metal, t
         ("Metal", metal, .82, .32, "metal"),
         ("Accent", accent, .38, .28, "crystal"),
         ("Terrain", base, .03, .95, "terrain"),
-        ("Foliage", MATERIAL_LIBRARY[region_id]["foliage"][0], .0, .92, "foliage"),
-        ("Wood", MATERIAL_LIBRARY[region_id]["wood"][0], .01, .88, "wood"),
+        ("Foliage", (*MATERIAL_LIBRARY[region_id]["foliage"][0], 1.0), .0, .92, "foliage"),
+        ("Wood", (*MATERIAL_LIBRARY[region_id]["wood"][0], 1.0), .01, .88, "wood"),
     )
     result = []
     for suffix, color, metallic, roughness, category in definitions:
