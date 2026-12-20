@@ -2031,6 +2031,10 @@ public partial class TestRunner : Node
         int interiorStaticBodyCount = 0;
         int interiorCollisionShapeCount = 0;
         bool interiorRoot = false;
+        int navigationRegionCount = 0;
+        int indoorNavigationRegionCount = 0;
+        int bakedNavigationMeshCount = 0;
+        bool outdoorNavigationRegion = false;
         bool lod0 = false;
         bool lod1 = false;
         bool lod2 = false;
@@ -2045,6 +2049,14 @@ public partial class TestRunner : Node
                 staticBodyCount++;
             if (nodeType == "CollisionShape3D")
                 collisionShapeCount++;
+            if (nodeType == "NavigationRegion3D")
+            {
+                navigationRegionCount++;
+                if (nodeName == "OutdoorNavigationRegion")
+                    outdoorNavigationRegion = true;
+                if (nodeName.StartsWith("InteriorNavigation_", StringComparison.Ordinal))
+                    indoorNavigationRegionCount++;
+            }
 
             if (nodeName == "OriginalLandmarkArchitecture")
                 landmarkRoot = true;
@@ -2087,6 +2099,10 @@ public partial class TestRunner : Node
                     if (Mathf.IsEqualApprox(begin, 42f)) lod1 = true;
                     if (Mathf.IsEqualApprox(begin, 90f)) lod2 = true;
                 }
+                if (propertyName == "navigation_mesh" &&
+                    value.AsGodotObject() is NavigationMesh bakedNavigation &&
+                    bakedNavigation.GetPolygonCount() > 0)
+                    bakedNavigationMeshCount++;
             }
         }
 
@@ -2096,7 +2112,9 @@ public partial class TestRunner : Node
             $"landmarkBodies={landmarkStaticBodyCount}, landmarkShapes={landmarkCollisionShapeCount}, " +
             $"interiorRooms={interiorRoomMeshCount}, interiorBodies={interiorStaticBodyCount}, " +
             $"interiorShapes={interiorCollisionShapeCount}, interiorRoot={interiorRoot}, " +
-            $"landmarkRoot={landmarkRoot}, lod0={lod0}, lod1={lod1}, lod2={lod2}");
+            $"landmarkRoot={landmarkRoot}, lod0={lod0}, lod1={lod1}, lod2={lod2}, " +
+            $"navigationRegions={navigationRegionCount}, indoorNavigation={indoorNavigationRegionCount}, " +
+            $"nonEmptyNavigationMeshes={bakedNavigationMeshCount}");
 
         return geometryCount >= 4 && staticBodyCount > 0 &&
             collisionShapeCount > 0 && lod0 && lod1 && lod2 &&
@@ -2106,7 +2124,11 @@ public partial class TestRunner : Node
             interiorRoot &&
             interiorRoomMeshCount == WorldInteriorCatalog.ForRegion(regionId).Count &&
             interiorStaticBodyCount >= interiorRoomMeshCount &&
-            interiorCollisionShapeCount >= interiorRoomMeshCount;
+            interiorCollisionShapeCount >= interiorRoomMeshCount &&
+            outdoorNavigationRegion &&
+            navigationRegionCount == WorldInteriorCatalog.ForRegion(regionId).Count + 1 &&
+            indoorNavigationRegionCount == WorldInteriorCatalog.ForRegion(regionId).Count &&
+            bakedNavigationMeshCount == navigationRegionCount;
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node

@@ -609,6 +609,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 return false;
             if (!AddOriginalInteriorKit(root, VerdantInteriorPath, "verdant_reach"))
                 return false;
+            if (!AddOriginalNavigationRegions(root, "verdant_reach"))
+                return false;
 
             string destination = GeneratedRegionsFolder + "EOTR_VerdantReach_Art.tscn";
             return SaveDerivedScene(root, destination);
@@ -679,6 +681,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
             string interiorFile = string.Format(RequiredRegionFiles[5], region.ShortName);
             if (!AddOriginalInteriorKit(root, region.SourceFolder + interiorFile, region.Id))
+                return false;
+            if (!AddOriginalNavigationRegions(root, region.Id))
                 return false;
 
             string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_Art.tscn";
@@ -832,6 +836,187 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             $"[EOTR][ART] Region '{regionId}' loaded {namedRooms} walkable interiors " +
             $"with {colliderCount} static collision shapes.");
         return true;
+    }
+
+    private static bool AddOriginalNavigationRegions(Node3D regionRoot, string regionId)
+    {
+        Node3D? outdoorLod = regionRoot.GetNodeOrNull<Node3D>("LOD0_Original");
+        Node3D? landmarks = regionRoot.GetNodeOrNull<Node3D>("OriginalLandmarkArchitecture");
+        Node3D? interiors = regionRoot.GetNodeOrNull<Node3D>("OriginalWalkableInteriors");
+
+        if (outdoorLod is null || landmarks is null || interiors is null)
+        {
+            GD.PushError($"[EOTR][NAV] Region '{regionId}' is missing original LOD0, landmarks or interiors.");
+            return false;
+        }
+
+        MeshInstance3D[] outdoorMeshes = FindDescendants<MeshInstance3D>(outdoorLod)
+            .Concat(FindDescendants<MeshInstance3D>(landmarks))
+            .Where(mesh => mesh.Mesh is not null)
+            .ToArray();
+
+        if (!TryBakeOriginalNavigationMesh(
+                regionRoot, outdoorMeshes, regionId + "_Outdoor",
+                agentRadius: .36f, cellSize: .34f,
+                out NavigationMesh? outdoorNavigation, out int outdoorPolygons) ||
+            outdoorNavigation is null)
+            return false;
+
+        var outdoorRegion = new NavigationRegion3D
+        {
+            Name = "OutdoorNavigationRegion",
+            NavigationLayers = 1,
+            NavigationMesh = outdoorNavigation
+        };
+        outdoorRegion.SetMeta("eotr_navigation_role", "outdoor");
+        outdoorRegion.SetMeta("eotr_navigation_polygon_count", outdoorPolygons);
+        regionRoot.AddChild(outdoorRegion);
+        SetOwnerRecursively(outdoorRegion, regionRoot);
+
+        MeshInstance3D[] roomMeshes = FindDescendants<MeshInstance3D>(interiors)
+            .Where(mesh => mesh.Mesh is not null &&
+                mesh.Name.ToString().StartsWith("EOTR_INTERIOR_", StringComparison.Ordinal))
+            .ToArray();
+        int expectedRooms = WorldInteriorCatalog.ForRegion(regionId).Count;
+        if (roomMeshes.Length != expectedRooms)
+        {
+            GD.PushError(
+                $"[EOTR][NAV] Region '{regionId}' has {roomMeshes.Length} room meshes; expected {expectedRooms}.");
+            return false;
+        }
+
+        int indoorPolygonTotal = 0;
+        foreach (MeshInstance3D roomMesh in roomMeshes)
+        {
+            string roomId = roomMesh.Name.ToString()
+                .Replace("EOTR_INTERIOR_", "", StringComparison.Ordinal)
+                .Replace('_', '.');
+
+            if (!WorldInteriorCatalog.TryGet(roomId, out _))
+            {
+                GD.PushError($"[EOTR][NAV] Unrecognized original room mesh '{roomMesh.Name}'.");
+                return false;
+            }
+
+            if (!TryBakeOriginalNavigationMesh(
+                    regionRoot, [roomMesh], regionId + "_" + roomId,
+                    agentRadius: .30f, cellSize: .22f,
+                    out NavigationMesh? roomNavigation, out int roomPolygons) ||
+                roomNavigation is null)
+                return false;
+
+            var roomRegion = new NavigationRegion3D
+            {
+                Name = "InteriorNavigation_" + roomId.Replace('.', '_'),
+                NavigationLayers = 1,
+                NavigationMesh = roomNavigation
+            };
+            roomRegion.SetMeta("eotr_navigation_role", "interior");
+            roomRegion.SetMeta("eotr_interior_id", roomId);
+            roomRegion.SetMeta("eotr_navigation_polygon_count", roomPolygons);
+            roomRegion.SetMeta("eotr_dungeon_floor_count",
+                WorldDungeonCatalog.TryGetByInterior(roomId, out WorldDungeonDefinition dungeon)
+                    ? dungeon.Floors.Count : 1);
+            regionRoot.AddChild(roomRegion);
+            SetOwnerRecursively(roomRegion, regionRoot);
+            indoorPolygonTotal += roomPolygons;
+        }
+
+        GD.Print(
+            $"[EOTR][NAV] Region '{regionId}' built {outdoorPolygons} outdoor polygons and " +
+            $"{indoorPolygonTotal} indoor polygons across {roomMeshes.Length} rooms.");
+        return outdoorPolygons > 0 && roomMeshes.Length == expectedRooms && indoorPolygonTotal > 0;
+    }
+
+    private static bool TryBakeOriginalNavigationMesh(
+        Node3D regionRoot,
+        IEnumerable<MeshInstance3D> sourceMeshes,
+        string bakeId,
+        float agentRadius,
+        float cellSize,
+        out NavigationMesh? navigationMesh,
+        out int polygonCount)
+    {
+        navigationMesh = null;
+        polygonCount = 0;
+
+        var sourceGeometry = new NavigationMeshSourceGeometryData3D();
+        int sourceMeshCount = 0;
+        try
+        {
+            foreach (MeshInstance3D source in sourceMeshes)
+            {
+                if (source.Mesh is null)
+                    continue;
+
+                Transform3D transform = GetTransformRelativeTo(source, regionRoot);
+                sourceGeometry.AddMesh(source.Mesh, transform);
+                sourceMeshCount++;
+            }
+
+            if (sourceMeshCount <= 0 || !sourceGeometry.HasData())
+            {
+                GD.PushError($"[EOTR][NAV] '{bakeId}' has no triangulated Blender source geometry.");
+                return false;
+            }
+
+            var baked = new NavigationMesh
+            {
+                AgentHeight = 1.78f,
+                AgentRadius = agentRadius,
+                AgentMaxClimb = .44f,
+                AgentMaxSlope = 48f,
+                CellSize = cellSize,
+                CellHeight = .10f,
+                FilterWalkableLowHeightSpans = true,
+                FilterLedgeSpans = true,
+                FilterLowHangingObstacles = true,
+                RegionMinSize = 1.5f,
+                RegionMergeSize = 16.0f,
+                SamplePartitionType = NavigationMesh.SamplePartitionType.Monotone,
+                VerticesPerPolygon = 6
+            };
+
+            // Blender's exported source meshes already contain the outdoor terrain,
+            // landmark obstacles, full indoor shells, and connected staircase treads.
+            // Baking those exact meshes during editor import stores the final nav data
+            // in the derived scene; no runtime first-frame bake is required.
+            NavigationServer3D.BakeFromSourceGeometryData(baked, sourceGeometry);
+            polygonCount = baked.GetPolygonCount();
+            if (polygonCount <= 0)
+            {
+                GD.PushError($"[EOTR][NAV] '{bakeId}' produced no traversable polygons.");
+                return false;
+            }
+
+            navigationMesh = baked;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"[EOTR][NAV] Original geometry bake failed for '{bakeId}': {exception.Message}");
+            return false;
+        }
+    }
+
+    private static Transform3D GetTransformRelativeTo(Node3D node, Node3D ancestor)
+    {
+        var transforms = new Stack<Transform3D>();
+        Node? cursor = node;
+        while (cursor is Node3D current && current != ancestor)
+        {
+            transforms.Push(current.Transform);
+            cursor = current.GetParent();
+        }
+
+        if (cursor != ancestor)
+            throw new InvalidOperationException(
+                $"Navigation source '{node.Name}' is not under '{ancestor.Name}'.");
+
+        Transform3D result = Transform3D.Identity;
+        while (transforms.Count > 0)
+            result *= transforms.Pop();
+        return result;
     }
 
     private static int CreateOriginalInteriorColliders(Node root, Node sceneOwner)

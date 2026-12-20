@@ -100,6 +100,11 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
     private bool _dead;
     private bool _rangedAttack;
     private NavigationAgent3D? _navigation;
+    private Vector3 _navigationDestination;
+    private bool _hasNavigationDestination;
+    private bool _navigationTargetSubmitted;
+    private Vector3 _safeNavigationVelocity;
+    private bool _hasSafeNavigationVelocity;
     private MeshInstance3D? _visual;
     private OriginalActorVisual? _actorVisual;
 
@@ -113,6 +118,15 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         _roamDestination = _homePosition;
         Configure(ArchetypeId);
         _navigation = GetNodeOrNull<NavigationAgent3D>("NavigationAgent3D");
+        if (_navigation is not null)
+        {
+            _navigation.PathDesiredDistance = .38f;
+            _navigation.TargetDesiredDistance = .72f;
+            _navigation.PathMaxDistance = 1.6f;
+            _navigation.Radius = .42f;
+            _navigation.AvoidanceEnabled = true;
+            _navigation.VelocityComputed += OnNavigationVelocityComputed;
+        }
         _visual = GetNodeOrNull<MeshInstance3D>("Visual");
         if (_visual is not null)
             _visual.Visible = false; // production actor meshes are loaded from the original Blender rig
@@ -461,6 +475,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         if (distance > AttackRange || !HasClearLineOfSight(Target))
         {
             State = EnemyState.Chasing;
+            if (!IsFlying)
+                SetNavigationDestination(Target.GlobalPosition);
             Vector3 moveDirection = direction;
             if (!IsFlying) moveDirection.Y = 0;
             _desiredMoveDirection = ApplyObstacleAvoidance(moveDirection.Normalized());
@@ -470,6 +486,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         if (IsBoss && AttackCooldown > 0 && distance > AttackRange * .8f)
         {
             State = EnemyState.Chasing;
+            if (!IsFlying)
+                SetNavigationDestination(Target.GlobalPosition);
             _desiredMoveDirection = ApplyObstacleAvoidance(direction.Normalized());
             return;
         }
@@ -501,6 +519,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         if (distance > AttackRange)
         {
             State = EnemyState.Chasing;
+            if (!IsFlying)
+                SetNavigationDestination(Target!.GlobalPosition);
             direction.Y = 0;
             _desiredMoveDirection = ApplyObstacleAvoidance(direction.Normalized());
             return;
@@ -509,6 +529,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         if (!HasClearLineOfSight(Target!))
         {
             State = EnemyState.Chasing;
+            if (!IsFlying)
+                SetNavigationDestination(Target!.GlobalPosition);
             direction.Y = 0;
             _desiredMoveDirection = ApplyObstacleAvoidance(direction.Normalized());
             return;
@@ -519,6 +541,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
             State = EnemyState.Chasing;
             Vector3 retreat = -direction;
             retreat.Y = 0;
+            if (!IsFlying)
+                SetNavigationDestination(GlobalPosition + retreat.Normalized() * (preferred * 1.35f));
             _desiredMoveDirection = ApplyObstacleAvoidance(retreat.Normalized());
             return;
         }
@@ -719,6 +743,11 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         State = EnemyState.Idle;
         _desiredMoveDirection = Vector3.Zero;
         _desiredFacingDirection = Vector3.Zero;
+        _hasNavigationDestination = false;
+        _navigationTargetSubmitted = false;
+        _hasSafeNavigationVelocity = false;
+        if (_navigation is not null)
+            _navigation.Velocity = Vector3.Zero;
     }
 
     private void UpdatePatrol()
@@ -741,6 +770,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
             State = EnemyState.Idle;
             return;
         }
+        if (!IsFlying)
+            SetNavigationDestination(destination);
         _desiredMoveDirection = ApplyObstacleAvoidance(direction.Normalized());
         _desiredFacingDirection = _desiredMoveDirection;
         State = EnemyState.Roaming;
@@ -764,6 +795,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
             State = EnemyState.Idle;
             return;
         }
+        if (!IsFlying)
+            SetNavigationDestination(_roamDestination);
         _desiredMoveDirection = ApplyObstacleAvoidance(direction.Normalized()) * .55f;
         _desiredFacingDirection = _desiredMoveDirection.Normalized();
         State = EnemyState.Roaming;
@@ -775,7 +808,26 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
         float speed = _ambushActivated && _ambushStartedAt >= 0 &&
             Time.GetTicksMsec() / 1000.0 - _ambushStartedAt < _ambushBurstSeconds
                 ? Math.Max(MoveSpeed, _ambushBurstSpeed) : MoveSpeed;
-        Vector3 planar = moving ? _desiredMoveDirection * speed : Vector3.Zero;
+        Vector3 steeringDirection = moving ? _desiredMoveDirection : Vector3.Zero;
+        if (moving && !IsFlying)
+            steeringDirection = ResolveNavigationDirection(steeringDirection);
+
+        Vector3 desiredVelocity = moving
+            ? steeringDirection.Normalized() * speed
+            : Vector3.Zero;
+
+        if (_navigation is not null && _navigation.AvoidanceEnabled && moving &&
+            Math.Abs(steeringDirection.Y) < .045f)
+        {
+            _navigation.Velocity = new Vector3(desiredVelocity.X, 0, desiredVelocity.Z);
+            if (_hasSafeNavigationVelocity)
+                desiredVelocity = new Vector3(
+                    _safeNavigationVelocity.X, desiredVelocity.Y, _safeNavigationVelocity.Z);
+        }
+        else if (_navigation is not null)
+        {
+            _navigation.Velocity = Vector3.Zero;
+        }
 
         if (IsFlying)
         {
@@ -783,14 +835,70 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable
             float bob = Mathf.Sin((float)(now * _flyingBobSpeed)) * _flyingBobHeight;
             float wantedHeight = _homePosition.Y + _flyingAltitude + bob;
             float verticalSpeed = Mathf.Clamp((wantedHeight - GlobalPosition.Y) * 2.2f, -3, 3);
+            Vector3 planar = moving ? _desiredMoveDirection * speed : Vector3.Zero;
             Velocity = planar + Vector3.Up * verticalSpeed;
         }
         else
         {
-            Velocity = new Vector3(planar.X, Velocity.Y, planar.Z);
-            if (IsOnFloor() && Velocity.Y < 0) Velocity = new Vector3(Velocity.X, -2, Velocity.Z);
+            float verticalVelocity = Velocity.Y;
+            if (Math.Abs(steeringDirection.Y) > .045f)
+                verticalVelocity = Mathf.Clamp(desiredVelocity.Y, -2.4f, 2.4f);
+            else if (IsOnFloor() && verticalVelocity < 0)
+                verticalVelocity = -2f;
+
+            Velocity = new Vector3(desiredVelocity.X, verticalVelocity, desiredVelocity.Z);
         }
         MoveAndSlide();
+    }
+
+    private void SetNavigationDestination(Vector3 destination)
+    {
+        if (_navigation is null || !GodotObject.IsInstanceValid(_navigation) ||
+            !destination.IsFinite())
+            return;
+
+        if (_hasNavigationDestination &&
+            _navigationDestination.DistanceSquaredTo(destination) < 1.0f)
+            return;
+
+        _navigationDestination = destination;
+        _hasNavigationDestination = true;
+        _navigationTargetSubmitted = false;
+        _hasSafeNavigationVelocity = false;
+    }
+
+    private Vector3 ResolveNavigationDirection(Vector3 fallbackDirection)
+    {
+        if (_navigation is null || !_hasNavigationDestination ||
+            !GodotObject.IsInstanceValid(_navigation))
+            return fallbackDirection;
+
+        Rid map = _navigation.GetNavigationMap();
+        if (NavigationServer3D.MapGetIterationId(map) == 0)
+            return fallbackDirection;
+
+        if (!_navigationTargetSubmitted)
+        {
+            _navigation.TargetPosition = _navigationDestination;
+            _navigationTargetSubmitted = true;
+        }
+
+        if (_navigation.IsNavigationFinished())
+            return Vector3.Zero;
+
+        // Godot updates its internal path corridor from this call. Query exactly
+        // once per physics tick and steer the CharacterBody along the real path,
+        // including stair elevation changes on the three-level authored dungeons.
+        Vector3 nextPathPosition = _navigation.GetNextPathPosition();
+        Vector3 pathDirection = nextPathPosition - GlobalPosition;
+        return pathDirection.LengthSquared() > .025f * .025f
+            ? pathDirection.Normalized() : fallbackDirection;
+    }
+
+    private void OnNavigationVelocityComputed(Vector3 safeVelocity)
+    {
+        _safeNavigationVelocity = safeVelocity;
+        _hasSafeNavigationVelocity = true;
     }
 
     public void ApplyKnockback(Vector3 direction, float force)
