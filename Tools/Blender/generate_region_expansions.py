@@ -531,7 +531,7 @@ def build_frostveil(collection, materials, rng):
         x, y = rng.choice((-1,1)) * rng.uniform(10,24), rng.uniform(-22,22)
         z = terrain_height("frostveil", x, y, index)
         h = rng.uniform(3.5, 6.5)
-        props.append(primitive_cylinder(f"FrostPine_Trunk_{index}", (x,y,z), (x,y,z+h), .20, metal, collection, .08, 8))
+        props.append(primitive_cylinder(f"FrostPine_Trunk_{index}", (x,y,z), (x,y,z+h), .20, wood, collection, .08, 8))
         for tier in range(4):
             tier_z = z + h * (.35 + tier * .15)
             tier_scale = 1.1 - tier * .17
