@@ -183,6 +183,10 @@ def main() -> None:
     require("Definitions.Length < 30" in activity_catalog and
             "PersistentWorldDrop = true" in activity_catalog,
             "interior resource and cache activities use a validated persistent activity catalog")
+    require("AddTreasureChestVisual" in activity_catalog and
+            "AddResourceVeinVisual" in activity_catalog and
+            "CreateTrimeshShape" not in activity_catalog,
+            "loot chests and harvestable resource nodes have independent visible gameplay meshes")
 
     # The Godot runtime is C#; Blender and source scripts remain preserved but never run in CI.
     for path in (ROOT / "Scripts").rglob("*.gd"):

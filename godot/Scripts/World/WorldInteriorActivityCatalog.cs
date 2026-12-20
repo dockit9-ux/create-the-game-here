@@ -126,6 +126,124 @@ public static class WorldInteriorActivityCatalog
 
 public static class WorldInteriorActivityComposer
 {
+    private static void AddTreasureChestVisual(WorldInteractable parent)
+    {
+        StandardMaterial3D wood = new()
+        {
+            AlbedoColor = new Color(.20f, .075f, .032f),
+            Metallic = .08f,
+            Roughness = .74f
+        };
+        StandardMaterial3D darkWood = new()
+        {
+            AlbedoColor = new Color(.075f, .028f, .016f),
+            Metallic = .12f,
+            Roughness = .62f
+        };
+        StandardMaterial3D iron = new()
+        {
+            AlbedoColor = new Color(.34f, .42f, .50f),
+            Metallic = .88f,
+            Roughness = .26f
+        };
+        StandardMaterial3D crystal = new()
+        {
+            AlbedoColor = new Color(.40f, .22f, .88f),
+            Metallic = .34f,
+            Roughness = .22f,
+            EmissionEnabled = true,
+            Emission = new Color(.16f, .06f, .42f),
+            EmissionEnergyMultiplier = .65f
+        };
+
+        AddMesh(parent, new BoxMesh { Size = new Vector3(.94f, .50f, .68f) },
+            new Vector3(0, -.28f, 0), wood);
+        AddMesh(parent, new BoxMesh { Size = new Vector3(.98f, .18f, .72f) },
+            new Vector3(0, .065f, 0), darkWood);
+        foreach (float x in new[] { -.31f, .31f })
+        {
+            AddMesh(parent, new BoxMesh { Size = new Vector3(.085f, .57f, .74f) },
+                new Vector3(x, -.24f, 0), iron);
+        }
+        AddMesh(parent, new BoxMesh { Size = new Vector3(.22f, .22f, .06f) },
+            new Vector3(0, -.12f, .38f), iron);
+        AddMesh(parent, new SphereMesh { Radius = .075f, Height = .15f, RadialSegments = 12, Rings = 6 },
+            new Vector3(0, -.12f, .425f), crystal);
+    }
+
+    private static void AddResourceVeinVisual(WorldInteractable parent, string itemId)
+    {
+        Color color = itemId switch
+        {
+            "item.frost_essence" => new Color(.32f, .82f, 1.0f),
+            "item.ember_core" => new Color(1.0f, .27f, .055f),
+            "item.rift_shard" => new Color(.58f, .24f, .96f),
+            "item.iron_ore" => new Color(.48f, .52f, .58f),
+            _ => new Color(.28f, .72f, .54f)
+        };
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = color,
+            Metallic = itemId == "item.iron_ore" ? .82f : .38f,
+            Roughness = .28f,
+            EmissionEnabled = itemId != "item.iron_ore",
+            Emission = color.Darkened(.48f),
+            EmissionEnergyMultiplier = itemId == "item.iron_ore" ? 0f : .72f
+        };
+
+        if (itemId == "item.iron_ore")
+        {
+            AddMesh(parent, new SphereMesh { Radius = .34f, Height = .60f, RadialSegments = 10, Rings = 6 },
+                new Vector3(-.2f, -.18f, 0), material, new Vector3(.18f, .2f, -.22f));
+            AddMesh(parent, new SphereMesh { Radius = .28f, Height = .48f, RadialSegments = 10, Rings = 6 },
+                new Vector3(.23f, -.22f, .08f), material, new Vector3(-.12f, .1f, .2f));
+            return;
+        }
+
+        Vector3[] offsets =
+        [
+            new(-.24f, -.13f, 0),
+            new(.18f, -.16f, .07f),
+            new(0, -.06f, -.17f)
+        ];
+        Vector3[] rotations =
+        [
+            new(0, 0, -.20f),
+            new(.12f, .48f, .24f),
+            new(-.18f, -.35f, -.08f)
+        ];
+        float[] heights = [.72f, .58f, .88f];
+        for (int index = 0; index < offsets.Length; index++)
+        {
+            AddMesh(parent,
+                new CylinderMesh
+                {
+                    TopRadius = .025f,
+                    BottomRadius = .17f,
+                    Height = heights[index],
+                    RadialSegments = 6,
+                    Rings = 1
+                },
+                offsets[index], material, rotations[index]);
+        }
+    }
+
+    private static MeshInstance3D AddMesh(
+        Node parent, Mesh mesh, Vector3 localPosition, Material material, Vector3? rotation = null)
+    {
+        var instance = new MeshInstance3D
+        {
+            Name = "AuthoredInteriorActivityVisual",
+            Mesh = mesh,
+            MaterialOverride = material,
+            Position = localPosition,
+            Rotation = rotation ?? Vector3.Zero,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+        };
+        parent.AddChild(instance);
+        return instance;
+    }
+
     public static int Compose(Node3D regionRoot, string regionId)
     {
         int created = 0;
@@ -162,6 +280,11 @@ public static class WorldInteriorActivityComposer
                 interactable.CampfireEnergyRestore = 60;
                 interactable.CampfireStaminaRestore = 65;
             }
+
+            if (definition.Kind == WorldInteractable.InteractableKind.Chest)
+                AddTreasureChestVisual(interactable);
+            else if (definition.Kind == WorldInteractable.InteractableKind.Resource)
+                AddResourceVeinVisual(interactable, definition.ItemId);
 
             interactable.AddChild(new CollisionShape3D
             {

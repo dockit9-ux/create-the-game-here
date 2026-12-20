@@ -309,6 +309,11 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("CampfireHealthRestore = 55", catalog)
         self.assertIn("CraftingStation", catalog)
         self.assertIn("Shopkeeper", catalog)
+        self.assertIn("AddTreasureChestVisual(interactable)", catalog)
+        self.assertIn("AddResourceVeinVisual(interactable, definition.ItemId)", catalog)
+        self.assertIn("AddMesh(parent", catalog)
+        self.assertIn("MeshInstance3D", catalog)
+        self.assertIn("SetResourceVisible(false)", read("godot/Scripts/World/WorldInteractable.cs"))
 
     def test_runtime_acceptance_checks_texture_library_and_material_categories(self):
         tests = read("godot/Scripts/Tests/TestRunner.cs")
