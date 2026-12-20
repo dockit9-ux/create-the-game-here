@@ -138,7 +138,9 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
                 $"terrain={materialSummary.TerrainSurfaces}, stone={materialSummary.StoneSurfaces}, " +
                 $"wood={materialSummary.WoodSurfaces}, metal={materialSummary.MetalSurfaces}, " +
                 $"crystal={materialSummary.CrystalSurfaces}, foliage={materialSummary.FoliageSurfaces}, " +
-                $"water={materialSummary.WaterSurfaces}.");
+                $"water={materialSummary.WaterSurfaces}, " +
+                $"excludedPhysicsMeshes={materialSummary.ExcludedCollisionMeshes}, " +
+                $"unassignedVisibleSurfaces={materialSummary.UnassignedSurfaces}.");
         }
         catch (Exception exception)
         {
