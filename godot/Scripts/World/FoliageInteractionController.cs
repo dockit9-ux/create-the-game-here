@@ -62,16 +62,10 @@ public partial class FoliageInteractionController : Node
             _lastPublishedPosition.DistanceSquaredTo(worldPosition) < PositionUpdateThresholdSquared)
             return false;
 
-        for (int index = _materials.Length - 1; index >= 0; index--)
+        foreach (ShaderMaterial material in _materials)
         {
-            ShaderMaterial material = _materials[index];
-            if (!GodotObject.IsInstanceValid(material))
-            {
-                _materials = _materials.Where(GodotObject.IsInstanceValid).ToArray();
-                continue;
-            }
-
-            material.SetShaderParameter("player_world_position", worldPosition);
+            if (GodotObject.IsInstanceValid(material))
+                material.SetShaderParameter("player_world_position", worldPosition);
         }
 
         _lastPublishedPosition = worldPosition;
