@@ -40,12 +40,12 @@ public sealed record AbilityDefinition(string Id, string UnityId, string NameAr,
     int PierceCount = 0, string Color = "",
     float Knockback = 3f, float EffectLifetime = 3f);
 public sealed record EnemyDefinition(string Id, float Health, float Damage, float Speed, float Range, string Role);
-public enum BossAttackStyle { MeleeSweep, GroundShockwave, RiftProjectile }
+public enum BossAttackStyle { MeleeSweep, GroundShockwave, RiftProjectile, RiftNova, RiftBarrage }
 
 public sealed record BossAttackPatternDefinition(
     string AttackId, BossAttackStyle Style, float MinimumRange, float MaximumRange,
     float Damage, float Radius, float TelegraphSeconds, float RecoverySeconds,
-    float CooldownSeconds, float ProjectileSpeed);
+    float CooldownSeconds, float ProjectileSpeed, int PhaseIndex = -1);
 
 public sealed record BossDefinition(string Id, string RegionId, string NameAr, string NameEn,
     float Health, float Speed, float Range, int ExperienceReward,
@@ -203,12 +203,18 @@ public static class GameCatalog
 
     private static IReadOnlyList<BossAttackPatternDefinition> CreateOriginalBossPatterns(string bossId) =>
     [
-        new($"{bossId}.sweep", BossAttackStyle.MeleeSweep,
+        new(`${bossId}.sweep`, BossAttackStyle.MeleeSweep,
             0f, 4.2f, 24f, 2.2f, .85f, .7f, 2.8f, 11f),
-        new($"{bossId}.shockwave", BossAttackStyle.GroundShockwave,
+        new(`${bossId}.shockwave`, BossAttackStyle.GroundShockwave,
             0f, 8f, 32f, 4.4f, 1.25f, 1f, 5.4f, 11f),
-        new($"{bossId}.rift_projectile", BossAttackStyle.RiftProjectile,
-            4f, 20f, 27f, 1.2f, .9f, .8f, 4.3f, 13f)
+        new(`${bossId}.rift_projectile`, BossAttackStyle.RiftProjectile,
+            4f, 20f, 27f, 1.2f, .9f, .8f, 4.3f, 13f),
+        // The second phase adds a punishable, boss-centred rift detonation.
+        new(`${bossId}.rift_nova`, BossAttackStyle.RiftNova,
+            0f, 12f, 42f, 7.2f, 1.35f, 1f, 6.4f, 0f, 1),
+        // The final phase gains a three-lane projectile fan that can be dodged between lanes.
+        new(`${bossId}.rift_barrage`, BossAttackStyle.RiftBarrage,
+            5f, 24f, 20f, 1.1f, 1.1f, .85f, 5.8f, 15f, 2)
     ];
 
     public static readonly IReadOnlyList<BossDefinition> Bosses = new ReadOnlyCollection<BossDefinition>(
