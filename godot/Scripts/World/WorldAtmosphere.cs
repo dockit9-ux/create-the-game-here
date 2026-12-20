@@ -23,6 +23,7 @@ public partial class WorldAtmosphere : Node
     private Vector2 _skyWindOffset;
     private float _lastSkyDayFactor = -1f;
     private float _lastSkySunStrength = -1f;
+    private Vector3 _lastSkySunDirection = Vector3.Zero;
     private string _lastSkyWeather = "";
 
     public override void _Ready()
@@ -171,7 +172,15 @@ public partial class WorldAtmosphere : Node
             if (_skyMaterial is not null)
             {
                 Vector3 towardSun = _sun.GlobalBasis.Z.Normalized();
-                _skyMaterial.SetShaderParameter("sun_direction", towardSun);
+                // Do not invalidate the sky radiance cubemap every rendered frame.
+                // The visible sky remains smooth, while the incremental cubemap only
+                // receives a new sun direction after a measurable angular change.
+                if (_lastSkySunDirection == Vector3.Zero ||
+                    _lastSkySunDirection.DistanceTo(towardSun) >= .01f)
+                {
+                    _lastSkySunDirection = towardSun;
+                    _skyMaterial.SetShaderParameter("sun_direction", towardSun);
+                }
             }
         }
     }
