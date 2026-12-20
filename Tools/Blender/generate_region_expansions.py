@@ -968,6 +968,14 @@ def main():
             region_id, short_name, base, accent, shadow, glow, metal, texture_lookup)
         terrain,props,actual_spawn=build_functions[region_id](collection,materials,rng)
         props.extend(add_biome_microdetail(region_id, collection, materials, rng))
+        # Capture card counts before join_region_meshes() removes the source objects.
+        foliage_card_meshes = [
+            obj for obj in props
+            if obj.type == "MESH" and "eotr_leaf_card_count" in obj
+        ]
+        foliage_card_mesh_count = len(foliage_card_meshes)
+        foliage_card_count = sum(
+            int(obj["eotr_leaf_card_count"]) for obj in foliage_card_meshes)
         terrain_layout = {
             "ember_scar": (52.0, 56),
             "frostveil": (56.0, 60),
@@ -1020,16 +1028,12 @@ def main():
             "triangles":sum(len(poly.vertices)-2 for poly in collision.data.polygons),
             "sha256":sha256(collision_path)
         })
-        foliage_card_meshes = [
-            obj for obj in props
-            if obj.type == "MESH" and "eotr_leaf_card_count" in obj
-        ]
         source_assets.append({
             "region_id":region_id,"display_name":display_name,
             "collection":collection.name,
             "spawn_position":list(actual_spawn),
-            "foliage_card_mesh_count": len(foliage_card_meshes),
-            "foliage_card_count": sum(int(obj["eotr_leaf_card_count"]) for obj in foliage_card_meshes)
+            "foliage_card_mesh_count": foliage_card_mesh_count,
+            "foliage_card_count": foliage_card_count
         })
         print(f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision")
 
