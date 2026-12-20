@@ -138,11 +138,20 @@ public partial class OriginalActorVisual : Node3D
 
         if (_importedRoot is not null && GodotObject.IsInstanceValid(_importedRoot))
         {
-            _importedRoot.ProcessMode = ProcessModeEnum.Disabled;
+            Node3D importedRoot = _importedRoot;
+            Node[] importedNodes = FindDescendants<Node>(importedRoot).ToArray();
+            int importedNodeCount = importedNodes.Length;
+            importedRoot.ProcessMode = ProcessModeEnum.Disabled;
+
             // This explicit release is used only when a test/preview tears down
             // an already stopped imported rig. Immediate destruction prevents
             // orphaned Skeleton3D/BoneAttachment3D nodes from surviving shutdown.
-            _importedRoot.Free();
+            importedRoot.Free();
+
+            int survivingNodes = importedNodes.Count(GodotObject.IsInstanceValid);
+            GD.Print($"[EOTR][RIG_RELEASE] {SourceScenePath}: " +
+                $"nodes={importedNodeCount}, surviving={survivingNodes}, " +
+                $"rootValid={GodotObject.IsInstanceValid(importedRoot)}.");
         }
 
         _importedRoot = null;
