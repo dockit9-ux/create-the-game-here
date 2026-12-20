@@ -203,17 +203,17 @@ public static class GameCatalog
 
     private static IReadOnlyList<BossAttackPatternDefinition> CreateOriginalBossPatterns(string bossId) =>
     [
-        new(`${bossId}.sweep`, BossAttackStyle.MeleeSweep,
+        new($"{bossId}.sweep", BossAttackStyle.MeleeSweep,
             0f, 4.2f, 24f, 2.2f, .85f, .7f, 2.8f, 11f),
-        new(`${bossId}.shockwave`, BossAttackStyle.GroundShockwave,
+        new($"{bossId}.shockwave", BossAttackStyle.GroundShockwave,
             0f, 8f, 32f, 4.4f, 1.25f, 1f, 5.4f, 11f),
-        new(`${bossId}.rift_projectile`, BossAttackStyle.RiftProjectile,
+        new($"{bossId}.rift_projectile", BossAttackStyle.RiftProjectile,
             4f, 20f, 27f, 1.2f, .9f, .8f, 4.3f, 13f),
         // The second phase adds a punishable, boss-centred rift detonation.
-        new(`${bossId}.rift_nova`, BossAttackStyle.RiftNova,
+        new($"{bossId}.rift_nova", BossAttackStyle.RiftNova,
             0f, 12f, 42f, 7.2f, 1.35f, 1f, 6.4f, 0f, 1),
         // The final phase gains a three-lane projectile fan that can be dodged between lanes.
-        new(`${bossId}.rift_barrage`, BossAttackStyle.RiftBarrage,
+        new($"{bossId}.rift_barrage", BossAttackStyle.RiftBarrage,
             5f, 24f, 20f, 1.1f, 1.1f, .85f, 5.8f, 15f, 2)
     ];
 
