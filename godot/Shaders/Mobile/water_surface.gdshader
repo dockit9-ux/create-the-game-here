@@ -23,10 +23,10 @@ void vertex() {
     water_view_position = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-float get_scene_thickness() {
-    float depth_sample = texture(depth_texture, SCREEN_UV).r;
+float get_scene_thickness(vec2 screen_uv) {
+    float depth_sample = texture(depth_texture, screen_uv).r;
     vec4 scene_view = INV_PROJECTION_MATRIX * vec4(
-        SCREEN_UV * 2.0 - 1.0,
+        screen_uv * 2.0 - 1.0,
         depth_sample,
         1.0
     );
@@ -38,7 +38,7 @@ float get_scene_thickness() {
 }
 
 void fragment() {
-    float thickness = get_scene_thickness();
+    float thickness = get_scene_thickness(SCREEN_UV);
     float absorption = 1.0 - exp(-thickness * depth_absorption);
 
     float phase_a = (UV.x + UV.y * 0.63) * wave_scale + TIME * wave_speed;
