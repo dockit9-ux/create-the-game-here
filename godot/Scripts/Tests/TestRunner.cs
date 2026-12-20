@@ -1,4 +1,5 @@
 using Godot;
+using System.Threading.Tasks;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
@@ -10,7 +11,7 @@ public partial class TestRunner : Node
     private int _passed;
     private int _failed;
 
-    public override void _Ready()
+    public override async void _Ready()
     {
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
@@ -349,16 +350,16 @@ public partial class TestRunner : Node
         Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn"),
             "generated_hollow_citadel_contains_lods_and_original_collision");
 
-        Check(TestMobilePbrMaterialApplication(
+        Check(await TestMobilePbrMaterialApplicationAsync(
             "ember_scar", "res://scenes/generated/regions/EOTR_EmberScar_Art.tscn"),
             "ember_scar_imported_fbxs_receive_live_mobile_pbr_materials");
-        Check(TestMobilePbrMaterialApplication(
+        Check(await TestMobilePbrMaterialApplicationAsync(
             "frostveil", "res://scenes/generated/regions/EOTR_Frostveil_Art.tscn"),
             "frostveil_imported_fbxs_receive_live_mobile_pbr_materials");
-        Check(TestMobilePbrMaterialApplication(
+        Check(await TestMobilePbrMaterialApplicationAsync(
             "drowned_mire", "res://scenes/generated/regions/EOTR_DrownedMire_Art.tscn"),
             "drowned_mire_imported_fbxs_receive_live_mobile_pbr_materials");
-        Check(TestMobilePbrMaterialApplication(
+        Check(await TestMobilePbrMaterialApplicationAsync(
             "hollow_citadel", "res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn"),
             "hollow_citadel_imported_fbxs_receive_live_mobile_pbr_materials");
 
@@ -692,7 +693,7 @@ public partial class TestRunner : Node
             "generated_sovereign_scene_is_loadable");
         Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
             "generated_verdant_scene_contains_three_lods_and_original_collision");
-        Check(TestMobilePbrMaterialApplication(
+        Check(await TestMobilePbrMaterialApplicationAsync(
             "verdant_reach", "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
             "verdant_reach_imported_fbxs_receive_live_mobile_pbr_materials");
         Check(GameCatalog.Weapons.ContainsKey("weapon.training_sword"), "starter_training_sword_data");
@@ -1267,7 +1268,7 @@ public partial class TestRunner : Node
         // Flush queued nodes, physics shapes and renderer instances before the
         // headless test process exits. Short-lived presentation used by an assertion
         // is freed explicitly immediately after that assertion.
-        GetTree().CreateTimer(.12).Timeout += () =>
+        GetTree().CreateTimer(.50).Timeout += () =>
             GetTree().Quit(_failed == 0 ? 0 : 1);
     }
 
@@ -1718,7 +1719,7 @@ public partial class TestRunner : Node
         return nodeCount >= 2;
     }
 
-    private bool TestMobilePbrMaterialApplication(string regionId, string resourcePath)
+    private async Task<bool> TestMobilePbrMaterialApplicationAsync(string regionId, string resourcePath)
     {
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         if (packed is null)
@@ -1735,6 +1736,9 @@ public partial class TestRunner : Node
             return false;
         }
 
+        // Imported MeshInstance3D resources must enter the scene tree before
+        // PBR assignment; detached renderer instances can survive headless shutdown.
+        AddChild(artRoot);
         try
         {
             MobilePbrMaterialFactory.ApplicationSummary summary =
@@ -1763,7 +1767,9 @@ public partial class TestRunner : Node
         }
         finally
         {
-            artRoot.Free();
+            artRoot.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }
 
