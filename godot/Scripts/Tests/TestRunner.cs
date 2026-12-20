@@ -3282,7 +3282,13 @@ public partial class TestRunner : Node
                         hairSpringSimulator.Reset();
                         if (springProbeTree is not null)
                             springProbeTree.Active = true;
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        animationDriver.PlayLocomotionClip("Idle");
+                        bool springProbeRestoredAnimationTree =
+                            animationDriver.HasOriginalAnimationRig;
                         GD.Print($"[EOTR][HAIR_SPRING_TEST] configured={hairSpringChainsConfigured}; " +
+                            $"treeRestored={springProbeRestoredAnimationTree}; " +
                             $"probeForce={hairSpringSimulator.ExternalForce}; " +
                             $"modifierProcessed={springModifierProcessed}; " +
                             $"leftAngle={leftSpringAngle:F4}; rightAngle={rightSpringAngle:F4}; " +
