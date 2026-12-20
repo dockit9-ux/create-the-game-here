@@ -113,7 +113,8 @@ jobs:
               "generate_mobile_material_library", "generate_pbr_texture_set",
               "add_biome_microdetail", "build_terrain", "region_materials",
               "build_region_landmark_kit", "build_poi_structure",
-              "poi_surface", "export_fbx_collection"
+              "build_region_settlement_kit", "build_settlement_building",
+              "_join_settlement_building", "poi_surface", "export_fbx_collection"
           }
           missing = required - functions
           assert not missing, missing
@@ -224,10 +225,17 @@ jobs:
           assert {item["region"] for item in landmark_assets} == {
               "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"
           }
+          total_settlement_buildings = 0
           for item in landmark_assets:
               assert item["poi_count"] >= 7, item
               assert len(item["poi_ids"]) == item["poi_count"], item
+              assert item["settlement_building_count"] == 6, item
+              assert len(item["settlement_ids"]) == 6, item
+              assert len(set(item["settlement_ids"])) == 6, item
+              assert all(name.startswith("EOTR_SETTLEMENT_") for name in item["settlement_ids"]), item
               assert item["vertices"] >= 500 and item["triangles"] >= 500, item
+              total_settlement_buildings += item["settlement_building_count"]
+          assert total_settlement_buildings == 30, total_settlement_buildings
 
           interior_assets = [item for item in manifest["assets"] if item["type"] == "interior-kit"]
           assert len(interior_assets) == 5, len(interior_assets)
@@ -311,7 +319,7 @@ jobs:
               path = Path("Assets/EchoesOfTheRift/Art/Generated") / item["path"]
               assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], path
 
-          print("Validated four environment expansions, five POI landmark kits, 16 walkable interiors, 26 regional FBX exports and both Blender source masters.")
+          print("Validated four environment expansions, five POI kits, 30 settlement buildings, 16 walkable interiors, 26 regional FBX exports and both Blender source masters.")
           PY
 
       - name: Copy only the new regional sources into Godot
@@ -404,7 +412,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "art: add five-region landmark and walkable interior kits"
+          git commit -m "art: add five-region landmarks, service buildings and walkable interiors"
           git fetch origin "$GITHUB_REF_NAME"
           git rebase "origin/$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
