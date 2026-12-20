@@ -131,7 +131,7 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("ModificationProcessed", runner)
         self.assertIn("GetBoneGlobalPose(leftSpringBone)", runner)
         self.assertIn("springProbeTree.Active = false", runner)
-        self.assertIn("springProbeTree.Active = springProbeTreeWasActive", runner)
+        self.assertIn("springProbeTree.Active = true", runner)
         self.assertIn("ExternalForce = new Vector3(.9f, .08f, .45f)", runner)
         self.assertIn("leftSpringAngle > .002f && rightSpringAngle > .002f", runner)
 
