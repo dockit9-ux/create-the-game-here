@@ -4,12 +4,33 @@ using EchoesOfTheRift.Core;
 namespace EchoesOfTheRift.Systems;
 
 /// <summary>
-/// Applies the saved Android quality profile to real Godot rendering settings.
-/// No FPS guarantee is made; target performance must be measured on the device.
+/// Applies saved Android graphics settings and a conservative frame-time driven
+/// resolution governor for Godot's Mobile renderer. This is a heuristic, not a
+/// GPU timer or a promise of stable 60 FPS; final tuning requires device profiling.
 /// </summary>
 public partial class MobilePerformanceProfile : Node
 {
+    private const double SampleIntervalSeconds = 0.5;
+    private const int DownscaleSamplesRequired = 2;
+    private const int RecoverySamplesRequired = 6;
+    private const float DownscaleStep = 0.035f;
+    private const float RecoveryStep = 0.0125f;
+    private const float MinimumRenderScale = 0.55f;
+
     public static MobilePerformanceProfile Instance { get; private set; } = null!;
+
+    private double _sampleAccumulator;
+    private int _overBudgetSamples;
+    private int _headroomSamples;
+    private float _effectiveScale = -1f;
+    private string _lastPreset = "";
+
+    public float EffectiveRenderScale => _effectiveScale;
+    public bool IsAdaptiveResolutionActive =>
+        IsInsideTree() &&
+        GameState.Instance is not null &&
+        GodotObject.IsInstanceValid(GameState.Instance) &&
+        GameState.Instance.AdaptiveResolutionEnabled;
 
     public override void _EnterTree() => Instance = this;
 
@@ -59,25 +80,136 @@ public partial class MobilePerformanceProfile : Node
         return true;
     }
 
+    /// <summary>
+    /// Pure governor step for deterministic regression tests. Downscale only when
+    /// total frame time is over budget and physics is not the dominant measured cost.
+    /// Recovery is deliberately slower to prevent resolution oscillation.
+    /// </summary>
+    public static float EvaluateAdaptiveRenderScale(
+        float currentScale,
+        float presetScale,
+        float frameMilliseconds,
+        float physicsMilliseconds,
+        int targetFrameRate)
+    {
+        float ceiling = Math.Clamp(presetScale, MinimumRenderScale, 1f);
+        float current = Math.Clamp(currentScale, MinimumRenderScale, ceiling);
+        if (targetFrameRate is not (30 or 60 or 90 or 120) ||
+            !float.IsFinite(frameMilliseconds) ||
+            !float.IsFinite(physicsMilliseconds) ||
+            frameMilliseconds <= 0f ||
+            physicsMilliseconds < 0f)
+            return current;
+
+        float frameBudgetMs = 1000f / targetFrameRate;
+        bool physicsBound = physicsMilliseconds >= frameBudgetMs * .58f;
+
+        if (frameMilliseconds > frameBudgetMs * 1.08f && !physicsBound)
+            return Math.Max(MinimumRenderScale, current - DownscaleStep);
+
+        if (frameMilliseconds < frameBudgetMs * .78f &&
+            physicsMilliseconds < frameBudgetMs * .30f)
+            return Math.Min(ceiling, current + RecoveryStep);
+
+        return current;
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!IsAdaptiveResolutionActive)
+        {
+            if (_effectiveScale > 0f)
+            {
+                float baseScale = GetBaseRenderScale(GameState.Instance);
+                if (Math.Abs(_effectiveScale - baseScale) > .001f)
+                {
+                    _effectiveScale = baseScale;
+                    _overBudgetSamples = 0;
+                    _headroomSamples = 0;
+                    Apply();
+                }
+            }
+            return;
+        }
+
+        _sampleAccumulator += delta;
+        if (_sampleAccumulator < SampleIntervalSeconds)
+            return;
+        _sampleAccumulator = 0;
+
+        GameState state = GameState.Instance;
+        int targetFps = state.TargetFrameRate is 30 or 60 or 90 or 120
+            ? state.TargetFrameRate : 60;
+        float frameSeconds = Performance.GetMonitor(Performance.Monitor.TimeProcess);
+        float physicsSeconds = Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess);
+        if (!float.IsFinite(frameSeconds) || !float.IsFinite(physicsSeconds) ||
+            frameSeconds <= 0f || physicsSeconds < 0f)
+            return;
+
+        float frameMs = frameSeconds * 1000f;
+        float physicsMs = physicsSeconds * 1000f;
+        float budgetMs = 1000f / targetFps;
+        bool overBudget = frameMs > budgetMs * 1.08f &&
+            physicsMs < budgetMs * .58f;
+        bool hasHeadroom = frameMs < budgetMs * .78f &&
+            physicsMs < budgetMs * .30f;
+
+        if (overBudget)
+        {
+            _overBudgetSamples++;
+            _headroomSamples = 0;
+        }
+        else if (hasHeadroom)
+        {
+            _headroomSamples++;
+            _overBudgetSamples = 0;
+        }
+        else
+        {
+            _overBudgetSamples = Math.Max(0, _overBudgetSamples - 1);
+            _headroomSamples = 0;
+        }
+
+        if (_overBudgetSamples >= DownscaleSamplesRequired ||
+            _headroomSamples >= RecoverySamplesRequired)
+        {
+            float baseScale = GetBaseRenderScale(state);
+            float nextScale = EvaluateAdaptiveRenderScale(
+                _effectiveScale, baseScale, frameMs, physicsMs, targetFps);
+            _overBudgetSamples = 0;
+            _headroomSamples = 0;
+
+            if (Math.Abs(nextScale - _effectiveScale) >= .001f)
+            {
+                _effectiveScale = nextScale;
+                Apply();
+            }
+        }
+    }
+
     public void Apply()
     {
-        if (!IsInsideTree() || GameState.Instance is null) return;
-        GameState state = GameState.Instance;
+        if (!IsInsideTree() || GameState.Instance is null ||
+            !GodotObject.IsInstanceValid(GameState.Instance))
+            return;
 
+        GameState state = GameState.Instance;
         int targetFps = state.TargetFrameRate is 30 or 60 or 90 or 120
             ? state.TargetFrameRate : 60;
         Engine.MaxFps = targetFps;
 
-        float scale = state.RenderScale;
-        if (state.QualityPreset == "performance")
-            scale = Math.Min(scale, .72f);
-        else if (state.QualityPreset == "balanced")
-            scale = Math.Min(scale, .88f);
+        float baseScale = GetBaseRenderScale(state);
+        if (_lastPreset != state.QualityPreset || _effectiveScale < 0f)
+            _effectiveScale = baseScale;
         else
-            scale = Math.Clamp(scale, .75f, 1f);
+            _effectiveScale = Math.Clamp(_effectiveScale, MinimumRenderScale, baseScale);
+        _lastPreset = state.QualityPreset;
+
+        if (!state.AdaptiveResolutionEnabled)
+            _effectiveScale = baseScale;
 
         Viewport viewport = GetTree().Root.GetViewport();
-        viewport.Scaling3DScale = Math.Clamp(scale, .55f, 1f);
+        viewport.Scaling3DScale = _effectiveScale;
 
         foreach (Node node in GetTree().GetNodesInGroup("world_sun"))
         {
@@ -89,7 +221,22 @@ public partial class MobilePerformanceProfile : Node
                 : DirectionalLight3D.ShadowMode.Orthogonal;
         }
 
-        GD.Print($"[EOTR] Android quality applied: {state.QualityPreset}, scale={viewport.Scaling3DScale:0.00}, fps target={targetFps}, shadows={state.ShadowsEnabled}");
+        GD.Print(
+            $"[EOTR] Android quality applied: {state.QualityPreset}, " +
+            $"scale={viewport.Scaling3DScale:0.00}, fps target={targetFps}, " +
+            $"adaptive={state.AdaptiveResolutionEnabled}, shadows={state.ShadowsEnabled}");
+    }
+
+    private static float GetBaseRenderScale(GameState state)
+    {
+        float scale = state.RenderScale;
+        if (state.QualityPreset == "performance")
+            scale = Math.Min(scale, .72f);
+        else if (state.QualityPreset == "balanced")
+            scale = Math.Min(scale, .88f);
+        else
+            scale = Math.Clamp(scale, .75f, 1f);
+        return Math.Clamp(scale, MinimumRenderScale, 1f);
     }
 
     public override void _ExitTree()
