@@ -1,0 +1,104 @@
+import ast
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+GODOT = ROOT / "godot"
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class MobilePbrMaterialPipelineTests(unittest.TestCase):
+    def test_blender_region_source_generates_five_biome_pbr_libraries(self):
+        source = read("Tools/Blender/generate_region_expansions.py")
+        tree = ast.parse(source)
+        functions = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
+        required = {
+            "generate_mobile_material_library",
+            "generate_pbr_texture_set",
+            "add_biome_microdetail",
+            "build_terrain",
+            "region_materials",
+            "build_ember_scar",
+            "build_frostveil",
+            "build_drowned_mire",
+            "build_hollow_citadel",
+        }
+        self.assertTrue(required.issubset(functions))
+        for region in (
+            "verdant_reach",
+            "ember_scar",
+            "frostveil",
+            "drowned_mire",
+            "hollow_citadel",
+        ):
+            self.assertIn(f'"{region}"', source)
+        for category in ("terrain", "stone", "wood", "metal", "crystal", "foliage"):
+            self.assertIn(f'"{category}"', source)
+        for texture_map in ("albedo", "normal", "detail_normal", "orm"):
+            self.assertIn(f'"{texture_map}"', source)
+        self.assertIn("len(texture_records) != 120", source)
+        self.assertIn("image.pack()", source)
+        self.assertIn("R=AO, G=roughness, B=metallic", source)
+
+    def test_blender_source_uses_higher_density_render_terrain_and_separate_collision(self):
+        source = read("Tools/Blender/generate_region_expansions.py")
+        self.assertIn('resolution=112, extent=52.0', source)
+        self.assertIn('resolution=120, extent=56.0', source)
+        self.assertIn('resolution=112, extent=56.0', source)
+        self.assertIn('resolution=112,extent=54.0', source)
+        self.assertIn('"ember_scar": (52.0, 56)', source)
+        self.assertIn('"frostveil": (56.0, 60)', source)
+        self.assertIn('"drowned_mire": (56.0, 56)', source)
+        self.assertIn('"hollow_citadel": (54.0, 56)', source)
+        self.assertIn("Independent lower-density walkable terrain", source)
+        self.assertIn("add_biome_microdetail", source)
+
+    def test_godot_factory_loads_every_biome_texture_and_uses_mobile_shaders(self):
+        factory = read("godot/Scripts/Systems/MobilePbrMaterialFactory.cs")
+        self.assertIn("HasCompleteTextureLibrary", factory)
+        self.assertIn("ValidateAllTextureLibraries", factory)
+        self.assertIn("TryResolveMaterialCategory", factory)
+        self.assertIn("ApplyToRegion", factory)
+        self.assertIn("res://art/regions/materials/", factory)
+        self.assertIn("triplanar_pbr_orm.gdshader", factory)
+        self.assertIn("foliage_wind.gdshader", factory)
+        self.assertIn("water_surface.gdshader", factory)
+        self.assertIn('SetShaderParameter("orm_texture"', factory)
+        self.assertIn('SetShaderParameter("normal_texture"', factory)
+        self.assertIn('SetShaderParameter("detail_normal_texture"', factory)
+        self.assertIn('name.Contains("mooncap"', factory)
+        self.assertNotIn('region == "drowned_mire" &&\n             name.Contains("energy"', factory)
+
+    def test_world_builder_applies_materials_before_region_is_accepted(self):
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
+        self.assertIn("MobilePbrMaterialFactory.ApplyToRegion", builder)
+        self.assertIn("materialSummary.AppliedSurfaces <= 0", builder)
+        self.assertIn("MobilePbrMaterialFactory.HasCompleteTextureLibrary", catalog)
+        self.assertLess(builder.index("MobilePbrMaterialFactory.ApplyToRegion"),
+                        builder.index("EnvironmentReady = true"))
+
+    def test_blender_workflow_validates_and_copies_all_120_pbr_maps(self):
+        workflow = read(".github/workflows/blender-region-expansion.yml")
+        self.assertIn("feature/aaa-android-visual-gameplay-overhaul", workflow)
+        self.assertIn('assert len(textures) == 120', workflow)
+        self.assertIn('assert item["width"] >= 256', workflow)
+        self.assertIn('godot/art/regions/materials', workflow)
+        self.assertIn('shutil.copy2(source, destination)', workflow)
+        self.assertIn("EOTR_Art_Source.blend", workflow)
+        self.assertIn("source_master_was_modified", workflow)
+
+    def test_runtime_acceptance_checks_texture_library_and_material_categories(self):
+        tests = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("all_five_regions_have_complete_original_mobile_pbr_texture_libraries", tests)
+        self.assertIn("original_blender_material_slots_resolve_to_mobile_pbr_foliage_and_water_shaders", tests)
+        self.assertIn('EOTR_DrownedMire_Water', tests)
+        self.assertIn('EOTR_DrownedMire_Energy', tests)
+        self.assertIn('mireCrystalCategory == "crystal"', tests)
+
+
+if __name__ == "__main__":
+    unittest.main()
