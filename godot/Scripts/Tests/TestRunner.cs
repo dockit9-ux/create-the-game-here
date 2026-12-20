@@ -3269,7 +3269,7 @@ public partial class TestRunner : Node
                             springProcessedCallback);
                         // External force is temporary and only used to prove that the
                         // imported hair chains are actively simulated by the engine.
-                        hairSpringSimulator.ExternalForce = new Vector3(.9f, .08f, .45f);
+                        hairSpringSimulator.ExternalForce = new Vector3(.35f, .03f, .18f);
                         for (int frame = 0; frame < 18; frame++)
                             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         hairSpringSimulator.Disconnect(
