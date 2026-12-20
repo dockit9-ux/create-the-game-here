@@ -82,7 +82,7 @@ class RegionalWeatherEventTests(unittest.TestCase):
         self.assertIn("npc.citadel.veyra", reactions)
         self.assertIn("RegionalNpcReactionCatalog.TryGetCompletedReaction", dialogue)
         self.assertIn("_regionalEventReaction", dialogue)
-        self.assertIn("settlement_npc_epilogue_unlocks_only_after_the_saved_village_protection_consequence",
+        self.assertIn("settlement_npc_epilogue_unlocks_after_protection_once_then_returns_to_normal_dialogue",
                       runner)
 
     def test_runtime_suite_checks_weather_gate_and_real_first_wave_spawning(self):
