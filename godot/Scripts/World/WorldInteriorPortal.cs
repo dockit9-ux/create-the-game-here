@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Systems;
 

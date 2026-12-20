@@ -658,6 +658,10 @@ public partial class TestRunner : Node
             "thirty_skill_tree_nodes_apply_live_combat_defence_energy_and_mobility_effects");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
+        Check(TestInteriorPortalSaveAndExit(),
+            "sixteen_region_interiors_persist_visit_state_and_return_to_exact_exterior_position");
+        Check(TestRegionTransitionBlockedInsideInterior(),
+            "region_gate_cannot_detach_player_from_an_active_interior");
 
         WorldSnapshot worldBeforeLegacyShrineTest = WorldService.Instance.Capture();
         WorldService.Instance.RestoreLegacy(
@@ -1609,6 +1613,75 @@ public partial class TestRunner : Node
             state.Level = originalLevel;
             state.Restore(playerSnapshot);
             progression.Restore(progressionSnapshot);
+        }
+    }
+
+    private bool TestInteriorPortalSaveAndExit()
+    {
+        WorldPersistentState persistent = WorldPersistentState.Instance;
+        WorldObjectSnapshot before = persistent.Capture();
+        WorldInteriorDefinition? interior = WorldInteriorCatalog.All.FirstOrDefault(
+            item => item.RegionId == GameState.Instance.CurrentRegion);
+        if (interior is null)
+            return false;
+
+        Vector3 exteriorPosition = new(-4.25f, .08f, 7.5f);
+        try
+        {
+            bool entered = persistent.TryEnterInterior(
+                interior.Id, interior.RegionId, exteriorPosition);
+            WorldObjectSnapshot saved = persistent.Capture();
+            bool savedState = saved.ActiveInteriorId == interior.Id &&
+                saved.InteriorRegionId == interior.RegionId &&
+                saved.VisitedInteriorIds?.Contains(interior.Id) == true &&
+                saved.InteriorReturnPosition is { Length: >= 3 };
+
+            persistent.Restore(saved);
+            bool restoredState = persistent.ActiveInteriorId == interior.Id &&
+                persistent.InteriorRegionId == interior.RegionId &&
+                persistent.InteriorReturnPosition.IsEqualApprox(exteriorPosition);
+
+            bool wrongExitRejected = !persistent.TryExitInterior(
+                "loc.not_a_real_room", out _);
+            bool exited = persistent.TryExitInterior(interior.Id, out Vector3 returnPosition);
+            bool exactReturn = returnPosition.IsEqualApprox(exteriorPosition) &&
+                string.IsNullOrEmpty(persistent.ActiveInteriorId) &&
+                persistent.VisitedInteriorIds.Contains(interior.Id);
+
+            return entered && savedState && restoredState && wrongExitRejected &&
+                exited && exactReturn;
+        }
+        finally
+        {
+            persistent.Restore(before);
+        }
+    }
+
+    private bool TestRegionTransitionBlockedInsideInterior()
+    {
+        WorldPersistentState persistent = WorldPersistentState.Instance;
+        WorldObjectSnapshot before = persistent.Capture();
+        string currentRegion = GameState.Instance.CurrentRegion;
+        WorldInteriorDefinition? interior = WorldInteriorCatalog.All
+            .FirstOrDefault(item => item.RegionId == currentRegion);
+        if (interior is null)
+            return false;
+
+        bool transitioned = false;
+        Action<string, Vector3, bool> observer = (_, _, _) => transitioned = true;
+        WorldService.Instance.RegionTransitionRequested += observer;
+        try
+        {
+            if (!persistent.TryEnterInterior(interior.Id, interior.RegionId, new Vector3(2, .1f, 3)))
+                return false;
+
+            bool refused = !WorldService.Instance.EnterRegion(currentRegion);
+            return refused && !transitioned;
+        }
+        finally
+        {
+            WorldService.Instance.RegionTransitionRequested -= observer;
+            persistent.Restore(before);
         }
     }
 

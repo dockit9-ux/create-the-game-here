@@ -56,13 +56,19 @@ public partial class WorldPersistentState : Node
         ActiveInteriorId = snapshot.ActiveInteriorId ?? "";
         InteriorRegionId = snapshot.InteriorRegionId ?? "";
         float[]? position = snapshot.InteriorReturnPosition;
-        InteriorReturnPosition = position is { Length: >= 3 }
-            ? new Vector3(position[0], position[1], position[2])
+        bool finiteReturnPosition = position is { Length: >= 3 } &&
+            float.IsFinite(position[0]) && float.IsFinite(position[1]) && float.IsFinite(position[2]);
+        InteriorReturnPosition = finiteReturnPosition
+            ? new Vector3(position![0], position[1], position[2])
             : Vector3.Zero;
 
-        // Invalid or legacy room IDs must never strand a player away from the map.
+        // Invalid room IDs, mismatched region data or corrupt return coordinates
+        // must never strand a player away from the outdoor world.
         if (!string.IsNullOrEmpty(ActiveInteriorId) &&
-            !EchoesOfTheRift.World.WorldInteriorCatalog.TryGet(ActiveInteriorId, out _))
+            (!EchoesOfTheRift.World.WorldInteriorCatalog.TryGet(ActiveInteriorId, out var definition) ||
+             definition.RegionId != InteriorRegionId ||
+             definition.RegionId != EchoesOfTheRift.Core.GameState.Instance.CurrentRegion ||
+             !finiteReturnPosition))
         {
             ActiveInteriorId = "";
             InteriorRegionId = "";
@@ -88,7 +94,11 @@ public partial class WorldPersistentState : Node
     public bool TryEnterInterior(string interiorId, string regionId, Vector3 returnPosition)
     {
         if (!EchoesOfTheRift.World.WorldInteriorCatalog.TryGet(interiorId, out var definition) ||
-            definition.RegionId != regionId ||
+            definition.RegionId != EchoesOfTheRift.Core.GameCatalog.NormalizeRegionId(regionId) ||
+            definition.RegionId != EchoesOfTheRift.Core.GameState.Instance.CurrentRegion ||
+            !float.IsFinite(returnPosition.X) ||
+            !float.IsFinite(returnPosition.Y) ||
+            !float.IsFinite(returnPosition.Z) ||
             !string.IsNullOrEmpty(ActiveInteriorId))
             return false;
 

@@ -47,7 +47,8 @@ public partial class WorldService : Node
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(item => item.Id == id);
-        if (region is null || !HasOriginalEnvironment(id) ||
+        if (!string.IsNullOrEmpty(WorldPersistentState.Instance.ActiveInteriorId) ||
+            region is null || !HasOriginalEnvironment(id) ||
             GameState.Instance.Level < region.UnlockLevel)
             return false;
 

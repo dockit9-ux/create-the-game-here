@@ -31,6 +31,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private const string HeroFolder = "res://art/characters/";
     private const string VerdantFolder = "res://art/verdant_reach/";
     private const string VerdantLandmarkPath = "res://art/regions/verdant_reach/EOTR_VerdantReach_Landmarks.fbx";
+    private const string VerdantInteriorPath = "res://art/regions/verdant_reach/EOTR_VerdantReach_Interiors.fbx";
     private const string GeneratedCharactersFolder = "res://scenes/generated/characters/";
     private const string GeneratedRegionsFolder = "res://scenes/generated/regions/";
 
@@ -50,7 +51,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         "EOTR_{0}_Environment_LOD1.fbx",
         "EOTR_{0}_Environment_LOD2.fbx",
         "EOTR_{0}_TerrainCollision.fbx",
-        "EOTR_{0}_Landmarks.fbx"
+        "EOTR_{0}_Landmarks.fbx",
+        "EOTR_{0}_Interiors.fbx"
     ];
 
     private sealed record ActorArtSpec(string Family, string Id, string FileName);
@@ -173,6 +175,12 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         if (!ResourceLoader.Exists(VerdantLandmarkPath, "PackedScene"))
         {
             GD.PushError("[EOTR][ART] Required Verdant Reach landmark architecture FBX is missing or not imported.");
+            return false;
+        }
+
+        if (!ResourceLoader.Exists(VerdantInteriorPath, "PackedScene"))
+        {
+            GD.PushError("[EOTR][ART] Required Verdant Reach walkable interior FBX is missing or not imported.");
             return false;
         }
 
@@ -599,6 +607,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
             if (!AddOriginalLandmarkKit(root, VerdantLandmarkPath, "verdant_reach"))
                 return false;
+            if (!AddOriginalInteriorKit(root, VerdantInteriorPath, "verdant_reach"))
+                return false;
 
             string destination = GeneratedRegionsFolder + "EOTR_VerdantReach_Art.tscn";
             return SaveDerivedScene(root, destination);
@@ -665,6 +675,10 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
             string landmarkFile = string.Format(RequiredRegionFiles[4], region.ShortName);
             if (!AddOriginalLandmarkKit(root, region.SourceFolder + landmarkFile, region.Id))
+                return false;
+
+            string interiorFile = string.Format(RequiredRegionFiles[5], region.ShortName);
+            if (!AddOriginalInteriorKit(root, region.SourceFolder + interiorFile, region.Id))
                 return false;
 
             string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_Art.tscn";
@@ -760,6 +774,92 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
             // Parenting the body beneath the imported mesh preserves the exact
             // FBX transform, including its local position, rotation and scale.
+            mesh.AddChild(body);
+            body.AddChild(shape);
+            mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+            SetOwnerRecursively(body, sceneOwner);
+            created++;
+        }
+
+        return created;
+    }
+
+    private static bool AddOriginalInteriorKit(Node3D regionRoot, string sourcePath, string regionId)
+    {
+        if (!TryLoadOriginalScene(sourcePath, out PackedScene? interiorSource) ||
+            interiorSource is null)
+            return false;
+
+        if (interiorSource.Instantiate() is not Node3D interiorRoot)
+        {
+            GD.PushError($"Region '{regionId}' interior FBX must import with a Node3D root.");
+            return false;
+        }
+
+        interiorRoot.Name = "OriginalWalkableInteriors";
+        regionRoot.AddChild(interiorRoot);
+
+        MeshInstance3D[] interiorMeshes = FindDescendants<MeshInstance3D>(interiorRoot)
+            .Where(mesh => mesh.Mesh is not null)
+            .ToArray();
+        int expectedRooms = WorldInteriorCatalog.ForRegion(regionId).Count;
+        int namedRooms = interiorMeshes.Count(mesh =>
+            mesh.Name.ToString().StartsWith("EOTR_INTERIOR_", StringComparison.Ordinal));
+
+        if (expectedRooms < 3 || namedRooms != expectedRooms)
+        {
+            GD.PushError(
+                $"Region '{regionId}' interior kit is incomplete. " +
+                $"Named rooms={namedRooms}; expected={expectedRooms}; visible meshes={interiorMeshes.Length}.");
+            interiorRoot.Free();
+            return false;
+        }
+
+        int colliderCount = CreateOriginalInteriorColliders(interiorRoot, regionRoot);
+        if (colliderCount < expectedRooms)
+        {
+            GD.PushError(
+                $"Region '{regionId}' interior collision coverage is incomplete: " +
+                $"{colliderCount}/{expectedRooms} room meshes.");
+            interiorRoot.Free();
+            return false;
+        }
+
+        interiorRoot.SetMeta("eotr_interior_room_count", namedRooms);
+        interiorRoot.SetMeta("eotr_interior_collider_count", colliderCount);
+        SetOwnerRecursively(interiorRoot, regionRoot);
+        GD.Print(
+            $"[EOTR][ART] Region '{regionId}' loaded {namedRooms} walkable interiors " +
+            $"with {colliderCount} static collision shapes.");
+        return true;
+    }
+
+    private static int CreateOriginalInteriorColliders(Node root, Node sceneOwner)
+    {
+        int created = 0;
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(root).ToArray())
+        {
+            if (mesh.Mesh is null ||
+                !mesh.Name.ToString().StartsWith("EOTR_INTERIOR_", StringComparison.Ordinal))
+                continue;
+
+            Shape3D? shapeResource = mesh.Mesh.CreateTrimeshShape();
+            if (shapeResource is null)
+                continue;
+
+            var body = new StaticBody3D
+            {
+                Name = mesh.Name + "_InteriorStaticBody",
+                CollisionLayer = 1,
+                CollisionMask = 1
+            };
+            var shape = new CollisionShape3D
+            {
+                Name = "InteriorTrimeshCollision",
+                Shape = shapeResource
+            };
+
+            // The body inherits the exact imported FBX room transform.
             mesh.AddChild(body);
             body.AddChild(shape);
             mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;

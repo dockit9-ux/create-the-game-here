@@ -280,6 +280,7 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("InteriorReturnPosition", persistent)
         self.assertIn("float[]", persistent)
         self.assertIn("ActiveInteriorId", world)
+        self.assertIn("WorldPersistentState.Instance.ActiveInteriorId", world)
         self.assertIn("OriginalWalkableInteriors", tests)
         self.assertIn("InteriorTrimeshCollision", tests)
         self.assertIn("interiorRoomMeshCount", tests)
