@@ -42,6 +42,8 @@ class AndroidAaaRenderingContractTests(unittest.TestCase):
         self.assertIn("Performance.Monitor.TimeProcess", runtime)
         self.assertIn("Performance.Monitor.TimePhysicsProcess", runtime)
         self.assertIn("EvaluateAdaptiveRenderScale", runtime)
+        self.assertIn("HasRenderProfileChanged", runtime)
+        self.assertIn("_lastBaseScale", runtime)
         self.assertIn("AdaptiveResolutionEnabled", state)
         self.assertIn("AdaptiveResolutionEnabled", menu)
         self.assertIn("mobile_adaptive_resolution_downscales", tests)
@@ -58,6 +60,7 @@ class AndroidAaaRenderingContractTests(unittest.TestCase):
         self.assertIn('ActionNode), 1, new StringName(ActionClipNode)', source)
         self.assertIn('new StringName("output"), 0, new StringName(ActionNode)', source)
         self.assertIn("BuildAnimationTree", source)
+        self.assertIn("CreateAnimationTreeGraph", source)
         self.assertIn("PlayLocomotionClip", source)
 
     def test_mobile_renderer_and_android_texture_import_remain_selected(self):
