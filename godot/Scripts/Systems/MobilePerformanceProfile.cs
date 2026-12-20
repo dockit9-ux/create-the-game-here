@@ -236,9 +236,15 @@ public partial class MobilePerformanceProfile : Node
             if (node is not DirectionalLight3D sun) continue;
             sun.ShadowEnabled = state.ShadowsEnabled && state.ShadowQuality > 0;
             sun.DirectionalShadowMaxDistance = Math.Clamp(state.ShadowDistance, 8f, 100f);
-            sun.DirectionalShadowMode = state.ShadowQuality >= 2
+            sun.DirectionalShadowMode = state.ShadowQuality >= 1
                 ? DirectionalLight3D.ShadowMode.Parallel2Splits
                 : DirectionalLight3D.ShadowMode.Orthogonal;
+            sun.DirectionalShadowFadeStart = state.ShadowQuality >= 2 ? .82f : .72f;
+            sun.DirectionalShadowSplit1 = state.ShadowQuality >= 2 ? .14f : .20f;
+            sun.DirectionalShadowBlendSplits = false;
+            sun.DirectionalShadowPancakeSize = 20f;
+            sun.ShadowBias = state.ShadowQuality >= 2 ? .035f : .05f;
+            sun.ShadowNormalBias = state.ShadowQuality >= 2 ? 1.35f : 1.65f;
         }
 
         GD.Print(
