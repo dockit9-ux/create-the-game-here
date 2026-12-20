@@ -159,6 +159,9 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("importedRoot.Free()", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
         self.assertIn("ReleaseImportedActorResources", tests)
         self.assertIn("animationPlayer.ClearCaches()", tests)
+        self.assertIn("FreeNodeTreeImmediately(populationHost)", tests)
+        self.assertIn("FreeNodeTreeImmediately(artRoot)", tests)
+        self.assertIn("FreeNodeTreeImmediately(host)", tests)
         self.assertIn("instance.Free()", tests)
 
     def test_blender_workflow_validates_and_copies_all_120_pbr_maps(self):
