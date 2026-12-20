@@ -255,13 +255,14 @@ def main() -> None:
             "VelocityComputed += OnNavigationVelocityComputed" in enemy_navigation and
             "SetNavigationDestination(Target.GlobalPosition)" in enemy_navigation,
             "enemy chase, patrol and avoidance follow synchronized navigation paths")
-    require("DailyRoutineNavigationAgent" in npc_navigation and
+    require("NavigationServer3D.MapGetPath" in npc_navigation and
             "NavigationServer3D.MapGetIterationId" in npc_navigation and
-            "_navigation.GetNextPathPosition()" in npc_navigation and
+            "_navigationPathIndex" in npc_navigation and
             "override void _PhysicsProcess" in npc_navigation and
             "SetPhysicsProcess(true)" in npc_navigation and
-            "override void _ExitTree()" in npc_navigation,
-            "NPC daily routines follow navigation paths in physics time and stop on exit")
+            "override void _ExitTree()" in npc_navigation and
+            "NavigationAgent3D" not in npc_navigation,
+            "NPC daily routines query shared baked navigation paths without per-NPC agent RIDs")
 
     population_catalog = (ROOT / "Scripts/World/RegionPopulationCatalog.cs").read_text(encoding="utf-8")
     require("ShopkeeperInteractable" in (ROOT / "Scripts/World/RegionPopulationComposer.cs").read_text(encoding="utf-8") and

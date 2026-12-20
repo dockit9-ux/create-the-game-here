@@ -18,8 +18,10 @@ public partial class NpcDailyRoutineController : Node
     private string _npcId = "";
     private string _regionId = "";
     private NpcDialogueController? _npc;
-    private NavigationAgent3D? _navigation;
-    private bool _navigationTargetSubmitted;
+    private Rid _navigationMap;
+    private Vector3[] _navigationPath = [];
+    private int _navigationPathIndex;
+    private bool _navigationPathRequested;
     private NpcDailySchedule? _schedule;
     private Vector3 _homePosition;
     private Vector3 _destination;
@@ -59,16 +61,10 @@ public partial class NpcDailyRoutineController : Node
 
         _schedule = schedule;
         _homePosition = _npc.GlobalPosition;
-        _navigation = new NavigationAgent3D
-        {
-            Name = "DailyRoutineNavigationAgent",
-            PathDesiredDistance = .30f,
-            TargetDesiredDistance = .42f,
-            PathMaxDistance = 1.25f,
-            Radius = .30f,
-            AvoidanceEnabled = false
-        };
-        _npc.AddChild(_navigation);
+        _navigationMap = _npc.GetWorld3D().NavigationMap;
+        _navigationPath = [];
+        _navigationPathIndex = 0;
+        _navigationPathRequested = false;
         _phase = NpcDailyScheduleCatalog.PhaseAt(WorldService.Instance.WorldTimeHours);
         SetDestination(_phase, initial: true);
         _readyForRoutine = true;
@@ -108,33 +104,48 @@ public partial class NpcDailyRoutineController : Node
             return;
         }
 
-        if (_navigation is null || !GodotObject.IsInstanceValid(_navigation))
-            return;
-
-        Rid map = _navigation.GetNavigationMap();
+        Rid map = _navigationMap;
         if (NavigationServer3D.MapGetIterationId(map) == 0)
             return;
 
-        // Set the route once and let the navigation server synchronize it before
-        // asking for the first path point. This avoids the empty first-frame path
-        // that Godot documents when a target is queried before map synchronization.
-        if (!_navigationTargetSubmitted)
+        Vector3 current = _npc.GlobalPosition;
+        if (!_navigationPathRequested)
         {
-            _navigation.TargetPosition = _destination;
-            _navigationTargetSubmitted = true;
-            return;
+            // Query the shared baked world map once per routine change. NPCs do
+            // not need their own avoidance agent or a persistent server RID.
+            _navigationPath = NavigationServer3D.MapGetPath(
+                map, current, _destination, optimize: true);
+            _navigationPathIndex = 0;
+            _navigationPathRequested = true;
+
+            while (_navigationPathIndex < _navigationPath.Length &&
+                current.DistanceTo(_navigationPath[_navigationPathIndex]) <= .28f)
+                _navigationPathIndex++;
+
+            if (_navigationPath.Length == 0)
+            {
+                GD.PushWarning($"[EOTR][NPC] No baked path for daily route '{_npcId}' in '{_regionId}'.");
+                _moving = false;
+                _npc.SetAmbientAnimation("Idle");
+                return;
+            }
         }
 
-        if (_navigation.IsNavigationFinished())
+        while (_navigationPathIndex < _navigationPath.Length &&
+            current.DistanceTo(_navigationPath[_navigationPathIndex]) <= .30f)
+            _navigationPathIndex++;
+
+        if (_navigationPathIndex >= _navigationPath.Length)
         {
             _moving = false;
             _pauseRemaining = _schedule!.PauseAfterArrival;
             _npc.SetAmbientAnimation("Idle");
+            _navigationPath = [];
+            _navigationPathIndex = 0;
             return;
         }
 
-        Vector3 current = _npc.GlobalPosition;
-        Vector3 nextPathPosition = _navigation.GetNextPathPosition();
+        Vector3 nextPathPosition = _navigationPath[_navigationPathIndex];
         Vector3 offset = nextPathPosition - current;
         if (offset.LengthSquared() <= .025f * .025f)
             return;
@@ -155,13 +166,12 @@ public partial class NpcDailyRoutineController : Node
 
     public override void _ExitTree()
     {
-        // The agent is a child of the NPC's Node3D so it follows the NPC's
-        // transform. Stop physics requests before the parent releases its RID.
         SetPhysicsProcess(false);
         _readyForRoutine = false;
-        if (_navigation is not null && GodotObject.IsInstanceValid(_navigation))
-            _navigation.Velocity = Vector3.Zero;
-        _navigation = null;
+        _navigationPath = [];
+        _navigationPathIndex = 0;
+        _navigationPathRequested = false;
+        _navigationMap = default;
     }
 
     private bool IsActiveRegion()
@@ -184,7 +194,11 @@ public partial class NpcDailyRoutineController : Node
         Vector3 offset = NpcDailyScheduleCatalog.OffsetFor(_schedule, _phase);
         Vector3 requested = _homePosition + offset;
         _destination = ResolveGroundPosition(requested);
-        _navigationTargetSubmitted = false;
+        _navigationPath = [];
+        _navigationPathIndex = 0;
+        _navigationPathRequested = false;
+        if (_npc.GetWorld3D() is not null)
+            _navigationMap = _npc.GetWorld3D().NavigationMap;
         _moving = _npc.GlobalPosition.DistanceSquaredTo(
             new Vector3(_destination.X, _npc.GlobalPosition.Y, _destination.Z)) > .035f * .035f;
         _pauseRemaining = initial ? .25f : .55f;
