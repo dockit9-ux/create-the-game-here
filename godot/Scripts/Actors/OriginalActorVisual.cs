@@ -148,10 +148,16 @@ public partial class OriginalActorVisual : Node3D
             // orphaned Skeleton3D/BoneAttachment3D nodes from surviving shutdown.
             importedRoot.Free();
 
-            int survivingNodes = importedNodes.Count(GodotObject.IsInstanceValid);
+            Node[] survivingNodeList = importedNodes
+                .Where(GodotObject.IsInstanceValid)
+                .ToArray();
+            int survivingNodes = survivingNodeList.Length;
+            string survivors = string.Join(", ", survivingNodeList.Select(node =>
+                $"{node.GetType().Name}:{node.Name}"));
             GD.Print($"[EOTR][RIG_RELEASE] {SourceScenePath}: " +
                 $"nodes={importedNodeCount}, surviving={survivingNodes}, " +
-                $"rootValid={GodotObject.IsInstanceValid(importedRoot)}.");
+                $"rootValid={GodotObject.IsInstanceValid(importedRoot)}, " +
+                $"survivors=[{survivors}].");
         }
 
         _importedRoot = null;
