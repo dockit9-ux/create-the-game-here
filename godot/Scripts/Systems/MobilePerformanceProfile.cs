@@ -23,6 +23,7 @@ public partial class MobilePerformanceProfile : Node
     private int _overBudgetSamples;
     private int _headroomSamples;
     private float _effectiveScale = -1f;
+    private float _lastBaseScale = -1f;
     private string _lastPreset = "";
 
     public float EffectiveRenderScale => _effectiveScale;
@@ -85,6 +86,16 @@ public partial class MobilePerformanceProfile : Node
     /// total frame time is over budget and physics is not the dominant measured cost.
     /// Recovery is deliberately slower to prevent resolution oscillation.
     /// </summary>
+    public static bool HasRenderProfileChanged(
+        string previousPreset,
+        float previousBaseScale,
+        string currentPreset,
+        float currentBaseScale) =>
+        !string.Equals(previousPreset, currentPreset, StringComparison.Ordinal) ||
+        !float.IsFinite(previousBaseScale) ||
+        !float.IsFinite(currentBaseScale) ||
+        Math.Abs(previousBaseScale - currentBaseScale) >= .001f;
+
     public static float EvaluateAdaptiveRenderScale(
         float currentScale,
         float presetScale,
@@ -199,11 +210,20 @@ public partial class MobilePerformanceProfile : Node
         Engine.MaxFps = targetFps;
 
         float baseScale = GetBaseRenderScale(state);
-        if (_lastPreset != state.QualityPreset || _effectiveScale < 0f)
+        if (HasRenderProfileChanged(_lastPreset, _lastBaseScale,
+                state.QualityPreset, baseScale) || _effectiveScale < 0f)
+        {
             _effectiveScale = baseScale;
+            _overBudgetSamples = 0;
+            _headroomSamples = 0;
+        }
         else
+        {
             _effectiveScale = Math.Clamp(_effectiveScale, MinimumRenderScale, baseScale);
+        }
+
         _lastPreset = state.QualityPreset;
+        _lastBaseScale = baseScale;
 
         if (!state.AdaptiveResolutionEnabled)
             _effectiveScale = baseScale;
