@@ -608,6 +608,26 @@ def build_ember_scar(collection, materials, rng):
             f"Scoria_Rock_{index:02d}", (x, y, z + size * .3),
             (size, size * rng.uniform(.6, 1.1), size * rng.uniform(.5, 1.2)),
             stone if index % 4 else dark, collection, 1))
+    # Charred thorn scrub adds a readable low silhouette around the volcanic basin.
+    # Each clump is one UV-mapped mesh with six wind-reactive cards, not six nodes.
+    for index in range(18):
+        x = rng.choice((-1, 1)) * rng.uniform(8.5, 23.0)
+        y = rng.uniform(-21.0, 21.0)
+        if x < 0 and -19.0 < y < 2.0:
+            x = -x
+        z = terrain_height("ember_scar", x, y, index) + .10
+        thorn_cards = []
+        for frond in range(6):
+            angle = frond * math.tau / 6 + index * .17
+            radial = (.72 + .06 * (frond % 2))
+            thorn_cards.append((
+                (math.cos(angle) * .12, math.sin(angle) * .12, .24 + .055 * frond),
+                (math.cos(angle) * radial, math.sin(angle) * radial, .48 + .06 * (frond % 3)),
+                rng.uniform(.62, .98),
+                rng.uniform(.18, .29),
+            ))
+        props.append(foliage_card_mesh(
+            f"Ember_ThornFronds_{index:02d}", (x, y, z), foliage, collection, thorn_cards))
     spawn = (-18.0, -18.0, .7)
     add_path(collection, metal, [(-18,-18,1),(-13,-13,1.1),(-8,-7,1.2),(-3,0,1.1)], 1.9, "EmberApproach")
     return terrain, props, spawn
@@ -818,6 +838,32 @@ def build_hollow_citadel(collection, materials, rng):
             f"Citadel_RuneLichen_{index:02d}", (x, y, z),
             (rng.uniform(.22, .62), rng.uniform(.18, .48), rng.uniform(.10, .24)),
             foliage, collection, 1))
+    # Sparse wall-climbing ivy cards soften the basalt silhouette without
+    # hiding gates, runes or walkable edges. One mesh per cluster is wind-reactive.
+    for index in range(16):
+        side = index % 4
+        along = rng.uniform(-13.2, 13.2)
+        height = rng.uniform(.8, 3.5)
+        if side == 0:
+            x, y = -18.90, along
+        elif side == 1:
+            x, y = 18.90, along
+        elif side == 2:
+            x, y = along, -18.90
+        else:
+            x, y = along, 18.90
+        z = height + .1 * math.sin(index * .8)
+        vine_cards = []
+        for leaf in range(6):
+            angle = leaf * math.tau / 6 + index * .11
+            vine_cards.append((
+                (math.cos(angle) * .10, math.sin(angle) * .10, .14 * leaf),
+                (.24 + .08 * math.cos(angle), .18 * math.sin(angle), .91),
+                rng.uniform(.55, .86),
+                rng.uniform(.16, .25),
+            ))
+        props.append(foliage_card_mesh(
+            f"Citadel_WallIvy_{index:02d}", (x, y, z), foliage, collection, vine_cards))
     spawn=(-18.0,-18.0,.8)
     add_path(collection,stone,[(-18,-18,1),(-12,-14,1.4),(-6,-9,1.8),(0,-4,2)],2.2,"Citadel_Approach")
     return terrain,props,spawn
