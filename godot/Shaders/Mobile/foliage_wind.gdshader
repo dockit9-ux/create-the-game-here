@@ -2,6 +2,11 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D detail_normal_texture : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D orm_texture : filter_linear_mipmap, repeat_enable;
+uniform float normal_strength : hint_range(0.0, 2.0, 0.05) = 0.85;
+uniform float detail_normal_strength : hint_range(0.0, 1.0, 0.01) = 0.16;
 uniform vec3 wind_direction = vec3(0.82, 0.0, 0.42);
 uniform float wind_speed : hint_range(0.0, 5.0, 0.01) = 1.15;
 uniform float wind_strength : hint_range(0.0, 0.5, 0.005) = 0.075;
@@ -43,6 +48,15 @@ void fragment() {
     ALBEDO = surface.rgb;
     ALPHA = surface.a;
     ALPHA_SCISSOR_THRESHOLD = 0.42;
-    ROUGHNESS = 0.88;
-    METALLIC = 0.0;
+
+    vec3 base_normal = texture(normal_texture, UV).xyz * 2.0 - 1.0;
+    vec3 detail_normal = texture(detail_normal_texture, UV * 2.4).xyz * 2.0 - 1.0;
+    base_normal.xy += detail_normal.xy * detail_normal_strength;
+    base_normal.xy *= normal_strength;
+    NORMAL_MAP = normalize(base_normal) * 0.5 + 0.5;
+
+    vec3 orm = texture(orm_texture, UV).rgb;
+    AO = clamp(orm.r, 0.0, 1.0);
+    ROUGHNESS = clamp(orm.g, 0.48, 1.0);
+    METALLIC = clamp(orm.b, 0.0, 0.12);
 }
