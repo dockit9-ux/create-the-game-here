@@ -128,21 +128,22 @@ public partial class OriginalActorVisual : Node3D
     /// relative NodePath relationships; freeing their children individually can
     /// invalidate animation paths while Godot is still processing the hierarchy.
     /// </summary>
+    /// <summary>
+    /// Stops animation on an imported rig and releases the adapter's references.
+    /// The host scene owns the imported root as a child and must queue-free that
+    /// host once. Scheduling the imported root and the host independently creates
+    /// overlapping deferred destruction requests for imported skeleton hierarchies.
+    /// </summary>
     public void ReleaseImportedScene()
     {
         if (_animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer))
         {
             _animationPlayer.Stop();
-            _animationPlayer.ClearCaches();
             _animationPlayer.ProcessMode = ProcessModeEnum.Disabled;
         }
 
         if (_importedRoot is not null && GodotObject.IsInstanceValid(_importedRoot))
-        {
             _importedRoot.ProcessMode = ProcessModeEnum.Disabled;
-            _importedRoot.QueueFree();
-            GD.Print($"[EOTR][RIG_RELEASE] {SourceScenePath}: queued imported FBX hierarchy for deferred tree cleanup.");
-        }
 
         _importedRoot = null;
         _animationPlayer = null;

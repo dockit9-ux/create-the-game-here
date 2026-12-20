@@ -14,8 +14,9 @@ def test_imported_fbx_rigs_are_released_as_one_deferred_scene_tree_unit():
         "private static string CanonicalClipName", 1
     )[0]
     assert "_animationPlayer.Stop();" in release
-    assert "_animationPlayer.ClearCaches();" in release
-    assert "_importedRoot.QueueFree();" in release
+    assert "_animationPlayer.Stop();" in release
+    assert "_importedRoot.ProcessMode = ProcessModeEnum.Disabled;" in release
+    assert "_importedRoot.QueueFree();" not in release
     assert "importedNode.Free();" not in release
     assert "importedRoot.Free();" not in release
 

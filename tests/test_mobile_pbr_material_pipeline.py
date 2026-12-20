@@ -156,8 +156,9 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("weatherWindResponds", tests)
         self.assertIn("mobile_foliage_shader_bends_when_player_moves_near_authored_leaf_cards", tests)
         self.assertIn("ReleaseImportedScene", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
-        self.assertIn("_animationPlayer.ClearCaches()", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
-        self.assertIn("_importedRoot.QueueFree()", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
+        self.assertIn("_animationPlayer.Stop()", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
+        self.assertIn("_importedRoot.ProcessMode = ProcessModeEnum.Disabled", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
+        self.assertNotIn("_importedRoot.QueueFree()", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
         self.assertNotIn("_importedRoot.Free()", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
         self.assertIn("ReleaseImportedActorResources", tests)
         self.assertIn("animationPlayer.ClearCaches()", tests)
@@ -371,7 +372,7 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         game_catalog = read("godot/Scripts/Core/GameCatalog.cs")
         self.assertIn("EOTR_SETTLEMENT_", composer)
         self.assertIn("created.Count != 6", composer)
-        self.assertIn("GameCatalog.Quests.Count == 24", read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("GameCatalog.Quests.Count == 25", read("godot/Scripts/Tests/TestRunner.cs"))
         self.assertIn("RegionSettlementServiceComposer.Compose(this, _region.Id)", builder)
         for kind in (
             "home", "herbalist", "workshop", "inn", "stall", "watchpost",
