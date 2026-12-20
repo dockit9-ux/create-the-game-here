@@ -35,6 +35,14 @@ public partial class TestRunner : Node
         Check(World.RegionalEncounterCatalog.IsValid(out string encounterCatalogFailure),
             "fifteen_original_actor_encounters_are_distributed_three_per_region");
 
+        Check(World.NpcDailyScheduleCatalog.IsCompleteForSpawnedPopulation(out string npcScheduleFailure) &&
+            World.NpcDailyScheduleCatalog.ScheduledNpcCount == 13 &&
+            World.NpcDailyScheduleCatalog.PhaseAt(2f) == World.NpcDailyPhase.Rest &&
+            World.NpcDailyScheduleCatalog.PhaseAt(7f) == World.NpcDailyPhase.Morning &&
+            World.NpcDailyScheduleCatalog.PhaseAt(12f) == World.NpcDailyPhase.Work &&
+            World.NpcDailyScheduleCatalog.PhaseAt(19f) == World.NpcDailyPhase.Social,
+            "all_thirteen_spawned_region_npcs_have_day_night_routines");
+
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
         Check(AudioManager.Instance is not null &&
