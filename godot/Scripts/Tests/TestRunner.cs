@@ -692,6 +692,9 @@ public partial class TestRunner : Node
             "generated_sovereign_scene_is_loadable");
         Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
             "generated_verdant_scene_contains_three_lods_and_original_collision");
+        Check(TestMobilePbrMaterialApplication(
+            "verdant_reach", "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
+            "verdant_reach_imported_fbxs_receive_live_mobile_pbr_materials");
         Check(GameCatalog.Weapons.ContainsKey("weapon.training_sword"), "starter_training_sword_data");
         Check(GameCatalog.Armours.ContainsKey("armour.traveler"), "starter_armour_data");
         Check(GameCatalog.Items.ContainsKey("item.ancient_key"), "ancient_key_item_data");
