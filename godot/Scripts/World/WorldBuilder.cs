@@ -139,6 +139,13 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
+        var encounterDirector = new RegionalEncounterDirector
+        {
+            Name = "RegionalEncounterDirector"
+        };
+        encounterDirector.ConfigureRegion(_region.Id);
+        AddChild(encounterDirector);
+
         _compositionComplete = true;
         EnvironmentReady = true;
         SetProcess(false);
