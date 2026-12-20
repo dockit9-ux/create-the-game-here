@@ -684,7 +684,7 @@ def add_biome_microdetail(region_id, collection, materials, rng, count=108):
         z = terrain_height(region_id, x, y, index) + .015
         scale = rng.uniform(.12, .43)
         if region_id == "ember_scar":
-            material = foliage if index % 7 == 0 else (energy if index % 13 == 0 else (shadow if index % 3 else stone))
+            material = energy if index % 13 == 0 else (shadow if index % 3 else stone)
             if index % 5 == 0:
                 created.append(primitive_cylinder(
                     f"Ember_SlagShard_{index:03d}", (x, y, z),
@@ -695,7 +695,7 @@ def add_biome_microdetail(region_id, collection, materials, rng, count=108):
                     f"Ember_ScoriaDetail_{index:03d}", (x, y, z + scale * .28),
                     (scale * 1.35, scale, scale * .72), material, collection, 1))
         elif region_id == "frostveil":
-            material = foliage if index % 8 == 0 else (energy if index % 9 == 0 else (shadow if index % 2 else stone))
+            material = energy if index % 9 == 0 else (shadow if index % 2 else stone)
             if index % 4 == 0:
                 created.append(primitive_cylinder(
                     f"Frost_GroundShard_{index:03d}", (x, y, z),
