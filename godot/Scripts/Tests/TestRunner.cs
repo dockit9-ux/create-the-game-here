@@ -508,7 +508,12 @@ public partial class TestRunner : Node
             "critical_hits_create_high_visibility_billboard_damage_feedback");
         if (criticalDamageNumber is not null && GodotObject.IsInstanceValid(criticalDamageNumber))
             criticalDamageNumber.QueueFree();
-        damageTestParent.Free();
+
+        // This single live damage-contract enemy also loads a production FBX rig.
+        ReleaseImportedActorResources(damageTestParent);
+        FreeNodeTreeImmediately(damageTestParent);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
         Check(GameCatalog.Regions.Count == 5, "five_world_regions");
         Check(GameCatalog.Weapons.Count == 7, "six_weapon_types_plus_training_weapon");
