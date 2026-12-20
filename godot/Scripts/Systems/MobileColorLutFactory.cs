@@ -44,7 +44,7 @@ public static class MobileColorLutFactory
 
         var lut = new ImageTexture3D();
         Error result = lut.Create(
-            Image.Format.Rgb8, LutSize, LutSize, LutSize, useMipmaps: false, slices);
+            Image.Format.Rgb8, LutSize, LutSize, LutSize, false, slices);
         if (result != Error.Ok)
             throw new InvalidOperationException(
                 $"Could not create the Android mobile color LUT for '{regionId}': {result}.");
