@@ -76,9 +76,12 @@ public partial class TestRunner : Node
                 reactionProbe.NpcId, out DialogueLine eventReaction) &&
             !string.IsNullOrWhiteSpace(eventReaction.Arabic) &&
             !string.IsNullOrWhiteSpace(eventReaction.English);
+        bool reactionIsOneTime = reactionProbe is not null &&
+            RegionalNpcReactionCatalog.MarkReactionSeen(reactionProbe.NpcId) &&
+            !RegionalNpcReactionCatalog.TryGetCompletedReaction(reactionProbe.NpcId, out _);
         WorldService.Instance.Restore(npcReactionWorldBefore);
-        Check(reactionHiddenBeforeOutcome && reactionAppearsAfterOutcome,
-            "settlement_npc_epilogue_unlocks_only_after_the_saved_village_protection_consequence");
+        Check(reactionHiddenBeforeOutcome && reactionAppearsAfterOutcome && reactionIsOneTime,
+            "settlement_npc_epilogue_unlocks_after_protection_once_then_returns_to_normal_dialogue");
 
         RegionDifficultyProfile[] difficultyCurve = GameCatalog.Regions
             .Select(region => RegionPopulationCatalog.DifficultyFor(region.Id))
@@ -2648,7 +2651,11 @@ public partial class TestRunner : Node
         bool weatherEventWaveSpawned = false;
         int startSignalBefore = QuestService.Instance.SignalHistory.GetValueOrDefault(
             "world.regional_event.started");
+        WorldSnapshot weatherWorldSnapshot = WorldService.Instance.Capture();
         QuestSnapshot weatherQuestSnapshot = QuestService.Instance.Capture();
+        PlayerSnapshot weatherPlayerSnapshot = GameState.Instance.Capture();
+        InventorySnapshot weatherInventorySnapshot = InventoryService.Instance.Capture();
+        ProgressionSnapshot weatherProgressionSnapshot = ProgressionService.Instance.Capture();
 
         if (weatherGateClosed)
         {
@@ -2679,11 +2686,36 @@ public partial class TestRunner : Node
             QuestService.Instance.ActiveQuests.TryGetValue(
                 weatherEvent.LinkedQuestId, out QuestProgress? linkedQuestProgress) &&
             linkedQuestProgress.ObjectiveProgress.Any(pair => pair.Value > 0);
-        Check(weatherGateClosed && weatherGateOpened && weatherEventWaveSpawned &&
-            eventSignalPublished && linkedQuestActivated,
-            "regional_village_event_requires_its_weather_spawns_original_enemies_and_activates_its_story_quest");
 
+        bool linkedQuestCompletedAndRewarded = false;
+        if (linkedQuestActivated && weatherEvent is not null &&
+            GameCatalog.Quests.TryGetValue(weatherEvent.LinkedQuestId, out QuestDefinition? linkedQuestDefinition))
+        {
+            int currencyBeforeEventReward = GameState.Instance.Currency;
+            long experienceBeforeEventReward = GameState.Instance.Experience;
+            string villageProtectedSignal =
+                RegionalActivityCatalog.VillageProtectedFlag(weatherEvent.RegionId);
+            WorldService.Instance.SetPersistentFlag(villageProtectedSignal);
+            QuestSignalBus.Publish(villageProtectedSignal, 1);
+            linkedQuestCompletedAndRewarded =
+                QuestService.Instance.CompletedQuests.Contains(weatherEvent.LinkedQuestId) &&
+                !QuestService.Instance.ActiveQuests.ContainsKey(weatherEvent.LinkedQuestId) &&
+                GameState.Instance.Currency == currencyBeforeEventReward +
+                    linkedQuestDefinition.CurrencyReward &&
+                GameState.Instance.Experience == experienceBeforeEventReward +
+                    linkedQuestDefinition.ExperienceReward &&
+                !QuestService.Instance.ClaimReward(weatherEvent.LinkedQuestId);
+        }
+
+        Check(weatherGateClosed && weatherGateOpened && weatherEventWaveSpawned &&
+            eventSignalPublished && linkedQuestActivated && linkedQuestCompletedAndRewarded,
+            "regional_village_event_starts_its_linked_quest_and_village_protection_completes_it_and_grants_reward_once");
+
+        WorldService.Instance.Restore(weatherWorldSnapshot);
         QuestService.Instance.Restore(weatherQuestSnapshot);
+        GameState.Instance.Restore(weatherPlayerSnapshot);
+        InventoryService.Instance.Restore(weatherInventorySnapshot);
+        ProgressionService.Instance.Restore(weatherProgressionSnapshot);
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool parentReleased = !GodotObject.IsInstanceValid(parent);
