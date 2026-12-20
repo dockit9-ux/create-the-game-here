@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.UI;
@@ -21,7 +22,7 @@ public partial class RiftConvergenceEnding : CanvasLayer
             Color = new Color(.006f, .009f, .026f, 0f),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
-        backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        backdrop.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(backdrop);
 
         var panel = new PanelContainer
