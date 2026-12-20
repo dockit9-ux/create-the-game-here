@@ -1889,6 +1889,9 @@ public partial class TestRunner : Node
         }
 
         var material = new ShaderMaterial { Shader = shader };
+        material.SetShaderParameter("wind_speed", 1.15f);
+        material.SetShaderParameter("wind_strength", .052f);
+        material.SetShaderParameter("wind_direction", new Vector3(.82f, 0f, .42f));
         var controller = new World.FoliageInteractionController
         {
             Name = "FoliageProximityAcceptance"
@@ -1909,9 +1912,28 @@ public partial class TestRunner : Node
                 .AsVector3().IsEqualApprox(moved);
         bool oneSharedMaterialManaged = controller.ManagedMaterialCount == 1;
 
+        double clearSpeed = material.GetShaderParameter("wind_speed").AsDouble();
+        double clearStrength = material.GetShaderParameter("wind_strength").AsDouble();
+        controller.ApplyWeatherProfile("blizzard");
+        double blizzardSpeed = material.GetShaderParameter("wind_speed").AsDouble();
+        double blizzardStrength = material.GetShaderParameter("wind_strength").AsDouble();
+        Vector3 blizzardDirection = material.GetShaderParameter("wind_direction").AsVector3();
+        controller.ApplyWeatherProfile("fog");
+        double fogSpeed = material.GetShaderParameter("wind_speed").AsDouble();
+        controller.ApplyWeatherProfile("clear");
+        double restoredSpeed = material.GetShaderParameter("wind_speed").AsDouble();
+        double restoredStrength = material.GetShaderParameter("wind_strength").AsDouble();
+        bool weatherWindResponds =
+            blizzardSpeed > clearSpeed &&
+            blizzardStrength > clearStrength &&
+            blizzardDirection.IsFinite() &&
+            fogSpeed < clearSpeed &&
+            Math.Abs(restoredSpeed - clearSpeed) < .001 &&
+            Math.Abs(restoredStrength - clearStrength) < .001;
+
         controller.Free();
         return materialEnabled && initialPositionPublished && smallMotionThrottled &&
-            meaningfulMotionPublished && oneSharedMaterialManaged;
+            meaningfulMotionPublished && oneSharedMaterialManaged && weatherWindResponds;
     }
 
     private bool TestPoolReuse()
