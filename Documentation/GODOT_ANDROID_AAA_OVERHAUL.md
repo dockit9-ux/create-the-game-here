@@ -27,7 +27,7 @@ These templates are not assigned to all world surfaces yet. They require authore
 
 MobilePerformanceProfile now samples Godot's frame and physics process-time monitors at a restrained interval. It lowers the viewport 3D scale only after repeated over-budget samples when physics time is not the dominant measured cost, then recovers more slowly after sustained headroom. The floor is 0.55 and the existing Performance/Balanced/High preset ceiling is respected.
 
-The adaptive-resolution option is saved in PlayerSnapshot and exposed in the bilingual settings panel. Its default is enabled. The governor uses CPU-visible frame/physics timing as a heuristic; it is not a dedicated GPU timer, so its thresholds must be calibrated on the Realme X2 Pro. No 60-FPS claim follows from the existence of this governor.
+The adaptive-resolution option is saved in PlayerSnapshot and exposed in the bilingual settings panel. Its default is enabled. When the owner manually moves the render-scale slider or changes quality preset, the governor rebases to that chosen ceiling and clears stale samples; automatic recovery then stays below the new ceiling. The governor uses CPU-visible frame/physics timing as a heuristic; it is not a dedicated GPU timer, so its thresholds must be calibrated on the Realme X2 Pro. No 60-FPS claim follows from the existence of this governor.
 
 ### 3. Initial AnimationTree playback architecture
 
@@ -73,6 +73,10 @@ The following requirements are not marked complete by these initial changes:
 12. Measure CPU and GPU frame times, draw calls, render-target/texture memory, loading hitches, thermals, battery, sustained FPS and 20–30 minute stability on the Realme X2 Pro.
 13. Complete the 86-runtime/9-editor source-parity audit. Every source item must have semantic parity evidence or an explicit owner-approved supersession; mapped files alone do not count.
 14. Run a complete playthrough and regression suite, close all release gates, then create and verify the signed Android package.
+
+## Current source-validation warnings
+
+The successful headless validation run reports **224 Godot C# tests passed / 0 failed** and completes the no-APK assertion. At process shutdown, however, the DummyRenderer/Jolt headless session reports retained ObjectDB instances, resources and renderer/Jolt RID allocations. These warnings are not hidden or interpreted as proof of a device runtime leak: the test scene imports and touches many resources under a dummy renderer. They are still an open cleanup/ownership investigation, and they block any blanket "zero leaks" claim until the shutdown path is understood and a real Android lifecycle/memory test is recorded.
 
 ## Acceptance rule
 
