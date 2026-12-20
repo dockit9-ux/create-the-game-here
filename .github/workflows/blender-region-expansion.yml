@@ -1,0 +1,365 @@
+name: Blender Original Four-Region Expansion
+
+on:
+  push:
+    branches:
+      - feature/full-source-parity-no-apk
+      - feature/aaa-android-visual-gameplay-overhaul
+    paths:
+      - "Tools/Blender/generate_region_expansions.py"
+      - "Tools/Blender/generate_actor_expansions.py"
+      - ".github/workflows/blender-region-expansion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eotr-region-expansion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  expand-original-regions:
+    name: Append four original region kits without touching existing art
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout the active migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Verify the original Blender master still exists
+        run: |
+          set -euo pipefail
+          test -s Tools/Blender/Generated/Source/EOTR_Art_Source.blend
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("Assets/EchoesOfTheRift/Art/Generated/EOTR_Art_Manifest.json").read_text())
+          source = Path(manifest["source_blend"]["path"])
+          assert source.as_posix() == "Tools/Blender/Generated/Source/EOTR_Art_Source.blend"
+          actual = hashlib.sha256(source.read_bytes()).hexdigest()
+          assert actual == manifest["source_blend"]["sha256"], (actual, manifest["source_blend"]["sha256"])
+          print("Original Blender master is present and matches its committed SHA-256.")
+          PY
+
+      - name: Restore verified Blender 5.2.5 LTS archive cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/eotr-blender/blender-5.2.5-linux-x64.tar.xz
+          key: eotr-blender-5.2.5-linux-x64-archive
+
+      - name: Download and verify official Blender 5.2.5 LTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="5.2.5"
+          ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
+          WORK="$RUNNER_TEMP/eotr-blender"
+          mkdir -p "$WORK"
+
+          if [ ! -s "$WORK/$ARCHIVE" ]; then
+            DOWNLOADED=false
+            for BASE in \
+              "https://mirror.blender.org/release/Blender5.2" \
+              "https://download.blender.org/release/Blender5.2"; do
+              rm -f "$WORK/$ARCHIVE"
+              if curl --fail --location --retry 2 --retry-delay 2 \
+                  "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"; then
+                DOWNLOADED=true
+                break
+              fi
+            done
+            test "$DOWNLOADED" = "true"
+          fi
+
+          CHECKSUM_DOWNLOADED=false
+          for BASE in \
+            "https://mirror.blender.org/release/Blender5.2" \
+            "https://download.blender.org/release/Blender5.2"; do
+            rm -f "$WORK/blender-$VERSION.sha256"
+            if curl --fail --location --retry 2 --retry-delay 2 \
+                "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"; then
+              CHECKSUM_DOWNLOADED=true
+              break
+            fi
+          done
+          test "$CHECKSUM_DOWNLOADED" = "true"
+          grep -F "$ARCHIVE" "$WORK/blender-$VERSION.sha256" | head -n 1 > "$WORK/selected.sha256"
+          test -s "$WORK/selected.sha256"
+          (cd "$WORK" && sha256sum --check selected.sha256)
+
+          tar -xf "$WORK/$ARCHIVE" -C "$WORK"
+          BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
+          test -x "$BLENDER_BIN"
+          "$BLENDER_BIN" --version | head -n 1 | grep -F "Blender $VERSION"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+
+      - name: Syntax-check and append four regions to a new Blender source copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/generate_region_expansions.py
+          python3 - <<'PY'
+          import ast
+          from pathlib import Path
+
+          source = ast.parse(Path("Tools/Blender/generate_region_expansions.py").read_text())
+          functions = {node.name for node in source.body if isinstance(node, ast.FunctionDef)}
+          required = {
+              "generate_mobile_material_library", "generate_pbr_texture_set",
+              "add_biome_microdetail", "build_terrain", "region_materials"
+          }
+          missing = required - functions
+          assert not missing, missing
+          print("Verified Blender region and PBR texture pipeline entry points.")
+          PY
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            --python-exit-code 1 \
+            --python Tools/Blender/generate_region_expansions.py -- \
+            --output-dir Assets/EchoesOfTheRift/Art/Generated/Regions \
+            --source-dir Tools/Blender/Generated/Source
+
+      - name: Generate original rigged enemies, bosses and NPCs from the region-expanded source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/generate_actor_expansions.py
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            --python-exit-code 1 \
+            --python Tools/Blender/generate_actor_expansions.py -- \
+            --output-dir Assets/EchoesOfTheRift/Art/Generated/Actors \
+            --source-dir Tools/Blender/Generated/Source
+
+      - name: Validate every original actor FBX, rig, animation and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("Assets/EchoesOfTheRift/Art/Generated/Actors")
+          manifest = json.loads((root / "EOTR_Actor_Expansion_Manifest.json").read_text())
+          expected_counts = {"enemy": 10, "boss": 5, "npc": 13, "merchant": 5}
+          actual_counts = {
+              family: sum(1 for actor in manifest["actors"] if actor["family"] == family)
+              for family in expected_counts
+          }
+          print("Original rigged actor manifest counts:", actual_counts)
+          for family, expected in expected_counts.items():
+              selected = [actor for actor in manifest["actors"] if actor["family"] == family]
+              assert len(selected) == expected, (family, len(selected), actual_counts)
+          assert len(manifest["actors"]) == sum(expected_counts.values()) == 33, actual_counts
+
+          for actor in manifest["actors"]:
+              path = root / actor["path"]
+              assert path.is_file() and path.stat().st_size > 4096, path
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              assert digest == actor["sha256"], (path, digest, actor["sha256"])
+              assert actor["vertices"] >= 700 and actor["triangles"] >= 1000, actor
+              assert actor["bones"] >= 20, actor
+              clips = set(actor["clips"])
+              if actor["family"] in {"npc", "merchant"}:
+                  assert {"Idle", "Walk", "Talk", "Work", "Interact"} <= clips, actor["id"]
+                  if actor["family"] == "merchant":
+                      assert {"Trade", "Present_Goods", "Restock"} <= clips, actor["id"]
+              else:
+                  assert {"Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy", "HitReact", "Dodge"} <= clips, actor["id"]
+              if actor["family"] == "boss":
+                  assert {"Boss_Sweep", "Boss_Shockwave", "Boss_RiftProjectile"} <= clips, actor["id"]
+
+          source = Path(manifest["source_blend"]["path"])
+          assert source.is_file() and source.stat().st_size > 4096
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == manifest["source_blend"]["sha256"]
+          original = Path("Tools/Blender/Generated/Source/EOTR_Art_Source.blend")
+          assert original.is_file()
+          print("Verified 10 enemy rigs, 5 boss rigs, 13 NPC rigs, 5 merchant rigs, 33 FBX files and all hashes.")
+          PY
+
+      - name: Validate all 16 new FBX assets, regions and hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("Assets/EchoesOfTheRift/Art/Generated/Regions")
+          manifest_path = root / "EOTR_Region_Expansion_Manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          expected = {"ember_scar", "frostveil", "drowned_mire", "hollow_citadel"}
+          regions = {item["region_id"] for item in manifest["regions"]}
+          assert regions == expected, regions
+          assert len(manifest["assets"]) == 16, len(manifest["assets"])
+
+          for region in expected:
+              assets = [item for item in manifest["assets"] if item.get("region") == region]
+              assert len(assets) == 4, (region, len(assets))
+              assert {item.get("lod") for item in assets if item["type"] == "static-environment"} == {"LOD0", "LOD1", "LOD2"}
+              assert len([item for item in assets if item["type"] == "terrain-collider"]) == 1
+
+          for item in manifest["assets"]:
+              output = root / item["path"]
+              assert output.is_file() and output.stat().st_size > 4096, output
+              digest = hashlib.sha256(output.read_bytes()).hexdigest()
+              assert digest == item["sha256"], (output, digest, item["sha256"])
+              if item["type"] == "static-environment":
+                  lod_limits = {
+                      "LOD0": (10000, 12000),
+                      "LOD1": (7000, 8000),
+                      "LOD2": (3000, 3000),
+                  }
+                  minimum_vertices, minimum_triangles = lod_limits[item["lod"]]
+                  assert item["vertices"] >= minimum_vertices, item
+                  assert item["triangles"] >= minimum_triangles, item
+              else:
+                  assert item["vertices"] >= 2000, item
+                  assert item["triangles"] >= 3000, item
+
+          textures = manifest.get("textures", [])
+          assert len(textures) == 120, len(textures)
+          expected_regions = {"verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"}
+          expected_categories = {"terrain", "stone", "wood", "metal", "crystal", "foliage"}
+          expected_maps = {"albedo", "normal", "detail_normal", "orm"}
+          for region in expected_regions:
+              selected = [item for item in textures if item["region"] == region]
+              assert len(selected) == 24, (region, len(selected))
+              assert {item["category"] for item in selected} == expected_categories
+              assert {item["map"] for item in selected} == expected_maps
+          for item in textures:
+              output = root / item["path"]
+              assert output.is_file() and output.stat().st_size >= 1024, (output, output.stat().st_size)
+              digest = hashlib.sha256(output.read_bytes()).hexdigest()
+              assert digest == item["sha256"], (output, digest, item["sha256"])
+              assert item["width"] == item["height"]
+              assert item["width"] >= 256
+              stats = item.get("channel_statistics", [])
+              assert len(stats) == 3, (output, stats)
+              red, green, blue = stats
+              if item["map"] in {"normal", "detail_normal"}:
+                  assert red["stddev"] >= 0.035 and red["max"] - red["min"] >= 0.16, (output, red)
+                  assert green["stddev"] >= 0.035 and green["max"] - green["min"] >= 0.16, (output, green)
+              elif item["map"] == "orm":
+                  assert red["stddev"] >= 0.004 and red["max"] - red["min"] >= 0.015, (output, red)
+                  assert green["stddev"] >= 0.004 and green["max"] - green["min"] >= 0.015, (output, green)
+              else:
+                  assert max(channel["stddev"] for channel in stats) >= 0.008, (output, stats)
+
+          source = Path(manifest["source_blend"]["path"])
+          assert source.is_file() and source.stat().st_size > 4096, source
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == manifest["source_blend"]["sha256"]
+          assert manifest["source_master_was_modified"] is False
+
+          original_manifest = json.loads(Path("Assets/EchoesOfTheRift/Art/Generated/EOTR_Art_Manifest.json").read_text())
+          original_source = Path(original_manifest["source_blend"]["path"])
+          assert hashlib.sha256(original_source.read_bytes()).hexdigest() == original_manifest["source_blend"]["sha256"]
+          for item in original_manifest["assets"]:
+              path = Path("Assets/EchoesOfTheRift/Art/Generated") / item["path"]
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], path
+
+          print("Validated four independent regions, sixteen new FBX exports and both Blender source masters.")
+          PY
+
+      - name: Copy only the new regional sources into Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+
+          source_root = Path("Assets/EchoesOfTheRift/Art/Generated/Regions")
+          manifest = json.loads((source_root / "EOTR_Region_Expansion_Manifest.json").read_text())
+          destination_root = Path("godot/art/regions")
+          for asset in manifest["assets"]:
+              source = source_root / asset["path"]
+              destination = destination_root / asset["region"] / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          for region in manifest["regions"]:
+              (destination_root / region["region_id"]).mkdir(parents=True, exist_ok=True)
+
+          print("Copied only the four new regional FBX batches into Godot.")
+          PY
+
+      - name: Copy only new regional and actor FBX batches into Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+
+          region_root = Path("Assets/EchoesOfTheRift/Art/Generated/Regions")
+          region_manifest = json.loads((region_root / "EOTR_Region_Expansion_Manifest.json").read_text())
+          region_destination = Path("godot/art/regions")
+          for asset in region_manifest["assets"]:
+              source = region_root / asset["path"]
+              destination = region_destination / asset["region"] / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          actor_root = Path("Assets/EchoesOfTheRift/Art/Generated/Actors")
+          actor_manifest = json.loads((actor_root / "EOTR_Actor_Expansion_Manifest.json").read_text())
+          actor_destination = Path("godot/art")
+          for asset in actor_manifest["actors"]:
+              source = actor_root / asset["path"]
+              family = asset["family"]
+              destination_family = {"enemy": "enemies", "boss": "bosses", "npc": "npcs", "merchant": "merchants"}[family]
+              destination = actor_destination / destination_family / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          for texture in region_manifest["textures"]:
+              source = region_root / texture["path"]
+              destination = Path("godot/art/regions/materials") / texture["region"] / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          print("Copied 16 original regional and 33 original rigged actor FBX files, plus 120 mobile PBR maps for all five biomes, into Godot.")
+          PY
+
+      - name: Run repository and source-preservation checks
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_repo.py
+          python3 -m unittest discover -s tests -v
+
+      - name: Commit only additive regional sources and derived Blender source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            Assets/EchoesOfTheRift/Art/Generated/Regions \
+            Assets/EchoesOfTheRift/Art/Generated/Actors \
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend \
+            godot/art/regions \
+            godot/art/enemies \
+            godot/art/bosses \
+            godot/art/npcs \
+            godot/art/merchants
+
+          if git diff --cached --quiet; then
+            echo "All additive regional exports are already current."
+            exit 0
+          fi
+
+          git commit -m "art: add four original region environment kits"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
