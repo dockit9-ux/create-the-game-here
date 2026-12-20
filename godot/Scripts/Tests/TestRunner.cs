@@ -1745,11 +1745,14 @@ public partial class TestRunner : Node
                 $"stone={summary.StoneSurfaces}, wood={summary.WoodSurfaces}, " +
                 $"metal={summary.MetalSurfaces}, crystal={summary.CrystalSurfaces}, " +
                 $"foliage={summary.FoliageSurfaces}, water={summary.WaterSurfaces}, " +
+                $"excluded_collision_meshes={summary.ExcludedCollisionMeshes}, " +
                 $"unassigned={summary.UnassignedSurfaces}; details=[{string.Join(" || ", summary.UnassignedSurfaceDetails)}].");
 
             return summary.MeshInstances > 0 &&
                 summary.Surfaces > 0 &&
-                summary.AppliedSurfaces > 0 &&
+                summary.ExcludedCollisionMeshes >= 1 &&
+                summary.AppliedSurfaces == summary.Surfaces &&
+                summary.UnassignedSurfaces == 0 &&
                 summary.TerrainSurfaces > 0 &&
                 summary.StoneSurfaces > 0;
         }
