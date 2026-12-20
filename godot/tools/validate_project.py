@@ -101,7 +101,7 @@ def main() -> None:
         "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs", "Scripts/World/WorldInteriorCatalog.cs", "Scripts/World/WorldInteriorPortal.cs",
         "Scripts/Systems/CraftingService.cs", "Scripts/Systems/ShopService.cs",
         "Scripts/World/AmbientVillagerWanderBehaviour.cs",
-        "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs", "Scripts/World/WorldInteriorPortal.cs", "Scripts/World/WorldInteriorCatalog.cs", "Scripts/World/WorldInteriorActivityCatalog.cs",
+        "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs", "Scripts/World/WorldDungeonCatalog.cs", "Scripts/World/WorldInteriorPortal.cs", "Scripts/World/WorldInteriorCatalog.cs", "Scripts/World/WorldInteriorActivityCatalog.cs", "Scripts/World/WorldDungeonCatalog.cs",
         "Scripts/World/EnvironmentalHazard.cs", "Scripts/World/WorldDestructible.cs",
         "Scripts/World/NpcDialogueController.cs", "Scripts/UI/MobileControls.cs",
         "Scripts/UI/GameplayHud.cs", "Scripts/UI/MainMenuController.cs",
@@ -193,6 +193,34 @@ def main() -> None:
             "AddResourceVeinVisual" in activity_catalog and
             "CreateTrimeshShape" not in activity_catalog,
             "loot chests and harvestable resource nodes have independent visible gameplay meshes")
+    dungeon_catalog = (ROOT / "Scripts/World/WorldDungeonCatalog.cs").read_text(encoding="utf-8")
+    dungeon_state = (ROOT / "Scripts/Systems/WorldPersistentState.cs").read_text(encoding="utf-8")
+    dungeon_runtime = (ROOT / "Scripts/World/WorldInteractable.cs").read_text(encoding="utf-8")
+    encounter_director = (ROOT / "Scripts/World/RegionalEncounterDirector.cs").read_text(encoding="utf-8")
+    require(dungeon_catalog.count('Create("dungeon.') == 3 and
+            "dungeon.Floors.Count != 3" in dungeon_catalog and
+            "floor.SealPositions.Length != 2" in dungeon_catalog,
+            "three original regional dungeons each define three floors with two seals per floor")
+    require("WorldDungeonComposer.Compose(this, _region.Id)" in world_builder and
+            "public static class WorldDungeonComposer" in dungeon_catalog and
+            "public static int Compose" in dungeon_catalog,
+            "dungeon objectives and stair transitions are composed into original region scenes")
+    require("DungeonSigil" in dungeon_runtime and "DungeonStair" in dungeon_runtime and
+            "WorldDungeonCatalog.CanAdvance" in dungeon_runtime,
+            "dungeon advancement is gated by seals and floor encounters")
+    require("DungeonHighestFloorReached" in dungeon_state and "ActiveDungeonFloor" in dungeon_state and
+            "CompletedDungeonIds" in dungeon_state,
+            "dungeon floor progress and completion survive world save restore")
+    require("WorldDungeonCatalog.TryGetByEncounter" in encounter_director and
+            "world.dungeon.floor_cleared." in encounter_director,
+            "each dungeon floor streams its original encounter and records its completion")
+    blender_regions = (ROOT.parent / "Tools/Blender/generate_region_expansions.py").read_text(encoding="utf-8")
+    require("Dungeon_Floor_02_Gallery" in blender_regions and
+            "Dungeon_Floor_03_Gallery" in blender_regions and
+            "Dungeon_Stair_Floor_01_Step_" in blender_regions and
+            'room["eotr_floor_count"] = 3 if is_multifloor_dungeon else 1' in blender_regions,
+            "forge, chapel and archive source meshes contain three connected walkable levels")
+
     population_catalog = (ROOT / "Scripts/World/RegionPopulationCatalog.cs").read_text(encoding="utf-8")
     require("ShopkeeperInteractable" in (ROOT / "Scripts/World/RegionPopulationComposer.cs").read_text(encoding="utf-8") and
             "WorldInteriorActivityComposer" in activity_catalog and

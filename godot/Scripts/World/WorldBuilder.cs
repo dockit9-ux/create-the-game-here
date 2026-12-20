@@ -182,6 +182,16 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         }
         GD.Print($"[EOTR][WORLD] Region '{_region.Id}' composed {interiorActivities} persistent interior activities.");
 
+        int dungeonObjectives = WorldDungeonComposer.Compose(this, _region.Id);
+        if (dungeonObjectives < 0)
+        {
+            Fail($"Dungeon progression could not be composed for '{_region.Id}'.");
+            return;
+        }
+
+        if (dungeonObjectives > 0)
+            GD.Print($"[EOTR][WORLD] Region '{_region.Id}' composed {dungeonObjectives} multi-floor dungeon objectives.");
+
         if (!RegionPopulationCatalog.HasCompleteOriginalPopulation(_region.Id, out string[] missingActors))
         {
             Fail($"Original actor scenes are incomplete for '{_region.Id}': {string.Join(", ", missingActors)}.");

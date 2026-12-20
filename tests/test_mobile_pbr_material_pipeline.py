@@ -331,6 +331,50 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("MeshInstance3D", catalog)
         self.assertIn("SetResourceVisible(false)", read("godot/Scripts/World/WorldInteractable.cs"))
 
+    def test_three_dungeons_have_persistent_multifloor_progression(self):
+        catalog = read("godot/Scripts/World/WorldDungeonCatalog.cs")
+        state = read("godot/Scripts/Systems/WorldPersistentState.cs")
+        interactable = read("godot/Scripts/World/WorldInteractable.cs")
+        director = read("godot/Scripts/World/RegionalEncounterDirector.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        composer = read("godot/Scripts/World/WorldDungeonCatalog.cs")
+        self.assertIn("public static class WorldDungeonComposer", composer)
+        self.assertIn("public static int Compose", composer)
+        runtime_tests = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertEqual(catalog.count('Create("dungeon.'), 3)
+        for dungeon_id in (
+            "dungeon.ember.ashen_forge",
+            "dungeon.mire.drowned_chapel",
+            "dungeon.citadel.ashen_archive",
+        ):
+            self.assertIn(f'"{dungeon_id}"', catalog)
+        self.assertIn("dungeon.Floors.Count != 3", catalog)
+        self.assertIn("floor.SealPositions.Length != 2", catalog)
+        self.assertIn("WorldDungeonComposer.Compose(this, _region.Id)", builder)
+        self.assertIn("DungeonHighestFloorReached", state)
+        self.assertIn("ActiveDungeonFloor", state)
+        self.assertIn("CompletedDungeonIds", state)
+        self.assertIn("DungeonSigil", interactable)
+        self.assertIn("DungeonStair", interactable)
+        self.assertIn("WorldDungeonCatalog.CanAdvance", interactable)
+        self.assertIn("WorldDungeonCatalog.TryGetByEncounter", director)
+        self.assertIn("TestDungeonFloorPersistence()", runtime_tests)
+        self.assertIn("floor_cleared.", director)
+
+    def test_three_dungeons_have_real_three_level_blender_geometry(self):
+        source = read("Tools/Blender/generate_region_expansions.py")
+        tree = ast.parse(source)
+        self.assertIn('is_multifloor_dungeon = kind in ("forge", "chapel", "archive")', source)
+        self.assertIn("Dungeon_Floor_02_Gallery", source)
+        self.assertIn("Dungeon_Floor_03_Gallery", source)
+        self.assertIn("Dungeon_Stair_Floor_01_Step_", source)
+        self.assertIn("Dungeon_Stair_Floor_02_Step_", source)
+        self.assertIn('room["eotr_floor_count"] = 3 if is_multifloor_dungeon else 1', source)
+        self.assertTrue(any(
+            isinstance(node, ast.FunctionDef) and node.name == "build_interior_structure"
+            for node in tree.body
+        ))
+
     def test_runtime_acceptance_checks_texture_library_and_material_categories(self):
         tests = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("all_five_regions_have_complete_original_mobile_pbr_texture_libraries", tests)

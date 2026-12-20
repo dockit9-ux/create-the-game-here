@@ -65,6 +65,11 @@ public partial class TestRunner : Node
         Check(World.RegionalEncounterCatalog.IsValid(out string encounterCatalogFailure),
             "fifteen_original_actor_encounters_are_distributed_three_per_region");
 
+        Check(World.WorldDungeonCatalog.Validate(out string dungeonCatalogFailure),
+            "three_original_dungeons_have_three_floors_with_unique_encounters_two_seals_and_treasure_per_floor");
+        Check(TestDungeonFloorPersistence(),
+            "dungeon_floor_gates_require_both_seals_and_encounter_clear_and_restore_highest_reached_floor");
+
         WorldPersistentState encounterPersistence = WorldPersistentState.Instance;
         WorldObjectSnapshot worldObjectsBeforeEncounterTest = encounterPersistence.Capture();
         bool encounterSnapshotRoundTrip = false;
@@ -1615,6 +1620,58 @@ public partial class TestRunner : Node
             state.Level = originalLevel;
             state.Restore(playerSnapshot);
             progression.Restore(progressionSnapshot);
+        }
+    }
+
+    private bool TestDungeonFloorPersistence()
+    {
+        WorldPersistentState persistent = WorldPersistentState.Instance;
+        WorldObjectSnapshot before = persistent.Capture();
+        string previousRegion = GameState.Instance.CurrentRegion;
+        WorldDungeonDefinition dungeon = WorldDungeonCatalog.All[0];
+        GameState.Instance.CurrentRegion = dungeon.RegionId;
+
+        try
+        {
+            WorldDungeonFloorDefinition floor = dungeon.Floors.Single(item => item.Index == 1);
+            persistent.Restore(new WorldObjectSnapshot
+            {
+                ActiveInteriorId = dungeon.InteriorId,
+                InteriorRegionId = dungeon.RegionId,
+                InteriorReturnPosition = [12f, .2f, 18f],
+                ActiveDungeonId = dungeon.Id,
+                ActiveDungeonFloor = 1,
+                DungeonHighestFloorReached = new Dictionary<string, int>
+                {
+                    [dungeon.Id] = 1
+                }
+            });
+
+            bool initiallyLocked = !WorldDungeonCatalog.CanAdvance(dungeon.Id, 2);
+            bool firstSeal = persistent.MarkMechanismActivated(floor.SealId(dungeon.Id, 0));
+            bool secondSeal = persistent.MarkMechanismActivated(floor.SealId(dungeon.Id, 1));
+            bool stillLocked = !WorldDungeonCatalog.CanAdvance(dungeon.Id, 2);
+            bool encounterCleared = persistent.MarkEncounterCleared(floor.EncounterId(dungeon.Id));
+            bool gateReady = WorldDungeonCatalog.CanAdvance(dungeon.Id, 2);
+            bool advanced = persistent.AdvanceDungeonFloor(dungeon.Id, 2);
+
+            string json = System.Text.Json.JsonSerializer.Serialize(persistent.Capture());
+            WorldObjectSnapshot? restored =
+                System.Text.Json.JsonSerializer.Deserialize<WorldObjectSnapshot>(json);
+            persistent.Restore(restored ?? new WorldObjectSnapshot());
+
+            bool progressRestored = persistent.ActiveDungeonId == dungeon.Id &&
+                persistent.ActiveDungeonFloor == 2 &&
+                persistent.DungeonHighestFloorReached.GetValueOrDefault(dungeon.Id) == 2 &&
+                WorldDungeonCatalog.IsCurrentFloor(dungeon.Id, 2);
+
+            return initiallyLocked && firstSeal && secondSeal && stillLocked &&
+                encounterCleared && gateReady && advanced && progressRestored;
+        }
+        finally
+        {
+            persistent.Restore(before);
+            GameState.Instance.CurrentRegion = previousRegion;
         }
     }
 

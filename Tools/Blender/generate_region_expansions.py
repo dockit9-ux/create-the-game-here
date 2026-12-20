@@ -1308,14 +1308,20 @@ def build_interior_structure(region_id, location_id, kind, center, materials, co
         objects.append(obj)
         return obj
 
+    # Three vertical levels are reserved for the forge, chapel and archive.
+    # Their collision remains part of one original imported FBX per room.
+    is_multifloor_dungeon = kind in ("forge", "chapel", "archive")
+    wall_height = 13.2 if is_multifloor_dungeon else 5.1
+    wall_center = wall_height * .5
+
     # A complete 18 x 16 metre interior shell. The front wall is deliberately
     # split into two wings, leaving a four-metre wide, walkable entry opening.
     box("Interior_Floor", (x, y, .10), (18.0, 16.0, .32), ground, .09)
-    box("Interior_Back_Wall", (x, y + 7.85, 2.55), (18.0, .34, 5.1), shadow, .07)
+    box("Interior_Back_Wall", (x, y + 7.85, wall_center), (18.0, .34, wall_height), shadow, .07)
     for side in (-1, 1):
-        box("Interior_Side_Wall", (x + side * 8.85, y, 2.55), (.32, 16.0, 5.1), shadow, .07)
+        box("Interior_Side_Wall", (x + side * 8.85, y, wall_center), (.32, 16.0, wall_height), shadow, .07)
         post("Interior_Stone_Pillar", (x + side * 7.7, y - 6.8, .25),
-             (x + side * 7.7, y - 6.8, 5.0), .34, stone, .24, 8)
+             (x + side * 7.7, y - 6.8, wall_height - .25), .34, stone, .24, 8)
         post("Interior_Stone_Pillar", (x + side * 7.7, y + 6.7, .25),
              (x + side * 7.7, y + 6.7, 5.0), .34, stone, .24, 8)
         box("Interior_Front_Wing", (x + side * 6.35, y - 7.82, 2.25), (5.3, .34, 4.5), stone, .06)
@@ -1323,10 +1329,11 @@ def build_interior_structure(region_id, location_id, kind, center, materials, co
     box("Interior_Door_Lintel", (x, y - 7.82, 4.55), (4.2, .42, .55), stone, .05)
 
     # Ceiling beams and hanging lamps make the interior read as a complete room.
-    box("Interior_Ceiling_Beam_Back", (x, y + 6.8, 4.85), (17.0, .34, .45), wood, .06)
-    box("Interior_Ceiling_Beam_Front", (x, y - 6.8, 4.85), (17.0, .34, .45), wood, .06)
+    roof_beam_z = wall_height - .35
+    box("Interior_Ceiling_Beam_Back", (x, y + 6.8, roof_beam_z), (17.0, .34, .45), wood, .06)
+    box("Interior_Ceiling_Beam_Front", (x, y - 6.8, roof_beam_z), (17.0, .34, .45), wood, .06)
     for beam_x in (-6.0, -2.0, 2.0, 6.0):
-        box("Interior_Ceiling_Rafter", (x + beam_x, y, 4.82), (.24, 13.6, .38), wood, .035)
+        box("Interior_Ceiling_Rafter", (x + beam_x, y, roof_beam_z - .03), (.24, 13.6, .38), wood, .035)
     for lamp_x in (-5.5, 0.0, 5.5):
         post("Interior_Lantern_Hanger", (x + lamp_x, y, 4.55),
              (x + lamp_x, y, 3.9), .055, metal, .055, 8)
@@ -1337,6 +1344,73 @@ def build_interior_structure(region_id, location_id, kind, center, materials, co
     for side in (-1, 1):
         post("Interior_Threshold_Crystal", (x + side * 2.2, y - 7.5, .3),
              (x + side * 2.2, y - 7.5, 2.9), .17, energy, .02, 6)
+
+    if is_multifloor_dungeon:
+        # First and second galleries leave a central stairwell open. The two
+        # switchback flights are continuous, visible meshes with real trimesh
+        # collision; a player can climb them without a scripted floor warp.
+        first_deck = 4.45
+        second_deck = 8.85
+        for side in (-1, 1):
+            box("Dungeon_Floor_02_Gallery", (x + side * 5.55, y, first_deck),
+                (5.7, 14.5, .34), ground, .055)
+            box("Dungeon_Floor_03_Gallery", (x + side * 5.55, y, second_deck),
+                (5.7, 14.5, .34), ground, .055)
+
+        # A rear landing connects the first flight to floor two.
+        box("Dungeon_Floor_02_Rear_Landing", (x, y + 6.9, first_deck),
+            (5.7, 2.1, .34), ground, .055)
+        # A front landing connects the second flight to the upper sanctum.
+        box("Dungeon_Floor_03_Front_Landing", (x, y - 6.9, second_deck),
+            (5.7, 2.1, .34), ground, .055)
+
+        for index in range(12):
+            step_y = y - 6.0 + index * 1.05
+            step_height = .38 + index * .36
+            box(f"Dungeon_Stair_Floor_01_Step_{index + 1:02d}",
+                (x - 1.35, step_y, step_height), (2.65, .98, .26), metal, .035)
+
+            upper_step_y = y + 6.0 - index * 1.05
+            upper_step_height = 4.78 + index * .36
+            box(f"Dungeon_Stair_Floor_02_Step_{index + 1:02d}",
+                (x + 1.35, upper_step_y, upper_step_height), (2.65, .98, .26), metal, .035)
+
+        post("Dungeon_Stair_Floor_01_Left_Rail",
+             (x - 2.82, y - 6.0, .55), (x - 2.82, y + 5.5, 4.75),
+             .085, accent, .075, 8)
+        post("Dungeon_Stair_Floor_02_Right_Rail",
+             (x + 2.82, y + 6.0, 4.95), (x + 2.82, y - 5.5, 9.15),
+             .085, accent, .075, 8)
+
+        for deck_z in (first_deck, second_deck):
+            for lamp_x in (-6.0, 6.0):
+                post("Dungeon_Gallery_Lantern_Hanger",
+                     (x + lamp_x, y, deck_z + 3.2),
+                     (x + lamp_x, y, deck_z + 2.5), .045, metal, .045, 8)
+                ico("Dungeon_Gallery_Energy_Lantern",
+                    (x + lamp_x, y, deck_z + 2.25), (.20, .20, .29), energy, 2)
+
+        if kind == "forge":
+            for deck_z in (first_deck, second_deck):
+                box("Forge_Upper_Weapon_Rack", (x - 6.3, y + 1.2, deck_z + .72),
+                    (.55, 3.4, 1.45), wood, .045)
+                box("Forge_Upper_Anvil", (x + 5.4, y - 1.5, deck_z + .72),
+                    (1.6, 1.15, 1.0), metal, .055)
+        elif kind == "chapel":
+            for deck_z in (first_deck, second_deck):
+                post("Chapel_Upper_Relic_Pillar", (x - 6.2, y + 4.2, deck_z + .2),
+                     (x - 6.2, y + 4.2, deck_z + 2.6), .20, accent, .08, 8)
+                ring("Chapel_Upper_Rift_Seal", (x + 6.0, y - 3.3, deck_z + .75),
+                     .82, .09, energy, (math.pi / 2, 0, 0))
+        elif kind == "archive":
+            for deck_z in (first_deck, second_deck):
+                for side in (-1, 1):
+                    box("Archive_Upper_Bookcase", (x + side * 7.0, y + 1.0, deck_z + 1.3),
+                        (.4, 3.2, 2.7), wood, .035)
+                    for shelf in range(3):
+                        box("Archive_Upper_Shelf",
+                            (x + side * 7.0, y + 1.0, deck_z + .45 + shelf * .8),
+                            (.52, 3.25, .13), metal, .02)
 
     if kind in ("camp", "refuge"):
         # A lived-in shelter: bunks, blankets, supply chests, cookfire and a map table.
@@ -1511,6 +1585,8 @@ def build_interior_structure(region_id, location_id, kind, center, materials, co
     room["eotr_interior_kind"] = kind
     room["eotr_interior_width"] = 18.0
     room["eotr_interior_depth"] = 16.0
+    room["eotr_floor_count"] = 3 if is_multifloor_dungeon else 1
+    room["eotr_floor_heights"] = [0.0, 4.45, 8.85] if is_multifloor_dungeon else [0.0]
     room["eotr_collision_policy"] = "Godot generates static trimesh collision from this visible room mesh"
     return room
 

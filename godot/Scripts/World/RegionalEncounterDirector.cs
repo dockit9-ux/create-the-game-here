@@ -105,14 +105,35 @@ public partial class RegionalEncounterDirector : Node
             ActiveEncounterActorCount >= MaxConcurrentEncounterActors)
             return;
 
-        RegionalEncounterDefinition? next = RegionalEncounterCatalog.ForRegion(_regionId)
-            .FirstOrDefault(entry =>
-                !WorldPersistentState.Instance.IsEncounterCleared(entry.Id) &&
-                !_failedEncounterIds.Contains(entry.Id) &&
-                IsNear(player.GlobalPosition, entry.Anchor, ActivationRadius));
+        string activeDungeonId = WorldPersistentState.Instance.ActiveDungeonId;
+        RegionalEncounterDefinition? next = null;
+        bool dungeonEncounter = !string.IsNullOrWhiteSpace(activeDungeonId);
+
+        if (dungeonEncounter &&
+            WorldDungeonCatalog.TryGet(activeDungeonId, out WorldDungeonDefinition dungeon) &&
+            WorldDungeonCatalog.TryGetFloor(activeDungeonId,
+                WorldPersistentState.Instance.ActiveDungeonFloor, out WorldDungeonFloorDefinition floor))
+        {
+            string encounterId = floor.EncounterId(dungeon.Id);
+            if (!WorldPersistentState.Instance.IsEncounterCleared(encounterId) &&
+                !_failedEncounterIds.Contains(encounterId) &&
+                IsNear(player.GlobalPosition, floor.EncounterAnchor, ActivationRadius))
+            {
+                next = new RegionalEncounterDefinition(
+                    encounterId, dungeon.RegionId, floor.EncounterAnchor, floor.EnemyArchetypes);
+            }
+        }
+        else if (!dungeonEncounter)
+        {
+            next = RegionalEncounterCatalog.ForRegion(_regionId)
+                .FirstOrDefault(entry =>
+                    !WorldPersistentState.Instance.IsEncounterCleared(entry.Id) &&
+                    !_failedEncounterIds.Contains(entry.Id) &&
+                    IsNear(player.GlobalPosition, entry.Anchor, ActivationRadius));
+        }
 
         if (next is not null)
-            SpawnEncounter(next);
+            SpawnEncounter(next, dungeonEncounter);
     }
 
     private bool IsCommittedRegion() =>
@@ -126,7 +147,7 @@ public partial class RegionalEncounterDirector : Node
         return player.DistanceSquaredTo(center) <= radius * radius;
     }
 
-    private void SpawnEncounter(RegionalEncounterDefinition definition)
+    private void SpawnEncounter(RegionalEncounterDefinition definition, bool useAuthoredFloorHeight = false)
     {
         if (_regionRoot is null || _enemyTemplate is null)
             return;
@@ -152,7 +173,7 @@ public partial class RegionalEncounterDirector : Node
             }
 
             Vector3 requested = definition.Anchor + SquadOffsets[index];
-            Vector3 position = ResolveGroundPosition(requested);
+            Vector3 position = useAuthoredFloorHeight ? requested : ResolveGroundPosition(requested);
             enemy.Name = $"Encounter_{definition.Id.Replace('.', '_')}_{index + 1}";
             enemy.ArchetypeId = archetype;
             enemy.Position = position;
@@ -229,6 +250,13 @@ public partial class RegionalEncounterDirector : Node
             {
                 WorldService.Instance.RecordEncounterCleared(_regionId, encounter.Id);
                 GD.Print($"[EOTR][ENCOUNTERS] Cleared '{encounter.Id}'.");
+                if (WorldDungeonCatalog.TryGetByEncounter(
+                    encounter.Id, out WorldDungeonDefinition dungeon, out WorldDungeonFloorDefinition floor))
+                {
+                    QuestService.Instance.AddProgressBySignal(
+                        "world.dungeon.floor_cleared." + dungeon.Id + "." + floor.Index);
+                    WorldDungeonCatalog.TryCompleteDungeon(dungeon.Id);
+                }
             }
 
             _activeEncounters.Remove(encounter);

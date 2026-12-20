@@ -12,9 +12,13 @@ public partial class WorldPersistentState : Node
     public HashSet<string> CollectedWorldDropIds { get; set; } = new();
     public HashSet<string> ClearedEncounterIds { get; set; } = new();
     public HashSet<string> VisitedInteriorIds { get; set; } = new();
+    public HashSet<string> CompletedDungeonIds { get; set; } = new();
+    public Dictionary<string, int> DungeonHighestFloorReached { get; set; } = new(StringComparer.Ordinal);
     public string ActiveInteriorId { get; private set; } = "";
     public string InteriorRegionId { get; private set; } = "";
     public Vector3 InteriorReturnPosition { get; private set; } = Vector3.Zero;
+    public string ActiveDungeonId { get; private set; } = "";
+    public int ActiveDungeonFloor { get; private set; }
 
     public override void _EnterTree() => Instance = this;
     public bool IsCacheOpened(string id) => OpenedCacheIds.Contains(id);
@@ -23,6 +27,7 @@ public partial class WorldPersistentState : Node
     public bool IsObjectDestroyed(string id) => DestroyedObjectIds.Contains(id);
     public bool IsWorldDropCollected(string id) => CollectedWorldDropIds.Contains(id);
     public bool IsEncounterCleared(string id) => ClearedEncounterIds.Contains(id);
+    public bool IsDungeonCompleted(string id) => CompletedDungeonIds.Contains(id);
 
     public bool MarkCacheOpened(string id) => Mark(OpenedCacheIds, id);
     public bool MarkDoorOpened(string id) => Mark(OpenedDoorIds, id);
@@ -30,6 +35,7 @@ public partial class WorldPersistentState : Node
     public bool MarkObjectDestroyed(string id) => Mark(DestroyedObjectIds, id);
     public bool MarkWorldDropCollected(string id) => Mark(CollectedWorldDropIds, id);
     public bool MarkEncounterCleared(string id) => Mark(ClearedEncounterIds, id);
+    public bool MarkDungeonCompleted(string id) => Mark(CompletedDungeonIds, id);
 
     public WorldObjectSnapshot Capture() => new()
     {
@@ -42,7 +48,11 @@ public partial class WorldPersistentState : Node
         VisitedInteriorIds = VisitedInteriorIds.ToArray(),
         ActiveInteriorId = ActiveInteriorId,
         InteriorRegionId = InteriorRegionId,
-        InteriorReturnPosition = [InteriorReturnPosition.X, InteriorReturnPosition.Y, InteriorReturnPosition.Z]
+        InteriorReturnPosition = [InteriorReturnPosition.X, InteriorReturnPosition.Y, InteriorReturnPosition.Z],
+        CompletedDungeonIds = CompletedDungeonIds.ToArray(),
+        DungeonHighestFloorReached = new(DungeonHighestFloorReached, StringComparer.Ordinal),
+        ActiveDungeonId = ActiveDungeonId,
+        ActiveDungeonFloor = ActiveDungeonFloor
     };
 
     public void Restore(WorldObjectSnapshot snapshot)
@@ -62,8 +72,34 @@ public partial class WorldPersistentState : Node
             ? new Vector3(position![0], position[1], position[2])
             : Vector3.Zero;
 
-        // Invalid room IDs, mismatched region data or corrupt return coordinates
-        // must never strand a player away from the outdoor world.
+        CompletedDungeonIds = (snapshot.CompletedDungeonIds ?? [])
+            .Where(id => EchoesOfTheRift.World.WorldDungeonCatalog.TryGet(id, out _))
+            .ToHashSet(StringComparer.Ordinal);
+        DungeonHighestFloorReached = (snapshot.DungeonHighestFloorReached ?? new())
+            .Where(pair => EchoesOfTheRift.World.WorldDungeonCatalog.TryGet(pair.Key, out _))
+            .ToDictionary(pair => pair.Key, pair => Math.Clamp(pair.Value, 1, 3), StringComparer.Ordinal);
+
+        ActiveDungeonId = snapshot.ActiveDungeonId ?? "";
+        ActiveDungeonFloor = snapshot.ActiveDungeonFloor;
+        if (!string.IsNullOrEmpty(ActiveDungeonId) &&
+            (!EchoesOfTheRift.World.WorldDungeonCatalog.TryGet(ActiveDungeonId, out var dungeon) ||
+             dungeon.InteriorId != ActiveInteriorId ||
+             dungeon.RegionId != InteriorRegionId ||
+             dungeon.RegionId != EchoesOfTheRift.Core.GameState.Instance.CurrentRegion ||
+             ActiveDungeonFloor < 1 ||
+             ActiveDungeonFloor > dungeon.Floors.Count ||
+             string.IsNullOrEmpty(ActiveInteriorId) ||
+             !finiteReturnPosition))
+        {
+            ActiveDungeonId = "";
+            ActiveDungeonFloor = 0;
+        }
+        else if (string.IsNullOrEmpty(ActiveDungeonId))
+        {
+            ActiveDungeonFloor = 0;
+        }
+
+        // Invalid or legacy room IDs must never strand a player away from the map.
         if (!string.IsNullOrEmpty(ActiveInteriorId) &&
             (!EchoesOfTheRift.World.WorldInteriorCatalog.TryGet(ActiveInteriorId, out var definition) ||
              definition.RegionId != InteriorRegionId ||
@@ -73,6 +109,8 @@ public partial class WorldPersistentState : Node
             ActiveInteriorId = "";
             InteriorRegionId = "";
             InteriorReturnPosition = Vector3.Zero;
+            ActiveDungeonId = "";
+            ActiveDungeonFloor = 0;
         }
     }
 
@@ -86,9 +124,13 @@ public partial class WorldPersistentState : Node
         CollectedWorldDropIds = Clean(collectedDrops);
         ClearedEncounterIds = Clean(clearedEncounters);
         VisitedInteriorIds = new HashSet<string>(StringComparer.Ordinal);
+        CompletedDungeonIds = new HashSet<string>(StringComparer.Ordinal);
+        DungeonHighestFloorReached = new Dictionary<string, int>(StringComparer.Ordinal);
         ActiveInteriorId = "";
         InteriorRegionId = "";
         InteriorReturnPosition = Vector3.Zero;
+        ActiveDungeonId = "";
+        ActiveDungeonFloor = 0;
     }
 
     public bool TryEnterInterior(string interiorId, string regionId, Vector3 returnPosition)
@@ -103,11 +145,50 @@ public partial class WorldPersistentState : Node
             return false;
 
         ActiveInteriorId = interiorId;
-        InteriorRegionId = regionId;
+        InteriorRegionId = definition.RegionId;
         InteriorReturnPosition = returnPosition;
         VisitedInteriorIds.Add(interiorId);
         SaveService.Instance.RequestAutosave();
         return true;
+    }
+
+    public bool BeginDungeon(string dungeonId)
+    {
+        if (!EchoesOfTheRift.World.WorldDungeonCatalog.TryGet(dungeonId, out var dungeon) ||
+            ActiveInteriorId != dungeon.InteriorId ||
+            InteriorRegionId != dungeon.RegionId ||
+            (!string.IsNullOrEmpty(ActiveDungeonId) && ActiveDungeonId != dungeonId))
+            return false;
+
+        ActiveDungeonId = dungeonId;
+        ActiveDungeonFloor = Math.Clamp(
+            DungeonHighestFloorReached.GetValueOrDefault(dungeonId, 1), 1, dungeon.Floors.Count);
+        SaveService.Instance.RequestAutosave();
+        return true;
+    }
+
+    public bool AdvanceDungeonFloor(string dungeonId, int targetFloor)
+    {
+        if (!EchoesOfTheRift.World.WorldDungeonCatalog.CanAdvance(dungeonId, targetFloor) ||
+            ActiveDungeonId != dungeonId ||
+            targetFloor != ActiveDungeonFloor + 1)
+            return false;
+
+        ActiveDungeonFloor = targetFloor;
+        DungeonHighestFloorReached[dungeonId] = Math.Max(
+            DungeonHighestFloorReached.GetValueOrDefault(dungeonId, 1), targetFloor);
+        SaveService.Instance.RequestAutosave();
+        return true;
+    }
+
+    public void EndDungeon(string dungeonId)
+    {
+        if (ActiveDungeonId != dungeonId)
+            return;
+
+        ActiveDungeonId = "";
+        ActiveDungeonFloor = 0;
+        SaveService.Instance.RequestAutosave();
     }
 
     public bool TryExitInterior(string interiorId, out Vector3 returnPosition)
@@ -121,6 +202,11 @@ public partial class WorldPersistentState : Node
         ActiveInteriorId = "";
         InteriorRegionId = "";
         InteriorReturnPosition = Vector3.Zero;
+        if (!string.IsNullOrEmpty(ActiveDungeonId))
+        {
+            ActiveDungeonId = "";
+            ActiveDungeonFloor = 0;
+        }
         SaveService.Instance.RequestAutosave();
         return true;
     }
@@ -135,6 +221,7 @@ public partial class WorldPersistentState : Node
     private static HashSet<string> Clean(string[]? values) =>
         (values ?? []).Where(value => !string.IsNullOrWhiteSpace(value)).ToHashSet();
 }
+
 public sealed class WorldObjectSnapshot
 {
     public string[]? OpenedCacheIds { get; set; } = [];
@@ -147,4 +234,8 @@ public sealed class WorldObjectSnapshot
     public string? ActiveInteriorId { get; set; } = "";
     public string? InteriorRegionId { get; set; } = "";
     public float[]? InteriorReturnPosition { get; set; } = [];
+    public string[]? CompletedDungeonIds { get; set; } = [];
+    public Dictionary<string, int>? DungeonHighestFloorReached { get; set; } = new(StringComparer.Ordinal);
+    public string? ActiveDungeonId { get; set; } = "";
+    public int ActiveDungeonFloor { get; set; }
 }

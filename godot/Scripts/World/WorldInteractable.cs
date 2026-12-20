@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.World;
 
 public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 {
-    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate }
+    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate, DungeonSigil, DungeonStair }
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
@@ -37,6 +37,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     [Export] public string ShopkeeperRoleId { get; set; } = "blacksmith";
     [Export] public string ShopkeeperNameArabic { get; set; } = "حداد";
     [Export] public string ShopkeeperNameEnglish { get; set; } = "Blacksmith";
+    [Export] public string DungeonId { get; set; } = "";
+    [Export] public int DungeonFloor { get; set; }
+    [Export] public int DungeonTargetFloor { get; set; }
     private bool _interacting;
     private bool _doorOpening;
     private bool _leverMoving;
@@ -56,6 +59,11 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         {
             _resourceDepleted = true;
             SetResourceVisible(false);
+        }
+        else if (Kind == InteractableKind.DungeonSigil &&
+                 WorldPersistentState.Instance.IsMechanismActivated(Identifier))
+        {
+            SetDisabledState();
         }
         else if (Kind == InteractableKind.Lever &&
                  WorldPersistentState.Instance.IsMechanismActivated(Identifier))
@@ -91,8 +99,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         {
             InteractableKind.Shrine => GameCatalog.MapLocations.Any(location =>
                 location.Id == Identifier && location.Kind == MapLocationKind.Shrine),
-            InteractableKind.Chest => !WorldPersistentState.Instance.IsCacheOpened(Identifier) &&
-                CanAcceptChestRewards(),
+            InteractableKind.Chest => IsDungeonActivityActive() &&
+                (string.IsNullOrWhiteSpace(DungeonId) || WorldDungeonCatalog.IsFloorComplete(DungeonId, DungeonFloor)) &&
+                !WorldPersistentState.Instance.IsCacheOpened(Identifier) && CanAcceptChestRewards(),
             InteractableKind.Resource => CanAcceptResource(),
             InteractableKind.Campfire => NeedsCampfireRest(),
             InteractableKind.LockedDoor => !_doorOpening &&
@@ -101,6 +110,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.Lever => !_leverMoving &&
                 !WorldPersistentState.Instance.IsMechanismActivated(Identifier) &&
                 ResolveLinkedBridge() is not null,
+            InteractableKind.DungeonSigil => IsDungeonActivityActive() &&
+                !WorldPersistentState.Instance.IsMechanismActivated(Identifier),
+            InteractableKind.DungeonStair => IsDungeonActivityActive(),
             InteractableKind.RegionGate => CanEnterRegion(),
             InteractableKind.CraftingStation => !CraftingService.Instance.IsOpen &&
                 !ShopService.Instance.IsOpen,
@@ -121,6 +133,10 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 english ? "Open fast-travel map" : "افتح خريطة السفر السريع",
             InteractableKind.Shrine => english ? "Discover ancient shrine" : "اكتشف المزار القديم",
             InteractableKind.Chest when WorldPersistentState.Instance.IsCacheOpened(Identifier) => "",
+            InteractableKind.Chest when !IsDungeonActivityActive() => "",
+            InteractableKind.Chest when !string.IsNullOrWhiteSpace(DungeonId) &&
+                !WorldDungeonCatalog.IsFloorComplete(DungeonId, DungeonFloor) =>
+                english ? "Treasure is sealed until the wardens and sigils are cleared" : "الكنز مختوم حتى تهزم الحراس وتفعّل الأختام",
             InteractableKind.Chest when !CanAcceptChestRewards() =>
                 english ? "Inventory full — make room first" : "الحقيبة ممتلئة — أفرغ مساحة أولاً",
             InteractableKind.Chest => english ? "Open treasure cache" : "افتح الصندوق",
@@ -139,6 +155,11 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.RegionGate => GetRegionGatePrompt(english),
             InteractableKind.CraftingStation => english ? "Use crafting table" : "استخدم طاولة الصنع",
             InteractableKind.Shopkeeper => ShopPrompt(english),
+            InteractableKind.DungeonSigil when !IsDungeonActivityActive() ||
+                WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
+            InteractableKind.DungeonSigil => english ? "Activate floor seal" : "فعّل ختم الطابق",
+            InteractableKind.DungeonStair when !IsDungeonActivityActive() => "",
+            InteractableKind.DungeonStair => GetDungeonStairPrompt(english),
             _ => ""
         };
     }
@@ -192,6 +213,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.CraftingStation => CraftingService.Instance.OpenStation(),
             InteractableKind.Shopkeeper => ShopService.Instance.OpenShop(
                 ShopkeeperRoleId, ShopkeeperNameArabic, ShopkeeperNameEnglish),
+            InteractableKind.DungeonSigil => ActivateDungeonSigil(),
+            InteractableKind.DungeonStair => AdvanceDungeonFloor(player),
             _ => false
         };
         _interacting = false;
@@ -208,6 +231,47 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             AudioManager.Instance.PlayOneShot(cue, Kind == InteractableKind.Chest ? 1f : .62f);
         }
         return result;
+    }
+
+    private bool IsDungeonActivityActive() =>
+        string.IsNullOrWhiteSpace(DungeonId) ||
+        WorldDungeonCatalog.IsCurrentFloor(DungeonId, DungeonFloor);
+
+    private string GetDungeonStairPrompt(bool english)
+    {
+        if (WorldDungeonCatalog.CanAdvance(DungeonId, DungeonTargetFloor))
+            return english
+                ? "Ascend to floor " + DungeonTargetFloor
+                : "اصعد إلى الطابق " + DungeonTargetFloor;
+
+        return english
+            ? "Defeat the wardens and activate both floor seals"
+            : "اهزم الحراس وفعّل ختمَي الطابق";
+    }
+
+    private bool ActivateDungeonSigil()
+    {
+        if (!IsDungeonActivityActive() ||
+            !WorldPersistentState.Instance.MarkMechanismActivated(Identifier))
+            return false;
+
+        QuestService.Instance.AddProgressBySignal(
+            "world.dungeon.seal_activated." + DungeonId + "." + DungeonFloor);
+        WorldDungeonCatalog.TryCompleteDungeon(DungeonId);
+        return true;
+    }
+
+    private bool AdvanceDungeonFloor(PlayerCharacter player)
+    {
+        if (!WorldDungeonCatalog.CanAdvance(DungeonId, DungeonTargetFloor) ||
+            !WorldPersistentState.Instance.AdvanceDungeonFloor(DungeonId, DungeonTargetFloor) ||
+            !WorldDungeonCatalog.TryGetFloor(DungeonId, DungeonTargetFloor, out WorldDungeonFloorDefinition nextFloor))
+            return false;
+
+        player.TeleportTo(nextFloor.SpawnPosition);
+        QuestService.Instance.AddProgressBySignal(
+            "world.dungeon.floor_reached." + DungeonId + "." + DungeonTargetFloor);
+        return true;
     }
 
     private RegionDefinition? ResolveDestinationRegion() =>
@@ -287,7 +351,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 
     private bool OpenCache()
     {
-        if (WorldPersistentState.Instance.IsCacheOpened(Identifier) || !CanAcceptChestRewards())
+        if (!IsDungeonActivityActive() ||
+            (!string.IsNullOrWhiteSpace(DungeonId) && !WorldDungeonCatalog.IsFloorComplete(DungeonId, DungeonFloor)) ||
+            WorldPersistentState.Instance.IsCacheOpened(Identifier) || !CanAcceptChestRewards())
             return false;
 
         InventoryService inventory = InventoryService.Instance;
@@ -315,6 +381,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         // Commit persistent world state only after every configured reward is delivered.
         WorldPersistentState.Instance.MarkCacheOpened(Identifier);
         WorldService.Instance.RecordTreasureOpened();
+        if (!string.IsNullOrWhiteSpace(DungeonId))
+            QuestService.Instance.AddProgressBySignal(
+                "world.dungeon.treasure_opened." + DungeonId + "." + DungeonFloor);
         SetDisabledState();
         if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
             GD.PushWarning($"Treasure cache '{Identifier}' opened, but the checkpoint could not be written.");

@@ -60,7 +60,25 @@ public partial class WorldInteriorPortal : StaticBody3D, IWorldInteractable
                 return false;
 
             WorldService.Instance.DiscoverLocation(InteriorId);
-            interactor.TeleportTo(definition.SpawnPosition);
+            if (WorldDungeonCatalog.TryGetByInterior(InteriorId, out WorldDungeonDefinition dungeon))
+            {
+                if (!state.BeginDungeon(dungeon.Id) ||
+                    !WorldDungeonCatalog.TryGetFloor(dungeon.Id, state.ActiveDungeonFloor, out WorldDungeonFloorDefinition floor))
+                {
+                    state.TryExitInterior(InteriorId, out _);
+                    return false;
+                }
+
+                interactor.TeleportTo(floor.SpawnPosition);
+                QuestService.Instance.AddProgressBySignal("world.dungeon.entered." + dungeon.Id);
+                QuestService.Instance.AddProgressBySignal(
+                    "world.dungeon.floor_reached." + dungeon.Id + "." + floor.Index);
+            }
+            else
+            {
+                interactor.TeleportTo(definition.SpawnPosition);
+            }
+
             QuestService.Instance.AddProgressBySignal("world.interior.entered." + InteriorId);
             return true;
         }

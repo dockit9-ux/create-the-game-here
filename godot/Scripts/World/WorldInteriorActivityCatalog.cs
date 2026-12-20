@@ -137,7 +137,7 @@ public static class WorldInteriorActivityCatalog
 
 public static class WorldInteriorActivityComposer
 {
-    private static void AddTreasureChestVisual(WorldInteractable parent)
+    internal static void AddTreasureChestVisual(WorldInteractable parent)
     {
         StandardMaterial3D wood = new()
         {
