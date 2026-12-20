@@ -122,6 +122,24 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertLess(builder.index("MobilePbrMaterialFactory.ApplyToRegion"),
                         builder.index("EnvironmentReady = true"))
 
+    def test_player_proximity_updates_shared_mobile_foliage_materials(self):
+        factory = read("godot/Scripts/Systems/MobilePbrMaterialFactory.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        controller = read("godot/Scripts/World/FoliageInteractionController.cs")
+        shader = read("godot/Shaders/Mobile/foliage_wind.gdshader")
+        tests = read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn("CollectFoliageMaterials", factory)
+        self.assertIn("GetSurfaceOverrideMaterial(surfaceIndex)", factory)
+        self.assertIn("FoliageInteractionController", builder)
+        self.assertIn("foliageInteraction.Configure(foliageMaterials", builder)
+        self.assertIn("PositionUpdateThresholdSquared", controller)
+        self.assertIn('SetShaderParameter("player_bend_enabled", 1.0f)', controller)
+        self.assertIn('SetShaderParameter("player_world_position", worldPosition)', controller)
+        self.assertIn("player_bend_enabled > 0.5", shader)
+        self.assertIn("player_world_position", shader)
+        self.assertIn("mobile_foliage_shader_bends_when_player_moves_near_authored_leaf_cards", tests)
+
     def test_blender_workflow_validates_and_copies_all_120_pbr_maps(self):
         workflow = read(".github/workflows/blender-region-expansion.yml")
         self.assertIn("feature/aaa-android-visual-gameplay-overhaul", workflow)
