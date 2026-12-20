@@ -429,7 +429,24 @@ public partial class TestRunner : Node
             Check(populationMatches && everyActorUsesOriginalRig && everyMerchantHasShopAnimations,
                 "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
+
+            // Stop rig animation tracks before removing imported skeleton/mesh nodes.
+            // The headless DummyRenderer otherwise retains animation dependencies
+            // while deferred scene-tree deletion is in flight.
+            foreach (Actors.OriginalActorVisual actorVisual in
+                FindDescendants<Actors.OriginalActorVisual>(populationHost))
+            {
+                actorVisual.Stop();
+                actorVisual.ProcessMode = Node.ProcessModeEnum.Disabled;
+            }
+            foreach (AnimationPlayer animationPlayer in FindDescendants<AnimationPlayer>(populationHost))
+            {
+                animationPlayer.Stop();
+                animationPlayer.ProcessMode = Node.ProcessModeEnum.Disabled;
+            }
+            populationHost.ProcessMode = Node.ProcessModeEnum.Disabled;
             populationHost.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
@@ -1506,17 +1523,20 @@ public partial class TestRunner : Node
             return false;
         }
 
-        Node model = packed.Instantiate();
-        try
+        // Static Blender FBX import is verified from the serialized scene state.
+        // Avoid instantiating renderer nodes solely to count mesh entries in a
+        // headless smoke test; live render assignment is tested on the region scenes.
+        SceneState state = packed.GetState();
+        int meshCount = 0;
+        for (int nodeIndex = 0; nodeIndex < state.GetNodeCount(); nodeIndex++)
         {
-            int meshCount = FindDescendants<MeshInstance3D>(model).Count();
-            GD.Print($"[EOTR][FBX] {resourcePath}: meshInstances={meshCount}");
-            return meshCount > 0;
+            string nodeType = state.GetNodeType(nodeIndex).ToString();
+            if (nodeType is "MeshInstance3D" or "GeometryInstance3D")
+                meshCount++;
         }
-        finally
-        {
-            model.Free();
-        }
+
+        GD.Print($"[EOTR][FBX] {resourcePath}: serializedMeshInstances={meshCount}");
+        return meshCount > 0;
     }
 
     private bool TestFullSkillTreeModifiers()
@@ -1706,10 +1726,19 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // The original actors contain imported Skeleton3D, BoneAttachment3D,
-        // AnimationPlayer and MeshInstance3D nodes. Defer destruction and let
-        // the renderer process removals before the next actor is instantiated.
+        // Stop every imported animation before the actor leaves the tree. This
+        // clears live track activity on Skeleton3D/BoneAttachment3D and lets the
+        // DummyRenderer release its mesh dependencies during deferred deletion.
+        visual.Stop();
+        visual.ProcessMode = Node.ProcessModeEnum.Disabled;
+        foreach (AnimationPlayer animationPlayer in FindDescendants<AnimationPlayer>(host))
+        {
+            animationPlayer.Stop();
+            animationPlayer.ProcessMode = Node.ProcessModeEnum.Disabled;
+        }
+        host.ProcessMode = Node.ProcessModeEnum.Disabled;
         host.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;
