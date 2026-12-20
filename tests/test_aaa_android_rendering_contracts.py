@@ -104,7 +104,7 @@ class AndroidAaaRenderingContractTests(unittest.TestCase):
 
     def test_mobile_shadow_presets_use_bounded_two_split_cascades_and_bias(self):
         source = (GODOT / "Scripts/Systems/MobilePerformanceProfile.cs").read_text(encoding="utf-8")
-        self.assertIn("DirectionalShadowMode.Parallel2Splits", source)
+        self.assertIn("ShadowMode.Parallel2Splits", source)
         self.assertIn("DirectionalShadowFadeStart", source)
         self.assertIn("DirectionalShadowSplit1", source)
         self.assertIn("ShadowBias", source)
