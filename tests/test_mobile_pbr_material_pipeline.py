@@ -120,6 +120,7 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn('stats = item.get("channel_statistics", [])', workflow)
         self.assertIn('red["stddev"] >= 0.035', workflow)
         self.assertIn('green["stddev"] >= 0.004', workflow)
+        self.assertIn('maximum_range >= 0.015 and maximum_stddev >= 0.003', workflow)
         self.assertIn('maximum_range < 0.015 or maximum_stddev < 0.003', read("Tools/Blender/generate_region_expansions.py"))
         self.assertIn('godot/art/regions/materials', workflow)
         self.assertIn('shutil.copy2(source, destination)', workflow)
