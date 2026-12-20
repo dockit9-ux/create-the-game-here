@@ -12,7 +12,7 @@ public partial class BossCharacter : EnemyCharacter
     private string _lastAttackId = "";
     private int _phaseIndex;
     private bool _announcedReady;
-    private MeshInstance3D? _activeTelegraph;
+    private Node3D? _activeTelegraph;
 
     [Signal] public delegate void BossPhaseChangedEventHandler(int phaseIndex);
     public static event Action<BossCharacter>? BossReady;
@@ -27,6 +27,19 @@ public partial class BossCharacter : EnemyCharacter
     public BossDefinition? Definition => _definition;
     public float HealthFraction => MaxHealth > 0 ? Health / MaxHealth : 0;
     public bool IsDefeated => _phaseIndex >= 3 || Health <= 0;
+    public IReadOnlyList<BossAttackPatternDefinition> AvailableAttackPatterns =>
+        GetAvailableAttackPatterns(_definition, _phaseIndex);
+
+    public static IReadOnlyList<BossAttackPatternDefinition> GetAvailableAttackPatterns(
+        BossDefinition? definition, int phaseIndex)
+    {
+        if (definition is null || phaseIndex is < 0 or > 2)
+            return Array.Empty<BossAttackPatternDefinition>();
+
+        return definition.AttackPatterns
+            .Where(pattern => pattern.PhaseIndex < 0 || pattern.PhaseIndex == phaseIndex)
+            .ToArray();
+    }
 
     public override void _Ready()
     {
@@ -121,7 +134,8 @@ public partial class BossCharacter : EnemyCharacter
         {
             BossAttackStyle.MeleeSweep => "Boss_Sweep",
             BossAttackStyle.GroundShockwave => "Boss_Shockwave",
-            BossAttackStyle.RiftProjectile => "Boss_RiftProjectile",
+            BossAttackStyle.RiftProjectile or BossAttackStyle.RiftBarrage => "Boss_RiftProjectile",
+            BossAttackStyle.RiftNova => "Boss_Shockwave",
             _ => "Attack_Heavy"
         };
         PlayActorAnimation(animation, restart: true);
@@ -179,6 +193,12 @@ public partial class BossCharacter : EnemyCharacter
             case BossAttackStyle.RiftProjectile:
                 ExecuteProjectile(pattern, phaseDamage, _warnedPosition);
                 break;
+            case BossAttackStyle.RiftNova:
+                ExecuteShockwave(pattern, phaseDamage);
+                break;
+            case BossAttackStyle.RiftBarrage:
+                ExecuteProjectileBarrage(pattern, phaseDamage, _warnedPosition);
+                break;
         }
 
         RefreshMaterial();
@@ -225,62 +245,133 @@ public partial class BossCharacter : EnemyCharacter
             hostile: true, lifetime: projectileLifetime, source: this);
     }
 
+    private void ExecuteProjectileBarrage(BossAttackPatternDefinition attack, float multiplier,
+        Vector3 telegraphedTargetPoint)
+    {
+        Node? scene = GetTree().CurrentScene;
+        if (scene is null || !GodotObject.IsInstanceValid(scene))
+            return;
+
+        Vector3 origin = GlobalPosition + Vector3.Up * BossTuning.ProjectileOriginHeight;
+        Vector3 aimPoint = telegraphedTargetPoint + Vector3.Up;
+        Vector3 direction = aimPoint - origin;
+        direction = direction.LengthSquared() > .001f ? direction.Normalized() : -GlobalBasis.Z;
+
+        const float projectileLifetime = BossTuning.ProjectileLifetimeSeconds;
+        const float perProjectileDamage = .58f;
+        foreach (float angleDegrees in new[] { -12f, 0f, 12f })
+        {
+            Vector3 spreadDirection = direction.Rotated(
+                Vector3.Up, Mathf.DegToRad(angleDegrees)).Normalized();
+            EnergyProjectile.Spawn(scene,
+                origin + spreadDirection * BossTuning.ProjectileSpawnForwardOffset,
+                spreadDirection, attack.Damage * multiplier * perProjectileDamage,
+                attack.ProjectileSpeed, BossTuning.ProjectileCollisionRadius,
+                attack.ProjectileSpeed * projectileLifetime,
+                hostile: true, lifetime: projectileLifetime, source: this);
+        }
+    }
+
     private void CreateTelegraph(BossAttackPatternDefinition attack, Vector3 targetPoint)
     {
-        Color color = attack.Style == BossAttackStyle.GroundShockwave
-            ? new Color(1f, .24f, .06f, .65f)
-            : new Color(.65f, .12f, .95f, .65f);
-
-        Mesh mesh;
-        Vector3 position;
-        if (attack.Style == BossAttackStyle.RiftProjectile)
+        Color color = GetBossTelegraphColor();
+        var root = new Node3D
         {
-            mesh = new SphereMesh { Radius = .325f, Height = .65f };
-            position = targetPoint + Vector3.Up * BossTuning.ProjectileTelegraphHeight;
+            Name = "BossAttackTelegraph_" + attack.AttackId.Replace('.', '_')
+        };
+        Node parent = GetTree().CurrentScene ?? GetTree().Root;
+        parent.AddChild(root);
+        _activeTelegraph = root;
+
+        if (attack.Style == BossAttackStyle.RiftBarrage)
+        {
+            Vector3 aim = targetPoint - GlobalPosition;
+            aim.Y = 0;
+            Vector3 lateral = aim.LengthSquared() > .001f
+                ? aim.Normalized().Cross(Vector3.Up).Normalized()
+                : Vector3.Right;
+            root.GlobalPosition = targetPoint + Vector3.Up * BossTuning.TelegraphSurfaceOffset;
+
+            // Three grounded warning lanes communicate the spread of the final-phase volley.
+            foreach (int lane in new[] { -1, 0, 1 })
+            {
+                var marker = new MeshInstance3D
+                {
+                    Name = "BarrageLane_" + (lane + 2),
+                    Mesh = new CylinderMesh
+                    {
+                        TopRadius = .72f,
+                        BottomRadius = .72f,
+                        Height = .025f,
+                        RadialSegments = 24
+                    },
+                    MaterialOverride = CreateTelegraphMaterial(color),
+                    Position = lateral * (lane * 2.25f)
+                };
+                root.AddChild(marker);
+            }
         }
         else
         {
-            mesh = new CylinderMesh
+            Mesh mesh;
+            Vector3 position;
+            if (attack.Style == BossAttackStyle.RiftProjectile)
             {
-                TopRadius = attack.Radius,
-                BottomRadius = attack.Radius,
-                Height = .025f,
-                RadialSegments = 32
-            };
-            position = attack.Style == BossAttackStyle.GroundShockwave
-                ? GlobalPosition + Vector3.Up * BossTuning.TelegraphSurfaceOffset
-                : targetPoint + Vector3.Up * BossTuning.TelegraphSurfaceOffset;
+                mesh = new SphereMesh { Radius = .325f, Height = .65f };
+                position = targetPoint + Vector3.Up * BossTuning.ProjectileTelegraphHeight;
+            }
+            else
+            {
+                mesh = new CylinderMesh
+                {
+                    TopRadius = attack.Radius,
+                    BottomRadius = attack.Radius,
+                    Height = .025f,
+                    RadialSegments = 40
+                };
+                position = attack.Style is BossAttackStyle.GroundShockwave or BossAttackStyle.RiftNova
+                    ? GlobalPosition + Vector3.Up * BossTuning.TelegraphSurfaceOffset
+                    : targetPoint + Vector3.Up * BossTuning.TelegraphSurfaceOffset;
+            }
+
+            root.GlobalPosition = position;
+            root.AddChild(new MeshInstance3D
+            {
+                Name = "BossAttackWarningSurface",
+                Mesh = mesh,
+                MaterialOverride = CreateTelegraphMaterial(color)
+            });
         }
 
-        var material = new StandardMaterial3D
-        {
-            AlbedoColor = color,
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            EmissionEnabled = true,
-            Emission = new Color(color.R, color.G, color.B),
-            EmissionEnergyMultiplier = .55f,
-            Roughness = .85f
-        };
-        var warning = new MeshInstance3D
-        {
-            Name = "BossAttackTelegraph_" + attack.AttackId.Replace('.', '_'),
-            Mesh = mesh,
-            MaterialOverride = material
-        };
-        Node parent = GetTree().CurrentScene ?? GetTree().Root;
-        parent.AddChild(warning);
-        warning.GlobalPosition = position;
-        _activeTelegraph = warning;
-
-        Tween pulse = warning.CreateTween();
+        Tween pulse = root.CreateTween();
         pulse.SetLoops();
-        pulse.TweenProperty(warning, "scale", Vector3.One * 1.08f, .22)
+        pulse.TweenProperty(root, "scale", Vector3.One * 1.08f, .22)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.InOut);
-        pulse.TweenProperty(warning, "scale", Vector3.One, .22)
+        pulse.TweenProperty(root, "scale", Vector3.One, .22)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.InOut);
     }
+
+    private StandardMaterial3D CreateTelegraphMaterial(Color color) => new()
+    {
+        AlbedoColor = color,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        EmissionEnabled = true,
+        Emission = new Color(color.R, color.G, color.B),
+        EmissionEnergyMultiplier = .8f,
+        Roughness = .78f
+    };
+
+    private Color GetBossTelegraphColor() => _definition?.RegionId switch
+    {
+        "verdant_reach" => new Color(.30f, .92f, .43f, .72f),
+        "ember_scar" => new Color(1f, .28f, .055f, .74f),
+        "frostveil" => new Color(.32f, .82f, 1f, .72f),
+        "drowned_mire" => new Color(.28f, .92f, .72f, .72f),
+        "hollow_citadel" => new Color(.84f, .28f, 1f, .74f),
+        _ => new Color(.68f, .32f, 1f, .72f)
+    };
 
     private void ClearTelegraph()
     {
@@ -291,8 +382,8 @@ public partial class BossCharacter : EnemyCharacter
 
     private BossAttackPatternDefinition? ChoosePattern(float distance)
     {
-        if (_definition is null || _definition.AttackPatterns.Count == 0) return null;
-        IReadOnlyList<BossAttackPatternDefinition> attacks = _definition.AttackPatterns;
+        IReadOnlyList<BossAttackPatternDefinition> attacks = AvailableAttackPatterns;
+        if (attacks.Count == 0) return null;
         int start = (int)GD.RandRange(0, attacks.Count - 1);
         BossAttackPatternDefinition? repeatedFallback = null;
         for (int offset = 0; offset < attacks.Count; offset++)
