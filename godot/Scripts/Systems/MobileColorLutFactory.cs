@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Core;
 
 namespace EchoesOfTheRift.Systems;
 
@@ -18,7 +19,7 @@ public static class MobileColorLutFactory
 
         for (int blueIndex = 0; blueIndex < LutSize; blueIndex++)
         {
-            var image = Image.Create(LutSize, LutSize, false, Image.Format.Rgb8);
+            var image = Image.CreateEmpty(LutSize, LutSize, false, Image.Format.Rgb8);
             float blue = blueIndex / (float)(LutSize - 1);
 
             for (int greenIndex = 0; greenIndex < LutSize; greenIndex++)
