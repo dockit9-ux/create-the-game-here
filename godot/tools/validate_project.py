@@ -130,6 +130,27 @@ def main() -> None:
         require(path.is_file(), f"original art source exists: {relative_path}")
         require(git_blob_sha1(path) == expected_sha, f"original art unchanged byte-for-byte: {relative_path}")
 
+    art_pipeline = (ROOT / "addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+    post_import = (ROOT / "addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text(encoding="utf-8")
+    region_catalog = (ROOT / "Scripts/World/RegionSceneCatalog.cs").read_text(encoding="utf-8")
+    require("AddOriginalLandmarkKit" in art_pipeline, "all five region scenes include original visible POI landmark kits")
+    require("CreateOriginalLandmarkColliders" in art_pipeline, "visible POI meshes receive static collision")
+    require("region_landmarks" in post_import and "ValidateLandmarkKit" in post_import,
+            "landmark FBX imports are validated as separate visible POI kits")
+    require("_Landmarks.fbx" in region_catalog, "region readiness requires its original landmark kit")
+
+    landmark_regions = {
+        "verdant_reach": "VerdantReach",
+        "ember_scar": "EmberScar",
+        "frostveil": "Frostveil",
+        "drowned_mire": "DrownedMire",
+        "hollow_citadel": "HollowCitadel",
+    }
+    for region_id, short_name in landmark_regions.items():
+        landmark = ROOT / "art/regions" / region_id / f"EOTR_{short_name}_Landmarks.fbx"
+        require(landmark.is_file() and landmark.stat().st_size > 4096,
+                f"visible landmark FBX exists for {region_id}")
+
     # The Godot runtime is C#; Blender and source scripts remain preserved but never run in CI.
     for path in (ROOT / "Scripts").rglob("*.gd"):
         raise SystemExit(f"Unexpected GDScript runtime file: {path}")

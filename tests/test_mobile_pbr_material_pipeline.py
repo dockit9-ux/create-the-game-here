@@ -178,6 +178,48 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn('shutil.copy2(source, destination)', workflow)
         self.assertIn("EOTR_Art_Source.blend", workflow)
         self.assertIn("source_master_was_modified", workflow)
+        self.assertIn('assert len(manifest["assets"]) == 21', workflow)
+        self.assertIn('item["type"] == "landmark-kit"', workflow)
+        self.assertIn('item["poi_count"] >= 7', workflow)
+        self.assertIn('len(landmark_assets) == 5', workflow)
+
+    def test_blender_landmark_inventory_covers_all_36_catalogued_map_locations(self):
+        source = read("Tools/Blender/generate_region_expansions.py")
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        tree = ast.parse(source)
+        assignment = next(
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "LANDMARK_LOCATIONS"
+                    for target in node.targets)
+        )
+        locations = ast.literal_eval(assignment.value)
+        location_ids = [entry[1] for entry in locations]
+        self.assertEqual(len(locations), 36)
+        self.assertEqual(len(set(location_ids)), 36)
+        for region_id in (
+            "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"
+        ):
+            self.assertGreaterEqual(sum(1 for entry in locations if entry[0] == region_id), 7)
+        for location_id in location_ids:
+            self.assertIn(f'"{location_id}"', catalog)
+        self.assertIn("eotr_poi_location_id", source)
+        self.assertIn("eotr_poi_kind", source)
+        self.assertIn("use_custom_props=True", source)
+
+    def test_godot_integrates_visible_landmark_fbx_with_static_collision(self):
+        pipeline = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
+        self.assertIn('"_Landmarks.fbx"', pipeline)
+        self.assertIn("AddOriginalLandmarkKit", pipeline)
+        self.assertIn("CreateOriginalLandmarkColliders", pipeline)
+        self.assertIn("CreateTrimeshShape()", pipeline)
+        self.assertIn("mesh.CastShadow", pipeline)
+        self.assertIn("region_landmarks", post_import)
+        self.assertIn("ValidateLandmarkKit", post_import)
+        self.assertIn("_Landmarks.fbx", catalog)
+        self.assertIn("eotr_landmark_poi_count", pipeline)
 
     def test_runtime_acceptance_checks_texture_library_and_material_categories(self):
         tests = read("godot/Scripts/Tests/TestRunner.cs")

@@ -1882,6 +1882,10 @@ public partial class TestRunner : Node
         int geometryCount = 0;
         int staticBodyCount = 0;
         int collisionShapeCount = 0;
+        int landmarkPoiMeshCount = 0;
+        int landmarkStaticBodyCount = 0;
+        int landmarkCollisionShapeCount = 0;
+        bool landmarkRoot = false;
         bool lod0 = false;
         bool lod1 = false;
         bool lod2 = false;
@@ -1896,6 +1900,17 @@ public partial class TestRunner : Node
                 staticBodyCount++;
             if (nodeType == "CollisionShape3D")
                 collisionShapeCount++;
+
+            if (nodeName == "OriginalLandmarkArchitecture")
+                landmarkRoot = true;
+            if (nodeType == "MeshInstance3D" &&
+                nodeName.StartsWith("EOTR_POI_", StringComparison.Ordinal))
+                landmarkPoiMeshCount++;
+            if (nodeType == "StaticBody3D" &&
+                nodeName.EndsWith("_LandmarkStaticBody", StringComparison.Ordinal))
+                landmarkStaticBodyCount++;
+            if (nodeType == "CollisionShape3D" && nodeName == "LandmarkTrimeshCollision")
+                landmarkCollisionShapeCount++;
 
             // Godot omits default-valued serialized properties such as
             // visibility_range_begin = 0 on LOD0. Scene node identity is the
@@ -1921,10 +1936,15 @@ public partial class TestRunner : Node
 
         GD.Print($"[EOTR][DERIVED_REGION] nodes={state.GetNodeCount()}, " +
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, " +
-            $"collisionShapes={collisionShapeCount}, lod0={lod0}, lod1={lod1}, lod2={lod2}");
+            $"collisionShapes={collisionShapeCount}, POIs={landmarkPoiMeshCount}, " +
+            $"landmarkBodies={landmarkStaticBodyCount}, landmarkShapes={landmarkCollisionShapeCount}, " +
+            $"landmarkRoot={landmarkRoot}, lod0={lod0}, lod1={lod1}, lod2={lod2}");
 
         return geometryCount >= 4 && staticBodyCount > 0 &&
-            collisionShapeCount > 0 && lod0 && lod1 && lod2;
+            collisionShapeCount > 0 && lod0 && lod1 && lod2 &&
+            landmarkRoot && landmarkPoiMeshCount >= 7 &&
+            landmarkStaticBodyCount >= landmarkPoiMeshCount &&
+            landmarkCollisionShapeCount >= landmarkPoiMeshCount;
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node

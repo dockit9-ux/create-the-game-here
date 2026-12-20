@@ -186,7 +186,7 @@ jobs:
           print("Verified 10 enemy rigs, 5 boss rigs, 13 NPC rigs, 5 merchant rigs, 33 FBX files and all hashes.")
           PY
 
-      - name: Validate all 16 new FBX assets, regions and hashes
+      - name: Validate all 21 regional FBX assets, landmark IDs and hashes
         shell: bash
         run: |
           set -euo pipefail

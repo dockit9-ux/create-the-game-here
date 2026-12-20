@@ -1,6 +1,6 @@
 # ECHOES OF THE RIFT — Godot 4.8 .NET port
 
-The Godot engine port lives in `godot/`. The original Unity C# project/source remains intact at the repository root as the migration source of truth. Current work is on `feature/full-source-parity-no-apk`, based on the preserved `feature/godot-mobile-rendering-foundation` implementation. Historical draft PR #2 remains on the previous branch and is not merged. No duplicate repository is created.
+The Godot engine port lives in `godot/`. The original Unity C# project/source remains intact at the repository root as the migration source of truth. Current work is on `feature/aaa-android-visual-gameplay-overhaul`, based on the preserved `feature/godot-mobile-rendering-foundation` implementation. Historical draft PR #2 remains on the previous branch and is not merged. No duplicate repository is created.
 
 ## Engine and language
 
@@ -19,7 +19,7 @@ Godot 4.8 C# Android export is documented as experimental. The project enables E
 
 The original four skinned hero FBXs and Verdant Reach LOD0/1/2/collision batch remain byte-preserved. Four additional region environment kits (16 FBXs) were created in a separate derivative Blender source scene and copied into `godot/art/regions/`; the original master `.blend` and original hero/Verdant assets were not rewritten. Blender 5.2.5 read-only validation verifies the original master scene and proves its hashes remain unchanged.
 
-The checked Godot art tree now contains 52 FBX resources: four original hero forms, 20 environment/collision resources for five regions, and 28 rigged actors (10 enemies, 5 bosses, 13 NPCs). The editor generates 4 hero scenes, 5 region art scenes and 28 actor scenes. `RegionPopulationComposer` loads these rigs into all five region roots. Base-form hero art, final facial/secondary animation and material polish, authored shrine/merchant/quest props, caves/dungeon interiors and original music/SFX remain incomplete. The runtime renders original actor rigs rather than capsule stand-ins.
+The checked Godot art tree now contains 62 FBX resources: four original hero forms, 20 environment/collision resources for five regions, five additional landmark kits (36 named POIs across villages, shrines, gates, caves, mines, towers, arenas, bridges and other regional sites), and 33 rigged actors (10 enemies, 5 bosses, 13 NPCs and 5 merchants). The editor generates 4 hero scenes, 5 region art scenes and 33 actor scenes. Each region art scene now includes its separate landmark kit; the visible FBX meshes receive static trimesh collision while retaining their POI identity and material slots. `RegionPopulationComposer` loads the rigged populations into all five region roots. The landmark kits establish exterior settlement and exploration silhouettes; walkable building interiors, fully authored dungeon/cave interiors, navigation traversal, base-form hero art, final facial/secondary animation and original music/SFX remain separate acceptance items. The runtime renders original actor rigs rather than capsule stand-ins.
 
 ## Current C# implementation
 

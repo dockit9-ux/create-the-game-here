@@ -29,6 +29,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     private const string HeroFolder = "res://art/characters/";
     private const string VerdantFolder = "res://art/verdant_reach/";
+    private const string VerdantLandmarkPath = "res://art/regions/verdant_reach/EOTR_VerdantReach_Landmarks.fbx";
     private const string GeneratedCharactersFolder = "res://scenes/generated/characters/";
     private const string GeneratedRegionsFolder = "res://scenes/generated/regions/";
 
@@ -47,7 +48,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         "EOTR_{0}_Environment_LOD0.fbx",
         "EOTR_{0}_Environment_LOD1.fbx",
         "EOTR_{0}_Environment_LOD2.fbx",
-        "EOTR_{0}_TerrainCollision.fbx"
+        "EOTR_{0}_TerrainCollision.fbx",
+        "EOTR_{0}_Landmarks.fbx"
     ];
 
     private sealed record ActorArtSpec(string Family, string Id, string FileName);
@@ -166,6 +168,12 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         if (!environmentSources.All(fileName =>
             ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene")))
             return false;
+
+        if (!ResourceLoader.Exists(VerdantLandmarkPath, "PackedScene"))
+        {
+            GD.PushError("[EOTR][ART] Required Verdant Reach landmark architecture FBX is missing or not imported.");
+            return false;
+        }
 
         // All five worlds are now release-required: each must contain its
         // original LOD0/1/2 and terrain collision batch before any derived art
@@ -588,6 +596,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             collisionRoot.Visible = false;
             SetOwnerRecursively(collisionRoot, root);
 
+            if (!AddOriginalLandmarkKit(root, VerdantLandmarkPath, "verdant_reach"))
+                return false;
+
             string destination = GeneratedRegionsFolder + "EOTR_VerdantReach_Art.tscn";
             return SaveDerivedScene(root, destination);
         }
@@ -651,6 +662,10 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             collisionRoot.Visible = false;
             SetOwnerRecursively(collisionRoot, root);
 
+            string landmarkFile = string.Format(RequiredRegionFiles[4], region.ShortName);
+            if (!AddOriginalLandmarkKit(root, region.SourceFolder + landmarkFile, region.Id))
+                return false;
+
             string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_Art.tscn";
             bool saved = SaveDerivedScene(root, destination);
             if (saved)
@@ -667,6 +682,91 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (GodotObject.IsInstanceValid(root))
                 root.Free();
         }
+    }
+
+    private static bool AddOriginalLandmarkKit(Node3D regionRoot, string sourcePath, string regionId)
+    {
+        if (!TryLoadOriginalScene(sourcePath, out PackedScene? landmarkSource) ||
+            landmarkSource is null)
+            return false;
+
+        if (landmarkSource.Instantiate() is not Node3D landmarkRoot)
+        {
+            GD.PushError($"Region '{regionId}' landmark FBX must import with a Node3D root.");
+            return false;
+        }
+
+        landmarkRoot.Name = "OriginalLandmarkArchitecture";
+        regionRoot.AddChild(landmarkRoot);
+
+        MeshInstance3D[] landmarkMeshes = FindDescendants<MeshInstance3D>(landmarkRoot)
+            .Where(mesh => mesh.Mesh is not null)
+            .ToArray();
+        int namedPoiMeshes = landmarkMeshes.Count(mesh =>
+            mesh.Name.ToString().StartsWith("EOTR_POI_", StringComparison.Ordinal));
+
+        if (landmarkMeshes.Length < 7 || namedPoiMeshes < 7)
+        {
+            GD.PushError(
+                $"Region '{regionId}' landmark kit is incomplete. " +
+                $"Visible meshes={landmarkMeshes.Length}; named POIs={namedPoiMeshes}; expected at least 7.");
+            landmarkRoot.Free();
+            return false;
+        }
+
+        int colliderCount = CreateOriginalLandmarkColliders(landmarkRoot, regionRoot);
+        if (colliderCount < landmarkMeshes.Length)
+        {
+            GD.PushError(
+                $"Region '{regionId}' landmark collision coverage is incomplete: " +
+                $"{colliderCount}/{landmarkMeshes.Length} visible POI meshes.");
+            landmarkRoot.Free();
+            return false;
+        }
+
+        landmarkRoot.SetMeta("eotr_landmark_poi_count", namedPoiMeshes);
+        landmarkRoot.SetMeta("eotr_landmark_collider_count", colliderCount);
+        SetOwnerRecursively(landmarkRoot, regionRoot);
+        GD.Print(
+            $"[EOTR][ART] Region '{regionId}' loaded {namedPoiMeshes} visible POI landmarks " +
+            $"with {colliderCount} static collision shapes.");
+        return true;
+    }
+
+    private static int CreateOriginalLandmarkColliders(Node root, Node sceneOwner)
+    {
+        int created = 0;
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(root).ToArray())
+        {
+            if (mesh.Mesh is null)
+                continue;
+
+            Shape3D? shapeResource = mesh.Mesh.CreateTrimeshShape();
+            if (shapeResource is null)
+                continue;
+
+            var body = new StaticBody3D
+            {
+                Name = mesh.Name + "_LandmarkStaticBody",
+                CollisionLayer = 1,
+                CollisionMask = 1
+            };
+            var shape = new CollisionShape3D
+            {
+                Name = "LandmarkTrimeshCollision",
+                Shape = shapeResource
+            };
+
+            // Parenting the body beneath the imported mesh preserves the exact
+            // FBX transform, including its local position, rotation and scale.
+            mesh.AddChild(body);
+            body.AddChild(shape);
+            mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+            SetOwnerRecursively(body, sceneOwner);
+            created++;
+        }
+
+        return created;
     }
 
     private static int CreateOriginalTerrainColliders(Node root, Node sceneOwner)

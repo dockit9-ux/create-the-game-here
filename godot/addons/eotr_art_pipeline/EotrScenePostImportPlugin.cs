@@ -56,6 +56,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             ValidateActorRig(scene, profile);
         else if (profile == "terrain_collision")
             ApplyTerrainCollisionProfile(scene);
+        else if (profile == "region_landmarks")
+            ValidateLandmarkKit(scene);
     }
 
     private static string ResolveProfile(string sourcePath)
@@ -93,6 +95,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 return "region_lod2";
             if (fileName.EndsWith("_TerrainCollision", StringComparison.OrdinalIgnoreCase))
                 return "terrain_collision";
+            if (fileName.EndsWith("_Landmarks", StringComparison.OrdinalIgnoreCase))
+                return "region_landmarks";
         }
 
         if (sourcePath.StartsWith("res://art/enemies/", StringComparison.Ordinal))
@@ -105,6 +109,24 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             return "actor_merchant";
 
         return "none";
+    }
+
+    private static void ValidateLandmarkKit(Node root)
+    {
+        MeshInstance3D[] meshes = Descendants<MeshInstance3D>(root)
+            .Where(mesh => mesh.Mesh is not null)
+            .ToArray();
+        int namedPoiMeshes = meshes.Count(mesh =>
+            mesh.Name.ToString().StartsWith("EOTR_POI_", StringComparison.Ordinal));
+
+        root.SetMeta("eotr_landmark_mesh_count", meshes.Length);
+        root.SetMeta("eotr_landmark_poi_count", namedPoiMeshes);
+        if (meshes.Length < 7 || namedPoiMeshes < 7)
+        {
+            GD.PushError(
+                $"Original landmark FBX failed POI acceptance: " +
+                $"visible meshes={meshes.Length}, named POIs={namedPoiMeshes}; expected at least 7.");
+        }
     }
 
     private static int ApplyConservativePbrProfile(Node root)
