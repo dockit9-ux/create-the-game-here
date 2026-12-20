@@ -439,7 +439,7 @@ def add_path(collection, material, points, width, prefix, height_offset=.18):
 
 
 def build_ember_scar(collection, materials, rng):
-    stone, dark, lava, metal, accent, ground, foliage = materials
+    stone, dark, lava, metal, accent, ground, foliage, wood = materials
     terrain = build_terrain("ember_scar", collection, ground)
     props = []
     # Basalt ribs frame a broken volcanic basin around the central rift.
@@ -496,7 +496,7 @@ def build_ember_scar(collection, materials, rng):
 
 
 def build_frostveil(collection, materials, rng):
-    snow, ice, deep_ice, crystal, metal, ground, foliage = materials
+    snow, ice, deep_ice, crystal, metal, ground, foliage, wood = materials
     terrain = build_terrain("frostveil", collection, ground, resolution=120, extent=56.0)
     props = []
     # Alpine peaks and hanging glacial fins ring the central frozen basin.
@@ -554,7 +554,7 @@ def build_frostveil(collection, materials, rng):
 
 
 def build_drowned_mire(collection, materials, rng):
-    peat, wood, _energy, moss, amber, ground, foliage = materials
+    peat, _shadow_stone, _energy, moss, amber, ground, foliage, wood = materials
     water = pbr_material("EOTR_DrownedMire_Water", (.018, .105, .095, 1), metallic=.04, roughness=.16)
     terrain = build_terrain("drowned_mire", collection, ground, resolution=112, extent=56.0)
     props=[]
@@ -613,7 +613,7 @@ def build_drowned_mire(collection, materials, rng):
 
 
 def build_hollow_citadel(collection, materials, rng):
-    basalt, stone, shadow, rune, metal, ground, foliage=materials
+    basalt, stone, shadow, rune, metal, ground, foliage, wood=materials
     terrain=build_terrain("hollow_citadel",collection,ground,resolution=112,extent=54.0)
     props=[]
     # Outer curtain walls, crenellations and four gate towers.
@@ -671,7 +671,7 @@ def build_hollow_citadel(collection, materials, rng):
 
 def add_biome_microdetail(region_id, collection, materials, rng, count=108):
     """Adds lightweight, non-interactive close-range scatter while preserving authored landmarks."""
-    stone, shadow, energy, metal, accent, ground, foliage = materials
+    stone, shadow, energy, metal, accent, ground, foliage, wood = materials
     created = []
     for index in range(count):
         x = rng.uniform(-25.0, 25.0)
@@ -769,6 +769,7 @@ def region_materials(region_id, short_name, base, accent, shadow, glow, metal, t
         ("Accent", accent, .38, .28, "crystal"),
         ("Terrain", base, .03, .95, "terrain"),
         ("Foliage", MATERIAL_LIBRARY[region_id]["foliage"][0], .0, .92, "foliage"),
+        ("Wood", MATERIAL_LIBRARY[region_id]["wood"][0], .01, .88, "wood"),
     )
     result = []
     for suffix, color, metallic, roughness, category in definitions:
