@@ -154,6 +154,11 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("WorldService.Instance.CurrentWeather", builder)
         self.assertIn("weatherWindResponds", tests)
         self.assertIn("mobile_foliage_shader_bends_when_player_moves_near_authored_leaf_cards", tests)
+        self.assertIn("ReleaseImportedScene", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
+        self.assertIn("_animationPlayer.ClearCaches()", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
+        self.assertIn("ReleaseImportedActorResources", tests)
+        self.assertIn("animationPlayer.ClearCaches()", tests)
+        self.assertIn("instance.Free()", tests)
 
     def test_blender_workflow_validates_and_copies_all_120_pbr_maps(self):
         workflow = read(".github/workflows/blender-region-expansion.yml")
