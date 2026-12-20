@@ -134,7 +134,7 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("springProbeTree.ProcessMode = springProbeProcessMode", runner)
         self.assertIn('animationDriver.PlayLocomotionClip("Idle")', runner)
         self.assertIn("springProbeRestoredAnimationTree", runner)
-        self.assertIn("ExternalForce = new Vector3(.9f, .08f, .45f)", runner)
+        self.assertIn("ExternalForce = new Vector3(.35f, .03f, .18f)", runner)
         self.assertIn("leftSpringAngle > .002f && rightSpringAngle > .002f", runner)
 
     def test_enlarged_hero_fbx_files_are_tracked_as_derivatives_while_unity_sources_stay_immutable(self):
