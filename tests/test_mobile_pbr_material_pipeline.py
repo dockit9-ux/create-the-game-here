@@ -267,7 +267,7 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         tests = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("AddOriginalInteriorKit", source)
         self.assertIn("CreateOriginalInteriorColliders", source)
-        self.assertIn('"_Interiors.fbx"', source)
+        self.assertIn('"EOTR_{0}_Interiors.fbx"', source)
         self.assertIn("region_interiors", post_import)
         self.assertIn("ValidateInteriorKit", post_import)
         self.assertIn("_Interiors.fbx", region_catalog)
