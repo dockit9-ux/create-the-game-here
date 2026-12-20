@@ -63,6 +63,54 @@ class AndroidAaaRenderingContractTests(unittest.TestCase):
         self.assertIn("CreateAnimationTreeGraph", source)
         self.assertIn("PlayLocomotionClip", source)
 
+    def test_regional_sky_uses_half_resolution_clouds_and_no_per_frame_time_uniform(self):
+        shader = (GODOT / "Shaders/Mobile/regional_sky.gdshader").read_text(encoding="utf-8")
+        self.assertIn("shader_type sky", shader)
+        self.assertIn("render_mode use_half_res_pass", shader)
+        self.assertIn("AT_HALF_RES_PASS", shader)
+        self.assertIn("HALF_RES_COLOR", shader)
+        self.assertIn("combined_cloud_alpha", shader)
+        self.assertIn("day_factor", shader)
+        self.assertIn("sun_direction", shader)
+        self.assertNotIn("TIME", shader)
+
+    def test_region_color_lut_is_a_compact_3d_texture_with_five_region_grades(self):
+        source = (GODOT / "Scripts/Systems/MobileColorLutFactory.cs").read_text(encoding="utf-8")
+        self.assertIn("ImageTexture3D", source)
+        self.assertIn("private const int LutSize = 16", source)
+        self.assertIn("Image.Format.Rgb8", source)
+        for region in ("verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"):
+            self.assertIn(f"\"{region}\"", source)
+
+    def test_authored_region_world_integrates_sky_aces_glow_and_color_lut(self):
+        source = (GODOT / "Scripts/World/WorldBuilder.cs").read_text(encoding="utf-8")
+        self.assertIn("BGMode.Sky", source)
+        self.assertIn("ToneMapper.Aces", source)
+        self.assertIn("TonemapWhite = 2.0f", source)
+        self.assertIn("GlowEnabled = true", source)
+        self.assertIn("GlowHdrThreshold", source)
+        self.assertIn("MobileColorLutFactory.CreateForRegion", source)
+        self.assertIn("AdjustmentColorCorrection = colorLut", source)
+
+    def test_regional_atmosphere_updates_day_weather_and_sky_wind_at_a_paced_rate(self):
+        source = (GODOT / "Scripts/World/WorldAtmosphere.cs").read_text(encoding="utf-8")
+        self.assertIn("ApplyWeatherSkyProfile", source)
+        self.assertIn("cloud_coverage", source)
+        self.assertIn("cloud_opacity", source)
+        self.assertIn("wind_offset", source)
+        self.assertIn("day_factor", source)
+        self.assertIn("_skyUpdateClock >= .5", source)
+        self.assertIn("_lastSkySunDirection.DistanceTo", source)
+
+    def test_mobile_shadow_presets_use_bounded_two_split_cascades_and_bias(self):
+        source = (GODOT / "Scripts/Systems/MobilePerformanceProfile.cs").read_text(encoding="utf-8")
+        self.assertIn("DirectionalShadowMode.Parallel2Splits", source)
+        self.assertIn("DirectionalShadowFadeStart", source)
+        self.assertIn("DirectionalShadowSplit1", source)
+        self.assertIn("ShadowBias", source)
+        self.assertIn("ShadowNormalBias", source)
+        self.assertIn("DirectionalShadowPancakeSize", source)
+
     def test_mobile_renderer_and_android_texture_import_remain_selected(self):
         project = (GODOT / "project.godot").read_text(encoding="utf-8")
         self.assertIn('renderer/rendering_method.mobile="mobile"', project)
