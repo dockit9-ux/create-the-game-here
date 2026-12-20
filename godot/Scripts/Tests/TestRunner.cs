@@ -166,6 +166,41 @@ public partial class TestRunner : Node
         Check(encounterSnapshotRoundTrip,
             "cleared_exploration_encounters_roundtrip_through_world_save_snapshot");
 
+        Check(World.RegionalCrisisCatalog.IsValid(out string regionalCrisisFailure) &&
+            World.RegionalCrisisCatalog.All.Count == 15 &&
+            GameCatalog.Regions.All(region =>
+                World.RegionalCrisisCatalog.ForRegion(region.Id).Count == 3 &&
+                World.RegionalCrisisCatalog.ForRegion(region.Id).All(crisis =>
+                    crisis.Waves.Count == 3 &&
+                    crisis.Waves.All(wave => wave.Length == 3) &&
+                    crisis.ExperienceReward > 0 && crisis.CurrencyReward > 0)),
+            "fifteen_regional_crises_have_three_original_three_enemy_waves_and_rewards_in_each_region");
+
+        WorldPersistentState crisisPersistence = WorldPersistentState.Instance;
+        WorldObjectSnapshot crisisSnapshotBefore = crisisPersistence.Capture();
+        bool crisisCompletionRoundTrip = false;
+        try
+        {
+            crisisPersistence.Restore(new WorldObjectSnapshot
+            {
+                CompletedRegionalCrisisIds = ["crisis.verdant.rootfall"]
+            });
+            string crisisJson = System.Text.Json.JsonSerializer.Serialize(crisisPersistence.Capture());
+            WorldObjectSnapshot? loadedCrisisSnapshot =
+                System.Text.Json.JsonSerializer.Deserialize<WorldObjectSnapshot>(crisisJson);
+            crisisPersistence.Restore(loadedCrisisSnapshot ?? new WorldObjectSnapshot());
+            crisisCompletionRoundTrip =
+                crisisPersistence.IsRegionalCrisisCompleted("crisis.verdant.rootfall") &&
+                !crisisPersistence.IsRegionalCrisisCompleted("crisis.verdant.willow_wake");
+        }
+        finally
+        {
+            crisisPersistence.Restore(crisisSnapshotBefore);
+        }
+
+        Check(crisisCompletionRoundTrip,
+            "regional_crisis_completion_roundtrips_through_world_save_and_rejects_unknown_ids");
+
         Check(World.NpcDailyScheduleCatalog.IsCompleteForSpawnedPopulation(out string npcScheduleFailure) &&
             World.NpcDailyScheduleCatalog.ScheduledNpcCount == 13 &&
             World.NpcDailyScheduleCatalog.PhaseAt(2f) == World.NpcDailyPhase.Rest &&

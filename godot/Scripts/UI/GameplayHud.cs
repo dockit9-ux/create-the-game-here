@@ -440,9 +440,32 @@ public partial class GameplayHud : CanvasLayer
         _interactionPrompt.Visible = !string.IsNullOrWhiteSpace(_interactionPrompt.Text);
 
         IReadOnlyList<string> journal = QuestService.Instance.GetJournalLines(english);
-        _objective.Text = journal.Count > 0
-            ? string.Join("\n", journal.Take(2))
-            : LocaleService.Instance.Text("first_objective");
+        string crisisObjective = "";
+        foreach (Node node in GetTree().GetNodesInGroup("regional_crisis_directors"))
+        {
+            if (node is not RegionalCrisisDirector crisisDirector ||
+                !GodotObject.IsInstanceValid(crisisDirector) ||
+                !crisisDirector.IsActive)
+                continue;
+
+            crisisObjective = crisisDirector.GetHudObjective(english);
+            if (!string.IsNullOrWhiteSpace(crisisObjective))
+                break;
+        }
+
+        if (!string.IsNullOrWhiteSpace(crisisObjective))
+        {
+            IEnumerable<string> primaryObjective = journal.Count > 0
+                ? journal.Take(1)
+                : [LocaleService.Instance.Text("first_objective")];
+            _objective.Text = string.Join("\n", primaryObjective.Append(crisisObjective));
+        }
+        else
+        {
+            _objective.Text = journal.Count > 0
+                ? string.Join("\n", journal.Take(2))
+                : LocaleService.Instance.Text("first_objective");
+        }
 
         if (string.IsNullOrEmpty(GameState.Instance.ActiveForm))
         {

@@ -223,6 +223,13 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         encounterDirector.ConfigureRegion(_region.Id);
         AddChild(encounterDirector);
 
+        var crisisDirector = new RegionalCrisisDirector
+        {
+            Name = "RegionalCrisisDirector"
+        };
+        crisisDirector.ConfigureRegion(_region.Id);
+        AddChild(crisisDirector);
+
         _compositionComplete = true;
         EnvironmentReady = true;
         SetProcess(false);

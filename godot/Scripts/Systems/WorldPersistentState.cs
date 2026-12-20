@@ -11,6 +11,7 @@ public partial class WorldPersistentState : Node
     public HashSet<string> DestroyedObjectIds { get; set; } = new();
     public HashSet<string> CollectedWorldDropIds { get; set; } = new();
     public HashSet<string> ClearedEncounterIds { get; set; } = new();
+    public HashSet<string> CompletedRegionalCrisisIds { get; set; } = new();
     public HashSet<string> VisitedInteriorIds { get; set; } = new();
     public HashSet<string> CompletedDungeonIds { get; set; } = new();
     public Dictionary<string, int> DungeonHighestFloorReached { get; set; } = new(StringComparer.Ordinal);
@@ -27,6 +28,7 @@ public partial class WorldPersistentState : Node
     public bool IsObjectDestroyed(string id) => DestroyedObjectIds.Contains(id);
     public bool IsWorldDropCollected(string id) => CollectedWorldDropIds.Contains(id);
     public bool IsEncounterCleared(string id) => ClearedEncounterIds.Contains(id);
+    public bool IsRegionalCrisisCompleted(string id) => CompletedRegionalCrisisIds.Contains(id);
     public bool IsDungeonCompleted(string id) => CompletedDungeonIds.Contains(id);
 
     public bool MarkCacheOpened(string id) => Mark(OpenedCacheIds, id);
@@ -35,6 +37,9 @@ public partial class WorldPersistentState : Node
     public bool MarkObjectDestroyed(string id) => Mark(DestroyedObjectIds, id);
     public bool MarkWorldDropCollected(string id) => Mark(CollectedWorldDropIds, id);
     public bool MarkEncounterCleared(string id) => Mark(ClearedEncounterIds, id);
+    public bool MarkRegionalCrisisCompleted(string id) =>
+        EchoesOfTheRift.World.RegionalCrisisCatalog.TryGet(id, out _) &&
+        Mark(CompletedRegionalCrisisIds, id);
     public bool MarkDungeonCompleted(string id) => Mark(CompletedDungeonIds, id);
 
     public WorldObjectSnapshot Capture() => new()
@@ -45,6 +50,7 @@ public partial class WorldPersistentState : Node
         DestroyedObjectIds = DestroyedObjectIds.ToArray(),
         CollectedWorldDropIds = CollectedWorldDropIds.ToArray(),
         ClearedEncounterIds = ClearedEncounterIds.ToArray(),
+        CompletedRegionalCrisisIds = CompletedRegionalCrisisIds.ToArray(),
         VisitedInteriorIds = VisitedInteriorIds.ToArray(),
         ActiveInteriorId = ActiveInteriorId,
         InteriorRegionId = InteriorRegionId,
@@ -61,6 +67,10 @@ public partial class WorldPersistentState : Node
             snapshot.OpenedCacheIds ?? [], snapshot.OpenedDoorIds ?? [],
             snapshot.ActivatedMechanismIds ?? [], snapshot.DestroyedObjectIds ?? [],
             snapshot.CollectedWorldDropIds ?? [], snapshot.ClearedEncounterIds ?? []);
+
+        CompletedRegionalCrisisIds = (snapshot.CompletedRegionalCrisisIds ?? [])
+            .Where(id => EchoesOfTheRift.World.RegionalCrisisCatalog.TryGet(id, out _))
+            .ToHashSet(StringComparer.Ordinal);
 
         VisitedInteriorIds = Clean(snapshot.VisitedInteriorIds);
         ActiveInteriorId = snapshot.ActiveInteriorId ?? "";
@@ -123,6 +133,7 @@ public partial class WorldPersistentState : Node
         DestroyedObjectIds = Clean(destroyedObjects);
         CollectedWorldDropIds = Clean(collectedDrops);
         ClearedEncounterIds = Clean(clearedEncounters);
+        CompletedRegionalCrisisIds = new HashSet<string>(StringComparer.Ordinal);
         VisitedInteriorIds = new HashSet<string>(StringComparer.Ordinal);
         CompletedDungeonIds = new HashSet<string>(StringComparer.Ordinal);
         DungeonHighestFloorReached = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -230,6 +241,7 @@ public sealed class WorldObjectSnapshot
     public string[]? DestroyedObjectIds { get; set; } = [];
     public string[]? CollectedWorldDropIds { get; set; } = [];
     public string[]? ClearedEncounterIds { get; set; } = [];
+    public string[]? CompletedRegionalCrisisIds { get; set; } = [];
     public string[]? VisitedInteriorIds { get; set; } = [];
     public string? ActiveInteriorId { get; set; } = "";
     public string? InteriorRegionId { get; set; } = "";

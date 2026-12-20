@@ -204,6 +204,20 @@ public partial class WorldService : Node
         QuestService.Instance.AddProgressBySignal("world.encounter_cleared.id." + encounterId);
     }
 
+    public void RecordRegionalCrisisCompleted(string regionId, string crisisId)
+    {
+        string region = GameCatalog.NormalizeRegionId(regionId);
+        if (!RegionalCrisisCatalog.TryGet(crisisId, out RegionalCrisisDefinition crisis) ||
+            crisis.RegionId != region ||
+            !GameCatalog.Regions.Any(item => item.Id == region))
+            return;
+
+        QuestService.Instance.AddProgressBySignal("world.regional_crisis.completed");
+        QuestService.Instance.AddProgressBySignal("world.regional_crisis.completed.region." + region);
+        QuestService.Instance.AddProgressBySignal("world.regional_crisis.completed.id." + crisisId);
+        SaveService.Instance.RequestAutosave();
+    }
+
     public void RecordResourceGathered(string itemId, int quantity)
     {
         string canonical = GameCatalog.NormalizeItemId(itemId);
