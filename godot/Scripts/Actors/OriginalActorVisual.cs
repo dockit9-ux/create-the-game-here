@@ -123,9 +123,10 @@ public partial class OriginalActorVisual : Node3D
     }
 
     /// <summary>
-    /// Explicitly releases an imported rig when a preview/test host is being torn down.
-    /// AnimationPlayer track caches hold NodePath bindings into Skeleton3D and
-    /// BoneAttachment3D hierarchies; clear them before freeing the imported root.
+    /// Stops imported animation bindings and schedules the imported rig hierarchy
+    /// for deletion as one scene-tree unit. FBX skeletons and bone attachments own
+    /// relative NodePath relationships; freeing their children individually can
+    /// invalidate animation paths while Godot is still processing the hierarchy.
     /// </summary>
     public void ReleaseImportedScene()
     {
@@ -138,38 +139,9 @@ public partial class OriginalActorVisual : Node3D
 
         if (_importedRoot is not null && GodotObject.IsInstanceValid(_importedRoot))
         {
-            Node3D importedRoot = _importedRoot;
-            Node[] importedNodes = FindDescendants<Node>(importedRoot).Reverse().ToArray();
-            int importedNodeCount = importedNodes.Length;
-            importedRoot.ProcessMode = ProcessModeEnum.Disabled;
-
-            // Some imported FBX rig nodes retain separate Skeleton3D and
-            // BoneAttachment3D instances after the PackedScene root is removed.
-            // Release every captured descendant leaf-first while its parent
-            // hierarchy is still valid, then destroy the root last.
-            foreach (Node importedNode in importedNodes)
-            {
-                if (!GodotObject.IsInstanceValid(importedNode) ||
-                    ReferenceEquals(importedNode, importedRoot))
-                    continue;
-
-                importedNode.ProcessMode = ProcessModeEnum.Disabled;
-                importedNode.Free();
-            }
-
-            if (GodotObject.IsInstanceValid(importedRoot))
-                importedRoot.Free();
-
-            Node[] survivingNodeList = importedNodes
-                .Where(GodotObject.IsInstanceValid)
-                .ToArray();
-            int survivingNodes = survivingNodeList.Length;
-            string survivors = string.Join(", ", survivingNodeList.Select(node =>
-                $"{node.GetType().Name}:{node.Name}"));
-            GD.Print($"[EOTR][RIG_RELEASE] {SourceScenePath}: " +
-                $"nodes={importedNodeCount}, surviving={survivingNodes}, " +
-                $"rootValid={GodotObject.IsInstanceValid(importedRoot)}, " +
-                $"survivors=[{survivors}].");
+            _importedRoot.ProcessMode = ProcessModeEnum.Disabled;
+            _importedRoot.QueueFree();
+            GD.Print($"[EOTR][RIG_RELEASE] {SourceScenePath}: queued imported FBX hierarchy for deferred tree cleanup.");
         }
 
         _importedRoot = null;

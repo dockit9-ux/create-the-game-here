@@ -545,7 +545,7 @@ public partial class TestRunner : Node
             // while deferred scene-tree deletion is in flight.
             ReleaseImportedActorResources(populationHost);
             populationHost.ProcessMode = Node.ProcessModeEnum.Disabled;
-            FreeNodeTreeImmediately(populationHost);
+            QueueNodeTreeFree(populationHost);
             // NavigationAgent3D unregisters its server RID on physics sync.
             // Wait for two physics frames so no live NavAgent3D RID reaches shutdown.
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -623,7 +623,7 @@ public partial class TestRunner : Node
 
         // This single live damage-contract enemy also loads a production FBX rig.
         ReleaseImportedActorResources(damageTestParent);
-        FreeNodeTreeImmediately(damageTestParent);
+        QueueNodeTreeFree(damageTestParent);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
@@ -1995,33 +1995,26 @@ public partial class TestRunner : Node
         // DummyRenderer release its mesh dependencies during deferred deletion.
         ReleaseImportedActorResources(host);
         host.ProcessMode = Node.ProcessModeEnum.Disabled;
-        FreeNodeTreeImmediately(host);
+        QueueNodeTreeFree(host);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;
     }
 
-    private static void FreeNodeTreeImmediately(Node root)
+    private static void QueueNodeTreeFree(Node root)
     {
-        Node[] nodes = FindDescendants<Node>(root).Reverse().ToArray();
-        foreach (Node node in nodes)
-        {
-            if (!GodotObject.IsInstanceValid(node))
-                continue;
+        if (!GodotObject.IsInstanceValid(root))
+            return;
 
-            if (node is AnimationPlayer animationPlayer)
-            {
-                animationPlayer.Stop();
-                animationPlayer.ClearCaches();
-            }
-            else if (node is AnimationTree animationTree)
-            {
-                animationTree.Active = false;
-            }
-
-            node.ProcessMode = Node.ProcessModeEnum.Disabled;
-            node.Free();
-        }
+        // All imported rig descendants must remain parented until Godot processes
+        // the hierarchy exit notifications. Queue the root once so child paths,
+        // skeleton attachments, physics RIDs and renderer dependencies unwind
+        // through the normal scene-tree lifecycle.
+        root.ProcessMode = Node.ProcessModeEnum.Disabled;
+        if (root.IsInsideTree())
+            root.QueueFree();
+        else
+            GD.PushWarning($"[EOTR][TEST_CLEANUP] Refused detached root cleanup for '{root.Name}'.");
     }
 
     private static void ReleaseImportedActorResources(Node root)
@@ -2133,7 +2126,7 @@ public partial class TestRunner : Node
             // renderer dependencies together; manually freeing each imported
             // MeshInstance child causes stale-parent warnings in Godot 4.8.
             if (GodotObject.IsInstanceValid(artRoot))
-                artRoot.Free();
+                artRoot.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
@@ -2317,7 +2310,7 @@ public partial class TestRunner : Node
             Math.Abs(restoredSpeed - clearSpeed) < .001 &&
             Math.Abs(restoredStrength - clearStrength) < .001;
 
-        controller.Free();
+        controller.QueueFree();
         return materialEnabled && initialPositionPublished && smallMotionThrottled &&
             meaningfulMotionPublished && oneSharedMaterialManaged && weatherWindResponds;
     }
