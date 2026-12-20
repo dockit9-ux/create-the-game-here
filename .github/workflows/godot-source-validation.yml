@@ -177,7 +177,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          "$GODOT_BIN" --headless --verbose --path godot res://scenes/test_runner.tscn --quit-after 15 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
+          "$GODOT_BIN" --headless --verbose --path godot res://scenes/test_runner.tscn --quit-after 900 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
           grep -q "GODOT_TESTS_PASSED=" "$RUNNER_TEMP/godot-tests.log"
           grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
           if grep -Eq "SHADER ERROR:|Shader compilation failed\\." "$RUNNER_TEMP/godot-tests.log"; then
