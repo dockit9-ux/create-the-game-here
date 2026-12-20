@@ -13,8 +13,13 @@ not raw desktop GLSL pasted into a material.
   foam. It intentionally does not request screen-texture copies or screen-space reflections
   in the default mobile path. Use carefully placed ReflectionProbe nodes for local
   reflections; measure any future refraction variant before enabling it globally.
-- foliage_wind.gdshader: vertex wind deformation with optional player-proximity bending.
-  Alpha is cut out to preserve the opaque depth path and avoid a transparent overdraw layer.
+- foliage_wind.gdshader: vertex wind deformation with player-proximity bending driven by
+  the active region's FoliageInteractionController. The controller publishes the player
+  world position only after meaningful movement, so the wind remains GPU-driven and the
+  CPU only updates one shared foliage material per region. The authored Frostveil pines
+  and Drowned Mire mangroves use merged, UV-mapped leaf-card meshes rather than hundreds
+  of independent leaf objects. Alpha is cut out to preserve the opaque depth path and
+  avoid a transparent overdraw layer.
 
 ## Authored biome texture library and runtime assignment
 
@@ -48,4 +53,4 @@ overdraw and performance still require review on Android hardware.
    separated into reusable meshes and instance transforms are validated.
 5. Use visibility ranges and mesh LODs first in large open vistas. Add occlusion culling only
    where measured overdraw savings exceed CPU visibility-query cost.
-6. The three mobile shaders are now assigned to classified source material slots during region composition. Every imported material still needs visual review; unclassified or placeholder surfaces must be tracked rather than treated as accepted. Realme X2 Pro profiling remains an explicit acceptance item.
+6. The three mobile shaders are now assigned to classified source material slots during region composition. Frostveil and Drowned Mire additionally author merged UV foliage-card meshes and drive their proximity-bend uniform from player movement. Every imported material still needs visual review; unclassified or placeholder surfaces must be tracked rather than treated as accepted. Realme X2 Pro profiling remains an explicit acceptance item.
