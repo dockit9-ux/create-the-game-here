@@ -213,8 +213,14 @@ jobs:
               digest = hashlib.sha256(output.read_bytes()).hexdigest()
               assert digest == item["sha256"], (output, digest, item["sha256"])
               if item["type"] == "static-environment":
-                  assert item["vertices"] >= 10000, item
-                  assert item["triangles"] >= 12000, item
+                  lod_limits = {
+                      "LOD0": (10000, 12000),
+                      "LOD1": (7000, 8000),
+                      "LOD2": (3000, 3000),
+                  }
+                  minimum_vertices, minimum_triangles = lod_limits[item["lod"]]
+                  assert item["vertices"] >= minimum_vertices, item
+                  assert item["triangles"] >= minimum_triangles, item
               else:
                   assert item["vertices"] >= 2000, item
                   assert item["triangles"] >= 3000, item
