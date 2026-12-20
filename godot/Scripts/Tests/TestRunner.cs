@@ -1246,7 +1246,7 @@ public partial class TestRunner : Node
             quest.Objectives.Select(objective => objective.SignalId)
                 .SequenceEqual(entry.Signals) &&
             quest.ExperienceReward > 0 && quest.CurrencyReward > 0);
-        Check(GameCatalog.Quests.Count == 18 && sideQuestDataIsComplete,
+        Check(GameCatalog.Quests.Count == 24 && sideQuestDataIsComplete,
             "five_bilingual_regional_side_quests_are_bound_to_real_npcs_and_world_signals");
 
         bool alenCavernWasDiscoveredEarly =
@@ -1307,7 +1307,7 @@ public partial class TestRunner : Node
         GameState.Instance.CurrentRegion = previousRegionForQuestTests;
 
         Check(baranQuestCompleted && heliaQuestCompleted && sadaQuestCompleted &&
-            orinQuestCompleted && GameCatalog.Quests.Count == 18,
+            orinQuestCompleted && GameCatalog.Quests.Count == 24,
             "all_five_regional_side_quests_complete_from_their_actual_world_events_and_claim_rewards");
 
         var signalHistorySnapshot = QuestService.Instance.Capture();
