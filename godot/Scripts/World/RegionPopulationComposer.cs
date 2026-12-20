@@ -122,6 +122,13 @@ public static class RegionPopulationComposer
                 return Fail($"NPC '{spec.NpcId}' could not load its original skinned visual.", created, out summary, out failure);
             }
 
+            var dailyRoutine = new NpcDailyRoutineController
+            {
+                Name = "NpcDailyRoutine"
+            };
+            dailyRoutine.Configure(spec.NpcId, region.Id);
+            npc.AddChild(dailyRoutine);
+
             regionRoot.AddChild(npc);
             created.Add(npc);
             if (!npc.HasOriginalActorVisual)
