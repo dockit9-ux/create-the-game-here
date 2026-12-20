@@ -32,6 +32,9 @@ public partial class TestRunner : Node
         Check(regionalSkyResourceLoaded && regionalLutCreated,
             "android_regional_sky_shader_and_region_specific_16_cube_color_lut_load");
 
+        Check(World.RegionalEncounterCatalog.IsValid(out string encounterCatalogFailure),
+            "fifteen_original_actor_encounters_are_distributed_three_per_region");
+
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
         Check(AudioManager.Instance is not null &&
