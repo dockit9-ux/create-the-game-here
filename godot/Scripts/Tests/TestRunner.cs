@@ -435,8 +435,7 @@ public partial class TestRunner : Node
             // while deferred scene-tree deletion is in flight.
             ReleaseImportedActorResources(populationHost);
             populationHost.ProcessMode = Node.ProcessModeEnum.Disabled;
-            populationHost.QueueFree();
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            FreeNodeTreeImmediately(populationHost);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
@@ -1723,11 +1722,33 @@ public partial class TestRunner : Node
         // DummyRenderer release its mesh dependencies during deferred deletion.
         ReleaseImportedActorResources(host);
         host.ProcessMode = Node.ProcessModeEnum.Disabled;
-        host.QueueFree();
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        FreeNodeTreeImmediately(host);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;
+    }
+
+    private static void FreeNodeTreeImmediately(Node root)
+    {
+        Node[] nodes = FindDescendants<Node>(root).Reverse().ToArray();
+        foreach (Node node in nodes)
+        {
+            if (!GodotObject.IsInstanceValid(node))
+                continue;
+
+            if (node is AnimationPlayer animationPlayer)
+            {
+                animationPlayer.Stop();
+                animationPlayer.ClearCaches();
+            }
+            else if (node is AnimationTree animationTree)
+            {
+                animationTree.Active = false;
+            }
+
+            node.ProcessMode = Node.ProcessModeEnum.Disabled;
+            node.Free();
+        }
     }
 
     private static void ReleaseImportedActorResources(Node root)
@@ -1834,7 +1855,7 @@ public partial class TestRunner : Node
         }
         finally
         {
-            artRoot.QueueFree();
+            FreeNodeTreeImmediately(artRoot);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
