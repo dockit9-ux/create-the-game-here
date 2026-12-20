@@ -500,6 +500,45 @@ def build_terrain(region_id, collection, material, resolution=112, extent=52.0):
         vertices, faces, collection, material, smooth=True)
 
 
+def foliage_card_mesh(name, origin, material, collection, cards):
+    """Build one UV-mapped mesh from many low-poly, double-sided leaf cards.
+
+    Cards are merged per plant rather than exported as one object per leaf. Their
+    UVs sample the region foliage PBR maps and the final mesh remains inexpensive
+    for the Android Mobile renderer.
+    """
+    vertices, faces, vertex_uvs = [], [], []
+    for center, axis, length, width in cards:
+        axis = Vector(axis).normalized()
+        side = Vector((-axis.y * .28, axis.x * .28, .96))
+        side = (side - axis * side.dot(axis)).normalized()
+        center = Vector(center)
+        base = center - axis * (length * .5)
+        tip = center + axis * (length * .5)
+        shoulder = center + axis * (length * .06)
+        first = len(vertices)
+        vertices.extend((
+            tuple(base),
+            tuple(shoulder - side * (width * .5)),
+            tuple(tip),
+            tuple(shoulder + side * (width * .5)),
+        ))
+        vertex_uvs.extend(((.5, 0.0), (0.0, .52), (.5, 1.0), (1.0, .52)))
+        faces.append((first, first + 1, first + 2, first + 3))
+
+    if not faces:
+        raise RuntimeError("A foliage card mesh cannot be empty: " + name)
+
+    obj = mesh_from_pydata(name, vertices, faces, collection, material, smooth=False)
+    obj.location = origin
+    uv_layer = obj.data.uv_layers.new(name="UVMap")
+    for loop in obj.data.loops:
+        uv_layer.data[loop.index].uv = vertex_uvs[loop.vertex_index]
+    obj["eotr_asset_role"] = "UV-mapped mobile foliage cards; region foliage PBR and wind shader"
+    obj["eotr_leaf_card_count"] = len(faces)
+    return obj
+
+
 def add_path(collection, material, points, width, prefix, height_offset=.18):
     created = []
     for index in range(len(points) - 1):
@@ -611,13 +650,30 @@ def build_frostveil(collection, materials, rng):
         z = terrain_height("frostveil", x, y, index)
         h = rng.uniform(3.5, 6.5)
         props.append(primitive_cylinder(f"FrostPine_Trunk_{index}", (x,y,z), (x,y,z+h), .20, wood, collection, .08, 8))
+        # Four staggered needle tiers use a single UV-mapped card mesh per tree.
+        # The branch axes and leaf planes are crossed around the trunk for a full
+        # silhouette from gameplay camera angles without hundreds of separate objects.
+        needle_cards = []
         for tier in range(4):
-            tier_z = z + h * (.35 + tier * .15)
-            tier_scale = 1.1 - tier * .17
-            props.append(primitive_cylinder(
-                f"FrostPine_Bough_{index}_{tier}", (x,y,tier_z-.8*tier_scale),
-                (x,y,tier_z+.95*tier_scale), .86*tier_scale, foliage,
-                collection, .015, 7))
+            tier_z = h * (.34 + tier * .155)
+            tier_scale = 1.12 - tier * .17
+            for needle in range(10):
+                angle = needle * math.tau / 10 + tier * .23
+                radial_x, radial_y = math.cos(angle), math.sin(angle)
+                center = (
+                    radial_x * tier_scale * .42,
+                    radial_y * tier_scale * .42,
+                    tier_z,
+                )
+                axis = (radial_x * .94, radial_y * .94, .22)
+                needle_cards.append((
+                    center, axis,
+                    1.72 * tier_scale,
+                    .54 * tier_scale,
+                ))
+        props.append(foliage_card_mesh(
+            f"FrostPine_NeedleCluster_{index:02d}",
+            (x, y, z), foliage, collection, needle_cards))
     # Shattered crown altar and a ring of blue crystals.
     props.append(primitive_cube("Frostveil_Altar_Base", (0, 12, .65), (5.8, 3.4, .65), deep_ice, collection))
     props.append(primitive_cube("Frostveil_Altar_Top", (0, 12, 1.15), (3.8, 2.5, .35), snow, collection))
@@ -658,12 +714,31 @@ def build_drowned_mire(collection, materials, rng):
                 f"Mangrove_Root_{index}_{root}",
                 (x+math.cos(angle)*1.1,y+math.sin(angle)*1.1,z+.1),
                 (x,y,z+h*.55),.14,wood,collection,.07,8))
-        for crown in range(4):
-            angle=crown*math.tau/4
-            props.append(primitive_ico(
-                f"Mire_Canopy_{index}_{crown}",
-                (x+math.cos(angle)*.8,y+math.sin(angle)*.8,z+h*.82),
-                (1.2,1.0,.8),foliage,collection,2))
+        # Mangrove crowns are built from broad, UV-mapped leaf cards. Each tree
+        # is one merged foliage mesh so the shader can sway the crown as a group.
+        canopy_cards = []
+        for crown in range(5):
+            crown_angle = crown * math.tau / 5 + index * .17
+            crown_x = math.cos(crown_angle) * .78
+            crown_y = math.sin(crown_angle) * .78
+            crown_z = h * (.78 + .035 * math.sin(crown_angle * 2.0))
+            for leaf in range(7):
+                angle = crown_angle + (leaf - 3) * .31
+                radius = .24 + .075 * (leaf % 3)
+                leaf_center = (
+                    crown_x + math.cos(angle) * radius,
+                    crown_y + math.sin(angle) * radius,
+                    crown_z + rng.uniform(-.16, .22),
+                )
+                canopy_cards.append((
+                    leaf_center,
+                    (math.cos(angle) * .83, math.sin(angle) * .83, rng.uniform(-.12, .24)),
+                    rng.uniform(.82, 1.22),
+                    rng.uniform(.28, .42),
+                ))
+        props.append(foliage_card_mesh(
+            f"Mire_Canopy_Leaves_{index:02d}",
+            (x, y, z), foliage, collection, canopy_cards))
     # Stilt village: clustered huts, stilts, raised platforms and walkways.
     for index,(x,y) in enumerate(((-10,9),(-5,13),(5,13),(10,8),(-9,17),(9,18))):
         z=terrain_height("drowned_mire",x,y,index)+.65
