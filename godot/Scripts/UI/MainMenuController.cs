@@ -279,6 +279,13 @@ public partial class MainMenuController : Control
                 ApplyPerformanceSettings();
             });
 
+        AddToggle(column!, LocaleService.Instance.IsRtl ? "الدقة التكيفية" : "Adaptive resolution",
+            GameState.Instance.AdaptiveResolutionEnabled, value =>
+            {
+                GameState.Instance.AdaptiveResolutionEnabled = value;
+                ApplyPerformanceSettings();
+                SaveService.Instance.RequestAutosave();
+            });
         AddToggle(column!, LocaleService.Instance.IsRtl ? "واجهة اليد اليسرى" : "Left-handed layout",
             GameState.Instance.LeftHandedLayout, value => GameState.Instance.LeftHandedLayout = value);
         AddToggle(column!, LocaleService.Instance.IsRtl ? "الاهتزاز" : "Haptic feedback",
