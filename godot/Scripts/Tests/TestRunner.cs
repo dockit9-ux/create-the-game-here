@@ -1163,14 +1163,15 @@ public partial class TestRunner : Node
             ("npc.mire.sada", "quest.mire.last_lantern",
                 ["world.campfire_used", "world.location_discovered.loc.mire.sunken_ferry"]),
             ("npc.citadel.orin", "quest.citadel.names_in_ash",
-                ["world.location_discovered.loc.citadel.ashen_archive", "world.mechanism_activated"])
+                ["world.location_discovered.loc.citadel.ashen_archive", "world.mechanism_activated",
+                 "world.dungeon.completed.dungeon.citadel.ashen_archive"])
         };
 
         bool sideQuestDataIsComplete = regionalSideQuests.All(entry =>
             GameCatalog.NpcById.TryGetValue(entry.NpcId, out NpcDefinition? npc) &&
             npc.QuestId == entry.QuestId &&
             GameCatalog.Quests.TryGetValue(entry.QuestId, out QuestDefinition? quest) &&
-            quest.Objectives.Count == 2 &&
+            quest.Objectives.Count == entry.Signals.Length &&
             quest.Objectives.Select(objective => objective.SignalId)
                 .SequenceEqual(entry.Signals) &&
             quest.ExperienceReward > 0 && quest.CurrencyReward > 0);
@@ -1229,7 +1230,9 @@ public partial class TestRunner : Node
         GameState.Instance.CurrentRegion = "hollow_citadel";
         WorldService.Instance.RecordMechanismActivated();
         bool orinQuestCompleted = CompleteRegionalQuest("quest.citadel.names_in_ash",
-            () => WorldService.Instance.DiscoverLocation("loc.citadel.ashen_archive"));
+            () => WorldService.Instance.DiscoverLocation("loc.citadel.ashen_archive"),
+            () => QuestService.Instance.AddProgressBySignal(
+                "world.dungeon.completed.dungeon.citadel.ashen_archive"));
         GameState.Instance.CurrentRegion = previousRegionForQuestTests;
 
         Check(baranQuestCompleted && heliaQuestCompleted && sadaQuestCompleted &&

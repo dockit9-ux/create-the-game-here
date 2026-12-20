@@ -244,7 +244,7 @@ public static class WorldInteriorActivityComposer
     {
         var instance = new MeshInstance3D
         {
-            Name = "AuthoredInteriorActivityVisual",
+            Name = "AuthoredInteriorActivityVisual_" + parent.GetChildCount(),
             Mesh = mesh,
             MaterialOverride = material,
             Position = localPosition,
