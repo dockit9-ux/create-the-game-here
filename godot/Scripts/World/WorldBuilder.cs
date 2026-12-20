@@ -123,6 +123,29 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         AddChild(artRoot);
         _originalArtRoot = artRoot;
 
+        try
+        {
+            MobilePbrMaterialFactory.ApplicationSummary materialSummary =
+                MobilePbrMaterialFactory.ApplyToRegion(_region.Id, artRoot);
+            if (materialSummary.AppliedSurfaces <= 0)
+            {
+                Fail($"No imported Blender material surfaces accepted the mobile PBR library for '{_region.Id}'.");
+                return;
+            }
+
+            GD.Print($"[EOTR][MATERIALS] {_region.Id}: " +
+                $"{materialSummary.AppliedSurfaces}/{materialSummary.Surfaces} surfaces upgraded; " +
+                $"terrain={materialSummary.TerrainSurfaces}, stone={materialSummary.StoneSurfaces}, " +
+                $"wood={materialSummary.WoodSurfaces}, metal={materialSummary.MetalSurfaces}, " +
+                $"crystal={materialSummary.CrystalSurfaces}, foliage={materialSummary.FoliageSurfaces}, " +
+                $"water={materialSummary.WaterSurfaces}.");
+        }
+        catch (Exception exception)
+        {
+            Fail($"Mobile PBR material integration failed for '{_region.Id}': {exception.Message}");
+            return;
+        }
+
         ApplyRuntimeLodScale(artRoot, Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f));
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();
