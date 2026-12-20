@@ -273,14 +273,15 @@ public static class MobilePbrMaterialFactory
 
         float scale = category switch
         {
-            "terrain" => .052f,
-            "wood" => .12f,
-            "metal" => .10f,
-            "crystal" => .095f,
-            _ => .085f
+            "terrain" => .24f,
+            "stone" => .22f,
+            "wood" => .42f,
+            "metal" => .30f,
+            "crystal" => .32f,
+            _ => .22f
         };
         material.SetShaderParameter("uv_scale", new Vector2(scale, scale));
-        material.SetShaderParameter("detail_uv_scale", new Vector2(.34f, .34f));
+        material.SetShaderParameter("detail_uv_scale", new Vector2(1.8f, 1.8f));
         material.SetShaderParameter("triplanar_sharpness", 4.2f);
         material.SetShaderParameter("normal_strength", category == "terrain" ? .9f : 1.0f);
         material.SetShaderParameter("detail_normal_strength", .18f);
