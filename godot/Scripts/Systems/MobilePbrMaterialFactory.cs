@@ -256,6 +256,12 @@ public static class MobilePbrMaterialFactory
             Texture2D albedo = LoadRequiredTexture(regionId, "foliage", "albedo");
             var foliage = new ShaderMaterial { Shader = foliageShader };
             foliage.SetShaderParameter("albedo_texture", albedo);
+            foliage.SetShaderParameter("normal_texture", LoadRequiredTexture(regionId, "foliage", "normal"));
+            foliage.SetShaderParameter("detail_normal_texture",
+                LoadRequiredTexture(regionId, "foliage", "detail_normal"));
+            foliage.SetShaderParameter("orm_texture", LoadRequiredTexture(regionId, "foliage", "orm"));
+            foliage.SetShaderParameter("normal_strength", .85f);
+            foliage.SetShaderParameter("detail_normal_strength", .16f);
             foliage.SetShaderParameter("wind_direction", RegionWindDirection(regionId));
             foliage.SetShaderParameter("wind_speed", RegionWindSpeed(regionId));
             foliage.SetShaderParameter("wind_strength", .052f);
