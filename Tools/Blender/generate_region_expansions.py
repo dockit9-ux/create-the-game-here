@@ -439,7 +439,7 @@ def add_path(collection, material, points, width, prefix, height_offset=.18):
 
 
 def build_ember_scar(collection, materials, rng):
-    stone, dark, lava, metal, accent, ground = materials
+    stone, dark, lava, metal, accent, ground, foliage = materials
     terrain = build_terrain("ember_scar", collection, ground)
     props = []
     # Basalt ribs frame a broken volcanic basin around the central rift.
@@ -496,7 +496,7 @@ def build_ember_scar(collection, materials, rng):
 
 
 def build_frostveil(collection, materials, rng):
-    snow, ice, deep_ice, crystal, metal, ground = materials
+    snow, ice, deep_ice, crystal, metal, ground, foliage = materials
     terrain = build_terrain("frostveil", collection, ground, resolution=120, extent=56.0)
     props = []
     # Alpine peaks and hanging glacial fins ring the central frozen basin.
@@ -537,7 +537,7 @@ def build_frostveil(collection, materials, rng):
             tier_scale = 1.1 - tier * .17
             props.append(primitive_cylinder(
                 f"FrostPine_Bough_{index}_{tier}", (x,y,tier_z-.8*tier_scale),
-                (x,y,tier_z+.95*tier_scale), .86*tier_scale, snow if tier%2 else deep_ice,
+                (x,y,tier_z+.95*tier_scale), .86*tier_scale, foliage,
                 collection, .015, 7))
     # Shattered crown altar and a ring of blue crystals.
     props.append(primitive_cube("Frostveil_Altar_Base", (0, 12, .65), (5.8, 3.4, .65), deep_ice, collection))
@@ -554,7 +554,7 @@ def build_frostveil(collection, materials, rng):
 
 
 def build_drowned_mire(collection, materials, rng):
-    peat, wood, _energy, moss, amber, ground = materials
+    peat, wood, _energy, moss, amber, ground, foliage = materials
     water = pbr_material("EOTR_DrownedMire_Water", (.018, .105, .095, 1), metallic=.04, roughness=.16)
     terrain = build_terrain("drowned_mire", collection, ground, resolution=112, extent=56.0)
     props=[]
@@ -584,7 +584,7 @@ def build_drowned_mire(collection, materials, rng):
             props.append(primitive_ico(
                 f"Mire_Canopy_{index}_{crown}",
                 (x+math.cos(angle)*.8,y+math.sin(angle)*.8,z+h*.82),
-                (1.2,1.0,.8),moss,collection,2))
+                (1.2,1.0,.8),foliage,collection,2))
     # Stilt village: clustered huts, stilts, raised platforms and walkways.
     for index,(x,y) in enumerate(((-10,9),(-5,13),(5,13),(10,8),(-9,17),(9,18))):
         z=terrain_height("drowned_mire",x,y,index)+.65
@@ -601,7 +601,7 @@ def build_drowned_mire(collection, materials, rng):
         x,y=rng.uniform(-24,24),rng.uniform(-24,24)
         z=terrain_height("drowned_mire",x,y,index)
         h=rng.uniform(.65,1.65)
-        props.append(primitive_cylinder(f"Mire_Reed_{index}",(x,y,z),(x+rng.uniform(-.2,.2),y,z+h),.045,moss,collection,.008,6))
+        props.append(primitive_cylinder(f"Mire_Reed_{index}",(x,y,z),(x+rng.uniform(-.2,.2),y,z+h),.045,foliage,collection,.008,6))
     for index in range(25):
         x,y=rng.uniform(-22,22),rng.uniform(-22,22)
         z=terrain_height("drowned_mire",x,y,index)
@@ -613,7 +613,7 @@ def build_drowned_mire(collection, materials, rng):
 
 
 def build_hollow_citadel(collection, materials, rng):
-    basalt, stone, shadow, rune, metal, ground=materials
+    basalt, stone, shadow, rune, metal, ground, foliage=materials
     terrain=build_terrain("hollow_citadel",collection,ground,resolution=112,extent=54.0)
     props=[]
     # Outer curtain walls, crenellations and four gate towers.
@@ -655,6 +655,15 @@ def build_hollow_citadel(collection, materials, rng):
     for index in range(8):
         x=-12+index*3.4
         props.append(primitive_ico(f"Citadel_Courtyard_Rubble_{index}",(x, -10+math.sin(index)*1.4,1.0),(.8,1.1,1.6),basalt,collection,1))
+    # Biome-tinted lichen breaks the stone silhouettes without obscuring the walls.
+    for index in range(38):
+        x = rng.choice((-1, 1)) * rng.uniform(6.8, 17.5)
+        y = rng.uniform(-16.5, 16.5)
+        z = terrain_height("hollow_citadel", x, y, index) + .18
+        props.append(primitive_ico(
+            f"Citadel_RuneLichen_{index:02d}", (x, y, z),
+            (rng.uniform(.22, .62), rng.uniform(.18, .48), rng.uniform(.10, .24)),
+            foliage, collection, 1))
     spawn=(-18.0,-18.0,.8)
     add_path(collection,stone,[(-18,-18,1),(-12,-14,1.4),(-6,-9,1.8),(0,-4,2)],2.2,"Citadel_Approach")
     return terrain,props,spawn
@@ -662,7 +671,7 @@ def build_hollow_citadel(collection, materials, rng):
 
 def add_biome_microdetail(region_id, collection, materials, rng, count=108):
     """Adds lightweight, non-interactive close-range scatter while preserving authored landmarks."""
-    stone, shadow, energy, metal, accent, ground = materials
+    stone, shadow, energy, metal, accent, ground, foliage = materials
     created = []
     for index in range(count):
         x = rng.uniform(-25.0, 25.0)
@@ -675,7 +684,7 @@ def add_biome_microdetail(region_id, collection, materials, rng, count=108):
         z = terrain_height(region_id, x, y, index) + .015
         scale = rng.uniform(.12, .43)
         if region_id == "ember_scar":
-            material = energy if index % 13 == 0 else (shadow if index % 3 else stone)
+            material = foliage if index % 7 == 0 else (energy if index % 13 == 0 else (shadow if index % 3 else stone))
             if index % 5 == 0:
                 created.append(primitive_cylinder(
                     f"Ember_SlagShard_{index:03d}", (x, y, z),
@@ -686,7 +695,7 @@ def add_biome_microdetail(region_id, collection, materials, rng, count=108):
                     f"Ember_ScoriaDetail_{index:03d}", (x, y, z + scale * .28),
                     (scale * 1.35, scale, scale * .72), material, collection, 1))
         elif region_id == "frostveil":
-            material = energy if index % 9 == 0 else (shadow if index % 2 else stone)
+            material = foliage if index % 8 == 0 else (energy if index % 9 == 0 else (shadow if index % 2 else stone))
             if index % 4 == 0:
                 created.append(primitive_cylinder(
                     f"Frost_GroundShard_{index:03d}", (x, y, z),
@@ -702,7 +711,7 @@ def add_biome_microdetail(region_id, collection, materials, rng, count=108):
                 created.append(primitive_cylinder(
                     f"Mire_ReedCluster_{index:03d}", (x, y, z),
                     (x + rng.uniform(-.18, .18), y + rng.uniform(-.18, .18), z + scale * 3.0),
-                    scale * .13, accent, collection, radius_top=.012, vertices=5))
+                    scale * .13, foliage, collection, radius_top=.012, vertices=5))
             else:
                 created.append(primitive_ico(
                     f"Mire_RootKnuckle_{index:03d}", (x, y, z + scale * .22),
@@ -759,6 +768,7 @@ def region_materials(region_id, short_name, base, accent, shadow, glow, metal, t
         ("Metal", metal, .82, .32, "metal"),
         ("Accent", accent, .38, .28, "crystal"),
         ("Terrain", base, .03, .95, "terrain"),
+        ("Foliage", MATERIAL_LIBRARY[region_id]["foliage"][0], .0, .92, "foliage"),
     )
     result = []
     for suffix, color, metallic, roughness, category in definitions:
