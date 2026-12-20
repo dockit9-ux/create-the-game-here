@@ -55,6 +55,10 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn('"hollow_citadel": (54.0, 56)', source)
         self.assertIn("Independent lower-density walkable terrain", source)
         self.assertIn("add_biome_microdetail", source)
+        workflow = read(".github/workflows/blender-region-expansion.yml")
+        self.assertIn('"LOD0": (10000, 12000)', workflow)
+        self.assertIn('"LOD1": (7000, 8000)', workflow)
+        self.assertIn('"LOD2": (3000, 3000)', workflow)
 
     def test_godot_factory_loads_every_biome_texture_and_uses_mobile_shaders(self):
         factory = read("godot/Scripts/Systems/MobilePbrMaterialFactory.cs")
