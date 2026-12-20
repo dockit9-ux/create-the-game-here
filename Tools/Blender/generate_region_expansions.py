@@ -163,6 +163,9 @@ def _save_float_image(name, filepath, resolution, pixels, non_color=False):
         except TypeError:
             pass
     image.save()
+    # Keep the appended .blend self-contained while retaining the standalone PNG
+    # files used by Godot's runtime mobile material factory.
+    image.pack()
     return image
 
 
@@ -264,16 +267,9 @@ def attach_blender_material_maps(material, images, region_id, category):
     base.interpolation = "Linear"
     links.new(base.outputs["Color"], shader.inputs["Base Color"])
 
-    orm = nodes.new("ShaderNodeTexImage")
-    orm.name = f"EOTR_{region_id}_{category}_ORM"
-    orm.label = "EOTR packed ORM (R AO, G roughness, B metallic)"
-    orm.image = images["orm"]
-    orm.interpolation = "Linear"
-    orm.image.colorspace_settings.name = "Non-Color"
-    separate = nodes.new("ShaderNodeSeparateRGB")
-    links.new(orm.outputs["Color"], separate.inputs["Image"])
-    links.new(separate.outputs["G"], shader.inputs["Roughness"])
-    links.new(separate.outputs["B"], shader.inputs["Metallic"])
+    # Store the ORM/normal maps in the Blender source and the manifest. Godot's
+    # triplanar shader samples them in world space, so no generated UV projection
+    # is fabricated for the unwrapped terrain meshes.
 
 
 def generate_mobile_material_library(output_root, seed):
