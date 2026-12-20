@@ -159,6 +159,7 @@ def _save_float_image(name, filepath, resolution, pixels, non_color=False):
         bpy.data.images.remove(image)
     image = bpy.data.images.new(name, width=resolution, height=resolution, alpha=False, float_buffer=False)
     image.pixels.foreach_set(array("f", pixels))
+    image.update()
     image.filepath_raw = str(filepath)
     image.file_format = "PNG"
     if non_color:
@@ -171,6 +172,56 @@ def _save_float_image(name, filepath, resolution, pixels, non_color=False):
     # files used by Godot's runtime mobile material factory.
     image.pack()
     return image
+
+
+
+
+def png_channel_statistics(filepath, non_color=False):
+    """Read the saved PNG back and report RGB min/max/stddev after disk encoding."""
+    check_image = bpy.data.images.load(str(filepath), check_existing=False)
+    try:
+        if non_color:
+            try:
+                check_image.colorspace_settings.name = "Non-Color"
+            except TypeError:
+                pass
+        pixels = check_image.pixels[:]
+        pixel_count = check_image.size[0] * check_image.size[1]
+        result = []
+        for channel in range(3):
+            values = pixels[channel::4]
+            low = min(values)
+            high = max(values)
+            mean = sum(values) / pixel_count
+            variance = sum((value - mean) ** 2 for value in values) / pixel_count
+            result.append({
+                "min": round(float(low), 6),
+                "max": round(float(high), 6),
+                "stddev": round(math.sqrt(max(0.0, variance)), 6),
+            })
+        return result
+    finally:
+        bpy.data.images.remove(check_image)
+
+
+def validate_texture_statistics(map_name, channel_statistics, filepath):
+    """Reject flat normal/ORM maps even when the PNG file is technically present."""
+    if len(channel_statistics) != 3:
+        raise RuntimeError(f"Texture RGB statistics are missing: {filepath}")
+    red, green, blue = channel_statistics
+    if map_name in ("normal", "detail_normal"):
+        for channel_name, channel in (("R", red), ("G", green)):
+            if channel["stddev"] < 0.035 or channel["max"] - channel["min"] < 0.16:
+                raise RuntimeError(
+                    f"{map_name} map is too flat in {channel_name}: {filepath} {channel}")
+    elif map_name == "orm":
+        for channel_name, channel in (("AO", red), ("roughness", green)):
+            if channel["stddev"] < 0.004 or channel["max"] - channel["min"] < 0.015:
+                raise RuntimeError(
+                    f"ORM map is too flat in {channel_name}: {filepath} {channel}")
+    else:
+        if max(red["stddev"], green["stddev"], blue["stddev"]) < 0.008:
+            raise RuntimeError(f"Albedo map has no meaningful RGB variation: {filepath}")
 
 
 def generate_pbr_texture_set(region_id, category, output_root, seed):
@@ -237,6 +288,9 @@ def generate_pbr_texture_set(region_id, category, output_root, seed):
     records = []
     for map_name in ("albedo", "normal", "detail_normal", "orm"):
         path = folder / f"{prefix}_{map_name}.png"
+        channel_statistics = png_channel_statistics(
+            path, non_color=(map_name != "albedo"))
+        validate_texture_statistics(map_name, channel_statistics, path)
         records.append({
             "name": f"{region_id}_{prefix}_{map_name}",
             "region": region_id,
@@ -247,6 +301,7 @@ def generate_pbr_texture_set(region_id, category, output_root, seed):
             "height": resolution,
             "size_bytes": path.stat().st_size,
             "sha256": sha256(path),
+            "channel_statistics": channel_statistics,
         })
     return images, records
 
