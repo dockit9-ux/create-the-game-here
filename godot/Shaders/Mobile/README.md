@@ -16,6 +16,26 @@ not raw desktop GLSL pasted into a material.
 - foliage_wind.gdshader: vertex wind deformation with optional player-proximity bending.
   Alpha is cut out to preserve the opaque depth path and avoid a transparent overdraw layer.
 
+## Authored biome texture library and runtime assignment
+
+The append-only Blender region build now generates a deterministic tileable texture
+library for all five biomes under
+`godot/art/regions/materials/<region>/`. Each biome has terrain, stone, wood,
+metal, crystal and foliage sets. Each set contains albedo, normal, detail-normal
+and packed ORM maps (R = ambient occlusion, G = roughness, B = metallic).
+Terrain maps are 384px; the other material maps are 256px. The original Blender
+master and original region FBX batches are preserved; the four new environment
+kits are regenerated from the appended source copy.
+
+`MobilePbrMaterialFactory` resolves the imported Blender material names and
+assigns the triplanar, foliage-wind or depth-water shader to the corresponding
+surface before a region becomes playable. The runtime rejects an incomplete
+biome texture library or a region with no successfully assigned authored surfaces.
+This is the first complete source-to-runtime material integration pass, not a
+claim that the maps are scanned, hand-painted or final art-directed AAA textures.
+Normal/ORM tuning, visual material QA, lightmap UV2/baking, reflection probes,
+overdraw and performance still require review on Android hardware.
+
 ## Integration contract
 
 1. Assign only when a matching authored mesh and source textures exist. Do not fabricate
@@ -28,6 +48,4 @@ not raw desktop GLSL pasted into a material.
    separated into reusable meshes and instance transforms are validated.
 5. Use visibility ranges and mesh LODs first in large open vistas. Add occlusion culling only
    where measured overdraw savings exceed CPU visibility-query cost.
-6. The three shaders are templates, not proof that all world surfaces have been converted.
-   Scene assignment, texture authoring, material QA, shader import and Realme X2 Pro profiling
-   remain explicit acceptance items.
+6. The three mobile shaders are now assigned to classified source material slots during region composition. Every imported material still needs visual review; unclassified or placeholder surfaces must be tracked rather than treated as accepted. Realme X2 Pro profiling remains an explicit acceptance item.
