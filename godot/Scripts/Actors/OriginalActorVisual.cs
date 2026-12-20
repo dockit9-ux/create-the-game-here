@@ -122,6 +122,34 @@ public partial class OriginalActorVisual : Node3D
         CurrentClip = "";
     }
 
+    /// <summary>
+    /// Explicitly releases an imported rig when a preview/test host is being torn down.
+    /// AnimationPlayer track caches hold NodePath bindings into Skeleton3D and
+    /// BoneAttachment3D hierarchies; clear them before freeing the imported root.
+    /// </summary>
+    public void ReleaseImportedScene()
+    {
+        if (_animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer))
+        {
+            _animationPlayer.Stop();
+            _animationPlayer.ClearCaches();
+            _animationPlayer.ProcessMode = ProcessModeEnum.Disabled;
+        }
+
+        if (_importedRoot is not null && GodotObject.IsInstanceValid(_importedRoot))
+        {
+            _importedRoot.ProcessMode = ProcessModeEnum.Disabled;
+            _importedRoot.QueueFree();
+        }
+
+        _importedRoot = null;
+        _animationPlayer = null;
+        _meshes = [];
+        _clips.Clear();
+        SourceScenePath = "";
+        CurrentClip = "";
+    }
+
     private static string CanonicalClipName(string source)
     {
         string result = source;
