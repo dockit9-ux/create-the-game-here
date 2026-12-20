@@ -230,6 +230,15 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         crisisDirector.ConfigureRegion(_region.Id);
         AddChild(crisisDirector);
 
+        if (_region.Id == "hollow_citadel")
+        {
+            var convergenceDirector = new RiftConvergenceDirector
+            {
+                Name = "RiftConvergenceDirector"
+            };
+            AddChild(convergenceDirector);
+        }
+
         _compositionComplete = true;
         EnvironmentReady = true;
         SetProcess(false);

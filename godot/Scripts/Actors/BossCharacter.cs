@@ -20,6 +20,7 @@ public partial class BossCharacter : EnemyCharacter
 
     [Export] public int BossPhaseCount { get; set; } = 3;
     [Export] public bool IsDungeonEchoBoss { get; set; }
+    [Export] public bool IsFinalConvergenceBoss { get; set; }
     [Export(PropertyHint.Range, "1,2.5,0.05")] public float DungeonEchoHealthMultiplier { get; set; } = 1.3f;
     [Export(PropertyHint.Range, "1,1.5,0.05")] public float DungeonEchoDamageMultiplier { get; set; } = 1.12f;
     public int CurrentPhase => _phaseIndex + 1;

@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.World;
 
 public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 {
-    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate, DungeonSigil, DungeonStair, InnRest, QuestBoard }
+    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate, DungeonSigil, DungeonStair, InnRest, QuestBoard, RiftConvergenceGate }
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
@@ -116,6 +116,11 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.DungeonStair => IsDungeonActivityActive(),
             InteractableKind.InnRest => CanRestAtInn(),
             InteractableKind.QuestBoard => QuestService.Instance.CanAccept(QuestId),
+            InteractableKind.RiftConvergenceGate =>
+                !WorldPersistentState.Instance.IsRiftConvergenceCompleted &&
+                QuestService.Instance.ActiveQuests.ContainsKey("quest.campaign.rift_convergence") &&
+                GetTree().GetFirstNodeInGroup("rift_convergence_directors") is RiftConvergenceDirector director &&
+                director.CanBeginFinalConvergence,
             InteractableKind.RegionGate => CanEnterRegion(),
             InteractableKind.CraftingStation => !CraftingService.Instance.IsOpen &&
                 !ShopService.Instance.IsOpen,
@@ -165,6 +170,11 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.DungeonStair => GetDungeonStairPrompt(english),
             InteractableKind.InnRest => GetInnRestPrompt(english),
             InteractableKind.QuestBoard => GetQuestBoardPrompt(english),
+            InteractableKind.RiftConvergenceGate when WorldPersistentState.Instance.IsRiftConvergenceCompleted => "",
+            InteractableKind.RiftConvergenceGate when !QuestService.Instance.CompletedQuests.Contains("quest.campaign.final_resonance") => "",
+            InteractableKind.RiftConvergenceGate when !QuestService.Instance.ActiveQuests.ContainsKey("quest.campaign.rift_convergence") =>
+                english ? "Return to Orin to receive the final chapter" : "عُد إلى أورين لاستلام الفصل الأخير",
+            InteractableKind.RiftConvergenceGate => english ? "Enter the Final Rift" : "ادخل الصدع الأخير",
             _ => ""
         };
     }
@@ -250,6 +260,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.DungeonStair => AdvanceDungeonFloor(player),
             InteractableKind.InnRest => RestAtInn(),
             InteractableKind.QuestBoard => QuestService.Instance.Accept(QuestId),
+            InteractableKind.RiftConvergenceGate =>
+                (GetTree().GetFirstNodeInGroup("rift_convergence_directors") as RiftConvergenceDirector)?
+                    .TryBeginFinalConvergence() == true,
             _ => false
         };
         _interacting = false;
@@ -261,7 +274,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 InteractableKind.Shrine => "discovery",
                 InteractableKind.Shopkeeper or InteractableKind.CraftingStation => "ui_confirm",
                 InteractableKind.InnRest or InteractableKind.QuestBoard => "ui_confirm",
-                InteractableKind.RegionGate => "discovery",
+                InteractableKind.RegionGate or InteractableKind.RiftConvergenceGate => "discovery",
                 _ => "ui_confirm"
             };
             AudioManager.Instance.PlayOneShot(cue, Kind == InteractableKind.Chest ? 1f : .62f);

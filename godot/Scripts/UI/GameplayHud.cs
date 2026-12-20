@@ -63,7 +63,8 @@ public partial class GameplayHud : CanvasLayer
     private bool IsBossRelevant(BossCharacter boss)
     {
         bool insideDungeon = !string.IsNullOrWhiteSpace(WorldPersistentState.Instance.ActiveDungeonId);
-        return insideDungeon ? boss.IsDungeonEchoBoss : !boss.IsDungeonEchoBoss;
+        return boss.IsFinalConvergenceBoss ||
+            (insideDungeon ? boss.IsDungeonEchoBoss : !boss.IsDungeonEchoBoss);
     }
 
     private BossCharacter? FindRelevantBoss()
@@ -441,6 +442,15 @@ public partial class GameplayHud : CanvasLayer
 
         IReadOnlyList<string> journal = QuestService.Instance.GetJournalLines(english);
         string crisisObjective = "";
+        foreach (Node node in GetTree().GetNodesInGroup("rift_convergence_directors"))
+        {
+            if (node is RiftConvergenceDirector convergence && GodotObject.IsInstanceValid(convergence))
+            {
+                crisisObjective = convergence.GetHudObjective(english);
+                if (!string.IsNullOrWhiteSpace(crisisObjective))
+                    break;
+            }
+        }
         foreach (Node node in GetTree().GetNodesInGroup("regional_crisis_directors"))
         {
             if (node is not RegionalCrisisDirector crisisDirector ||

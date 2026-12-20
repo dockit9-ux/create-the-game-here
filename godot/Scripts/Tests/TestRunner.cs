@@ -63,7 +63,7 @@ public partial class TestRunner : Node
             "original_blender_material_slots_resolve_to_mobile_pbr_foliage_and_water_shaders");
 
         Check(QuestCampaignCatalog.Validate(out string campaignCatalogFailure),
-            "six_chapter_main_campaign_has_valid_quests_prerequisites_assignments_and_no_cycles");
+            "seven_step_main_campaign_has_valid_prerequisites_assignments_and_a_playable_finale");
 
         var campaignStartPrerequisites = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -108,11 +108,20 @@ public partial class TestRunner : Node
                 .Select(objective => objective.SignalId).Distinct(StringComparer.Ordinal).Count() == 5 &&
             GameCatalog.Quests["quest.campaign.final_resonance"].Objectives.All(objective =>
                 objective.SignalId.StartsWith("world.shrine_activated.", StringComparison.Ordinal));
+        bool trueEndingIsAssignedAfterFivefoldResonance =
+            QuestCampaignCatalog.ArePrerequisitesMet("quest.campaign.rift_convergence",
+                new HashSet<string>(StringComparer.Ordinal) { "quest.campaign.final_resonance" }) &&
+            GameCatalog.Quests["quest.campaign.rift_convergence"].Objectives.Single().SignalId ==
+                "world.rift_convergence.completed" &&
+            GameCatalog.NpcById["npc.citadel.orin"].AdditionalQuestIds?.Contains(
+                "quest.campaign.rift_convergence") == true &&
+            GameCatalog.Quests["quest.campaign.rift_convergence"].ExperienceReward >= 2500;
         Check(finaleRequiresEveryRegionalSealAndArchiveStory &&
             optionalBountiesRemainOutsideTheMainCampaign &&
             sixFollowUpsAreReachableFromTheirOriginalNpcActors &&
-            finaleRequiresFiveDistinctRegionalShrineEvents,
-            "campaign_finale_requires_five_region_story_seals_and_five_unique_shrines_without_locking_optional_bounties");
+            finaleRequiresFiveDistinctRegionalShrineEvents &&
+            trueEndingIsAssignedAfterFivefoldResonance,
+            "campaign_finale_requires_five_region_story_seals_then_unlocks_a_real_rift_convergence_boss_chapter");
 
         Check(World.RegionalEncounterCatalog.IsValid(out string encounterCatalogFailure),
             "fifteen_original_actor_encounters_are_distributed_three_per_region");
@@ -200,6 +209,26 @@ public partial class TestRunner : Node
 
         Check(crisisCompletionRoundTrip,
             "regional_crisis_completion_roundtrips_through_world_save_and_rejects_unknown_ids");
+
+        WorldObjectSnapshot convergenceSnapshotBefore = crisisPersistence.Capture();
+        bool convergenceCompletionRoundTrip = false;
+        try
+        {
+            crisisPersistence.Restore(new WorldObjectSnapshot { RiftConvergenceCompleted = true });
+            string convergenceJson = System.Text.Json.JsonSerializer.Serialize(crisisPersistence.Capture());
+            WorldObjectSnapshot? loadedConvergence =
+                System.Text.Json.JsonSerializer.Deserialize<WorldObjectSnapshot>(convergenceJson);
+            crisisPersistence.Restore(loadedConvergence ?? new WorldObjectSnapshot());
+            convergenceCompletionRoundTrip = crisisPersistence.IsRiftConvergenceCompleted;
+        }
+        finally
+        {
+            crisisPersistence.Restore(convergenceSnapshotBefore);
+        }
+        Check(convergenceCompletionRoundTrip,
+            "final_rift_convergence_completion_roundtrips_through_world_save_state");
+        Check(RiftConvergenceDirector.Validate(out string convergenceFailure),
+            "final_convergence_has_three_original_enemy_waves_and_the_original_rift_sovereign_rig");
 
         Check(World.NpcDailyScheduleCatalog.IsCompleteForSpawnedPopulation(out string npcScheduleFailure) &&
             World.NpcDailyScheduleCatalog.ScheduledNpcCount == 13 &&
