@@ -1763,13 +1763,28 @@ public partial class TestRunner : Node
                 $"excluded_collision_meshes={summary.ExcludedCollisionMeshes}, " +
                 $"unassigned={summary.UnassignedSurfaces}; details=[{string.Join(" || ", summary.UnassignedSurfaceDetails)}].");
 
+            bool expectsFoliage = regionId is
+                "frostveil" or "drowned_mire" or "hollow_citadel" or "verdant_reach";
+            bool expectsWater = regionId is "ember_scar" or "drowned_mire" or "verdant_reach";
+            bool categoryCoverage =
+                summary.TerrainSurfaces > 0 &&
+                summary.StoneSurfaces > 0 &&
+                summary.CrystalSurfaces > 0 &&
+                (summary.FoliageSurfaces > 0) == expectsFoliage &&
+                (summary.WaterSurfaces > 0) == expectsWater;
+
+            IReadOnlyList<ShaderMaterial> foliageMaterials =
+                MobilePbrMaterialFactory.CollectFoliageMaterials(artRoot);
+            bool foliageBindingCoverage =
+                (foliageMaterials.Count > 0) == expectsFoliage;
+
             return summary.MeshInstances > 0 &&
                 summary.Surfaces > 0 &&
                 summary.ExcludedCollisionMeshes >= 1 &&
                 summary.AppliedSurfaces == summary.Surfaces &&
                 summary.UnassignedSurfaces == 0 &&
-                summary.TerrainSurfaces > 0 &&
-                summary.StoneSurfaces > 0;
+                categoryCoverage &&
+                foliageBindingCoverage;
         }
         catch (Exception exception)
         {
