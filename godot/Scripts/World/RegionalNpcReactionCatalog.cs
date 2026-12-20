@@ -55,12 +55,17 @@ public static class RegionalNpcReactionCatalog
 
     public static IReadOnlyList<RegionalNpcReaction> All => Reactions;
 
+    public static string SeenReactionFlag(string npcId) =>
+        "world.npc_reaction_seen." + (npcId ?? "").Trim().Replace('.', '_');
+
     public static bool TryGetCompletedReaction(string npcId, out DialogueLine reaction)
     {
         RegionalNpcReaction? entry = Reactions.FirstOrDefault(item =>
             string.Equals(item.NpcId, npcId, StringComparison.Ordinal));
-        if (entry is null || !WorldService.Instance.HasPersistentFlag(
-            RegionalActivityCatalog.VillageProtectedFlag(entry.RegionId)))
+        if (entry is null ||
+            WorldService.Instance.HasPersistentFlag(SeenReactionFlag(npcId)) ||
+            !WorldService.Instance.HasPersistentFlag(
+                RegionalActivityCatalog.VillageProtectedFlag(entry.RegionId)))
         {
             reaction = null!;
             return false;
@@ -68,6 +73,15 @@ public static class RegionalNpcReactionCatalog
 
         reaction = entry.Reaction;
         return true;
+    }
+
+    public static bool MarkReactionSeen(string npcId)
+    {
+        if (!Reactions.Any(item =>
+            string.Equals(item.NpcId, npcId, StringComparison.Ordinal)))
+            return false;
+
+        return WorldService.Instance.SetPersistentFlag(SeenReactionFlag(npcId));
     }
 
     public static bool Validate(out string[] issues)
