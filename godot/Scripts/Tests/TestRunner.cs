@@ -711,15 +711,39 @@ public partial class TestRunner : Node
             boss.Free();
             return valid;
         }), "all_five_original_bosses_configure_from_preserved_definitions");
-        Check(GameCatalog.Bosses.All(b => b.AttackPatterns.Count == 3),
-            "three_original_attack_patterns_per_boss");
+        Check(GameCatalog.Bosses.All(b => b.AttackPatterns.Count == 5 &&
+            b.AttackPatterns.Select(pattern => pattern.AttackId)
+                .Distinct(StringComparer.Ordinal).Count() == 5),
+            "every_regional_boss_has_three_core_attacks_and_two_phase_signature_attacks");
+        Check(GameCatalog.Bosses.All(definition =>
+        {
+            IReadOnlyList<BossAttackPatternDefinition> opening =
+                Actors.BossCharacter.GetAvailableAttackPatterns(definition, 0);
+            IReadOnlyList<BossAttackPatternDefinition> second =
+                Actors.BossCharacter.GetAvailableAttackPatterns(definition, 1);
+            IReadOnlyList<BossAttackPatternDefinition> final =
+                Actors.BossCharacter.GetAvailableAttackPatterns(definition, 2);
+            return opening.Count == 3 && opening.All(pattern => pattern.PhaseIndex == -1) &&
+                second.Count == 4 &&
+                second.Any(pattern => pattern.Style == BossAttackStyle.RiftNova && pattern.PhaseIndex == 1) &&
+                second.All(pattern => pattern.Style != BossAttackStyle.RiftBarrage) &&
+                final.Count == 4 &&
+                final.Any(pattern => pattern.Style == BossAttackStyle.RiftBarrage && pattern.PhaseIndex == 2) &&
+                final.All(pattern => pattern.Style != BossAttackStyle.RiftNova);
+        }), "boss_phases_unlock_rift_nova_then_three_lane_rift_barrage_without_early_access");
+        Check(GameCatalog.Bosses.All(definition =>
+            definition.AttackPatterns.Where(pattern => pattern.Style == BossAttackStyle.RiftNova)
+                .All(pattern => pattern.Radius >= 7f && pattern.TelegraphSeconds >= 1.2f) &&
+            definition.AttackPatterns.Where(pattern => pattern.Style == BossAttackStyle.RiftBarrage)
+                .All(pattern => pattern.ProjectileSpeed >= 14f && pattern.TelegraphSeconds >= 1f)),
+            "boss_signature_attacks_have_readable_warning_windows_and_bounded_combat_geometry");
         Check(GameCatalog.Bosses.All(b =>
             Math.Abs(b.SecondPhaseThreshold - .68f) < .001f &&
             Math.Abs(b.FinalPhaseThreshold - .32f) < .001f),
             "original_boss_phase_thresholds");
         Check(GameCatalog.Bosses.SelectMany(b => b.AttackPatterns)
-            .Select(p => p.Style).Distinct().Count() == 3,
-            "original_boss_sweep_shockwave_projectile_styles");
+            .Select(p => p.Style).Distinct().Count() == 5,
+            "boss_combat_uses_five_distinct_melee_area_projectile_nova_and_barrage_styles");
         Check(GameCatalog.SkillTrees.Count == 6, "six_skill_trees");
         Check(GameCatalog.Skills.Count == 30, "thirty_skills_across_six_full_trees");
         Check(Enum.GetValues<SkillCategory>().All(category =>
