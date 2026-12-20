@@ -9,6 +9,7 @@ FBX exports remain byte-for-byte unchanged.
 from __future__ import annotations
 
 import argparse
+from array import array
 import hashlib
 import json
 import math
@@ -74,6 +75,219 @@ def pbr_material(name, color, metallic=0.0, roughness=0.65, emission=None, emiss
             if strength_socket is not None:
                 strength_socket.default_value = emission_strength
     return material
+
+
+# Runtime material library shared by all five biomes. Images are generated as
+# deterministic tileable maps, saved as ordinary PNGs, and also referenced by
+# the appended Blender source. Godot's mobile triplanar shader consumes the
+# explicit ORM contract R=AO, G=roughness, B=metallic.
+MATERIAL_LIBRARY = {
+    "verdant_reach": {
+        "terrain": ((.145, .245, .085), .94, .02, 5),
+        "stone": ((.285, .325, .265), .86, .12, 8),
+        "wood": ((.185, .078, .038), .88, .01, 4),
+        "foliage": ((.105, .285, .065), .91, .00, 9),
+        "metal": ((.48, .285, .095), .36, .78, 12),
+        "crystal": ((.22, .055, .43), .24, .34, 11),
+    },
+    "ember_scar": {
+        "terrain": ((.19, .052, .018), .96, .025, 5),
+        "stone": ((.17, .105, .075), .88, .11, 8),
+        "wood": ((.16, .062, .032), .9, .01, 4),
+        "foliage": ((.22, .13, .055), .93, .00, 9),
+        "metal": ((.44, .205, .065), .34, .82, 12),
+        "crystal": ((.68, .085, .012), .22, .22, 11),
+    },
+    "frostveil": {
+        "terrain": ((.46, .62, .73), .96, .015, 5),
+        "stone": ((.32, .49, .61), .74, .14, 8),
+        "wood": ((.13, .205, .255), .83, .01, 4),
+        "foliage": ((.18, .32, .39), .88, .00, 9),
+        "metal": ((.55, .69, .82), .27, .76, 12),
+        "crystal": ((.31, .67, .94), .16, .24, 11),
+    },
+    "drowned_mire": {
+        "terrain": ((.075, .135, .072), .98, .015, 5),
+        "stone": ((.19, .235, .15), .91, .08, 8),
+        "wood": ((.135, .082, .046), .92, .01, 4),
+        "foliage": ((.09, .255, .125), .92, .00, 9),
+        "metal": ((.32, .235, .105), .43, .66, 12),
+        "crystal": ((.12, .46, .235), .21, .18, 11),
+    },
+    "hollow_citadel": {
+        "terrain": ((.115, .125, .18), .97, .025, 5),
+        "stone": ((.165, .18, .25), .84, .16, 8),
+        "wood": ((.135, .095, .072), .88, .01, 4),
+        "foliage": ((.15, .185, .23), .92, .00, 9),
+        "metal": ((.235, .275, .39), .31, .83, 12),
+        "crystal": ((.42, .105, .69), .19, .32, 11),
+    },
+}
+
+
+def _periodic_height(u, v, seed, category):
+    phase = (seed % 997) * .0017
+    frequencies = {
+        "terrain": (3, 5, 11, 19),
+        "stone": (5, 7, 13, 23),
+        "wood": (2, 9, 17, 31),
+        "foliage": (6, 8, 15, 27),
+        "metal": (4, 10, 18, 29),
+        "crystal": (5, 9, 17, 33),
+    }
+    a, b, c, d = frequencies[category]
+    macro = math.sin(math.tau * (a * u + phase)) * math.cos(math.tau * (b * v - phase))
+    middle = math.sin(math.tau * (c * u + (b + 2) * v + phase * 1.7))
+    fine = math.cos(math.tau * (d * u - (c + 3) * v - phase * .7))
+    grain = 0.0
+    if category == "wood":
+        grain = .65 * math.sin(math.tau * (3 * u + 31 * v + phase)) * math.cos(math.tau * (5 * u + phase))
+    elif category in ("stone", "terrain"):
+        grain = .45 * math.sin(math.tau * (21 * u + 17 * v + phase))
+    elif category == "foliage":
+        grain = .5 * math.cos(math.tau * (13 * u + 7 * v + phase))
+    return .5 + .19 * macro + .105 * middle + .045 * fine + .025 * grain
+
+
+def _save_float_image(name, filepath, resolution, pixels, non_color=False):
+    image = bpy.data.images.get(name)
+    if image is not None:
+        bpy.data.images.remove(image)
+    image = bpy.data.images.new(name, width=resolution, height=resolution, alpha=False, float_buffer=False)
+    image.pixels.foreach_set(array("f", pixels))
+    image.filepath_raw = str(filepath)
+    image.file_format = "PNG"
+    if non_color:
+        try:
+            image.colorspace_settings.name = "Non-Color"
+        except TypeError:
+            pass
+    image.save()
+    return image
+
+
+def generate_pbr_texture_set(region_id, category, output_root, seed):
+    base_color, base_roughness, metallic, frequency = MATERIAL_LIBRARY[region_id][category]
+    resolution = 384 if category == "terrain" else 256
+    folder = output_root / region_id
+    folder.mkdir(parents=True, exist_ok=True)
+    albedo_pixels = []
+    normal_pixels = []
+    detail_pixels = []
+    orm_pixels = []
+    height_field = [[_periodic_height(x / resolution, y / resolution, seed, category)
+                     for x in range(resolution)] for y in range(resolution)]
+
+    for y in range(resolution):
+        for x in range(resolution):
+            value = height_field[y][x]
+            right = height_field[y][(x + 1) % resolution]
+            left = height_field[y][(x - 1) % resolution]
+            down = height_field[(y + 1) % resolution][x]
+            up = height_field[(y - 1) % resolution][x]
+            dx = (right - left) * 2.7
+            dy = (down - up) * 2.7
+            length = math.sqrt(dx * dx + dy * dy + 1.0)
+            nx, ny, nz = -dx / length, -dy / length, 1.0 / length
+
+            detail_dx = dx * 2.15
+            detail_dy = dy * 2.15
+            detail_length = math.sqrt(detail_dx * detail_dx + detail_dy * detail_dy + 1.0)
+            dnx, dny, dnz = -detail_dx / detail_length, -detail_dy / detail_length, 1.0 / detail_length
+
+            grain = .78 + value * .44
+            if category == "foliage":
+                grain = .72 + value * .50
+            elif category == "metal":
+                grain = .90 + value * .20
+            for channel in base_color:
+                albedo_pixels.append(max(0.0, min(1.0, channel * grain)))
+            albedo_pixels.append(1.0)
+
+            normal_pixels.extend((nx * .5 + .5, ny * .5 + .5, nz * .5 + .5, 1.0))
+            detail_pixels.extend((dnx * .5 + .5, dny * .5 + .5, dnz * .5 + .5, 1.0))
+
+            occlusion = max(.72, min(1.0, .94 - max(0.0, .5 - value) * .32))
+            rough = max(.055, min(1.0, base_roughness + (value - .5) * .18))
+            orm_pixels.extend((occlusion, rough, metallic, 1.0))
+
+    prefix = category
+    images = {
+        "albedo": _save_float_image(
+            f"EOTR_{region_id}_{prefix}_Albedo", folder / f"{prefix}_albedo.png",
+            resolution, albedo_pixels),
+        "normal": _save_float_image(
+            f"EOTR_{region_id}_{prefix}_Normal", folder / f"{prefix}_normal.png",
+            resolution, normal_pixels, non_color=True),
+        "detail_normal": _save_float_image(
+            f"EOTR_{region_id}_{prefix}_DetailNormal", folder / f"{prefix}_detail_normal.png",
+            resolution, detail_pixels, non_color=True),
+        "orm": _save_float_image(
+            f"EOTR_{region_id}_{prefix}_ORM", folder / f"{prefix}_orm.png",
+            resolution, orm_pixels, non_color=True),
+    }
+
+    records = []
+    for map_name in ("albedo", "normal", "detail_normal", "orm"):
+        path = folder / f"{prefix}_{map_name}.png"
+        records.append({
+            "name": f"{region_id}_{prefix}_{map_name}",
+            "region": region_id,
+            "category": category,
+            "map": map_name,
+            "path": f"Materials/{region_id}/{path.name}",
+            "width": resolution,
+            "height": resolution,
+            "size_bytes": path.stat().st_size,
+            "sha256": sha256(path),
+        })
+    return images, records
+
+
+def attach_blender_material_maps(material, images, region_id, category):
+    material["eotr_region"] = region_id
+    material["eotr_material_category"] = category
+    material["eotr_albedo_map"] = images["albedo"].filepath
+    material["eotr_normal_map"] = images["normal"].filepath
+    material["eotr_detail_normal_map"] = images["detail_normal"].filepath
+    material["eotr_orm_map"] = images["orm"].filepath
+    material.use_nodes = True
+    nodes = material.node_tree.nodes
+    links = material.node_tree.links
+    shader = nodes.get("Principled BSDF")
+    if shader is None:
+        return
+    base = nodes.new("ShaderNodeTexImage")
+    base.name = f"EOTR_{region_id}_{category}_Albedo"
+    base.label = "EOTR authored tileable albedo"
+    base.image = images["albedo"]
+    base.interpolation = "Linear"
+    links.new(base.outputs["Color"], shader.inputs["Base Color"])
+
+    orm = nodes.new("ShaderNodeTexImage")
+    orm.name = f"EOTR_{region_id}_{category}_ORM"
+    orm.label = "EOTR packed ORM (R AO, G roughness, B metallic)"
+    orm.image = images["orm"]
+    orm.interpolation = "Linear"
+    orm.image.colorspace_settings.name = "Non-Color"
+    separate = nodes.new("ShaderNodeSeparateRGB")
+    links.new(orm.outputs["Color"], separate.inputs["Image"])
+    links.new(separate.outputs["G"], shader.inputs["Roughness"])
+    links.new(separate.outputs["B"], shader.inputs["Metallic"])
+
+
+def generate_mobile_material_library(output_root, seed):
+    texture_records = []
+    texture_lookup = {}
+    # Existing Verdant Reach is included in the new mobile texture library;
+    # its original FBX geometry and original master .blend are not regenerated.
+    for region_index, region_id in enumerate(MATERIAL_LIBRARY):
+        for category_index, category in enumerate(MATERIAL_LIBRARY[region_id]):
+            images, records = generate_pbr_texture_set(
+                region_id, category, output_root, seed + region_index * 127 + category_index * 19)
+            texture_lookup[(region_id, category)] = images
+            texture_records.extend(records)
+    return texture_lookup, texture_records
 
 
 def move_to_collection(obj, collection):
@@ -171,25 +385,29 @@ def terrain_height(region_id, x, y, rng_seed):
         volcanic = 2.5 * math.exp(-((x - 11) ** 2 + (y - 5) ** 2) / 105)
         volcanic += 1.9 * math.exp(-((x + 13) ** 2 + (y + 8) ** 2) / 125)
         fissure = 0.85 * math.exp(-(x * x) / 8.5) * (0.75 + 0.25 * math.sin(y * .28))
-        return ridges + volcanic - fissure
+        micro = .075 * math.sin(x * .91 + math.sin(y * .43)) * math.cos(y * .83) + .028 * math.sin((x - y) * 1.57)
+        return ridges + volcanic - fissure + micro
     if region_id == "frostveil":
         ridge = 3.0 * math.exp(-((x - 14) ** 2) / 72) + 3.6 * math.exp(-((x + 13) ** 2) / 88)
         peaks = 1.1 * math.sin(y * .13 + x * .07) + .55 * math.cos(x * .22)
         bowl = -0.65 * math.exp(-(x * x + y * y) / 160)
-        return ridge + peaks + bowl
+        micro = .055 * math.sin(x * .82 + y * .31) * math.cos(y * .91) + .025 * math.sin((x + y) * 1.42)
+        return ridge + peaks + bowl + micro
     if region_id == "drowned_mire":
         wetland = .22 * math.sin(x * .33) + .18 * math.cos(y * .28)
         islands = .75 * math.exp(-((x - 10) ** 2 + (y + 5) ** 2) / 75)
         islands += .65 * math.exp(-((x + 12) ** 2 + (y - 8) ** 2) / 92)
         channels = -.42 * math.exp(-(x * x) / 28) - .30 * math.exp(-((x - 10) ** 2) / 18)
-        return wetland + islands + channels
+        micro = .035 * math.sin(x * 1.08) * math.cos(y * .94) + .018 * math.sin((x - y) * 1.7)
+        return wetland + islands + channels + micro
     fortress = .18 * math.sin(x * .19) + .16 * math.cos(y * .18)
     plateau = 1.1 * math.exp(-(x * x + y * y) / 410)
     moat = -.42 * math.exp(-((abs(x) - 15) ** 2) / 9)
-    return fortress + plateau + moat
+    micro = .045 * math.sin(x * .95 + y * .27) * math.cos(y * .88) + .022 * math.sin((x + y) * 1.43)
+    return fortress + plateau + moat + micro
 
 
-def build_terrain(region_id, collection, material, resolution=76, extent=52.0):
+def build_terrain(region_id, collection, material, resolution=112, extent=52.0):
     vertices, faces = [], []
     for row in range(resolution + 1):
         y = (row / resolution - .5) * extent
@@ -283,7 +501,7 @@ def build_ember_scar(collection, materials, rng):
 
 def build_frostveil(collection, materials, rng):
     snow, ice, deep_ice, crystal, metal, ground = materials
-    terrain = build_terrain("frostveil", collection, ground, resolution=84, extent=56.0)
+    terrain = build_terrain("frostveil", collection, ground, resolution=120, extent=56.0)
     props = []
     # Alpine peaks and hanging glacial fins ring the central frozen basin.
     for index in range(24):
@@ -340,8 +558,9 @@ def build_frostveil(collection, materials, rng):
 
 
 def build_drowned_mire(collection, materials, rng):
-    peat, wood, water, moss, amber, ground = materials
-    terrain = build_terrain("drowned_mire", collection, ground, resolution=80, extent=56.0)
+    peat, wood, _energy, moss, amber, ground = materials
+    water = pbr_material("EOTR_DrownedMire_Water", (.018, .105, .095, 1), metallic=.04, roughness=.16)
+    terrain = build_terrain("drowned_mire", collection, ground, resolution=112, extent=56.0)
     props=[]
     # Water basins break the low wetland into islands and narrow causeways.
     for index in range(22):
@@ -399,7 +618,7 @@ def build_drowned_mire(collection, materials, rng):
 
 def build_hollow_citadel(collection, materials, rng):
     basalt, stone, shadow, rune, metal, ground=materials
-    terrain=build_terrain("hollow_citadel",collection,ground,resolution=76,extent=54.0)
+    terrain=build_terrain("hollow_citadel",collection,ground,resolution=112,extent=54.0)
     props=[]
     # Outer curtain walls, crenellations and four gate towers.
     wall_z=3.6
@@ -445,6 +664,67 @@ def build_hollow_citadel(collection, materials, rng):
     return terrain,props,spawn
 
 
+def add_biome_microdetail(region_id, collection, materials, rng, count=108):
+    """Adds lightweight, non-interactive close-range scatter while preserving authored landmarks."""
+    stone, shadow, energy, metal, accent, ground = materials
+    created = []
+    for index in range(count):
+        x = rng.uniform(-25.0, 25.0)
+        y = rng.uniform(-25.0, 25.0)
+        # Preserve readable starts, approach lanes and principal landmarks.
+        if abs(x + 18.0) < 3.4 and abs(y + 18.0) < 4.2:
+            continue
+        if abs(x) < 3.0 and -6.0 < y < 9.0:
+            continue
+        z = terrain_height(region_id, x, y, index) + .015
+        scale = rng.uniform(.12, .43)
+        if region_id == "ember_scar":
+            material = energy if index % 13 == 0 else (shadow if index % 3 else stone)
+            if index % 5 == 0:
+                created.append(primitive_cylinder(
+                    f"Ember_SlagShard_{index:03d}", (x, y, z),
+                    (x + rng.uniform(-.18, .18), y + rng.uniform(-.16, .16), z + scale * 2.8),
+                    scale * .5, material, collection, radius_top=.008, vertices=6))
+            else:
+                created.append(primitive_ico(
+                    f"Ember_ScoriaDetail_{index:03d}", (x, y, z + scale * .28),
+                    (scale * 1.35, scale, scale * .72), material, collection, 1))
+        elif region_id == "frostveil":
+            material = energy if index % 9 == 0 else (shadow if index % 2 else stone)
+            if index % 4 == 0:
+                created.append(primitive_cylinder(
+                    f"Frost_GroundShard_{index:03d}", (x, y, z),
+                    (x + rng.uniform(-.16, .16), y, z + scale * 2.3),
+                    scale * .35, material, collection, radius_top=.006, vertices=6))
+            else:
+                created.append(primitive_ico(
+                    f"Frost_SnowDrift_{index:03d}", (x, y, z + scale * .22),
+                    (scale * 1.7, scale * 1.35, scale * .55), stone if index % 3 else shadow,
+                    collection, 1))
+        elif region_id == "drowned_mire":
+            if index % 3 == 0:
+                created.append(primitive_cylinder(
+                    f"Mire_ReedCluster_{index:03d}", (x, y, z),
+                    (x + rng.uniform(-.18, .18), y + rng.uniform(-.18, .18), z + scale * 3.0),
+                    scale * .13, accent, collection, radius_top=.012, vertices=5))
+            else:
+                created.append(primitive_ico(
+                    f"Mire_RootKnuckle_{index:03d}", (x, y, z + scale * .22),
+                    (scale * 1.7, scale * .9, scale * .65), shadow, collection, 1))
+        else:
+            material = energy if index % 11 == 0 else (shadow if index % 2 else stone)
+            if index % 6 == 0:
+                created.append(primitive_cylinder(
+                    f"Citadel_RuneShard_{index:03d}", (x, y, z),
+                    (x + rng.uniform(-.12, .12), y, z + scale * 2.2),
+                    scale * .35, material, collection, radius_top=.006, vertices=5))
+            else:
+                created.append(primitive_ico(
+                    f"Citadel_MasonryFragment_{index:03d}", (x, y, z + scale * .28),
+                    (scale * 1.5, scale * .95, scale), material, collection, 1))
+    return created
+
+
 def join_region_meshes(collection, meshes, name):
     visible_meshes=[obj for obj in meshes if obj and obj.type=="MESH" and obj.name in bpy.context.view_layer.objects]
     if not visible_meshes:
@@ -475,15 +755,25 @@ def export_fbx(filepath: Path, obj):
         raise RuntimeError("FBX export is missing or unexpectedly small: "+str(filepath))
 
 
-def region_materials(short_name, base, accent, shadow, glow, metal):
-    return (
-        pbr_material(f"EOTR_{short_name}_Stone",base, metallic=.16, roughness=.84),
-        pbr_material(f"EOTR_{short_name}_ShadowStone",shadow, metallic=.24, roughness=.72),
-        pbr_material(f"EOTR_{short_name}_Energy",glow, metallic=.52, roughness=.26, emission=glow, emission_strength=1.8),
-        pbr_material(f"EOTR_{short_name}_Metal",metal, metallic=.82, roughness=.32),
-        pbr_material(f"EOTR_{short_name}_Accent",accent, metallic=.38, roughness=.28, emission=accent, emission_strength=.6),
-        pbr_material(f"EOTR_{short_name}_Terrain",base, metallic=.03, roughness=.95),
+def region_materials(region_id, short_name, base, accent, shadow, glow, metal, texture_lookup):
+    definitions = (
+        ("Stone", base, .16, .84, "stone"),
+        ("ShadowStone", shadow, .24, .72, "stone"),
+        ("Energy", glow, .52, .26, "crystal"),
+        ("Metal", metal, .82, .32, "metal"),
+        ("Accent", accent, .38, .28, "crystal"),
+        ("Terrain", base, .03, .95, "terrain"),
     )
+    result = []
+    for suffix, color, metallic, roughness, category in definitions:
+        material = pbr_material(
+            f"EOTR_{short_name}_{suffix}", color, metallic=metallic, roughness=roughness,
+            emission=glow if suffix in ("Energy", "Accent") else None,
+            emission_strength=1.8 if suffix == "Energy" else .6)
+        attach_blender_material_maps(
+            material, texture_lookup[(region_id, category)], region_id, category)
+        result.append(material)
+    return tuple(result)
 
 
 def main():
@@ -508,20 +798,28 @@ def main():
         "drowned_mire":build_drowned_mire,
         "hollow_citadel":build_hollow_citadel,
     }
+    texture_lookup, texture_records = generate_mobile_material_library(output / "Materials", args.seed)
     records=[]
     source_assets=[]
     for region_id,short_name,display_name,base,accent,shadow,glow,metal,spawn in REGIONS:
         collection=make_collection("EOTR_NewRegion_"+short_name)
-        materials=region_materials(short_name,base,accent,shadow,glow,metal)
+        materials=region_materials(
+            region_id, short_name, base, accent, shadow, glow, metal, texture_lookup)
         terrain,props,actual_spawn=build_functions[region_id](collection,materials,rng)
-        # A separate terrain-only copy becomes the non-rendering collision source.
-        collision=terrain.copy()
-        collision.data=terrain.data.copy()
-        collection.objects.link(collision)
+        props.extend(add_biome_microdetail(region_id, collection, materials, rng))
+        terrain_layout = {
+            "ember_scar": (52.0, 56),
+            "frostveil": (56.0, 60),
+            "drowned_mire": (56.0, 56),
+            "hollow_citadel": (54.0, 56),
+        }
+        collision_extent, collision_resolution = terrain_layout[region_id]
+        collision = build_terrain(
+            region_id, collection, None, resolution=collision_resolution, extent=collision_extent)
         collision.name=f"EOTR_{short_name}_TerrainCollision"
         collision.data.name=collision.name+"_Mesh"
         collision.data.materials.clear()
-        collision["eotr_asset_role"]="Terrain-only collision mesh; no render materials"
+        collision["eotr_asset_role"]="Independent lower-density walkable terrain; no render materials"
         objects=[terrain]+props
         combined=join_region_meshes(collection,objects,f"EOTR_{short_name}_Environment_LOD0")
         region_dir=output/region_id
@@ -585,6 +883,7 @@ def main():
         "license":"Original procedural region geometry appended in this repository; no external art assets used.",
         "regions":source_assets,
         "assets":records,
+        "textures":texture_records,
         "source_blend":{
             "path":"Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend",
             "size_bytes":expansion_blend.stat().st_size,
@@ -599,8 +898,15 @@ def main():
         path=output/item["path"]
         if not path.is_file() or path.stat().st_size<4096 or sha256(path)!=item["sha256"]:
             raise RuntimeError("Region asset failed integrity validation: "+str(path))
+    if len(texture_records) != 120:
+        raise RuntimeError(f"Expected 120 authored PBR texture maps (5 biomes x 6 categories x 4 maps); got {len(texture_records)}.")
+    for item in texture_records:
+        path = output / item["path"]
+        if not path.is_file() or path.stat().st_size < 1024 or sha256(path) != item["sha256"]:
+            raise RuntimeError("PBR texture failed integrity validation: " + str(path))
     print("EOTR_REGION_EXPANSION_OK")
     print("New region FBX count:",len(records))
+    print("Mobile PBR texture map count:",len(texture_records))
     print("Expansion source:",expansion_blend)
     print("Manifest:",manifest_path)
 
