@@ -3,27 +3,67 @@ using Godot;
 namespace EchoesOfTheRift.Actors;
 
 /// <summary>
-/// Drives the animation clips already embedded in the original FBX hero rigs.
-/// No animation or character assets are generated at runtime.
+/// Builds a per-hero AnimationTree from the original imported FBX clips.
+/// AnimationPlayer remains the immutable clip library; all runtime playback is
+/// routed through AnimationTree whenever the required source clips are present.
 /// </summary>
 public partial class HeroAnimationDriver : Node
 {
+    private const string GroundSpaceNode = "GroundLocomotion";
+    private const string AirSpaceNode = "AirLocomotion";
+    private const string GroundAirNode = "GroundAir";
+    private const string ActionClipNode = "ActionClip";
+    private const string ActionNode = "Action";
+    private const float ActionFadeOutSeconds = .12f;
+    private const string ActionRequestPath = "parameters/Action/request";
+    private const string ActionClipPath = "parameters/ActionClip/animation";
+
+    // AnimationNodeOneShot request enum values documented by Godot.
+    private const int OneShotRequestFire = 1;
+    private const int OneShotRequestAbort = 2;
+
     private AnimationPlayer? _animationPlayer;
+    private AnimationTree? _animationTree;
     private readonly HashSet<string> _available = new(StringComparer.Ordinal);
     private bool _actionLocked;
     private string _locomotion = "";
+    private float _actionRemaining;
 
     public IReadOnlyCollection<string> AvailableClips => _available;
     public bool HasOriginalAnimationRig => _animationPlayer is not null && _available.Count > 0;
+    public bool HasAnimationTree => _animationTree is not null &&
+        GodotObject.IsInstanceValid(_animationTree) && _animationTree.Active;
+
+    public override void _Process(double delta)
+    {
+        if (!_actionLocked || _actionRemaining <= 0f)
+            return;
+
+        _actionRemaining = Math.Max(0f, _actionRemaining - (float)delta);
+        if (_actionRemaining <= 0f)
+        {
+            _actionLocked = false;
+            _locomotion = "";
+        }
+    }
 
     public void BindOriginalHero(Node3D originalModel)
     {
         if (_animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer))
             _animationPlayer.AnimationFinished -= OnAnimationFinished;
+
+        if (_animationTree is not null && GodotObject.IsInstanceValid(_animationTree))
+        {
+            _animationTree.Active = false;
+            _animationTree.QueueFree();
+            _animationTree = null;
+        }
+
         _animationPlayer = FindAnimationPlayer(originalModel);
         _available.Clear();
         _locomotion = "";
         _actionLocked = false;
+        _actionRemaining = 0f;
 
         if (_animationPlayer is null)
         {
@@ -34,15 +74,100 @@ public partial class HeroAnimationDriver : Node
         foreach (StringName name in _animationPlayer.GetAnimationList())
             _available.Add(name.ToString());
         _animationPlayer.AnimationFinished += OnAnimationFinished;
-        PlayLocomotionClip("Idle", "idle", "RESET");
-        GD.Print($"[EOTR] Original hero rig bound: {_available.Count} animation clips.");
+
+        if (!BuildAnimationTree())
+            PlayLocomotionClip("Idle", "idle", "RESET");
+
+        GD.Print(
+            $"[EOTR] Original hero rig bound: {_available.Count} animation clips; " +
+            $"AnimationTree={HasAnimationTree}.");
     }
 
     private void OnAnimationFinished(StringName _animationName)
     {
         _actionLocked = false;
+        _actionRemaining = 0f;
         _locomotion = "";
     }
+
+    private bool BuildAnimationTree()
+    {
+        if (_animationPlayer is null)
+            return false;
+
+        string? idle = ResolveClip("Idle");
+        string? walk = ResolveClip("Walk");
+        string? run = ResolveClip("Run");
+        string? jump = ResolveClip("Jump");
+        string? fall = ResolveClip("Fall");
+        if (idle is null || walk is null || run is null || jump is null || fall is null)
+        {
+            GD.PushWarning(
+                "Hero AnimationTree was not created because the original FBX does not contain " +
+                "the complete Idle/Walk/Run/Jump/Fall clip set. Keeping the verified direct-clip path.");
+            return false;
+        }
+
+        var ground = new AnimationNodeBlendSpace1D
+        {
+            MinSpace = 0f,
+            MaxSpace = 1f,
+            Snap = .01f
+        };
+        ground.AddBlendPoint(CreateClipNode(idle), 0f);
+        ground.AddBlendPoint(CreateClipNode(walk), .40f);
+        ground.AddBlendPoint(CreateClipNode(run), 1f);
+
+        var air = new AnimationNodeBlendSpace1D
+        {
+            MinSpace = 0f,
+            MaxSpace = 1f,
+            Snap = .01f
+        };
+        air.AddBlendPoint(CreateClipNode(jump), 0f);
+        air.AddBlendPoint(CreateClipNode(fall), 1f);
+
+        var actionClip = CreateClipNode(idle);
+        var action = new AnimationNodeOneShot();
+        action.Set("fadein_time", .075f);
+        action.Set("fadeout_time", ActionFadeOutSeconds);
+        action.Set("break_loop_at_end", true);
+
+        var graph = new AnimationNodeBlendTree();
+        graph.AddNode(new StringName(GroundSpaceNode), ground, new Vector2(-440, -150));
+        graph.AddNode(new StringName(AirSpaceNode), air, new Vector2(-440, 120));
+        graph.AddNode(new StringName(GroundAirNode), new AnimationNodeBlend2(), new Vector2(-180, -20));
+        graph.AddNode(new StringName(ActionClipNode), actionClip, new Vector2(-160, 220));
+        graph.AddNode(new StringName(ActionNode), action, new Vector2(100, -10));
+
+        // The first connection fills the base input; the second fills the
+        // OneShot "shot" input. The blend output then feeds the final output.
+        graph.ConnectNode(new StringName(GroundSpaceNode), 0, new StringName(GroundAirNode));
+        graph.ConnectNode(new StringName(AirSpaceNode), 0, new StringName(GroundAirNode));
+        graph.ConnectNode(new StringName(GroundAirNode), 0, new StringName(ActionNode));
+        graph.ConnectNode(new StringName(ActionClipNode), 0, new StringName(ActionNode));
+        graph.ConnectNode(new StringName(ActionNode), 0, new StringName("output"));
+
+        var tree = new AnimationTree
+        {
+            Name = "HeroAnimationTree",
+            TreeRoot = graph
+        };
+        AddChild(tree);
+        tree.AnimPlayer = tree.GetPathTo(_animationPlayer);
+        tree.Active = true;
+        _animationTree = tree;
+
+        tree.Set("parameters/GroundLocomotion/blend_position", 0f);
+        tree.Set("parameters/AirLocomotion/blend_position", 0f);
+        tree.Set("parameters/GroundAir/blend_amount", 0f);
+        return true;
+    }
+
+    private static AnimationNodeAnimation CreateClipNode(string clip) => new()
+    {
+        Animation = new StringName(clip)
+    };
 
     private static AnimationPlayer? FindAnimationPlayer(Node root)
     {
@@ -60,7 +185,19 @@ public partial class HeroAnimationDriver : Node
         if (_animationPlayer is null || preferredClipNames.Length == 0) return false;
         string? clip = preferredClipNames.Select(ResolveClip).FirstOrDefault(value => value is not null);
         if (clip is null) return false;
+
+        if (HasAnimationTree)
+        {
+            _animationTree!.Set(ActionClipPath, new StringName(clip));
+            _animationTree.Set(ActionRequestPath, OneShotRequestFire);
+            _actionLocked = true;
+            _actionRemaining = GetClipLength(clip) + ActionFadeOutSeconds;
+            _locomotion = "";
+            return true;
+        }
+
         _actionLocked = true;
+        _actionRemaining = GetClipLength(clip) + ActionFadeOutSeconds;
         _locomotion = "";
         _animationPlayer.Play(clip, customBlend: .08);
         return true;
@@ -68,7 +205,36 @@ public partial class HeroAnimationDriver : Node
 
     public void UpdateLocomotion(bool grounded, float horizontalSpeed, float verticalSpeed)
     {
-        if (_animationPlayer is null || _actionLocked) return;
+        if (_animationPlayer is null) return;
+
+        if (HasAnimationTree)
+        {
+            if (!grounded)
+            {
+                _animationTree!.Set("parameters/GroundAir/blend_amount", 1f);
+                _animationTree.Set("parameters/AirLocomotion/blend_position",
+                    verticalSpeed > .15f ? 0f : 1f);
+                _locomotion = verticalSpeed > .15f ? "Jump" : "Fall";
+                return;
+            }
+
+            _animationTree!.Set("parameters/GroundAir/blend_amount", 0f);
+            float blendPosition;
+            if (horizontalSpeed <= .3f)
+                blendPosition = 0f;
+            else if (horizontalSpeed >= 6.2f)
+                blendPosition = 1f;
+            else
+                blendPosition = .20f + .55f * horizontalSpeed / 6.2f;
+
+            _animationTree.Set("parameters/GroundLocomotion/blend_position",
+                Mathf.Clamp(blendPosition, 0f, 1f));
+            _locomotion = horizontalSpeed <= .3f ? "Idle" :
+                horizontalSpeed >= 6.2f ? "Run" : "Walk";
+            return;
+        }
+
+        if (_actionLocked) return;
         string desired;
         if (!grounded)
             desired = verticalSpeed > .15f ? "Jump" : "Fall";
@@ -89,8 +255,40 @@ public partial class HeroAnimationDriver : Node
         if (_animationPlayer is null) return;
         string? clip = names.Select(ResolveClip).FirstOrDefault(value => value is not null);
         if (clip is null) return;
+
+        if (HasAnimationTree)
+        {
+            _animationTree!.Set(ActionRequestPath, OneShotRequestAbort);
+            _actionLocked = false;
+            _actionRemaining = 0f;
+            string canonical = CanonicalClipName(clip);
+
+            if (string.Equals(canonical, "Jump", StringComparison.OrdinalIgnoreCase))
+            {
+                _animationTree.Set("parameters/GroundAir/blend_amount", 1f);
+                _animationTree.Set("parameters/AirLocomotion/blend_position", 0f);
+            }
+            else if (string.Equals(canonical, "Fall", StringComparison.OrdinalIgnoreCase))
+            {
+                _animationTree.Set("parameters/GroundAir/blend_amount", 1f);
+                _animationTree.Set("parameters/AirLocomotion/blend_position", 1f);
+            }
+            else
+            {
+                _animationTree.Set("parameters/GroundAir/blend_amount", 0f);
+                float position = string.Equals(canonical, "Run", StringComparison.OrdinalIgnoreCase)
+                    ? 1f
+                    : string.Equals(canonical, "Walk", StringComparison.OrdinalIgnoreCase) ? .40f : 0f;
+                _animationTree.Set("parameters/GroundLocomotion/blend_position", position);
+            }
+
+            _locomotion = canonical;
+            return;
+        }
+
         _animationPlayer.Play(clip, customBlend: .16);
         _actionLocked = false;
+        _actionRemaining = 0f;
         _locomotion = clip;
     }
 
@@ -103,7 +301,10 @@ public partial class HeroAnimationDriver : Node
 
     public void ReleaseActionLock()
     {
+        if (HasAnimationTree)
+            _animationTree!.Set(ActionRequestPath, OneShotRequestAbort);
         _actionLocked = false;
+        _actionRemaining = 0f;
         _locomotion = "";
     }
 
