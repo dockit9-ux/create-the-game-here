@@ -101,7 +101,7 @@ def main() -> None:
         "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs", "Scripts/World/WorldInteriorCatalog.cs", "Scripts/World/WorldInteriorPortal.cs",
         "Scripts/Systems/CraftingService.cs", "Scripts/Systems/ShopService.cs",
         "Scripts/World/AmbientVillagerWanderBehaviour.cs",
-        "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs", "Scripts/World/WorldInteriorPortal.cs", "Scripts/World/WorldInteriorCatalog.cs",
+        "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs", "Scripts/World/WorldInteriorPortal.cs", "Scripts/World/WorldInteriorCatalog.cs", "Scripts/World/WorldInteriorActivityCatalog.cs",
         "Scripts/World/EnvironmentalHazard.cs", "Scripts/World/WorldDestructible.cs",
         "Scripts/World/NpcDialogueController.cs", "Scripts/UI/MobileControls.cs",
         "Scripts/UI/GameplayHud.cs", "Scripts/UI/MainMenuController.cs",
@@ -175,6 +175,14 @@ def main() -> None:
             "region world builder creates paired entry and exit portals")
     require("INTERIOR_" in interior_catalog and "loc.citadel.ashen_archive" in interior_catalog,
             "five-region walkable interior catalogue is present")
+
+    activity_catalog = (ROOT / "Scripts/World/WorldInteriorActivityCatalog.cs").read_text(encoding="utf-8")
+    require("WorldInteriorActivityComposer.Compose" in world_builder and
+            "WorldInteriorActivityCatalog.Validate" in world_builder,
+            "region composition instantiates and validates interior gameplay activities")
+    require("Definitions.Length < 30" in activity_catalog and
+            "PersistentWorldDrop = true" in activity_catalog,
+            "interior resource and cache activities use a validated persistent activity catalog")
 
     # The Godot runtime is C#; Blender and source scripts remain preserved but never run in CI.
     for path in (ROOT / "Scripts").rglob("*.gd"):

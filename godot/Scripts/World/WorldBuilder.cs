@@ -169,6 +169,19 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();
 
+        if (!WorldInteriorActivityCatalog.Validate(out string activityFailure))
+        {
+            Fail("Interior gameplay activity catalogue is invalid: " + activityFailure);
+            return;
+        }
+        int interiorActivities = WorldInteriorActivityComposer.Compose(this, _region.Id);
+        if (interiorActivities <= 0)
+        {
+            Fail($"Region '{_region.Id}' has no authored interior gameplay activities.");
+            return;
+        }
+        GD.Print($"[EOTR][WORLD] Region '{_region.Id}' composed {interiorActivities} persistent interior activities.");
+
         if (!RegionPopulationCatalog.HasCompleteOriginalPopulation(_region.Id, out string[] missingActors))
         {
             Fail($"Original actor scenes are incomplete for '{_region.Id}': {string.Join(", ", missingActors)}.");

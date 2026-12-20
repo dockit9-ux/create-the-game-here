@@ -658,6 +658,8 @@ public partial class TestRunner : Node
             "thirty_skill_tree_nodes_apply_live_combat_defence_energy_and_mobility_effects");
         Check(GameCatalog.Npcs.Count >= 13, "original_npc_dialogue_catalogue");
         Check(GameCatalog.MapLocations.Count >= 36, "regional_map_location_catalogue");
+        Check(WorldInteriorActivityCatalog.Validate(out string interiorActivityFailure),
+            "all_sixteen_interior_rooms_have_unique_persistent_gameplay_activities_and_valid_item_rewards");
         Check(TestInteriorPortalSaveAndExit(),
             "sixteen_region_interiors_persist_visit_state_and_return_to_exact_exterior_position");
         Check(TestRegionTransitionBlockedInsideInterior(),

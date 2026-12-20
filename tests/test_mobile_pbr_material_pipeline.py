@@ -285,6 +285,31 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("InteriorTrimeshCollision", tests)
         self.assertIn("interiorRoomMeshCount", tests)
 
+    def test_every_walkable_room_has_unique_savebacked_gameplay_activities(self):
+        catalog = read("godot/Scripts/World/WorldInteriorActivityCatalog.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        runtime_tests = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("WorldInteriorActivityComposer.Compose(this, _region.Id)", builder)
+        self.assertIn("Definitions.Length < 30", catalog)
+        self.assertIn("item.InteriorId + \"/\" + item.ActivityId", catalog)
+        self.assertIn("WorldInteriorCatalog.All", catalog)
+        self.assertIn("GameCatalog.Items.ContainsKey", catalog)
+        self.assertIn("all_sixteen_interior_rooms_have_unique_persistent_gameplay_activities", runtime_tests)
+        for room_id in (
+            "loc.verdant.mira", "loc.verdant.rootbound_cavern", "loc.verdant.watchtower",
+            "loc.verdant.willowhaven", "loc.ember.obsidian_mine", "loc.ember.ashen_forge",
+            "loc.ember.ashfall_camp", "loc.frost.blueglass_cavern",
+            "loc.frost.windward_observatory", "loc.frost.frostholm_refuge",
+            "loc.mire.sunken_ferry", "loc.mire.drowned_chapel",
+            "loc.mire.reedwater_landing", "loc.citadel.ashen_archive",
+            "loc.citadel.void_vault", "loc.citadel.last_vigil"
+        ):
+            self.assertIn(f'"{room_id}"', catalog)
+        self.assertIn("PersistentWorldDrop = true", catalog)
+        self.assertIn("CampfireHealthRestore = 55", catalog)
+        self.assertIn("CraftingStation", catalog)
+        self.assertIn("Shopkeeper", catalog)
+
     def test_runtime_acceptance_checks_texture_library_and_material_categories(self):
         tests = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("all_five_regions_have_complete_original_mobile_pbr_texture_libraries", tests)
