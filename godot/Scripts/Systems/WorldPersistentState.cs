@@ -10,6 +10,7 @@ public partial class WorldPersistentState : Node
     public HashSet<string> ActivatedMechanismIds { get; set; } = new();
     public HashSet<string> DestroyedObjectIds { get; set; } = new();
     public HashSet<string> CollectedWorldDropIds { get; set; } = new();
+    public HashSet<string> ClearedEncounterIds { get; set; } = new();
 
     public override void _EnterTree() => Instance = this;
     public bool IsCacheOpened(string id) => OpenedCacheIds.Contains(id);
@@ -17,12 +18,14 @@ public partial class WorldPersistentState : Node
     public bool IsMechanismActivated(string id) => ActivatedMechanismIds.Contains(id);
     public bool IsObjectDestroyed(string id) => DestroyedObjectIds.Contains(id);
     public bool IsWorldDropCollected(string id) => CollectedWorldDropIds.Contains(id);
+    public bool IsEncounterCleared(string id) => ClearedEncounterIds.Contains(id);
 
     public bool MarkCacheOpened(string id) => Mark(OpenedCacheIds, id);
     public bool MarkDoorOpened(string id) => Mark(OpenedDoorIds, id);
     public bool MarkMechanismActivated(string id) => Mark(ActivatedMechanismIds, id);
     public bool MarkObjectDestroyed(string id) => Mark(DestroyedObjectIds, id);
     public bool MarkWorldDropCollected(string id) => Mark(CollectedWorldDropIds, id);
+    public bool MarkEncounterCleared(string id) => Mark(ClearedEncounterIds, id);
 
     public WorldObjectSnapshot Capture() => new()
     {
@@ -30,22 +33,24 @@ public partial class WorldPersistentState : Node
         OpenedDoorIds = OpenedDoorIds.ToArray(),
         ActivatedMechanismIds = ActivatedMechanismIds.ToArray(),
         DestroyedObjectIds = DestroyedObjectIds.ToArray(),
-        CollectedWorldDropIds = CollectedWorldDropIds.ToArray()
+        CollectedWorldDropIds = CollectedWorldDropIds.ToArray(),
+        ClearedEncounterIds = ClearedEncounterIds.ToArray()
     };
 
     public void Restore(WorldObjectSnapshot snapshot) => RestoreLegacy(
         snapshot.OpenedCacheIds ?? [], snapshot.OpenedDoorIds ?? [],
         snapshot.ActivatedMechanismIds ?? [], snapshot.DestroyedObjectIds ?? [],
-        snapshot.CollectedWorldDropIds ?? []);
+        snapshot.CollectedWorldDropIds ?? [], snapshot.ClearedEncounterIds ?? []);
 
     public void RestoreLegacy(string[] caches, string[] doors, string[] mechanisms,
-        string[] destroyedObjects, string[] collectedDrops)
+        string[] destroyedObjects, string[] collectedDrops, string[]? clearedEncounters = null)
     {
         OpenedCacheIds = Clean(caches);
         OpenedDoorIds = Clean(doors);
         ActivatedMechanismIds = Clean(mechanisms);
         DestroyedObjectIds = Clean(destroyedObjects);
         CollectedWorldDropIds = Clean(collectedDrops);
+        ClearedEncounterIds = Clean(clearedEncounters);
     }
 
     private static bool Mark(HashSet<string> set, string id)
@@ -65,4 +70,5 @@ public sealed class WorldObjectSnapshot
     public string[]? ActivatedMechanismIds { get; set; } = [];
     public string[]? DestroyedObjectIds { get; set; } = [];
     public string[]? CollectedWorldDropIds { get; set; } = [];
+    public string[]? ClearedEncounterIds { get; set; } = [];
 }
