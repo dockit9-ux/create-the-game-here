@@ -15,6 +15,23 @@ public partial class TestRunner : Node
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        Shader? regionalSkyShader = GD.Load<Shader>("res://Shaders/Mobile/regional_sky.gdshader");
+        bool regionalSkyResourceLoaded = regionalSkyShader is not null;
+        bool regionalLutCreated = false;
+        try
+        {
+            ImageTexture3D regionalLut =
+                MobileColorLutFactory.CreateForRegion("verdant_reach");
+            regionalLutCreated = regionalLut.ResourceName.Contains(
+                "verdant_reach", StringComparison.Ordinal);
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("Regional 3D color LUT creation failed: " + exception.Message);
+        }
+        Check(regionalSkyResourceLoaded && regionalLutCreated,
+            "android_regional_sky_shader_and_region_specific_16_cube_color_lut_load");
+
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
         Check(AudioManager.Instance is not null &&
