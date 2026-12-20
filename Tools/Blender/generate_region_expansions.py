@@ -1029,8 +1029,7 @@ def main():
             "collection":collection.name,
             "spawn_position":list(actual_spawn),
             "foliage_card_mesh_count": len(foliage_card_meshes),
-            "foliage_card_count": sum(
-                int(obj["eotr_leaf_card_count"]) for obj in foliage_card_meshes)
+            "foliage_card_count": sum(int(obj["eotr_leaf_card_count"]) for obj in foliage_card_meshes)
         })
         print(f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision")
 
