@@ -156,6 +156,7 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("mobile_foliage_shader_bends_when_player_moves_near_authored_leaf_cards", tests)
         self.assertIn("ReleaseImportedScene", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
         self.assertIn("_animationPlayer.ClearCaches()", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
+        self.assertIn("_importedRoot.Free()", read("godot/Scripts/Actors/OriginalActorVisual.cs"))
         self.assertIn("ReleaseImportedActorResources", tests)
         self.assertIn("animationPlayer.ClearCaches()", tests)
         self.assertIn("instance.Free()", tests)
