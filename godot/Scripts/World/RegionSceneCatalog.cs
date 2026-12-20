@@ -104,6 +104,7 @@ public static class RegionSceneCatalog
 
         return required.All(name =>
             ResourceLoader.Exists(definition.SourceFolder + name)) &&
-            ResourceLoader.Exists(definition.ArtScenePath, "PackedScene");
+            ResourceLoader.Exists(definition.ArtScenePath, "PackedScene") &&
+            EchoesOfTheRift.Systems.MobilePbrMaterialFactory.HasCompleteTextureLibrary(definition.Id);
     }
 }
