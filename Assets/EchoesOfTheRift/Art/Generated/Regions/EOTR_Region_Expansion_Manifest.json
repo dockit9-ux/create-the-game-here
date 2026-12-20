@@ -14,7 +14,9 @@
         -18.0,
         -18.0,
         0.7
-      ]
+      ],
+      "foliage_card_mesh_count": 0,
+      "foliage_card_count": 0
     },
     {
       "region_id": "frostveil",
@@ -24,7 +26,9 @@
         -18.0,
         -17.0,
         0.7
-      ]
+      ],
+      "foliage_card_mesh_count": 32,
+      "foliage_card_count": 1280
     },
     {
       "region_id": "drowned_mire",
@@ -34,7 +38,9 @@
         -18.0,
         -17.0,
         0.55
-      ]
+      ],
+      "foliage_card_mesh_count": 22,
+      "foliage_card_count": 770
     },
     {
       "region_id": "hollow_citadel",
@@ -44,7 +50,9 @@
         -18.0,
         -18.0,
         0.8
-      ]
+      ],
+      "foliage_card_mesh_count": 0,
+      "foliage_card_count": 0
     }
   ],
   "assets": [
@@ -65,7 +73,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "0538a886f039b7e204b640b33afd6e4f93d01d8cb8b7226f3a5896bfc909aa04"
+      "sha256": "d8d6a0608f241b4d35e774dab2c607f3aee863c3dd18a4ac4cbc837d2b342756"
     },
     {
       "name": "EOTR_EmberScar_Environment_LOD1",
@@ -84,7 +92,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "eb9949bc53080be7af12f2e48853715360deb14672a18549b39f8cd71e513b4d"
+      "sha256": "3718a5b004b2f4580e18b861574058f16d5b6ec81a01e181698685da726d41e9"
     },
     {
       "name": "EOTR_EmberScar_Environment_LOD2",
@@ -103,7 +111,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "03bf565c97dab4767812a6994bff710eb354707de4a52135607cd546d000136d"
+      "sha256": "56b34d84a3ffdadd5da49203f1f2415e8fe26464c11d80604dfef218cd9bae5b"
     },
     {
       "name": "EOTR_EmberScar_TerrainCollision",
@@ -112,7 +120,7 @@
       "region": "ember_scar",
       "vertices": 3249,
       "triangles": 6272,
-      "sha256": "71331653abed0385e68501f5199349df715a114b78e559c751aff8e2e985f1c1"
+      "sha256": "4b24c721dff004904e1b3b71938296cf0580a25dc91f3d570a2639ea21069d34"
     },
     {
       "name": "EOTR_Frostveil_Environment_LOD0",
@@ -132,7 +140,7 @@
         "EOTR_Frostveil_Terrain",
         "EOTR_Frostveil_Wood"
       ],
-      "sha256": "919ed4fc4ccc961981a00338711c89b35a019c7a85b743ff8cbfd5a97f497d6c"
+      "sha256": "17f6626153c6a97d8fb5f38dea9dc057c9fee699924cd0fffdf97b340e3cc98f"
     },
     {
       "name": "EOTR_Frostveil_Environment_LOD1",
@@ -152,7 +160,7 @@
         "EOTR_Frostveil_Terrain",
         "EOTR_Frostveil_Wood"
       ],
-      "sha256": "460a8ab3b2bf893d7f84723e60db8df8ab5c9cb6a25593461121e5550374e52c"
+      "sha256": "bd2f70aef10b0dc40835aa71ad903b4a5f04a8e997f68f034522c3531d0a5b92"
     },
     {
       "name": "EOTR_Frostveil_Environment_LOD2",
@@ -172,7 +180,7 @@
         "EOTR_Frostveil_Terrain",
         "EOTR_Frostveil_Wood"
       ],
-      "sha256": "8d5eb4d523c09ee3cd6b2482868c17aa554fc9d9eeaf010d7c629a2e965ab058"
+      "sha256": "70d9a85726f93ccb07b213a529277d9ea2d06e177de7bc8bad1214aca6c881ab"
     },
     {
       "name": "EOTR_Frostveil_TerrainCollision",
@@ -181,7 +189,7 @@
       "region": "frostveil",
       "vertices": 3721,
       "triangles": 7200,
-      "sha256": "5928b8733f69e318c6cbf34ffd7cb653b123fba19290b7943cff7aeb798131f5"
+      "sha256": "de571f40cc41f8d2756d500258001c890bb8a99649295a670b2b203c566603d7"
     },
     {
       "name": "EOTR_DrownedMire_Environment_LOD0",
@@ -201,7 +209,7 @@
         "EOTR_DrownedMire_Water",
         "EOTR_DrownedMire_Wood"
       ],
-      "sha256": "25b10f346f6f5ca57fbb406bbdf36b5be33b3b887700e46e58794f25eddb1ec5"
+      "sha256": "3e8460e3b4b6958effc8bcaf88aa99906c3c6a81db0701e94eed68d0571ef420"
     },
     {
       "name": "EOTR_DrownedMire_Environment_LOD1",
@@ -221,7 +229,7 @@
         "EOTR_DrownedMire_Water",
         "EOTR_DrownedMire_Wood"
       ],
-      "sha256": "1166817debd7235544f91478905b8ba678de92e75b5e79e5085d665a821a853f"
+      "sha256": "daff26d350f3e8ea0895fe1b3235fcb1fa797a74c5f9cedf515d5f7ebe9dcedb"
     },
     {
       "name": "EOTR_DrownedMire_Environment_LOD2",
@@ -241,7 +249,7 @@
         "EOTR_DrownedMire_Water",
         "EOTR_DrownedMire_Wood"
       ],
-      "sha256": "951545f5d9cb688f489026d928f663498dc26c80228187b4ef5114de9f03c8d0"
+      "sha256": "9cf7d757a8c591ca58c8787505d44103b47c95796c10c7e47f49540973c85835"
     },
     {
       "name": "EOTR_DrownedMire_TerrainCollision",
@@ -250,7 +258,7 @@
       "region": "drowned_mire",
       "vertices": 3249,
       "triangles": 6272,
-      "sha256": "03f183322796eeb2f9e5f370ca74bcf05ec3aaa2f89205a8058b262e0413e58e"
+      "sha256": "c86dd750bef83d0fbdf3ccd6e762c754d05c3a8a9a79593e2beb31b73de5c369"
     },
     {
       "name": "EOTR_HollowCitadel_Environment_LOD0",
@@ -270,7 +278,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "0e35714c2923b9858d17e778a27ac26e4be4b690ee89ee30a82d4ac980833935"
+      "sha256": "56424a5fc2487d438d864ad92877ff6af6bc7be692131b2c1f6ab4f12642dee3"
     },
     {
       "name": "EOTR_HollowCitadel_Environment_LOD1",
@@ -290,7 +298,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "7f74aba24d27f9e6dd17242bea8e01193d444bb4eadc2b46b584f3d2bf6e0dd3"
+      "sha256": "dbfebbe34679d051b1f8cacca8078fbe7c41120f18d41bc06234f69486d62578"
     },
     {
       "name": "EOTR_HollowCitadel_Environment_LOD2",
@@ -310,7 +318,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "2053fd1170b6aafbee9a19e282ff4e66c0a7037fcd704a98602eae61d0ce02e4"
+      "sha256": "2137d32e7280dcddd733b7ed8d1cf1ed0dc2f06e332a4da18ca724f33ebf3414"
     },
     {
       "name": "EOTR_HollowCitadel_TerrainCollision",
@@ -319,7 +327,7 @@
       "region": "hollow_citadel",
       "vertices": 3249,
       "triangles": 6272,
-      "sha256": "7175367d7f135eb02b22ca8f6c2180aa11f0e916bda0bfcd9e287eff18a76b71"
+      "sha256": "ea31e729bdbd27389e56fd2489c96462de59bdf10532a97976ce8df63edff7ce"
     }
   ],
   "textures": [
@@ -3686,7 +3694,7 @@
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend",
-    "size_bytes": 8107873,
-    "sha256": "9f7d14100834b87d18e9f26d3e42667b2db662cd7c40b377e6d1c3b700f75a10"
+    "size_bytes": 8107879,
+    "sha256": "6a01eb91b80d3858f1969efcee3dfe7e0de7954048d0c8ccd68978a6ef77f5c8"
   }
 }
