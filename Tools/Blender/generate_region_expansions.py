@@ -1251,6 +1251,283 @@ def export_fbx_collection(filepath: Path, objects):
 
 
 
+
+# Each room is authored as a separate, addressable Blender mesh and placed at the
+# same far-world coordinates used by WorldInteriorCatalog.cs in Godot. The rooms
+# are part of their region scene, but outside the outdoor play-space; portals
+# move the player into these spaces without loading a second scene or losing state.
+INTERIOR_LOCATIONS = (
+    ("verdant_reach", "loc.verdant.mira", "camp", 220.0, 220.0),
+    ("verdant_reach", "loc.verdant.rootbound_cavern", "cavern", 280.0, 220.0),
+    ("verdant_reach", "loc.verdant.watchtower", "watchtower", 220.0, 280.0),
+    ("verdant_reach", "loc.verdant.willowhaven", "village", 280.0, 280.0),
+
+    ("ember_scar", "loc.ember.obsidian_mine", "mine", 360.0, 220.0),
+    ("ember_scar", "loc.ember.ashen_forge", "forge", 420.0, 220.0),
+    ("ember_scar", "loc.ember.ashfall_camp", "camp", 360.0, 280.0),
+
+    ("frostveil", "loc.frost.blueglass_cavern", "cavern", 500.0, 220.0),
+    ("frostveil", "loc.frost.windward_observatory", "observatory", 560.0, 220.0),
+    ("frostveil", "loc.frost.frostholm_refuge", "refuge", 500.0, 280.0),
+
+    ("drowned_mire", "loc.mire.sunken_ferry", "ferry", 640.0, 220.0),
+    ("drowned_mire", "loc.mire.drowned_chapel", "chapel", 700.0, 220.0),
+    ("drowned_mire", "loc.mire.reedwater_landing", "village", 640.0, 280.0),
+
+    ("hollow_citadel", "loc.citadel.ashen_archive", "archive", 780.0, 220.0),
+    ("hollow_citadel", "loc.citadel.void_vault", "vault", 840.0, 220.0),
+    ("hollow_citadel", "loc.citadel.last_vigil", "refuge", 780.0, 280.0),
+)
+
+
+def build_interior_structure(region_id, location_id, kind, center, materials, collection):
+    """Build one furnished, walkable room with an open portal doorway."""
+    stone, shadow, energy, metal, accent, ground, foliage, wood = materials
+    x, godot_z = float(center[0]), float(center[1])
+    y = -godot_z
+    objects = []
+
+    def box(name, location, size, material, bevel=.045, rotation=0.0):
+        obj = primitive_cube(name, location, size, material, collection, bevel, rotation)
+        objects.append(obj)
+        return obj
+
+    def ico(name, location, size, material, subdivisions=2):
+        obj = primitive_ico(name, location, size, material, collection, subdivisions)
+        objects.append(obj)
+        return obj
+
+    def post(name, start, end, radius, material, top=None, sides=10):
+        obj = primitive_cylinder(name, start, end, radius, material, collection,
+                                 radius_top=top, vertices=sides)
+        objects.append(obj)
+        return obj
+
+    def ring(name, location, major, minor, material, rotation=None):
+        obj = primitive_torus(name, location, major, minor, material, collection, rotation)
+        objects.append(obj)
+        return obj
+
+    # A complete 18 x 16 metre interior shell. The front wall is deliberately
+    # split into two wings, leaving a four-metre wide, walkable entry opening.
+    box("Interior_Floor", (x, y, .10), (18.0, 16.0, .32), ground, .09)
+    box("Interior_Back_Wall", (x, y + 7.85, 2.55), (18.0, .34, 5.1), shadow, .07)
+    for side in (-1, 1):
+        box("Interior_Side_Wall", (x + side * 8.85, y, 2.55), (.32, 16.0, 5.1), shadow, .07)
+        post("Interior_Stone_Pillar", (x + side * 7.7, y - 6.8, .25),
+             (x + side * 7.7, y - 6.8, 5.0), .34, stone, .24, 8)
+        post("Interior_Stone_Pillar", (x + side * 7.7, y + 6.7, .25),
+             (x + side * 7.7, y + 6.7, 5.0), .34, stone, .24, 8)
+        box("Interior_Front_Wing", (x + side * 6.35, y - 7.82, 2.25), (5.3, .34, 4.5), stone, .06)
+        box("Interior_Door_Arch", (x + side * 2.0, y - 7.78, 4.35), (1.0, .46, 1.25), accent, .04)
+    box("Interior_Door_Lintel", (x, y - 7.82, 4.55), (4.2, .42, .55), stone, .05)
+
+    # Ceiling beams and hanging lamps make the interior read as a complete room.
+    box("Interior_Ceiling_Beam_Back", (x, y + 6.8, 4.85), (17.0, .34, .45), wood, .06)
+    box("Interior_Ceiling_Beam_Front", (x, y - 6.8, 4.85), (17.0, .34, .45), wood, .06)
+    for beam_x in (-6.0, -2.0, 2.0, 6.0):
+        box("Interior_Ceiling_Rafter", (x + beam_x, y, 4.82), (.24, 13.6, .38), wood, .035)
+    for lamp_x in (-5.5, 0.0, 5.5):
+        post("Interior_Lantern_Hanger", (x + lamp_x, y, 4.55),
+             (x + lamp_x, y, 3.9), .055, metal, .055, 8)
+        ico("Interior_Energy_Lantern", (x + lamp_x, y, 3.72), (.24, .24, .32), energy, 2)
+
+    # Framing the entrance from the inside makes the portal visually legible.
+    ring("Interior_Rift_Threshold", (x, y - 7.58, 1.95), 1.62, .10, accent, (math.pi / 2, 0, 0))
+    for side in (-1, 1):
+        post("Interior_Threshold_Crystal", (x + side * 2.2, y - 7.5, .3),
+             (x + side * 2.2, y - 7.5, 2.9), .17, energy, .02, 6)
+
+    if kind in ("camp", "refuge"):
+        # A lived-in shelter: bunks, blankets, supply chests, cookfire and a map table.
+        for bed_x in (-5.8, 5.8):
+            box("Shelter_Bed_Frame", (x + bed_x, y + 2.2, .55), (3.8, 2.1, .48), wood, .06)
+            box("Shelter_Bed_Mattress", (x + bed_x, y + 2.2, .86), (3.55, 1.9, .22), accent, .05)
+            box("Shelter_Pillow", (x + bed_x, y + 2.95, 1.03), (1.0, .72, .18), ground, .04)
+            box("Shelter_Bedside_Chest", (x + bed_x, y + .45, .68), (1.05, .9, 1.1), shadow, .05)
+        box("Shelter_Map_Table", (x, y + 1.4, 1.0), (4.0, 2.1, .24), wood, .05)
+        for dx in (-1.6, 1.6):
+            for dy in (.65, 2.15):
+                post("Shelter_Table_Leg", (x + dx, y + dy, .15), (x + dx, y + dy, .92), .11, wood, .09, 8)
+        ring("Shelter_Cookfire_Ring", (x, y - 3.2, .32), 1.15, .18, stone)
+        ico("Shelter_Cookfire_Core", (x, y - 3.2, .72), (.48, .48, .55), energy, 2)
+        for side in (-1, 1):
+            box("Shelter_Supply_Stack", (x + side * 3.5, y - 3.8, .62), (1.7, 1.4, 1.1), wood, .05)
+
+    elif kind == "village":
+        # An inn/common hall interior with a bar, tables, stools, fireplace and shelving.
+        box("Inn_Service_Counter", (x, y + 5.7, 1.1), (8.0, 1.0, 1.7), wood, .07)
+        box("Inn_Counter_Top", (x, y + 5.7, 2.0), (8.25, 1.15, .18), metal, .035)
+        for table_x in (-4.5, 4.5):
+            box("Inn_Common_Table", (x + table_x, y + .4, .95), (3.2, 2.0, .22), wood, .05)
+            for dx in (-1.15, 1.15):
+                for dy in (-.65, .65):
+                    post("Inn_Table_Leg", (x + table_x + dx, y + .4 + dy, .15),
+                         (x + table_x + dx, y + .4 + dy, .86), .09, shadow, .08, 8)
+            for stool_x in (-1.2, 1.2):
+                box("Inn_Stool", (x + table_x + stool_x, y - 1.2, .55), (.72, .72, .85), wood, .06)
+        box("Inn_Fireplace_Back", (x, y + 7.35, 2.0), (3.8, .42, 3.6), stone, .06)
+        box("Inn_Fireplace_Mouth", (x, y + 7.08, 1.15), (1.7, .15, 1.8), shadow, .03)
+        ico("Inn_Fireplace_Glow", (x, y + 6.92, 1.0), (.48, .18, .58), energy, 2)
+        for shelf_y in (3.5, 5.0):
+            box("Inn_Back_Shelf", (x - 6.9, y + shelf_y, 2.1), (.35, 2.2, 3.4), wood, .035)
+        box("Inn_Notice_Board", (x + 6.9, y + 3.8, 2.0), (.18, 2.0, 2.6), metal, .035)
+
+    elif kind in ("cavern", "mine"):
+        # Distinct cave and mine dressing; mining chambers include supports and rails.
+        for index in range(9):
+            angle = index * math.tau / 9
+            px, py = x + math.cos(angle) * 6.5, y + math.sin(angle) * 5.3
+            height = 2.4 + (index % 4) * .62
+            post("Cavern_Stalactite", (px, py, 4.7), (px + .22, py - .18, 4.7 - height),
+                 .48, shadow if index % 2 else stone, .035, 7)
+            ico("Cavern_Crystal_Cluster", (px * .98, py * .98, 1.3 + (index % 3) * .25),
+                (.38, .42, 1.05 + (index % 2) * .3), energy, 1)
+        for side in (-1, 1):
+            post("Cavern_Rune_Pillar", (x + side * 4.8, y + 1.0, .2),
+                 (x + side * 4.8, y + 1.0, 3.6), .28, accent, .02, 6)
+        if kind == "mine":
+            for side in (-1, 1):
+                post("Mine_Timber_Support", (x + side * 3.2, y + 2.5, .2),
+                     (x + side * 3.2, y + 2.5, 4.1), .22, wood, .16, 8)
+            box("Mine_Crossbeam", (x, y + 2.5, 4.0), (7.0, .32, .32), wood, .04)
+            for rail_x in (-.55, .55):
+                box("Mine_Rail", (x + rail_x, y - .1, .28), (.14, 11.0, .22), metal, .025)
+            box("Mine_Cart_Body", (x + 2.2, y - 1.2, .75), (1.6, 1.5, .9), metal, .08)
+            for wheel_x in (1.5, 2.9):
+                for wheel_y in (-1.9, -.5):
+                    post("Mine_Cart_Wheel", (x + wheel_x, y + wheel_y, .35),
+                         (x + wheel_x, y + wheel_y, .72), .32, shadow, .32, 10)
+        else:
+            ring("Cavern_Resonance_Ring", (x, y + .2, .32), 3.6, .16, accent)
+
+    elif kind == "watchtower":
+        box("Tower_Upper_Platform", (x, y + 2.0, 2.8), (10.0, 6.0, .42), wood, .08)
+        for side in (-1, 1):
+            post("Tower_Support", (x + side * 4.5, y + 2.0, .2),
+                 (x + side * 4.5, y + 2.0, 4.7), .25, wood, .18, 8)
+        for step in range(9):
+            box("Tower_Stair_Step", (x - 5.5 + step * .58, y - 4.6 + step * .76,
+                                     .38 + step * .29), (2.0, .85, .25), wood, .035)
+        box("Tower_Observation_Table", (x + 2.8, y + 2.2, 3.35), (3.0, 1.6, .2), metal, .04)
+        box("Tower_Slit_Window", (x, y + 7.62, 3.0), (5.2, .16, 1.7), shadow, .025)
+
+    elif kind == "forge":
+        box("Forge_Interior_Furnace", (x, y + 6.2, 2.3), (5.3, 2.1, 4.0), stone, .08)
+        box("Forge_Interior_Mouth", (x, y + 5.08, 1.55), (2.15, .16, 2.1), shadow, .03)
+        ico("Forge_Interior_Heart", (x, y + 4.9, 1.5), (.6, .2, .75), energy, 2)
+        box("Forge_Anvil_Block", (x - 3.3, y + .4, 1.0), (2.0, 1.25, .9), metal, .06)
+        box("Forge_Anvil_Horn", (x - 3.3, y - .5, 1.35), (1.1, .35, .35), metal, .05)
+        box("Forge_Workbench", (x + 4.2, y + .8, 1.05), (3.8, 1.4, .2), wood, .05)
+        for rack_x in (-6.1, 6.1):
+            post("Forge_Tool_Rack", (x + rack_x, y + 2.5, .3),
+                 (x + rack_x, y + 2.5, 3.6), .12, metal, .12, 8)
+            for level in range(3):
+                box("Forge_Weapon_Rack", (x + rack_x, y + 2.5, 1.2 + level * .78),
+                    (1.2, .2, .12), wood, .02)
+
+    elif kind == "observatory":
+        post("Observatory_Interior_Column", (x, y + 1.2, .2),
+             (x, y + 1.2, 4.4), .42, stone, .28, 12)
+        ring("Observatory_Armillary_Ring_A", (x, y + 1.2, 2.9), 2.0, .12, accent, (math.pi / 2, .2, 0))
+        ring("Observatory_Armillary_Ring_B", (x, y + 1.2, 2.9), 1.45, .10, metal, (.4, math.pi / 2, 0))
+        post("Observatory_Telescope", (x - 5.7, y + 1.3, .8),
+             (x - 3.6, y - 1.2, 3.9), .26, metal, .12, 10)
+        ico("Observatory_Lens", (x - 3.6, y - 1.2, 3.9), (.5, .5, .5), energy, 2)
+        box("Observatory_Chart_Table", (x + 4.8, y + 2.7, 1.1), (3.6, 2.4, .22), wood, .05)
+        for side in (-1, 1):
+            post("Observatory_Stair_Rail", (x + side * 6.0, y - 5.2, .2),
+                 (x + side * 6.0, y + 1.2, 2.4), .12, metal, .08, 8)
+
+    elif kind == "ferry":
+        box("Ferry_Cabin_Floor", (x, y + 1.4, .42), (10.0, 7.8, .28), wood, .05)
+        box("Ferry_Cabin_Console", (x, y + 5.0, 1.2), (4.5, 1.0, 1.5), shadow, .05)
+        ring("Ferry_Steering_Wheel", (x, y + 4.35, 2.2), .9, .10, metal, (math.pi / 2, 0, 0))
+        for bx in (-6.2, 6.2):
+            for by in (-2.0, 2.0, 5.2):
+                post("Ferry_Cargo_Barrel", (x + bx, y + by, .25),
+                     (x + bx, y + by, 1.7), .52, wood, .42, 10)
+        box("Ferry_Bunk", (x - 4.5, y - 4.2, .82), (3.2, 1.4, .3), accent, .04)
+
+    elif kind == "chapel":
+        box("Chapel_Altar", (x, y + 5.1, 1.5), (4.4, 1.5, 2.6), stone, .06)
+        ring("Chapel_Rift_Sigil", (x, y + 4.25, 3.0), 1.45, .12, accent, (math.pi / 2, 0, 0))
+        for row in range(3):
+            for side in (-1, 1):
+                bx = x + side * 3.7
+                by = y - 3.5 + row * 2.3
+                box("Chapel_Pew_Seat", (bx, by, .72), (3.6, .7, .22), wood, .035)
+                box("Chapel_Pew_Back", (bx, by + .34, 1.28), (3.6, .16, 1.0), wood, .035)
+        for side in (-1, 1):
+            post("Chapel_Candle", (x + side * 1.8, y + 4.8, 2.8),
+                 (x + side * 1.8, y + 4.8, 3.5), .12, metal, .04, 8)
+            ico("Chapel_Candle_Flame", (x + side * 1.8, y + 4.8, 3.7), (.14, .14, .24), energy, 2)
+
+    elif kind == "archive":
+        for side in (-1, 1):
+            for shelf_y in (-4.6, -1.4, 1.8, 5.0):
+                box("Archive_Bookcase_Frame", (x + side * 6.8, y + shelf_y, 2.3),
+                    (.5, 2.5, 4.2), wood, .035)
+                for level in range(5):
+                    box("Archive_Shelf", (x + side * 6.8, y + shelf_y, .55 + level * .8),
+                        (.62, 2.55, .14), metal, .02)
+                    for book in range(4):
+                        box("Archive_Book", (x + side * 6.8, y + shelf_y - .85 + book * .55,
+                                             .72 + level * .8), (.48, .38, .48),
+                            accent if (book + level) % 3 == 0 else shadow, .018)
+        box("Archive_Research_Table", (x, y + 1.3, 1.05), (5.8, 2.6, .22), wood, .045)
+        ico("Archive_Rift_Lens", (x, y + 1.3, 1.55), (.8, .8, .65), energy, 2)
+        box("Archive_Reading_Lectern", (x, y - 3.8, 1.2), (1.2, 1.2, 2.2), metal, .04)
+
+    elif kind == "vault":
+        for index in range(8):
+            angle = index * math.tau / 8
+            px, py = x + math.cos(angle) * 6.0, y + math.sin(angle) * 5.0
+            post("Vault_Obsidian_Monolith", (px, py, .2),
+                 (px, py, 3.9 + (index % 3) * .45), .38, shadow, .025, 7)
+            ring("Vault_Rune_Halo", (px, py, 3.15), .72, .09, accent)
+        ring("Vault_Central_Sigil", (x, y + .4, .32), 4.2, .18, metal)
+        ico("Vault_Heart", (x, y + .4, 1.6), (1.1, 1.1, 1.8), energy, 2)
+        box("Vault_Relic_Altar", (x, y + 4.0, 1.05), (3.7, 2.2, 1.8), stone, .06)
+
+    else:
+        raise ValueError(f"Unknown room kind '{kind}' for {location_id}")
+
+    # Room-specific identity is preserved in Blender custom properties and as
+    # an exported node name; Godot binds portal and save state by the same ID.
+    meshes = [obj for obj in objects if obj and obj.type == "MESH"]
+    if not meshes:
+        raise RuntimeError("Interior room produced no visible meshes: " + location_id)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in meshes:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    bpy.ops.object.join()
+    room = bpy.context.object
+    room.name = "EOTR_INTERIOR_" + location_id.replace(".", "_")
+    room.data.name = room.name + "_Mesh"
+    room["eotr_asset_role"] = "Original walkable regional interior room"
+    room["eotr_interior_id"] = location_id
+    room["eotr_interior_kind"] = kind
+    room["eotr_interior_width"] = 18.0
+    room["eotr_interior_depth"] = 16.0
+    room["eotr_collision_policy"] = "Godot generates static trimesh collision from this visible room mesh"
+    return room
+
+
+def build_region_interior_kit(region_id, short_name, collection, materials):
+    """Create every walkable room assigned to one region."""
+    created = []
+    definitions = [item for item in INTERIOR_LOCATIONS if item[0] == region_id]
+    if len(definitions) < 3:
+        raise RuntimeError(f"Region '{region_id}' has fewer than three interiors.")
+    for _region, location_id, kind, center_x, center_z in definitions:
+        created.append(build_interior_structure(
+            region_id, location_id, kind, (center_x, center_z), materials, collection))
+    return created
+
+
+
 def add_biome_microdetail(region_id, collection, materials, rng, count=108):
     """Adds lightweight, non-interactive close-range scatter while preserving authored landmarks."""
     stone, shadow, energy, metal, accent, ground, foliage, wood = materials
@@ -1517,6 +1794,62 @@ def main():
             raise RuntimeError(f"Landmark POI count mismatch for {region_id}.")
         print(f"EOTR_LANDMARK_KIT_BUILT {region_id}: {len(poi_ids)} POIs")
 
+    # Build five additive interior libraries (16 walkable rooms) and keep each
+    # room addressable by the same MapLocation ID used by the runtime portals.
+    interior_kits = []
+    interior_short_names = {
+        "verdant_reach": "VerdantReach",
+        "ember_scar": "EmberScar",
+        "frostveil": "Frostveil",
+        "drowned_mire": "DrownedMire",
+        "hollow_citadel": "HollowCitadel",
+    }
+    for interior_index, region_id in enumerate(MATERIAL_LIBRARY):
+        short_name = interior_short_names[region_id]
+        stone_color = (*MATERIAL_LIBRARY[region_id]["stone"][0], 1.0)
+        crystal_color = (*MATERIAL_LIBRARY[region_id]["crystal"][0], 1.0)
+        metal_color = (*MATERIAL_LIBRARY[region_id]["metal"][0], 1.0)
+        shadow_color = tuple(channel * .46 for channel in stone_color[:3]) + (1.0,)
+        room_materials = region_materials(
+            region_id, short_name, stone_color, crystal_color, shadow_color,
+            crystal_color, metal_color, texture_lookup)
+        room_collection = make_collection("EOTR_RegionalInteriors_" + short_name)
+        room_objects = build_region_interior_kit(
+            region_id, short_name, room_collection, room_materials)
+        region_dir = output / region_id
+        region_dir.mkdir(parents=True, exist_ok=True)
+        interior_path = region_dir / f"EOTR_{short_name}_Interiors.fbx"
+        export_fbx_collection(interior_path, room_objects)
+        interior_ids = [item[1] for item in INTERIOR_LOCATIONS if item[0] == region_id]
+        vertices = sum(len(obj.data.vertices) for obj in room_objects)
+        triangles = sum(
+            sum(len(poly.vertices) - 2 for poly in obj.data.polygons)
+            for obj in room_objects
+        )
+        asset = {
+            "name": interior_path.stem,
+            "path": f"{region_id}/{interior_path.name}",
+            "type": "interior-kit",
+            "region": region_id,
+            "interior_count": len(room_objects),
+            "interior_ids": interior_ids,
+            "vertices": vertices,
+            "triangles": triangles,
+            "sha256": sha256(interior_path),
+        }
+        records.append(asset)
+        interior_kits.append({
+            "region_id": region_id,
+            "path": asset["path"],
+            "interior_count": len(interior_ids),
+            "interior_ids": interior_ids,
+            "vertices": vertices,
+            "triangles": triangles,
+        })
+        if len(room_objects) != len(interior_ids):
+            raise RuntimeError(f"Interior room count mismatch for {region_id}.")
+        print(f"EOTR_INTERIOR_KIT_BUILT {region_id}: {len(interior_ids)} walkable interiors")
+
     expansion_blend=source_dir/"EOTR_Region_Expansion_Source.blend"
     if hasattr(bpy.context.preferences.filepaths,"save_version"):
         bpy.context.preferences.filepaths.save_version=0
@@ -1534,6 +1867,7 @@ def main():
         "license":"Original procedural region geometry appended in this repository; no external art assets used.",
         "regions":source_assets,
         "landmark_kits":landmark_kits,
+        "interior_kits":interior_kits,
         "assets":records,
         "textures":texture_records,
         "source_blend":{
@@ -1544,8 +1878,8 @@ def main():
     }
     manifest_path=output/"EOTR_Region_Expansion_Manifest.json"
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    if len(records)!=21:
-        raise RuntimeError(f"Expected 21 regional FBX files (16 environment/collision + 5 landmark kits); got {len(records)}.")
+    if len(records)!=26:
+        raise RuntimeError(f"Expected 26 regional FBX files (16 environment/collision + 5 landmark kits + 5 interior kits); got {len(records)}.")
     for item in records:
         path=output/item["path"]
         if not path.is_file() or path.stat().st_size<4096 or sha256(path)!=item["sha256"]:
@@ -1557,7 +1891,7 @@ def main():
         if not path.is_file() or path.stat().st_size < 1024 or sha256(path) != item["sha256"]:
             raise RuntimeError("PBR texture failed integrity validation: " + str(path))
     print("EOTR_REGION_EXPANSION_OK")
-    print("Regional FBX count (environment, collision and landmark kits):",len(records))
+    print("Regional FBX count (environment, collision, landmarks and interiors):",len(records))
     print("Mobile PBR texture map count:",len(texture_records))
     print("Expansion source:",expansion_blend)
     print("Manifest:",manifest_path)

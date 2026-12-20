@@ -361,6 +361,37 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
                 });
                 AddChild(shrine);
             }
+
+            if (WorldInteriorCatalog.TryGetByLocation(location.Id, out WorldInteriorDefinition interior))
+            {
+                var entryPortal = new WorldInteriorPortal
+                {
+                    Name = "InteriorEntry_" + location.Id.Replace('.', '_'),
+                    InteriorId = interior.Id,
+                    IsExitPortal = false,
+                    Position = location.TravelPosition
+                };
+                entryPortal.AddChild(new CollisionShape3D
+                {
+                    Name = "InteriorEntryInteractionShape",
+                    Shape = new BoxShape3D { Size = new Vector3(2.0f, 2.4f, 2.0f) }
+                });
+                AddChild(entryPortal);
+
+                var exitPortal = new WorldInteriorPortal
+                {
+                    Name = "InteriorExit_" + location.Id.Replace('.', '_'),
+                    InteriorId = interior.Id,
+                    IsExitPortal = true,
+                    Position = interior.ExitPortalPosition
+                };
+                exitPortal.AddChild(new CollisionShape3D
+                {
+                    Name = "InteriorExitInteractionShape",
+                    Shape = new BoxShape3D { Size = new Vector3(2.2f, 2.4f, 1.8f) }
+                });
+                AddChild(exitPortal);
+            }
         }
     }
 

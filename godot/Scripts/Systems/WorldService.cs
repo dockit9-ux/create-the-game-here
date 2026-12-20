@@ -28,7 +28,8 @@ public partial class WorldService : Node
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(r => r.Id == id);
-        if (region is null || !HasOriginalEnvironment(id) ||
+        if (!string.IsNullOrEmpty(WorldPersistentState.Instance.ActiveInteriorId) ||
+            region is null || !HasOriginalEnvironment(id) ||
             GameState.Instance.Level < region.UnlockLevel) return false;
         bool added = DiscoveredRegions.Add(id);
         if (added) SaveService.Instance.RequestAutosave();
@@ -68,6 +69,8 @@ public partial class WorldService : Node
     public void CommitRegionTransition(string regionId, Vector3 spawnPosition)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
+        if (!string.IsNullOrEmpty(WorldPersistentState.Instance.ActiveInteriorId))
+            throw new InvalidOperationException("Cannot transition regions while the player is inside an interior.");
         if (!GameCatalog.Regions.Any(region => region.Id == id) ||
             !HasOriginalEnvironment(id))
             throw new InvalidOperationException($"Cannot commit unavailable region '{id}'.");
@@ -157,7 +160,8 @@ public partial class WorldService : Node
     public bool FastTravel(string regionId, Vector3 spawnPosition)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
-        if (!DiscoveredRegions.Contains(id) || !HasOriginalEnvironment(id) ||
+        if (!string.IsNullOrEmpty(WorldPersistentState.Instance.ActiveInteriorId) ||
+            !DiscoveredRegions.Contains(id) || !HasOriginalEnvironment(id) ||
             !HasFastTravelShrineInRegion(id))
             return false;
 

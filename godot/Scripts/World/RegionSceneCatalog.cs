@@ -104,10 +104,13 @@ public static class RegionSceneCatalog
 
         string landmarkPath =
             $"res://art/regions/{definition.Id}/{definition.SourcePrefix}_Landmarks.fbx";
+        string interiorPath =
+            $"res://art/regions/{definition.Id}/{definition.SourcePrefix}_Interiors.fbx";
 
         return required.All(name =>
             ResourceLoader.Exists(definition.SourceFolder + name)) &&
             ResourceLoader.Exists(landmarkPath, "PackedScene") &&
+            ResourceLoader.Exists(interiorPath, "PackedScene") &&
             ResourceLoader.Exists(definition.ArtScenePath, "PackedScene") &&
             EchoesOfTheRift.Systems.MobilePbrMaterialFactory.HasCompleteTextureLibrary(definition.Id);
     }

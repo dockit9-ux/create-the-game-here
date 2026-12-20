@@ -179,10 +179,12 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn('shutil.copy2(source, destination)', workflow)
         self.assertIn("EOTR_Art_Source.blend", workflow)
         self.assertIn("source_master_was_modified", workflow)
-        self.assertIn('assert len(manifest["assets"]) == 21', workflow)
+        self.assertIn('assert len(manifest["assets"]) == 26', workflow)
         self.assertIn('item["type"] == "landmark-kit"', workflow)
         self.assertIn('item["poi_count"] >= 7', workflow)
         self.assertIn('len(landmark_assets) == 5', workflow)
+        self.assertIn('len(interior_assets) == 5', workflow)
+        self.assertIn('item["type"] == "interior-kit"', workflow)
 
     def test_blender_landmark_inventory_covers_all_36_catalogued_map_locations(self):
         source = read("Tools/Blender/generate_region_expansions.py")
@@ -221,6 +223,66 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("ValidateLandmarkKit", post_import)
         self.assertIn("_Landmarks.fbx", catalog)
         self.assertIn("eotr_landmark_poi_count", pipeline)
+
+
+
+    def test_sixteen_walkable_interiors_match_world_map_locations(self):
+        source = read("Tools/Blender/generate_region_expansions.py")
+        game_catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        interior_catalog = read("godot/Scripts/World/WorldInteriorCatalog.cs")
+        tree = ast.parse(source)
+        assignment = next(
+            node for node in tree.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "INTERIOR_LOCATIONS"
+                    for target in node.targets)
+        )
+        interiors = ast.literal_eval(assignment.value)
+        interior_ids = [item[1] for item in interiors]
+        self.assertEqual(len(interiors), 16)
+        self.assertEqual(len(set(interior_ids)), 16)
+        expected_counts = {
+            "verdant_reach": 4, "ember_scar": 3, "frostveil": 3,
+            "drowned_mire": 3, "hollow_citadel": 3,
+        }
+        for region, expected in expected_counts.items():
+            self.assertEqual(sum(1 for item in interiors if item[0] == region), expected)
+        for interior_id in interior_ids:
+            self.assertIn(f'"{interior_id}"', game_catalog)
+            self.assertIn(f'new("{interior_id}"', interior_catalog)
+        self.assertIn("build_region_interior_kit", source)
+        self.assertIn("build_interior_structure", source)
+        self.assertIn("eotr_interior_id", source)
+        self.assertIn("eotr_interior_kind", source)
+        self.assertIn("EOTR_INTERIOR_", source)
+
+    def test_interiors_are_integrated_with_portals_save_state_and_static_collision(self):
+        source = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        region_catalog = read("godot/Scripts/World/RegionSceneCatalog.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        portal = read("godot/Scripts/World/WorldInteriorPortal.cs")
+        persistent = read("godot/Scripts/Systems/WorldPersistentState.cs")
+        world = read("godot/Scripts/Systems/WorldService.cs")
+        tests = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("AddOriginalInteriorKit", source)
+        self.assertIn("CreateOriginalInteriorColliders", source)
+        self.assertIn('"_Interiors.fbx"', source)
+        self.assertIn("region_interiors", post_import)
+        self.assertIn("ValidateInteriorKit", post_import)
+        self.assertIn("_Interiors.fbx", region_catalog)
+        self.assertIn("WorldInteriorPortal", builder)
+        self.assertIn("ExitPortalPosition", builder)
+        self.assertIn("TryEnterInterior", portal)
+        self.assertIn("TryExitInterior", portal)
+        self.assertIn("TryEnterInterior", persistent)
+        self.assertIn("TryExitInterior", persistent)
+        self.assertIn("InteriorReturnPosition", persistent)
+        self.assertIn("float[]", persistent)
+        self.assertIn("ActiveInteriorId", world)
+        self.assertIn("OriginalWalkableInteriors", tests)
+        self.assertIn("InteriorTrimeshCollision", tests)
+        self.assertIn("interiorRoomMeshCount", tests)
 
     def test_runtime_acceptance_checks_texture_library_and_material_categories(self):
         tests = read("godot/Scripts/Tests/TestRunner.cs")

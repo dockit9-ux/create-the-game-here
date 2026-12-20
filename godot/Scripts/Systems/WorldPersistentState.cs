@@ -11,6 +11,10 @@ public partial class WorldPersistentState : Node
     public HashSet<string> DestroyedObjectIds { get; set; } = new();
     public HashSet<string> CollectedWorldDropIds { get; set; } = new();
     public HashSet<string> ClearedEncounterIds { get; set; } = new();
+    public HashSet<string> VisitedInteriorIds { get; set; } = new();
+    public string ActiveInteriorId { get; private set; } = "";
+    public string InteriorRegionId { get; private set; } = "";
+    public Vector3 InteriorReturnPosition { get; private set; } = Vector3.Zero;
 
     public override void _EnterTree() => Instance = this;
     public bool IsCacheOpened(string id) => OpenedCacheIds.Contains(id);
@@ -34,13 +38,37 @@ public partial class WorldPersistentState : Node
         ActivatedMechanismIds = ActivatedMechanismIds.ToArray(),
         DestroyedObjectIds = DestroyedObjectIds.ToArray(),
         CollectedWorldDropIds = CollectedWorldDropIds.ToArray(),
-        ClearedEncounterIds = ClearedEncounterIds.ToArray()
+        ClearedEncounterIds = ClearedEncounterIds.ToArray(),
+        VisitedInteriorIds = VisitedInteriorIds.ToArray(),
+        ActiveInteriorId = ActiveInteriorId,
+        InteriorRegionId = InteriorRegionId,
+        InteriorReturnPosition = [InteriorReturnPosition.X, InteriorReturnPosition.Y, InteriorReturnPosition.Z]
     };
 
-    public void Restore(WorldObjectSnapshot snapshot) => RestoreLegacy(
-        snapshot.OpenedCacheIds ?? [], snapshot.OpenedDoorIds ?? [],
-        snapshot.ActivatedMechanismIds ?? [], snapshot.DestroyedObjectIds ?? [],
-        snapshot.CollectedWorldDropIds ?? [], snapshot.ClearedEncounterIds ?? []);
+    public void Restore(WorldObjectSnapshot snapshot)
+    {
+        RestoreLegacy(
+            snapshot.OpenedCacheIds ?? [], snapshot.OpenedDoorIds ?? [],
+            snapshot.ActivatedMechanismIds ?? [], snapshot.DestroyedObjectIds ?? [],
+            snapshot.CollectedWorldDropIds ?? [], snapshot.ClearedEncounterIds ?? []);
+
+        VisitedInteriorIds = Clean(snapshot.VisitedInteriorIds);
+        ActiveInteriorId = snapshot.ActiveInteriorId ?? "";
+        InteriorRegionId = snapshot.InteriorRegionId ?? "";
+        float[]? position = snapshot.InteriorReturnPosition;
+        InteriorReturnPosition = position is { Length: >= 3 }
+            ? new Vector3(position[0], position[1], position[2])
+            : Vector3.Zero;
+
+        // Invalid or legacy room IDs must never strand a player away from the map.
+        if (!string.IsNullOrEmpty(ActiveInteriorId) &&
+            !EchoesOfTheRift.World.WorldInteriorCatalog.TryGet(ActiveInteriorId, out _))
+        {
+            ActiveInteriorId = "";
+            InteriorRegionId = "";
+            InteriorReturnPosition = Vector3.Zero;
+        }
+    }
 
     public void RestoreLegacy(string[] caches, string[] doors, string[] mechanisms,
         string[] destroyedObjects, string[] collectedDrops, string[]? clearedEncounters = null)
@@ -51,6 +79,40 @@ public partial class WorldPersistentState : Node
         DestroyedObjectIds = Clean(destroyedObjects);
         CollectedWorldDropIds = Clean(collectedDrops);
         ClearedEncounterIds = Clean(clearedEncounters);
+        VisitedInteriorIds = new HashSet<string>(StringComparer.Ordinal);
+        ActiveInteriorId = "";
+        InteriorRegionId = "";
+        InteriorReturnPosition = Vector3.Zero;
+    }
+
+    public bool TryEnterInterior(string interiorId, string regionId, Vector3 returnPosition)
+    {
+        if (!EchoesOfTheRift.World.WorldInteriorCatalog.TryGet(interiorId, out var definition) ||
+            definition.RegionId != regionId ||
+            !string.IsNullOrEmpty(ActiveInteriorId))
+            return false;
+
+        ActiveInteriorId = interiorId;
+        InteriorRegionId = regionId;
+        InteriorReturnPosition = returnPosition;
+        VisitedInteriorIds.Add(interiorId);
+        SaveService.Instance.RequestAutosave();
+        return true;
+    }
+
+    public bool TryExitInterior(string interiorId, out Vector3 returnPosition)
+    {
+        returnPosition = Vector3.Zero;
+        if (string.IsNullOrEmpty(ActiveInteriorId) ||
+            !string.Equals(ActiveInteriorId, interiorId, StringComparison.Ordinal))
+            return false;
+
+        returnPosition = InteriorReturnPosition;
+        ActiveInteriorId = "";
+        InteriorRegionId = "";
+        InteriorReturnPosition = Vector3.Zero;
+        SaveService.Instance.RequestAutosave();
+        return true;
     }
 
     private static bool Mark(HashSet<string> set, string id)
@@ -71,4 +133,8 @@ public sealed class WorldObjectSnapshot
     public string[]? DestroyedObjectIds { get; set; } = [];
     public string[]? CollectedWorldDropIds { get; set; } = [];
     public string[]? ClearedEncounterIds { get; set; } = [];
+    public string[]? VisitedInteriorIds { get; set; } = [];
+    public string? ActiveInteriorId { get; set; } = "";
+    public string? InteriorRegionId { get; set; } = "";
+    public float[]? InteriorReturnPosition { get; set; } = [];
 }

@@ -58,6 +58,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             ApplyTerrainCollisionProfile(scene);
         else if (profile == "region_landmarks")
             ValidateLandmarkKit(scene);
+        else if (profile == "region_interiors")
+            ValidateInteriorKit(scene);
     }
 
     private static string ResolveProfile(string sourcePath)
@@ -97,6 +99,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 return "terrain_collision";
             if (fileName.EndsWith("_Landmarks", StringComparison.OrdinalIgnoreCase))
                 return "region_landmarks";
+            if (fileName.EndsWith("_Interiors", StringComparison.OrdinalIgnoreCase))
+                return "region_interiors";
         }
 
         if (sourcePath.StartsWith("res://art/enemies/", StringComparison.Ordinal))
@@ -126,6 +130,24 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             GD.PushError(
                 $"Original landmark FBX failed POI acceptance: " +
                 $"visible meshes={meshes.Length}, named POIs={namedPoiMeshes}; expected at least 7.");
+        }
+    }
+
+    private static void ValidateInteriorKit(Node root)
+    {
+        MeshInstance3D[] meshes = Descendants<MeshInstance3D>(root)
+            .Where(mesh => mesh.Mesh is not null)
+            .ToArray();
+        int namedRooms = meshes.Count(mesh =>
+            mesh.Name.ToString().StartsWith("EOTR_INTERIOR_", StringComparison.Ordinal));
+
+        root.SetMeta("eotr_interior_mesh_count", meshes.Length);
+        root.SetMeta("eotr_interior_room_count", namedRooms);
+        if (namedRooms < 3 || namedRooms != meshes.Length)
+        {
+            GD.PushError(
+                $"Original interior FBX failed room acceptance: " +
+                $"visible meshes={meshes.Length}, named rooms={namedRooms}; expected at least 3 named rooms.");
         }
     }
 

@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using EchoesOfTheRift.Combat;
 using EchoesOfTheRift.Core;
 using EchoesOfTheRift.Systems;
+using EchoesOfTheRift.World;
 
 namespace EchoesOfTheRift.Tests;
 
@@ -341,13 +342,13 @@ public partial class TestRunner : Node
             WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
             "hollow_citadel_has_original_assets_and_authored_runtime_scene");
 
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_Art.tscn"),
+        Check(TestGeneratedRegionArt("ember_scar", "res://scenes/generated/regions/EOTR_EmberScar_Art.tscn"),
             "generated_ember_scar_contains_lods_and_original_collision");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_Art.tscn"),
+        Check(TestGeneratedRegionArt("frostveil", "res://scenes/generated/regions/EOTR_Frostveil_Art.tscn"),
             "generated_frostveil_contains_lods_and_original_collision");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_Art.tscn"),
+        Check(TestGeneratedRegionArt("drowned_mire", "res://scenes/generated/regions/EOTR_DrownedMire_Art.tscn"),
             "generated_drowned_mire_contains_lods_and_original_collision");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn"),
+        Check(TestGeneratedRegionArt("hollow_citadel", "res://scenes/generated/regions/EOTR_HollowCitadel_Art.tscn"),
             "generated_hollow_citadel_contains_lods_and_original_collision");
 
         Check(await TestMobilePbrMaterialApplicationAsync(
@@ -707,7 +708,7 @@ public partial class TestRunner : Node
             "generated_astral_scene_is_loadable");
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftSovereign.tscn"),
             "generated_sovereign_scene_is_loadable");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
+        Check(TestGeneratedRegionArt("verdant_reach", "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
             "generated_verdant_scene_contains_three_lods_and_original_collision");
         Check(await TestMobilePbrMaterialApplicationAsync(
             "verdant_reach", "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
@@ -1871,7 +1872,7 @@ public partial class TestRunner : Node
         }
     }
 
-    private bool TestGeneratedRegionArt(string path)
+    private bool TestGeneratedRegionArt(string regionId, string path)
     {
         PackedScene? packed = GD.Load<PackedScene>(path);
         if (packed is null || !packed.CanInstantiate())
@@ -1891,6 +1892,10 @@ public partial class TestRunner : Node
         int landmarkStaticBodyCount = 0;
         int landmarkCollisionShapeCount = 0;
         bool landmarkRoot = false;
+        int interiorRoomMeshCount = 0;
+        int interiorStaticBodyCount = 0;
+        int interiorCollisionShapeCount = 0;
+        bool interiorRoot = false;
         bool lod0 = false;
         bool lod1 = false;
         bool lod2 = false;
@@ -1916,6 +1921,17 @@ public partial class TestRunner : Node
                 landmarkStaticBodyCount++;
             if (nodeType == "CollisionShape3D" && nodeName == "LandmarkTrimeshCollision")
                 landmarkCollisionShapeCount++;
+
+            if (nodeName == "OriginalWalkableInteriors")
+                interiorRoot = true;
+            if (nodeType == "MeshInstance3D" &&
+                nodeName.StartsWith("EOTR_INTERIOR_", StringComparison.Ordinal))
+                interiorRoomMeshCount++;
+            if (nodeType == "StaticBody3D" &&
+                nodeName.EndsWith("_InteriorStaticBody", StringComparison.Ordinal))
+                interiorStaticBodyCount++;
+            if (nodeType == "CollisionShape3D" && nodeName == "InteriorTrimeshCollision")
+                interiorCollisionShapeCount++;
 
             // Godot omits default-valued serialized properties such as
             // visibility_range_begin = 0 on LOD0. Scene node identity is the
@@ -1943,13 +1959,19 @@ public partial class TestRunner : Node
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, " +
             $"collisionShapes={collisionShapeCount}, POIs={landmarkPoiMeshCount}, " +
             $"landmarkBodies={landmarkStaticBodyCount}, landmarkShapes={landmarkCollisionShapeCount}, " +
+            $"interiorRooms={interiorRoomMeshCount}, interiorBodies={interiorStaticBodyCount}, " +
+            $"interiorShapes={interiorCollisionShapeCount}, interiorRoot={interiorRoot}, " +
             $"landmarkRoot={landmarkRoot}, lod0={lod0}, lod1={lod1}, lod2={lod2}");
 
         return geometryCount >= 4 && staticBodyCount > 0 &&
             collisionShapeCount > 0 && lod0 && lod1 && lod2 &&
             landmarkRoot && landmarkPoiMeshCount >= 7 &&
             landmarkStaticBodyCount >= landmarkPoiMeshCount &&
-            landmarkCollisionShapeCount >= landmarkPoiMeshCount;
+            landmarkCollisionShapeCount >= landmarkPoiMeshCount &&
+            interiorRoot &&
+            interiorRoomMeshCount == WorldInteriorCatalog.ForRegion(regionId).Count &&
+            interiorStaticBodyCount >= interiorRoomMeshCount &&
+            interiorCollisionShapeCount >= interiorRoomMeshCount;
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node

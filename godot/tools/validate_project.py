@@ -98,10 +98,10 @@ def main() -> None:
         "Scripts/Actors/EnergyProjectile.cs", "Scripts/Systems/CombatController.cs",
         "Scripts/Systems/MobilePerformanceProfile.cs", "Scripts/Systems/RuntimeObjectPool.cs",
         "Scripts/Systems/TransformationController.cs", "Scripts/Systems/TargetLockController.cs",
-        "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs",
+        "Scripts/Systems/EquipmentService.cs", "Scripts/Systems/WorldPersistentState.cs", "Scripts/World/WorldInteriorCatalog.cs", "Scripts/World/WorldInteriorPortal.cs",
         "Scripts/Systems/CraftingService.cs", "Scripts/Systems/ShopService.cs",
         "Scripts/World/AmbientVillagerWanderBehaviour.cs",
-        "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs",
+        "Scripts/World/WorldBuilder.cs", "Scripts/World/WorldLocationTrigger.cs", "Scripts/World/WorldInteriorPortal.cs", "Scripts/World/WorldInteriorCatalog.cs",
         "Scripts/World/EnvironmentalHazard.cs", "Scripts/World/WorldDestructible.cs",
         "Scripts/World/NpcDialogueController.cs", "Scripts/UI/MobileControls.cs",
         "Scripts/UI/GameplayHud.cs", "Scripts/UI/MainMenuController.cs",
@@ -150,6 +150,31 @@ def main() -> None:
         landmark = ROOT / "art/regions" / region_id / f"EOTR_{short_name}_Landmarks.fbx"
         require(landmark.is_file() and landmark.stat().st_size > 4096,
                 f"visible landmark FBX exists for {region_id}")
+
+    interior_regions = landmark_regions
+    for region_id, short_name in interior_regions.items():
+        interiors = ROOT / "art/regions" / region_id / f"EOTR_{short_name}_Interiors.fbx"
+        require(interiors.is_file() and interiors.stat().st_size > 4096,
+                f"walkable interior FBX exists for {region_id}")
+
+    interior_catalog = (ROOT / "Scripts/World/WorldInteriorCatalog.cs").read_text(encoding="utf-8")
+    interior_portal = (ROOT / "Scripts/World/WorldInteriorPortal.cs").read_text(encoding="utf-8")
+    persistent_state = (ROOT / "Scripts/Systems/WorldPersistentState.cs").read_text(encoding="utf-8")
+    require("AddOriginalInteriorKit" in art_pipeline and
+            "CreateOriginalInteriorColliders" in art_pipeline,
+            "all five region scenes integrate original room meshes with static collision")
+    require("_Interiors.fbx" in region_catalog and "region_interiors" in post_import,
+            "region readiness and FBX post-import validation require interior room assets")
+    require("TryEnterInterior" in interior_portal and "TryExitInterior" in interior_portal,
+            "interior portals support both entering and returning outdoors")
+    require("ActiveInteriorId" in persistent_state and
+            "InteriorReturnPosition" in persistent_state and
+            "VisitedInteriorIds" in persistent_state,
+            "interior occupancy and return position are persisted in world saves")
+    require("InteriorPortal" in world_builder and "ExitPortalPosition" in world_builder,
+            "region world builder creates paired entry and exit portals")
+    require("INTERIOR_" in interior_catalog and "loc.citadel.ashen_archive" in interior_catalog,
+            "five-region walkable interior catalogue is present")
 
     # The Godot runtime is C#; Blender and source scripts remain preserved but never run in CI.
     for path in (ROOT / "Scripts").rglob("*.gd"):

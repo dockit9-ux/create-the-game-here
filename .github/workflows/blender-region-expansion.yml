@@ -186,7 +186,7 @@ jobs:
           print("Verified 10 enemy rigs, 5 boss rigs, 13 NPC rigs, 5 merchant rigs, 33 FBX files and all hashes.")
           PY
 
-      - name: Validate all 21 regional FBX assets, landmark IDs and hashes
+      - name: Validate all 26 regional FBX assets, landmark and interior IDs and hashes
         shell: bash
         run: |
           set -euo pipefail
@@ -201,7 +201,7 @@ jobs:
           expected = {"ember_scar", "frostveil", "drowned_mire", "hollow_citadel"}
           regions = {item["region_id"] for item in manifest["regions"]}
           assert regions == expected, regions
-          assert len(manifest["assets"]) == 21, len(manifest["assets"])
+          assert len(manifest["assets"]) == 26, len(manifest["assets"])
           authored_regions = {item["region_id"]: item for item in manifest["regions"]}
           assert authored_regions["ember_scar"]["foliage_card_mesh_count"] == 18
           assert authored_regions["ember_scar"]["foliage_card_count"] == 108
@@ -214,10 +214,11 @@ jobs:
 
           for region in expected:
               assets = [item for item in manifest["assets"] if item.get("region") == region]
-              assert len(assets) == 5, (region, len(assets))
+              assert len(assets) == 6, (region, len(assets))
               assert {item.get("lod") for item in assets if item["type"] == "static-environment"} == {"LOD0", "LOD1", "LOD2"}
               assert len([item for item in assets if item["type"] == "terrain-collider"]) == 1
               assert len([item for item in assets if item["type"] == "landmark-kit"]) == 1
+              assert len([item for item in assets if item["type"] == "interior-kit"]) == 1
 
           landmark_assets = [item for item in manifest["assets"] if item["type"] == "landmark-kit"]
           assert len(landmark_assets) == 5, len(landmark_assets)
@@ -228,6 +229,21 @@ jobs:
               assert item["poi_count"] >= 7, item
               assert len(item["poi_ids"]) == item["poi_count"], item
               assert item["vertices"] >= 500 and item["triangles"] >= 500, item
+
+          interior_assets = [item for item in manifest["assets"] if item["type"] == "interior-kit"]
+          assert len(interior_assets) == 5, len(interior_assets)
+          assert {item["region"] for item in interior_assets} == {
+              "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"
+          }
+          assert len(manifest["interior_kits"]) == 5
+          total_interiors = 0
+          for item in interior_assets:
+              assert item["interior_count"] >= 3, item
+              assert len(item["interior_ids"]) == item["interior_count"], item
+              assert len(set(item["interior_ids"])) == item["interior_count"], item
+              assert item["vertices"] >= 1000 and item["triangles"] >= 1000, item
+              total_interiors += item["interior_count"]
+          assert total_interiors == 16, total_interiors
 
           for item in manifest["assets"]:
               output = root / item["path"]
@@ -246,9 +262,12 @@ jobs:
               elif item["type"] == "terrain-collider":
                   assert item["vertices"] >= 2000, item
                   assert item["triangles"] >= 3000, item
-              else:
-                  assert item["type"] == "landmark-kit", item
+              elif item["type"] == "landmark-kit":
                   assert item["vertices"] >= 500 and item["triangles"] >= 500, item
+              else:
+                  assert item["type"] == "interior-kit", item
+                  assert item["interior_count"] >= 3, item
+                  assert item["vertices"] >= 1000 and item["triangles"] >= 1000, item
 
           textures = manifest.get("textures", [])
           assert len(textures) == 120, len(textures)
@@ -293,7 +312,7 @@ jobs:
               path = Path("Assets/EchoesOfTheRift/Art/Generated") / item["path"]
               assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], path
 
-          print("Validated four environment expansions, five POI landmark kits, 21 regional FBX exports and both Blender source masters.")
+          print("Validated four environment expansions, five POI landmark kits, 16 walkable interiors, 26 regional FBX exports and both Blender source masters.")
           PY
 
       - name: Copy only the new regional sources into Godot
@@ -317,7 +336,7 @@ jobs:
           for region in manifest["regions"]:
               (destination_root / region["region_id"]).mkdir(parents=True, exist_ok=True)
 
-          print("Copied the four new environment batches and five POI landmark kits into Godot.")
+          print("Copied four environment batches, five POI landmark kits and five walkable interior libraries into Godot.")
           PY
 
       - name: Copy only new regional and actor FBX batches into Godot
@@ -355,7 +374,7 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(source, destination)
 
-          print("Copied 21 regional FBX files (including five POI landmark kits) and 33 rigged actor FBX files, plus 120 mobile PBR maps for all five biomes, into Godot.")
+          print("Copied 26 regional FBX files (including five POI landmark kits and five walkable interior kits) and 33 rigged actor FBX files, plus 120 mobile PBR maps for all five biomes, into Godot.")
           PY
 
       - name: Run repository and source-preservation checks
@@ -386,7 +405,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "art: add five-region landmark architecture kits"
+          git commit -m "art: add five-region landmark and walkable interior kits"
           git fetch origin "$GITHUB_REF_NAME"
           git rebase "origin/$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
