@@ -112,23 +112,23 @@ public static class RegionPopulationCatalog
         {
             ["verdant_reach"] =
             [
-                new("merchant.verdant.lina", "herbalist", "لينا العشّابة", "Lina, Herbalist", new(1.1f, .45f, -.4f))
+                new("merchant.verdant.lina", "herbalist", "لينا العشّابة", "Lina, Herbalist", new(280f, .45f, 274.3f))
             ],
             ["ember_scar"] =
             [
-                new("merchant.ember.tarek", "blacksmith", "طارق حدّاد الرماد", "Tarek, Ashfall Blacksmith", new(1.1f, .45f, -.4f))
+                new("merchant.ember.tarek", "blacksmith", "طارق حدّاد الرماد", "Tarek, Ashfall Blacksmith", new(424.2f, .45f, 219.2f))
             ],
             ["frostveil"] =
             [
-                new("merchant.frost.edda", "trader", "إدّا تاجرة الصقيع", "Edda, Frostholm Trader", new(1.1f, .45f, -.4f))
+                new("merchant.frost.edda", "trader", "إدّا تاجرة الصقيع", "Edda, Frostholm Trader", new(505.8f, .45f, 279.55f))
             ],
             ["drowned_mire"] =
             [
-                new("merchant.mire.nour", "herbalist", "نور عشّابة المستنقع", "Nour, Mire Herbalist", new(1.1f, .45f, -.4f))
+                new("merchant.mire.nour", "herbalist", "نور عشّابة المستنقع", "Nour, Mire Herbalist", new(646.9f, .45f, 276.2f))
             ],
             ["hollow_citadel"] =
             [
-                new("merchant.citadel.khal", "blacksmith", "خال حدّاد الحراسة", "Khal, Last Vigil Blacksmith", new(1.1f, .45f, -.4f))
+                new("merchant.citadel.khal", "blacksmith", "خال حدّاد الحراسة", "Khal, Last Vigil Blacksmith", new(780f, .45f, 278.6f))
             ]
         };
 

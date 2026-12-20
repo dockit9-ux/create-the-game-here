@@ -187,6 +187,15 @@ def main() -> None:
             "AddResourceVeinVisual" in activity_catalog and
             "CreateTrimeshShape" not in activity_catalog,
             "loot chests and harvestable resource nodes have independent visible gameplay meshes")
+    population_catalog = (ROOT / "Scripts/World/RegionPopulationCatalog.cs").read_text(encoding="utf-8")
+    require("ShopkeeperInteractable" in (ROOT / "Scripts/World/RegionPopulationComposer.cs").read_text(encoding="utf-8") and
+            "WorldInteriorActivityComposer" in activity_catalog and
+            "MerchantId" in activity_catalog,
+            "shops use the original rigged merchant interactable rather than a duplicate invisible seller")
+    for spawn in ("new(280f, .45f, 274.3f)", "new(424.2f, .45f, 219.2f)",
+                  "new(505.8f, .45f, 279.55f)", "new(646.9f, .45f, 276.2f)",
+                  "new(780f, .45f, 278.6f)"):
+        require(spawn in population_catalog, "original regional merchant is placed at its authored interior counter")
 
     # The Godot runtime is C#; Blender and source scripts remain preserved but never run in CI.
     for path in (ROOT / "Scripts").rglob("*.gd"):

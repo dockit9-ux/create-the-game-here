@@ -15,7 +15,8 @@ public sealed record WorldInteriorActivityDefinition(
     string ResourceNameEnglish = "Resource",
     string ShopkeeperRoleId = "trader",
     string ShopkeeperNameArabic = "التاجر",
-    string ShopkeeperNameEnglish = "Trader");
+    string ShopkeeperNameEnglish = "Trader",
+    string MerchantId = "");
 
 /// <summary>
 /// Persistent, data-driven activities bound to the furniture and fixtures
@@ -32,14 +33,14 @@ public static class WorldInteriorActivityCatalog
         new("loc.verdant.rootbound_cavern", "cache.ancient_supplies", WorldInteractable.InteractableKind.Chest, new(5.8f, .72f, -.5f), "item.greater_healing_herb", 1, 36),
         new("loc.verdant.watchtower", "cache.signal_keeper", WorldInteractable.InteractableKind.Chest, new(2.8f, .72f, -2.2f), "item.ancient_key", 1, 0),
         new("loc.verdant.watchtower", "vein.rift_shard", WorldInteractable.InteractableKind.Resource, new(-4.0f, .72f, 3.0f), "item.rift_shard", 1, 0, "شظية الصدع", "Rift Shard"),
-        new("loc.verdant.willowhaven", "merchant.lina", WorldInteractable.InteractableKind.Shopkeeper, new(0, .72f, -5.7f), ShopkeeperRoleId: "trader", ShopkeeperNameArabic: "لينا", ShopkeeperNameEnglish: "Lina"),
+        new("loc.verdant.willowhaven", "merchant.lina", WorldInteractable.InteractableKind.Shopkeeper, new(0, .72f, -5.7f), ShopkeeperRoleId: "herbalist", ShopkeeperNameArabic: "لينا", ShopkeeperNameEnglish: "Lina", MerchantId: "merchant.verdant.lina"),
 
         // Ember Scar: ore veins, anvil crafting, a working blacksmith and camp recovery.
         new("loc.ember.obsidian_mine", "vein.iron_ore", WorldInteractable.InteractableKind.Resource, new(-3.2f, .72f, 2.5f), "item.iron_ore", 3, 0, "خام الحديد", "Iron Ore"),
         new("loc.ember.obsidian_mine", "vein.ember_core", WorldInteractable.InteractableKind.Resource, new(5.0f, .72f, 3.8f), "item.ember_core", 1, 0, "قلب الجمر", "Ember Core"),
         new("loc.ember.obsidian_mine", "cache.miner", WorldInteractable.InteractableKind.Chest, new(4.0f, .72f, -5.5f), "item.rift_shard", 1, 42),
         new("loc.ember.ashen_forge", "crafting.anvil", WorldInteractable.InteractableKind.CraftingStation, new(-3.3f, .72f, -.4f)),
-        new("loc.ember.ashen_forge", "merchant.tarek", WorldInteractable.InteractableKind.Shopkeeper, new(4.2f, .72f, -.8f), ShopkeeperRoleId: "blacksmith", ShopkeeperNameArabic: "طارق", ShopkeeperNameEnglish: "Tarek"),
+        new("loc.ember.ashen_forge", "merchant.tarek", WorldInteractable.InteractableKind.Shopkeeper, new(4.2f, .72f, -.8f), ShopkeeperRoleId: "blacksmith", ShopkeeperNameArabic: "طارق", ShopkeeperNameEnglish: "Tarek", MerchantId: "merchant.ember.tarek"),
         new("loc.ember.ashen_forge", "cache.forge_stock", WorldInteractable.InteractableKind.Chest, new(0, .72f, -5.5f), "item.iron_ore", 2, 50),
         new("loc.ember.ashfall_camp", "campfire", WorldInteractable.InteractableKind.Campfire, new(0, .72f, 3.2f)),
         new("loc.ember.ashfall_camp", "cache.ashfall", WorldInteractable.InteractableKind.Chest, new(5.8f, .72f, -.45f), "item.ember_core", 1, 35),
@@ -50,7 +51,7 @@ public static class WorldInteriorActivityCatalog
         new("loc.frost.windward_observatory", "vein.frost_essence", WorldInteractable.InteractableKind.Resource, new(-3.6f, .72f, 1.2f), "item.frost_essence", 1, 0, "جوهر الصقيع", "Frost Essence"),
         new("loc.frost.windward_observatory", "cache.star_charts", WorldInteractable.InteractableKind.Chest, new(4.8f, .72f, -2.7f), "item.rift_shard", 2, 70),
         new("loc.frost.frostholm_refuge", "campfire", WorldInteractable.InteractableKind.Campfire, new(0, .72f, 3.2f)),
-        new("loc.frost.frostholm_refuge", "merchant.edda", WorldInteractable.InteractableKind.Shopkeeper, new(5.8f, .72f, -.45f), ShopkeeperRoleId: "herbalist", ShopkeeperNameArabic: "إيدا", ShopkeeperNameEnglish: "Edda"),
+        new("loc.frost.frostholm_refuge", "merchant.edda", WorldInteractable.InteractableKind.Shopkeeper, new(5.8f, .72f, -.45f), ShopkeeperRoleId: "trader", ShopkeeperNameArabic: "إيدا", ShopkeeperNameEnglish: "Edda", MerchantId: "merchant.frost.edda"),
 
         // Drowned Mire: salvaged ferry cargo, chapel relics and a local apothecary.
         new("loc.mire.sunken_ferry", "cache.ferry_manifest", WorldInteractable.InteractableKind.Chest, new(-4.5f, .72f, 4.2f), "item.rift_shard", 2, 58),
@@ -58,7 +59,7 @@ public static class WorldInteriorActivityCatalog
         new("loc.mire.drowned_chapel", "cache.chapel_reliquary", WorldInteractable.InteractableKind.Chest, new(0, .72f, -4.2f), "item.ancient_key", 1, 80),
         new("loc.mire.drowned_chapel", "vein.chapel_shard", WorldInteractable.InteractableKind.Resource, new(-3.0f, .72f, 3.0f), "item.rift_shard", 1, 0, "شظية الصدع", "Rift Shard"),
         new("loc.mire.reedwater_landing", "campfire", WorldInteractable.InteractableKind.Campfire, new(0, .72f, -6.5f)),
-        new("loc.mire.reedwater_landing", "merchant.nour", WorldInteractable.InteractableKind.Shopkeeper, new(6.9f, .72f, -3.8f), ShopkeeperRoleId: "herbalist", ShopkeeperNameArabic: "نور", ShopkeeperNameEnglish: "Nour"),
+        new("loc.mire.reedwater_landing", "merchant.nour", WorldInteractable.InteractableKind.Shopkeeper, new(6.9f, .72f, -3.8f), ShopkeeperRoleId: "herbalist", ShopkeeperNameArabic: "نور", ShopkeeperNameEnglish: "Nour", MerchantId: "merchant.mire.nour"),
 
         // Hollow Citadel: late-game materials, archive cache and final reliquary.
         new("loc.citadel.ashen_archive", "vein.archive_shard", WorldInteractable.InteractableKind.Resource, new(0, .72f, -1.3f), "item.rift_shard", 2, 0, "شظايا الصدع", "Rift Shards"),
@@ -66,6 +67,7 @@ public static class WorldInteriorActivityCatalog
         new("loc.citadel.void_vault", "cache.final_reliquary", WorldInteractable.InteractableKind.Chest, new(0, .72f, -4.0f), "item.riftsteel_ingot", 2, 180),
         new("loc.citadel.void_vault", "vein.void_shard", WorldInteractable.InteractableKind.Resource, new(-5.8f, .72f, 3.0f), "item.rift_shard", 2, 0, "شظايا الفراغ", "Void Shards"),
         new("loc.citadel.last_vigil", "campfire", WorldInteractable.InteractableKind.Campfire, new(0, .72f, 3.2f)),
+        new("loc.citadel.last_vigil", "merchant.khal", WorldInteractable.InteractableKind.Shopkeeper, new(0, .72f, -1.4f), ShopkeeperRoleId: "blacksmith", ShopkeeperNameArabic: "خال", ShopkeeperNameEnglish: "Khal", MerchantId: "merchant.citadel.khal"),
         new("loc.citadel.last_vigil", "cache.last_vigil", WorldInteractable.InteractableKind.Chest, new(5.8f, .72f, -.45f), "item.rift_elixir", 1, 110)
     ];
 
@@ -110,12 +112,21 @@ public static class WorldInteriorActivityCatalog
 
         foreach (WorldInteriorActivityDefinition item in Definitions)
         {
-            if (!WorldInteriorCatalog.TryGet(item.InteriorId, out _) ||
+            if (!WorldInteriorCatalog.TryGet(item.InteriorId, out WorldInteriorDefinition room) ||
                 ((item.Kind is WorldInteractable.InteractableKind.Chest or WorldInteractable.InteractableKind.Resource) &&
                  (string.IsNullOrWhiteSpace(item.ItemId) ||
                   !GameCatalog.Items.ContainsKey(GameCatalog.NormalizeItemId(item.ItemId)))))
             {
                 failure = $"Interior activity '{item.ActivityId}' references an unknown room or item.";
+                return false;
+            }
+
+            if (item.Kind == WorldInteractable.InteractableKind.Shopkeeper &&
+                (string.IsNullOrWhiteSpace(item.MerchantId) ||
+                 !RegionPopulationCatalog.ShopkeepersFor(room.RegionId)
+                    .Any(merchant => merchant.MerchantId == item.MerchantId)))
+            {
+                failure = $"Interior shop activity '{item.ActivityId}' has no matching original merchant rig.";
                 return false;
             }
         }
@@ -250,6 +261,11 @@ public static class WorldInteriorActivityComposer
         foreach (WorldInteriorActivityDefinition definition in WorldInteriorActivityCatalog.ForRegion(regionId))
         {
             if (!WorldInteriorCatalog.TryGet(definition.InteriorId, out WorldInteriorDefinition room))
+                continue;
+
+            // Merchant rig and interaction are composed from RegionPopulationCatalog
+            // using the original skinned FBX. Never create a second invisible seller.
+            if (definition.Kind == WorldInteractable.InteractableKind.Shopkeeper)
                 continue;
 
             var interactable = new WorldInteractable
