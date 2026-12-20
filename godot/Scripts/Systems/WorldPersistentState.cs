@@ -14,6 +14,7 @@ public partial class WorldPersistentState : Node
     public HashSet<string> CompletedRegionalCrisisIds { get; set; } = new();
     public HashSet<string> VisitedInteriorIds { get; set; } = new();
     public HashSet<string> CompletedDungeonIds { get; set; } = new();
+    public bool RiftConvergenceCompleted { get; private set; }
     public Dictionary<string, int> DungeonHighestFloorReached { get; set; } = new(StringComparer.Ordinal);
     public string ActiveInteriorId { get; private set; } = "";
     public string InteriorRegionId { get; private set; } = "";
@@ -30,6 +31,15 @@ public partial class WorldPersistentState : Node
     public bool IsEncounterCleared(string id) => ClearedEncounterIds.Contains(id);
     public bool IsRegionalCrisisCompleted(string id) => CompletedRegionalCrisisIds.Contains(id);
     public bool IsDungeonCompleted(string id) => CompletedDungeonIds.Contains(id);
+    public bool IsRiftConvergenceCompleted => RiftConvergenceCompleted;
+    public bool MarkRiftConvergenceCompleted()
+    {
+        if (RiftConvergenceCompleted)
+            return false;
+        RiftConvergenceCompleted = true;
+        SaveService.Instance.RequestAutosave();
+        return true;
+    }
 
     public bool MarkCacheOpened(string id) => Mark(OpenedCacheIds, id);
     public bool MarkDoorOpened(string id) => Mark(OpenedDoorIds, id);
@@ -56,6 +66,7 @@ public partial class WorldPersistentState : Node
         InteriorRegionId = InteriorRegionId,
         InteriorReturnPosition = [InteriorReturnPosition.X, InteriorReturnPosition.Y, InteriorReturnPosition.Z],
         CompletedDungeonIds = CompletedDungeonIds.ToArray(),
+        RiftConvergenceCompleted = RiftConvergenceCompleted,
         DungeonHighestFloorReached = new(DungeonHighestFloorReached, StringComparer.Ordinal),
         ActiveDungeonId = ActiveDungeonId,
         ActiveDungeonFloor = ActiveDungeonFloor
@@ -81,6 +92,8 @@ public partial class WorldPersistentState : Node
         InteriorReturnPosition = finiteReturnPosition
             ? new Vector3(position![0], position[1], position[2])
             : Vector3.Zero;
+
+        RiftConvergenceCompleted = snapshot.RiftConvergenceCompleted;
 
         CompletedDungeonIds = (snapshot.CompletedDungeonIds ?? [])
             .Where(id => EchoesOfTheRift.World.WorldDungeonCatalog.TryGet(id, out _))
@@ -136,6 +149,7 @@ public partial class WorldPersistentState : Node
         CompletedRegionalCrisisIds = new HashSet<string>(StringComparer.Ordinal);
         VisitedInteriorIds = new HashSet<string>(StringComparer.Ordinal);
         CompletedDungeonIds = new HashSet<string>(StringComparer.Ordinal);
+        RiftConvergenceCompleted = false;
         DungeonHighestFloorReached = new Dictionary<string, int>(StringComparer.Ordinal);
         ActiveInteriorId = "";
         InteriorRegionId = "";
@@ -247,6 +261,7 @@ public sealed class WorldObjectSnapshot
     public string? InteriorRegionId { get; set; } = "";
     public float[]? InteriorReturnPosition { get; set; } = [];
     public string[]? CompletedDungeonIds { get; set; } = [];
+    public bool RiftConvergenceCompleted { get; set; }
     public Dictionary<string, int>? DungeonHighestFloorReached { get; set; } = new(StringComparer.Ordinal);
     public string? ActiveDungeonId { get; set; } = "";
     public int ActiveDungeonFloor { get; set; }

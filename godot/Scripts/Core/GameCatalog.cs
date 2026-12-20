@@ -402,7 +402,11 @@ public static class GameCatalog
              new("campaign.shrine.ember", "world.shrine_activated.ember_scar", "فعّل مزار ندبة الجمر", "Activate the Ember Scar shrine", 1),
              new("campaign.shrine.frost", "world.shrine_activated.frostveil", "فعّل مزار فروستفيل", "Activate the Frostveil shrine", 1),
              new("campaign.shrine.mire", "world.shrine_activated.drowned_mire", "فعّل مزار المستنقع الغارق", "Activate the Drowned Mire shrine", 1),
-             new("campaign.shrine.citadel", "world.shrine_activated.hollow_citadel", "فعّل مزار القلعة الجوفاء", "Activate the Hollow Citadel shrine", 1)], 1500, 1200)
+             new("campaign.shrine.citadel", "world.shrine_activated.hollow_citadel", "فعّل مزار القلعة الجوفاء", "Activate the Hollow Citadel shrine", 1)], 1500, 1200),
+        new("quest.campaign.rift_convergence", "صمت الصدع الأخير", "The Last Silence",
+            "استجاب الصدع للمزارات الخمسة وفتح قلبه الحقيقي. اعبر البوابة الأخيرة، واصمد أمام موجات الحراس، ثم واجه سيد الصدع في صورته النهائية.",
+            "The five shrines have awakened the Rift's true heart. Enter the final gate, survive its guardian waves, and face the Rift Sovereign in his final form.",
+            [new("campaign.final.convergence", "world.rift_convergence.completed", "اهزم سيد الصدع في المواجهة الختامية", "Defeat the Rift Sovereign in the final convergence", 1)], 2800, 2200)
     ];
     public static readonly IReadOnlyDictionary<string, QuestDefinition> Quests =
         new ReadOnlyDictionary<string, QuestDefinition>(QuestList.ToDictionary(q => q.Id));
@@ -480,7 +484,7 @@ public static class GameCatalog
              new("ابحث في أرشيف الرماد وفعّل آلية الختم. أريد أن أعرف من يكتب التاريخ هنا.", "Search the Ashen Archive and activate the seal mechanism. I need to know who writes history here.")],
             "quest.citadel.names_in_ash",
             [new("عادت الأسماء، لكن الصفحة الأخيرة تحمل اسمك وتاريخاً لم يأتِ بعد.", "The names have returned, but the final page bears your name and a date that has not yet come.")],
-            AdditionalQuestIds: ["quest.campaign.final_resonance"])
+            AdditionalQuestIds: ["quest.campaign.final_resonance", "quest.campaign.rift_convergence"])
     ];
 
     public static readonly IReadOnlyList<MapLocationDefinition> MapLocations =

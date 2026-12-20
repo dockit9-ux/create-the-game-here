@@ -5,7 +5,7 @@ using System.Linq;
 namespace EchoesOfTheRift.Core;
 
 /// <summary>
-/// The main six-chapter campaign that links the five regions into one authored
+/// The main campaign that links the five regions into one authored
 /// progression path. Existing side quests and regional bounties remain optional.
 /// </summary>
 public static class QuestCampaignCatalog
@@ -31,7 +31,9 @@ public static class QuestCampaignCatalog
                     "quest.campaign.mire_seal",
                     "quest.campaign.citadel_seal",
                     "quest.citadel.names_in_ash"
-                ]
+                ],
+            ["quest.campaign.rift_convergence"] =
+                ["quest.campaign.final_resonance"]
         };
 
     public static IReadOnlyList<string> ChapterQuestIds =>
@@ -165,6 +167,18 @@ public static class QuestCampaignCatalog
                 .SequenceEqual(requiredShrineSignals.OrderBy(id => id, StringComparer.Ordinal)))
         {
             reason = "Final campaign chapter must require the five region-specific shrine activations.";
+            return false;
+        }
+
+        QuestDefinition convergenceQuest = GameCatalog.Quests["quest.campaign.rift_convergence"];
+        if (GetPrerequisites("quest.campaign.rift_convergence").Count != 1 ||
+            GetPrerequisites("quest.campaign.rift_convergence")[0] != "quest.campaign.final_resonance" ||
+            convergenceQuest.Objectives.Count != 1 ||
+            convergenceQuest.Objectives[0].SignalId != "world.rift_convergence.completed" ||
+            !GameCatalog.NpcById["npc.citadel.orin"].AdditionalQuestIds!
+                .Contains("quest.campaign.rift_convergence", StringComparer.Ordinal))
+        {
+            reason = "The true ending must follow the Fivefold Resonance and be assigned to Orin.";
             return false;
         }
 
