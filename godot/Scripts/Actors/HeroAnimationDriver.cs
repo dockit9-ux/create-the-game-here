@@ -140,13 +140,15 @@ public partial class HeroAnimationDriver : Node
         graph.AddNode(new StringName(ActionClipNode), actionClip, new Vector2(-160, 220));
         graph.AddNode(new StringName(ActionNode), action, new Vector2(100, -10));
 
-        // The first connection fills the base input; the second fills the
-        // OneShot "shot" input. The blend output then feeds the final output.
-        graph.ConnectNode(new StringName(GroundSpaceNode), 0, new StringName(GroundAirNode));
-        graph.ConnectNode(new StringName(AirSpaceNode), 0, new StringName(GroundAirNode));
-        graph.ConnectNode(new StringName(GroundAirNode), 0, new StringName(ActionNode));
-        graph.ConnectNode(new StringName(ActionClipNode), 0, new StringName(ActionNode));
-        graph.ConnectNode(new StringName(ActionNode), 0, new StringName("output"));
+        // connect_node(destination, destination_input_port, source).
+        // Blend2 port 0 is the grounded base and port 1 is the airborne blend.
+        graph.ConnectNode(new StringName(GroundAirNode), 0, new StringName(GroundSpaceNode));
+        graph.ConnectNode(new StringName(GroundAirNode), 1, new StringName(AirSpaceNode));
+
+        // OneShot port 0 is its locomotion base; port 1 is the transient action.
+        graph.ConnectNode(new StringName(ActionNode), 0, new StringName(GroundAirNode));
+        graph.ConnectNode(new StringName(ActionNode), 1, new StringName(ActionClipNode));
+        graph.ConnectNode(new StringName("output"), 0, new StringName(ActionNode));
 
         var tree = new AnimationTree
         {
