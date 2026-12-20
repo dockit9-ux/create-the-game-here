@@ -173,8 +173,9 @@ public static class QuestCampaignCatalog
         QuestDefinition convergenceQuest = GameCatalog.Quests["quest.campaign.rift_convergence"];
         if (GetPrerequisites("quest.campaign.rift_convergence").Count != 1 ||
             GetPrerequisites("quest.campaign.rift_convergence")[0] != "quest.campaign.final_resonance" ||
-            convergenceQuest.Objectives.Count != 1 ||
-            convergenceQuest.Objectives[0].SignalId != "world.rift_convergence.completed" ||
+            convergenceQuest.Objectives.Count != 2 ||
+            !convergenceQuest.Objectives.Any(item => item.SignalId == "world.rift_convergence.started") ||
+            !convergenceQuest.Objectives.Any(item => item.SignalId == "world.rift_convergence.completed") ||
             !GameCatalog.NpcById["npc.citadel.orin"].AdditionalQuestIds!
                 .Contains("quest.campaign.rift_convergence", StringComparer.Ordinal))
         {
