@@ -113,7 +113,8 @@ public static class RegionSettlementServiceComposer
         }
 
         string normalizedRegion = GameCatalog.NormalizeRegionId(regionId);
-        if (!RegionalContracts.TryGetValue(normalizedRegion, out string questId))
+        if (!RegionalContracts.TryGetValue(normalizedRegion, out string? questId) ||
+            string.IsNullOrWhiteSpace(questId))
             return -1;
 
         Node3D? artRoot = regionRoot.GetNodeOrNull<Node3D>("OriginalRegionArt");

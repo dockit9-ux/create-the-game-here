@@ -370,6 +370,7 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         game_catalog = read("godot/Scripts/Core/GameCatalog.cs")
         self.assertIn("EOTR_SETTLEMENT_", composer)
         self.assertIn("created.Count != 6", composer)
+        self.assertIn("GameCatalog.Quests.Count == 18", read("godot/Scripts/Tests/TestRunner.cs"))
         self.assertIn("RegionSettlementServiceComposer.Compose(this, _region.Id)", builder)
         for kind in (
             "home", "herbalist", "workshop", "inn", "stall", "watchpost",
