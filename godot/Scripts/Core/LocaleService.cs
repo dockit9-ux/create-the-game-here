@@ -69,7 +69,13 @@ public partial class LocaleService : Node
 
     public void ApplyDirection(Control control)
     {
-        control.LayoutDirection = IsRtl ? Control.LayoutDirectionEnum.Rtl : Control.LayoutDirectionEnum.Ltr;
+        Control.LayoutDirectionEnum direction = IsRtl
+            ? Control.LayoutDirectionEnum.Rtl
+            : Control.LayoutDirectionEnum.Ltr;
+        control.LayoutDirection = direction;
+        control.TextDirection = IsRtl
+            ? Control.TextDirectionEnum.Rtl
+            : Control.TextDirectionEnum.Ltr;
         foreach (Node child in control.GetChildren())
             if (child is Control nested) ApplyDirection(nested);
     }

@@ -18,6 +18,9 @@ public partial class TestRunner : Node
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        Check(await TestEmbeddedArabicFontAndBidi(),
+            "embedded_noto_arabic_font_covers_arabic_latin_and_applies_rtl_ltr_text_direction");
+
         Check(await TestMainMenuControllerRuntime(),
             "unity_main_menu_builder_replacement_instantiates_all_save_settings_language_and_navigation_controls");
 
@@ -5123,6 +5126,67 @@ public partial class TestRunner : Node
                 menu.Free();
             if (locale.CurrentLocale != previousLocale)
                 locale.SetLanguage(previousLocale);
+        }
+    }
+
+    private async Task<bool> TestEmbeddedArabicFontAndBidi()
+    {
+        Theme? theme = GD.Load<Theme>("res://themes/eotr_ui_theme.tres");
+        Font? font = theme?.DefaultFont;
+        if (theme is null || font is null)
+            return false;
+
+        const string arabicSample = "أصداء الصدع — العربية والعراق ١٢٣";
+        const string mixedSample = "المستوى 12 — RIFT LEVEL 02";
+        string supportedCharacters = font.GetSupportedChars();
+        bool arabicGlyphsPresent = arabicSample
+            .Where(char.IsLetterOrDigit)
+            .All(character => supportedCharacters.Contains(character));
+        bool latinAndDigitsPresent = mixedSample
+            .Where(char.IsLetterOrDigit)
+            .All(character => supportedCharacters.Contains(character));
+        Vector2 arabicBounds = font.GetStringSize(
+            arabicSample, HorizontalAlignment.Left, -1f, 30);
+        Vector2 mixedBounds = font.GetStringSize(
+            mixedSample, HorizontalAlignment.Left, -1f, 26);
+
+        LocaleService locale = LocaleService.Instance;
+        string previousLocale = locale.CurrentLocale;
+        var label = new Label
+        {
+            Name = "NotoArabicBidiAcceptanceLabel",
+            Theme = theme,
+            Text = arabicSample
+        };
+        AddChild(label);
+        try
+        {
+            locale.SetLanguage("ar");
+            locale.ApplyDirection(label);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            bool rtl = label.LayoutDirection == Control.LayoutDirectionEnum.Rtl &&
+                label.TextDirection == Control.TextDirectionEnum.Rtl &&
+                label.GetThemeFont("font").GetInstanceId() == font.GetInstanceId();
+
+            label.Text = mixedSample;
+            locale.SetLanguage("en");
+            locale.ApplyDirection(label);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            bool ltr = label.LayoutDirection == Control.LayoutDirectionEnum.Ltr &&
+                label.TextDirection == Control.TextDirectionEnum.Ltr &&
+                label.GetThemeFont("font").GetInstanceId() == font.GetInstanceId();
+
+            return arabicGlyphsPresent && latinAndDigitsPresent &&
+                arabicBounds.X > 20f && arabicBounds.Y > 20f &&
+                mixedBounds.X > 20f && mixedBounds.Y > 20f && rtl && ltr &&
+                ProjectSettings.GetSetting("gui/theme/custom").AsString() ==
+                    "res://themes/eotr_ui_theme.tres";
+        }
+        finally
+        {
+            locale.SetLanguage(previousLocale);
+            if (GodotObject.IsInstanceValid(label) && label.IsInsideTree())
+                label.Free();
         }
     }
 
