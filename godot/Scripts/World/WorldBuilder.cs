@@ -809,6 +809,40 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
                 });
                 AddChild(shrine);
             }
+
+            // Each authored LockedArea exit is a real world interactable. The
+            // gate catalogue binds it to the next region; the existing level
+            // requirement and async WorldRegionLoader remain the sole entry path.
+            if (location.Kind == MapLocationKind.LockedArea &&
+                RegionGateCatalog.TryGetForRegion(_region.Id, out RegionGateDefinition? gate) &&
+                gate is not null &&
+                gate.LocationId == location.Id)
+            {
+                var regionGate = new WorldInteractable
+                {
+                    Name = "RegionGate_" + location.Id.Replace('.', '_'),
+                    Kind = WorldInteractable.InteractableKind.RegionGate,
+                    Identifier = location.Id,
+                    DestinationRegionId = gate.DestinationRegionId,
+                    Position = location.TravelPosition,
+                    CollisionLayer = 1,
+                    CollisionMask = 1
+                };
+                regionGate.ConfigureRegionGate(GameCatalog.GetRegion(gate.DestinationRegionId));
+                regionGate.AddChild(new CollisionShape3D
+                {
+                    Name = "RegionGateInteractionShape",
+                    Position = new Vector3(0f, 1.6f, 0f),
+                    Shape = new BoxShape3D { Size = new Vector3(3.2f, 3.4f, 1.4f) }
+                });
+                var portalVisual = new RegionGatePortalVisual
+                {
+                    Name = "RegionGatePortalVisual"
+                };
+                portalVisual.Configure(gate.DestinationRegionId);
+                regionGate.AddChild(portalVisual);
+                AddChild(regionGate);
+            }
         }
     }
 
