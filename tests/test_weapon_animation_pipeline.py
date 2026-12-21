@@ -48,13 +48,15 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("string[] cinematicForms",runner)
         self.assertIn("formCinematics=",runner)
         self.assertIn("emptyFormCinematics.Length}/8",runner)
+        self.assertIn('["RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"]',runner)
+        self.assertIn('$"Transform_{cinematicForm}_Entry"',runner)
+        self.assertIn('$"Transform_{cinematicForm}_Reveal"',runner)
         for form in ("RiftAwakening","WildheartAscension","AstralAscendant","RiftSovereign"):
             self.assertIn(f'"Transform_{form}_Entry"',importer)
             self.assertIn(f'"Transform_{form}_Reveal"',importer)
             self.assertIn(f'"Transform_{form}_Entry"',builder)
             self.assertIn(f'"Transform_{form}_Reveal"',builder)
-            self.assertIn(f'"Transform_{form}_Entry"',runner)
-            self.assertIn(f'"Transform_{form}_Reveal"',runner)
+
 
     def test_every_hero_file_authors_all_eight_form_specific_transformation_clips(self):
         source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()
