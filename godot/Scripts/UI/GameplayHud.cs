@@ -186,7 +186,7 @@ public partial class GameplayHud : CanvasLayer
         };
         continueButton.Pressed += DismissCampaignEnding;
         column.AddChild(continueButton);
-        LocaleService.Instance.ApplyDirection(layer);
+        LocaleService.Instance.ApplyDirection(panel);
 
         AudioManager.Instance.PlayOneShot("quest_complete", .95f);
         _campaignEndingTween?.Kill();
