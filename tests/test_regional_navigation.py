@@ -93,12 +93,15 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn("if (!mapOwnsRegionSample)", self.runner)
         self.assertIn("serverSynchronized =\n                    mapIteration > mapIterationBeforeBake", self.runner)
         self.assertIn("NavigationServer3D.MapGetClosestPointOwner", self.runner)
+        method_start = self.runner.index("private async Task<bool> TestNavigationMeshBakingAndPathfinding()")
+        method_end = self.runner.find("\\n    private ", method_start + 1)
+        navigation_test = self.runner[method_start:method_end if method_end >= 0 else None]
         self.assertLess(
-            self.runner.index("if (!serverSynchronized)"),
-            self.runner.index("NavigationServer3D.MapGetRegions(synchronizedMap)"))
+            navigation_test.index("if (!serverSynchronized)"),
+            navigation_test.index("NavigationServer3D.MapGetRegions(synchronizedMap)"))
         self.assertLess(
-            self.runner.index("if (!mapOwnsRegionSample)"),
-            self.runner.index("NavigationServer3D.MapGetPath("))
+            navigation_test.index("if (!mapOwnsRegionSample)"),
+            navigation_test.index("NavigationServer3D.MapGetPath("))
         self.assertIn("NavigationServer3D.MapSetActive(worldNavigationMap, true)", self.builder)
         self.assertIn("NavigationServer3D.MapGetCellSize(synchronizedMap)", self.runner)
         self.assertIn("NavigationServer3D.MapGetCellHeight(synchronizedMap)", self.runner)
