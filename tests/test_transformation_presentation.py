@@ -172,5 +172,34 @@ class TransformationPresentationTests(unittest.TestCase):
         self.assertIn("public float DamageMultiplier => currentForm != null ? currentForm.DamageMultiplier : 1f", source)
 
 
+    def test_godot_has_four_distinct_bilingual_transformation_subtitle_sequences(self):
+        catalog = (ROOT / "godot/Scripts/Core/TransformationDialogueCatalog.cs").read_text(encoding="utf-8")
+        director = (ROOT / "godot/Scripts/Actors/TransformationCinematicDirector.cs").read_text(encoding="utf-8")
+        self.assertIn("TransformationSubtitleLine", catalog)
+        self.assertIn('["rift_awakening"]', catalog)
+        self.assertIn('["wildheart_ascension"]', catalog)
+        self.assertIn('["astral_ascendant"]', catalog)
+        self.assertIn('["rift_sovereign"]', catalog)
+        self.assertIn("Validate(out string reason)", catalog)
+        self.assertIn("BuildSubtitlePresentation", director)
+        self.assertIn("PlaySubtitleSequence", director)
+        self.assertIn("OnSubtitleLanguageChanged", director)
+        self.assertIn("ClearSubtitleOverlay", director)
+
+    def test_every_form_has_entry_and_reveal_sfx_and_the_player_calls_both(self):
+        audio = (ROOT / "godot/Scripts/Systems/AudioManager.cs").read_text(encoding="utf-8")
+        player = (ROOT / "godot/Scripts/Actors/PlayerCharacter.cs").read_text(encoding="utf-8")
+        for cue in (
+            "transform_awakening", "transform_reveal_awakening",
+            "transform_wildheart", "transform_reveal_wildheart",
+            "transform_astral", "transform_reveal_astral",
+            "transform_sovereign", "transform_reveal_sovereign",
+        ):
+            self.assertIn(f'"{cue}"', audio)
+            self.assertIn(f'"{cue}"', audio.split("BuildOriginalSoundCueLibrary", 1)[1])
+        self.assertIn("PlayTransformationCue(target, reveal: true)", player)
+        self.assertIn("BeginTransformationCinematic(6f, target)", player)
+
+
 if __name__ == "__main__":
     unittest.main()
