@@ -2274,7 +2274,10 @@ def ensure_lightmap_uv2(objects, island_margin=0.02):
 
 
 def export_fbx(filepath: Path, obj):
-    if not filepath.stem.endswith("TerrainCollision"):
+    # Only the close-range LOD0 is baked into outdoor LightmapGI.
+    # LOD1/LOD2 are runtime-dynamic replacements; UV2 generation on their
+    # decimated meshes wastes atlas memory and can create degenerate charts.
+    if filepath.stem.endswith("_Environment_LOD0"):
         ensure_lightmap_uv2([obj])
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
