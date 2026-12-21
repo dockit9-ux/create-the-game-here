@@ -33,7 +33,7 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn("NavigationMeshSourceGeometryData3D", self.builder)
         self.assertIn("AppendStaticCollisionGeometry(", self.builder)
         self.assertIn("collision.Shape is ConcavePolygonShape3D concave", self.builder)
-        self.assertIn("_sourceGeometryData.AddFaces(faces, nodeToRegion)", self.builder)
+        self.assertIn("_sourceGeometryData!.AddFaces(faces, nodeToRegion)", self.builder)
         self.assertIn("NavigationServer3D.BakeFromSourceGeometryDataAsync(", self.builder)
         self.assertIn("Callable.From(OnBakeFinished)", self.builder)
         self.assertIn("TryGetTransformFromAncestor(", self.builder)
