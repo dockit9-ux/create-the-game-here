@@ -94,6 +94,14 @@ public static class RegionalInteriorComposer
             BuildReturnPortal(interior, regionRoot, location, definition);
             BuildInteriorTreasure(interior, definition);
 
+            var navigationBuilder = new RegionalNavigationBuilder
+            {
+                Name = "InteriorNavigation_" + definition.LocationId.Replace('.', '_')
+            };
+            navigationBuilder.AddToGroup("regional_interior_navigation_builders");
+            navigationBuilder.Configure(interior, definition.RegionId);
+            interior.AddChild(navigationBuilder);
+
             if (!interior.IsInsideTree() ||
                 interior.GetNodeOrNull<StaticBody3D>("ArchitectureCollision") is null ||
                 interior.GetNodeOrNull<WorldInteractable>("InteriorReturnPortal") is null)
