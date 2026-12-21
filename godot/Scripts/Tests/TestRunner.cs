@@ -80,6 +80,9 @@ public partial class TestRunner : Node
         if (regionalGateIssues.Length > 0)
             GD.PushError("[EOTR][REGION_GATE] " + string.Join(" | ", regionalGateIssues));
 
+        Check(TestRegionalGatePortalVisuals(),
+            "four_regional_gates_build_distinct_mobile_rift_membranes_stone_frames_energy_rings_and_glow_lights");
+
         Check(await TestCombatImpactFeedback(),
             "mobile_combat_impact_flash_ring_and_sparks_spawn_and_clean_up_on_schedule");
 
@@ -2740,6 +2743,82 @@ public partial class TestRunner : Node
         return imported.Length == 1 &&
             imported[0].Name.ToString() == "ImportedForm_" + expectedSuffix &&
             imported[0] is Node3D;
+    }
+
+    private bool TestRegionalGatePortalVisuals()
+    {
+        string[] destinationRegions =
+        [
+            "ember_scar",
+            "frostveil",
+            "drowned_mire",
+            "hollow_citadel"
+        ];
+        var auraColors = new HashSet<Color>();
+        bool allPortalsComplete = true;
+
+        foreach (string destination in destinationRegions)
+        {
+            var portal = new RegionGatePortalVisual
+            {
+                Name = "RegionalPortalVisualAcceptance_" + destination
+            };
+            portal.Configure(destination);
+            AddChild(portal);
+
+            try
+            {
+                MeshInstance3D? leftPillar =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_LeftPillar");
+                MeshInstance3D? rightPillar =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_RightPillar");
+                MeshInstance3D? lintel =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_UpperLintel");
+                MeshInstance3D? outerRing =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_OuterEnergyRing");
+                MeshInstance3D? innerRing =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_OrbitingEnergyRing");
+                MeshInstance3D? membrane =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_RiftMembrane");
+                OmniLight3D? glow =
+                    portal.GetNodeOrNull<OmniLight3D>("Portal_RiftGlow");
+                ShaderMaterial? material = membrane?.MaterialOverride as ShaderMaterial;
+                Shader? shader = material?.Shader;
+
+                bool frameComplete =
+                    leftPillar?.Mesh is BoxMesh &&
+                    rightPillar?.Mesh is BoxMesh &&
+                    lintel?.Mesh is BoxMesh &&
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_LeftFoot")?.Mesh is BoxMesh &&
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_RightFoot")?.Mesh is BoxMesh;
+                bool energyComplete =
+                    outerRing?.Mesh is TorusMesh &&
+                    innerRing?.Mesh is TorusMesh &&
+                    membrane?.Mesh is PlaneMesh &&
+                    shader is not null &&
+                    shader.Code.Contains("TIME", StringComparison.Ordinal) &&
+                    !shader.Code.Contains("SCREEN_TEXTURE", StringComparison.Ordinal) &&
+                    !shader.Code.Contains("DEPTH_TEXTURE", StringComparison.Ordinal) &&
+                    glow is not null && glow.LightEnergy > 0f && !glow.ShadowEnabled;
+                bool configured =
+                    material is not null &&
+                    Math.Abs(material.GetShaderParameter("flow_speed").AsSingle() - 1.35f) < .001f &&
+                    Math.Abs(material.GetShaderParameter("glow_strength").AsSingle() - 1.8f) < .001f;
+                if (configured)
+                    auraColors.Add(material!.GetShaderParameter("portal_color").AsColor());
+
+                allPortalsComplete &= frameComplete && energyComplete && configured &&
+                    portal.GetChildCount() >= 10 &&
+                    portal.IsProcessing();
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(portal) && portal.IsInsideTree())
+                    portal.Free();
+            }
+        }
+
+        return allPortalsComplete && auraColors.Count == destinationRegions.Length;
     }
 
     private async Task<bool> TestCombatImpactFeedback()
