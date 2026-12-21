@@ -2974,6 +2974,50 @@ public partial class TestRunner : Node
         Check(interiorNavigationReady,
             "all_twelve_enterable_interiors_bake_and_register_queryable_recast_floor_corridor_navigation");
 
+        bool allInteriorChamberPathsReachable = interiorNavigationReady;
+        var interiorPathReports = new List<string>();
+        foreach (RegionalInteriorDefinition definition in RegionalInteriorCatalog.All)
+        {
+            Node3D? interiorRoot = RegionalInteriorComposer.FindInterior(
+                parent, definition.LocationId);
+            if (interiorRoot is null)
+            {
+                allInteriorChamberPathsReachable = false;
+                interiorPathReports.Add(definition.LocationId + ": missing root");
+                continue;
+            }
+
+            Rid interiorMap = interiorRoot.GetWorld3D().NavigationMap;
+            Vector3 requestedStart = interiorRoot.ToGlobal(
+                new Vector3(0f, .15f, 1.0f));
+            Vector3 requestedEnd = interiorRoot.ToGlobal(
+                new Vector3(0f, .15f, -(definition.ChamberCount - 1) * 17f));
+            Vector3 mapStart = NavigationServer3D.MapGetClosestPoint(
+                interiorMap, requestedStart);
+            Vector3 mapEnd = NavigationServer3D.MapGetClosestPoint(
+                interiorMap, requestedEnd);
+            Vector3[] chamberPath = NavigationServer3D.MapGetPath(
+                interiorMap, mapStart, mapEnd,
+                optimize: true, navigationLayers: 1);
+            bool connected = mapStart.DistanceTo(requestedStart) <= 1.5f &&
+                mapEnd.DistanceTo(requestedEnd) <= 1.5f &&
+                chamberPath.Length >= 2 &&
+                chamberPath.Sum((point, index) => index == 0
+                    ? 0f
+                    : point.DistanceTo(chamberPath[index - 1])) >=
+                    16f * (definition.ChamberCount - 1);
+            allInteriorChamberPathsReachable &= connected;
+            interiorPathReports.Add(
+                $"{definition.LocationId}: chambers={definition.ChamberCount}; " +
+                $"pathPoints={chamberPath.Length}; connected={connected}");
+        }
+
+        Check(allInteriorChamberPathsReachable,
+            "all_twelve_cave_and_dungeon_navigation_paths_connect_entry_to_the_final_relic_chamber");
+        if (!allInteriorChamberPathsReachable)
+            GD.PushError("[EOTR][TEST][INTERIOR_PATH] " +
+                string.Join(" | ", interiorPathReports));
+
         RegionalWorldActivityInteractable[] activities =
             FindDescendants<RegionalWorldActivityInteractable>(parent).ToArray();
         Node3D[] interiors = parent.GetChildren().OfType<Node3D>()
