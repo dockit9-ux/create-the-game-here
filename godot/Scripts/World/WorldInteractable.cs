@@ -403,6 +403,34 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 ? "Original region environment is not available yet"
                 : "ملفات البيئة الأصلية لهذه المنطقة غير متوفرة بعد";
 
+        if (!WorldService.Instance.DiscoveredRegions.Contains(region.Id) &&
+            RegionGateCatalog.TryGetForDestination(
+                region.Id, out RegionGateDefinition? gate) &&
+            gate is not null)
+        {
+            if (!WorldService.Instance.CompletedBosses.Contains(gate.RequiredBossId))
+            {
+                BossDefinition? requiredBoss = GameCatalog.Bosses.FirstOrDefault(boss =>
+                    boss.Id == gate.RequiredBossId);
+                string bossName = requiredBoss is null
+                    ? gate.RequiredBossId
+                    : english ? requiredBoss.NameEn : requiredBoss.NameAr;
+                return english
+                    ? $"The pass is sealed — defeat {bossName} first"
+                    : $"الممر مختوم — اهزم {bossName} أولاً";
+            }
+
+            if (!QuestService.Instance.StoryChoices.ContainsKey(gate.RequiredChoiceId) &&
+                NarrativeChoiceCatalog.TryGet(gate.RequiredChoiceId, out NarrativeChoiceDefinition? choice) &&
+                choice is not null)
+            {
+                string choiceName = english ? choice.NameEn : choice.NameAr;
+                return english
+                    ? $"Speak with the regional guide and decide: {choiceName}"
+                    : $"تحدث مع دليل المنطقة وسجّل قرارك: {choiceName}";
+            }
+        }
+
         return LocaleService.Instance.IsRtl
             ? "اعبر إلى " + region.NameAr
             : "Enter " + region.NameEn;
