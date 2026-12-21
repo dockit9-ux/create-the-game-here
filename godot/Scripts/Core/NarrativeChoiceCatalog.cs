@@ -338,9 +338,12 @@ public static class NarrativeChoiceCatalog
                 ShelterChoices = shelter
             };
 
-        CampaignEndingProfile profile = restoration >= 3
+        // With five binary regional decisions, a simple 3/2 majority always
+        // exists. Reserve the pure endings for a strong 4-or-5 decision alignment;
+        // a 3/2 split deliberately unlocks the Fivefold Accord route.
+        CampaignEndingProfile profile = restoration >= 4
             ? RestoredDawn
-            : shelter >= 3 ? ShelteredDawn : FivefoldAccord;
+            : shelter >= 4 ? ShelteredDawn : FivefoldAccord;
         return profile with
         {
             RestorationChoices = restoration,
