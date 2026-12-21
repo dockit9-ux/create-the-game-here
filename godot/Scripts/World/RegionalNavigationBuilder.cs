@@ -11,6 +11,8 @@ public partial class RegionalNavigationBuilder : Node3D
 {
     private Node3D? _geometryRoot;
     private NavigationRegion3D? _navigationRegion;
+    private NavigationMesh? _navigationMesh;
+    private NavigationMeshSourceGeometryData3D? _sourceGeometryData;
     private bool _bakeFinished;
     private int _physicsFramesAfterBake;
     private uint _mapIterationBeforeBake;
@@ -74,10 +76,12 @@ public partial class RegionalNavigationBuilder : Node3D
         NavigationServer3D.MapSetCellHeight(worldNavigationMap, mesh.CellHeight);
         NavigationServer3D.MapSetActive(worldNavigationMap, true);
 
+        _navigationMesh = mesh;
+        _sourceGeometryData = new NavigationMeshSourceGeometryData3D();
         _navigationRegion = new NavigationRegion3D
         {
             Name = "NavigationRegion_" + RegionId,
-            NavigationMesh = mesh,
+            NavigationMesh = _navigationMesh,
             NavigationLayers = 1,
             Enabled = true,
             UseEdgeConnections = true
@@ -89,11 +93,9 @@ public partial class RegionalNavigationBuilder : Node3D
         _regionIterationBeforeBake =
             NavigationServer3D.RegionGetIterationId(_navigationRegion.GetRid());
 
-        // The authored region collision remains byte-preserved in its imported
-        // scene; only its runtime parent changes so the baker can traverse it.
-        _geometryRoot.Reparent(_navigationRegion, keepGlobalTransform: true);
-
-        _navigationRegion.BakeFinished += OnBakeFinished;
+        // Keep the imported art root in its owning region scene. The modern
+        // NavigationServer API accepts an explicit source root, avoiding a runtime
+        // reparent that can invalidate imported scene transforms during baking.
         SetPhysicsProcess(true);
 
         // NavigationRegion3D must complete its own scene-tree entry before the
@@ -106,16 +108,29 @@ public partial class RegionalNavigationBuilder : Node3D
     {
         if (_navigationRegion is null ||
             !GodotObject.IsInstanceValid(_navigationRegion) ||
-            !_navigationRegion.IsInsideTree())
+            !_navigationRegion.IsInsideTree() ||
+            _geometryRoot is null ||
+            !GodotObject.IsInstanceValid(_geometryRoot) ||
+            !_geometryRoot.IsInsideTree() ||
+            _sourceGeometryData is null ||
+            _navigationMesh is null)
         {
-            Fail($"Navigation region for '{RegionId}' did not enter the active scene tree before baking.");
+            Fail($"Navigation source and region for '{RegionId}' must both be inside the active scene tree before parsing.");
             return;
         }
 
-        _navigationRegion.BakeNavigationMesh(onThread: true);
+        // Parse only collision geometry on the main thread, from the explicit
+        // imported FBX root. Recast then bakes the immutable parsed snapshot on a
+        // worker thread; no rendering-mesh readback or live-scene access occurs
+        // during the expensive bake step.
+        NavigationServer3D.ParseSourceGeometryData(
+            _navigationMesh, _sourceGeometryData, _geometryRoot);
+        NavigationServer3D.BakeFromSourceGeometryDataAsync(
+            _navigationMesh, _sourceGeometryData, Callable.From(OnBakeFinished));
+
         GD.Print(
-            $"[EOTR][NAV] Started static-collision navigation bake for '{RegionId}' " +
-            $"(cell=.50m, radius=.50m, height=2.00m, async=true).");
+            $"[EOTR][NAV] Parsed static collision from '{RegionId}' and started async Recast bake " +
+            $"(cell=.50m, radius=.50m, height=2.00m, explicit-root=true).");
     }
 
     public override void _PhysicsProcess(double delta)
@@ -185,6 +200,17 @@ public partial class RegionalNavigationBuilder : Node3D
 
     private void OnBakeFinished()
     {
+        if (_navigationRegion is null ||
+            !GodotObject.IsInstanceValid(_navigationRegion) ||
+            _navigationMesh is null)
+        {
+            Fail($"Navigation region for '{RegionId}' was released before the Recast bake completed.");
+            return;
+        }
+
+        // Reassign the updated baked resource so NavigationRegion3D uploads its
+        // polygons to the active world map before readiness is evaluated.
+        _navigationRegion.NavigationMesh = _navigationMesh;
         _bakeFinished = true;
         if (PolygonCount <= 0)
         {
