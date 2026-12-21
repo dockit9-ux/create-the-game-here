@@ -46,6 +46,9 @@ public partial class AudioManager : Node
     [
         "ui_confirm", "ui_back", "sword_light", "sword_heavy", "hit",
         "critical", "dodge", "parry", "ability", "transformation",
+        "transform_rift_awakening", "transform_wildheart", "transform_astral", "transform_sovereign",
+        "transform_reveal_rift_awakening", "transform_reveal_wildheart",
+        "transform_reveal_astral", "transform_reveal_sovereign",
         "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery",
         "dialogue_advance", "dialogue_reveal",
         "weather_clear", "weather_rain", "weather_snow", "weather_blizzard",
@@ -128,6 +131,8 @@ public partial class AudioManager : Node
 
     public bool HasProceduralAudio => _initialized;
     public int AvailableCueCount => _cueSamples.Count;
+    public bool HasCue(string cueId) =>
+        !string.IsNullOrWhiteSpace(cueId) && _cueSamples.ContainsKey(cueId);
     public int AvailableSpatialCueCount => _spatialCueStreams.Count;
     public int SpatialVoicePoolSize => _spatialPlayers.Count;
     public int ActiveSpatialVoices => _spatialPlayers.Count(player => player.Playing);
@@ -581,6 +586,34 @@ public partial class AudioManager : Node
         _transformationRemaining = Math.Max(_transformationRemaining, seconds);
         SetMusicState("transformation", .45f);
         PlayOneShot("transformation", 1f);
+    }
+
+    public void BeginTransformationCinematic(string formId, float seconds = 7f)
+    {
+        if (_scoreState != ScoreState.Transformation)
+            _stateBeforeTransformation = _scoreState;
+        _transformationRemaining = Math.Max(_transformationRemaining, seconds);
+        SetMusicState("transformation", .45f);
+        PlayTransformationCue(formId, reveal: false);
+    }
+
+    public static string ResolveTransformationCueId(string formId, bool reveal)
+    {
+        string normalized = GameCatalog.NormalizeFormId(formId);
+        string suffix = normalized switch
+        {
+            "wildheart_ascension" => "wildheart",
+            "astral_ascendant" => "astral",
+            "rift_sovereign" => "sovereign",
+            _ => "rift_awakening"
+        };
+        return reveal ? $"transform_reveal_{suffix}" : $"transform_{suffix}";
+    }
+
+    public bool PlayTransformationCue(string formId, bool reveal)
+    {
+        string cueId = ResolveTransformationCueId(formId, reveal);
+        return PlayOneShot(cueId, reveal ? .92f : 1f);
     }
 
     public void EndTransformationCinematic()
@@ -1043,6 +1076,15 @@ public partial class AudioManager : Node
         _cueSamples["parry"] = CreateSweep(.28f, 1580f, 440f, .42f, .32f, .82f);
         _cueSamples["ability"] = CreateSweep(.52f, 240f, 1240f, .54f, .16f, .82f);
         _cueSamples["transformation"] = CreateSweep(1.36f, 58f, 780f, .66f, .24f, 1f);
+        // Distinct original synthesized signatures for every form and reveal beat.
+        _cueSamples["transform_rift_awakening"] = CreateSweep(1.12f, 74f, 1180f, .72f, .17f, .92f);
+        _cueSamples["transform_wildheart"] = CreateSweep(1.24f, 48f, 430f, .84f, .42f, .96f);
+        _cueSamples["transform_astral"] = CreateSweep(1.18f, 360f, 1680f, .31f, .07f, .78f);
+        _cueSamples["transform_sovereign"] = CreateSweep(1.48f, 34f, 940f, .88f, .36f, 1f);
+        _cueSamples["transform_reveal_rift_awakening"] = CreateSweep(.42f, 760f, 1480f, .42f, .12f, .80f);
+        _cueSamples["transform_reveal_wildheart"] = CreateSweep(.46f, 340f, 980f, .54f, .18f, .88f);
+        _cueSamples["transform_reveal_astral"] = CreateSweep(.48f, 1220f, 1880f, .36f, .04f, .86f);
+        _cueSamples["transform_reveal_sovereign"] = CreateSweep(.56f, 190f, 920f, .88f, .28f, 1f);
         _cueSamples["quest_complete"] = CreateSweep(.62f, 440f, 990f, .34f, .015f, .8f);
         _cueSamples["chest_open"] = CreateSweep(.36f, 390f, 1280f, .22f, .08f, .74f);
         _cueSamples["enemy_death"] = CreateSweep(.27f, 180f, 58f, .3f, .38f, .76f);
