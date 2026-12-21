@@ -1133,16 +1133,20 @@
           "source": "Assets/EchoesOfTheRift/Editor/PremiumUiProjectSetup.cs",
           "status": "partial",
           "godot_targets": [
-            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs",
+            "godot/Scripts/Core/LocaleService.cs",
+            "godot/Scripts/Tests/TestRunner.cs"
           ],
-          "parity_note": "Godot now has a Theme-backed premium UI factory, responsive safe-area controls, Arabic/English bidi direction and an embedded Noto Sans Arabic font licensed under SIL OFL 1.1. Godot CI checks font import, Arabic/Latin glyph coverage, shaped sample bounds and RTL/LTR text direction; real Android clipping, line wrapping, input caret order and screenshot coverage are not yet device-verified.",
+          "parity_note": "Godot has a Theme-backed mobile UI factory, responsive safe-area controls, Arabic/English bidi direction and a bundled SIL OFL 1.1 Noto Sans Arabic variable font. The editor pipeline now places that font into the actual generated active mobile Theme (not only the bootstrap theme). Godot 4.8 runtime checks passed for font identity, Arabic/Latin glyph coverage, shaped sample bounds and RTL/LTR direction on Label, RichTextLabel, Button, LineEdit and TextEdit. Physical Android contextual shaping, line wrapping, input caret, clipping, safe-area screenshots and all-screen acceptance remain open.",
           "next_action": "Device-test the embedded Noto Sans Arabic font on Realme X2 Pro/target Android: verify contextual shaping, Arabic+Latin mixed direction, punctuation, clipping, line wrapping, caret order, safe areas, HUD/menu/inventory/journal/dialogue/settings screenshots. Do not mark accepted until this evidence exists.",
           "evidence": [
-            "godot/fonts/NotoSansArabic[wdth,wght].ttf and godot/fonts/licenses/OFL.txt",
-            "godot/themes/eotr_ui_theme.tres and godot/project.godot gui/theme/custom",
-            "godot/Scripts/Core/LocaleService.cs: LayoutDirection and TextDirection switching",
-            "godot/Scripts/Tests/TestRunner.cs: embedded_noto_arabic_font_covers_arabic_latin_and_applies_rtl_ltr_text_direction",
-            "Documentation/ARABIC_FONT.md and Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md"
+            "godot/fonts/NotoSansArabic-Variable.ttf and godot/fonts/licenses/OFL.txt (same immutable upstream font blob as the original variable-font source)",
+            "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs: GeneratePremiumMobileTheme loads NotoSansArabic-Variable.ttf as Theme.DefaultFont for res://ui/themes/eotr_mobile_theme.tres",
+            "godot/Scripts/Core/LocaleService.cs: recursive LayoutDirection and text-control TextDirection switching",
+            "godot/Scripts/Tests/TestRunner.cs: active-theme font instance, Arabic/Latin glyph coverage, shaped bounds and RTL/LTR acceptance",
+            "Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md: active theme and remaining physical-device checklist",
+            "Godot 4.8 Mono run #50847996303: 325/325 gameplay/save assertions passed; no APK exported"
           ]
         },
         {

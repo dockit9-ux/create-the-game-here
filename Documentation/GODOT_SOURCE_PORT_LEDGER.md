@@ -187,3 +187,14 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - `TestRunner` verifies five distinct tempos, harmonic progressions and melodic contours, with safe negative-step wrapping and regional accent data.
 - Godot run #50847996303 passed **325/325 gameplay/save assertions** after C# build and resource import; no APK was exported.
 - These source/engine results do not accept the complete audio gate. A final authored/licensed soundtrack, voice acting, full mix and Realme X2 Pro audio QA remain pending. RendererDummy still reports native resources in use at shutdown.
+
+
+## Active mobile theme, regional procedural score and IK verified — run #50847996303 (2026-12-21)
+
+- Godot 4.8 Mono + .NET 10 source validation passed **325/325 gameplay/save assertions**. Repository quality tests, 86-runtime/9-editor/7-Unity-test source inventory audit, C# restore/compile, complete 80-FBX region check, font binary verification, two-pass resource import and no-Android-binary assertion all passed.
+- The editor plugin generates the active `res://ui/themes/eotr_mobile_theme.tres` and now embeds the licensed `NotoSansArabic-Variable.ttf` as `Theme.DefaultFont`. Runtime test reads the effective `gui/theme/custom` setting and validates the actual active theme/font identity, Arabic and Latin glyph coverage, shaped sample bounds and RTL/LTR for five built-in text controls. Premium UI parity remains partial pending physical Android screenshots, contextual shaping, input caret and safe-area checks.
+- Five regions passed a runtime uniqueness test for procedural score tempo, harmonic progression, chord voicing, melody contour and bass accents. This is a stronger adaptive regional score layer, not an original recorded/licensed soundtrack; the complete audio/VFX release gate remains open.
+- Native IK tests passed on four hero forms with AnimationTree live and eight-frame convergence checks. Both arm targets, hand modifiers and production pole nodes were verified.
+- Shutdown still reports RendererDummy/ObjectDB/RID allocations. The no-APK CI pass is not evidence of leak-free native shutdown or sustained device performance; memory/thermal/battery validation remains open.
+- The physical Realme X2 Pro Arabic UI and overall device acceptance have not been performed. No APK was exported by this run.
+- Overall release gate stays locked: all 17 acceptance gates remain false until individual content, parity, art, audio, performance and device evidence is complete.

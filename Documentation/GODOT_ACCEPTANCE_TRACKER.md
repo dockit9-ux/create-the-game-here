@@ -415,3 +415,14 @@ The premium UI source row is **partial**: Noto Sans Arabic is embedded under SIL
 - Godot Source Validation run #50847996303 passed **325 gameplay/save assertions / 0 failures**, including the five-region music signature test. The Android-binary absence assertion passed; no APK was created.
 - Scope boundary: this is an original adaptive procedural score layer, not the final recorded/licensed orchestral soundtrack. Composer-authored themes, stems, transitions, mix/master and in-device audio QA remain open.
 - Headless RendererDummy shutdown still reports 1,834 ObjectDB instances and 965 resources in use. The gameplay process exits successfully, but leak-free shutdown and device memory/thermal acceptance remain open.
+
+
+## Active mobile theme, regional score identity and IK — Godot 4.8 Mono run #50847996303
+
+- **325 gameplay/save assertions passed; 0 failed.** The same source-only validation passed repository/source audits, .NET 10 restore and C# compilation, the complete 80-FBX additive region batch check, the Arabic font binary integrity check, Godot resource import, and the explicit assertion that no Android binaries were packaged.
+- The generated active theme is `res://ui/themes/eotr_mobile_theme.tres`. `EotrArtPipelinePlugin.GeneratePremiumMobileTheme()` now loads the bundled Noto Sans Arabic FontFile and assigns it as `Theme.DefaultFont` before saving and activating the mobile theme. Runtime acceptance verifies the effective project theme, that exact embedded font instance, Arabic and Latin/digit glyph coverage, non-empty text bounds, and RTL/LTR layout and text direction on Label, RichTextLabel, Button, LineEdit and TextEdit.
+- The runtime suite now exercises five distinct *procedural* regional score signatures: each region has its own exploration tempo, chord-root path, chord voicing, melodic contour, motif accents and bass pattern. The five-signature engine assertion passed. This is adaptive synthesized score material, **not** the final authored/recorded soundtrack; the complete audio/VFX gate remains open.
+- Both native hand IK chains were tested with the production AnimationTree and pole update active over eight physics frames on all four hero forms. Each measured hand reached its target. The four transformation/weapon/animation checks remained green.
+- The no-APK run still reports RendererDummy process-shutdown allocations: 1,834 ObjectDB instances, 965 resources and the logged dummy renderer RIDs. These are not marked resolved or leak-free; actual renderer/device memory, performance and thermal testing remain open.
+- Physical Android acceptance remains pending: contextual Arabic shaping, mixed-script line wrapping, caret position, clipping, safe areas and screenshots must still be verified on the Realme X2 Pro. No APK was produced and no phone test is claimed.
+- The release manifest remains `release_ready: false`; all 17 master release gates remain open until their own evidence is attached.
