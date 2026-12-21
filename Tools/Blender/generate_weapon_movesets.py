@@ -88,7 +88,12 @@ def main():
         rig,mesh=bpy.data.objects.get(objname+"_Rig"),bpy.data.objects.get(objname+"_SkinnedMesh")
         if rig is None or mesh is None or rig.type!="ARMATURE" or mesh.type!="MESH":
             raise RuntimeError("Original hero rig/mesh missing: "+form)
-        if mesh.parent!=rig or mesh.parent_type!="ARMATURE" or len(rig.data.bones)<18 or len(mesh.data.vertices)<700:
+        # The source builder skins this mesh with an Armature modifier and
+        # parents it to the rig; Blender keeps parent_type="OBJECT" by default.
+        # Validate the actual deformation link rather than an unrelated parent enum.
+        has_skinning=any(modifier.type=="ARMATURE" and modifier.object==rig
+                         for modifier in mesh.modifiers)
+        if mesh.parent!=rig or not has_skinning or len(rig.data.bones)<18 or len(mesh.data.vertices)<700:
             raise RuntimeError("Original hero rig/mesh contract failed: "+form)
         original=sorted({strip.name for track in rig.animation_data.nla_tracks for strip in track.strips})
         if len(original)!=19: raise RuntimeError(f"Expected 19 source clips for {form}, got {len(original)}")
