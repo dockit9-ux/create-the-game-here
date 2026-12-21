@@ -3471,11 +3471,10 @@ public partial class TestRunner : Node
                         const int handIkStabilityFrames = 8;
                         for (int frame = 0; frame < handIkStabilityFrames; frame++)
                             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                        heroSkeleton.ForceUpdateAllBoneTransforms();
-                        leftMotionAfter = (heroSkeleton.GlobalTransform *
-                            heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
-                        rightMotionAfter = (heroSkeleton.GlobalTransform *
-                            heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                        // The latest ModificationProcessed callbacks above hold
+                        // the final post-IK pose. ForceUpdateAllBoneTransforms is an
+                        // internal base-pose refresh and would discard modifier output.
+
                         leftHandModifier.Disconnect(
                             SkeletonModifier3D.SignalName.ModificationProcessed, leftMotionCallback);
                         rightHandModifier.Disconnect(
