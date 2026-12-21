@@ -4355,10 +4355,10 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // Track the imported rig's full hierarchy so the smoke test can prove
-        // SceneTree releases every node. Never manually Free() Skeleton3D,
-        // BoneAttachment3D or AnimationPlayer objects: RenderingServer and
-        // AnimationMixer own engine-side references until deferred teardown.
+        // Stop the imported AnimationPlayer before removing its Skeleton3D tree.
+        // An active animation can retain cached NodePath targets after a scene
+        // leaves the tree, producing detached BoneAttachment/mesh instances.
+        visual.Stop();
         var ownedNodes = new List<Node>();
         void CaptureHierarchy(Node parent)
         {
@@ -4372,20 +4372,21 @@ public partial class TestRunner : Node
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-        int survivingNodes = ownedNodes.Count(GodotObject.IsInstanceValid);
-        int detachedNodes = ownedNodes.Count(node =>
-            GodotObject.IsInstanceValid(node) && !node.IsInsideTree());
-        bool allNodesReleased = survivingNodes == 0;
-        GD.Print(
-            $"[EOTR][ACTOR_FIXTURE_CLEANUP] asset={resourcePath}; " +
-            $"captured={ownedNodes.Count}; surviving={survivingNodes}; " +
-            $"detached={detachedNodes}; hostValid={GodotObject.IsInstanceValid(host)}; " +
-            $"allReleased={allNodesReleased}.");
+        bool hostReleased = !GodotObject.IsInstanceValid(host);
+        Node[] survivors = ownedNodes.Where(GodotObject.IsInstanceValid).ToArray();
+        if (survivors.Length > 0)
+        {
+            string detail = string.Join(" | ", survivors.Select(node =>
+                $"{node.GetType().Name}:{node.Name}; insideTree={node.IsInsideTree()}; " +
+                $"parent={(node.GetParent() is Node parent ? parent.GetType().Name + ":" + parent.Name : "<none>")}"));
+            GD.PushWarning(
+                $"[EOTR][ACTOR_FIXTURE_CLEANUP] asset={resourcePath}; " +
+                $"captured={ownedNodes.Count}; hostReleased={hostReleased}; " +
+                $"survivors={survivors.Length}; {detail}");
+        }
 
-        return valid && allNodesReleased;
+        return valid && hostReleased && survivors.Length == 0;
     }
 
     private bool TestGeneratedHeroScene(string resourcePath)
