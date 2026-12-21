@@ -110,7 +110,8 @@ def test_rift_sovereign_stays_sealed_until_the_fifth_story_decision_is_committed
     assert "RemoveFromGroup(\"bosses\")" in boss
     assert "public override void TakeDamage(" in boss
     assert "if (_isCampaignSealed)" in boss
-    assert "Restore the erased names to unseal the Rift" in boss
+    assert "Record the fifth regional decision to unseal the Rift" in boss
+    assert "سجّل القرار الخامس لفتح الصدع" in boss
     assert "AwakenFinalBoss" not in boss
     assert "StoryChoiceRecorded?.Invoke(choiceId, optionId)" in quests
     assert "TestFinalBossWaitsForAllFiveCampaignDecisions()" in runner
