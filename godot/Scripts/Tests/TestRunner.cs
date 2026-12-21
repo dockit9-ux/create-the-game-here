@@ -2957,6 +2957,23 @@ public partial class TestRunner : Node
             composedCount += created;
         }
 
+        RegionalNavigationBuilder[] interiorNavigationBuilders =
+            FindDescendants<RegionalNavigationBuilder>(parent)
+                .Where(builder => builder.IsInGroup("regional_interior_navigation_builders"))
+                .ToArray();
+        for (int frame = 0; frame < 600 &&
+            interiorNavigationBuilders.Any(builder =>
+                !builder.IsReady && string.IsNullOrWhiteSpace(builder.Failure)); frame++)
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+        bool interiorNavigationReady =
+            interiorNavigationBuilders.Length == RegionalInteriorCatalog.All.Count &&
+            interiorNavigationBuilders.All(builder =>
+                builder.IsReady && builder.PolygonCount > 0 &&
+                string.IsNullOrWhiteSpace(builder.Failure));
+        Check(interiorNavigationReady,
+            "all_twelve_enterable_interiors_bake_and_register_queryable_recast_floor_corridor_navigation");
+
         RegionalWorldActivityInteractable[] activities =
             FindDescendants<RegionalWorldActivityInteractable>(parent).ToArray();
         Node3D[] interiors = parent.GetChildren().OfType<Node3D>()
@@ -2975,7 +2992,7 @@ public partial class TestRunner : Node
             activity.GetParent() is Node parentNode &&
             parentNode.IsInGroup("regional_interiors"));
         Check(everyInteriorComposed && eachInteriorHasPlayableContent &&
-            interiorActivityCount == interiorCount,
+            interiorNavigationReady && interiorActivityCount == interiorCount,
             "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_with_return_portals_relic_caches_and_inside_encounters");
         bool interactionSitesReady = everyRegionComposed &&
             composedCount == RegionalActivityCatalog.Total &&
