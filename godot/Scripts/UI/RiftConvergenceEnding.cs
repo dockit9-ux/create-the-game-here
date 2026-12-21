@@ -34,7 +34,7 @@ public partial class RiftConvergenceEnding : CanvasLayer
             AnchorBottom = .82f,
             Modulate = new Color(1, 1, 1, 0)
         };
-        panel.AddThemeStyleboxOverride("panel", BuildPanelStyle());
+        panel.AddThemeStyleboxOverride("panel", BuildPanelStyle(endingAccent));
         AddChild(panel);
 
         var margin = new MarginContainer();
@@ -48,18 +48,28 @@ public partial class RiftConvergenceEnding : CanvasLayer
         column.AddThemeConstantOverride("separation", 20);
         margin.AddChild(column);
 
+        CampaignEndingProfile endingProfile =
+            NarrativeChoiceCatalog.ResolveCampaignEnding(QuestService.Instance.StoryChoices);
+        Color endingAccent = endingProfile.Id switch
+        {
+            "restored_dawn" => new Color(.48f, .86f, .62f),
+            "sheltered_dawn" => new Color(.90f, .62f, .30f),
+            "fivefold_accord" => new Color(.54f, .76f, 1f),
+            _ => new Color(.60f, .64f, .72f)
+        };
+
         var chapter = new Label
         {
-            Text = english ? "THE FIVEFOLD RESONANCE" : "رنين المزارات الخمسة",
+            Text = english ? endingProfile.ChapterEn : endingProfile.ChapterAr,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Modulate = new Color(.54f, .76f, 1f)
+            Modulate = endingAccent
         };
         chapter.AddThemeFontSizeOverride("font_size", 19);
         column.AddChild(chapter);
 
         var title = new Label
         {
-            Text = english ? "THE LAST SILENCE" : "صمت الصدع الأخير",
+            Text = english ? endingProfile.TitleEn : endingProfile.TitleAr,
             HorizontalAlignment = HorizontalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
@@ -68,9 +78,7 @@ public partial class RiftConvergenceEnding : CanvasLayer
 
         var story = new Label
         {
-            Text = english
-                ? "The Rift fell silent. The five ancient sources began to beat as one, and the lost kingdoms saw their first dawn in an age. The names erased from history were remembered again. Aetheria was no longer waiting for a saviour — it had found its guardian."
-                : "خفت صوت الصدع، وعادت الينابيع الخمسة تنبض كقلب واحد. أشرقت أول شمس على الممالك منذ زمن طويل، وعادت الأسماء التي مُحيت من التاريخ إلى الذاكرة. لم تعد أثيريا تنتظر من ينقذها... فقد وجدت حارسها.",
+            Text = english ? endingProfile.StoryEn : endingProfile.StoryAr,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart
@@ -115,9 +123,7 @@ public partial class RiftConvergenceEnding : CanvasLayer
 
         var subtitle = new Label
         {
-            Text = english
-                ? "The story is complete. The world remains open for exploration."
-                : "اكتملت الحكاية، لكن العالم ما زال مفتوحاً لاستكشافه.",
+            Text = english ? endingProfile.SubtitleEn : endingProfile.SubtitleAr,
             HorizontalAlignment = HorizontalAlignment.Center,
             Modulate = new Color(.76f, .82f, .96f),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
@@ -146,12 +152,12 @@ public partial class RiftConvergenceEnding : CanvasLayer
             .SetDelay(.65);
     }
 
-    private static StyleBoxFlat BuildPanelStyle()
+    private static StyleBoxFlat BuildPanelStyle(Color endingAccent)
     {
         var style = new StyleBoxFlat
         {
             BgColor = new Color(.018f, .026f, .075f, .96f),
-            BorderColor = new Color(.34f, .54f, .92f, .88f),
+            BorderColor = new Color(endingAccent.R, endingAccent.G, endingAccent.B, .88f),
             BorderWidthBottom = 2,
             BorderWidthLeft = 2,
             BorderWidthRight = 2,
@@ -161,7 +167,7 @@ public partial class RiftConvergenceEnding : CanvasLayer
             CornerRadiusTopLeft = 22,
             CornerRadiusTopRight = 22
         };
-        style.ShadowColor = new Color(.08f, .12f, .45f, .55f);
+        style.ShadowColor = new Color(endingAccent.R * .25f, endingAccent.G * .25f, endingAccent.B * .25f, .55f);
         style.ShadowSize = 22;
         style.ContentMarginLeft = 24;
         style.ContentMarginRight = 24;

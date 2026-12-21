@@ -27,6 +27,19 @@ public sealed record NarrativeChoiceDefinition(
     NarrativeChoiceOption First,
     NarrativeChoiceOption Second);
 
+public sealed record CampaignEndingProfile(
+    string Id,
+    string ChapterAr,
+    string ChapterEn,
+    string TitleAr,
+    string TitleEn,
+    string StoryAr,
+    string StoryEn,
+    string SubtitleAr,
+    string SubtitleEn,
+    int RestorationChoices,
+    int ShelterChoices);
+
 /// <summary>
 /// Five authored regional decisions. A choice is made only after its related
 /// story quest has been completed, is saved in QuestSnapshot, grants a distinct
@@ -34,6 +47,56 @@ public sealed record NarrativeChoiceDefinition(
 /// </summary>
 public static class NarrativeChoiceCatalog
 {
+    private static readonly HashSet<string> RestorationOptionIds = new(StringComparer.Ordinal)
+    {
+        "preserve_roots", "rescue_workers", "reveal_record", "follow_lantern", "restore_names"
+    };
+
+    private static readonly HashSet<string> ShelterOptionIds = new(StringComparer.Ordinal)
+    {
+        "harvest_rootheart", "stabilize_furnace", "protect_refuge", "secure_landing", "seal_archive"
+    };
+
+    private static readonly CampaignEndingProfile RestoredDawn = new(
+        "restored_dawn",
+        "فجر أثيريا المستعاد", "THE RESTORED DAWN",
+        "فجر الذاكرة", "DAWN OF MEMORY",
+        "لم تُشفَ أثيريا بالقوة وحدها. حين اختارت المناطق حماية الجذور وإنقاذ العمال وكشف الحقيقة واتباع الضوء وإعادة الأسماء، عادت الينابيع لتنبض معاً. صار الناجون شهوداً على عالم يتذكر ولا ينسى.",
+        "Aetheria was not healed by force alone. The regions chose to protect the roots, rescue the workers, reveal the truth, follow the lantern and restore the erased names. The five sources beat as one, and the survivors became keepers of a world that remembers.",
+        "الينابيع الخمسة تحمل الآن أسماء من أعادوها إلى النور.",
+        "The five sources now carry the names of those who brought them back to the light.",
+        0, 0);
+
+    private static readonly CampaignEndingProfile ShelteredDawn = new(
+        "sheltered_dawn",
+        "عهد الحراس", "THE GUARDIANS' COVENANT",
+        "العهد الأخير", "THE LAST COVENANT",
+        "عندما اختار أهل المناطق حماية الأحياء وتثبيت الممالك وترك بعض الأسرار مختومة، لم تعد الينابيع تحرس ذاكرة العالم وحدها؛ بل حرسها الأحياء. نجا العالم، لكنه سيتعلم ببطء ثمن الأسرار التي بقيت مغلقة.",
+        "When the regions chose to shelter the living, stabilize the kingdoms and leave certain secrets sealed, the ancient sources were no longer the world's only guardians. The survivors became their wardens. Aetheria endured, though the cost of its buried truths will unfold slowly.",
+        "نجت أثيريا بعهد جديد من الحماية وضبط القوة.",
+        "Aetheria endured through a new covenant of protection and restraint.",
+        0, 0);
+
+    private static readonly CampaignEndingProfile FivefoldAccord = new(
+        "fivefold_accord",
+        "ميثاق الينابيع الخمسة", "THE FIVEFOLD ACCORD",
+        "طريقان إلى فجر واحد", "TWO PATHS, ONE DAWN",
+        "لم تتفق المناطق على طريق واحد. اختار بعضها كشف الذاكرة، واختار بعضها حماية من بقي حياً. فبنى الناجون ميثاقاً يجمع الحقيقة والأمان، ولم تعد الممالك كما كانت، لكنها اختارت أن تتشارك مسؤولية الينابيع الخمسة.",
+        "The regions did not choose one road. Some brought their buried memories into the open; others protected those who remained. The survivors forged an accord between truth and shelter. The kingdoms were not restored as they had been, but they chose to share the burden of the five sources.",
+        "لم يُعَد العالم كما كان؛ بل اختار أن يُبنى معاً.",
+        "The world was not restored as it was; it chose to be rebuilt together.",
+        0, 0);
+
+    private static readonly CampaignEndingProfile UnresolvedEnding = new(
+        "unresolved",
+        "الينابيع تنتظر", "THE SOURCES STILL WAIT",
+        "لم تكتمل الحكاية", "THE STORY IS NOT COMPLETE",
+        "ما زالت بعض المناطق تنتظر قرارك الأخير. لا يمكن تحديد مصير أثيريا قبل اكتمال اختياراتها.",
+        "Some regions are still waiting for your final decision. Aetheria's fate cannot be determined until every choice is recorded.",
+        "أكمل القرارات الإقليمية لفتح الخاتمة.",
+        "Complete the regional choices to reveal the ending.",
+        0, 0);
+
     private static readonly NarrativeChoiceDefinition[] ChoiceData =
     [
         new(
@@ -107,6 +170,19 @@ public static class NarrativeChoiceCatalog
 
     public static bool IsFollowUpQuestUnlocked(string questId, IReadOnlyDictionary<string, string> recordedChoices)
     {
+        HashSet<string> authoredOptionIds = ChoiceData
+            .SelectMany(choice => new[] { choice.First.Id, choice.Second.Id })
+            .ToHashSet(StringComparer.Ordinal);
+        HashSet<string> classifiedOptionIds = RestorationOptionIds
+            .Concat(ShelterOptionIds)
+            .ToHashSet(StringComparer.Ordinal);
+        if (RestorationOptionIds.Overlaps(ShelterOptionIds) ||
+            !authoredOptionIds.SetEquals(classifiedOptionIds))
+        {
+            reason = "Every regional decision option must map to exactly one campaign-ending outcome family.";
+            return false;
+        }
+
         foreach (NarrativeChoiceDefinition choice in ChoiceData)
         {
             if (string.Equals(choice.First.FollowUpQuestId, questId, StringComparison.Ordinal))
@@ -228,6 +304,51 @@ public static class NarrativeChoiceCatalog
             lines.Add($"{region}: {aftermath}");
         }
         return lines;
+    }
+
+    /// <summary>
+    /// Resolves the closing campaign state from all five saved regional decisions.
+    /// Rescue/truth/restoration choices, shelter/stability choices and mixed choices
+    /// produce different final epilogues.
+    /// </summary>
+    public static CampaignEndingProfile ResolveCampaignEnding(
+        IReadOnlyDictionary<string, string> recordedChoices)
+    {
+        ArgumentNullException.ThrowIfNull(recordedChoices);
+        int restoration = 0;
+        int shelter = 0;
+        int resolved = 0;
+
+        foreach (NarrativeChoiceDefinition choice in ChoiceData)
+        {
+            if (!recordedChoices.TryGetValue(choice.Id, out string? optionId) ||
+                !TryResolveOption(choice.Id, optionId, out _, out NarrativeChoiceOption? option) ||
+                option is null)
+                continue;
+
+            resolved++;
+            if (RestorationOptionIds.Contains(option.Id))
+                restoration++;
+            else if (ShelterOptionIds.Contains(option.Id))
+                shelter++;
+        }
+
+        if (resolved != ChoiceData.Length ||
+            restoration + shelter != ChoiceData.Length)
+            return UnresolvedEnding with
+            {
+                RestorationChoices = restoration,
+                ShelterChoices = shelter
+            };
+
+        CampaignEndingProfile profile = restoration >= 3
+            ? RestoredDawn
+            : shelter >= 3 ? ShelteredDawn : FivefoldAccord;
+        return profile with
+        {
+            RestorationChoices = restoration,
+            ShelterChoices = shelter
+        };
     }
 
     public static bool Validate(out string reason)

@@ -195,6 +195,27 @@ public partial class TestRunner : Node
         bool epilogueReflectsAllFiveSelectedRegionalConsequences =
             NarrativeChoiceCatalog.GetEndingConsequences(true, allFiveRegionalChoices).Count == 5 &&
             NarrativeChoiceCatalog.GetEndingConsequences(false, allFiveRegionalChoices).Count == 5;
+        CampaignEndingProfile restoredOutcome =
+            NarrativeChoiceCatalog.ResolveCampaignEnding(allFiveRegionalChoices);
+        Dictionary<string, string> allShelterChoices = new(StringComparer.Ordinal);
+        foreach (NarrativeChoiceDefinition decision in NarrativeChoiceCatalog.Choices)
+            allShelterChoices[decision.Id] = decision.Second.Id;
+        CampaignEndingProfile shelterOutcome =
+            NarrativeChoiceCatalog.ResolveCampaignEnding(allShelterChoices);
+        Dictionary<string, string> mixedChoices = new(allFiveRegionalChoices, StringComparer.Ordinal);
+        for (int i = 0; i < 3; i++)
+            mixedChoices[NarrativeChoiceCatalog.Choices[i].Id] =
+                NarrativeChoiceCatalog.Choices[i].Second.Id;
+        CampaignEndingProfile mixedOutcome =
+            NarrativeChoiceCatalog.ResolveCampaignEnding(mixedChoices);
+        CampaignEndingProfile incompleteOutcome =
+            NarrativeChoiceCatalog.ResolveCampaignEnding(fourRegionalChoices);
+        bool regionalChoicesChangeTheActualCampaignEnding =
+            restoredOutcome.Id == "restored_dawn" && restoredOutcome.RestorationChoices == 5 &&
+            shelterOutcome.Id == "sheltered_dawn" && shelterOutcome.ShelterChoices == 5 &&
+            mixedOutcome.Id == "sheltered_dawn" && mixedOutcome.ShelterChoices == 3 &&
+            incompleteOutcome.Id == "unresolved";
+
         bool optionalBountiesRemainOutsideTheMainCampaign =
             !QuestCampaignCatalog.IsCampaignQuest("quest.settlement.verdant.rift_bounty") &&
             QuestCampaignCatalog.GetPrerequisites("quest.settlement.verdant.rift_bounty").Count == 0;
@@ -238,6 +259,7 @@ public partial class TestRunner : Node
             finaleStaysLockedWhenARegionalChoiceIsMissing &&
             finaleStaysLockedUntilTheChosenConsequenceIsCompleted &&
             epilogueReflectsAllFiveSelectedRegionalConsequences &&
+            regionalChoicesChangeTheActualCampaignEnding &&
             optionalBountiesRemainOutsideTheMainCampaign &&
             sixFollowUpsAreReachableFromTheirOriginalNpcActors &&
             finaleRequiresFiveDistinctRegionalShrineEvents &&
