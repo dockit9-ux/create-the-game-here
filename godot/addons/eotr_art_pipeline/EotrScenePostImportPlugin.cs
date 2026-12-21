@@ -73,6 +73,11 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             ValidateLandmarkKit(scene);
         else if (profile == "region_interiors")
             ValidateInteriorKit(scene);
+
+        if (profile.StartsWith("region_lod", StringComparison.Ordinal) ||
+            profile == "region_landmarks" ||
+            profile == "region_interiors")
+            ApplyStaticLightmapCandidateProfile(scene, profile);
     }
 
     private static string ResolveProfile(string sourcePath)
@@ -129,6 +134,51 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             return "actor_merchant";
 
         return "none";
+    }
+
+    private static void ApplyStaticLightmapCandidateProfile(Node root, string profile)
+    {
+        int staticCandidates = 0;
+        int foliageExcluded = 0;
+        foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
+        {
+            if (mesh.Mesh is null)
+                continue;
+
+            // Animated wind-card foliage must retain real-time lighting and must
+            // not contribute frozen direct shadows to a static lightmap.
+            string meshName = mesh.Name.ToString();
+            bool windAnimated = meshName.Contains("FoliageCard", StringComparison.OrdinalIgnoreCase) ||
+                meshName.Contains("WindCard", StringComparison.OrdinalIgnoreCase) ||
+                meshName.Contains("GrassCard", StringComparison.OrdinalIgnoreCase);
+
+            if (windAnimated)
+            {
+                mesh.Set("gi_mode", 2); // GI_MODE_DYNAMIC
+                foliageExcluded++;
+            }
+            else
+            {
+                mesh.Set("gi_mode", 1); // GI_MODE_STATIC
+                mesh.SetMeta("eotr_static_lightmap_candidate", true);
+                mesh.SetMeta("eotr_expected_uv2_layer", "LightmapUV");
+                staticCandidates++;
+            }
+        }
+
+        root.SetMeta("eotr_static_lightmap_candidate_count", staticCandidates);
+        root.SetMeta("eotr_dynamic_foliage_mesh_count", foliageExcluded);
+        root.SetMeta("eotr_lightmap_bake_required", staticCandidates > 0);
+
+        if (staticCandidates == 0)
+        {
+            GD.PushError($"EOTR region art '{profile}' has no static LightmapGI candidates.");
+            root.SetMeta("eotr_import_validation_ok", false);
+            return;
+        }
+
+        GD.Print($"[EOTR][IMPORT] {profile}: {staticCandidates} static LightmapGI candidates, " +
+            $"{foliageExcluded} animated foliage meshes excluded from baked GI.");
     }
 
     private static void ValidateLandmarkKit(Node root)
