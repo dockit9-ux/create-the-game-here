@@ -65,6 +65,21 @@ public partial class TestRunner : Node
         Check(await TestFiveAuthoredRegionNavigationBakes(),
             "all_five_authored_region_scenes_bake_and_register_queryable_navigation_surfaces");
 
+        bool regionalGatesValid = RegionGateCatalog.Validate(out string[] regionalGateIssues) &&
+            RegionGateCatalog.Gates.Count == 4 &&
+            !RegionGateCatalog.MeetsLevelRequirement("ember_scar", 2) &&
+            RegionGateCatalog.MeetsLevelRequirement("ember_scar", 3) &&
+            !RegionGateCatalog.MeetsLevelRequirement("frostveil", 5) &&
+            RegionGateCatalog.MeetsLevelRequirement("frostveil", 6) &&
+            !RegionGateCatalog.MeetsLevelRequirement("drowned_mire", 8) &&
+            RegionGateCatalog.MeetsLevelRequirement("drowned_mire", 9) &&
+            !RegionGateCatalog.MeetsLevelRequirement("hollow_citadel", 11) &&
+            RegionGateCatalog.MeetsLevelRequirement("hollow_citadel", 12);
+        Check(regionalGatesValid,
+            "four_authored_region_portals_follow_campaign_order_and_enforce_each_destination_level");
+        if (regionalGateIssues.Length > 0)
+            GD.PushError("[EOTR][REGION_GATE] " + string.Join(" | ", regionalGateIssues));
+
         Check(await TestCombatImpactFeedback(),
             "mobile_combat_impact_flash_ring_and_sparks_spawn_and_clean_up_on_schedule");
 
