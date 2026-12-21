@@ -83,3 +83,20 @@ def test_runtime_suite_checks_four_exits_and_all_level_threshold_boundaries():
     assert 'RegionGateCatalog.MeetsLevelRequirement("drowned_mire", 9)' in runner
     assert 'RegionGateCatalog.MeetsLevelRequirement("hollow_citadel", 12)' in runner
     assert "four_authored_region_portals_follow_campaign_order_and_enforce_each_destination_level" in runner
+
+def test_runtime_suite_builds_and_validates_all_four_mobile_portal_visuals():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "TestRegionalGatePortalVisuals()" in runner
+    assert "four_regional_gates_build_distinct_mobile_rift_membranes_stone_frames_energy_rings_and_glow_lights" in runner
+    for required in (
+        "Portal_LeftPillar",
+        "Portal_RightPillar",
+        "Portal_UpperLintel",
+        "Portal_OuterEnergyRing",
+        "Portal_OrbitingEnergyRing",
+        "Portal_RiftMembrane",
+        "Portal_RiftGlow",
+    ):
+        assert required in runner
+    assert "auraColors.Count == destinationRegions.Length" in runner
+    assert "portal.Free()" in runner
