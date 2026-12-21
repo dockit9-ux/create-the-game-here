@@ -4355,9 +4355,10 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // Snapshot every instance created by this imported actor scene. Some
-        // imported FBX rigs include BoneAttachment3D and AnimationPlayer nodes;
-        // they must be released even if an importer-owned child was detached.
+        // Track the imported rig's full hierarchy so the smoke test can prove
+        // SceneTree releases every node. Never manually Free() Skeleton3D,
+        // BoneAttachment3D or AnimationPlayer objects: RenderingServer and
+        // AnimationMixer own engine-side references until deferred teardown.
         var ownedNodes = new List<Node>();
         void CaptureHierarchy(Node parent)
         {
@@ -4371,32 +4372,19 @@ public partial class TestRunner : Node
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-
-        // QueueFree handles the normal hierarchy. Explicitly release any
-        // surviving captured nodes afterward; these are test-owned instances,
-        // not shared ResourceLoader assets, and no runtime system should retain
-        // a detached actor rig node after its acceptance fixture is removed.
-        if (GodotObject.IsInstanceValid(host))
-            host.Free();
-
-        int detachedFreed = 0;
-        foreach (Node node in ownedNodes.AsEnumerable().Reverse())
-        {
-            if (!GodotObject.IsInstanceValid(node))
-                continue;
-
-            detachedFreed++;
-            node.Free();
-        }
-
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        bool allNodesReleased = ownedNodes.All(node =>
-            !GodotObject.IsInstanceValid(node));
 
+        int survivingNodes = ownedNodes.Count(GodotObject.IsInstanceValid);
+        int detachedNodes = ownedNodes.Count(node =>
+            GodotObject.IsInstanceValid(node) && !node.IsInsideTree());
+        bool allNodesReleased = survivingNodes == 0;
         GD.Print(
             $"[EOTR][ACTOR_FIXTURE_CLEANUP] asset={resourcePath}; " +
-            $"captured={ownedNodes.Count}; detachedOrSurvivingFreed={detachedFreed}; " +
-            $"allReleased={allNodesReleased};");
+            $"captured={ownedNodes.Count}; surviving={survivingNodes}; " +
+            $"detached={detachedNodes}; hostValid={GodotObject.IsInstanceValid(host)}; " +
+            $"allReleased={allNodesReleased}.");
+
         return valid && allNodesReleased;
     }
 
