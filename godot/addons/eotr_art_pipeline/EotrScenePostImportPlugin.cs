@@ -182,6 +182,42 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         return vertexCount > 0;
     }
 
+    /// <summary>
+    /// FBX importers do not consistently preserve a second Blender UV channel.
+    /// Generate UV2 through Godot's supported ArrayMesh lightmap unwrap in the
+    /// editor import pass, then verify the actual ARRAY_TEX_UV2 buffers.
+    /// </summary>
+    private static bool EnsureValidLightmapUv2(
+        MeshInstance3D instance,
+        float texelSize,
+        out int vertexCount)
+    {
+        ArgumentNullException.ThrowIfNull(instance);
+        if (HasValidLightmapUv2(instance.Mesh, out vertexCount))
+            return true;
+
+        if (instance.Mesh is not ArrayMesh sourceMesh)
+        {
+            vertexCount = 0;
+            return false;
+        }
+
+        ArrayMesh generatedMesh = (ArrayMesh)sourceMesh.Duplicate();
+        Error unwrapResult = generatedMesh.LightmapUnwrap(instance.GlobalTransform, texelSize);
+        if (unwrapResult != Error.Ok ||
+            !HasValidLightmapUv2(generatedMesh, out vertexCount))
+        {
+            vertexCount = 0;
+            return false;
+        }
+
+        // Keep the source FBX mesh untouched and assign a local import derivative.
+        instance.Mesh = generatedMesh;
+        instance.SetMeta("eotr_uv2_generated_by_godot", true);
+        instance.SetMeta("eotr_uv2_texel_size", texelSize);
+        return true;
+    }
+
     private static void ApplyDynamicGiProfile(Node root, string profile)
     {
         int dynamicMeshes = 0;
@@ -250,9 +286,10 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 continue;
             }
 
-            if (!HasValidLightmapUv2(mesh.Mesh, out int meshUv2Vertices))
+            float texelSize = profile == "region_lod0" ? .62f : .36f;
+            if (!EnsureValidLightmapUv2(mesh, texelSize, out int meshUv2Vertices))
             {
-                mesh.Set("gi_mode", 0); // GI_MODE_DISABLED until valid UV2 is imported
+                mesh.Set("gi_mode", 0); // GI_MODE_DISABLED until a real UV2 array is available
                 mesh.SetMeta("eotr_static_lightmap_candidate", false);
                 invalidUv2Meshes++;
                 continue;
@@ -312,8 +349,15 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             .ToArray();
         MeshInstance3D[] roomMeshes = meshes.Where(mesh =>
             mesh.Name.ToString().StartsWith("EOTR_INTERIOR_", StringComparison.Ordinal)).ToArray();
-        int validUv2Rooms = roomMeshes.Count(mesh =>
-            HasValidLightmapUv2(mesh.Mesh, out _));
+        int validUv2Rooms = 0;
+        foreach (MeshInstance3D room in roomMeshes)
+        {
+            if (EnsureValidLightmapUv2(room, .28f, out int roomUv2Vertices))
+            {
+                room.SetMeta("eotr_uv2_vertex_count", roomUv2Vertices);
+                validUv2Rooms++;
+            }
+        }
 
         root.SetMeta("eotr_interior_mesh_count", meshes.Length);
         root.SetMeta("eotr_interior_room_count", roomMeshes.Length);
