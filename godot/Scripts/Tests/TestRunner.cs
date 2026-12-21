@@ -5614,7 +5614,7 @@ public partial class TestRunner : Node
             restorationRecap[0].Contains("Preserve the Root Heart", StringComparison.Ordinal) &&
             containmentRecap.Count == 5 &&
             containmentRecap[0].Contains("ذاكرة الجذور", StringComparison.Ordinal) &&
-            containmentRecap[0].Contains("استخرج القلب لإنقاذ القرية", StringComparison.Ordinal) == false &&
+            containmentRecap[0].Contains("استخرج القلب لإنقاذ القرية", StringComparison.Ordinal) &&
             partialRecap.Count == 4 &&
             partialRecap.All(line => !string.IsNullOrWhiteSpace(line));
 
