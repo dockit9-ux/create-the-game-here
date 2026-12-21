@@ -142,7 +142,7 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Each inventory row records a concrete Godot destination, an honest `partial`/`pending` state, a parity note and a required next action. A destination mapping is explicitly **not** accepted behavioral parity.
 - `godot/tools/validate_source_parity.py` compares the manifest against the live Unity source tree, rejects duplicate or omitted source files, checks every mapped Godot destination, requires evidence before an item can be accepted, and prevents the release manifest from claiming source parity while any item remains open.
 - `.github/workflows/godot-source-validation.yml` runs this audit as part of the normal source-only CI. It does not export an APK.
-- At this checkpoint, **7/86 runtime files and 0/9 editor tools are accepted as complete parity**. The mapped items remain partial until each behavior and its edge cases are tested. Existing 16 final release gates remain locked.
+- At this checkpoint, **7/86 runtime files and 1/9 editor tools are accepted as complete parity**. The mapped items remain partial until each behavior and its edge cases are tested. Existing 16 final release gates remain locked.
 
 
 ## Quest definition and journal parity — Godot 4.8 Mono runtime verified (2026-12-21)
@@ -173,3 +173,9 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - `QuestLog.cs` and `WeaponDefinition.cs` are accepted from engine run #50823995250 (321/321). Their evidence and boundaries are recorded in `godot/metadata/unity_source_parity.json`.
 - Current counts: **7/86 Unity Runtime files** and **1/9 Unity Editor tools** accepted. Premium UI remains partial pending a licensed embedded Arabic font and device shaping checks; Android build tool remains pending until the final acceptance-gated export and device test.
 - Latest run #50824805633 still reports RendererDummy/ObjectDB/RID resources in use at shutdown. Test assertions pass and the process exits successfully, but native leak-free renderer shutdown is not yet accepted.
+
+
+## Arabic font status correction — December 21, 2026
+
+- Premium UI editor-source parity remains **partial**, not accepted. The font asset and Godot theme are embedded and engine checks are being run, but physical Android shaping/clipping/caret/safe-area checks are still required.
+- Current source parity count remains **7/86 Runtime** and **1/9 Editor** accepted; the main-menu scene builder is the single accepted Editor tool.
