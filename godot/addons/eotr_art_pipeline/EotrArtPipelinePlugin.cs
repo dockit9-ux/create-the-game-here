@@ -777,7 +777,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     if (nestedBody.GetParent() is null)
                         continue;
                     Transform3D relative = GetTransformRelativeToRoot(nestedBody, sceneOwner);
-                    nestedBody.Reparent(sceneOwner, keepGlobalTransform: false);
+                    Node? oldParent = nestedBody.GetParent();
+                    oldParent?.RemoveChild(nestedBody);
+                    sceneOwner.AddChild(nestedBody);
                     nestedBody.Transform = relative;
                     SetOwnerRecursively(nestedBody, sceneOwner);
                     nestedBody.SetMeta("eotr_navigation_collision_source", true);
