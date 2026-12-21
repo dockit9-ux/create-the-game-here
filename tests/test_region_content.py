@@ -120,3 +120,13 @@ class RegionContentTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_live_population_smoke_tests_flush_physics_and_render_deletions_between_regions(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        start = runner.index('var populationHost = new Node3D { Name = "PopulationAcceptance_"')
+        end = runner.index('string[] enemyClips =', start)
+        cleanup = runner[start:end]
+        self.assertIn("populationHost.QueueFree()", cleanup)
+        self.assertIn("SceneTree.SignalName.ProcessFrame", cleanup)
+        self.assertIn("SceneTree.SignalName.PhysicsFrame", cleanup)
+        self.assertNotIn("populationHost.Free()", cleanup)
