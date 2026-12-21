@@ -168,6 +168,31 @@ jobs:
                   print(f" - missing: {path}")
           PY
 
+      - name: Inspect embedded Arabic font binary before Godot import
+        if: steps.region-art.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FONT="godot/fonts/NotoSansArabic-Variable.ttf"
+          test -s "$FONT"
+          file "$FONT"
+          python3 - "$FONT" <<'PY'
+          import sys
+          from pathlib import Path
+
+          path = Path(sys.argv[1])
+          data = path.read_bytes()
+          magic = data[:4]
+          print(f"Arabic font bytes={len(data)}; signature={magic.hex()} ({magic!r})")
+          if magic not in {b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1"}:
+              raise SystemExit("Embedded Arabic font does not have a recognized sfnt/TrueType/OpenType signature.")
+          PY
+          if command -v fc-scan >/dev/null 2>&1; then
+            fc-scan --format 'fontconfig family=%{family}; style=%{style}; file=%{file}\n' "$FONT"
+          else
+            echo "fc-scan unavailable; binary signature check completed."
+          fi
+
       - name: Import Godot resources (no export)
         if: steps.region-art.outputs.ready == 'true'
         shell: bash
