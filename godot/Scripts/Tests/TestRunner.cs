@@ -5602,6 +5602,22 @@ public partial class TestRunner : Node
         var partial = choices.Take(4).ToDictionary(
             choice => choice.Id, choice => choice.First.Id, StringComparer.Ordinal);
 
+        IReadOnlyList<string> restorationRecap =
+            CampaignConsequenceCatalog.GetDecisionRecapLines(restoration, english: true);
+        IReadOnlyList<string> containmentRecap =
+            CampaignConsequenceCatalog.GetDecisionRecapLines(containment, english: false);
+        IReadOnlyList<string> partialRecap =
+            CampaignConsequenceCatalog.GetDecisionRecapLines(partial, english: true);
+        bool actualFiveChoicesAreRecapped =
+            restorationRecap.Count == 5 &&
+            restorationRecap[0].Contains("The Memory of Roots", StringComparison.Ordinal) &&
+            restorationRecap[0].Contains("Preserve the Root Heart", StringComparison.Ordinal) &&
+            containmentRecap.Count == 5 &&
+            containmentRecap[0].Contains("ذاكرة الجذور", StringComparison.Ordinal) &&
+            containmentRecap[0].Contains("استخرج القلب لإنقاذ القرية", StringComparison.Ordinal) == false &&
+            partialRecap.Count == 4 &&
+            partialRecap.All(line => !string.IsNullOrWhiteSpace(line));
+
         CampaignFinalBossProfile restoredBoss =
             CampaignConsequenceCatalog.GetFinalBossProfile(CampaignEndingRoute.Restoration);
         CampaignFinalBossProfile balancedBoss =
@@ -5618,7 +5634,8 @@ public partial class TestRunner : Node
             restoredBoss.DamageMultiplier < balancedBoss.DamageMultiplier &&
             containedBoss.HealthMultiplier > balancedBoss.HealthMultiplier &&
             containedBoss.DamageMultiplier > balancedBoss.DamageMultiplier &&
-            restoredBoss.AttackCooldownMultiplier > containedBoss.AttackCooldownMultiplier;
+            restoredBoss.AttackCooldownMultiplier > containedBoss.AttackCooldownMultiplier &&
+            actualFiveChoicesAreRecapped;
     }
 
     private bool TestNarrativeChoiceSnapshotPersistence()
