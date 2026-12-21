@@ -27,7 +27,7 @@ class AndroidDeviceAcceptanceLoggingTests(unittest.TestCase):
             'Call("getCurrentThermalStatus")',
             'ACTION_BATTERY_CHANGED',
             'Call("registerReceiver", default(Variant), _batteryFilter)',
-            'Call("getIntExtra", "temperature", -1)',
+            'GetIntExtra(batteryIntent, "temperature", -1)',
             '"battery_temp_c": -1.0',
             '"thermal_status": -1',
             '"thermal_status_label": "unavailable"',

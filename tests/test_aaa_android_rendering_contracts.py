@@ -135,18 +135,18 @@ class AndroidAaaRenderingContractTests(unittest.TestCase):
         self.assertIn("TargetFrameRate is 30 or 60 or 90 or 120", state)
 
     def test_android_device_telemetry_is_optional_and_records_real_sensor_values(self):
-        telemetry = (GODOT / "Scripts/Systems/AndroidDeviceTelemetry.gd").read_text(encoding="utf-8")
+        telemetry = (GODOT / "Scripts/Systems/AndroidDeviceTelemetry.cs").read_text(encoding="utf-8")
         recorder = (GODOT / "Scripts/Systems/DeviceAcceptanceRecorder.cs").read_text(encoding="utf-8")
         project = (GODOT / "project.godot").read_text(encoding="utf-8")
         diagnostics = (GODOT / "Scripts/UI/PerformanceDiagnosticsOverlay.cs").read_text(encoding="utf-8")
         for token in (
-            'Engine.get_singleton("AndroidRuntime")',
-            'JavaClassWrapper.wrap("android.os.Build$VERSION")',
-            'getApplicationContext()',
-            'getSystemService("power")',
-            'getCurrentThermalStatus()',
+            'Engine.GetSingleton("AndroidRuntime")',
+            'WrapJavaClass("android.os.Build$VERSION")',
+            'Call("getApplicationContext")',
+            'Call("getSystemService", "power")',
+            'Call("getCurrentThermalStatus")',
             'ACTION_BATTERY_CHANGED',
-            'getIntExtra("temperature", -1)',
+            'GetIntExtra(batteryIntent, "temperature", -1)',
             '"battery_temp_c"',
             '"thermal_status_label"',
         ):
