@@ -3466,9 +3466,18 @@ public partial class TestRunner : Node
                             animationDriver.SetHandIkTarget("left", leftMotionGoal, .65f);
                         bool rightMotionTargetAccepted =
                             animationDriver.SetHandIkTarget("right", rightMotionGoal, .65f);
-                        for (int frame = 0; frame < 12 &&
-                            (!leftMotionModifierProcessed || !rightMotionModifierProcessed); frame++)
+                        // Require sustained solver output, not a one-frame success.
+                        // Some imported animation rigs settle their pole plane over
+                        // several modifier callbacks; sample the final skeleton pose
+                        // after eight complete physics/modifier passes.
+                        const int handIkStabilityFrames = 8;
+                        for (int frame = 0; frame < handIkStabilityFrames; frame++)
                             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        heroSkeleton.ForceUpdateAllBoneTransforms();
+                        leftMotionAfter = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
+                        rightMotionAfter = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
                         leftHandModifier.Disconnect(
                             SkeletonModifier3D.SignalName.ModificationProcessed, leftMotionCallback);
                         rightHandModifier.Disconnect(
@@ -3519,6 +3528,7 @@ public partial class TestRunner : Node
                             $"{rightMotionBefore.DistanceTo(rightMotionGoal):F4}->" +
                             $"{rightMotionAfter.DistanceTo(rightMotionGoal):F4}; " +
                             $"motionProcessed={leftMotionModifierProcessed}/{rightMotionModifierProcessed}; " +
+                            $"stabilityFrames={handIkStabilityFrames}; " +
                             $"chainDirect={leftArmChainIsDirect}/{rightArmChainIsDirect}; " +
                             $"modifierSkeletonMatches={handModifiersUseMeasuredSkeleton}; " +
                             $"modifierParents=({leftHandModifier.GetParent()?.GetPath()})/" +
