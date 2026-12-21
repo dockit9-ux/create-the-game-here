@@ -130,8 +130,7 @@ public partial class QuestService : Node
                 out NarrativeChoiceOption? option) ||
             definition is null || option is null ||
             !CompletedQuests.Contains(definition.UnlockQuestId) ||
-            StoryChoices.ContainsKey(definition.Id) ||
-            !InventoryService.Instance.CanAddItem(option.RewardItemId, option.RewardItemQuantity))
+            StoryChoices.ContainsKey(definition.Id))
             return false;
 
         // Commit the decision only after its authored prerequisite and reward
@@ -142,8 +141,9 @@ public partial class QuestService : Node
         InventoryService.Instance.AddCurrency(option.CurrencyReward);
         if (!InventoryService.Instance.AddItem(option.RewardItemId, option.RewardItemQuantity))
         {
-            StoryChoices.Remove(definition.Id);
-            return false;
+            // A full inventory must not block a permanent narrative decision.
+            // Convert the item portion into currency instead of losing the reward.
+            InventoryService.Instance.AddCurrency(Math.Max(1, option.CurrencyReward / 2));
         }
 
         selectedOption = option;

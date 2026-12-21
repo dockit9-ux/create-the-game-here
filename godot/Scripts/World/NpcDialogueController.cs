@@ -344,8 +344,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
 
         string result = recorded && option is not null
             ? (english
-                ? option.AftermathEn + "\\n\\nDecision recorded. Its reward and later dialogue are now saved."
-                : option.AftermathAr + "\\n\\nتم حفظ القرار ومكافأته وأثره في الحوارات اللاحقة.")
+                ? option.AftermathEn + "\n\nDecision recorded. Its reward and later dialogue are now saved."
+                : option.AftermathAr + "\n\nتم حفظ القرار ومكافأته وأثره في الحوارات اللاحقة.")
             : (english
                 ? "This decision is no longer available. Your previous story choice remains unchanged."
                 : "لم يعد هذا القرار متاحاً. بقي اختيارك السابق محفوظاً دون تغيير.");

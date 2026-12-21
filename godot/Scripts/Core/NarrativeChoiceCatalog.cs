@@ -27,7 +27,7 @@ public sealed record NarrativeChoiceDefinition(
     NarrativeChoiceOption Second);
 
 /// <summary>
-/// Six authored regional decisions. A choice is made only after its related
+/// Five authored regional decisions. A choice is made only after its related
 /// story quest has been completed, is saved in QuestSnapshot, grants a distinct
 /// tangible reward, appears in the journal, and changes that NPC's later dialogue.
 /// </summary>

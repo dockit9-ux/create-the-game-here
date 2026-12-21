@@ -100,7 +100,13 @@ public partial class TestRunner : Node
             QuestSnapshot? loadedNarrative =
                 System.Text.Json.JsonSerializer.Deserialize<QuestSnapshot>(narrativeJson);
             narrativePersistence.Restore(loadedNarrative ?? new QuestSnapshot());
-            narrativeChoiceDiskShapeRoundTrip =
+            bool recordedDecisionCannotBeOfferedAgain =
+                !NarrativeChoiceCatalog.TryGetPending(
+                    "npc.verdant.alen",
+                    narrativePersistence.CompletedQuests,
+                    narrativePersistence.StoryChoices,
+                    out _);
+            narrativeChoiceDiskShapeRoundTrip = recordedDecisionCannotBeOfferedAgain &&
                 narrativePersistence.StoryChoices.TryGetValue(
                     "choice.verdant.root_memory", out string? savedOutcome) &&
                 savedOutcome == "preserve_roots" &&
