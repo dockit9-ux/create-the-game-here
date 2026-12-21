@@ -70,6 +70,24 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("modifier.object==rig",source)
         self.assertNotIn('mesh.parent_type!="ARMATURE"',source)
 
+    def test_runtime_uses_two_bone_terrain_foot_ik_for_both_legs(self):
+        controller=(ROOT/"godot/Scripts/Actors/HeroFootIkController.cs").read_text()
+        player=(ROOT/"godot/Scripts/Actors/PlayerCharacter.cs").read_text()
+        self.assertIn("TwoBoneIK3D",controller)
+        self.assertIn("SetRootBoneName",controller)
+        self.assertIn("SetMiddleBoneName",controller)
+        self.assertIn("SetEndBoneName",controller)
+        self.assertIn("SetTargetNode",controller)
+        self.assertIn("IntersectRay",controller)
+        self.assertIn("MinimumGroundNormalDot",controller)
+        self.assertIn("modifier.Influence",controller)
+        self.assertIn("_footIk?.BindModel(model, this)",player)
+        self.assertIn("_footIk?.Unbind()",player)
+        for side in ("Left","Right"):
+            self.assertIn(f'"{side}UpperLeg"',controller)
+            self.assertIn(f'"{side}LowerLeg"',controller)
+            self.assertIn(f'"{side}Foot"',controller)
+
     def test_ci_generates_checks_and_copies_additive_movesets(self):
         workflow=(ROOT/".github/workflows/blender-region-expansion.yml").read_text()
         self.assertIn("generate_weapon_movesets.py",workflow)
