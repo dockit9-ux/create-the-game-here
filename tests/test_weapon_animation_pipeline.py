@@ -113,7 +113,7 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
                       "SetEndBoneName","SetTargetNode","IntersectRay"):
             self.assertIn(token,controller)
         self.assertTrue(
-            "MinimumWalkableNormalDot" in controller or "MinimumGroundNormalDot" in controller)
+            "MinimumGroundNormalDot" in controller or "MinimumGroundNormalDot" in controller)
         self.assertTrue(
             "MaximumFootHeightCorrection" in controller or "MaximumStepHeight" in controller)
         self.assertIn("LeftFootTwoBoneIK",controller)
