@@ -3388,39 +3388,76 @@ public partial class TestRunner : Node
                         // short-lived target displacement at its supported high test
                         // influence. The production dialogue weights (.10/.24) are
                         // deliberately subtle and are validated independently below.
-                        Vector3 leftMotionGoal = leftHandBefore -
-                            heroRoot.GlobalBasis.X * .18f + Vector3.Up * .10f;
-                        Vector3 rightMotionGoal = rightHandBefore +
-                            heroRoot.GlobalBasis.X * .18f + Vector3.Up * .10f;
+                        AnimationTree? handIkProbeTree = FindDescendants<AnimationTree>(heroRoot)
+                            .FirstOrDefault();
+                        bool previousAnimationTreeActive = handIkProbeTree?.Active ?? false;
+                        if (handIkProbeTree is not null)
+                            handIkProbeTree.Active = false;
+                        // Freeze the animated arm pose for the IK solver probe; the
+                        // SkeletonModifier3D chain continues processing independently.
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        Vector3 leftMotionBefore = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
+                        Vector3 rightMotionBefore = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                        Vector3 leftMotionGoal = leftMotionBefore -
+                            heroRoot.GlobalBasis.X * .16f + Vector3.Up * .08f;
+                        Vector3 rightMotionGoal = rightMotionBefore +
+                            heroRoot.GlobalBasis.X * .16f + Vector3.Up * .08f;
+                        Vector3 leftMotionAfter = leftMotionBefore;
+                        Vector3 rightMotionAfter = rightMotionBefore;
+                        bool leftMotionModifierProcessed = false;
+                        bool rightMotionModifierProcessed = false;
+                        Callable leftMotionCallback = Callable.From(() =>
+                        {
+                            leftMotionAfter = (heroSkeleton.GlobalTransform *
+                                heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
+                            leftMotionModifierProcessed = true;
+                        });
+                        Callable rightMotionCallback = Callable.From(() =>
+                        {
+                            rightMotionAfter = (heroSkeleton.GlobalTransform *
+                                heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                            rightMotionModifierProcessed = true;
+                        });
+                        leftHandModifier.Connect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed, leftMotionCallback);
+                        rightHandModifier.Connect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed, rightMotionCallback);
                         bool leftMotionTargetAccepted =
                             animationDriver.SetHandIkTarget("left", leftMotionGoal, .65f);
                         bool rightMotionTargetAccepted =
                             animationDriver.SetHandIkTarget("right", rightMotionGoal, .65f);
-                        for (int frame = 0; frame < 12; frame++)
+                        for (int frame = 0; frame < 12 &&
+                            (!leftMotionModifierProcessed || !rightMotionModifierProcessed); frame++)
                             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                        Vector3 leftMotionAfter = (heroSkeleton.GlobalTransform *
-                            heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
-                        Vector3 rightMotionAfter = (heroSkeleton.GlobalTransform *
-                            heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                        leftHandModifier.Disconnect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed, leftMotionCallback);
+                        rightHandModifier.Disconnect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed, rightMotionCallback);
                         bool bothHandsMoveTowardTheirTargets =
                             leftMotionAfter.DistanceTo(leftMotionGoal) <
-                                leftHandBefore.DistanceTo(leftMotionGoal) - .012f &&
+                                leftMotionBefore.DistanceTo(leftMotionGoal) - .012f &&
                             rightMotionAfter.DistanceTo(rightMotionGoal) <
-                                rightHandBefore.DistanceTo(rightMotionGoal) - .012f;
+                                rightMotionBefore.DistanceTo(rightMotionGoal) - .012f;
                         handIkMotionProbeDrivesBothArms =
                             leftMotionTargetAccepted && rightMotionTargetAccepted &&
+                            leftMotionModifierProcessed && rightMotionModifierProcessed &&
                             bothHandsMoveTowardTheirTargets;
 
-                        // Restore the exact production dialogue placement and weights
-                        // before testing cleanup; the strong probe is never left active.
+                        // Restore the exact production dialogue placement/weights
+                        // and AnimationTree process state before leaving the probe.
                         bool dialogueIkRestored =
                             animationDriver.SetHandIkTarget("left", leftHandGoal, .10f) &&
                             animationDriver.SetHandIkTarget("right", rightHandGoal, .24f);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         bool dialogueWeightsRestored = dialogueIkRestored &&
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
+                        if (handIkProbeTree is not null)
+                            handIkProbeTree.Active = previousAnimationTreeActive;
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
                         handIkTargetsDriveBothArms = leftTargetAccepted && rightTargetAccepted &&
                             targetNodesMatch && poleNodesResolve && influenceMatchesLiveDialogueGesture &&
@@ -3437,10 +3474,11 @@ public partial class TestRunner : Node
                             $"leftDistance={leftHandBefore.DistanceTo(leftHandGoal):F4}->{leftHandAfter.DistanceTo(leftHandGoal):F4}; " +
                             $"rightDistance={rightHandBefore.DistanceTo(rightHandGoal):F4}->{rightHandAfter.DistanceTo(rightHandGoal):F4}; " +
                             $"motionProbe={handIkMotionProbeDrivesBothArms}; " +
-                            $"motionDistance={leftHandBefore.DistanceTo(leftMotionGoal):F4}->" +
+                            $"motionDistance={leftMotionBefore.DistanceTo(leftMotionGoal):F4}->" +
                             $"{leftMotionAfter.DistanceTo(leftMotionGoal):F4}/" +
-                            $"{rightHandBefore.DistanceTo(rightMotionGoal):F4}->" +
+                            $"{rightMotionBefore.DistanceTo(rightMotionGoal):F4}->" +
                             $"{rightMotionAfter.DistanceTo(rightMotionGoal):F4}; " +
+                            $"motionProcessed={leftMotionModifierProcessed}/{rightMotionModifierProcessed}; " +
                             $"dialogueWeightsRestored={dialogueWeightsRestored}; " +
                             $"goals=({leftHandGoal})/({rightHandGoal}); " +
                             $"after=({leftHandAfter})/({rightHandAfter}); " +

@@ -1406,3 +1406,14 @@ def test_hero_hand_ik_uses_separate_high_influence_solver_probe_and_restores_dia
     assert "SetHandIkTarget(\"left\", leftHandGoal, .10f)" in runner
     assert "SetHandIkTarget(\"right\", rightHandGoal, .24f)" in runner
     assert "UpdateHandIkPoles();" in driver
+
+
+
+
+def test_hero_hand_ik_motion_probe_freezes_animation_tree_and_reads_processed_pose():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "handIkProbeTree.Active = false" in runner
+    assert "SkeletonModifier3D.SignalName.ModificationProcessed, leftMotionCallback" in runner
+    assert "SkeletonModifier3D.SignalName.ModificationProcessed, rightMotionCallback" in runner
+    assert "leftMotionModifierProcessed && rightMotionModifierProcessed" in runner
+    assert "handIkProbeTree.Active = previousAnimationTreeActive" in runner
