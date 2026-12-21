@@ -63,7 +63,7 @@ public partial class TestRunner : Node
             "original_blender_material_slots_resolve_to_mobile_pbr_foliage_and_water_shaders");
 
         Check(QuestCampaignCatalog.Validate(out string campaignCatalogFailure),
-            "seven_step_main_campaign_has_valid_prerequisites_assignments_and_a_playable_finale");
+            "eight_step_main_campaign_has_a_playable_last_shore_mission_before_the_true_finale");
 
         var campaignStartPrerequisites = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -108,9 +108,23 @@ public partial class TestRunner : Node
                 .Select(objective => objective.SignalId).Distinct(StringComparer.Ordinal).Count() == 5 &&
             GameCatalog.Quests["quest.campaign.final_resonance"].Objectives.All(objective =>
                 objective.SignalId.StartsWith("world.shrine_activated.", StringComparison.Ordinal));
-        bool trueEndingIsAssignedAfterFivefoldResonance =
-            QuestCampaignCatalog.ArePrerequisitesMet("quest.campaign.rift_convergence",
+        bool shoreMissionUnlocksAfterFivefoldResonance =
+            QuestCampaignCatalog.ArePrerequisitesMet("quest.campaign.tidebound_shore",
                 new HashSet<string>(StringComparer.Ordinal) { "quest.campaign.final_resonance" }) &&
+            GameCatalog.Quests["quest.campaign.tidebound_shore"].Objectives.Count == 3 &&
+            GameCatalog.Quests["quest.campaign.tidebound_shore"].Objectives.Any(objective =>
+                objective.SignalId == "world.mire.tide_beacon_activated" && objective.RequiredCount == 3) &&
+            GameCatalog.NpcById["npc.mire.salim"].AdditionalQuestIds?.Contains(
+                "quest.campaign.tidebound_shore") == true;
+        var finalPrerequisites = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "quest.campaign.final_resonance"
+        };
+        bool finalGateRemainsSealedUntilTheShoreIsSecured =
+            !QuestCampaignCatalog.ArePrerequisitesMet("quest.campaign.rift_convergence", finalPrerequisites);
+        finalPrerequisites.Add("quest.campaign.tidebound_shore");
+        bool trueEndingIsAssignedAfterTheShorelineMission =
+            QuestCampaignCatalog.ArePrerequisitesMet("quest.campaign.rift_convergence", finalPrerequisites) &&
             GameCatalog.Quests["quest.campaign.rift_convergence"].Objectives.Any(objective =>
                 objective.SignalId == "world.rift_convergence.completed") &&
             GameCatalog.NpcById["npc.citadel.orin"].AdditionalQuestIds?.Contains(
@@ -120,9 +134,13 @@ public partial class TestRunner : Node
             optionalBountiesRemainOutsideTheMainCampaign &&
             sixFollowUpsAreReachableFromTheirOriginalNpcActors &&
             finaleRequiresFiveDistinctRegionalShrineEvents &&
-            trueEndingIsAssignedAfterFivefoldResonance,
-            "campaign_finale_requires_five_region_story_seals_then_unlocks_a_real_rift_convergence_boss_chapter");
+            shoreMissionUnlocksAfterFivefoldResonance &&
+            finalGateRemainsSealedUntilTheShoreIsSecured &&
+            trueEndingIsAssignedAfterTheShorelineMission,
+            "campaign_requires_all_five_seals_then_a_playable_tidebound_shore_mission_before_the_rift_convergence_boss_chapter");
 
+        Check(TideboundShoreDirector.Validate(out string shorelineMissionFailure),
+            "drowned_mire_has_a_savebacked_three_beacon_coast_mission_with_three_original_enemy_waves");
         Check(World.RegionalEncounterCatalog.IsValid(out string encounterCatalogFailure),
             "fifteen_original_actor_encounters_are_distributed_three_per_region");
 
@@ -227,6 +245,31 @@ public partial class TestRunner : Node
         }
         Check(convergenceCompletionRoundTrip,
             "final_rift_convergence_completion_roundtrips_through_world_save_state");
+
+        WorldObjectSnapshot shoreSnapshotBefore = crisisPersistence.Capture();
+        bool tideBeaconPersistenceRoundTrip = false;
+        try
+        {
+            crisisPersistence.Restore(new WorldObjectSnapshot
+            {
+                ActivatedMechanismIds = TideboundShoreDirector.BeaconMechanismIds.Take(2).ToArray()
+            });
+            string shoreJson = System.Text.Json.JsonSerializer.Serialize(crisisPersistence.Capture());
+            WorldObjectSnapshot? loadedShore =
+                System.Text.Json.JsonSerializer.Deserialize<WorldObjectSnapshot>(shoreJson);
+            crisisPersistence.Restore(loadedShore ?? new WorldObjectSnapshot());
+            tideBeaconPersistenceRoundTrip =
+                TideboundShoreDirector.BeaconMechanismIds.Take(2)
+                    .All(id => crisisPersistence.IsMechanismActivated(id)) &&
+                !crisisPersistence.IsMechanismActivated(
+                    TideboundShoreDirector.BeaconMechanismIds[2]);
+        }
+        finally
+        {
+            crisisPersistence.Restore(shoreSnapshotBefore);
+        }
+        Check(tideBeaconPersistenceRoundTrip,
+            "last_shore_tide_beacon_activation_roundtrips_through_world_save_state");
         Check(RiftConvergenceDirector.Validate(out string convergenceFailure),
             "final_convergence_has_three_original_enemy_waves_and_the_original_rift_sovereign_rig");
 
@@ -1334,7 +1377,7 @@ public partial class TestRunner : Node
             quest.Objectives.Select(objective => objective.SignalId)
                 .SequenceEqual(entry.Signals) &&
             quest.ExperienceReward > 0 && quest.CurrencyReward > 0);
-        Check(GameCatalog.Quests.Count == 25 && sideQuestDataIsComplete,
+        Check(GameCatalog.Quests.Count == 26 && sideQuestDataIsComplete,
             "five_bilingual_regional_side_quests_are_bound_to_real_npcs_and_world_signals");
 
         bool alenCavernWasDiscoveredEarly =
@@ -1395,7 +1438,7 @@ public partial class TestRunner : Node
         GameState.Instance.CurrentRegion = previousRegionForQuestTests;
 
         Check(baranQuestCompleted && heliaQuestCompleted && sadaQuestCompleted &&
-            orinQuestCompleted && GameCatalog.Quests.Count == 25,
+            orinQuestCompleted && GameCatalog.Quests.Count == 26,
             "all_five_regional_side_quests_complete_from_their_actual_world_events_and_claim_rewards");
 
         var signalHistorySnapshot = QuestService.Instance.Capture();

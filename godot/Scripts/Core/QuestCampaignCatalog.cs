@@ -32,8 +32,10 @@ public static class QuestCampaignCatalog
                     "quest.campaign.citadel_seal",
                     "quest.citadel.names_in_ash"
                 ],
+            ["quest.campaign.tidebound_shore"] =
+                ["quest.campaign.final_resonance"],
             ["quest.campaign.rift_convergence"] =
-                ["quest.campaign.final_resonance"]
+                ["quest.campaign.tidebound_shore"]
         };
 
     public static IReadOnlyList<string> ChapterQuestIds =>
@@ -170,16 +172,32 @@ public static class QuestCampaignCatalog
             return false;
         }
 
+        QuestDefinition shoreQuest = GameCatalog.Quests["quest.campaign.tidebound_shore"];
+        if (GetPrerequisites("quest.campaign.tidebound_shore").Count != 1 ||
+            GetPrerequisites("quest.campaign.tidebound_shore")[0] != "quest.campaign.final_resonance" ||
+            shoreQuest.Objectives.Count != 3 ||
+            !shoreQuest.Objectives.Any(item =>
+                item.SignalId == "world.location_discovered.loc.mire.last_shore") ||
+            !shoreQuest.Objectives.Any(item =>
+                item.SignalId == "world.mire.tide_beacon_activated" && item.RequiredCount == 3) ||
+            !shoreQuest.Objectives.Any(item => item.SignalId == "world.mire.last_shore_cleared") ||
+            !GameCatalog.NpcById["npc.mire.salim"].AdditionalQuestIds!
+                .Contains("quest.campaign.tidebound_shore", StringComparer.Ordinal))
+        {
+            reason = "The Last Shore chapter must follow Fivefold Resonance, require three tide beacons and coast defence, and be assigned to Salim.";
+            return false;
+        }
+
         QuestDefinition convergenceQuest = GameCatalog.Quests["quest.campaign.rift_convergence"];
         if (GetPrerequisites("quest.campaign.rift_convergence").Count != 1 ||
-            GetPrerequisites("quest.campaign.rift_convergence")[0] != "quest.campaign.final_resonance" ||
+            GetPrerequisites("quest.campaign.rift_convergence")[0] != "quest.campaign.tidebound_shore" ||
             convergenceQuest.Objectives.Count != 2 ||
             !convergenceQuest.Objectives.Any(item => item.SignalId == "world.rift_convergence.started") ||
             !convergenceQuest.Objectives.Any(item => item.SignalId == "world.rift_convergence.completed") ||
             !GameCatalog.NpcById["npc.citadel.orin"].AdditionalQuestIds!
                 .Contains("quest.campaign.rift_convergence", StringComparer.Ordinal))
         {
-            reason = "The true ending must follow the Fivefold Resonance and be assigned to Orin.";
+            reason = "The true ending must follow the Last Shore chapter and be assigned to Orin.";
             return false;
         }
 

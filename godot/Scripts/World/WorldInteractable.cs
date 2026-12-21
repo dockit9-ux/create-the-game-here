@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.World;
 
 public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 {
-    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate, DungeonSigil, DungeonStair, InnRest, QuestBoard, RiftConvergenceGate }
+    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate, DungeonSigil, DungeonStair, InnRest, QuestBoard, RiftConvergenceGate, TideBeacon }
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
@@ -66,6 +66,10 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         {
             SetDisabledState();
         }
+        else if (Kind == InteractableKind.TideBeacon)
+        {
+            UpdateTideBeaconVisual();
+        }
         else if (Kind == InteractableKind.Lever &&
                  WorldPersistentState.Instance.IsMechanismActivated(Identifier))
         {
@@ -116,6 +120,9 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.DungeonStair => IsDungeonActivityActive(),
             InteractableKind.InnRest => CanRestAtInn(),
             InteractableKind.QuestBoard => QuestService.Instance.CanAccept(QuestId),
+            InteractableKind.TideBeacon =>
+                QuestService.Instance.ActiveQuests.ContainsKey("quest.campaign.tidebound_shore") &&
+                !WorldPersistentState.Instance.IsMechanismActivated(Identifier),
             InteractableKind.RiftConvergenceGate =>
                 !WorldPersistentState.Instance.IsRiftConvergenceCompleted &&
                 QuestService.Instance.ActiveQuests.ContainsKey("quest.campaign.rift_convergence") &&
@@ -170,6 +177,10 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.DungeonStair => GetDungeonStairPrompt(english),
             InteractableKind.InnRest => GetInnRestPrompt(english),
             InteractableKind.QuestBoard => GetQuestBoardPrompt(english),
+            InteractableKind.TideBeacon when WorldPersistentState.Instance.IsMechanismActivated(Identifier) =>
+                english ? "Tide beacon awakened" : "منارة المدّ مستيقظة",
+            InteractableKind.TideBeacon =>
+                english ? "Awaken the tide beacon" : "أيقظ منارة المدّ",
             InteractableKind.RiftConvergenceGate when WorldPersistentState.Instance.IsRiftConvergenceCompleted => "",
             InteractableKind.RiftConvergenceGate when !QuestService.Instance.CompletedQuests.Contains("quest.campaign.final_resonance") => "",
             InteractableKind.RiftConvergenceGate when !QuestService.Instance.ActiveQuests.ContainsKey("quest.campaign.rift_convergence") =>
@@ -260,6 +271,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.DungeonStair => AdvanceDungeonFloor(player),
             InteractableKind.InnRest => RestAtInn(),
             InteractableKind.QuestBoard => QuestService.Instance.Accept(QuestId),
+            InteractableKind.TideBeacon => ActivateTideBeacon(),
             InteractableKind.RiftConvergenceGate =>
                 (GetTree().GetFirstNodeInGroup("rift_convergence_directors") as RiftConvergenceDirector)?
                     .TryBeginFinalConvergence() == true,
@@ -308,6 +320,33 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             "world.dungeon.seal_activated." + DungeonId + "." + DungeonFloor);
         WorldDungeonCatalog.TryCompleteDungeon(DungeonId);
         return true;
+    }
+
+    private bool ActivateTideBeacon()
+    {
+        if (!QuestService.Instance.ActiveQuests.ContainsKey("quest.campaign.tidebound_shore") ||
+            !WorldPersistentState.Instance.MarkMechanismActivated(Identifier))
+            return false;
+
+        QuestService.Instance.AddProgressBySignal("world.mire.tide_beacon_activated");
+        WorldService.Instance.RecordMechanismActivated();
+        UpdateTideBeaconVisual();
+        return true;
+    }
+
+    private void UpdateTideBeaconVisual()
+    {
+        bool activated = WorldPersistentState.Instance.IsMechanismActivated(Identifier);
+        OmniLight3D? glow = GetNodeOrNull<OmniLight3D>("TideBeaconGlow");
+        if (glow is not null && GodotObject.IsInstanceValid(glow))
+        {
+            glow.Visible = activated;
+            glow.LightEnergy = activated ? 2.1f : 0f;
+        }
+
+        Label3D? label = GetNodeOrNull<Label3D>("TideBeaconLabel");
+        if (label is not null && GodotObject.IsInstanceValid(label))
+            label.Modulate = activated ? new Color(.48f, .91f, 1f) : new Color(.72f, .78f, .82f);
     }
 
     private bool AdvanceDungeonFloor(PlayerCharacter player)

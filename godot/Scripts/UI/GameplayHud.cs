@@ -442,6 +442,15 @@ public partial class GameplayHud : CanvasLayer
 
         IReadOnlyList<string> journal = QuestService.Instance.GetJournalLines(english);
         string crisisObjective = "";
+        foreach (Node node in GetTree().GetNodesInGroup("tidebound_shore_directors"))
+        {
+            if (node is TideboundShoreDirector shoreline && GodotObject.IsInstanceValid(shoreline))
+            {
+                crisisObjective = shoreline.GetHudObjective(english);
+                if (!string.IsNullOrWhiteSpace(crisisObjective))
+                    break;
+            }
+        }
         foreach (Node node in GetTree().GetNodesInGroup("rift_convergence_directors"))
         {
             if (node is RiftConvergenceDirector convergence && GodotObject.IsInstanceValid(convergence))

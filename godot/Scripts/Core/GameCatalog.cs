@@ -403,9 +403,15 @@ public static class GameCatalog
              new("campaign.shrine.frost", "world.shrine_activated.frostveil", "فعّل مزار فروستفيل", "Activate the Frostveil shrine", 1),
              new("campaign.shrine.mire", "world.shrine_activated.drowned_mire", "فعّل مزار المستنقع الغارق", "Activate the Drowned Mire shrine", 1),
              new("campaign.shrine.citadel", "world.shrine_activated.hollow_citadel", "فعّل مزار القلعة الجوفاء", "Activate the Hollow Citadel shrine", 1)], 1500, 1200),
+        new("quest.campaign.tidebound_shore", "أصداء الشاطئ الأخير", "Echoes of the Last Shore",
+            "قاد الصدع إلى شاطئ منسي عند حافة المستنقع. اكتشف الساحل، وأيقظ منارات المدّ الثلاث، وصدّ حراس الجوقة الغارقة حتى ينفتح الطريق إلى القلعة.",
+            "The Rift's next pulse leads to a forgotten shore at the edge of the Mire. Discover the coast, awaken its three tide beacons, and repel the Drowned Choir's guardians to reveal the road to the Citadel.",
+            [new("campaign.shore.discover", "world.location_discovered.loc.mire.last_shore", "اكتشف الشاطئ الأخير", "Discover the Last Shore", 1),
+             new("campaign.shore.beacons", "world.mire.tide_beacon_activated", "أيقظ منارات المدّ الثلاث", "Awaken all three tide beacons", 3),
+             new("campaign.shore.guardians", "world.mire.last_shore_cleared", "اهزم موجات حراس الجوقة الغارقة", "Defeat the Drowned Choir guardian waves", 1)], 2300, 1850),
         new("quest.campaign.rift_convergence", "صمت الصدع الأخير", "The Last Silence",
-            "استجاب الصدع للمزارات الخمسة وفتح قلبه الحقيقي. اعبر البوابة الأخيرة، واصمد أمام موجات الحراس، ثم واجه سيد الصدع في صورته النهائية.",
-            "The five shrines have awakened the Rift's true heart. Enter the final gate, survive its guardian waves, and face the Rift Sovereign in his final form.",
+            "بعد استعادة طريق الساحل، عد إلى أورين واعبر بوابة الصدع الأخيرة. اصمد أمام موجات الحراس، ثم واجه سيد الصدع في صورته النهائية.",
+            "With the shore passage restored, return to Orin and enter the final Rift gate. Survive its guardian waves, then face the Rift Sovereign in his final form.",
             [new("campaign.final.enter", "world.rift_convergence.started", "اعبر البوابة النهائية", "Enter the final rift gate", 1),
              new("campaign.final.convergence", "world.rift_convergence.completed", "اهزم سيد الصدع في المواجهة الختامية", "Defeat the Rift Sovereign in the final convergence", 1)], 2800, 2200)
     ];
@@ -453,7 +459,7 @@ public static class GameCatalog
              new("اجمع شظيتين من الصدع واعثر على معبد الماء الغارق.", "Gather two Rift Shards and locate the Drowned Chapel.")],
             "quest.mire.drowned_chapel",
             [new("عاد ضوء المعبد يظهر فوق الماء. لكن عبّارة الغارقين تحمل النبضة التالية للختم.", "The chapel light shines over the water again. But the Sunken Ferry carries the next pulse of the seal.")],
-            AdditionalQuestIds: ["quest.campaign.mire_seal"]),
+            AdditionalQuestIds: ["quest.campaign.mire_seal", "quest.campaign.tidebound_shore"]),
         new("npc.citadel.veyra", "فيرا حارسة الختم", "Veyra, Keeper of the Seal",
             [new("القلعة تتداعى، والختم الأخير يخفت مع كل نبضة للصدع.", "The citadel is collapsing, and the final seal dims with every pulse of the Rift."),
              new("أحضِر شظية واحدة واكتشف قبو الفراغ قبل أن ينكسر الختم.", "Bring one Rift Shard and discover the Void Vault before the seal breaks.")],
@@ -525,6 +531,7 @@ public static class GameCatalog
         new("loc.ember.ashfall_camp","ember_scar","مخيم آشْفول","Ashfall Camp",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
         new("loc.frost.frostholm_refuge","frostveil","ملاذ فروستهولم","Frostholm Refuge",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
         new("loc.mire.reedwater_landing","drowned_mire","مرسى ريدووتر","Reedwater Landing",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
+        new("loc.mire.last_shore","drowned_mire","الشاطئ الأخير","The Last Shore",MapLocationKind.Secret,new(27,.25f,34),new(27,.06f,34),false),
         new("loc.citadel.last_vigil","hollow_citadel","مأوى الحراسة الأخيرة","Last Vigil Refuge",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false)
     ];
 

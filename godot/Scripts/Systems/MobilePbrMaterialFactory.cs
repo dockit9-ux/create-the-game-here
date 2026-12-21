@@ -128,6 +128,12 @@ public static class MobilePbrMaterialFactory
             return true;
         }
 
+        if (name.Contains("sand", StringComparison.Ordinal))
+        {
+            category = "terrain";
+            return true;
+        }
+
         if (name.Contains("terrain", StringComparison.Ordinal) ||
             name.Contains("ground", StringComparison.Ordinal))
         {
