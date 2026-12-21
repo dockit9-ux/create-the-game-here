@@ -210,11 +210,33 @@ public partial class TestRunner : Node
             NarrativeChoiceCatalog.ResolveCampaignEnding(mixedChoices);
         CampaignEndingProfile incompleteOutcome =
             NarrativeChoiceCatalog.ResolveCampaignEnding(fourRegionalChoices);
+        string[][] restoredFinalWaves = RiftConvergenceDirector.GetFinalWaves(restoredOutcome.Id);
+        string[][] accordFinalWaves = RiftConvergenceDirector.GetFinalWaves(mixedOutcome.Id);
+        string[][] shelteredFinalWaves = RiftConvergenceDirector.GetFinalWaves(shelterOutcome.Id);
+        RiftConvergenceDirector.FinalBossChallengeProfile restoredBossChallenge =
+            RiftConvergenceDirector.GetBossChallengeProfile(restoredOutcome.Id);
+        RiftConvergenceDirector.FinalBossChallengeProfile accordBossChallenge =
+            RiftConvergenceDirector.GetBossChallengeProfile(mixedOutcome.Id);
+        RiftConvergenceDirector.FinalBossChallengeProfile shelteredBossChallenge =
+            RiftConvergenceDirector.GetBossChallengeProfile(shelterOutcome.Id);
+        bool savedEndingChangesFinalEncounter =
+            new[] { restoredFinalWaves, accordFinalWaves, shelteredFinalWaves }
+                .All(waves => waves.Length == 3 && waves.All(wave => wave.Length == 3)) &&
+            !restoredFinalWaves.SelectMany(wave => wave).SequenceEqual(
+                accordFinalWaves.SelectMany(wave => wave), StringComparer.Ordinal) &&
+            !accordFinalWaves.SelectMany(wave => wave).SequenceEqual(
+                shelteredFinalWaves.SelectMany(wave => wave), StringComparer.Ordinal) &&
+            restoredBossChallenge.HealthMultiplier < accordBossChallenge.HealthMultiplier &&
+            accordBossChallenge.HealthMultiplier < shelteredBossChallenge.HealthMultiplier &&
+            restoredBossChallenge.DamageMultiplier < accordBossChallenge.DamageMultiplier &&
+            accordBossChallenge.DamageMultiplier < shelteredBossChallenge.DamageMultiplier;
         bool regionalChoicesChangeTheActualCampaignEnding =
             restoredOutcome.Id == "restored_dawn" && restoredOutcome.RestorationChoices == 5 &&
             shelterOutcome.Id == "sheltered_dawn" && shelterOutcome.ShelterChoices == 5 &&
-            mixedOutcome.Id == "sheltered_dawn" && mixedOutcome.ShelterChoices == 3 &&
-            incompleteOutcome.Id == "unresolved";
+            mixedOutcome.Id == "fivefold_accord" &&
+            mixedOutcome.RestorationChoices == 2 && mixedOutcome.ShelterChoices == 3 &&
+            incompleteOutcome.Id == "unresolved" &&
+            savedEndingChangesFinalEncounter;
 
         bool optionalBountiesRemainOutsideTheMainCampaign =
             !QuestCampaignCatalog.IsCampaignQuest("quest.settlement.verdant.rift_bounty") &&
@@ -266,7 +288,7 @@ public partial class TestRunner : Node
             shoreMissionUnlocksAfterFivefoldResonance &&
             finalGateRemainsSealedUntilTheShoreIsSecured &&
             trueEndingIsAssignedAfterTheShorelineMission,
-            "campaign_requires_all_five_seals_and_five_completed_choice_branches_then_tidebound_shore_before_the_rift_convergence_boss_chapter");
+            "five_saved_regional_choices_unlock_three_epilogues_and_change_the_rift_convergence_enemy_waves_and_boss_challenge_after_tidebound_shore");
 
         Check(TideboundShoreDirector.Validate(out string shorelineMissionFailure),
             "drowned_mire_has_a_savebacked_three_beacon_coast_mission_with_three_original_enemy_waves");
