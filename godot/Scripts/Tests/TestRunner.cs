@@ -4962,3 +4962,20 @@ public partial class TestRunner : Node
         }
     }
 }
+
+
+def test_hand_ik_poles_use_cached_bind_pose_bend_not_the_modified_elbow():
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    setup_start = driver.index("private void SetupHandPlacementIK")
+    setup_end = driver.index("private void CacheFacialEyeRig", setup_start)
+    update_start = driver.index("private void UpdateHandIkPoles")
+    update_end = driver.index("private void SetupFootPlacementIK", update_start)
+    setup = driver[setup_start:setup_end]
+    update = driver[update_start:update_end]
+    assert "_handIkRestBendDirections[side]" in setup
+    assert "_handIkElbowAxisFractions[side]" in setup
+    assert "elbowPose.Origin - projectedRestElbow" in setup
+    assert "_handIkRestBendDirections.TryGetValue" in update
+    assert "_handIkElbowAxisFractions.TryGetValue" in update
+    assert "GetBoneGlobalPose(elbowIndex)" not in update
+    assert "feeds the solver's own" in update
