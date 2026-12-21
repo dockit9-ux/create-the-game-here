@@ -87,28 +87,32 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("modifier.object==rig",source)
         self.assertNotIn('mesh.parent_type!="ARMATURE"',source)
 
-    def test_runtime_uses_one_unified_two_bone_ik_rig_for_feet_and_weapon_support(self):
-        controller=(ROOT/"godot/Scripts/Actors/HeroProceduralIkController.cs").read_text()
+    def test_runtime_uses_separate_two_bone_foot_and_weapon_support_ik_chains(self):
+        feet=(ROOT/"godot/Scripts/Actors/HeroFootIkController.cs").read_text()
+        support=(ROOT/"godot/Scripts/Actors/HeroProceduralIkController.cs").read_text()
         driver=(ROOT/"godot/Scripts/Actors/HeroAnimationDriver.cs").read_text()
         player=(ROOT/"godot/Scripts/Actors/PlayerCharacter.cs").read_text()
-        self.assertIn("TwoBoneIK3D",controller)
-        self.assertIn("SetRootBoneName",controller)
-        self.assertIn("SetMiddleBoneName",controller)
-        self.assertIn("SetEndBoneName",controller)
-        self.assertIn("SetTargetNode",controller)
-        self.assertIn("IntersectRay",controller)
-        self.assertIn("SupportHandTwoBoneIK",controller)
-        self.assertIn("UpdateOffHandTarget",controller)
-        self.assertIn("HasRequiredHumanoidBones",controller)
+        for token in ("TwoBoneIK3D","SetRootBoneName","SetMiddleBoneName",
+                      "SetEndBoneName","SetTargetNode","IntersectRay",
+                      "MinimumGroundNormalDot","modifier.Influence"):
+            self.assertIn(token,feet)
+        self.assertIn("_footIk = new HeroFootIkController",player)
+        self.assertIn("_footIk?.BindModel(model, this)",player)
+        self.assertIn("_footIk?.Unbind()",player)
+        self.assertIn("SupportHandTwoBoneIK",support)
+        self.assertIn("UpdateOffHandTarget",support)
+        self.assertIn("HasRequiredSupportBones",support)
         self.assertIn("_ikController.Bind(originalModel, GetParent() as CharacterBody3D)",driver)
         self.assertIn("_ikController?.SetWeaponStyle(weaponStyle)",driver)
-        self.assertIn("_ikController?.UpdateFootPlacement(grounded)",driver)
-        self.assertNotIn("HeroFootIkController",player)
-        self.assertNotIn("_footIk",player)
+        self.assertIn("_ikController?.SetActionLocked(true)",driver)
+        self.assertIn("_ikController?.SetActionLocked(false)",driver)
         for side in ("Left","Right"):
-            self.assertIn(f'"{side}UpperLeg"',controller)
-            self.assertIn(f'"{side}LowerLeg"',controller)
-            self.assertIn(f'"{side}Foot"',controller)
+            self.assertIn(f'"{side}UpperLeg"',feet)
+            self.assertIn(f'"{side}LowerLeg"',feet)
+            self.assertIn(f'"{side}Foot"',feet)
+        self.assertIn('"LeftUpperArm"',support)
+        self.assertIn('"LeftLowerArm"',support)
+        self.assertIn('"LeftHand"',support)
 
     def test_ci_generates_checks_and_copies_additive_movesets(self):
         workflow=(ROOT/".github/workflows/blender-region-expansion.yml").read_text()
