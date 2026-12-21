@@ -200,20 +200,24 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("if len(records) != 80:", self.generator)
 
 
+    def test_expanded_region_landmark_occluders_follow_only_authored_solid_surfaces(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        blender = read("Tools/Blender/generate_aaa_region_expansions.py")
+        self.assertIn("CreateRegionalLandmarkOcclusion();", world_builder)
+        self.assertIn("BuildRegionalLandmarkOccluder(string regionId)", world_builder)
+        for authored_surface in (
+            "Ember_Ashwatch_Roof",
+            "Ember_ObsidianMine_DarkEntrance",
+            "Frostveil_WindwardMonastery_Roof",
+            "Frostveil_WindwardMonastery_Door",
+            "Citadel_OuterOssuary_SealDoor",
+        ):
+            self.assertIn(authored_surface, blender)
+        for region_id in ("ember_scar", "frostveil", "hollow_citadel"):
+            self.assertIn(f'"{region_id}"', world_builder)
+        self.assertIn("walking approaches remain uncovered", world_builder)
+        self.assertIn("ValidateRegionalLandmarkOccluder", world_builder)
+
+
 if __name__ == "__main__":
     unittest.main()
-
-
-    def test_expanded_region_landmark_occluders_follow_only_authored_solid_surfaces():
-        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
-        assert "CreateRegionalLandmarkOcclusion();" in world_builder
-        assert "BuildRegionalLandmarkOccluder(string regionId)" in world_builder
-        assert "Ember_Ashwatch_Roof" in read("Tools/Blender/generate_aaa_region_expansions.py")
-        assert "Ember_ObsidianMine_DarkEntrance" in read("Tools/Blender/generate_aaa_region_expansions.py")
-        assert "Frostveil_WindwardMonastery_Roof" in read("Tools/Blender/generate_aaa_region_expansions.py")
-        assert "Frostveil_WindwardMonastery_Door" in read("Tools/Blender/generate_aaa_region_expansions.py")
-        assert "Citadel_OuterOssuary_SealDoor" in read("Tools/Blender/generate_aaa_region_expansions.py")
-        assert '"ember_scar"' in world_builder and '"frostveil"' in world_builder
-        assert '"hollow_citadel"' in world_builder
-        assert "walking approaches remain uncovered" in world_builder
-        assert "ValidateRegionalLandmarkOccluder" in world_builder
