@@ -183,7 +183,7 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - BossReady now triggers a localized boss encounter banner and boss score; phase changes reinforce the boss cue, and removing the last boss restores the exploration score.
 - These changes are presentation/system foundations, not final AAA content acceptance. The procedural score is not a substitute for final composed/licensed music and recorded SFX/voice; the five base regions still need authored interiors/props/nav, the narrative needs full quest/story arcs and final cinematic content, and all art/audio/touch/performance must be reviewed on the Realme X2 Pro.
 - Headless shutdown still reports non-fatal EditorSettings/PhysicsServer/renderer/Jolt teardown diagnostics after the 218 passing assertions. They remain tracked; no claim of zero runtime errors or device stability is made.
-- Unity source parity remains **3/86 runtime and 0/9 Editor tools accepted as complete**. The project release manifest still has 16 false gates; no Android APK was exported.
+- Unity source parity remains **4/86 runtime and 0/9 Editor tools accepted as complete**. The project release manifest still has 16 false gates; no Android APK was exported.
 
 
 ## Latest NPC dialogue presentation — run #290 (2026-12-17)

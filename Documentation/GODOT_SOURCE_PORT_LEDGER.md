@@ -68,7 +68,7 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - PBR import creates and assigns cached 256×256 tileable Albedo, tangent Normal and packed ORM maps across five biome palettes and six surface families; the workflow gates ASTC 6×6 color/ORM and ASTC 4×4 normals.
 - Regional foliage uses deterministic 14 m MultiMesh cells. WorkerThreadPool produces transform DTOs, the main thread uploads a maximum of one cell per frame, and runtime quality changes invalidate old generations and rebuild density. CI passed a live Low → Ultra transition.
 - SaveService now captures service snapshots on the main thread and dispatches serialization, checksum and durable file operations to WorkerThreadPool. Same-directory temp/backup files, WriteThrough/Flush(true), rename commit and load/delete/shutdown task joins are covered by the async-save smoke test.
-- Headless RendererDummy/ObjectDB/RID cleanup diagnostics remain in the log. No claim of zero leaks, physical-device performance, Android lifecycle resilience or full AAA content acceptance is made. The per-file Unity parity gate remains **3/86 runtime and 0/9 Editor tools accepted as complete**.
+- Headless RendererDummy/ObjectDB/RID cleanup diagnostics remain in the log. No claim of zero leaks, physical-device performance, Android lifecycle resilience or full AAA content acceptance is made. The per-file Unity parity gate remains **4/86 runtime and 0/9 Editor tools accepted as complete**.
 
 ## Source preservation rules
 
@@ -142,4 +142,4 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Each inventory row records a concrete Godot destination, an honest `partial`/`pending` state, a parity note and a required next action. A destination mapping is explicitly **not** accepted behavioral parity.
 - `godot/tools/validate_source_parity.py` compares the manifest against the live Unity source tree, rejects duplicate or omitted source files, checks every mapped Godot destination, requires evidence before an item can be accepted, and prevents the release manifest from claiming source parity while any item remains open.
 - `.github/workflows/godot-source-validation.yml` runs this audit as part of the normal source-only CI. It does not export an APK.
-- At this checkpoint, **3/86 runtime files and 0/9 editor tools are accepted as complete parity**. The mapped items remain partial until each behavior and its edge cases are tested. Existing 16 final release gates remain locked.
+- At this checkpoint, **4/86 runtime files and 0/9 editor tools are accepted as complete parity**. The mapped items remain partial until each behavior and its edge cases are tested. Existing 16 final release gates remain locked.

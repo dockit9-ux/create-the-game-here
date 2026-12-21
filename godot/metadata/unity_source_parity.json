@@ -418,17 +418,18 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestSignalBus.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Systems/QuestSignalBus.cs",
             "godot/Scripts/Systems/QuestService.cs"
           ],
-          "parity_note": "The original static signal bus and publication event are ported as a dedicated typed Godot QuestSignalBus which records into QuestService and preserves signal history across snapshots.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after direct source/destination comparison and Godot runtime tests proving empty IDs and non-positive amounts are ignored, valid publications reach the QuestService subscriber, and recorded signal history survives QuestSnapshot capture/restore.",
+          "next_action": "No further action for this source file; QuestDefinition, QuestLog and broader quest progression modules remain independently tracked.",
           "evidence": [
-            "Godot/Scripts/Systems/QuestSignalBus.cs preserves static Publish and SignalPublished routing.",
-            "Godot/Scripts/Tests/TestRunner.cs: unity_quest_signal_bus_publish_routes_through_quest_service_and_survives_snapshot_restore.",
-            "Godot/Scripts/Systems/QuestService.cs Capture/Restore preserves SignalHistory."
+            "Documentation/PortEvidence/Runtime-Quests-QuestSignalBus.md",
+            "godot/Scripts/Systems/QuestSignalBus.cs",
+            "godot/Scripts/Systems/QuestService.cs",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_signal_bus_publish_routes_through_quest_service_and_survives_snapshot_restore."
           ]
         },
         {
