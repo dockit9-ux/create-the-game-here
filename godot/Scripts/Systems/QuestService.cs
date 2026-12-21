@@ -225,17 +225,34 @@ public partial class QuestService : Node
         foreach ((string questId, QuestProgress progress) in ActiveQuests)
         {
             if (!GameCatalog.Quests.TryGetValue(questId, out QuestDefinition? definition)) continue;
+
+            // Preserve the original Unity journal contract: title, full quest
+            // description, then every objective with its independent progress.
             lines.Add(english ? definition.NameEn : definition.NameAr);
             lines.Add(english ? definition.DescriptionEn : definition.DescriptionAr);
             foreach (QuestObjectiveDefinition objective in definition.Objectives)
             {
                 int value = progress.ObjectiveProgress.GetValueOrDefault(objective.Id);
                 string description = english ? objective.DescriptionEn : objective.DescriptionAr;
-                lines.Add($"  • {description} ({value}/{objective.RequiredCount})");
+                lines.Add("• " + description + " (" + value + "/" + objective.RequiredCount + ")");
             }
+            if (progress.Completed)
+                lines.Add(english ? "  Reward ready" : "  المكافأة جاهزة");
             lines.Add(string.Empty);
-            if (progress.Completed) lines.Add(english ? "  Reward ready" : "  المكافأة جاهزة");
         }
+
+        foreach (string completedQuestId in CompletedQuests.OrderBy(id => id, StringComparer.Ordinal))
+        {
+            if (!GameCatalog.Quests.TryGetValue(completedQuestId, out QuestDefinition? definition)) continue;
+            lines.Add("✓ " + (english ? definition.NameEn : definition.NameAr) +
+                " — " + (english ? "Completed" : "مكتملة"));
+        }
+
+        if (lines.Count == 0 && StoryChoices.Count == 0)
+            lines.Add(english
+                ? "No quests yet. Speak to the people of the world to accept quests."
+                : "لا توجد مهام بعد. تحدث مع شخصيات العالم لقبول المهام.");
+
         if (StoryChoices.Count > 0)
         {
             lines.Add(english ? "Regional Decisions" : "قرارات المناطق");
