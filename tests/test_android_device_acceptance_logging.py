@@ -28,9 +28,9 @@ class AndroidDeviceAcceptanceLoggingTests(unittest.TestCase):
             'ACTION_BATTERY_CHANGED',
             'Call("registerReceiver", default(Variant), _batteryFilter)',
             'GetIntExtra(batteryIntent, "temperature", -1)',
-            '"battery_temp_c": -1.0',
-            '"thermal_status": -1',
-            '"thermal_status_label": "unavailable"',
+            '["battery_temp_c"] = -1.0',
+            '["thermal_status"] = -1',
+            '["thermal_status_label"] = "unavailable"',
             'Call("get_exception")',
         ):
             self.assertIn(contract, telemetry)
