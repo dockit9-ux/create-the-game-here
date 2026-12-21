@@ -2218,6 +2218,21 @@ def ensure_lightmap_uv2(objects, island_margin=0.02):
             area_weight=0.0,
             correct_aspect=True,
             scale_to_bounds=True)
+
+        # Smart Project unwraps the mesh, but its scale-to-bounds pass can leave
+        # island extents outside the unit square on dense joined terrain meshes.
+        # Pack the already-separated islands in the explicit 0..1 target atlas,
+        # with a fractional gutter to stop baked-light bleed between islands.
+        bpy.ops.uv.pack_islands(
+            udim_source="ACTIVE_UDIM",
+            rotate=True,
+            rotate_method="ANY",
+            scale=True,
+            merge_overlap=False,
+            margin_method="FRACTION",
+            margin=island_margin,
+            pin=False,
+            shape_method="CONCAVE")
         bpy.ops.object.mode_set(mode="OBJECT")
 
         uv_values = [tuple(item.uv) for item in layer.data]
@@ -2232,7 +2247,10 @@ def ensure_lightmap_uv2(objects, island_margin=0.02):
                 "LightmapUV generation produced a degenerate UV island: "
                 + obj.name + f" (u={min_u:.6f}..{max_u:.6f}, v={min_v:.6f}..{max_v:.6f})")
         if min_u < -0.001 or min_v < -0.001 or max_u > 1.001 or max_v > 1.001:
-            raise RuntimeError("LightmapUV coordinates escaped the 0..1 atlas: " + obj.name)
+            raise RuntimeError(
+                "LightmapUV coordinates escaped the 0..1 atlas after island packing: "
+                + obj.name
+                + f" (u={min_u:.6f}..{max_u:.6f}, v={min_v:.6f}..{max_v:.6f})")
         obj["eotr_has_lightmap_uv2"] = True
         obj["eotr_lightmap_uv2_layer"] = "LightmapUV"
         prepared += 1
