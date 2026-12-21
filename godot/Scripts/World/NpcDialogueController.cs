@@ -245,7 +245,15 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
                 QuestCampaignCatalog.GetMissingPrerequisites(
                     questId, QuestService.Instance.CompletedQuests);
             if (missing.Count == 0)
+            {
+                if (questId == "quest.campaign.final_resonance" &&
+                    !NarrativeChoiceCatalog.AreRegionalConsequencesComplete(
+                        QuestService.Instance.CompletedQuests, QuestService.Instance.StoryChoices))
+                    return english
+                        ? "The fivefold seal is not ready. Return to every regional guide, choose a path, and complete the consequence quest you unlocked."
+                        : "لم يكتمل رنين المزارات بعد. عُد إلى مرشدي المناطق الخمس، واختر مصير كل منطقة، ثم أنجز مهمة العاقبة التي فتحها اختيارك.";
                 return "";
+            }
 
             string prerequisiteId = missing[0];
             string prerequisiteName = GameCatalog.Quests.TryGetValue(

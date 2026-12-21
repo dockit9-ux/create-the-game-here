@@ -190,6 +190,46 @@ public static class NarrativeChoiceCatalog
         return false;
     }
 
+    /// <summary>
+    /// The final campaign gate requires one persisted decision in each region
+    /// and completion of the follow-up quest selected by that decision.
+    /// The unchosen, mutually exclusive alternative is never required.
+    /// </summary>
+    public static bool AreRegionalConsequencesComplete(
+        IReadOnlySet<string> completedQuestIds,
+        IReadOnlyDictionary<string, string> recordedChoices)
+    {
+        ArgumentNullException.ThrowIfNull(completedQuestIds);
+        ArgumentNullException.ThrowIfNull(recordedChoices);
+
+        return ChoiceData.All(choice =>
+            recordedChoices.TryGetValue(choice.Id, out string? optionId) &&
+            TryResolveOption(choice.Id, optionId, out _, out NarrativeChoiceOption? option) &&
+            option is not null &&
+            completedQuestIds.Contains(GameCatalog.NormalizeQuestId(option.FollowUpQuestId)));
+    }
+
+    /// <summary>Return the selected consequences for the localized final epilogue.</summary>
+    public static IReadOnlyList<string> GetEndingConsequences(
+        bool english,
+        IReadOnlyDictionary<string, string> recordedChoices)
+    {
+        ArgumentNullException.ThrowIfNull(recordedChoices);
+        List<string> lines = [];
+        foreach (NarrativeChoiceDefinition choice in ChoiceData)
+        {
+            if (!recordedChoices.TryGetValue(choice.Id, out string? optionId) ||
+                !TryResolveOption(choice.Id, optionId, out _, out NarrativeChoiceOption? option) ||
+                option is null)
+                continue;
+
+            string region = english ? choice.NameEn : choice.NameAr;
+            string aftermath = english ? option.AftermathEn : option.AftermathAr;
+            lines.Add($"{region}: {aftermath}");
+        }
+        return lines;
+    }
+
     public static bool Validate(out string reason)
     {
         if (ChoiceData.Length != 5 ||

@@ -168,6 +168,33 @@ public partial class TestRunner : Node
         bool finaleRequiresEveryRegionalSealAndArchiveStory =
             QuestCampaignCatalog.ArePrerequisitesMet(
                 "quest.campaign.final_resonance", allCampaignPrerequisites);
+
+        Dictionary<string, string> allFiveRegionalChoices = new(StringComparer.Ordinal);
+        HashSet<string> allChosenConsequenceQuests =
+            new(allCampaignPrerequisites, StringComparer.Ordinal);
+        foreach (NarrativeChoiceDefinition decision in NarrativeChoiceCatalog.Choices)
+        {
+            allFiveRegionalChoices[decision.Id] = decision.First.Id;
+            allChosenConsequenceQuests.Add(decision.First.FollowUpQuestId);
+        }
+        bool finaleWaitsForEveryRecordedChoiceAndItsSelectedQuest =
+            NarrativeChoiceCatalog.AreRegionalConsequencesComplete(
+                allChosenConsequenceQuests, allFiveRegionalChoices);
+        Dictionary<string, string> fourRegionalChoices =
+            new(allFiveRegionalChoices, StringComparer.Ordinal);
+        fourRegionalChoices.Remove(NarrativeChoiceCatalog.Choices[4].Id);
+        bool finaleStaysLockedWhenARegionalChoiceIsMissing =
+            !NarrativeChoiceCatalog.AreRegionalConsequencesComplete(
+                allChosenConsequenceQuests, fourRegionalChoices);
+        HashSet<string> fourConsequenceQuests =
+            new(allChosenConsequenceQuests, StringComparer.Ordinal);
+        fourConsequenceQuests.Remove(NarrativeChoiceCatalog.Choices[3].First.FollowUpQuestId);
+        bool finaleStaysLockedUntilTheChosenConsequenceIsCompleted =
+            !NarrativeChoiceCatalog.AreRegionalConsequencesComplete(
+                fourConsequenceQuests, allFiveRegionalChoices);
+        bool epilogueReflectsAllFiveSelectedRegionalConsequences =
+            NarrativeChoiceCatalog.GetEndingConsequences(true, allFiveRegionalChoices).Count == 5 &&
+            NarrativeChoiceCatalog.GetEndingConsequences(false, allFiveRegionalChoices).Count == 5;
         bool optionalBountiesRemainOutsideTheMainCampaign =
             !QuestCampaignCatalog.IsCampaignQuest("quest.settlement.verdant.rift_bounty") &&
             QuestCampaignCatalog.GetPrerequisites("quest.settlement.verdant.rift_bounty").Count == 0;
@@ -207,13 +234,17 @@ public partial class TestRunner : Node
                 "quest.campaign.rift_convergence") == true &&
             GameCatalog.Quests["quest.campaign.rift_convergence"].ExperienceReward >= 2500;
         Check(finaleRequiresEveryRegionalSealAndArchiveStory &&
+            finaleWaitsForEveryRecordedChoiceAndItsSelectedQuest &&
+            finaleStaysLockedWhenARegionalChoiceIsMissing &&
+            finaleStaysLockedUntilTheChosenConsequenceIsCompleted &&
+            epilogueReflectsAllFiveSelectedRegionalConsequences &&
             optionalBountiesRemainOutsideTheMainCampaign &&
             sixFollowUpsAreReachableFromTheirOriginalNpcActors &&
             finaleRequiresFiveDistinctRegionalShrineEvents &&
             shoreMissionUnlocksAfterFivefoldResonance &&
             finalGateRemainsSealedUntilTheShoreIsSecured &&
             trueEndingIsAssignedAfterTheShorelineMission,
-            "campaign_requires_all_five_seals_then_a_playable_tidebound_shore_mission_before_the_rift_convergence_boss_chapter");
+            "campaign_requires_all_five_seals_and_five_completed_choice_branches_then_tidebound_shore_before_the_rift_convergence_boss_chapter");
 
         Check(TideboundShoreDirector.Validate(out string shorelineMissionFailure),
             "drowned_mire_has_a_savebacked_three_beacon_coast_mission_with_three_original_enemy_waves");

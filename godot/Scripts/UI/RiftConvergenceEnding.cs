@@ -75,8 +75,43 @@ public partial class RiftConvergenceEnding : CanvasLayer
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
-        story.AddThemeFontSizeOverride("font_size", 23);
+        story.AddThemeFontSizeOverride("font_size", 21);
         column.AddChild(story);
+
+        var legacyScroll = new ScrollContainer
+        {
+            Name = "RegionalLegacies",
+            CustomMinimumSize = new Vector2(0, 168),
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        column.AddChild(legacyScroll);
+        var legacyColumn = new VBoxContainer();
+        legacyColumn.AddThemeConstantOverride("separation", 6);
+        legacyScroll.AddChild(legacyColumn);
+
+        var legacyTitle = new Label
+        {
+            Text = english ? "THE FIVE REGIONAL LEGACIES" : "إرث المناطق الخمس",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Modulate = new Color(.70f, .84f, 1f)
+        };
+        legacyTitle.AddThemeFontSizeOverride("font_size", 16);
+        legacyColumn.AddChild(legacyTitle);
+
+        foreach (string consequence in NarrativeChoiceCatalog.GetEndingConsequences(
+            english, QuestService.Instance.StoryChoices))
+        {
+            var legacy = new Label
+            {
+                Text = "• " + consequence,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            legacy.AddThemeFontSizeOverride("font_size", 14);
+            legacy.AddThemeColorOverride("font_color", new Color(.84f, .89f, .99f));
+            legacyColumn.AddChild(legacy);
+        }
 
         var subtitle = new Label
         {

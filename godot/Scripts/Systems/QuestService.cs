@@ -23,11 +23,20 @@ public partial class QuestService : Node
     public bool CanAccept(string questId)
     {
         string id = GameCatalog.NormalizeQuestId(questId);
-        return GameCatalog.Quests.ContainsKey(id) &&
+        bool standardPrerequisitesMet =
+            GameCatalog.Quests.ContainsKey(id) &&
             !ActiveQuests.ContainsKey(id) &&
             !CompletedQuests.Contains(id) &&
             QuestCampaignCatalog.ArePrerequisitesMet(id, CompletedQuests) &&
             NarrativeChoiceCatalog.IsFollowUpQuestUnlocked(id, StoryChoices);
+        if (!standardPrerequisitesMet)
+            return false;
+
+        // Fivefold Resonance is the campaign's true convergence point.
+        // Each region must have a recorded choice and its chosen aftermath
+        // completed, so decisions alter the route to the finale, not only dialogue.
+        return id != "quest.campaign.final_resonance" ||
+            NarrativeChoiceCatalog.AreRegionalConsequencesComplete(CompletedQuests, StoryChoices);
     }
 
     public bool Accept(string questId)
