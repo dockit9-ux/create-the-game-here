@@ -151,9 +151,10 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         CreateDrownedMireInteriorOcclusion();
         CreateRegionalLandmarkOcclusion();
 
-        // The active NavigationRegion3D becomes the parent of the original
-        // imported art root so its baker can parse only the region's static
-        // collision geometry, excluding dynamic actors and foliage streamers.
+        // The region navigation builder registers the original art root beneath
+        // its NavigationRegion only after both nodes have entered the SceneTree.
+        // It parses static collision geometry explicitly, excluding runtime actors,
+        // particles and foliage streamers, then bakes the snapshot asynchronously.
         _navigationBuilder = new RegionalNavigationBuilder
         {
             Name = "RegionalNavigationBuilder"
