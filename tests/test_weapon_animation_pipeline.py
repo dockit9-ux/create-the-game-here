@@ -34,6 +34,12 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("EOTR_WeaponMoveset_Source.blend",source)
         self.assertIn("len(clips)!=43",source.replace(" ",""))
 
+    def test_blender_hero_contract_checks_real_armature_skinning(self):
+        source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()
+        self.assertIn('modifier.type=="ARMATURE"',source)
+        self.assertIn("modifier.object==rig",source)
+        self.assertNotIn('mesh.parent_type!="ARMATURE"',source)
+
     def test_ci_generates_checks_and_copies_additive_movesets(self):
         workflow=(ROOT/".github/workflows/blender-region-expansion.yml").read_text()
         self.assertIn("generate_weapon_movesets.py",workflow)
