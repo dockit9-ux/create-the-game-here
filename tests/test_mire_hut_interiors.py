@@ -110,7 +110,10 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         end = self.post_import.index("mesh.Visible = false;", start)
         collision_builder = self.post_import[start:end]
         self.assertIn("mesh.Owner = root", collision_builder)
-        self.assertIn("mesh.AddChild(body)", collision_builder)
+        self.assertIn("root.AddChild(body)", collision_builder)
+        self.assertNotIn("mesh.AddChild(body)", collision_builder)
+        self.assertIn("GetTransformRelativeToRoot(mesh, root)", collision_builder)
+        self.assertIn('body.SetMeta("eotr_navigation_collision_source", true)', collision_builder)
         self.assertIn("body.Owner = root", collision_builder)
         self.assertIn("body.AddChild(shape)", collision_builder)
         self.assertIn("shape.Owner = root", collision_builder)
