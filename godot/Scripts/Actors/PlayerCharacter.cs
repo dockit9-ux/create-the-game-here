@@ -25,6 +25,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     private CombatController _combat = null!;
     private TransformationController _transformation = null!;
     private HeroAnimationDriver _animationDriver = null!;
+    private HeroFootIkController _footIk = null!;
     private TargetLockController _targetLock = null!;
     private Vector2 _mobileMove;
     private bool _mobileSprint;
@@ -68,6 +69,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _animationDriver = GetNode<HeroAnimationDriver>("HeroAnimationDriver");
         _targetLock = GetNode<TargetLockController>("TargetLockController");
         _playerInteractor = GetNode<PlayerInteractor>("PlayerInteractor");
+        _footIk = new HeroFootIkController { Name = "HeroFootIKController" };
+        AddChild(_footIk);
         _playerInteractor.PromptChanged += OnInteractionPromptChanged;
         _playerInteractor.Interacted += OnWorldInteractionCompleted;
         _cameraPivot.Rotation = new Vector3(-.22f, 0, 0);
@@ -99,6 +102,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
                 SkipTransformationCinematic();
             Velocity = new Vector3(0, Velocity.Y, 0);
             MoveAndSlide();
+            _animationDriver.UpdateLocomotion(IsOnFloor(), 0f, Velocity.Y, delta);
             return;
         }
         else
@@ -120,7 +124,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             if (_abilityDashRemaining <= 0)
                 Velocity = new Vector3(0, Velocity.Y, 0);
             _animationDriver.UpdateLocomotion(IsOnFloor(),
-                new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
+                new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y, delta);
             GameState.Instance.PlayerPosition = GlobalPosition;
             GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
             return;
@@ -175,7 +179,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
 
         MoveAndSlide();
         _animationDriver.UpdateLocomotion(IsOnFloor(),
-            new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
+            new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y, delta);
         GameState.Instance.PlayerPosition = GlobalPosition;
         GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
     }
@@ -377,6 +381,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
                     !GodotObject.IsInstanceValid(this) || !IsInsideTree())
                     return;
 
+                AudioManager.Instance.PlayTransformationRevealCue(target);
                 ApplyFormVisual(target);
                 _animationDriver.PlayAction(profile.RevealClip, "Transform_End", "Idle");
             },
@@ -501,6 +506,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     public void ApplyFormVisual(string formId)
     {
         Node3D visual = GetNode<Node3D>("Visual");
+        _footIk?.Unbind();
         foreach (Node child in visual.GetChildren())
             if (child.Name.ToString().StartsWith("ImportedForm", StringComparison.Ordinal))
                 child.QueueFree();
@@ -530,5 +536,6 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             fallbackHead.Visible = false;
 
         _animationDriver.BindOriginalHero(model);
+        _footIk?.BindModel(model, this);
     }
 }
