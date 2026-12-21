@@ -9,6 +9,7 @@ on:
       - "Tools/Blender/generate_region_expansions.py"
       - "Tools/Blender/generate_actor_expansions.py"
       - "Tools/Blender/generate_weapon_movesets.py"
+      - ".github/workflows/blender-region-expansion.yml"
   workflow_dispatch:
 
 permissions:

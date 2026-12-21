@@ -18,8 +18,12 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         importer=(ROOT/"godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text()
         builder=(ROOT/"godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text()
         self.assertIn("RequiredWeaponClips",importer)
+        self.assertIn("CombatHeroPrefix",importer)
+        self.assertIn("hero_moveset:",importer)
+        self.assertIn("CombatHeroFolder",builder)
+        self.assertIn("ResolveHeroSourcePath",builder)
         self.assertIn("weaponMovesetClips",builder)
-        self.assertIn("Weapon_EnergyWeapon_Heavy",builder)
+        self.assertIn("Weapon_{token}_Heavy",builder)
 
     def test_blender_generator_is_syntax_valid_and_preserves_source(self):
         source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()
@@ -37,5 +41,6 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("godot/art/characters_combat",workflow)
         self.assertIn("EOTR_WeaponMoveset_Source.blend",workflow)
         self.assertIn("EOTR_WEAPON_MOVESETS_OK",workflow)
+        self.assertIn(".github/workflows/blender-region-expansion.yml",workflow)
 
 if __name__=="__main__": unittest.main()

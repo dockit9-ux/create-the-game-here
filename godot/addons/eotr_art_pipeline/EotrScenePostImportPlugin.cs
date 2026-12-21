@@ -10,7 +10,8 @@ namespace EchoesOfTheRift.Editor;
 [Tool]
 public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 {
-    private const string HeroPrefix = "res://art/characters_combat/EOTR_Hero_";
+    private const string HeroPrefix = "res://art/characters/EOTR_Hero_";
+    private const string CombatHeroPrefix = "res://art/characters_combat/EOTR_Hero_";
     private const string EnvironmentPrefix = "res://art/verdant_reach/EOTR_VerdantReach_Environment_";
     private const string TerrainCollisionPath = "res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx";
     private const string RegionPrefix = "res://art/regions/";
@@ -57,8 +58,10 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         scene.SetMeta("eotr_import_profile", profile);
         scene.SetMeta("eotr_import_mesh_count", meshCount);
 
-        if (profile.StartsWith("hero:", StringComparison.Ordinal))
-            ValidateHeroRig(scene, profile["hero:".Length..]);
+        if (profile.StartsWith("hero_moveset:", StringComparison.Ordinal))
+            ValidateHeroRig(scene, profile["hero_moveset:".Length..], requireWeaponMoveset: true);
+        else if (profile.StartsWith("hero:", StringComparison.Ordinal))
+            ValidateHeroRig(scene, profile["hero:".Length..], requireWeaponMoveset: false);
         else if (profile.StartsWith("environment_lod", StringComparison.Ordinal) ||
                  profile.StartsWith("region_lod", StringComparison.Ordinal))
             ApplyLodProfile(scene, profile);
@@ -74,12 +77,15 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
     private static string ResolveProfile(string sourcePath)
     {
-        if (sourcePath.StartsWith(HeroPrefix, StringComparison.Ordinal) &&
+        if ((sourcePath.StartsWith(HeroPrefix, StringComparison.Ordinal) ||
+             sourcePath.StartsWith(CombatHeroPrefix, StringComparison.Ordinal)) &&
             sourcePath.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
         {
             string form = Path.GetFileNameWithoutExtension(sourcePath)
                 .Replace("EOTR_Hero_", "", StringComparison.Ordinal);
-            return "hero:" + form;
+            return sourcePath.StartsWith(CombatHeroPrefix, StringComparison.Ordinal)
+                ? "hero_moveset:" + form
+                : "hero:" + form;
         }
 
         if (sourcePath.StartsWith(EnvironmentPrefix, StringComparison.Ordinal))
@@ -196,7 +202,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         return meshCount;
     }
 
-    private static void ValidateHeroRig(Node root, string form)
+    private static void ValidateHeroRig(Node root, string form, bool requireWeaponMoveset)
     {
         List<Skeleton3D> skeletons = Descendants<Skeleton3D>(root).ToList();
         List<AnimationPlayer> animationPlayers = Descendants<AnimationPlayer>(root).ToList();
@@ -226,7 +232,10 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             .Select(name => CanonicalClipName(name.ToString()))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        string[] missingClips = RequiredBaseClips.Concat(RequiredWeaponClips)
+        IEnumerable<string> requiredClips = requireWeaponMoveset
+            ? RequiredBaseClips.Concat(RequiredWeaponClips)
+            : RequiredBaseClips;
+        string[] missingClips = requiredClips
             .Where(name => !clips.Contains(name)).ToArray();
         string signatureClip = form switch
         {
