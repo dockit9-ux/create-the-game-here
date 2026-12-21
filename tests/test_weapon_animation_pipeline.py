@@ -44,9 +44,14 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         director=(ROOT/"godot/Scripts/Actors/TransformationCinematicDirector.cs").read_text()
         self.assertIn('"form_cinematic_clip_count":8',source)
         self.assertIn('for cinematic_form,(entry_clip,reveal_clip) in FORM_CINEMATIC_CLIPS.items()',source)
-        self.assertIn('Transform_{form}_Entry',importer)
-        self.assertIn('Transform_{form}_Reveal',importer)
+        self.assertIn("RequiredFormCinematicClips",importer)
+        self.assertIn("requiredClipList.AddRange(RequiredFormCinematicClips)",importer)
+        self.assertIn("formCinematicClips",builder)
+        self.assertIn("Concat(formCinematicClips)",builder)
+        self.assertIn("requiredFormCinematics.Length}/8",runner)
         for form in ("RiftAwakening","WildheartAscension","AstralAscendant","RiftSovereign"):
+            self.assertIn(f"Transform_{form}_Entry",source)
+            self.assertIn(f"Transform_{form}_Reveal",source)
             self.assertIn(f"Transform_{form}_Entry",director)
             self.assertIn(f"Transform_{form}_Reveal",director)
 
