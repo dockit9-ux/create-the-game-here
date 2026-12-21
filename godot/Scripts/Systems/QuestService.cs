@@ -8,6 +8,7 @@ public partial class QuestService : Node
     public static QuestService Instance { get; private set; } = null!;
     public event Action<string>? QuestUpdated;
     public event Action<string>? QuestCompleted;
+    public event Action<string, string>? StoryChoiceRecorded;
     public event Action<CampaignConsequenceOutcome>? CampaignEndingUnlocked;
     public Dictionary<string, QuestProgress> ActiveQuests { get; set; } = new();
     public HashSet<string> CompletedQuests { get; set; } = new();
@@ -109,8 +110,27 @@ public partial class QuestService : Node
 
         selectedOption = option;
         QuestUpdated?.Invoke(definition.UnlockQuestId);
+        NotifyStoryChoiceRecorded(definition.Id, option.Id);
         SaveService.Instance.RequestAutosave();
         NotifyFinalBossDefeated();
+        return true;
+    }
+
+    /// <summary>
+    /// Publishes a validated, already committed decision to live campaign
+    /// actors. The same notification is used by actual dialogue recording
+    /// and deterministic runtime acceptance tests.
+    /// </summary>
+    public bool NotifyStoryChoiceRecorded(string choiceId, string optionId)
+    {
+        if (!StoryChoices.TryGetValue(choiceId ?? "", out string? recordedOption) ||
+            !string.Equals(recordedOption, optionId, StringComparison.Ordinal) ||
+            !NarrativeChoiceCatalog.TryResolveOption(
+                choiceId, optionId, out _, out NarrativeChoiceOption? selected) ||
+            selected is null)
+            return false;
+
+        StoryChoiceRecorded?.Invoke(choiceId, optionId);
         return true;
     }
 
