@@ -673,14 +673,23 @@ public partial class GameplayHud : CanvasLayer
             string name = english ? region.NameEn : region.NameAr;
             string status = isSelected
                 ? (english ? "Current selection" : "الموقع المحدد")
-                : !discovered ? (english ? "Undiscovered" : "غير مكتشفة")
-                : !originalAvailable ? (english ? "Original environment pending" : "أصول البيئة الأصلية غير متوفرة بعد")
-                : (english ? "Discovered" : "مكتشفة");
+                : !originalAvailable
+                    ? (english ? "Original environment unavailable" : "أصول البيئة الأصلية غير متوفرة")
+                    : discovered
+                        ? (english ? "Discovered" : "مكتشفة")
+                        : GameState.Instance.Level < region.UnlockLevel
+                            ? (english
+                                ? $"Locked · Level {region.UnlockLevel}"
+                                : $"مغلقة · المستوى {region.UnlockLevel}")
+                            : (english ? "Undiscovered · Find the regional gate" : "غير مكتشفة · اعثر على بوابة المنطقة");
 
+            // Every authored region can be previewed on the world map. Only
+            // discovered location markers are shown, and fast travel remains
+            // restricted to discovered, activated shrines.
             var regionButton = new Button
             {
                 Text = $"{(isSelected ? "◆ " : "◇ ")}{name} — {status}",
-                Disabled = !discovered
+                Disabled = !originalAvailable
             };
             string selectedId = region.Id;
             regionButton.Pressed += () => OpenWorldMapForRegion(selectedId);
@@ -693,6 +702,19 @@ public partial class GameplayHud : CanvasLayer
         AddSection(column, english
             ? "Discovered sites — " + selectedName
             : "المواقع المكتشفة — " + selectedName);
+
+        if (!WorldService.Instance.DiscoveredRegions.Contains(_selectedMapRegionId) &&
+            selectedRegion is not null)
+        {
+            string accessHint = GameState.Instance.Level < selectedRegion.UnlockLevel
+                ? (english
+                    ? $"Reach level {selectedRegion.UnlockLevel}, then enter through this region's gate from the previous area."
+                    : $"بلغ المستوى {selectedRegion.UnlockLevel}، ثم اعبر بوابة هذه المنطقة من المنطقة السابقة.")
+                : (english
+                    ? "This region is not discovered yet. Find and use its gate in the previous area to reveal its sites."
+                    : "لم تُكتشف هذه المنطقة بعد. اعثر على بوابتها في المنطقة السابقة واعبرها لكشف مواقعها.");
+            column.AddChild(MakeLabel(accessHint, 15));
+        }
 
         foreach (MapLocationDefinition location in GameCatalog.MapLocations
                      .Where(item => item.RegionId == _selectedMapRegionId &&
