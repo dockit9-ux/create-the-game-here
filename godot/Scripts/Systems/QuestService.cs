@@ -26,7 +26,8 @@ public partial class QuestService : Node
         return GameCatalog.Quests.ContainsKey(id) &&
             !ActiveQuests.ContainsKey(id) &&
             !CompletedQuests.Contains(id) &&
-            QuestCampaignCatalog.ArePrerequisitesMet(id, CompletedQuests);
+            QuestCampaignCatalog.ArePrerequisitesMet(id, CompletedQuests) &&
+            NarrativeChoiceCatalog.IsFollowUpQuestUnlocked(id, StoryChoices);
     }
 
     public bool Accept(string questId)

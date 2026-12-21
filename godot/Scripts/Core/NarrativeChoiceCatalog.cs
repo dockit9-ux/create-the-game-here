@@ -13,7 +13,8 @@ public sealed record NarrativeChoiceOption(
     int ExperienceReward,
     int CurrencyReward,
     string RewardItemId,
-    int RewardItemQuantity);
+    int RewardItemQuantity,
+    string FollowUpQuestId);
 
 public sealed record NarrativeChoiceDefinition(
     string Id,
@@ -43,11 +44,11 @@ public static class NarrativeChoiceCatalog
             new("preserve_roots", "احمِ قلب الجذور", "Preserve the Root Heart",
                 "أعاد أهل القرية حماية البستان، وصارت الجذور ترسل ضوءاً أخضر كلما اقترب الصدع.",
                 "The villagers protected the grove. Its roots now answer the Rift with a green light.",
-                150, 70, "item.healing_herb", 3),
+                150, 70, "item.healing_herb", 3, "quest.choice.verdant.preserve_roots"),
             new("harvest_rootheart", "استخرج القلب لإنقاذ القرية", "Harvest the Heart to Save the Village",
                 "استُخدم قلب الجذور لإنقاذ البيوت، لكن ذاكرة الغابة أصبحت أضعف. سيذكر ألين قرارك.",
                 "The Root Heart saved the homes, but the forest's memory weakened. Alen will remember your decision.",
-                90, 180, "item.rift_shard", 2)),
+                90, 180, "item.rift_shard", 2, "quest.choice.verdant.harvest_rootheart")),
         new(
             "choice.ember.forge_workers", "npc.ember.marek", "quest.ember.ashen_forge",
             "مصير عمال المسبك", "The Forge Workers",
@@ -56,11 +57,11 @@ public static class NarrativeChoiceCatalog
             new("rescue_workers", "أنقذ العمال أولاً", "Rescue the Workers First",
                 "عاد العمال إلى عائلاتهم، وأقسم مَرْكِن أن يصنع لك عتاداً لا ينسى جميلك.",
                 "The workers returned to their families. Marek vowed to craft equipment worthy of your kindness.",
-                180, 60, "item.ember_core", 2),
+                180, 60, "item.ember_core", 2, "quest.choice.ember.rescue_workers"),
             new("stabilize_furnace", "ثبّت قلب الفرن", "Stabilize the Furnace",
                 "استقر قلب الفرن وأصبح المسبك أكثر أماناً، لكن بعض العمال غادروا قبل عودتك.",
                 "The furnace heart stabilized and the forge became safer, though some workers left before you returned.",
-                100, 210, "item.riftsteel_ingot", 1)),
+                100, 210, "item.riftsteel_ingot", 1, "quest.choice.ember.stabilize_furnace")),
         new(
             "choice.frost.brothers_record", "npc.frost.eira", "quest.frost.blueglass_cavern",
             "سجل الأخ المفقود", "The Missing Watcher's Record",
@@ -69,11 +70,11 @@ public static class NarrativeChoiceCatalog
             new("reveal_record", "اكشف الحقيقة", "Reveal the Truth",
                 "قرأ أهل الملاذ السجل، واختاروا مواجهة الماضي معاً. لن تنسى إيرا أنك وثقت بهم.",
                 "The refuge read the record and chose to face its past together. Eira will remember your trust in them.",
-                170, 90, "item.frost_essence", 2),
+                170, 90, "item.frost_essence", 2, "quest.choice.frost.reveal_record"),
             new("protect_refuge", "احمِ الملاذ من الذعر", "Protect the Refuge from Panic",
                 "حفظت السجل بعيداً عن العامة حتى يهدأ الخوف. بقيت الحقيقة مع إيرا وأصبحت مسؤوليتكما.",
                 "You kept the record from the public until fear subsides. The truth remains between you and Eira.",
-                100, 190, "item.greater_healing_herb", 1)),
+                100, 190, "item.greater_healing_herb", 1, "quest.choice.frost.protect_refuge")),
         new(
             "choice.mire.last_ferry", "npc.mire.salim", "quest.mire.drowned_chapel",
             "مصباح العبّارة الأخيرة", "The Last Ferry Lantern",
@@ -82,11 +83,11 @@ public static class NarrativeChoiceCatalog
             new("follow_lantern", "اتبع الضوء وابحث عن الركاب", "Follow the Light and Search",
                 "عثر سليم على أثر الركاب، وعادت العبّارة تحمل أسماء من ظن الجميع أنهم فُقدوا.",
                 "Salim found the passengers' trail. The ferry returned carrying the names of those everyone thought lost.",
-                190, 60, "item.rift_shard", 2),
+                190, 60, "item.rift_shard", 2, "quest.choice.mire.follow_lantern"),
             new("secure_landing", "أمّن المرسى أولاً", "Secure the Landing First",
                 "أصبح المرسى آمناً للمسافرين، لكن سر المصباح ما زال ينتظر من يلاحقه.",
                 "The landing is now safe for travellers, but the lantern's secret still waits to be followed.",
-                110, 200, "item.rift_elixir", 1)),
+                110, 200, "item.rift_elixir", 1, "quest.choice.mire.secure_landing")),
         new(
             "choice.citadel.vanished_names", "npc.citadel.veyra", "quest.citadel.void_vault",
             "الأسماء الممحوة", "The Erased Names",
@@ -95,14 +96,50 @@ public static class NarrativeChoiceCatalog
             new("restore_names", "أعد الأسماء إلى السجل", "Restore the Names",
                 "عادت أسماء الحراس، وبدأت أصواتهم ترشد الناجين عبر القلعة. حملت فيرا قرارك إلى النهاية.",
                 "The watchers' names returned, and their voices began guiding survivors through the Citadel. Veyra carried your choice toward the end.",
-                220, 80, "item.ancient_key", 1),
+                220, 80, "item.ancient_key", 1, "quest.choice.citadel.restore_names"),
             new("seal_archive", "أغلق السجل لحماية الأحياء", "Seal the Archive to Protect the Living",
                 "أُغلق السجل وتراجعت الأصوات، فنجا من بقي في القلعة. بقيت الأسماء المحذوفة سراً لم يُحل.",
                 "The archive sealed and the voices faded, protecting those still in the Citadel. The erased names remain an unsolved secret.",
-                130, 230, "item.riftsteel_ingot", 2))
+                130, 230, "item.riftsteel_ingot", 2, "quest.choice.citadel.seal_archive"))
     ];
 
     public static IReadOnlyList<NarrativeChoiceDefinition> Choices => ChoiceData;
+
+    public static bool IsFollowUpQuestUnlocked(string questId, IReadOnlyDictionary<string, string> recordedChoices)
+    {
+        foreach (NarrativeChoiceDefinition choice in ChoiceData)
+        {
+            if (string.Equals(choice.First.FollowUpQuestId, questId, StringComparison.Ordinal))
+                return recordedChoices.TryGetValue(choice.Id, out string? firstSelected) &&
+                    string.Equals(firstSelected, choice.First.Id, StringComparison.Ordinal);
+            if (string.Equals(choice.Second.FollowUpQuestId, questId, StringComparison.Ordinal))
+                return recordedChoices.TryGetValue(choice.Id, out string? secondSelected) &&
+                    string.Equals(secondSelected, choice.Second.Id, StringComparison.Ordinal);
+        }
+        return true;
+    }
+
+    public static bool TryGetNpcFollowUpQuest(string npcId, IReadOnlyDictionary<string, string> recordedChoices, out string questId)
+    {
+        foreach (NarrativeChoiceDefinition choice in ChoiceData)
+        {
+            if (!string.Equals(choice.NpcId, npcId, StringComparison.Ordinal) ||
+                !recordedChoices.TryGetValue(choice.Id, out string? selected))
+                continue;
+            if (string.Equals(selected, choice.First.Id, StringComparison.Ordinal))
+            {
+                questId = choice.First.FollowUpQuestId;
+                return true;
+            }
+            if (string.Equals(selected, choice.Second.Id, StringComparison.Ordinal))
+            {
+                questId = choice.Second.FollowUpQuestId;
+                return true;
+            }
+        }
+        questId = "";
+        return false;
+    }
 
     public static bool TryGetPending(
         string npcId,
@@ -176,6 +213,7 @@ public static class NarrativeChoiceCatalog
 
             NarrativeChoiceOption[] options = [choice.First, choice.Second];
             if (options.Select(option => option.Id).Distinct(StringComparer.Ordinal).Count() != 2 ||
+                options.Select(option => option.FollowUpQuestId).Distinct(StringComparer.Ordinal).Count() != 2 ||
                 options.Any(option =>
                     string.IsNullOrWhiteSpace(option.LabelAr) ||
                     string.IsNullOrWhiteSpace(option.LabelEn) ||
@@ -184,7 +222,9 @@ public static class NarrativeChoiceCatalog
                     option.ExperienceReward < 0 ||
                     option.CurrencyReward < 0 ||
                     !GameCatalog.Items.ContainsKey(option.RewardItemId) ||
-                    option.RewardItemQuantity <= 0))
+                    option.RewardItemQuantity <= 0 ||
+                    string.IsNullOrWhiteSpace(option.FollowUpQuestId) ||
+                    !GameCatalog.Quests.ContainsKey(option.FollowUpQuestId)))
             {
                 reason = $"Narrative choice '{choice.Id}' has missing text or an invalid consequence reward.";
                 return false;

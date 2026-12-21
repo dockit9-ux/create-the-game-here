@@ -64,9 +64,28 @@ public partial class TestRunner : Node
 
         Check(QuestCampaignCatalog.Validate(out string campaignCatalogFailure),
             "eight_step_main_campaign_has_a_playable_last_shore_mission_before_the_true_finale");
+        bool everyChoiceHasTwoDifferentPlayableBranches =
+            NarrativeChoiceCatalog.Choices.Count == 5 &&
+            NarrativeChoiceCatalog.Choices.All(choice =>
+                GameCatalog.Quests.ContainsKey(choice.First.FollowUpQuestId) &&
+                GameCatalog.Quests.ContainsKey(choice.Second.FollowUpQuestId) &&
+                choice.First.FollowUpQuestId != choice.Second.FollowUpQuestId);
         Check(NarrativeChoiceCatalog.Validate(out string narrativeChoiceFailure) &&
-            NarrativeChoiceCatalog.Choices.Count == 5,
-            "five_regional_story_choices_have_distinct_outcomes_rewards_and_completed_quest_gates");
+            everyChoiceHasTwoDifferentPlayableBranches,
+            "five_regional_story_choices_each_unlock_two_distinct_playable_follow_up_quests");
+        var noRecordedChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+        var preserveRootChoice = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["choice.verdant.root_memory"] = "preserve_roots"
+        };
+        bool branchQuestSelectionIsExclusive =
+            !NarrativeChoiceCatalog.IsFollowUpQuestUnlocked("quest.choice.verdant.preserve_roots", noRecordedChoices) &&
+            NarrativeChoiceCatalog.IsFollowUpQuestUnlocked("quest.choice.verdant.preserve_roots", preserveRootChoice) &&
+            !NarrativeChoiceCatalog.IsFollowUpQuestUnlocked("quest.choice.verdant.harvest_rootheart", preserveRootChoice) &&
+            NarrativeChoiceCatalog.TryGetNpcFollowUpQuest("npc.verdant.alen", preserveRootChoice, out string selectedBranch) &&
+            selectedBranch == "quest.choice.verdant.preserve_roots";
+        Check(branchQuestSelectionIsExclusive,
+            "story_choice_unlocks_only_its_own_branch_quest_for_the_original_npc");
 
         QuestService narrativePersistence = QuestService.Instance;
         QuestSnapshot narrativeSnapshotBefore = narrativePersistence.Capture();

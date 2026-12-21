@@ -171,6 +171,10 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         if (!string.IsNullOrWhiteSpace(_currentNpc.QuestId))
             yield return GameCatalog.NormalizeQuestId(_currentNpc.QuestId);
 
+        if (NarrativeChoiceCatalog.TryGetNpcFollowUpQuest(
+                _currentNpc.Id, QuestService.Instance.StoryChoices, out string branchQuestId))
+            yield return GameCatalog.NormalizeQuestId(branchQuestId);
+
         if (_currentNpc.AdditionalQuestIds is null)
             yield break;
 
