@@ -3392,8 +3392,6 @@ public partial class TestRunner : Node
                             .FirstOrDefault();
                         ProcessModeEnum handIkTreeProcessMode =
                             handIkProbeTree?.ProcessMode ?? ProcessModeEnum.Inherit;
-                        bool previousDriverPhysics = animationDriver.IsPhysicsProcessing();
-                        animationDriver.SetPhysicsProcess(false);
                         if (handIkProbeTree is not null)
                             handIkProbeTree.ProcessMode = ProcessModeEnum.Disabled;
                         // Freeze only animation writes while the native SkeletonModifier3D
@@ -3432,19 +3430,9 @@ public partial class TestRunner : Node
                         Vector3 rightArmDirection = (rightMotionBefore - rightShoulderWorld).Normalized();
                         Vector3 leftMotionGoal = leftShoulderWorld + leftArmDirection * leftProbeDistance;
                         Vector3 rightMotionGoal = rightShoulderWorld + rightArmDirection * rightProbeDistance;
-                        // The imported left/right arm chains are mirrored. Verify the
-                        // left solver with its mirrored pole plane while the right arm
-                        // retains the authored bend side; production polarity is updated
-                        // only after this engine test proves which side converges.
-                        Vector3 leftTargetAxis = leftMotionGoal - leftShoulderWorld;
-                        float leftTargetAxisLengthSquared = leftTargetAxis.LengthSquared();
-                        Vector3 leftProjectedElbow = leftShoulderWorld +
-                            leftTargetAxis * ((leftElbowWorld - leftShoulderWorld)
-                                .Dot(leftTargetAxis) / Math.Max(.0001f, leftTargetAxisLengthSquared));
-                        Vector3 leftBendDirection = leftElbowWorld - leftProjectedElbow;
-                        if (leftBendDirection.LengthSquared() > .0001f)
-                            leftElbowPole.GlobalPosition = leftProjectedElbow -
-                                leftBendDirection.Normalized() * .30f;
+                        // Use the production bind-pose pole computation for each
+                        // imported rig. The left/right forms may have different authored
+                        // bend directions; do not impose a test-only mirrored override.
                         bool leftArmChainIsDirect =
                             heroSkeleton.GetBoneParent(leftElbowBone) == leftShoulderBone &&
                             heroSkeleton.GetBoneParent(leftHandBone) == leftElbowBone;
@@ -3503,7 +3491,6 @@ public partial class TestRunner : Node
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
                         if (handIkProbeTree is not null)
                             handIkProbeTree.ProcessMode = handIkTreeProcessMode;
-                        animationDriver.SetPhysicsProcess(previousDriverPhysics);
                         animationDriver.PlayLocomotionClip("Idle");
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -3529,6 +3516,7 @@ public partial class TestRunner : Node
                             $"{rightMotionAfter.DistanceTo(rightMotionGoal):F4}; " +
                             $"motionProcessed={leftMotionModifierProcessed}/{rightMotionModifierProcessed}; " +
                             $"chainDirect={leftArmChainIsDirect}/{rightArmChainIsDirect}; " +
+                            $"bindPosePole=true; " +
                             $"reach={leftReachMin:F3}-{leftReachMax:F3}/{rightReachMin:F3}-{rightReachMax:F3}; " +
                             $"probeDistance={leftProbeDistance:F3}/{rightProbeDistance:F3}; " +
                             $"dialogueWeightsRestored={dialogueWeightsRestored}; " +
