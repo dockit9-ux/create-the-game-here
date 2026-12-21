@@ -3384,27 +3384,52 @@ public partial class TestRunner : Node
                         bool influenceMatchesLiveDialogueGesture =
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
-                        // Validate the actual IK solver with a clearly measurable,
-                        // short-lived target displacement at its supported high test
-                        // influence. The production dialogue weights (.10/.24) are
-                        // deliberately subtle and are validated independently below.
-                        AnimationTree? handIkProbeTree = FindDescendants<AnimationTree>(heroRoot)
-                            .FirstOrDefault();
-                        bool previousAnimationTreeActive = handIkProbeTree?.Active ?? false;
-                        if (handIkProbeTree is not null)
-                            handIkProbeTree.Active = false;
-                        // Freeze the animated arm pose for the IK solver probe; the
-                        // SkeletonModifier3D chain continues processing independently.
+                        // Keep AnimationTree active so normal locomotion and the
+                        // AnimationMixer -> SkeletonModifier ordering remain intact.
+                        // Freeze only the driver's moving-pole update while the solver
+                        // is measured, avoiding a test-only pole chase.
+                        bool previousDriverPhysics = animationDriver.IsPhysicsProcessing();
+                        animationDriver.SetPhysicsProcess(false);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        int leftShoulderBone = heroSkeleton.FindBone("LeftUpperArm");
+                        int rightShoulderBone = heroSkeleton.FindBone("RightUpperArm");
+                        int leftElbowBone = heroSkeleton.FindBone("LeftLowerArm");
+                        int rightElbowBone = heroSkeleton.FindBone("RightLowerArm");
                         Vector3 leftMotionBefore = (heroSkeleton.GlobalTransform *
                             heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
                         Vector3 rightMotionBefore = (heroSkeleton.GlobalTransform *
                             heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
-                        Vector3 leftMotionGoal = leftMotionBefore -
-                            heroRoot.GlobalBasis.X * .16f + Vector3.Up * .08f;
-                        Vector3 rightMotionGoal = rightMotionBefore +
-                            heroRoot.GlobalBasis.X * .16f + Vector3.Up * .08f;
+                        Vector3 leftShoulderWorld = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftShoulderBone)).Origin;
+                        Vector3 rightShoulderWorld = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightShoulderBone)).Origin;
+                        Vector3 leftElbowWorld = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftElbowBone)).Origin;
+                        Vector3 rightElbowWorld = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightElbowBone)).Origin;
+                        float leftReachMin = Mathf.Abs(
+                            leftShoulderWorld.DistanceTo(leftElbowWorld) -
+                            leftElbowWorld.DistanceTo(leftMotionBefore)) + .025f;
+                        float rightReachMin = Mathf.Abs(
+                            rightShoulderWorld.DistanceTo(rightElbowWorld) -
+                            rightElbowWorld.DistanceTo(rightMotionBefore)) + .025f;
+                        float leftReachMax = leftShoulderWorld.DistanceTo(leftElbowWorld) +
+                            leftElbowWorld.DistanceTo(leftMotionBefore) - .025f;
+                        float rightReachMax = rightShoulderWorld.DistanceTo(rightElbowWorld) +
+                            rightElbowWorld.DistanceTo(rightMotionBefore) - .025f;
+                        float leftProbeDistance = Mathf.Lerp(leftReachMin, leftReachMax, .60f);
+                        float rightProbeDistance = Mathf.Lerp(rightReachMin, rightReachMax, .60f);
+                        Vector3 leftArmDirection = (leftMotionBefore - leftShoulderWorld).Normalized();
+                        Vector3 rightArmDirection = (rightMotionBefore - rightShoulderWorld).Normalized();
+                        Vector3 leftMotionGoal = leftShoulderWorld + leftArmDirection * leftProbeDistance;
+                        Vector3 rightMotionGoal = rightShoulderWorld + rightArmDirection * rightProbeDistance;
+                        bool leftArmChainIsDirect =
+                            heroSkeleton.GetBoneParent(leftElbowBone) == leftShoulderBone &&
+                            heroSkeleton.GetBoneParent(leftHandBone) == leftElbowBone;
+                        bool rightArmChainIsDirect =
+                            heroSkeleton.GetBoneParent(rightElbowBone) == rightShoulderBone &&
+                            heroSkeleton.GetBoneParent(rightHandBone) == rightElbowBone;
                         Vector3 leftMotionAfter = leftMotionBefore;
                         Vector3 rightMotionAfter = rightMotionBefore;
                         bool leftMotionModifierProcessed = false;
@@ -3444,6 +3469,7 @@ public partial class TestRunner : Node
                         handIkMotionProbeDrivesBothArms =
                             leftMotionTargetAccepted && rightMotionTargetAccepted &&
                             leftMotionModifierProcessed && rightMotionModifierProcessed &&
+                            leftArmChainIsDirect && rightArmChainIsDirect &&
                             bothHandsMoveTowardTheirTargets;
 
                         // Restore the exact production dialogue placement/weights
@@ -3454,8 +3480,7 @@ public partial class TestRunner : Node
                         bool dialogueWeightsRestored = dialogueIkRestored &&
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
-                        if (handIkProbeTree is not null)
-                            handIkProbeTree.Active = previousAnimationTreeActive;
+                        animationDriver.SetPhysicsProcess(previousDriverPhysics);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
@@ -3479,6 +3504,9 @@ public partial class TestRunner : Node
                             $"{rightMotionBefore.DistanceTo(rightMotionGoal):F4}->" +
                             $"{rightMotionAfter.DistanceTo(rightMotionGoal):F4}; " +
                             $"motionProcessed={leftMotionModifierProcessed}/{rightMotionModifierProcessed}; " +
+                            $"chainDirect={leftArmChainIsDirect}/{rightArmChainIsDirect}; " +
+                            $"reach={leftReachMin:F3}-{leftReachMax:F3}/{rightReachMin:F3}-{rightReachMax:F3}; " +
+                            $"probeDistance={leftProbeDistance:F3}/{rightProbeDistance:F3}; " +
                             $"dialogueWeightsRestored={dialogueWeightsRestored}; " +
                             $"goals=({leftHandGoal})/({rightHandGoal}); " +
                             $"after=({leftHandAfter})/({rightHandAfter}); " +
