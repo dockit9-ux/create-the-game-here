@@ -15,6 +15,8 @@ public partial class QuestService : Node
     /// completes an event before meeting its quest giver.
     /// </summary>
     public Dictionary<string, int> SignalHistory { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>One irreversible, validated decision per regional story quest.</summary>
+    public Dictionary<string, string> StoryChoices { get; set; } = new(StringComparer.Ordinal);
 
     public override void _EnterTree()
     {
@@ -71,6 +73,41 @@ public partial class QuestService : Node
         QuestUpdated?.Invoke(id);
         if (progress.Completed)
             QuestCompleted?.Invoke(id);
+        SaveService.Instance.RequestAutosave();
+        return true;
+    }
+
+    public bool TryRecordStoryChoice(
+        string choiceId,
+        string optionId,
+        out NarrativeChoiceOption? selectedOption)
+    {
+        selectedOption = null;
+        if (!NarrativeChoiceCatalog.TryResolveOption(
+                choiceId, optionId,
+                out NarrativeChoiceDefinition? definition,
+                out NarrativeChoiceOption? option) ||
+            definition is null || option is null ||
+            !CompletedQuests.Contains(definition.UnlockQuestId) ||
+            StoryChoices.ContainsKey(definition.Id))
+            return false;
+
+        if (!GameCatalog.Items.ContainsKey(option.RewardItemId) ||
+            option.RewardItemQuantity <= 0 ||
+            option.ExperienceReward < 0 ||
+            option.CurrencyReward < 0)
+            return false;
+
+        // The choice is committed once. If a full inventory prevents the item
+        // reward, its value is converted to currency rather than losing the reward.
+        StoryChoices.Add(definition.Id, option.Id);
+        ProgressionService.Instance.AddExperience(option.ExperienceReward);
+        InventoryService.Instance.AddCurrency(option.CurrencyReward);
+        if (!InventoryService.Instance.AddItem(option.RewardItemId, option.RewardItemQuantity))
+            InventoryService.Instance.AddCurrency(25 * option.RewardItemQuantity);
+
+        selectedOption = option;
+        QuestUpdated?.Invoke(definition.UnlockQuestId);
         SaveService.Instance.RequestAutosave();
         return true;
     }
@@ -174,6 +211,26 @@ public partial class QuestService : Node
             }
             if (progress.Completed) lines.Add(english ? "  Reward ready" : "  المكافأة جاهزة");
         }
+        if (StoryChoices.Count > 0)
+        {
+            lines.Add(english ? "Regional Decisions" : "قرارات المناطق");
+            foreach ((string choiceId, string optionId) in StoryChoices.OrderBy(
+                pair => pair.Key, StringComparer.Ordinal))
+            {
+                if (!NarrativeChoiceCatalog.TryResolveOption(
+                    choiceId, optionId,
+                    out NarrativeChoiceDefinition? choice,
+                    out NarrativeChoiceOption? option) ||
+                    choice is null || option is null)
+                    continue;
+                lines.Add(english
+                    ? $"  {choice.NameEn}: {option.LabelEn}"
+                    : $"  {choice.NameAr}: {option.LabelAr}");
+            }
+
+            CampaignConsequenceOutcome outcome = CampaignConsequenceCatalog.Resolve(StoryChoices);
+            lines.Add("  " + CampaignConsequenceCatalog.GetJournalSummary(outcome, english));
+        }
         return lines;
     }
 
@@ -181,7 +238,8 @@ public partial class QuestService : Node
     {
         ActiveQuests = ActiveQuests.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
         CompletedQuests = CompletedQuests.ToArray(),
-        SignalHistory = new(SignalHistory, StringComparer.Ordinal)
+        SignalHistory = new(SignalHistory, StringComparer.Ordinal),
+        StoryChoices = new(StoryChoices, StringComparer.Ordinal)
     };
 
     public void Restore(QuestSnapshot snapshot)
@@ -196,6 +254,20 @@ public partial class QuestService : Node
             .Select(GameCatalog.NormalizeQuestId)
             .Where(GameCatalog.Quests.ContainsKey)
             .ToHashSet(StringComparer.Ordinal);
+
+        var restoredStoryChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach ((string choiceId, string optionId) in snapshot.StoryChoices ?? new())
+        {
+            if (!restoredStoryChoices.ContainsKey(choiceId) &&
+                NarrativeChoiceCatalog.TryResolveOption(
+                    choiceId, optionId,
+                    out NarrativeChoiceDefinition? choice,
+                    out _) &&
+                choice is not null &&
+                CompletedQuests.Contains(choice.UnlockQuestId))
+                restoredStoryChoices.Add(choiceId, optionId);
+        }
+        StoryChoices = restoredStoryChoices;
 
         // Unity's original QuestLog ignored duplicate active records after the
         // first valid record. Use TryAdd semantics after ID normalization so
@@ -247,6 +319,7 @@ public partial class QuestService : Node
         // Legacy Unity save formats did not persist event history. Keep it empty;
         // current world state is used for one-shot location/mechanism backfill.
         SignalHistory = new(StringComparer.Ordinal);
+        StoryChoices = new(StringComparer.Ordinal);
         CompletedQuests = (completedQuestIds ?? []).Select(GameCatalog.NormalizeQuestId)
             .Where(GameCatalog.Quests.ContainsKey).ToHashSet();
         ActiveQuests.Clear();
@@ -284,4 +357,5 @@ public sealed class QuestSnapshot
     public Dictionary<string, QuestProgress>? ActiveQuests { get; set; } = new();
     public string[]? CompletedQuests { get; set; } = [];
     public Dictionary<string, int>? SignalHistory { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string>? StoryChoices { get; set; } = new(StringComparer.Ordinal);
 }
