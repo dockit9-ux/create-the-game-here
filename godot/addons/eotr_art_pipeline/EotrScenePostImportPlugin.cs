@@ -499,6 +499,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 nodeName.Contains("Foliage", StringComparison.OrdinalIgnoreCase);
             bool meshHasWater = false;
             bool meshHasFoliage = false;
+            bool meshHasLayeredTerrain = false;
 
             // Godot's FBX import can combine many Blender objects into a single
             // MeshInstance3D with multiple material surfaces. Classify each imported
@@ -634,6 +635,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                             : textureSet.Normal;
                     if (terrainProjection)
                     {
+                        meshHasLayeredTerrain = true;
                         string coverFamily = biomeId == "frostveil" ? "terrain" : "foliage";
                         EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet rockTextures =
                             EotrProceduralPbrTextureFactory.Get(biomeId, "stone", textureResolution);
@@ -772,6 +774,11 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             }
             if (meshHasWater)
                 mesh.SetMeta("eotr_animated_water", true);
+            if (meshHasLayeredTerrain)
+            {
+                mesh.SetMeta("eotr_dynamic_weather_surface", true);
+                mesh.AddToGroup("world_terrain", true);
+            }
         }
 
         root.SetMeta("eotr_water_shader_surface_count", waterSurfaces);
