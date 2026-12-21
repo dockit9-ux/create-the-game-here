@@ -1392,3 +1392,17 @@ def test_hero_eye_gaze_is_smoothed_and_manual_blinks_are_tested_on_the_imported_
     assert "manualBlinkMovesBothEyelids" in runner
     assert "manualBlinkReturnsToRest" in runner
     assert "hero_manual_cinematic_blink_moves_both_original_eyelids_and_restores_pose" in runner
+
+
+
+def test_hero_hand_ik_uses_separate_high_influence_solver_probe_and_restores_dialogue_weights():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    assert "handIkMotionProbeDrivesBothArms" in runner
+    assert "leftMotionTargetAccepted" in runner and "rightMotionTargetAccepted" in runner
+    assert "SetHandIkTarget(\"left\", leftMotionGoal, .65f)" in runner
+    assert "SetHandIkTarget(\"right\", rightMotionGoal, .65f)" in runner
+    assert "dialogueWeightsRestored" in runner
+    assert "SetHandIkTarget(\"left\", leftHandGoal, .10f)" in runner
+    assert "SetHandIkTarget(\"right\", rightHandGoal, .24f)" in runner
+    assert "UpdateHandIkPoles();" in driver

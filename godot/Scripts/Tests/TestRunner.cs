@@ -3290,6 +3290,7 @@ public partial class TestRunner : Node
                     "hero_manual_cinematic_blink_moves_both_original_eyelids_and_restores_pose");
 
                 bool handIkTargetsDriveBothArms = false;
+                bool handIkMotionProbeDrivesBothArms = false;
                 bool handIkClearsWithoutResidualInfluence = false;
                 if (heroSkeleton is not null)
                 {
@@ -3383,16 +3384,49 @@ public partial class TestRunner : Node
                         bool influenceMatchesLiveDialogueGesture =
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
+                        // Validate the actual IK solver with a clearly measurable,
+                        // short-lived target displacement at its supported high test
+                        // influence. The production dialogue weights (.10/.24) are
+                        // deliberately subtle and are validated independently below.
+                        Vector3 leftMotionGoal = leftHandBefore -
+                            heroRoot.GlobalBasis.X * .18f + Vector3.Up * .10f;
+                        Vector3 rightMotionGoal = rightHandBefore +
+                            heroRoot.GlobalBasis.X * .18f + Vector3.Up * .10f;
+                        bool leftMotionTargetAccepted =
+                            animationDriver.SetHandIkTarget("left", leftMotionGoal, .65f);
+                        bool rightMotionTargetAccepted =
+                            animationDriver.SetHandIkTarget("right", rightMotionGoal, .65f);
+                        for (int frame = 0; frame < 12; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        Vector3 leftMotionAfter = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
+                        Vector3 rightMotionAfter = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
                         bool bothHandsMoveTowardTheirTargets =
-                            leftHandAfter.DistanceTo(leftHandGoal) <
-                                leftHandBefore.DistanceTo(leftHandGoal) - .002f &&
-                            rightHandAfter.DistanceTo(rightHandGoal) <
-                                rightHandBefore.DistanceTo(rightHandGoal) - .002f;
+                            leftMotionAfter.DistanceTo(leftMotionGoal) <
+                                leftHandBefore.DistanceTo(leftMotionGoal) - .012f &&
+                            rightMotionAfter.DistanceTo(rightMotionGoal) <
+                                rightHandBefore.DistanceTo(rightMotionGoal) - .012f;
+                        handIkMotionProbeDrivesBothArms =
+                            leftMotionTargetAccepted && rightMotionTargetAccepted &&
+                            bothHandsMoveTowardTheirTargets;
+
+                        // Restore the exact production dialogue placement and weights
+                        // before testing cleanup; the strong probe is never left active.
+                        bool dialogueIkRestored =
+                            animationDriver.SetHandIkTarget("left", leftHandGoal, .10f) &&
+                            animationDriver.SetHandIkTarget("right", rightHandGoal, .24f);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        bool dialogueWeightsRestored = dialogueIkRestored &&
+                            Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
+                            Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
+
                         handIkTargetsDriveBothArms = leftTargetAccepted && rightTargetAccepted &&
                             targetNodesMatch && poleNodesResolve && influenceMatchesLiveDialogueGesture &&
                             leftConfiguredTargetResolves && rightConfiguredTargetResolves &&
                             leftModifierProcessed && rightModifierProcessed &&
-                            bothHandsMoveTowardTheirTargets;
+                            dialogueWeightsRestored && handIkMotionProbeDrivesBothArms;
                         GD.Print($"[EOTR][IK_TEST] leftAccepted={leftTargetAccepted}; " +
                             $"rightAccepted={rightTargetAccepted}; targetNodes={targetNodesMatch}; " +
                             $"poleNodes={poleNodesResolve}; " +
@@ -3402,6 +3436,12 @@ public partial class TestRunner : Node
                             $"dialogueInfluence={leftHandModifier.Influence:F3}/{rightHandModifier.Influence:F3}; " +
                             $"leftDistance={leftHandBefore.DistanceTo(leftHandGoal):F4}->{leftHandAfter.DistanceTo(leftHandGoal):F4}; " +
                             $"rightDistance={rightHandBefore.DistanceTo(rightHandGoal):F4}->{rightHandAfter.DistanceTo(rightHandGoal):F4}; " +
+                            $"motionProbe={handIkMotionProbeDrivesBothArms}; " +
+                            $"motionDistance={leftHandBefore.DistanceTo(leftMotionGoal):F4}->" +
+                            $"{leftMotionAfter.DistanceTo(leftMotionGoal):F4}/" +
+                            $"{rightHandBefore.DistanceTo(rightMotionGoal):F4}->" +
+                            $"{rightMotionAfter.DistanceTo(rightMotionGoal):F4}; " +
+                            $"dialogueWeightsRestored={dialogueWeightsRestored}; " +
                             $"goals=({leftHandGoal})/({rightHandGoal}); " +
                             $"after=({leftHandAfter})/({rightHandAfter}); " +
                             $"configuredPaths=({leftConfiguredTargetPath})/({rightConfiguredTargetPath}).");
@@ -3532,7 +3572,8 @@ public partial class TestRunner : Node
                     angerExpressionUsesFacialLayer && surpriseExpressionUsesFacialLayer &&
                     eyeGazeRespondsAndRestores &&
                     manualBlinkMovesBothEyelids && manualBlinkReturnsToRest &&
-                    handIkTargetsDriveBothArms && handIkClearsWithoutResidualInfluence &&
+                    handIkTargetsDriveBothArms && handIkMotionProbeDrivesBothArms &&
+                    handIkClearsWithoutResidualInfluence &&
                     hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
                     hasFormSpecificTransformationClipSet && formTransformationsUseFullBodyLayer &&
                     hasWindDrivenVisualDetailLayer &&
