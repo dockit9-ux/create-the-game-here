@@ -1145,7 +1145,15 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("float weatherLayer = _weatherId switch", audio)
         self.assertIn("FillAmbienceBuffer", audio)
         self.assertIn('SetBusVolume("Ambience"', audio)
-        self.assertIn("audioManager.AvailableCueCount == 34", runner)
+        self.assertIn("audioManager.AvailableCueCount == 42", runner)
+        for cue in (
+            "transform_rift_awakening", "transform_wildheart",
+            "transform_astral", "transform_sovereign",
+            "transform_reveal_rift_awakening", "transform_reveal_wildheart",
+            "transform_reveal_astral", "transform_reveal_sovereign",
+        ):
+            self.assertIn(f'_cueSamples["{cue}"]', audio)
+            self.assertIn(f'audioManager.HasCue("{cue}")', runner)
         self.assertIn('AudioManager.IsSupportedCue("footstep_grass")', runner)
         self.assertIn('AudioManager.IsSupportedCue("footstep_stone")', runner)
         self.assertIn('AudioManager.IsSupportedCue("footstep_wood")', runner)
