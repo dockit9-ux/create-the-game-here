@@ -10,12 +10,23 @@ namespace EchoesOfTheRift.UI;
 /// </summary>
 public partial class RiftConvergenceEnding : CanvasLayer
 {
+    private CampaignConsequenceOutcome? _configuredOutcome;
+
+    public void Configure(CampaignConsequenceOutcome outcome)
+    {
+        if (IsInsideTree())
+            throw new InvalidOperationException("The campaign ending must be configured before entering the scene tree.");
+        _configuredOutcome = outcome;
+    }
+
     public override void _Ready()
     {
         Layer = 90;
         ProcessMode = ProcessModeEnum.Always;
 
         bool english = !LocaleService.Instance.IsRtl;
+        CampaignConsequenceOutcome outcome = _configuredOutcome ??
+            CampaignConsequenceCatalog.Evaluate(QuestService.Instance.StoryChoices);
         var backdrop = new ColorRect
         {
             Name = "EpilogueBackdrop",
@@ -50,7 +61,7 @@ public partial class RiftConvergenceEnding : CanvasLayer
 
         var chapter = new Label
         {
-            Text = english ? "THE FIVEFOLD RESONANCE" : "رنين المزارات الخمسة",
+            Text = CampaignConsequenceCatalog.GetRouteTitle(outcome.RouteId, english),
             HorizontalAlignment = HorizontalAlignment.Center,
             Modulate = new Color(.54f, .76f, 1f)
         };
@@ -59,7 +70,21 @@ public partial class RiftConvergenceEnding : CanvasLayer
 
         var title = new Label
         {
-            Text = english ? "THE LAST SILENCE" : "صمت الصدع الأخير",
+            Text = english
+                ? outcome.RouteId switch
+                {
+                    "restoration" => "THE LIVING ACCORD",
+                    "containment" => "THE SEALED LEGACY",
+                    "balance" => "THE MEASURED DAWN",
+                    _ => "THE LAST SILENCE"
+                }
+                : outcome.RouteId switch
+                {
+                    "restoration" => "عهد الحياة",
+                    "containment" => "الإرث المختوم",
+                    "balance" => "فجر الاتزان",
+                    _ => "صمت الصدع الأخير"
+                },
             HorizontalAlignment = HorizontalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
@@ -68,9 +93,7 @@ public partial class RiftConvergenceEnding : CanvasLayer
 
         var story = new Label
         {
-            Text = english
-                ? "The Rift fell silent. The five ancient sources began to beat as one, and the lost kingdoms saw their first dawn in an age. The names erased from history were remembered again. Aetheria was no longer waiting for a saviour — it had found its guardian."
-                : "خفت صوت الصدع، وعادت الينابيع الخمسة تنبض كقلب واحد. أشرقت أول شمس على الممالك منذ زمن طويل، وعادت الأسماء التي مُحيت من التاريخ إلى الذاكرة. لم تعد أثيريا تنتظر من ينقذها... فقد وجدت حارسها.",
+            Text = CampaignConsequenceCatalog.GetEndingBody(outcome, english),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart
@@ -115,9 +138,10 @@ public partial class RiftConvergenceEnding : CanvasLayer
 
         var subtitle = new Label
         {
-            Text = english
-                ? "The story is complete. The world remains open for exploration."
-                : "اكتملت الحكاية، لكن العالم ما زال مفتوحاً لاستكشافه.",
+            Text = CampaignConsequenceCatalog.GetDecisionSummary(outcome, english) +
+                (english
+                    ? "\\nThe world remains open for exploration."
+                    : "\\nالعالم ما زال مفتوحاً لاستكشافه."),
             HorizontalAlignment = HorizontalAlignment.Center,
             Modulate = new Color(.76f, .82f, .96f),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
