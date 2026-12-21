@@ -996,6 +996,16 @@ public partial class TestRunner : Node
             "blender_astral_has_original_rig_and_unique_technique");
         Check(TestHeroAssetImport("res://art/characters/EOTR_Hero_RiftSovereign.fbx", "Ultimate_VoidImpact"),
             "blender_sovereign_has_original_rig_and_unique_ultimate");
+
+        string[] combatHeroForms =
+        [
+            "RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"
+        ];
+        bool everyCombatHeroImportsAllWeaponMovesets = combatHeroForms.All(form =>
+            TestHeroWeaponMovesetAssetImport(
+                $"res://art/characters_combat/EOTR_Hero_{form}.fbx", form));
+        Check(everyCombatHeroImportsAllWeaponMovesets,
+            "all_four_original_hero_forms_import_24_animated_weapon_clips_from_additive_combat_fbx");
         Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
             "original_verdant_environment_lod0_imports");
         Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx"),
@@ -1783,6 +1793,63 @@ public partial class TestRunner : Node
                 $"animationClips={clips.Length}, unique={hasUniqueClip}");
 
             return hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat && hasUniqueClip;
+        }
+        finally
+        {
+            model.Free();
+        }
+    }
+
+    private bool TestHeroWeaponMovesetAssetImport(string resourcePath, string form)
+    {
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        if (packed is null)
+        {
+            GD.PushError("Additive Blender weapon-moveset FBX did not import as a PackedScene: " + resourcePath);
+            return false;
+        }
+
+        Node model = packed.Instantiate();
+        try
+        {
+            List<Skeleton3D> skeletons = FindDescendants<Skeleton3D>(model).ToList();
+            List<AnimationPlayer> players = FindDescendants<AnimationPlayer>(model).ToList();
+            if (players.Count == 0 || !skeletons.Any(skeleton => skeleton.GetBoneCount() >= 18) ||
+                !FindDescendants<MeshInstance3D>(model).Any(mesh => mesh.Mesh is not null && mesh.Skin is not null))
+                return false;
+
+            string[] styles =
+                ["SingleSword", "DualBlades", "Greatsword", "Spear", "Bow", "EnergyWeapon"];
+            string[] required = styles.SelectMany(style =>
+                Enumerable.Range(1, 3).Select(step => $"Weapon_{style}_Light_{step}")
+                    .Append($"Weapon_{style}_Heavy")).ToArray();
+
+            Dictionary<string, Animation> clips = [];
+            foreach (AnimationPlayer player in players)
+            {
+                foreach (StringName animationName in player.GetAnimationList())
+                {
+                    string canonical = CanonicalClipName(animationName.ToString());
+                    if (!clips.ContainsKey(canonical))
+                        clips[canonical] = player.GetAnimation(animationName);
+                }
+            }
+
+            string[] missing = required.Where(name => !clips.ContainsKey(name)).ToArray();
+            string[] empty = required.Where(name => clips.TryGetValue(name, out Animation? clip) &&
+                (clip.GetTrackCount() == 0 || clip.Length < .10)).ToArray();
+
+            GD.Print($"[EOTR][WEAPON-FBX] {form}: players={players.Count}, " +
+                $"bones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
+                $"weaponClips={required.Length - missing.Length - empty.Length}/24, " +
+                $"missing=[{string.Join(", ", missing)}], empty=[{string.Join(", ", empty)}]");
+
+            return missing.Length == 0 && empty.Length == 0;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError($"Imported weapon moveset validation failed for {form}: {exception}");
+            return false;
         }
         finally
         {
