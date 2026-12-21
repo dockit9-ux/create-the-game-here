@@ -357,8 +357,18 @@ public partial class TestRunner : Node
             World.NpcDailyScheduleCatalog.PhaseAt(19f) == World.NpcDailyPhase.Social,
             "all_thirteen_spawned_region_npcs_have_day_night_routines");
 
-        Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
-            "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
+        Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles() &&
+            Actors.TransformationCinematicDirector.GetProfile("rift_awakening").EntryClip ==
+                "Transform_RiftAwakening_Entry" &&
+            Actors.TransformationCinematicDirector.GetProfile("rift_awakening").RevealClip ==
+                "Transform_RiftAwakening_Reveal" &&
+            Actors.TransformationCinematicDirector.GetProfile("wildheart_ascension").EntryClip ==
+                "Transform_WildheartAscension_Entry" &&
+            Actors.TransformationCinematicDirector.GetProfile("astral_ascendant").EntryClip ==
+                "Transform_AstralAscendant_Entry" &&
+            Actors.TransformationCinematicDirector.GetProfile("rift_sovereign").EntryClip ==
+                "Transform_RiftSovereign_Entry",
+            "four_transformations_use_distinct_blender_authored_entry_and_reveal_clips_and_camera_energy_profiles");
         Check(AudioManager.Instance is not null &&
             AudioManager.Instance.HasProceduralAudio &&
             AudioManager.Instance.AvailableCueCount == 15 &&
@@ -1823,6 +1833,8 @@ public partial class TestRunner : Node
             string[] required = styles.SelectMany(style =>
                 Enumerable.Range(1, 3).Select(step => $"Weapon_{style}_Light_{step}")
                     .Append($"Weapon_{style}_Heavy")).ToArray();
+            string[] requiredFormCinematics =
+                [$"Transform_{form}_Entry", $"Transform_{form}_Reveal"];
 
             Dictionary<string, Animation> clips = [];
             foreach (AnimationPlayer player in players)
@@ -1838,13 +1850,21 @@ public partial class TestRunner : Node
             string[] missing = required.Where(name => !clips.ContainsKey(name)).ToArray();
             string[] empty = required.Where(name => clips.TryGetValue(name, out Animation? clip) &&
                 (clip.GetTrackCount() == 0 || clip.Length < .10)).ToArray();
+            string[] missingFormCinematics =
+                requiredFormCinematics.Where(name => !clips.ContainsKey(name)).ToArray();
+            string[] emptyFormCinematics = requiredFormCinematics.Where(name =>
+                clips.TryGetValue(name, out Animation? clip) &&
+                (clip.GetTrackCount() == 0 || clip.Length < .10)).ToArray();
 
             GD.Print($"[EOTR][WEAPON-FBX] {form}: players={players.Count}, " +
                 $"bones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
                 $"weaponClips={required.Length - missing.Length - empty.Length}/24, " +
-                $"missing=[{string.Join(", ", missing)}], empty=[{string.Join(", ", empty)}]");
+                $"formCinematics={requiredFormCinematics.Length - missingFormCinematics.Length - emptyFormCinematics.Length}/2, " +
+                $"missing=[{string.Join(", ", missing)}], empty=[{string.Join(", ", empty)}], " +
+                $"missingCinematics=[{string.Join(", ", missingFormCinematics)}]");
 
-            return missing.Length == 0 && empty.Length == 0;
+            return missing.Length == 0 && empty.Length == 0 &&
+                missingFormCinematics.Length == 0 && emptyFormCinematics.Length == 0;
         }
         catch (Exception exception)
         {

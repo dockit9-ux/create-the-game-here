@@ -232,9 +232,14 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             .Select(name => CanonicalClipName(name.ToString()))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        IEnumerable<string> requiredClips = requireWeaponMoveset
-            ? RequiredBaseClips.Concat(RequiredWeaponClips)
-            : RequiredBaseClips;
+        List<string> requiredClipList = RequiredBaseClips.ToList();
+        if (requireWeaponMoveset)
+        {
+            requiredClipList.AddRange(RequiredWeaponClips);
+            requiredClipList.Add($"Transform_{form}_Entry");
+            requiredClipList.Add($"Transform_{form}_Reveal");
+        }
+        IEnumerable<string> requiredClips = requiredClipList;
         string[] missingClips = requiredClips
             .Where(name => !clips.Contains(name)).ToArray();
         string signatureClip = form switch

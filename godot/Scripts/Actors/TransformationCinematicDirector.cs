@@ -46,25 +46,25 @@ public partial class TransformationCinematicDirector : Node
                 new Color(1f, .27f, .055f, 1f),
                 new Color(1f, .73f, .16f, 1f),
                 -1.48f, 56f, 9.4f, 3.4f, 64, .82f,
-                "Transform", "Finisher_Wildheart", "Transform_End"),
+                "Transform_WildheartAscension_Entry", "Transform_WildheartAscension_Reveal", "Transform_End"),
             "astral_ascendant" => new(
                 formId,
                 new Color(.22f, .58f, 1f, 1f),
                 new Color(.76f, .42f, 1f, 1f),
                 1.92f, 51f, 10.2f, 3.8f, 72, .94f,
-                "Transform", "Technique_CelestialSpear", "Transform_End"),
+                "Transform_AstralAscendant_Entry", "Transform_AstralAscendant_Reveal", "Transform_End"),
             "rift_sovereign" => new(
                 formId,
                 new Color(.82f, .12f, 1f, 1f),
                 new Color(.18f, .88f, 1f, 1f),
                 2.55f, 47f, 12.5f, 4.8f, 88, 1.08f,
-                "Transform", "Ultimate_VoidImpact", "Transform_End"),
+                "Transform_RiftSovereign_Entry", "Transform_RiftSovereign_Reveal", "Transform_End"),
             _ => new(
                 "rift_awakening",
                 new Color(.035f, .88f, .88f, 1f),
                 new Color(.18f, .48f, 1f, 1f),
                 1.18f, 59f, 8.1f, 2.8f, 52, .72f,
-                "Transform", "Technique_RiftBlast", "Transform_End")
+                "Transform_RiftAwakening_Entry", "Transform_RiftAwakening_Reveal", "Transform_End")
         };
     }
 
@@ -82,7 +82,11 @@ public partial class TransformationCinematicDirector : Node
             profiles.Select(profile => profile.Aura).Distinct().Count() == 4 &&
             profiles.Select(profile => profile.CameraOrbitRadians).Distinct().Count() == 4 &&
             profiles.Select(profile => profile.ParticleCount).Distinct().Count() == 4 &&
-            profiles.All(profile => profile.ParticleCount is >= 48 and <= 96 &&
+            profiles.Select(profile => profile.EntryClip).Distinct(StringComparer.Ordinal).Count() == 4 &&
+            profiles.Select(profile => profile.RevealClip).Distinct(StringComparer.Ordinal).Count() == 4 &&
+            profiles.All(profile => profile.EntryClip.EndsWith("_Entry", StringComparison.Ordinal) &&
+                profile.RevealClip.EndsWith("_Reveal", StringComparison.Ordinal) &&
+                profile.ParticleCount is >= 48 and <= 96 &&
                 profile.CameraFov is >= 44f and <= 62f &&
                 profile.RingScale > 7f && profile.LightEnergy > 2f);
     }
