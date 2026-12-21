@@ -2930,10 +2930,23 @@ public partial class TestRunner : Node
         var parent = new Node3D { Name = "RegionalActivityCompositionAcceptanceRoot" };
         AddChild(parent);
 
+        bool everyInteriorComposed = true;
+        int interiorCount = 0;
         bool everyRegionComposed = true;
         int composedCount = 0;
         foreach (RegionDefinition region in GameCatalog.Regions)
         {
+            if (!RegionalInteriorComposer.TryCompose(
+                parent, region, out int createdInteriors, out string interiorFailure))
+            {
+                everyInteriorComposed = false;
+                GD.PushError("[EOTR][TEST][INTERIOR] " + interiorFailure);
+            }
+            else
+            {
+                interiorCount += createdInteriors;
+            }
+
             if (!RegionalActivityComposer.TryCompose(
                 parent, region, out int created, out string failure))
             {
@@ -2944,8 +2957,26 @@ public partial class TestRunner : Node
             composedCount += created;
         }
 
-        RegionalWorldActivityInteractable[] activities = parent.GetChildren()
-            .OfType<RegionalWorldActivityInteractable>().ToArray();
+        RegionalWorldActivityInteractable[] activities =
+            FindDescendants<RegionalWorldActivityInteractable>(parent).ToArray();
+        Node3D[] interiors = parent.GetChildren().OfType<Node3D>()
+            .Where(node => node.IsInGroup("regional_interiors")).ToArray();
+        bool eachInteriorHasPlayableContent = interiors.Length == interiorCount &&
+            interiorCount == RegionalInteriorCatalog.All.Count &&
+            interiors.All(interior =>
+                interior.IsInsideTree() &&
+                interior.GetNodeOrNull<StaticBody3D>("ArchitectureCollision") is
+                    { CollisionLayer: 1, CollisionMask: 1 } &&
+                interior.GetNodeOrNull<WorldInteractable>("InteriorReturnPortal") is not null &&
+                interior.GetNodeOrNull<WorldInteractable>("InteriorRelicCache") is not null &&
+                interior.GetNodeOrNull<Node3D>("InteriorRelicCache/InteriorCacheChestVisual") is not null &&
+                FindDescendants<CollisionShape3D>(interior).Count() >= 20);
+        int interiorActivityCount = activities.Count(activity =>
+            activity.GetParent() is Node parentNode &&
+            parentNode.IsInGroup("regional_interiors"));
+        Check(everyInteriorComposed && eachInteriorHasPlayableContent &&
+            interiorActivityCount == interiorCount,
+            "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_with_return_portals_relic_caches_and_inside_encounters");
         bool interactionSitesReady = everyRegionComposed &&
             composedCount == RegionalActivityCatalog.Total &&
             activities.Length == RegionalActivityCatalog.Total &&
