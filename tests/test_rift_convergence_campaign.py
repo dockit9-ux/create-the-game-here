@@ -25,12 +25,13 @@ def test_final_gate_spawns_three_original_enemy_waves_and_empowered_rift_soverei
     interactable = read("Scripts/World/WorldInteractable.cs")
     builder = read("Scripts/World/WorldBuilder.cs")
     boss = read("Scripts/Actors/BossCharacter.cs")
-    assert "FinalWaves.Length == 3" in director
-    assert "wave.Length != 3" in director
+    assert "GetFinalWavesForRoute" in director
+    assert "waves.Length != 3" in director
     assert "ActorSceneCatalog.HasEnemy(archetype)" in director
     assert "IsFinalConvergenceBoss = true" in director
-    assert "BossHealthMultiplier = 2.4f" in director
-    assert "BossDamageMultiplier = 1.38f" in director
+    assert "GetBossChallengeProfile" in director
+    assert '"restoration" => new FinalBossChallengeProfile(2.12f, 1.24f)' in director
+    assert '"containment" => new FinalBossChallengeProfile(2.72f, 1.52f)' in director
     assert "TryBeginFinalConvergence" in interactable
     assert 'if (_region.Id == "hollow_citadel")' in builder
     assert "IsFinalConvergenceBoss" in boss
@@ -46,3 +47,21 @@ def test_final_boss_victory_records_quest_progress_and_shows_localized_epilogue(
     assert "Continue Exploring" in ending
     assert "تابع استكشاف العالم" in ending
     assert "rift_convergence_directors" in hud
+
+
+def test_five_regional_choices_drive_distinct_finale_enemy_rosters_and_epilogues():
+    consequences = read("Scripts/Core/CampaignConsequenceCatalog.cs")
+    director = read("Scripts/World/RiftConvergenceDirector.cs")
+    ending = read("Scripts/UI/RiftConvergenceEnding.cs")
+    assert "RequiredDecisionCount = 5" in consequences
+    assert 'route = !complete' in consequences
+    assert '"restoration"' in consequences
+    assert '"containment"' in consequences
+    assert "RestorationDecisions" in consequences
+    assert "FinalWaveRoutes" in director
+    assert '["restoration"]' in director
+    assert '["balance"]' in director
+    assert '["containment"]' in director
+    assert "ending.Configure(_consequenceOutcome)" in director
+    assert "CampaignConsequenceCatalog.GetEndingBody" in ending
+    assert "CampaignConsequenceCatalog.GetDecisionSummary" in ending
