@@ -38,6 +38,18 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("for cinematic_form,(entry_clip,reveal_clip) in FORM_CINEMATIC_CLIPS.items()",source)
         self.assertIn("transformation_keyframes",source)
 
+    def test_godot_acceptance_checks_only_the_active_form_cinematic_pair(self):
+        importer=(ROOT/"godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text()
+        builder=(ROOT/"godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text()
+        runner=(ROOT/"godot/Scripts/Tests/TestRunner.cs").read_text()
+        self.assertIn('requiredClipList.Add($"Transform_{form}_Entry")',importer)
+        self.assertIn('requiredClipList.Add($"Transform_{form}_Reveal")',importer)
+        self.assertIn(' $"Transform_{form}_Entry"',builder)
+        self.assertIn(' $"Transform_{form}_Reveal"',builder)
+        self.assertIn(' $"Transform_{form}_Entry"',runner)
+        self.assertIn(' $"Transform_{form}_Reveal"',runner)
+        self.assertNotIn("RequiredFormCinematicClips",importer)
+
     def test_every_hero_file_authors_all_eight_form_specific_transformation_clips(self):
         source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()
         importer=(ROOT/"godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text()
@@ -46,10 +58,12 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         runner=(ROOT/"godot/Scripts/Tests/TestRunner.cs").read_text()
         self.assertIn('"form_cinematic_clip_count":8',source)
         self.assertIn('for cinematic_form,(entry_clip,reveal_clip) in FORM_CINEMATIC_CLIPS.items()',source)
-        self.assertIn("RequiredFormCinematicClips",importer)
-        self.assertIn("requiredClipList.AddRange(RequiredFormCinematicClips)",importer)
-        self.assertIn("formCinematicClips",builder)
-        self.assertIn("Concat(formCinematicClips)",builder)
+        self.assertIn('requiredClipList.Add($"Transform_{form}_Entry")',importer)
+        self.assertIn('requiredClipList.Add($"Transform_{form}_Reveal")',importer)
+        self.assertIn(' $"Transform_{form}_Entry"',builder)
+        self.assertIn(' $"Transform_{form}_Reveal"',builder)
+        self.assertIn(' $"Transform_{form}_Entry"',runner)
+        self.assertIn(' $"Transform_{form}_Reveal"',runner)
         self.assertIn("formCinematics=",runner)
         self.assertIn("requiredFormCinematics",runner)
         for form in ("RiftAwakening","WildheartAscension","AstralAscendant","RiftSovereign"):
