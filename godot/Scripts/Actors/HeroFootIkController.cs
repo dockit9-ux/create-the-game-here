@@ -34,12 +34,21 @@ public partial class HeroFootIkController : Node3D
     public static bool HasRequiredLegBones(Skeleton3D skeleton)
     {
         ArgumentNullException.ThrowIfNull(skeleton);
-        string[] names =
+        IEnumerable<string> names = Enumerable.Range(0, skeleton.GetBoneCount())
+            .Select(index => skeleton.GetBoneName(index).ToString());
+        return HasRequiredLegBones(names);
+    }
+
+    public static bool HasRequiredLegBones(IEnumerable<string> boneNames)
+    {
+        ArgumentNullException.ThrowIfNull(boneNames);
+        var available = new HashSet<string>(boneNames, StringComparer.Ordinal);
+        string[] required =
         [
             "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
             "RightUpperLeg", "RightLowerLeg", "RightFoot"
         ];
-        return names.All(name => skeleton.FindBone(name) >= 0);
+        return required.All(available.Contains);
     }
 
     public bool BindModel(Node3D model, CharacterBody3D body)
