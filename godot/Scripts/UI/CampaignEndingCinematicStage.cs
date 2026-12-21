@@ -24,6 +24,7 @@ public partial class CampaignEndingCinematicStage : Control
     private Camera3D? _camera;
     private Node3D? _hero;
     private Node3D? _boss;
+    private Node3D? _backdrop;
     private MeshInstance3D? _riftRing;
     private MeshInstance3D? _groundSigil;
     private OmniLight3D? _routeLight;
@@ -38,6 +39,8 @@ public partial class CampaignEndingCinematicStage : Control
     public bool IsStageReady { get; private set; }
     public bool HasOriginalHeroRig => _hero is not null && GodotObject.IsInstanceValid(_hero);
     public bool HasOriginalBossRig => _boss is not null && GodotObject.IsInstanceValid(_boss);
+    public bool HasOriginalCitadelBackdrop =>
+        _backdrop is not null && GodotObject.IsInstanceValid(_backdrop);
     public SubViewport? RenderViewport => _viewport;
     public Camera3D? StageCamera => _camera;
     public int ParticleBudget => _motes?.Amount ?? 0;
@@ -92,6 +95,7 @@ public partial class CampaignEndingCinematicStage : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         BuildViewportStage();
         IsStageReady = HasOriginalHeroRig && HasOriginalBossRig &&
+            HasOriginalCitadelBackdrop &&
             _viewport is not null && _camera is not null &&
             _riftRing is not null && _groundSigil is not null &&
             _motes is { Amount: 36 };
@@ -276,15 +280,15 @@ public partial class CampaignEndingCinematicStage : Control
 
         // Use the authored Hollow Citadel HLOD2 mesh as a low-cost real backdrop.
         // Hero and boss remain the original Blender rigs in the near field.
-        Node3D? backdrop = AddOriginalModel(
+        _backdrop = AddOriginalModel(
             _worldRoot, CitadelBackdropAsset, "OriginalHollowCitadelEpilogueBackdrop",
             new Vector3(0f, -1.1f, -17f),
             new Vector3(.48f, .48f, .48f),
             idleClip: "Idle");
-        if (backdrop is not null)
+        if (_backdrop is not null)
         {
             foreach (AnimationPlayer animationPlayer in
-                FindDescendants<AnimationPlayer>(backdrop).ToArray())
+                FindDescendants<AnimationPlayer>(_backdrop).ToArray())
                 animationPlayer.Stop();
         }
 
@@ -474,6 +478,7 @@ public partial class CampaignEndingCinematicStage : Control
         _worldRoot = null;
         _hero = null;
         _boss = null;
+        _backdrop = null;
         _riftRing = null;
         _groundSigil = null;
         _routeLight = null;
