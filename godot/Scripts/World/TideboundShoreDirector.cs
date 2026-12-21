@@ -17,6 +17,7 @@ public partial class TideboundShoreDirector : Node
 {
     private const string QuestId = "quest.campaign.tidebound_shore";
     private const string EncounterId = "encounter.mire.last_shore";
+    private const double InterWaveDelay = 1.8;
     private static readonly string[] BeaconIds =
     [
         "mechanism.mire.tide_beacon.west",
