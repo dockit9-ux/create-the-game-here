@@ -5152,41 +5152,88 @@ public partial class TestRunner : Node
 
         LocaleService locale = LocaleService.Instance;
         string previousLocale = locale.CurrentLocale;
+        var root = new VBoxContainer
+        {
+            Name = "NotoArabicBidiAcceptanceRoot",
+            Theme = theme
+        };
         var label = new Label
         {
             Name = "NotoArabicBidiAcceptanceLabel",
-            Theme = theme,
             Text = arabicSample
         };
-        AddChild(label);
+        var richText = new RichTextLabel
+        {
+            Name = "NotoArabicBidiAcceptanceRichText",
+            Text = arabicSample
+        };
+        var button = new Button
+        {
+            Name = "NotoArabicBidiAcceptanceButton",
+            Text = arabicSample
+        };
+        var lineEdit = new LineEdit
+        {
+            Name = "NotoArabicBidiAcceptanceLineEdit",
+            Text = arabicSample
+        };
+        var textEdit = new TextEdit
+        {
+            Name = "NotoArabicBidiAcceptanceTextEdit",
+            Text = arabicSample
+        };
+        root.AddChild(label);
+        root.AddChild(richText);
+        root.AddChild(button);
+        root.AddChild(lineEdit);
+        root.AddChild(textEdit);
+        AddChild(root);
         try
         {
             locale.SetLanguage("ar");
-            locale.ApplyDirection(label);
+            locale.ApplyDirection(root);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            bool rtl = label.LayoutDirection == Control.LayoutDirectionEnum.Rtl &&
-                label.TextDirection == Control.TextDirection.Rtl &&
-                label.GetThemeFont("font").GetInstanceId() == font.GetInstanceId();
+            bool rtl = new Control[]
+            {
+                label, richText, button, lineEdit, textEdit
+            }.All(control => control.LayoutDirection == Control.LayoutDirectionEnum.Rtl);
+            bool rtlText = label.TextDirection == Control.TextDirection.Rtl &&
+                richText.TextDirection == Control.TextDirection.Rtl &&
+                button.TextDirection == Control.TextDirection.Rtl &&
+                lineEdit.TextDirection == Control.TextDirection.Rtl &&
+                textEdit.TextDirection == Control.TextDirection.Rtl;
+            bool fontApplied = label.GetThemeFont("font").GetInstanceId() == font.GetInstanceId();
 
             label.Text = mixedSample;
+            richText.Text = mixedSample;
+            button.Text = mixedSample;
+            lineEdit.Text = mixedSample;
+            textEdit.Text = mixedSample;
             locale.SetLanguage("en");
-            locale.ApplyDirection(label);
+            locale.ApplyDirection(root);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            bool ltr = label.LayoutDirection == Control.LayoutDirectionEnum.Ltr &&
-                label.TextDirection == Control.TextDirection.Ltr &&
-                label.GetThemeFont("font").GetInstanceId() == font.GetInstanceId();
+            bool ltr = new Control[]
+            {
+                label, richText, button, lineEdit, textEdit
+            }.All(control => control.LayoutDirection == Control.LayoutDirectionEnum.Ltr);
+            bool ltrText = label.TextDirection == Control.TextDirection.Ltr &&
+                richText.TextDirection == Control.TextDirection.Ltr &&
+                button.TextDirection == Control.TextDirection.Ltr &&
+                lineEdit.TextDirection == Control.TextDirection.Ltr &&
+                textEdit.TextDirection == Control.TextDirection.Ltr;
 
             return arabicGlyphsPresent && latinAndDigitsPresent &&
                 arabicBounds.X > 20f && arabicBounds.Y > 20f &&
-                mixedBounds.X > 20f && mixedBounds.Y > 20f && rtl && ltr &&
+                mixedBounds.X > 20f && mixedBounds.Y > 20f &&
+                rtl && rtlText && ltr && ltrText && fontApplied &&
                 ProjectSettings.GetSetting("gui/theme/custom").AsString() ==
                     "res://themes/eotr_ui_theme.tres";
         }
         finally
         {
             locale.SetLanguage(previousLocale);
-            if (GodotObject.IsInstanceValid(label) && label.IsInsideTree())
-                label.Free();
+            if (GodotObject.IsInstanceValid(root) && root.IsInsideTree())
+                root.Free();
         }
     }
 

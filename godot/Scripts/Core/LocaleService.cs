@@ -79,10 +79,27 @@ public partial class LocaleService : Node
         Control.TextDirection textDirection = IsRtl
             ? Control.TextDirection.Rtl
             : Control.TextDirection.Ltr;
-        if (control is Label label)
-            label.TextDirection = textDirection;
-        else if (control is RichTextLabel richTextLabel)
-            richTextLabel.TextDirection = textDirection;
+        // TextDirection is exposed by text-rendering controls, not by the
+        // base Control class. Apply it to every built-in text control we use in
+        // the HUD, menus, journal, dialogue and settings entry fields.
+        switch (control)
+        {
+            case Label label:
+                label.TextDirection = textDirection;
+                break;
+            case RichTextLabel richTextLabel:
+                richTextLabel.TextDirection = textDirection;
+                break;
+            case Button button:
+                button.TextDirection = textDirection;
+                break;
+            case LineEdit lineEdit:
+                lineEdit.TextDirection = textDirection;
+                break;
+            case TextEdit textEdit:
+                textEdit.TextDirection = textDirection;
+                break;
+        }
 
         foreach (Node child in control.GetChildren())
             if (child is Control nested) ApplyDirection(nested);
