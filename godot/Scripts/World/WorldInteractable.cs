@@ -7,7 +7,7 @@ namespace EchoesOfTheRift.World;
 
 public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 {
-    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate }
+    public enum InteractableKind { Shrine, Chest, Resource, Campfire, LockedDoor, Lever, Bridge, CraftingStation, Shopkeeper, RegionGate, InteriorEntrance, InteriorExit }
 
     [Export] public InteractableKind Kind { get; set; } = InteractableKind.Shrine;
     [Export] public string Identifier { get; set; } = "";
@@ -17,6 +17,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     [Export] public bool StartsOpened { get; set; }
     [Export] public string RequiredKeyItemId { get; set; } = "item.ancient_key";
     [Export] public string DestinationRegionId { get; set; } = "ember_scar";
+    [Export] public Vector3 TeleportDestination { get; set; } = Vector3.Zero;
     [Export] public NodePath LinkedBridgePath { get; set; } = new();
     [Export] public Vector3 BridgeRaiseOffset { get; set; } = new(0, 4.5f, 0);
     [Export] public float DoorOpenOffset { get; set; } = 3.2f;
@@ -121,6 +122,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 ResolveLinkedBridge() is not null,
             InteractableKind.RegionGate => RegionLoader is not null &&
                 !RegionTransitionInProgress && CanEnterRegion(),
+            InteractableKind.InteriorEntrance or InteractableKind.InteriorExit =>
+                IsValidInteriorDestination(),
             InteractableKind.CraftingStation => !CraftingService.Instance.IsOpen &&
                 !ShopService.Instance.IsOpen,
             InteractableKind.Shopkeeper => !ShopService.Instance.IsOpen &&
@@ -156,6 +159,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.Lever when _leverMoving || WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
             InteractableKind.Lever => english ? "Activate mechanism" : "فعّل الآلية",
             InteractableKind.RegionGate => GetRegionGatePrompt(english),
+            InteractableKind.InteriorEntrance => GetInteriorEntrancePrompt(english),
+            InteractableKind.InteriorExit => english ? "Return to the surface" : "عد إلى السطح",
             InteractableKind.CraftingStation => english ? "Use crafting table" : "استخدم طاولة الصنع",
             InteractableKind.Shopkeeper => ShopPrompt(english),
             _ => ""
@@ -207,6 +212,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.LockedDoor => OpenLockedDoor(),
             InteractableKind.Lever => ActivateLever(),
             InteractableKind.RegionGate => EnterRegion(player),
+            InteractableKind.InteriorEntrance or InteractableKind.InteriorExit =>
+                UseInteriorPortal(player),
             InteractableKind.Bridge => false,
             InteractableKind.CraftingStation => CraftingService.Instance.OpenStation(),
             InteractableKind.Shopkeeper => ShopService.Instance.OpenShop(
@@ -221,7 +228,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 InteractableKind.Chest => "chest_open",
                 InteractableKind.Shrine => "discovery",
                 InteractableKind.Shopkeeper or InteractableKind.CraftingStation => "ui_confirm",
-                InteractableKind.RegionGate => "discovery",
+                InteractableKind.RegionGate or InteractableKind.InteriorEntrance or
+                    InteractableKind.InteriorExit => "discovery",
                 _ => "ui_confirm"
             };
             // Runtime interactables are in the scene tree; source-parity tests may
@@ -231,7 +239,8 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             AudioManager.Instance.PlaySpatialCue(
                 cue, cueOrigin + Vector3.Up * .9f,
                 Kind == InteractableKind.Chest ? 1f : .62f,
-                maxDistance: Kind == InteractableKind.RegionGate ? 64f : 34f);
+                maxDistance: Kind is InteractableKind.RegionGate or
+                    InteractableKind.InteriorEntrance or InteractableKind.InteriorExit ? 64f : 34f);
         }
         return result;
     }
@@ -340,6 +349,42 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         RegionDefinition? region = ResolveDestinationRegion();
         return region is not null &&
             WorldService.Instance.CanEnterRegion(region.Id);
+    }
+
+    private bool IsValidInteriorDestination() =>
+        float.IsFinite(TeleportDestination.X) &&
+        float.IsFinite(TeleportDestination.Y) &&
+        float.IsFinite(TeleportDestination.Z) &&
+        (Kind == InteractableKind.InteriorExit ||
+         GameCatalog.MapLocations.Any(location =>
+             location.Id == Identifier &&
+             location.Kind is MapLocationKind.Cave or MapLocationKind.Dungeon or MapLocationKind.Secret));
+
+    private string GetInteriorEntrancePrompt(bool english)
+    {
+        MapLocationDefinition? location = GameCatalog.MapLocations.FirstOrDefault(item =>
+            item.Id == Identifier);
+        if (location is null)
+            return english ? "Enter the hidden interior" : "ادخل الموقع المخفي";
+
+        string name = english ? location.NameEn : location.NameAr;
+        return english ? "Enter " + name : "ادخل " + name;
+    }
+
+    private bool UseInteriorPortal(PlayerCharacter player)
+    {
+        if (!IsValidInteriorDestination() || player is null ||
+            !GodotObject.IsInstanceValid(player))
+            return false;
+
+        if (Kind == InteractableKind.InteriorEntrance)
+            WorldService.Instance.DiscoverLocation(Identifier);
+
+        // TeleportTo stores the exact transform in GameState and requests an
+        // offline autosave; deterministic interior origins therefore survive a
+        // close/relaunch without an extra, fragile save-schema field.
+        player.TeleportTo(TeleportDestination);
+        return true;
     }
 
     private string GetRegionGatePrompt(bool english)
