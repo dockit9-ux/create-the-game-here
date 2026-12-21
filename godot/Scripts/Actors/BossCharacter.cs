@@ -13,6 +13,11 @@ public partial class BossCharacter : EnemyCharacter
     private int _phaseIndex;
     private bool _announcedReady;
     private MeshInstance3D? _activeTelegraph;
+    private Node3D? _campaignSealVisual;
+    private uint _campaignSealCollisionLayer;
+    private uint _campaignSealCollisionMask;
+    private bool _isCampaignSealed;
+    private bool _subscribedToStoryChoices;
     private float _campaignDamageMultiplier = 1f;
     private float _campaignAttackCooldownMultiplier = 1f;
 
@@ -30,6 +35,7 @@ public partial class BossCharacter : EnemyCharacter
     public BossDefinition? Definition => _definition;
     public float HealthFraction => MaxHealth > 0 ? Health / MaxHealth : 0;
     public bool IsDefeated => _phaseIndex >= 3 || Health <= 0;
+    public bool IsCampaignSealed => _isCampaignSealed;
 
     public override void _Ready()
     {
@@ -57,6 +63,24 @@ public partial class BossCharacter : EnemyCharacter
             RemoveFromGroup("enemies");
             RemoveFromGroup("bosses");
             return;
+        }
+
+        if (_definition.Id == "boss.rift_sovereign")
+        {
+            _campaignSealCollisionLayer = CollisionLayer;
+            _campaignSealCollisionMask = CollisionMask;
+            QuestService.Instance.StoryChoiceRecorded += OnStoryChoiceRecorded;
+            _subscribedToStoryChoices = true;
+
+            CampaignConsequenceOutcome campaign = CampaignConsequenceCatalog.Resolve(
+                QuestService.Instance.StoryChoices);
+            if (!campaign.HasAllFiveDecisions)
+            {
+                SealFinalBossUntilFifthDecision();
+                return;
+            }
+
+            ApplyCampaignConsequenceProfile(preserveHealthFraction: false);
         }
 
         AnnounceReady();
@@ -114,9 +138,160 @@ public partial class BossCharacter : EnemyCharacter
         _campaignAttackCooldownMultiplier = CampaignProfile.AttackCooldownMultiplier;
     }
 
+    private void SealFinalBossUntilFifthDecision()
+    {
+        _isCampaignSealed = true;
+        _pendingPattern = null;
+        ClearTelegraph();
+        CollisionLayer = 0;
+        CollisionMask = 0;
+        RemoveFromGroup("enemies");
+        RemoveFromGroup("bosses");
+        SetPhysicsProcess(false);
+        PlayActorAnimation("Idle", restart: true);
+        CreateCampaignSealVisual();
+
+        GD.Print(
+            "[EOTR][CAMPAIGN] Rift Sovereign remains sealed until the fifth regional decision.");
+    }
+
+    private void CreateCampaignSealVisual()
+    {
+        _campaignSealVisual?.QueueFree();
+        _campaignSealVisual = new Node3D
+        {
+            Name = "RiftSovereignCampaignSeal",
+            Position = new Vector3(0f, 1.75f, 0f)
+        };
+        AddChild(_campaignSealVisual);
+
+        Color sealColor = new(.62f, .22f, 1f);
+        var sealMaterial = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoColor = sealColor,
+            EmissionEnabled = true,
+            Emission = sealColor,
+            EmissionEnergyMultiplier = 2.4f,
+            Metallic = .12f,
+            Roughness = .3f
+        };
+
+        _campaignSealVisual.AddChild(new MeshInstance3D
+        {
+            Name = "SovereignSealOuterRing",
+            Mesh = new TorusMesh
+            {
+                InnerRadius = 1.55f,
+                OuterRadius = 1.68f,
+                Rings = 12,
+                RingSegments = 48
+            },
+            MaterialOverride = sealMaterial,
+            Rotation = new Vector3(Mathf.Pi * .5f, 0f, 0f),
+            Scale = new Vector3(1f, 1.3f, 1f)
+        });
+        _campaignSealVisual.AddChild(new MeshInstance3D
+        {
+            Name = "SovereignSealInnerRing",
+            Mesh = new TorusMesh
+            {
+                InnerRadius = 1.05f,
+                OuterRadius = 1.14f,
+                Rings = 10,
+                RingSegments = 36
+            },
+            MaterialOverride = sealMaterial,
+            Rotation = new Vector3(Mathf.Pi * .5f, .52f, 0f),
+            Scale = new Vector3(1f, 1.3f, 1f)
+        });
+
+        string sealText = LocaleService.Instance.IsRtl
+            ? "أعد الأسماء إلى السجل لفتح الصدع"
+            : "Restore the erased names to unseal the Rift";
+        _campaignSealVisual.AddChild(new Label3D
+        {
+            Name = "SovereignSealRequirement",
+            Text = sealText,
+            FontSize = 38,
+            PixelSize = .009f,
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+            NoDepthTest = true,
+            Shaded = false,
+            OutlineSize = 9,
+            OutlineModulate = new Color(.025f, .008f, .045f, .96f),
+            Modulate = new Color(.88f, .72f, 1f),
+            Position = new Vector3(0f, 2.35f, 0f)
+        });
+        _campaignSealVisual.AddChild(new OmniLight3D
+        {
+            Name = "SovereignSealLight",
+            Position = new Vector3(0f, .2f, .1f),
+            LightColor = sealColor,
+            LightEnergy = .82f,
+            OmniRange = 8f,
+            ShadowEnabled = false
+        });
+    }
+
+    private void OnStoryChoiceRecorded(string choiceId, string optionId)
+    {
+        if (!_isCampaignSealed ||
+            !string.Equals(
+                choiceId, "choice.citadel.erased_names", StringComparison.Ordinal))
+            return;
+
+        CampaignConsequenceOutcome outcome = CampaignConsequenceCatalog.Resolve(
+            QuestService.Instance.StoryChoices);
+        if (!outcome.HasAllFiveDecisions ||
+            !NarrativeChoiceCatalog.TryResolveOption(
+                choiceId, optionId, out _, out NarrativeChoiceOption? option) ||
+            option is null)
+            return;
+
+        _isCampaignSealed = false;
+        ApplyCampaignConsequenceProfile(preserveHealthFraction: false);
+        CollisionLayer = _campaignSealCollisionLayer;
+        CollisionMask = _campaignSealCollisionMask;
+        AddToGroup("enemies");
+        AddToGroup("bosses");
+        SetPhysicsProcess(true);
+
+        if (_campaignSealVisual is not null &&
+            GodotObject.IsInstanceValid(_campaignSealVisual))
+            _campaignSealVisual.QueueFree();
+        _campaignSealVisual = null;
+
+        PlayActorAnimation("Boss_Sweep", restart: true);
+        AudioManager.Instance.PlaySpatialCue(
+            "transformation", GlobalPosition + Vector3.Up * 1.5f,
+            .92f, maxDistance: 100f, pitchScale: 1.12f);
+        AnnounceReady();
+
+        GD.Print(
+            $"[EOTR][CAMPAIGN] Rift Sovereign unsealed: route={CampaignRoute}; " +
+            $"health={MaxHealth:F0}; damage={_campaignDamageMultiplier:F2}; " +
+            $"cooldown={_campaignAttackCooldownMultiplier:F2}.");
+    }
+
+    public override void ApplyStagger(float duration)
+    {
+        if (_isCampaignSealed)
+            return;
+        base.ApplyStagger(duration);
+    }
+
+    public override void TakeDamage(float amount, Vector3 sourcePosition)
+    {
+        if (_isCampaignSealed)
+            return;
+        base.TakeDamage(amount, sourcePosition);
+    }
+
     private void AnnounceReady()
     {
-        if (_announcedReady || !IsInsideTree() || _definition is null || IsDefeated)
+        if (_announcedReady || _isCampaignSealed ||
+            !IsInsideTree() || _definition is null || IsDefeated)
             return;
         _announcedReady = true;
         BossReady?.Invoke(this);
@@ -429,6 +604,19 @@ public partial class BossCharacter : EnemyCharacter
     public override void _ExitTree()
     {
         ClearTelegraph();
+        if (_subscribedToStoryChoices &&
+            QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance))
+        {
+            QuestService.Instance.StoryChoiceRecorded -= OnStoryChoiceRecorded;
+            _subscribedToStoryChoices = false;
+        }
+
+        if (_campaignSealVisual is not null &&
+            GodotObject.IsInstanceValid(_campaignSealVisual))
+            _campaignSealVisual.QueueFree();
+        _campaignSealVisual = null;
+
         if (_announcedReady)
         {
             _announcedReady = false;
