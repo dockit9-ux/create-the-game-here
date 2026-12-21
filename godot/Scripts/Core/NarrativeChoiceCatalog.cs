@@ -178,10 +178,7 @@ public static class NarrativeChoiceCatalog
             .ToHashSet(StringComparer.Ordinal);
         if (RestorationOptionIds.Overlaps(ShelterOptionIds) ||
             !authoredOptionIds.SetEquals(classifiedOptionIds))
-        {
-            reason = "Every regional decision option must map to exactly one campaign-ending outcome family.";
             return false;
-        }
 
         foreach (NarrativeChoiceDefinition choice in ChoiceData)
         {
