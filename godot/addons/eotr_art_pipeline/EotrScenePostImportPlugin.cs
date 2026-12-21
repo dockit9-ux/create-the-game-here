@@ -136,10 +136,44 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         return "none";
     }
 
+    /// <summary>
+    /// A LightmapGI bake is only valid when each static surface imports an actual
+    /// secondary UV array. A Blender metadata tag alone is not accepted as proof.
+    /// </summary>
+    private static bool HasValidLightmapUv2(Mesh? mesh, out int vertexCount)
+    {
+        vertexCount = 0;
+        if (mesh is null || mesh.GetSurfaceCount() <= 0)
+            return false;
+
+        for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+        {
+            Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
+            Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            Vector2[] uv2 = arrays[(int)Mesh.ArrayType.TexUV2].AsVector2Array();
+            if (vertices.Length == 0 || uv2.Length != vertices.Length)
+                return false;
+
+            foreach (Vector2 uv in uv2)
+            {
+                if (!float.IsFinite(uv.X) || !float.IsFinite(uv.Y) ||
+                    uv.X < -0.001f || uv.Y < -0.001f ||
+                    uv.X > 1.001f || uv.Y > 1.001f)
+                    return false;
+            }
+
+            vertexCount += vertices.Length;
+        }
+
+        return vertexCount > 0;
+    }
+
     private static void ApplyStaticLightmapCandidateProfile(Node root, string profile)
     {
         int staticCandidates = 0;
         int foliageExcluded = 0;
+        int invalidUv2Meshes = 0;
+        int uv2VertexCount = 0;
         foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
         {
             if (mesh.Mesh is null)
@@ -156,29 +190,42 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             {
                 mesh.Set("gi_mode", 2); // GI_MODE_DYNAMIC
                 foliageExcluded++;
+                continue;
             }
-            else
+
+            if (!HasValidLightmapUv2(mesh.Mesh, out int meshUv2Vertices))
             {
-                mesh.Set("gi_mode", 1); // GI_MODE_STATIC
-                mesh.SetMeta("eotr_static_lightmap_candidate", true);
-                mesh.SetMeta("eotr_expected_uv2_layer", "LightmapUV");
-                staticCandidates++;
+                mesh.Set("gi_mode", 0); // GI_MODE_DISABLED until valid UV2 is imported
+                mesh.SetMeta("eotr_static_lightmap_candidate", false);
+                invalidUv2Meshes++;
+                continue;
             }
+
+            mesh.Set("gi_mode", 1); // GI_MODE_STATIC
+            mesh.SetMeta("eotr_static_lightmap_candidate", true);
+            mesh.SetMeta("eotr_expected_uv2_layer", "LightmapUV");
+            mesh.SetMeta("eotr_uv2_vertex_count", meshUv2Vertices);
+            staticCandidates++;
+            uv2VertexCount += meshUv2Vertices;
         }
 
         root.SetMeta("eotr_static_lightmap_candidate_count", staticCandidates);
         root.SetMeta("eotr_dynamic_foliage_mesh_count", foliageExcluded);
+        root.SetMeta("eotr_invalid_uv2_mesh_count", invalidUv2Meshes);
+        root.SetMeta("eotr_uv2_vertex_count", uv2VertexCount);
         root.SetMeta("eotr_lightmap_bake_required", staticCandidates > 0);
+        root.SetMeta("eotr_import_validation_ok", staticCandidates > 0 && invalidUv2Meshes == 0);
 
-        if (staticCandidates == 0)
+        if (staticCandidates == 0 || invalidUv2Meshes > 0)
         {
-            GD.PushError($"EOTR region art '{profile}' has no static LightmapGI candidates.");
-            root.SetMeta("eotr_import_validation_ok", false);
+            GD.PushError(
+                $"EOTR region art '{profile}' rejected for LightmapGI: " +
+                $"static UV2-ready meshes={staticCandidates}, invalid UV2 meshes={invalidUv2Meshes}.");
             return;
         }
 
-        GD.Print($"[EOTR][IMPORT] {profile}: {staticCandidates} static LightmapGI candidates, " +
-            $"{foliageExcluded} animated foliage meshes excluded from baked GI.");
+        GD.Print($"[EOTR][IMPORT] {profile}: {staticCandidates} static LightmapGI candidates " +
+            $"({uv2VertexCount} UV2 vertices), {foliageExcluded} animated foliage meshes excluded.");
     }
 
     private static void ValidateLandmarkKit(Node root)
@@ -204,16 +251,26 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         MeshInstance3D[] meshes = Descendants<MeshInstance3D>(root)
             .Where(mesh => mesh.Mesh is not null)
             .ToArray();
-        int namedRooms = meshes.Count(mesh =>
-            mesh.Name.ToString().StartsWith("EOTR_INTERIOR_", StringComparison.Ordinal));
+        MeshInstance3D[] roomMeshes = meshes.Where(mesh =>
+            mesh.Name.ToString().StartsWith("EOTR_INTERIOR_", StringComparison.Ordinal)).ToArray();
+        int validUv2Rooms = roomMeshes.Count(mesh =>
+            HasValidLightmapUv2(mesh.Mesh, out _));
 
         root.SetMeta("eotr_interior_mesh_count", meshes.Length);
-        root.SetMeta("eotr_interior_room_count", namedRooms);
-        if (namedRooms < 3 || namedRooms != meshes.Length)
+        root.SetMeta("eotr_interior_room_count", roomMeshes.Length);
+        root.SetMeta("eotr_interior_uv2_valid_room_count", validUv2Rooms);
+        root.SetMeta("eotr_lightmap_bake_required", validUv2Rooms > 0);
+        root.SetMeta("eotr_import_validation_ok",
+            roomMeshes.Length >= 3 && roomMeshes.Length == meshes.Length &&
+            validUv2Rooms == roomMeshes.Length);
+
+        if (roomMeshes.Length < 3 || roomMeshes.Length != meshes.Length ||
+            validUv2Rooms != roomMeshes.Length)
         {
             GD.PushError(
-                $"Original interior FBX failed room acceptance: " +
-                $"visible meshes={meshes.Length}, named rooms={namedRooms}; expected at least 3 named rooms.");
+                $"Original interior FBX failed room/LightmapUV acceptance: " +
+                $"visible meshes={meshes.Length}, named rooms={roomMeshes.Length}, " +
+                $"UV2-ready rooms={validUv2Rooms}; expected every named room to have valid UV2.");
         }
     }
 

@@ -818,6 +818,87 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         return created;
     }
 
+    private static void ConfigureInteriorStaticLighting(
+        Node3D interiorRoot,
+        IReadOnlyList<WorldInteriorDefinition> rooms,
+        string regionId)
+    {
+        MeshInstance3D[] roomMeshes = FindDescendants<MeshInstance3D>(interiorRoot)
+            .Where(mesh => mesh.Mesh is not null &&
+                mesh.Name.ToString().StartsWith("EOTR_INTERIOR_", StringComparison.Ordinal))
+            .ToArray();
+
+        foreach (MeshInstance3D mesh in roomMeshes)
+        {
+            if (!mesh.HasMeta("eotr_static_lightmap_candidate") ||
+                !mesh.GetMeta("eotr_static_lightmap_candidate").AsBool())
+                throw new InvalidOperationException(
+                    $"Interior '{mesh.Name}' did not pass imported LightmapUV validation.");
+            mesh.Set("gi_mode", 1); // GI_MODE_STATIC
+            mesh.Set("gi_lightmap_texel_scale", 0.85f);
+        }
+
+        var lightmap = new LightmapGI
+        {
+            Name = "InteriorLightmapGI",
+            Visible = true,
+            Directional = true,
+            Interior = true,
+            MaxTextureSize = 2048
+        };
+        lightmap.Set("quality", 1); // BAKE_QUALITY_MEDIUM
+        lightmap.Set("generate_probes_subdiv", 1); // GENERATE_PROBES_SUBDIV_4
+        lightmap.Set("texel_scale", 0.8f);
+        lightmap.SetMeta("eotr_lightmap_region_id", regionId);
+        lightmap.SetMeta("eotr_lightmap_room_count", rooms.Count);
+        lightmap.SetMeta("eotr_bake_status", "pending_editor_gpu_bake");
+        lightmap.SetMeta("eotr_bake_data_path",
+            $"res://scenes/generated/lightmaps/{regionId}_interiors.lmbake");
+        interiorRoot.AddChild(lightmap);
+
+        // The FBX carries the fixture geometry, not Light3D nodes. These static
+        // warm/cool sources make a real interior light pass possible without
+        // relying on the outdoor sun or expensive real-time shadow maps.
+        foreach (WorldInteriorDefinition room in rooms)
+        {
+            AddBakedInteriorLight(interiorRoot, room,
+                "Ceiling", room.Center + new Vector3(0f, 4.1f, 0f),
+                new Color(1f, 0.78f, 0.53f), 1.45f, 8.2f);
+            AddBakedInteriorLight(interiorRoot, room,
+                "FillLeft", room.Center + new Vector3(-5.1f, 2.7f, -1.2f),
+                new Color(0.62f, 0.78f, 1f), 0.48f, 5.6f);
+            AddBakedInteriorLight(interiorRoot, room,
+                "FillRight", room.Center + new Vector3(5.1f, 2.7f, 1.2f),
+                new Color(1f, 0.56f, 0.31f), 0.48f, 5.6f);
+        }
+
+        interiorRoot.SetMeta("eotr_lightmap_node_count", 1);
+        interiorRoot.SetMeta("eotr_lightmap_uv2_validated", roomMeshes.Length == rooms.Count);
+        interiorRoot.SetMeta("eotr_lightmap_bake_required", true);
+    }
+
+    private static void AddBakedInteriorLight(
+        Node3D parent,
+        WorldInteriorDefinition room,
+        string suffix,
+        Vector3 position,
+        Color color,
+        float energy,
+        float range)
+    {
+        var light = new OmniLight3D
+        {
+            Name = "BakeLight_" + room.Id.Replace('.', '_') + "_" + suffix,
+            Position = position,
+            LightColor = color,
+            LightEnergy = energy,
+            OmniRange = range,
+            ShadowEnabled = false
+        };
+        light.Set("light_bake_mode", 1); // BAKE_STATIC for LightmapGI
+        parent.AddChild(light);
+    }
+
     private static bool AddOriginalInteriorKit(Node3D regionRoot, string sourcePath, string regionId)
     {
         if (!TryLoadOriginalScene(sourcePath, out PackedScene? interiorSource) ||
@@ -849,6 +930,18 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return false;
         }
 
+        int uv2ReadyRooms = interiorMeshes.Count(mesh =>
+            mesh.HasMeta("eotr_static_lightmap_candidate") &&
+            mesh.GetMeta("eotr_static_lightmap_candidate").AsBool());
+        if (uv2ReadyRooms != expectedRooms)
+        {
+            GD.PushError(
+                $"Region '{regionId}' interior UV2 coverage is incomplete: " +
+                $"{uv2ReadyRooms}/{expectedRooms} rooms passed real imported UV2-array validation.");
+            interiorRoot.Free();
+            return false;
+        }
+
         int colliderCount = CreateOriginalInteriorColliders(interiorRoot, regionRoot);
         if (colliderCount < expectedRooms)
         {
@@ -859,8 +952,11 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return false;
         }
 
+        ConfigureInteriorStaticLighting(
+            interiorRoot, WorldInteriorCatalog.ForRegion(regionId), regionId);
         interiorRoot.SetMeta("eotr_interior_room_count", namedRooms);
         interiorRoot.SetMeta("eotr_interior_collider_count", colliderCount);
+        interiorRoot.SetMeta("eotr_interior_uv2_valid_room_count", uv2ReadyRooms);
         SetOwnerRecursively(interiorRoot, regionRoot);
         GD.Print(
             $"[EOTR][ART] Region '{regionId}' loaded {namedRooms} walkable interiors " +

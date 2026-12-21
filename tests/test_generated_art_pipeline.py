@@ -271,6 +271,31 @@ class GeneratedArtPipelineTests(unittest.TestCase):
 
 
 
+    def test_godot_import_rejects_missing_uv2_and_prepares_static_interior_lighting(self):
+        importer = (
+            ROOT / "godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs"
+        ).read_text(encoding="utf-8")
+        builder = (
+            ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs"
+        ).read_text(encoding="utf-8")
+        for contract in (
+            "HasValidLightmapUv2",
+            "Mesh.ArrayType.TexUV2",
+            "AsVector2Array()",
+            "eotr_invalid_uv2_mesh_count",
+            "eotr_interior_uv2_valid_room_count",
+        ):
+            self.assertIn(contract, importer)
+        for contract in (
+            "ConfigureInteriorStaticLighting",
+            "new LightmapGI",
+            'lightmap.SetMeta("eotr_bake_status", "pending_editor_gpu_bake")',
+            'light.Set("light_bake_mode", 1)',
+            "uv2ReadyRooms != expectedRooms",
+            "gi_lightmap_texel_scale",
+        ):
+            self.assertIn(contract, builder)
+
     def test_static_region_art_generates_lightmap_uv2_and_is_marked_for_baking(self):
         generator = (
             ROOT / "Tools/Blender/generate_region_expansions.py"
