@@ -19,6 +19,11 @@ public sealed record CampaignConsequenceOutcome(
     CampaignEndingRoute Route,
     bool HasAllFiveDecisions);
 
+public sealed record CampaignFinalBossProfile(
+    float HealthMultiplier,
+    float DamageMultiplier,
+    float AttackCooldownMultiplier);
+
 /// <summary>
 /// Resolves the five permanent regional decisions into one of three authored
 /// campaign routes. An ending is never selected until all five decisions exist.
@@ -58,6 +63,17 @@ public static class CampaignConsequenceCatalog
 
         return new CampaignConsequenceOutcome(recorded, restoration, containment, route, complete);
     }
+
+    public static CampaignFinalBossProfile GetFinalBossProfile(CampaignEndingRoute route) => route switch
+    {
+        // Rebuilding alliances makes the final encounter more forgiving.
+        CampaignEndingRoute.Restoration => new(.94f, .88f, 1.06f),
+        // The balanced route preserves the authored baseline encounter.
+        CampaignEndingRoute.Balance => new(1.08f, 1f, 1f),
+        // Choosing containment strengthens the Sovereign and accelerates its attacks.
+        CampaignEndingRoute.Containment => new(1.24f, 1.16f, .92f),
+        _ => new(1f, 1f, 1f)
+    };
 
     public static string GetRouteId(CampaignConsequenceOutcome outcome) => outcome.Route switch
     {
@@ -115,13 +131,21 @@ public static class CampaignConsequenceCatalog
         CampaignConsequenceOutcome restoration = Resolve(allRestoration);
         CampaignConsequenceOutcome containment = Resolve(allContainment);
 
+        CampaignFinalBossProfile restoredBoss = GetFinalBossProfile(CampaignEndingRoute.Restoration);
+        CampaignFinalBossProfile balancedBoss = GetFinalBossProfile(CampaignEndingRoute.Balance);
+        CampaignFinalBossProfile containedBoss = GetFinalBossProfile(CampaignEndingRoute.Containment);
+
         if (!restoration.HasAllFiveDecisions ||
             restoration.Route != CampaignEndingRoute.Restoration ||
             containment.Route != CampaignEndingRoute.Containment ||
             restoration.RestorationDecisions != 5 ||
-            containment.ContainmentDecisions != 5)
+            containment.ContainmentDecisions != 5 ||
+            restoredBoss.HealthMultiplier >= containedBoss.HealthMultiplier ||
+            restoredBoss.DamageMultiplier >= balancedBoss.DamageMultiplier ||
+            containedBoss.DamageMultiplier <= balancedBoss.DamageMultiplier ||
+            restoredBoss.AttackCooldownMultiplier <= containedBoss.AttackCooldownMultiplier)
         {
-            reason = "The all-restoration and all-containment decision sets must resolve to distinct campaign endings.";
+            reason = "The five-choice routes must resolve to distinct endings and meaningfully tune the final boss.";
             return false;
         }
 

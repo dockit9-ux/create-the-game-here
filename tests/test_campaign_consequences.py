@@ -74,3 +74,22 @@ def test_runtime_acceptance_covers_routes_persistence_and_bilingual_catalog_vali
     assert "TestNarrativeChoiceSnapshotPersistence()" in runner
     assert "regional_campaign_choices_restore_only_after_their_unlocking_story_quest" in runner
     assert "five_regional_decisions_resolve_to_restoration_balance_and_containment_endings" in runner
+
+
+
+def test_final_boss_and_campaign_ending_use_the_five_regional_choices():
+    catalog = read("godot/Scripts/Core/CampaignConsequenceCatalog.cs")
+    boss = read("godot/Scripts/Actors/BossCharacter.cs")
+    quests = read("godot/Scripts/Systems/QuestService.cs")
+    dialogue = read("godot/Scripts/World/NpcDialogueController.cs")
+    hud = read("godot/Scripts/UI/GameplayHud.cs")
+    assert "GetFinalBossProfile" in catalog
+    assert "CampaignProfile" in boss and "_campaignDamageMultiplier" in boss
+    assert "_campaignAttackCooldownMultiplier" in boss
+    assert "RefreshCampaignConsequenceProfile" in dialogue
+    assert "NotifyFinalBossDefeated" in quests and "NotifyFinalBossDefeated" in boss
+    assert "CampaignEndingUnlocked" in quests and "CampaignEndingUnlocked" in hud
+    assert "campaign.ending.unlocked" in quests
+    assert "GetEndingBody" in hud
+    assert "CampaignEndingCinematic" in hud
+    assert "campaign.ending.presented" in hud

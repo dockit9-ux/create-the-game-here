@@ -13,6 +13,12 @@ public partial class BossCharacter : EnemyCharacter
     private int _phaseIndex;
     private bool _announcedReady;
     private MeshInstance3D? _activeTelegraph;
+    private float _campaignDamageMultiplier = 1f;
+    private float _campaignAttackCooldownMultiplier = 1f;
+
+    public CampaignEndingRoute CampaignRoute { get; private set; } = CampaignEndingRoute.Unresolved;
+    public CampaignFinalBossProfile CampaignProfile { get; private set; } =
+        CampaignConsequenceCatalog.GetFinalBossProfile(CampaignEndingRoute.Unresolved);
 
     [Signal] public delegate void BossPhaseChangedEventHandler(int phaseIndex);
     public static event Action<BossCharacter>? BossReady;
@@ -80,7 +86,32 @@ public partial class BossCharacter : EnemyCharacter
         CurrencyReward = 0;
         BossPhaseCount = definition.PhaseCount;
         ThinkInterval = .18f;
+        ApplyCampaignConsequenceProfile(preserveHealthFraction: false);
         RefreshMaterial();
+    }
+
+    public void RefreshCampaignConsequenceProfile() =>
+        ApplyCampaignConsequenceProfile(preserveHealthFraction: true);
+
+    private void ApplyCampaignConsequenceProfile(bool preserveHealthFraction)
+    {
+        if (_definition is null || _definition.Id != "boss.rift_sovereign")
+            return;
+
+        float previousHealthFraction = preserveHealthFraction && MaxHealth > 0f
+            ? Math.Clamp(Health / MaxHealth, 0f, 1f)
+            : 1f;
+        IReadOnlyDictionary<string, string> choices =
+            QuestService.Instance is not null && GodotObject.IsInstanceValid(QuestService.Instance)
+                ? QuestService.Instance.StoryChoices
+                : new Dictionary<string, string>(StringComparer.Ordinal);
+        CampaignConsequenceOutcome outcome = CampaignConsequenceCatalog.Resolve(choices);
+        CampaignRoute = outcome.Route;
+        CampaignProfile = CampaignConsequenceCatalog.GetFinalBossProfile(outcome.Route);
+        MaxHealth = Math.Max(1f, _definition.Health * CampaignProfile.HealthMultiplier);
+        Health = Math.Clamp(MaxHealth * previousHealthFraction, 0f, MaxHealth);
+        _campaignDamageMultiplier = CampaignProfile.DamageMultiplier;
+        _campaignAttackCooldownMultiplier = CampaignProfile.AttackCooldownMultiplier;
     }
 
     private void AnnounceReady()
@@ -122,7 +153,8 @@ public partial class BossCharacter : EnemyCharacter
         float phaseCooldown = BossTuning.CooldownMultiplier(_phaseIndex);
         _telegraphClock = Math.Max(
             .48f, pattern.TelegraphSeconds * BossTuning.TelegraphMultiplier(_phaseIndex));
-        AttackCooldown = pattern.CooldownSeconds * phaseCooldown;
+        AttackCooldown = pattern.CooldownSeconds * phaseCooldown *
+            _campaignAttackCooldownMultiplier;
         _lastAttackId = pattern.AttackId;
         CreateTelegraph(pattern, _warnedPosition);
         RefreshMaterial(true);
@@ -152,7 +184,8 @@ public partial class BossCharacter : EnemyCharacter
         Vector3 offset = playerPosition - GlobalPosition;
         offset.Y = 0;
         float distance = offset.Length();
-        float phaseDamage = BossTuning.DamageMultiplier(_phaseIndex);
+        float phaseDamage = BossTuning.DamageMultiplier(_phaseIndex) *
+            _campaignDamageMultiplier;
 
         switch (pattern.Style)
         {
@@ -386,7 +419,11 @@ public partial class BossCharacter : EnemyCharacter
         ClearTelegraph();
         base.Die();
         if (_definition is not null)
+        {
             QuestService.Instance.AddProgressBySignal("boss." + _definition.RegionId + ".defeated");
+            if (_definition.Id == "boss.rift_sovereign")
+                QuestService.Instance.NotifyFinalBossDefeated();
+        }
     }
 
     public override void _ExitTree()

@@ -8,6 +8,7 @@ public partial class QuestService : Node
     public static QuestService Instance { get; private set; } = null!;
     public event Action<string>? QuestUpdated;
     public event Action<string>? QuestCompleted;
+    public event Action<CampaignConsequenceOutcome>? CampaignEndingUnlocked;
     public Dictionary<string, QuestProgress> ActiveQuests { get; set; } = new();
     public HashSet<string> CompletedQuests { get; set; } = new();
     /// <summary>
@@ -109,7 +110,29 @@ public partial class QuestService : Node
         selectedOption = option;
         QuestUpdated?.Invoke(definition.UnlockQuestId);
         SaveService.Instance.RequestAutosave();
+        NotifyFinalBossDefeated();
         return true;
+    }
+
+    public void NotifyFinalBossDefeated()
+    {
+        if (WorldService.Instance is null ||
+            !GodotObject.IsInstanceValid(WorldService.Instance) ||
+            !WorldService.Instance.CompletedBosses.Contains("boss.rift_sovereign"))
+            return;
+
+        CampaignConsequenceOutcome outcome = CampaignConsequenceCatalog.Resolve(StoryChoices);
+        if (!outcome.HasAllFiveDecisions || outcome.Route == CampaignEndingRoute.Unresolved)
+            return;
+
+        string routeId = CampaignConsequenceCatalog.GetRouteId(outcome);
+        if (routeId == "unresolved")
+            return;
+
+        WorldService.Instance.SetPersistentFlag("campaign.route." + routeId);
+        WorldService.Instance.SetPersistentFlag("campaign.ending.unlocked");
+        if (!WorldService.Instance.HasPersistentFlag("campaign.ending.presented"))
+            CampaignEndingUnlocked?.Invoke(outcome);
     }
 
     public bool AddProgress(string questId, int amount = 1)

@@ -743,6 +743,16 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             return;
         }
 
+        foreach (Node node in GetTree().GetNodesInGroup("bosses"))
+            if (node is BossCharacter boss &&
+                GodotObject.IsInstanceValid(boss) &&
+                boss.BossId == "boss.rift_sovereign")
+                boss.RefreshCampaignConsequenceProfile();
+
+        // A saved final-boss victory followed by the fifth choice unlocks the
+        // ending immediately; a live final boss receives the new route profile.
+        QuestService.Instance.NotifyFinalBossDefeated();
+
         bool english = LocaleService.Instance.CurrentLocale == "en";
         _offeringNarrativeChoice = false;
         _pendingNarrativeChoice = null;

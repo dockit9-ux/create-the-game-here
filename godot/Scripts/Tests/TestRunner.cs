@@ -4616,11 +4616,23 @@ public partial class TestRunner : Node
         var partial = choices.Take(4).ToDictionary(
             choice => choice.Id, choice => choice.First.Id, StringComparer.Ordinal);
 
+        CampaignFinalBossProfile restoredBoss =
+            CampaignConsequenceCatalog.GetFinalBossProfile(CampaignEndingRoute.Restoration);
+        CampaignFinalBossProfile balancedBoss =
+            CampaignConsequenceCatalog.GetFinalBossProfile(CampaignEndingRoute.Balance);
+        CampaignFinalBossProfile containedBoss =
+            CampaignConsequenceCatalog.GetFinalBossProfile(CampaignEndingRoute.Containment);
+
         return CampaignConsequenceCatalog.Resolve(restoration).Route == CampaignEndingRoute.Restoration &&
             CampaignConsequenceCatalog.Resolve(containment).Route == CampaignEndingRoute.Containment &&
             CampaignConsequenceCatalog.Resolve(mixed).Route == CampaignEndingRoute.Balance &&
             CampaignConsequenceCatalog.Resolve(partial).Route == CampaignEndingRoute.Unresolved &&
-            !CampaignConsequenceCatalog.Resolve(partial).HasAllFiveDecisions;
+            !CampaignConsequenceCatalog.Resolve(partial).HasAllFiveDecisions &&
+            restoredBoss.HealthMultiplier < balancedBoss.HealthMultiplier &&
+            restoredBoss.DamageMultiplier < balancedBoss.DamageMultiplier &&
+            containedBoss.HealthMultiplier > balancedBoss.HealthMultiplier &&
+            containedBoss.DamageMultiplier > balancedBoss.DamageMultiplier &&
+            restoredBoss.AttackCooldownMultiplier > containedBoss.AttackCooldownMultiplier;
     }
 
     private bool TestNarrativeChoiceSnapshotPersistence()

@@ -37,6 +37,9 @@ public partial class GameplayHud : CanvasLayer
     private PanelContainer? _popupPanel;
     private Control? _bossEncounterOverlay;
     private Tween? _bossEncounterTween;
+    private CanvasLayer? _campaignEndingOverlay;
+    private Tween? _campaignEndingTween;
+    private bool _campaignEndingWasPaused;
     private readonly HashSet<BossCharacter> _trackedBosses = new();
     private double _refreshClock;
     private string _selectedMapRegionId = "";
@@ -55,12 +58,159 @@ public partial class GameplayHud : CanvasLayer
         _combat.CriticalStrikeLanded += OnCriticalStrikeLanded;
         BossCharacter.BossReady += OnBossReady;
         BossCharacter.BossRemoved += OnBossRemoved;
+        QuestService.Instance.CampaignEndingUnlocked += OnCampaignEndingUnlocked;
         RefreshBars();
         RefreshStatus();
 
         BossCharacter? alreadyPresentBoss = GetTree().GetFirstNodeInGroup("bosses") as BossCharacter;
         if (alreadyPresentBoss is not null && GodotObject.IsInstanceValid(alreadyPresentBoss))
             OnBossReady(alreadyPresentBoss);
+
+        if (WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked") &&
+            !WorldService.Instance.HasPersistentFlag("campaign.ending.presented"))
+        {
+            CampaignConsequenceOutcome outcome =
+                CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
+            if (outcome.HasAllFiveDecisions)
+                ShowCampaignEnding(outcome);
+        }
+    }
+
+    private void OnCampaignEndingUnlocked(CampaignConsequenceOutcome outcome) =>
+        ShowCampaignEnding(outcome);
+
+    private void ShowCampaignEnding(CampaignConsequenceOutcome outcome)
+    {
+        if (!outcome.HasAllFiveDecisions ||
+            outcome.Route == CampaignEndingRoute.Unresolved ||
+            _campaignEndingOverlay is not null)
+            return;
+
+        _campaignEndingWasPaused = GetTree().Paused;
+        GetTree().Paused = true;
+
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        Vector2 viewport = GetViewport().GetVisibleRect().Size;
+        Vector2 panelSize = new(
+            Math.Min(760f, viewport.X * .9f),
+            Math.Min(560f, viewport.Y * .86f));
+
+        var layer = new CanvasLayer
+        {
+            Name = "CampaignEndingCinematic",
+            Layer = 90,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        AddChild(layer);
+        _campaignEndingOverlay = layer;
+
+        var shade = new ColorRect
+        {
+            Name = "CampaignEndingShade",
+            Color = new Color(.003f, .008f, .024f, 0f),
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(shade);
+
+        var panel = new PanelContainer
+        {
+            Name = "CampaignEndingPanel",
+            Size = panelSize,
+            CustomMinimumSize = panelSize,
+            Position = -panelSize * .5f,
+            ProcessMode = ProcessModeEnum.Always,
+            Modulate = new Color(1f, 1f, 1f, 0f)
+        };
+        panel.SetAnchorsPreset(Control.LayoutPreset.Center);
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color(.012f, .026f, .058f, .985f),
+            BorderColor = outcome.Route switch
+            {
+                CampaignEndingRoute.Restoration => new Color(.30f, .78f, .58f, .96f),
+                CampaignEndingRoute.Containment => new Color(.62f, .38f, .86f, .96f),
+                _ => new Color(.48f, .68f, .92f, .96f)
+            }
+        };
+        style.SetBorderWidthAll(2);
+        style.SetCornerRadiusAll(18);
+        style.ContentMarginLeft = 28;
+        style.ContentMarginRight = 28;
+        style.ContentMarginTop = 26;
+        style.ContentMarginBottom = 24;
+        panel.AddThemeStyleboxOverride("panel", style);
+        layer.AddChild(panel);
+
+        var column = new VBoxContainer
+        {
+            Alignment = BoxContainer.AlignmentMode.Center,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        column.AddThemeConstantOverride("separation", 16);
+        panel.AddChild(column);
+
+        var eyebrow = MakeLabel(english ? "ECHOES OF THE RIFT" : "أصداء الصدع", 16);
+        eyebrow.HorizontalAlignment = HorizontalAlignment.Center;
+        eyebrow.AddThemeColorOverride("font_color", new Color(.62f, .78f, .96f));
+        column.AddChild(eyebrow);
+
+        var title = MakeLabel(
+            CampaignConsequenceCatalog.GetEndingTitle(outcome.Route, english), 34);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        title.AddThemeColorOverride("font_color", new Color(.98f, .91f, .72f));
+        column.AddChild(title);
+
+        var body = MakeLabel(
+            CampaignConsequenceCatalog.GetEndingBody(outcome.Route, english), 21);
+        body.HorizontalAlignment = HorizontalAlignment.Center;
+        body.VerticalAlignment = VerticalAlignment.Center;
+        body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        body.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        column.AddChild(body);
+
+        var tally = MakeLabel(
+            CampaignConsequenceCatalog.GetJournalSummary(outcome, english), 16);
+        tally.HorizontalAlignment = HorizontalAlignment.Center;
+        tally.AddThemeColorOverride("font_color", new Color(.70f, .82f, .92f));
+        column.AddChild(tally);
+
+        var continueButton = new Button
+        {
+            Name = "CampaignEndingContinue",
+            Text = english ? "Continue" : "متابعة",
+            CustomMinimumSize = new Vector2(220, 54),
+            ProcessMode = ProcessModeEnum.Always
+        };
+        continueButton.Pressed += DismissCampaignEnding;
+        column.AddChild(continueButton);
+        LocaleService.Instance.ApplyDirection(layer);
+
+        AudioManager.Instance.PlayOneShot("quest_complete", .95f);
+        _campaignEndingTween?.Kill();
+        Tween tween = CreateTween();
+        tween.SetPauseMode(Tween.TweenPauseMode.Process)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(shade, new NodePath("color:a"), .84f, .7f);
+        tween.Parallel().TweenProperty(panel, new NodePath("modulate:a"), 1f, .8f);
+        tween.Parallel().TweenProperty(panel, new NodePath("scale"), Vector2.One, .85f);
+        _campaignEndingTween = tween;
+    }
+
+    private void DismissCampaignEnding()
+    {
+        _campaignEndingTween?.Kill();
+        _campaignEndingTween = null;
+        if (_campaignEndingOverlay is not null &&
+            GodotObject.IsInstanceValid(_campaignEndingOverlay))
+            _campaignEndingOverlay.QueueFree();
+        _campaignEndingOverlay = null;
+
+        WorldService.Instance.SetPersistentFlag("campaign.ending.presented");
+        GetTree().Paused = _campaignEndingWasPaused;
     }
 
     private void OnBossReady(BossCharacter boss)
@@ -1260,6 +1410,9 @@ public partial class GameplayHud : CanvasLayer
             _combat.CriticalStrikeLanded -= OnCriticalStrikeLanded;
         BossCharacter.BossReady -= OnBossReady;
         BossCharacter.BossRemoved -= OnBossRemoved;
+        if (QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance))
+            QuestService.Instance.CampaignEndingUnlocked -= OnCampaignEndingUnlocked;
         foreach (BossCharacter boss in _trackedBosses)
             if (GodotObject.IsInstanceValid(boss))
                 boss.BossPhaseChanged -= OnBossPhaseChanged;
@@ -1267,6 +1420,10 @@ public partial class GameplayHud : CanvasLayer
         _bossEncounterTween?.Kill();
         if (_bossEncounterOverlay is not null && GodotObject.IsInstanceValid(_bossEncounterOverlay))
             _bossEncounterOverlay.QueueFree();
+        _campaignEndingTween?.Kill();
+        if (_campaignEndingOverlay is not null && GodotObject.IsInstanceValid(_campaignEndingOverlay))
+            _campaignEndingOverlay.QueueFree();
+        _campaignEndingOverlay = null;
         if (WorldService.Instance is not null)
         {
             WorldService.Instance.RegionChanged -= OnRegionChanged;
