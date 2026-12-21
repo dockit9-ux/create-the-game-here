@@ -4506,7 +4506,7 @@ public partial class TestRunner : Node
             var navigationAgentHost = new Node3D
             {
                 Name = "NavigationAgentAcceptanceHost",
-                GlobalPosition = mapStart
+                Position = mapStart
             };
             AddChild(navigationAgentHost);
             var navigationAgent = new NavigationAgent3D
@@ -4519,6 +4519,7 @@ public partial class TestRunner : Node
                 AvoidanceEnabled = false
             };
             navigationAgentHost.AddChild(navigationAgent);
+            navigationAgent.SetNavigationMap(synchronizedMap);
             navigationAgent.TargetPosition = mapEnd;
             Vector3[] agentPath = [];
             Vector3 agentNextPosition = Vector3.Zero;

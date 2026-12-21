@@ -95,6 +95,7 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
         };
         _navigationAgent.VelocityComputed += OnNavigationVelocityComputed;
         AddChild(_navigationAgent);
+        _navigationAgent.SetNavigationMap(GetWorld3D().NavigationMap);
 
         RefreshSchedule(force: true);
     }
