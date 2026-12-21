@@ -3424,6 +3424,19 @@ public partial class TestRunner : Node
                         Vector3 rightArmDirection = (rightMotionBefore - rightShoulderWorld).Normalized();
                         Vector3 leftMotionGoal = leftShoulderWorld + leftArmDirection * leftProbeDistance;
                         Vector3 rightMotionGoal = rightShoulderWorld + rightArmDirection * rightProbeDistance;
+                        // The imported left/right arm chains are mirrored. Verify the
+                        // left solver with its mirrored pole plane while the right arm
+                        // retains the authored bend side; production polarity is updated
+                        // only after this engine test proves which side converges.
+                        Vector3 leftTargetAxis = leftMotionGoal - leftShoulderWorld;
+                        float leftTargetAxisLengthSquared = leftTargetAxis.LengthSquared();
+                        Vector3 leftProjectedElbow = leftShoulderWorld +
+                            leftTargetAxis * ((leftElbowWorld - leftShoulderWorld)
+                                .Dot(leftTargetAxis) / Math.Max(.0001f, leftTargetAxisLengthSquared));
+                        Vector3 leftBendDirection = leftElbowWorld - leftProjectedElbow;
+                        if (leftBendDirection.LengthSquared() > .0001f)
+                            leftElbowPole.GlobalPosition = leftProjectedElbow -
+                                leftBendDirection.Normalized() * .30f;
                         bool leftArmChainIsDirect =
                             heroSkeleton.GetBoneParent(leftElbowBone) == leftShoulderBone &&
                             heroSkeleton.GetBoneParent(leftHandBone) == leftElbowBone;
