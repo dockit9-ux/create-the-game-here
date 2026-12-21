@@ -251,10 +251,8 @@ public partial class CombatController : Node
             : weapon.LightWindup) / attackSpeed;
         _owner.PlayCombatAction(weapon.Style, heavy, _comboStep);
         AudioManager.Instance.RaiseCombatAlert();
-        AudioManager.Instance.PlayOneShot(
-            weapon.Style == "bow" ? "ability" : heavy ? "sword_heavy" : "sword_light",
-            heavy ? 1f : .68f,
-            (_comboStep - 2) * .12f);
+        AudioManager.Instance.PlayWeaponAttack(
+            weapon.Style, heavy, _comboStep, heavy ? 1f : .68f);
         return true;
     }
 
