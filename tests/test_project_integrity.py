@@ -486,7 +486,7 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn('path.relative_to(ROOT).parts[0] == "godot"', validator)
         self.assertIn("unexpected_gd_sources", validator)
         self.assertIn("GDScript source is allowed only inside the explicit godot/", validator)
-        self.assertIn("Unity/C#", validator) if "Unity/C#" in validator else self.assertIn("Unity source", validator)
+        self.assertIn('EXPECTED_EDITOR = "6000.3.30f1"', validator)
 
 
 if __name__ == "__main__":
