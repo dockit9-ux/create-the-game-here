@@ -95,6 +95,23 @@ public partial class RegionalNavigationBuilder : Node3D
 
         _navigationRegion.BakeFinished += OnBakeFinished;
         SetPhysicsProcess(true);
+
+        // NavigationRegion3D must complete its own scene-tree entry before the
+        // engine can read its world transform for asynchronous Recast baking.
+        // Starting the bake inside this parent's _Ready can race child entry.
+        CallDeferred(nameof(StartBakeAfterTreeReady));
+    }
+
+    private void StartBakeAfterTreeReady()
+    {
+        if (_navigationRegion is null ||
+            !GodotObject.IsInstanceValid(_navigationRegion) ||
+            !_navigationRegion.IsInsideTree())
+        {
+            Fail($"Navigation region for '{RegionId}' did not enter the active scene tree before baking.");
+            return;
+        }
+
         _navigationRegion.BakeNavigationMesh(onThread: true);
         GD.Print(
             $"[EOTR][NAV] Started static-collision navigation bake for '{RegionId}' " +
