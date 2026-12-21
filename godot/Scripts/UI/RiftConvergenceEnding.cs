@@ -140,8 +140,8 @@ public partial class RiftConvergenceEnding : CanvasLayer
         {
             Text = CampaignConsequenceCatalog.GetDecisionSummary(outcome, english) +
                 (english
-                    ? "\\nThe world remains open for exploration."
-                    : "\\nالعالم ما زال مفتوحاً لاستكشافه."),
+                    ? "\nThe world remains open for exploration."
+                    : "\nالعالم ما زال مفتوحاً لاستكشافه."),
             HorizontalAlignment = HorizontalAlignment.Center,
             Modulate = new Color(.76f, .82f, .96f),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
