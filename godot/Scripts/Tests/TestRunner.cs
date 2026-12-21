@@ -225,7 +225,15 @@ public partial class TestRunner : Node
         Check(audioManager is not null &&
             audioManager.HasProceduralAudio &&
             audioManager.ProceduralAudioReady &&
-            audioManager.AvailableCueCount == 34 &&
+            audioManager.AvailableCueCount == 42 &&
+            audioManager.HasCue("transform_rift_awakening") &&
+            audioManager.HasCue("transform_wildheart") &&
+            audioManager.HasCue("transform_astral") &&
+            audioManager.HasCue("transform_sovereign") &&
+            audioManager.HasCue("transform_reveal_rift_awakening") &&
+            audioManager.HasCue("transform_reveal_wildheart") &&
+            audioManager.HasCue("transform_reveal_astral") &&
+            audioManager.HasCue("transform_reveal_sovereign") &&
             AudioManager.IsSupportedCue("footstep_grass") &&
             AudioManager.IsSupportedCue("footstep_stone") &&
             AudioManager.IsSupportedCue("footstep_wood") &&
