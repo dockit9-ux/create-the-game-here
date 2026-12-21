@@ -65,3 +65,22 @@ def test_android_project_keeps_mobile_renderer_for_biome_shading():
     assert "DEPTH_TEXTURE" not in shader
     assert "ssil" not in shader.lower()
     assert "volumetric" not in shader.lower()
+
+
+
+def test_imported_layered_terrain_is_registered_for_region_weather_updates():
+    importer = IMPORTER_PATH.read_text(encoding="utf-8")
+    assert 'mesh.AddToGroup("world_terrain", true)' in importer
+    assert 'mesh.SetMeta("eotr_dynamic_weather_surface", true)' in importer
+
+
+def test_regional_weather_smoothly_updates_mobile_terrain_wetness_and_snow():
+    weather = (ROOT / "godot" / "Scripts" / "World" / "RegionalWeatherFx.cs").read_text(
+        encoding="utf-8"
+    )
+    assert 'GetNodesInGroup("world_terrain")' in weather
+    assert 'material.SetShaderParameter("surface_wetness", _surfaceWetness)' in weather
+    assert 'material.SetShaderParameter("snow_coverage", _surfaceSnowCoverage)' in weather
+    assert "Mathf.Exp(-4.5f * Math.Max(0f, delta))" in weather
+    for profile in ('"rain"', '"snow"', '"blizzard"', '"volcanic_ash"', '"fog"', '"rift_storm"'):
+        assert profile in weather
