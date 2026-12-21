@@ -1899,8 +1899,12 @@ public partial class TestRunner : Node
         }
 
         Node model = packed.Instantiate();
+        var probeBody = new CharacterBody3D { Name = "HeroIKAcceptanceBody_" + form };
+        Actors.HeroAnimationDriver? probeDriver = null;
         try
         {
+            AddChild(probeBody);
+            probeBody.AddChild(model);
             List<Skeleton3D> skeletons = FindDescendants<Skeleton3D>(model).ToList();
             List<AnimationPlayer> players = FindDescendants<AnimationPlayer>(model).ToList();
             if (players.Count == 0 || !skeletons.Any(skeleton => skeleton.GetBoneCount() >= 18) ||
@@ -1940,15 +1944,30 @@ public partial class TestRunner : Node
                 clips.TryGetValue(name, out Animation? clip) &&
                 (clip.GetTrackCount() == 0 || clip.Length < .10)).ToArray();
 
+            if (model is not Node3D modelRoot)
+                return false;
+
+            probeDriver = new Actors.HeroAnimationDriver
+            {
+                Name = "HeroAnimationIKAcceptance_" + form
+            };
+            probeBody.AddChild(probeDriver);
+            probeDriver.BindOriginalHero(modelRoot);
+            bool footIkBound = probeDriver.HasProceduralFootIk;
+            bool supportHandIkBound = probeDriver.HasProceduralOffHandIk;
+            bool threeIkModifiersBound = probeDriver.ProceduralIkModifierCount == 3;
+
             GD.Print($"[EOTR][WEAPON-FBX] {form}: players={players.Count}, " +
                 $"bones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
                 $"weaponClips={required.Length - missing.Length - empty.Length}/24, " +
                 $"formCinematics={requiredFormCinematics.Length - missingFormCinematics.Length - emptyFormCinematics.Length}/2, " +
+                $"footIK={footIkBound}, supportHandIK={supportHandIkBound}, modifiers={probeDriver.ProceduralIkModifierCount}/3, " +
                 $"missing=[{string.Join(", ", missing)}], empty=[{string.Join(", ", empty)}], " +
                 $"missingCinematics=[{string.Join(", ", missingFormCinematics)}]");
 
             return missing.Length == 0 && empty.Length == 0 &&
-                missingFormCinematics.Length == 0 && emptyFormCinematics.Length == 0;
+                missingFormCinematics.Length == 0 && emptyFormCinematics.Length == 0 &&
+                footIkBound && supportHandIkBound && threeIkModifiersBound;
         }
         catch (Exception exception)
         {
@@ -1957,7 +1976,10 @@ public partial class TestRunner : Node
         }
         finally
         {
-            model.Free();
+            if (probeDriver is not null && GodotObject.IsInstanceValid(probeDriver))
+                probeDriver.ReleaseBoundRig();
+            if (GodotObject.IsInstanceValid(probeBody))
+                probeBody.Free();
         }
     }
 
