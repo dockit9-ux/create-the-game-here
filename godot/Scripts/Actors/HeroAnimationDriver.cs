@@ -23,6 +23,7 @@ public partial class HeroAnimationDriver : Node
     private const int OneShotRequestAbort = 2;
 
     private AnimationPlayer? _animationPlayer;
+    private HeroInverseKinematics? _inverseKinematics;
     private AnimationTree? _animationTree;
     private readonly HashSet<string> _available = new(StringComparer.Ordinal);
     private bool _actionLocked;
@@ -31,6 +32,8 @@ public partial class HeroAnimationDriver : Node
 
     public IReadOnlyCollection<string> AvailableClips => _available;
     public bool HasOriginalAnimationRig => _animationPlayer is not null && _available.Count > 0;
+    public bool HasGroundedFootIk => _inverseKinematics is not null &&
+        GodotObject.IsInstanceValid(_inverseKinematics) && _inverseKinematics.HasBothFootIk;
     public bool HasAnimationTree => _animationTree is not null &&
         GodotObject.IsInstanceValid(_animationTree) && _animationTree.Active;
 
@@ -47,7 +50,7 @@ public partial class HeroAnimationDriver : Node
         }
     }
 
-    public void BindOriginalHero(Node3D originalModel)
+    public void BindOriginalHero(Node3D originalModel, CharacterBody3D? owner = null)
     {
         if (_animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer))
             _animationPlayer.AnimationFinished -= OnAnimationFinished;
@@ -58,6 +61,15 @@ public partial class HeroAnimationDriver : Node
             _animationTree.QueueFree();
             _animationTree = null;
         }
+
+        if (_inverseKinematics is not null && GodotObject.IsInstanceValid(_inverseKinematics))
+            _inverseKinematics.QueueFree();
+        _inverseKinematics = new HeroInverseKinematics
+        {
+            Name = "HeroGroundedFootIK"
+        };
+        originalModel.AddChild(_inverseKinematics);
+        _inverseKinematics.Bind(originalModel, owner);
 
         _animationPlayer = FindAnimationPlayer(originalModel);
         _available.Clear();
