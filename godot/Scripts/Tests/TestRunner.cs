@@ -1147,19 +1147,19 @@ public partial class TestRunner : Node
 
         foreach (string enemyId in GameCatalog.Enemies.Keys.OrderBy(value => value, StringComparer.Ordinal))
         {
-            Check(TestOriginalRiggedActorScene(
+            Check(await TestOriginalRiggedActorScene(
                 World.ActorSceneCatalog.EnemyScenePath(enemyId), enemyClips),
                 "original_enemy_rig_skin_and_combat_clips_" + enemyId);
         }
         foreach (BossDefinition bossDefinition in GameCatalog.Bosses)
         {
-            Check(TestOriginalRiggedActorScene(
+            Check(await TestOriginalRiggedActorScene(
                 World.ActorSceneCatalog.BossScenePath(bossDefinition.Id), bossClips),
                 "original_boss_rig_skin_and_signature_clips_" + bossDefinition.Id.Replace('.', '_'));
         }
         foreach (string npcId in GameCatalog.NpcById.Keys.OrderBy(value => value, StringComparer.Ordinal))
         {
-            Check(TestOriginalRiggedActorScene(
+            Check(await TestOriginalRiggedActorScene(
                 World.ActorSceneCatalog.NpcScenePath(npcId), npcClips),
                 "original_npc_rig_skin_and_dialogue_clips_" + npcId.Replace('.', '_'));
         }
@@ -4323,7 +4323,7 @@ public partial class TestRunner : Node
         return requestWasRaised && saveStateWasNotMutated;
     }
 
-    private bool TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
+    private async Task<bool> TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
     {
         var host = new Node3D { Name = "OriginalActorRuntimeAcceptanceHost" };
         AddChild(host);
@@ -4353,7 +4353,13 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        host.Free();
+        // Imported actor rigs own skeletons, skinned meshes and AnimationPlayers.
+        // Queue deletion and let the render/physics servers process those nodes before
+        // the next of the 33 actor scenes is instantiated by this acceptance loop.
+        host.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;
     }
 
