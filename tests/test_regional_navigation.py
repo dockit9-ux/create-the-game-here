@@ -94,7 +94,7 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn("serverSynchronized =\n                    mapIteration > mapIterationBeforeBake", self.runner)
         self.assertIn("NavigationServer3D.MapGetClosestPointOwner", self.runner)
         method_start = self.runner.index("private async Task<bool> TestNavigationMeshBakingAndPathfinding()")
-        method_end = self.runner.find("\\n    private ", method_start + 1)
+        method_end = self.runner.find("\n    private ", method_start + 1)
         navigation_test = self.runner[method_start:method_end if method_end >= 0 else None]
         self.assertLess(
             navigation_test.index("if (!serverSynchronized)"),
