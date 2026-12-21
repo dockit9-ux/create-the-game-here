@@ -5070,16 +5070,19 @@ public partial class TestRunner : Node
     private bool TestEmptyQuestJournalState()
     {
         QuestService quests = QuestService.Instance;
-        QuestSnapshot previous = quests.Capture();
+        Dictionary<string, QuestProgress> previousActive = quests.ActiveQuests;
+        HashSet<string> previousCompleted = quests.CompletedQuests;
+        Dictionary<string, int> previousSignals = quests.SignalHistory;
+        Dictionary<string, string> previousChoices = quests.StoryChoices;
         try
         {
-            quests.Restore(new QuestSnapshot
-            {
-                ActiveQuests = new(StringComparer.Ordinal),
-                CompletedQuests = [],
-                SignalHistory = new(StringComparer.Ordinal),
-                StoryChoices = new(StringComparer.Ordinal)
-            });
+            // Swap only the managed journal collections for this isolated query.
+            // Do not restore the complete campaign snapshot or invoke save/autosave
+            // services while testing the empty presentation state.
+            quests.ActiveQuests = new(StringComparer.Ordinal);
+            quests.CompletedQuests = new(StringComparer.Ordinal);
+            quests.SignalHistory = new(StringComparer.Ordinal);
+            quests.StoryChoices = new(StringComparer.Ordinal);
             IReadOnlyList<string> arabic = quests.GetJournalLines(english: false);
             IReadOnlyList<string> english = quests.GetJournalLines(english: true);
             return arabic.Count == 1 &&
@@ -5089,7 +5092,10 @@ public partial class TestRunner : Node
         }
         finally
         {
-            quests.Restore(previous);
+            quests.ActiveQuests = previousActive;
+            quests.CompletedQuests = previousCompleted;
+            quests.SignalHistory = previousSignals;
+            quests.StoryChoices = previousChoices;
         }
     }
 
