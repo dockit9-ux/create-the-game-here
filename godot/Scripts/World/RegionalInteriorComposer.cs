@@ -285,8 +285,8 @@ public static class RegionalInteriorComposer
         RegionalInteriorDefinition definition,
         int chamber,
         float centerZ,
-        Material crystalMaterial,
-        Material trimMaterial,
+        ShaderMaterial crystalMaterial,
+        ShaderMaterial trimMaterial,
         Color accent)
     {
         foreach (int xSide in new[] { -1, 1 })
@@ -338,8 +338,9 @@ public static class RegionalInteriorComposer
             var shard = new MeshInstance3D
             {
                 Name = $"RiftCrystal_{chamber}_{cluster}",
-                Mesh = new ConeMesh
+                Mesh = new CylinderMesh
                 {
+                    TopRadius = .025f,
                     TopRadius = .025f,
                     BottomRadius = .36f + cluster * .07f,
                     Height = 1.8f + cluster * .42f,
@@ -399,9 +400,9 @@ public static class RegionalInteriorComposer
             var relic = new MeshInstance3D
             {
                 Name = "RiftRelicCrystal",
-                Mesh = new ConeMesh
+                Mesh = new CylinderMesh
                 {
-                    TopRadius = .04f,
+                    TopRadius = .025f,
                     BottomRadius = .58f,
                     Height = 2.6f,
                     RadialSegments = 7,
