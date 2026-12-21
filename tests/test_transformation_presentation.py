@@ -189,5 +189,33 @@ class TransformationPresentationTests(unittest.TestCase):
         self.assertIn("AvailableCueCount == 19", runner)
 
 
+    def test_godot_has_four_distinct_bilingual_transformation_subtitle_sequences(self):
+        catalog = (ROOT / "godot/Scripts/Core/TransformationDialogueCatalog.cs").read_text(encoding="utf-8")
+        director = (ROOT / "godot/Scripts/Actors/TransformationCinematicDirector.cs").read_text(encoding="utf-8")
+        self.assertIn("TransformationSubtitleLine", catalog)
+        for form in ("rift_awakening", "wildheart_ascension", "astral_ascendant", "rift_sovereign"):
+            self.assertIn(f'["{form}"]', catalog)
+        self.assertIn("Validate(out string reason)", catalog)
+        self.assertIn("BuildSubtitlePresentation", director)
+        self.assertIn("PlaySubtitleSequence", director)
+        self.assertIn("OnSubtitleLanguageChanged", director)
+        self.assertIn("ClearSubtitleOverlay", director)
+
+    def test_each_transformation_has_a_dedicated_reveal_cue(self):
+        audio = (ROOT / "godot/Scripts/Systems/AudioManager.cs").read_text(encoding="utf-8")
+        player = (ROOT / "godot/Scripts/Actors/PlayerCharacter.cs").read_text(encoding="utf-8")
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
+        for cue in (
+            "transform_reveal_rift_awakening",
+            "transform_reveal_wildheart",
+            "transform_reveal_astral",
+            "transform_reveal_sovereign",
+        ):
+            self.assertIn(f'"{cue}"', audio)
+            self.assertIn(f'_cueSamples["{cue}"] = CreateSweep', audio)
+        self.assertIn("PlayTransformationRevealCue(target)", player)
+        self.assertIn("AvailableCueCount == 23", runner)
+
+
 if __name__ == "__main__":
     unittest.main()
