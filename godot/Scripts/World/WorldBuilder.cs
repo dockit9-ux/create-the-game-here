@@ -5,6 +5,8 @@ using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.World;
 
+public readonly record struct InteriorReflectionProbeProfile(Vector3 Center, Vector3 Size);
+
 /// <summary>
 /// Runtime region wrapper shared by all five authored regions. It asynchronously
 /// loads a Godot-derived scene built from the original Blender FBX batch, rejects
@@ -23,10 +25,77 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     private bool _compositionComplete;
     private RegionDefinition _region = null!;
     private Node3D? _originalArtRoot;
+    private ReflectionProbe? _interiorReflectionProbe;
+    private string _reflectedInteriorId = "";
 
     public bool EnvironmentReady { get; private set; }
     public string EnvironmentLoadFailure { get; private set; } = "";
     public string ActiveRegionId => _region?.Id ?? "";
+
+    public static InteriorReflectionProbeProfile GetInteriorReflectionProbeProfile(
+        WorldInteriorDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        bool isMultiFloorDungeon =
+            WorldDungeonCatalog.TryGetByInterior(definition.Id, out _);
+        float roomHeight = isMultiFloorDungeon ? 15.0f : 6.4f;
+        return new InteriorReflectionProbeProfile(
+            definition.Center + Vector3.Up * (roomHeight * .5f),
+            new Vector3(17.4f, roomHeight, 15.4f));
+    }
+
+    /// <summary>
+    /// Reuses one mobile ReflectionProbe for the single active interior. It is
+    /// hidden outdoors and captures once after moving into a room; it never
+    /// runs an every-frame cubemap update on Android.
+    /// </summary>
+    public void SetActiveInteriorReflectionProbe(string interiorId)
+    {
+        if (string.IsNullOrWhiteSpace(interiorId) ||
+            !WorldInteriorCatalog.TryGet(interiorId, out WorldInteriorDefinition definition) ||
+            _region is null || definition.RegionId != _region.Id ||
+            !_compositionComplete)
+        {
+            if (_interiorReflectionProbe is not null &&
+                GodotObject.IsInstanceValid(_interiorReflectionProbe))
+                _interiorReflectionProbe.Visible = false;
+            _reflectedInteriorId = "";
+            return;
+        }
+
+        InteriorReflectionProbeProfile profile =
+            GetInteriorReflectionProbeProfile(definition);
+        if (_interiorReflectionProbe is null ||
+            !GodotObject.IsInstanceValid(_interiorReflectionProbe))
+        {
+            _interiorReflectionProbe = new ReflectionProbe
+            {
+                Name = "ActiveInteriorReflectionProbe",
+                Visible = false
+            };
+            AddChild(_interiorReflectionProbe);
+        }
+
+        ReflectionProbe probe = _interiorReflectionProbe;
+        probe.Visible = false;
+        probe.Position = ToLocal(profile.Center);
+        probe.Set("size", profile.Size);
+        probe.Set("update_mode", 0); // UPDATE_ONCE
+        probe.Set("interior", true);
+        probe.Set("box_projection", true);
+        probe.Set("enable_shadows", false);
+        probe.Set("ambient_mode", 2); // AMBIENT_COLOR
+        probe.Set("ambient_color", _region.AmbientColor);
+        probe.Set("ambient_color_energy", .58f);
+        probe.Set("intensity", .84f);
+        probe.Set("mesh_lod_threshold", 2.0f);
+        probe.Visible = true;
+
+        _reflectedInteriorId = interiorId;
+        GD.Print($"[EOTR][REFLECTION] Active interior probe moved to '{interiorId}' " +
+            $"at {profile.Center} with {profile.Size}; update=once, shadows=off.");
+    }
+
 
     public void ConfigureRegion(string regionId)
     {
@@ -251,6 +320,9 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         _compositionComplete = true;
         EnvironmentReady = true;
         SetProcess(false);
+
+        // Restore the room capture when a save was made while inside an interior.
+        SetActiveInteriorReflectionProbe(WorldPersistentState.Instance.ActiveInteriorId);
 
         GD.Print($"[EOTR][WORLD] Region '{_region.Id}' is ready from original art: " +
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, collisionShapes={collisionShapeCount}.");
