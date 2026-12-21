@@ -715,6 +715,7 @@ def build_frostveil(collection, materials, rng):
 def build_drowned_mire(collection, materials, rng):
     peat, _shadow_stone, _energy, moss, amber, ground, foliage, wood = materials
     water = pbr_material("EOTR_DrownedMire_Water", (.018, .105, .095, 1), metallic=.04, roughness=.16)
+    shore_sand = pbr_material("EOTR_DrownedMire_ShoreSand", (.56, .43, .29, 1), metallic=.0, roughness=.84)
     terrain = build_terrain("drowned_mire", collection, ground, resolution=112, extent=56.0)
     props=[]
     # Water basins break the low wetland into islands and narrow causeways.
@@ -785,6 +786,106 @@ def build_drowned_mire(collection, materials, rng):
         z=terrain_height("drowned_mire",x,y,index)
         props.append(primitive_cylinder(f"Mire_Mushroom_Stem_{index}",(x,y,z),(x,y,z+.55),.07,peat,collection,.06,8))
         props.append(primitive_ico(f"Mire_Mushroom_Cap_{index}",(x,y,z+.62),(.38,.38,.16),amber,collection,2))
+    # The Last Shore: an authored sandy shelf at the north-east edge of the Mire.
+    # Its render vertices follow the same height function as the separate walkable
+    # terrain collider, so the coast does not float above the physical ground.
+    shore_vertices = []
+    shore_faces = []
+    shore_rows, shore_columns = 11, 19
+    for row in range(shore_rows):
+        source_y = -18.0 - row * 2.25
+        for column in range(shore_columns):
+            source_x = 13.0 + column * 1.45
+            variation = (math.sin(source_x * .34 + row * .42) * .045 +
+                         math.cos(source_y * .28 - column * .21) * .035)
+            height = terrain_height("drowned_mire", source_x, source_y,
+                                    row * shore_columns + column) + .035 + variation
+            shore_vertices.append((source_x, source_y, height))
+    for row in range(shore_rows - 1):
+        for column in range(shore_columns - 1):
+            a = row * shore_columns + column
+            shore_faces.append((a, a + shore_columns, a + shore_columns + 1, a + 1))
+    shore_mesh = bpy.data.meshes.new("EOTR_DrownedMire_LastShore_SandMesh")
+    shore_mesh.from_pydata(shore_vertices, [], shore_faces)
+    shore_mesh.materials.append(shore_sand)
+    shore_mesh.update()
+    shore_object = bpy.data.objects.new("EOTR_DrownedMire_LastShore_Sand", shore_mesh)
+    collection.objects.link(shore_object)
+    shore_object["eotr_asset_role"] = "Authored walkable shoreline sand surface"
+    props.append(shore_object)
+
+    # A shallow tidal surface extends beyond the dry sand edge.
+    tide_vertices = []
+    tide_faces = []
+    tide_rows, tide_columns = 6, 15
+    for row in range(tide_rows):
+        source_y = -42.0 - row * 1.9
+        for column in range(tide_columns):
+            source_x = 15.0 + column * 1.7
+            height = terrain_height("drowned_mire", source_x, source_y,
+                                    400 + row * tide_columns + column) + .055
+            tide_vertices.append((source_x, source_y, height))
+    for row in range(tide_rows - 1):
+        for column in range(tide_columns - 1):
+            a = row * tide_columns + column
+            tide_faces.append((a, a + tide_columns, a + tide_columns + 1, a + 1))
+    tide_mesh = bpy.data.meshes.new("EOTR_DrownedMire_LastShore_TidalWaterMesh")
+    tide_mesh.from_pydata(tide_vertices, [], tide_faces)
+    tide_mesh.materials.append(water)
+    tide_mesh.update()
+    tide_object = bpy.data.objects.new("EOTR_DrownedMire_LastShore_TidalWater", tide_mesh)
+    collection.objects.link(tide_object)
+    tide_object["eotr_asset_role"] = "Shallow tidal water beyond the walkable shore"
+    props.append(tide_object)
+
+    # Three visible tide beacons are authored at the same anchors as Godot interactions.
+    beacon_layout = ((18.0, -25.0), (27.0, -34.0), (36.0, -25.0))
+    for index, (beacon_x, beacon_y) in enumerate(beacon_layout):
+        beacon_z = terrain_height("drowned_mire", beacon_x, beacon_y, 700 + index) + .08
+        props.append(primitive_cylinder(
+            f"Mire_TideBeacon_Base_{index + 1:02d}",
+            (beacon_x, beacon_y, beacon_z), (beacon_x, beacon_y, beacon_z + .38),
+            .92, _shadow_stone, collection, .72, 12))
+        props.append(primitive_cylinder(
+            f"Mire_TideBeacon_Pillar_{index + 1:02d}",
+            (beacon_x, beacon_y, beacon_z + .28), (beacon_x, beacon_y, beacon_z + 2.45),
+            .24, wood, collection, .16, 9))
+        props.append(primitive_torus(
+            f"Mire_TideBeacon_RuneRing_{index + 1:02d}",
+            (beacon_x, beacon_y, beacon_z + 1.78), .66, .11, _energy, collection))
+        props.append(primitive_ico(
+            f"Mire_TideBeacon_Crystal_{index + 1:02d}",
+            (beacon_x, beacon_y, beacon_z + 2.78), (.38, .38, .72), _energy, collection, 2))
+
+    lighthouse_x, lighthouse_y = 39.0, -34.5
+    lighthouse_z = terrain_height("drowned_mire", lighthouse_x, lighthouse_y, 811) + .05
+    props.append(primitive_cylinder(
+        "Mire_LastShore_LanternTower",
+        (lighthouse_x, lighthouse_y, lighthouse_z),
+        (lighthouse_x, lighthouse_y, lighthouse_z + 5.8),
+        .72, peat, collection, .42, 12))
+    props.append(primitive_cylinder(
+        "Mire_LastShore_LanternCrown",
+        (lighthouse_x, lighthouse_y, lighthouse_z + 5.55),
+        (lighthouse_x, lighthouse_y, lighthouse_z + 6.65),
+        .92, _shadow_stone, collection, .56, 10))
+    props.append(primitive_torus(
+        "Mire_LastShore_LanternHalo",
+        (lighthouse_x, lighthouse_y, lighthouse_z + 5.9), 1.18, .12, amber, collection))
+    for index in range(9):
+        x, y = 15.0 + index * 2.8, -39.0 - math.sin(index * .65) * 1.5
+        z = terrain_height("drowned_mire", x, y, 900 + index) + .28
+        props.append(primitive_ico(
+            f"Mire_LastShore_SaltRock_{index:02d}", (x, y, z),
+            (.8, .55, .38), _shadow_stone, collection, 1))
+    for index in range(5):
+        x, y = 16.0 + index * 4.2, -21.0 - index * 2.8
+        z = terrain_height("drowned_mire", x, y, 950 + index) + .24
+        props.append(primitive_cylinder(
+            f"Mire_LastShore_Driftwood_{index:02d}",
+            (x, y, z), (x + 1.8, y - .65, z + .08),
+            .12, wood, collection, .075, 7))
+
     spawn=(-18.0,-17.0,.55)
     add_path(collection,wood,[(-18,-17,.8),(-12,-12,1),(-7,-5,.8),(0,2,.6)],2.1,"Mire_Boardwalk")
     return terrain,props,spawn
@@ -907,6 +1008,7 @@ LANDMARK_LOCATIONS = (
     ("drowned_mire", "loc.mire.sunken_ferry", -8.0, 14.0, "ferry"),
     ("drowned_mire", "loc.mire.drowned_chapel", 8.0, 16.0, "chapel"),
     ("drowned_mire", "loc.mire.reedwater_landing", -3.0, -0.5, "village"),
+    ("drowned_mire", "loc.mire.last_shore", 27.0, 34.0, "shore"),
     ("hollow_citadel", "loc.citadel.shrine", 0.0, 3.0, "shrine"),
     ("hollow_citadel", "loc.citadel.core", 0.0, 12.0, "core"),
     ("hollow_citadel", "loc.citadel.boss", 7.0, 7.0, "arena"),
@@ -1176,6 +1278,28 @@ def build_poi_structure(region_id, location_id, kind, anchor, materials, collect
         for side in (-1, 1):
             post("Sunken_Ferry_Mooring", (x + side * 3.6, y + .5, z),
                  (x + side * 3.6, y + .5, z + 1.6), .11, wood, .08, 8)
+
+    elif kind == "shore":
+        box("LastShore_StoneLanding", (x, y, z + .22), (8.5, 5.0, .44), shadow, .08)
+        for index in range(7):
+            px, py = x - 3.4 + index * 1.12, y - 4.3
+            post("LastShore_PierPost", (px, py, z + .15), (px, py, z + 1.55), .13, wood, .08, 8)
+        for index in range(6):
+            box("LastShore_PierBoard", (x - 3.0 + index * 1.0, y - 4.3, z + 1.2),
+                (.96, 4.8, .16), wood, .025)
+        post("LastShore_LanternRemnant", (x + 2.7, y + .5, z + .35),
+             (x + 2.7, y + .5, z + 5.2), .42, stone, .26, 10)
+        ring("LastShore_LanternRing", (x + 2.7, y + .5, z + 4.2), 1.08, .12, energy)
+        ico("LastShore_TideglassHeart", (x + 2.7, y + .5, z + 5.65),
+            (.48, .48, .82), accent, 2)
+        ico("LastShore_WreckedHull", (x - 2.5, y + 4.2, z + .42),
+            (2.9, 1.05, .52), wood, 2)
+        for index in range(4):
+            angle = index * math.tau / 4
+            px, py = x - 2.5 + math.cos(angle) * 2.4, y + 4.2 + math.sin(angle) * .8
+            post("LastShore_WreckedRib", (px, py, z + .25),
+                 (px + math.cos(angle) * .9, py + math.sin(angle) * .5, z + 1.5),
+                 .12, shadow, .07, 7)
 
     elif kind == "chapel":
         box("Drowned_Chapel_Foundation", (x, y, z + .22), (7.0, 9.0, .44), shadow, .08)
