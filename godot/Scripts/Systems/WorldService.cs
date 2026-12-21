@@ -75,9 +75,24 @@ public partial class WorldService : Node
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
         RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(item => item.Id == id);
-        return region is not null &&
-            RegionGateCatalog.MeetsLevelRequirement(id, GameState.Instance.Level) &&
-            HasOriginalEnvironment(id);
+        if (region is null ||
+            !RegionGateCatalog.MeetsLevelRequirement(id, GameState.Instance.Level) ||
+            !HasOriginalEnvironment(id))
+            return false;
+
+        // Preserve previously discovered regions for migrated/older offline
+        // saves, but every newly entered chapter must prove its preceding boss
+        // victory and permanent regional narrative decision.
+        if (DiscoveredRegions.Contains(id))
+            return true;
+
+        IReadOnlyDictionary<string, string> choices =
+            QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance)
+                ? QuestService.Instance.StoryChoices
+                : new Dictionary<string, string>(StringComparer.Ordinal);
+        return RegionGateCatalog.MeetsCampaignRequirement(
+            id, CompletedBosses, choices);
     }
 
     public bool UnlockRegion(string regionId)
