@@ -192,17 +192,22 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
         // NavigationAgent3D must be advanced exactly once per physics frame
         // while following a live path. Empty paths can occur for one frame while
         // the map refreshes; after a bounded wait the next local goal is tried.
-        if (_navigationAgent.IsNavigationFinished())
+        Vector3[] currentPath = _navigationAgent.GetCurrentNavigationPath();
+        if (currentPath.Length < 2)
         {
-            Godot.Collections.Array<Vector3> currentPath =
-                _navigationAgent.GetCurrentNavigationPath();
-            if (currentPath.Count < 2 && _navigationPathWait < .35d)
+            if (_navigationPathWait < .35d)
             {
                 _navigationPathWait += delta;
                 StopNavigationVelocityOnly();
                 return;
             }
 
+            AdvanceWaypoint();
+            return;
+        }
+
+        if (_navigationAgent.IsNavigationFinished())
+        {
             AdvanceWaypoint();
             return;
         }

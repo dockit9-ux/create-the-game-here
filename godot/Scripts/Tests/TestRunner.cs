@@ -4520,19 +4520,19 @@ public partial class TestRunner : Node
             };
             navigationAgentHost.AddChild(navigationAgent);
             navigationAgent.TargetPosition = mapEnd;
-            Godot.Collections.Array<Vector3> agentPath = new();
+            Vector3[] agentPath = [];
             Vector3 agentNextPosition = Vector3.Zero;
             for (int frame = 0; frame < 8; frame++)
             {
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 agentPath = navigationAgent.GetCurrentNavigationPath();
-                if (agentPath.Count >= 2)
+                if (agentPath.Length >= 2)
                 {
                     agentNextPosition = navigationAgent.GetNextPathPosition();
                     break;
                 }
             }
-            bool navigationAgentPathValid = agentPath.Count >= 2 &&
+            bool navigationAgentPathValid = agentPath.Length >= 2 &&
                 agentPath[0].DistanceTo(agentPath[^1]) >= 8f &&
                 agentNextPosition.DistanceTo(mapStart) > .05f;
             navigationAgentHost.QueueFree();
@@ -4552,7 +4552,7 @@ public partial class TestRunner : Node
                 $"regionEnd={regionEnd}, regionRandom={regionRandomPoint}, " +
                 $"closestOwner={closestStartOwnerPoint}, mapUp={mapUp}, randomPoint={randomPoint}, " +
                 $"pathPoints={path.Length}, " +
-                $"agentPathPoints={agentPath.Count}, agentNext={agentNextPosition}, " +
+                $"agentPathPoints={agentPath.Length}, agentNext={agentNextPosition}, " +
                 $"agentPathValid={navigationAgentPathValid}, " +
                 $"pathDistance={(path.Length >= 2 ? path[0].DistanceTo(path[^1]) : 0f):F2}.");
 
