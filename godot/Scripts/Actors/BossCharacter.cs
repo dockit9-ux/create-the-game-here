@@ -207,8 +207,8 @@ public partial class BossCharacter : EnemyCharacter
         });
 
         string sealText = LocaleService.Instance.IsRtl
-            ? "أعد الأسماء إلى السجل لفتح الصدع"
-            : "Restore the erased names to unseal the Rift";
+            ? "سجّل القرار الخامس لفتح الصدع"
+            : "Record the fifth regional decision to unseal the Rift";
         _campaignSealVisual.AddChild(new Label3D
         {
             Name = "SovereignSealRequirement",
