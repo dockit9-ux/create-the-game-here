@@ -64,19 +64,21 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         runner=(ROOT/"godot/Scripts/Tests/TestRunner.cs").read_text()
         self.assertIn('"form_cinematic_clip_count":8',source)
         self.assertIn('for cinematic_form,(entry_clip,reveal_clip) in FORM_CINEMATIC_CLIPS.items()',source)
-        self.assertIn('requiredClipList.Add($"Transform_{form}_Entry")',importer)
-        self.assertIn('requiredClipList.Add($"Transform_{form}_Reveal")',importer)
-        self.assertIn(' $"Transform_{form}_Entry"',builder)
-        self.assertIn(' $"Transform_{form}_Reveal"',builder)
-        self.assertIn(' $"Transform_{form}_Entry"',runner)
-        self.assertIn(' $"Transform_{form}_Reveal"',runner)
-        self.assertIn("formCinematics=",runner)
-        self.assertIn("requiredFormCinematics",runner)
+        # Each hero export carries all four Entry/Reveal pairs, because any form
+        # may be the source or destination of a transformation at runtime.
+        self.assertIn("RequiredFormCinematicClips",importer)
+        self.assertIn("requiredClipList.AddRange(RequiredFormCinematicClips)",importer)
         for form in ("RiftAwakening","WildheartAscension","AstralAscendant","RiftSovereign"):
+            self.assertIn(f'"Transform_{form}_Entry"',importer)
+            self.assertIn(f'"Transform_{form}_Reveal"',importer)
             self.assertIn(f"Transform_{form}_Entry",source)
             self.assertIn(f"Transform_{form}_Reveal",source)
             self.assertIn(f"Transform_{form}_Entry",director)
             self.assertIn(f"Transform_{form}_Reveal",director)
+            self.assertIn(f"Transform_{form}_Entry",runner)
+            self.assertIn(f"Transform_{form}_Reveal",runner)
+        self.assertIn("formCinematics=",runner)
+        self.assertIn("requiredFormCinematics",runner)
 
     def test_godot_runtime_validates_real_imported_weapon_moveset_fbx_assets(self):
         runner=(ROOT/"godot/Scripts/Tests/TestRunner.cs").read_text()
