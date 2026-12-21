@@ -351,11 +351,12 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _cameraImpactTween?.Kill();
         _cameraPivot.Position = new Vector3(0f, 1.52f, 0f);
         _combat.SetBlocking(false);
-        AudioManager.Instance.BeginTransformationCinematic(6f);
 
         string target = GameCatalog.NormalizeFormId(targetFormId);
         if (string.IsNullOrEmpty(target))
             target = "rift_awakening";
+
+        AudioManager.Instance.BeginTransformationCinematic(target, 6f);
 
         int sequence = ++_transformationSequence;
         _finishTransformation = () => FinishTransformationCinematic(sequence);
