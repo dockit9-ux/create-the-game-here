@@ -45,7 +45,8 @@ def main() -> None:
         "GameState", "LocaleService", "ProgressionService", "InventoryService",
         "EquipmentService", "QuestService", "WorldService", "WorldPersistentState",
         "SaveService", "AudioManager", "MobilePerformanceProfile", "RuntimeObjectPool",
-        "CraftingService", "ShopService",
+        "CraftingService", "ShopService", "AndroidDeviceTelemetry",
+        "DeviceAcceptanceRecorder",
     ]
     for name in required_autoloads:
         require(f'{name}="*res://Scripts/' in project, f"C# autoload {name}")

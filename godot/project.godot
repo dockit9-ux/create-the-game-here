@@ -54,7 +54,7 @@ SaveService="*res://Scripts/Systems/SaveService.cs"
 AudioManager="*res://Scripts/Systems/AudioManager.cs"
 MobilePerformanceProfile="*res://Scripts/Systems/MobilePerformanceProfile.cs"
 RuntimeObjectPool="*res://Scripts/Systems/RuntimeObjectPool.cs"
-AndroidDeviceTelemetry="*res://Scripts/Systems/AndroidDeviceTelemetry.gd"
+AndroidDeviceTelemetry="*res://Scripts/Systems/AndroidDeviceTelemetry.cs"
 DeviceAcceptanceRecorder="*res://Scripts/Systems/DeviceAcceptanceRecorder.cs"
 
 [editor_plugins]

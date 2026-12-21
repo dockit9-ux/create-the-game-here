@@ -152,10 +152,9 @@ public partial class PerformanceDiagnosticsOverlay : Control
         int poolRetained = RuntimeObjectPool.Instance?.RetainedCount ?? 0;
 
         string batterySummary = BuildBatterySummary();
-        Node? recorder = GetNodeOrNull<Node>("/root/DeviceAcceptanceRecorder");
-        string sessionLogPath = recorder is null
-            ? "unavailable"
-            : recorder.Get("SessionLogPath").AsString();
+        DeviceAcceptanceRecorder? recorder =
+            GetNodeOrNull<DeviceAcceptanceRecorder>("/root/DeviceAcceptanceRecorder");
+        string sessionLogPath = recorder?.SessionLogPath ?? "unavailable";
 
         _metrics.Text = english
             ? $"FPS: {fps:0.0}  |  Frame: {averageFrameSeconds * 1000:0.00} ms\n" +
@@ -184,15 +183,12 @@ public partial class PerformanceDiagnosticsOverlay : Control
 
     private string BuildBatterySummary()
     {
-        Node? telemetry = GetNodeOrNull<Node>("/root/AndroidDeviceTelemetry");
+        AndroidDeviceTelemetry? telemetry =
+            GetNodeOrNull<AndroidDeviceTelemetry>("/root/AndroidDeviceTelemetry");
         if (telemetry is null)
             return LocaleService.Instance.IsRtl ? "غير متاح" : "unavailable";
 
-        Variant snapshotVariant = telemetry.Call("get_snapshot");
-        if (snapshotVariant.VariantType != Variant.Type.Dictionary)
-            return LocaleService.Instance.IsRtl ? "غير متاح" : "unavailable";
-
-        Godot.Collections.Dictionary snapshot = snapshotVariant.AsGodotDictionary();
+        Godot.Collections.Dictionary snapshot = telemetry.GetSnapshot();
         double percent = snapshot.ContainsKey("battery_percent")
             ? snapshot["battery_percent"].AsDouble() : -1;
         double temperature = snapshot.ContainsKey("battery_temp_c")

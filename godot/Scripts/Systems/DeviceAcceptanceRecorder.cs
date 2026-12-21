@@ -12,7 +12,7 @@ namespace EchoesOfTheRift.Systems;
 public partial class DeviceAcceptanceRecorder : Node
 {
     private const double SampleIntervalSeconds = 5.0;
-    private Node? _telemetry;
+    private AndroidDeviceTelemetry? _telemetry;
     private FileAccess? _file;
     private double _sampleClock;
     private ulong _startTicks;
@@ -25,7 +25,7 @@ public partial class DeviceAcceptanceRecorder : Node
         if (OS.GetName() != "Android")
             return;
 
-        _telemetry = GetNodeOrNull<Node>("/root/AndroidDeviceTelemetry");
+        _telemetry = GetNodeOrNull<AndroidDeviceTelemetry>("/root/AndroidDeviceTelemetry");
         string session = Time.GetUnixTimeFromSystem().ToString(CultureInfo.InvariantCulture);
         SessionLogPath = $"user://device_acceptance_{session}.csv";
         _file = FileAccess.Open(SessionLogPath, FileAccess.ModeFlags.Write);
@@ -56,10 +56,7 @@ public partial class DeviceAcceptanceRecorder : Node
             return;
         _sampleClock = 0;
 
-        Godot.Collections.Dictionary snapshot = new();
-        Variant snapshotValue = _telemetry.Call("get_snapshot");
-        if (snapshotValue.VariantType == Variant.Type.Dictionary)
-            snapshot = snapshotValue.AsGodotDictionary();
+        Godot.Collections.Dictionary snapshot = _telemetry.GetSnapshot();
 
         double elapsed = (Time.GetTicksMsec() - _startTicks) / 1000.0;
         double processMs = Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000.0;

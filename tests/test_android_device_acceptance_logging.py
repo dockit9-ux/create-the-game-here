@@ -17,21 +17,21 @@ class AndroidDeviceAcceptanceLoggingTests(unittest.TestCase):
         self.assertIn("TargetFrameRate is 30 or 60 or 90 or 120", state)
 
     def test_android_sensor_bridge_returns_sentinels_when_api_or_platform_is_unavailable(self):
-        telemetry = (GODOT / "Scripts/Systems/AndroidDeviceTelemetry.gd").read_text(encoding="utf-8")
+        telemetry = (GODOT / "Scripts/Systems/AndroidDeviceTelemetry.cs").read_text(encoding="utf-8")
         for contract in (
-            'OS.get_name() != "Android"',
-            'Engine.get_singleton("AndroidRuntime")',
-            'Engine.has_singleton("JavaClassWrapper")',
-            'JavaClassWrapper.wrap("android.os.Build$VERSION")',
-            'getApplicationContext()',
-            'getSystemService("power")',
-            'getCurrentThermalStatus()',
+            'Engine.GetSingleton("AndroidRuntime")',
+            'Engine.GetSingleton("JavaClassWrapper")',
+            'WrapJavaClass("android.os.Build$VERSION")',
+            'Call("getApplicationContext")',
+            'Call("getSystemService", "power")',
+            'Call("getCurrentThermalStatus")',
             'ACTION_BATTERY_CHANGED',
-            'getIntExtra("temperature", -1)',
+            'Call("registerReceiver", default(Variant), _batteryFilter)',
+            'Call("getIntExtra", "temperature", -1)',
             '"battery_temp_c": -1.0',
             '"thermal_status": -1',
             '"thermal_status_label": "unavailable"',
-            'get_exception()',
+            'Call("get_exception")',
         ):
             self.assertIn(contract, telemetry)
 
