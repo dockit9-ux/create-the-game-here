@@ -51,6 +51,8 @@ def test_quest_service_persists_and_validates_choices_before_rewarding():
     assert "StoryChoices = new(StoryChoices, StringComparer.Ordinal)" in service
     assert "snapshot.StoryChoices" in service
     assert "CampaignConsequenceCatalog.Resolve(StoryChoices)" in service
+    assert "StoryChoiceRecorded" in service
+    assert "NotifyStoryChoiceRecorded(" in service
     assert "InventoryService.Instance.AddItem(option.RewardItemId" in service
 
 
@@ -93,3 +95,24 @@ def test_final_boss_and_campaign_ending_use_the_five_regional_choices():
     assert "GetEndingBody" in hud
     assert "CampaignEndingCinematic" in hud
     assert "campaign.ending.presented" in hud
+
+def test_rift_sovereign_stays_sealed_until_the_fifth_story_decision_is_committed():
+    boss = read("godot/Scripts/Actors/BossCharacter.cs")
+    quests = read("godot/Scripts/Systems/QuestService.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "StoryChoiceRecorded += OnStoryChoiceRecorded" in boss
+    assert "choice.citadel.erased_names" in boss
+    assert "CampaignConsequenceCatalog.Resolve(" in boss
+    assert "SealFinalBossUntilFifthDecision()" in boss
+    assert "CollisionLayer = 0" in boss
+    assert "CollisionMask = 0" in boss
+    assert "RemoveFromGroup(\"enemies\")" in boss
+    assert "RemoveFromGroup(\"bosses\")" in boss
+    assert "public override void TakeDamage(" in boss
+    assert "if (_isCampaignSealed)" in boss
+    assert "Restore the erased names to unseal the Rift" in boss
+    assert "AwakenFinalBoss" not in boss
+    assert "StoryChoiceRecorded?.Invoke(choiceId, optionId)" in quests
+    assert "TestFinalBossWaitsForAllFiveCampaignDecisions()" in runner
+    assert "sealedBossCannotBeDamaged" in runner
+    assert "awakenedWithRestorationRoute" in runner
