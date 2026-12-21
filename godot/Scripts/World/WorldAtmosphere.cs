@@ -25,6 +25,8 @@ public partial class WorldAtmosphere : Node
     private float _smoothedCloudCoverage = .22f;
     private float _targetWeatherFog = 1f;
     private float _smoothedWeatherFog = 1f;
+    private float _targetSunVisibility = 1f;
+    private float _smoothedSunVisibility = 1f;
     private const float WeatherTransitionResponse = 1.2f;
 
     public override void _Ready()
@@ -181,8 +183,10 @@ public partial class WorldAtmosphere : Node
         float twilight = 1f - Math.Clamp(Math.Abs(hour - 6f) / 2f, 0f, 1f);
         twilight = Math.Max(twilight, 1f - Math.Clamp(Math.Abs(hour - 18f) / 2f, 0f, 1f));
 
+        RegionalLightingProfile lighting = RegionalLightingCatalog.Get(region.Id);
         _environment.BackgroundColor = _nightSky.Lerp(_daySky, daylight);
-        _environment.AmbientLightColor = region.FogColor.Darkened(.2f).Lerp(region.AmbientColor, daylight);
+        Color ambientAtDay = region.FogColor.Darkened(.2f).Lerp(region.AmbientColor, daylight);
+        _environment.AmbientLightColor = lighting.NightAmbientColor.Lerp(ambientAtDay, daylight);
 
         _skyMaterial?.SetShaderParameter("daylight", daylight);
         _skyMaterial?.SetShaderParameter("twilight", twilight);
@@ -200,8 +204,10 @@ public partial class WorldAtmosphere : Node
         {
             _sun.RotationDegrees = new Vector3(-((hour - 6f) / 24f) * 360f, -28f, 0);
             _skyMaterial?.SetShaderParameter("sun_direction", -_sun.GlobalBasis.Z.Normalized());
-            _sun.LightEnergy = .04f + daylight * 1.18f;
-            _sun.ShadowEnabled = daylight > .22f;
+            _sun.LightColor = RegionalLightingCatalog.ResolveSunColor(region.Id, daylight, twilight);
+            _sun.LightEnergy =
+                (.04f + daylight * 1.18f) * lighting.SunEnergyMultiplier * _smoothedSunVisibility;
+            _sun.ShadowEnabled = daylight > .22f && _smoothedSunVisibility > .34f;
         }
     }
 
@@ -272,11 +278,13 @@ public partial class WorldAtmosphere : Node
         _weatherProfile = normalized;
         _targetCloudCoverage = GetTargetCloudCoverage(normalized);
         _targetWeatherFog = GetTargetWeatherFogMultiplier(normalized);
+        _targetSunVisibility = RegionalLightingCatalog.GetWeatherSunVisibility(normalized);
 
         if (snap || !_weatherProfileInitialized)
         {
             _smoothedCloudCoverage = _targetCloudCoverage;
             _smoothedWeatherFog = _targetWeatherFog;
+            _smoothedSunVisibility = _targetSunVisibility;
         }
         _weatherProfileInitialized = true;
     }
@@ -292,6 +300,8 @@ public partial class WorldAtmosphere : Node
             _smoothedCloudCoverage, _targetCloudCoverage, delta);
         _smoothedWeatherFog = SmoothWeatherParameter(
             _smoothedWeatherFog, _targetWeatherFog, delta);
+        _smoothedSunVisibility = SmoothWeatherParameter(
+            _smoothedSunVisibility, _targetSunVisibility, delta);
     }
 
     public override void _ExitTree()

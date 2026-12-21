@@ -734,6 +734,20 @@ public partial class TestRunner : Node
             WorldAtmosphere.GetTargetCloudCoverage("rift_storm") >
                 WorldAtmosphere.GetTargetCloudCoverage("rain"),
             "weather_cloud_and_fog_profiles_transition_smoothly_without_visual_pops");
+        bool lightingCatalogValid = RegionalLightingCatalog.Validate(out string[] lightingIssues) &&
+            RegionalLightingCatalog.All.Count == 5 &&
+            RegionalLightingCatalog.Get("verdant_reach").DaySunColor !=
+                RegionalLightingCatalog.Get("frostveil").DaySunColor;
+        float clearSun = RegionalLightingCatalog.GetWeatherSunVisibility("clear");
+        float rainSun = RegionalLightingCatalog.GetWeatherSunVisibility("rain");
+        float stormSun = RegionalLightingCatalog.GetWeatherSunVisibility("rift_storm");
+        float eclipseSun = RegionalLightingCatalog.GetWeatherSunVisibility("eclipse");
+        Check(lightingCatalogValid && clearSun > rainSun && rainSun > stormSun &&
+            stormSun > eclipseSun && eclipseSun >= .1f &&
+            WorldAtmosphere.SmoothWeatherParameter(clearSun, stormSun, .25f) < clearSun,
+            "five_regions_have_distinct_dynamic_sun_tints_and_weather_dims_direct_sunlight_smoothly");
+        if (lightingIssues.Length > 0)
+            GD.PushError("[EOTR][REGIONAL_LIGHTING] " + string.Join(" | ", lightingIssues));
         weatherHost.Free();
 
         var invalidDamage = new DamageInfo(
