@@ -102,6 +102,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
                 SkipTransformationCinematic();
             Velocity = new Vector3(0, Velocity.Y, 0);
             MoveAndSlide();
+            _animationDriver.UpdateLocomotion(IsOnFloor(), 0f, Velocity.Y, delta);
             return;
         }
         else
@@ -123,7 +124,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             if (_abilityDashRemaining <= 0)
                 Velocity = new Vector3(0, Velocity.Y, 0);
             _animationDriver.UpdateLocomotion(IsOnFloor(),
-                new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
+                new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y, delta);
             GameState.Instance.PlayerPosition = GlobalPosition;
             GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
             return;
@@ -178,7 +179,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
 
         MoveAndSlide();
         _animationDriver.UpdateLocomotion(IsOnFloor(),
-            new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y);
+            new Vector2(Velocity.X, Velocity.Z).Length(), Velocity.Y, delta);
         GameState.Instance.PlayerPosition = GlobalPosition;
         GameState.Instance.PlayerRotation = GlobalBasis.GetRotationQuaternion();
     }
