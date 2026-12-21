@@ -113,7 +113,7 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
                          "RightLowerLeg", "RightFoot"):
             self.assertIn(contract, foot)
         self.assertIn("_footIk = new HeroFootIkController",player)
-        self.assertIn("_footIk.BindModel(model, this)",player)
+        self.assertIn("_footIk?.BindModel(model, this)",player)
         self.assertIn("_footIk?.Unbind()",player)
 
     def test_ci_generates_checks_and_copies_additive_movesets(self):
