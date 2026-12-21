@@ -641,6 +641,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 return false;
             if (!AddOriginalNavigationRegions(root, "verdant_reach"))
                 return false;
+            if (!ConfigureOutdoorStaticLighting(root, "verdant_reach"))
+                return false;
 
             string destination = GeneratedRegionsFolder + "EOTR_VerdantReach_Art.tscn";
             return SaveDerivedScene(root, destination);
@@ -713,6 +715,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (!AddOriginalInteriorKit(root, region.SourceFolder + interiorFile, region.Id))
                 return false;
             if (!AddOriginalNavigationRegions(root, region.Id))
+                return false;
+            if (!ConfigureOutdoorStaticLighting(root, region.Id))
                 return false;
 
             string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_Art.tscn";
@@ -816,6 +820,73 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         }
 
         return created;
+    }
+
+    /// <summary>
+    /// Adds a directional mobile LightmapGI bake target to the original LOD0
+    /// environment and landmark geometry. Far LODs remain real-time dynamic.
+    /// The node is saved with an explicit pending state until the editor GPU
+    /// baker writes its LightmapGIData resource.
+    /// </summary>
+    private static bool ConfigureOutdoorStaticLighting(Node3D regionRoot, string regionId)
+    {
+        Node3D? lod0 = regionRoot.GetNodeOrNull<Node3D>("LOD0_Original");
+        Node3D? landmarks = regionRoot.GetNodeOrNull<Node3D>("OriginalLandmarkArchitecture");
+        if (lod0 is null || landmarks is null)
+        {
+            GD.PushError($"Region '{regionId}' cannot configure outdoor LightmapGI without LOD0 and original landmarks.");
+            return false;
+        }
+
+        MeshInstance3D[] staticMeshes = FindDescendants<MeshInstance3D>(lod0)
+            .Concat(FindDescendants<MeshInstance3D>(landmarks))
+            .Where(mesh => mesh.Mesh is not null &&
+                mesh.HasMeta("eotr_static_lightmap_candidate") &&
+                mesh.GetMeta("eotr_static_lightmap_candidate").AsBool())
+            .ToArray();
+
+        if (staticMeshes.Length < 7)
+        {
+            GD.PushError(
+                $"Region '{regionId}' has insufficient validated static UV2 geometry for outdoor baking: " +
+                $"{staticMeshes.Length} meshes.");
+            return false;
+        }
+
+        foreach (MeshInstance3D mesh in staticMeshes)
+        {
+            mesh.Set("gi_mode", 1); // GI_MODE_STATIC
+            mesh.Set("gi_lightmap_texel_scale", 1.0f);
+        }
+
+        var lightmap = new LightmapGI
+        {
+            Name = "OutdoorLightmapGI",
+            Visible = true,
+            Directional = true,
+            Bounces = 2,
+            UseDenoiser = true,
+            TexelScale = 1.0f,
+            MaxTextureSize = 4096
+        };
+        lightmap.Set("quality", 1); // BAKE_QUALITY_MEDIUM
+        lightmap.Set("generate_probes_subdiv", 1); // GENERATE_PROBES_SUBDIV_4
+        lightmap.SetMeta("eotr_lightmap_region_id", regionId);
+        lightmap.SetMeta("eotr_lightmap_static_mesh_count", staticMeshes.Length);
+        lightmap.SetMeta("eotr_lightmap_uv2_validated", true);
+        lightmap.SetMeta("eotr_bake_status", "pending_editor_gpu_bake");
+        lightmap.SetMeta("eotr_bake_data_path",
+            $"res://scenes/generated/lightmaps/{regionId}_outdoor.lmbake");
+        regionRoot.AddChild(lightmap);
+        SetOwnerRecursively(lightmap, regionRoot);
+
+        regionRoot.SetMeta("eotr_outdoor_lightmap_node_count", 1);
+        regionRoot.SetMeta("eotr_outdoor_lightmap_static_mesh_count", staticMeshes.Length);
+        regionRoot.SetMeta("eotr_outdoor_lightmap_bake_required", true);
+        GD.Print(
+            $"[EOTR][LIGHTMAP] Region '{regionId}' prepared one outdoor directional LightmapGI " +
+            $"for {staticMeshes.Length} validated LOD0/landmark meshes; editor GPU bake pending.");
+        return true;
     }
 
     private static void ConfigureInteriorStaticLighting(
