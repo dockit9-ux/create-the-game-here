@@ -130,3 +130,15 @@ if __name__ == "__main__":
         self.assertIn("SceneTree.SignalName.ProcessFrame", cleanup)
         self.assertIn("SceneTree.SignalName.PhysicsFrame", cleanup)
         self.assertNotIn("populationHost.Free()", cleanup)
+
+    def test_original_rig_acceptance_awaits_server_cleanup_between_all_actor_scene_loads(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("private async Task<bool> TestOriginalRiggedActorScene(", runner)
+        self.assertEqual(runner.count("Check(await TestOriginalRiggedActorScene("), 3)
+        start = runner.index("private async Task<bool> TestOriginalRiggedActorScene(")
+        end = runner.index("private bool TestGeneratedHeroScene", start)
+        method = runner[start:end]
+        self.assertIn("host.QueueFree()", method)
+        self.assertIn("SceneTree.SignalName.ProcessFrame", method)
+        self.assertIn("SceneTree.SignalName.PhysicsFrame", method)
+        self.assertNotIn("host.Free()", method)
