@@ -38,17 +38,23 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("for cinematic_form,(entry_clip,reveal_clip) in FORM_CINEMATIC_CLIPS.items()",source)
         self.assertIn("transformation_keyframes",source)
 
-    def test_godot_acceptance_checks_only_the_active_form_cinematic_pair(self):
+    def test_every_hero_import_requires_all_eight_transformation_cinematic_clips(self):
         importer=(ROOT/"godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text()
         builder=(ROOT/"godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text()
         runner=(ROOT/"godot/Scripts/Tests/TestRunner.cs").read_text()
-        self.assertIn('requiredClipList.Add($"Transform_{form}_Entry")',importer)
-        self.assertIn('requiredClipList.Add($"Transform_{form}_Reveal")',importer)
-        self.assertIn(' $"Transform_{form}_Entry"',builder)
-        self.assertIn(' $"Transform_{form}_Reveal"',builder)
-        self.assertIn(' $"Transform_{form}_Entry"',runner)
-        self.assertIn(' $"Transform_{form}_Reveal"',runner)
-        self.assertNotIn("RequiredFormCinematicClips",importer)
+        self.assertIn("RequiredFormCinematicClips",importer)
+        self.assertIn("requiredClipList.AddRange(RequiredFormCinematicClips)",importer)
+        self.assertIn("string[] formCinematicClips",builder)
+        self.assertIn("string[] cinematicForms",runner)
+        self.assertIn("formCinematics=",runner)
+        self.assertIn("emptyFormCinematics.Length}/8",runner)
+        for form in ("RiftAwakening","WildheartAscension","AstralAscendant","RiftSovereign"):
+            self.assertIn(f'"Transform_{form}_Entry"',importer)
+            self.assertIn(f'"Transform_{form}_Reveal"',importer)
+            self.assertIn(f'"Transform_{form}_Entry"',builder)
+            self.assertIn(f'"Transform_{form}_Reveal"',builder)
+            self.assertIn(f'"Transform_{form}_Entry"',runner)
+            self.assertIn(f'"Transform_{form}_Reveal"',runner)
 
     def test_every_hero_file_authors_all_eight_form_specific_transformation_clips(self):
         source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()

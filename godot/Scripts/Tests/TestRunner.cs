@@ -1976,13 +1976,14 @@ public partial class TestRunner : Node
             string[] required = styles.SelectMany(style =>
                 Enumerable.Range(1, 3).Select(step => $"Weapon_{style}_Light_{step}")
                     .Append($"Weapon_{style}_Heavy")).ToArray();
-            // Godot imports the paired cinematic takes that belong to this
-            // form from its own combat FBX; the other forms are separate assets.
-            string[] requiredFormCinematics =
-            [
-                $"Transform_{form}_Entry",
-                $"Transform_{form}_Reveal"
-            ];
+            // Every hero FBX can be the source or destination form in any transformation.
+            string[] cinematicForms =
+                ["RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"];
+            string[] requiredFormCinematics = cinematicForms.SelectMany(cinematicForm => new[]
+            {
+                $"Transform_{cinematicForm}_Entry",
+                $"Transform_{cinematicForm}_Reveal"
+            }).ToArray();
 
             Dictionary<string, Animation> clips = [];
             foreach (AnimationPlayer player in players)
@@ -2020,7 +2021,7 @@ public partial class TestRunner : Node
             GD.Print($"[EOTR][WEAPON-FBX] {form}: players={players.Count}, " +
                 $"bones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
                 $"weaponClips={required.Length - missing.Length - empty.Length}/24, " +
-                $"formCinematics={requiredFormCinematics.Length - missingFormCinematics.Length - emptyFormCinematics.Length}/2, " +
+                $"formCinematics={requiredFormCinematics.Length - missingFormCinematics.Length - emptyFormCinematics.Length}/8, " +
                 $"footIK={footIkBound}, supportHandIK={supportHandIkBound}, modifiers={probeDriver.ProceduralIkModifierCount}/3, " +
                 $"missing=[{string.Join(", ", missing)}], empty=[{string.Join(", ", empty)}], " +
                 $"missingCinematics=[{string.Join(", ", missingFormCinematics)}]");
