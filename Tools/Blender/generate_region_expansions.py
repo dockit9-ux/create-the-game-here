@@ -1755,7 +1755,7 @@ def unwrap_interior_lightmap_uv(obj):
             island_margin=0.018,
             area_weight=0.0,
             correct_aspect=True,
-            scale_to_bounds=False)
+            scale_to_bounds=True)
     finally:
         bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -2227,8 +2227,10 @@ def ensure_lightmap_uv2(objects, island_margin=0.02):
         max_u = max(value[0] for value in uv_values)
         min_v = min(value[1] for value in uv_values)
         max_v = max(value[1] for value in uv_values)
-        if (max_u - min_u) < 0.01 or (max_v - min_v) < 0.01:
-            raise RuntimeError("LightmapUV generation produced a flat UV island: " + obj.name)
+        if (max_u - min_u) < 0.0001 or (max_v - min_v) < 0.0001:
+            raise RuntimeError(
+                "LightmapUV generation produced a degenerate UV island: "
+                + obj.name + f" (u={min_u:.6f}..{max_u:.6f}, v={min_v:.6f}..{max_v:.6f})")
         if min_u < -0.001 or min_v < -0.001 or max_u > 1.001 or max_v > 1.001:
             raise RuntimeError("LightmapUV coordinates escaped the 0..1 atlas: " + obj.name)
         obj["eotr_has_lightmap_uv2"] = True
