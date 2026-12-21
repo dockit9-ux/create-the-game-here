@@ -118,6 +118,9 @@ public static class RegionalInteriorComposer
         return true;
     }
 
+    /// <summary>Clear only the process-local shader handle after all owning scenes are gone.</summary>
+    public static void ClearRuntimeShaderCache() => _surfaceShader = null;
+
     public static Node3D? FindInterior(Node3D regionRoot, string locationId)
     {
         foreach (Node child in regionRoot.GetChildren())
