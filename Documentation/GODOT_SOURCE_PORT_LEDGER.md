@@ -165,3 +165,11 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Unity `WeaponDefinition.cs` is accepted. The Godot `CreateSafe` factory now preserves the six Unity attack timing defaults and the original finite-value bounds: windup [0,2] seconds, active [0.02,0.75] seconds, recovery [0,5] seconds, with safe fallback values for NaN/Infinity. Engine assertions cover the defaults and all six boundaries.
 - Current accepted Unity runtime parity: **7/86**; Unity Editor tool parity: **0/9**. The latest no-APK Godot CI run #50822728751 passed **321 tests / 0 failures**, imported all required region chunk scenes and exited cleanly.
 - This is per-file behavioral acceptance only; it does not close the complete campaign, authored audio, realistic final art, lightmap baking, phone QA, or the final release gate.
+
+
+## Additional per-file acceptance — menu builder, quest log and weapon definition (December 21, 2026)
+
+- `MainMenuSceneBuilder.cs` is accepted: authored Godot startup scene and controller have a headless runtime check for all eight menu actions, save-aware Continue state, Arabic/English text refresh and RTL/LTR layout, plus the original imported menu backdrop and opening-cinematic transition wiring. Godot run #50824805633 passed 322 gameplay/save checks.
+- `QuestLog.cs` and `WeaponDefinition.cs` are accepted from engine run #50823995250 (321/321). Their evidence and boundaries are recorded in `godot/metadata/unity_source_parity.json`.
+- Current counts: **7/86 Unity Runtime files** and **1/9 Unity Editor tools** accepted. Premium UI remains partial pending a licensed embedded Arabic font and device shaping checks; Android build tool remains pending until the final acceptance-gated export and device test.
+- Latest run #50824805633 still reports RendererDummy/ObjectDB/RID resources in use at shutdown. Test assertions pass and the process exits successfully, but native leak-free renderer shutdown is not yet accepted.

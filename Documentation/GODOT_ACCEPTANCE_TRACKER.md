@@ -386,3 +386,11 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 - Blender Additive Android Region Expansion run #50819325182 generated and preserved an additive 80-FBX region batch: 64 spatial LOD0 chunks, 12 HLOD meshes and four terrain/architecture collision meshes. The workflow verified 11 original Blender/FBX hashes remained unchanged.
 - Godot no-APK source validation run #50822728751 then built C#, imported the region/actor assets (including all 64 chunk PackedScenes), and passed **321 gameplay/save checks with zero failures**. Its Android-binary absence assertion passed. No APK was created.
 - The wider 17 release acceptance gates remain false until all art/audio/campaign/mobile/device requirements have evidence; this successful migration test run is not the final-game release sign-off.
+
+
+## Startup menu and per-file parity acceptance — December 21, 2026
+
+- Accepted Unity parity rows: **7/86 Runtime files** and **1/9 Editor tools**.
+- The Godot startup menu now has a dedicated engine test for save-aware Continue, all eight actions, language event refresh and RTL/LTR direction. The corresponding Unity editor tool `MainMenuSceneBuilder.cs` is accepted.
+- Godot source validation #50824805633 passed **322 tests / 0 failures**, including the menu runtime assertion and the 64 additive streamed region chunk scenes. Android export remains locked and no APK was created.
+- RendererDummy shutdown still reports native ObjectDB/resource/RID allocations; this is tracked and not represented as leak-free device acceptance.

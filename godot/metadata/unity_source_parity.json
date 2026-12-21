@@ -165,15 +165,15 @@
             "godot/Scripts/Systems/CombatTuning.cs",
             "godot/Scripts/Systems/CombatController.cs"
           ],
-          "parity_note": "Accepted after Godot 4.8 Mono runtime tests proved the original Unity attack timing defaults and all six finite-value bounds are retained by the Godot factory, while existing weapon-specific combat/animation tests validate the six weapon styles, attack windows, and runtime consumption of per-weapon windup/active/recovery values.",
-          "next_action": "No further action for the data definition source file; full combat balance, all enemy/boss encounters and device acceptance remain separate release gates.",
+          "parity_note": "Accepted after Godot 4.8 Mono runtime tests proved original Unity attack timing defaults and all six finite-value bounds are retained by the Godot factory; existing weapon-specific combat/animation tests validate six weapon styles, attack windows and runtime consumption of per-weapon timing.",
+          "next_action": "No further action for this data-definition source; full combat balance, enemy/boss encounter acceptance and device QA remain separate release gates.",
           "evidence": [
             "godot/Scripts/Core/GameCatalog.cs: WeaponDefinition record and CreateSafe factory with six timing parameters",
             "godot/Scripts/Tests/TestRunner.cs: unity_weapon_definition_uses_original_default_attack_timing_values",
             "godot/Scripts/Tests/TestRunner.cs: unity_weapon_definition_invalid_configuration_is_clamped_in_godot_data_factory",
-            "tests/test_weapon_definition_parity.py: direct Unity ConfigureAttackTiming vs Godot CreateSafe bounds/default regression",
+            "tests/test_weapon_definition_parity.py: direct Unity ConfigureAttackTiming vs Godot CreateSafe defaults and bounds",
             "tests/test_weapon_specific_combat.py and tests/test_godot_weapon_animation_mapping.py: category-specific attack behavior, timing windows and animation resolution",
-            "Godot no-APK CI run 50822728751: GODOT_TESTS_PASSED=321, GODOT_TESTS_FAILED=0, clean process exit"
+            "Godot no-APK CI run 50823995250: GODOT_TESTS_PASSED=321, GODOT_TESTS_FAILED=0, clean process exit"
           ]
         },
         {
@@ -425,7 +425,7 @@
             "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_journal_lists_completed_quests_in_arabic_and_english",
             "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_displays_bilingual_empty_state_without_active_or_completed_quests",
             "godot/Scripts/Tests/TestRunner.cs: multi_objective_completion_auto_claims_and_persists_completed_quest, unity_quest_log_rejects_a_second_manual_reward_claim, completed_quest_cannot_repeat",
-            "Godot no-APK CI run 50822728751: GODOT_TESTS_PASSED=321, GODOT_TESTS_FAILED=0, clean process exit"
+            "Godot no-APK CI run 50823995250: GODOT_TESTS_PASSED=321, GODOT_TESTS_FAILED=0, clean process exit"
           ]
         },
         {
@@ -1083,17 +1083,19 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/UI/MainMenuController.cs",
             "godot/scenes/main_menu.tscn"
           ],
-          "parity_note": "Unity startup scene generation/build-index ordering is replaced by authored Godot main_menu.tscn and opening_cinematic.tscn, configured as Godot main scene, with save-slot-aware Continue/Load/New Game and opening cinematic transition.",
-          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "parity_note": "Accepted after the Unity startup-scene builder was replaced by an authored Godot main_menu.tscn and MainMenuController, with runtime validation of Continue/New Game/Load/Save Slot/Settings/Language/Credits/Exit controls, save-aware Continue state, dynamic Arabic/English text refresh, RTL/LTR layout changes, the original 3D hero/region backdrop, and the opening-cinematic scene transition wiring.",
+          "next_action": "No further action for the startup menu builder; final licensed font shaping, complete accessibility checks and physical Android layout acceptance remain under the separate Premium UI/mobile release gates.",
           "evidence": [
-            "tests/test_unity_editor_tool_migration.py::test_main_menu_scene_builder_is_replaced_by_authored_godot_startup_scenes compares Unity startup builder and Godot scene/control routing.",
-            "godot/scenes/main_menu.tscn and godot/scenes/opening_cinematic.tscn are authored scene files.",
-            "MainMenuController routes New Game to opening_cinematic.tscn; OpeningCinematic routes to gameplay.tscn."
+            "godot/scenes/main_menu.tscn and godot/Scripts/UI/MainMenuController.cs",
+            "godot/Scripts/Tests/TestRunner.cs: unity_main_menu_builder_replacement_instantiates_all_save_settings_language_and_navigation_controls",
+            "godot/Scripts/UI/MainMenuBackdrop.cs: original imported Verdant Reach and Rift Awakening menu assets",
+            "tests/test_unity_editor_tool_migration.py::test_main_menu_scene_builder_is_replaced_by_authored_godot_startup_scenes",
+            "Godot no-APK CI run 50824805633: GODOT_TESTS_PASSED=322, GODOT_TESTS_FAILED=0; main-menu runtime assertion passed"
           ]
         },
         {
