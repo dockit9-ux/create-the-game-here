@@ -221,6 +221,14 @@ public partial class TestRunner : Node
 
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
+        Check(NarrativeChoiceCatalog.Validate(out string narrativeChoiceFailure) &&
+            NarrativeChoiceCatalog.Choices.Count == 5,
+            "five_regional_narrative_choices_are_bilingual_and_linked_to_the_current_npc_quest_catalog");
+        Check(CampaignConsequenceCatalog.Validate(out string campaignConsequenceFailure) &&
+            TestCampaignChoiceRoutes(),
+            "five_regional_decisions_resolve_to_restoration_balance_and_containment_endings_only_when_complete");
+        Check(TestNarrativeChoiceSnapshotPersistence(),
+            "regional_campaign_choices_restore_only_after_their_unlocking_story_quest_and_remain_in_the_journal");
         AudioManager? audioManager = AudioManager.Instance;
         Check(audioManager is not null &&
             audioManager.HasProceduralAudio &&
@@ -4587,6 +4595,80 @@ public partial class TestRunner : Node
             state.CurrentRegion = previousRegion;
             state.QualityPreset = previousPreset;
             state.NotifySettingsChanged();
+        }
+    }
+
+    private static bool TestCampaignChoiceRoutes()
+    {
+        IReadOnlyList<NarrativeChoiceDefinition> choices = NarrativeChoiceCatalog.Choices;
+        if (choices.Count != 5)
+            return false;
+
+        var restoration = choices.ToDictionary(
+            choice => choice.Id, choice => choice.First.Id, StringComparer.Ordinal);
+        var containment = choices.ToDictionary(
+            choice => choice.Id, choice => choice.Second.Id, StringComparer.Ordinal);
+        var mixed = choices.ToDictionary(
+            choice => choice.Id,
+            choice => choices.IndexOf(choice) < 3 ? choice.First.Id : choice.Second.Id,
+            StringComparer.Ordinal);
+        var partial = choices.Take(4).ToDictionary(
+            choice => choice.Id, choice => choice.First.Id, StringComparer.Ordinal);
+
+        return CampaignConsequenceCatalog.Resolve(restoration).Route == CampaignEndingRoute.Restoration &&
+            CampaignConsequenceCatalog.Resolve(containment).Route == CampaignEndingRoute.Containment &&
+            CampaignConsequenceCatalog.Resolve(mixed).Route == CampaignEndingRoute.Balance &&
+            CampaignConsequenceCatalog.Resolve(partial).Route == CampaignEndingRoute.Unresolved &&
+            !CampaignConsequenceCatalog.Resolve(partial).HasAllFiveDecisions;
+    }
+
+    private bool TestNarrativeChoiceSnapshotPersistence()
+    {
+        QuestService quests = QuestService.Instance;
+        QuestSnapshot previous = quests.Capture();
+        IReadOnlyList<NarrativeChoiceDefinition> choices = NarrativeChoiceCatalog.Choices;
+        if (choices.Count < 2)
+            return false;
+
+        NarrativeChoiceDefinition unlocked = choices[0];
+        NarrativeChoiceDefinition locked = choices[1];
+        try
+        {
+            quests.Restore(new QuestSnapshot
+            {
+                ActiveQuests = new(StringComparer.Ordinal),
+                CompletedQuests = [unlocked.UnlockQuestId],
+                SignalHistory = new(StringComparer.Ordinal),
+                StoryChoices = new(StringComparer.Ordinal)
+                {
+                    [unlocked.Id] = unlocked.First.Id,
+                    [locked.Id] = locked.Second.Id,
+                    ["choice.invalid"] = "not_an_option"
+                }
+            });
+
+            bool prerequisiteFilteringWorks =
+                quests.StoryChoices.Count == 1 &&
+                quests.StoryChoices.TryGetValue(unlocked.Id, out string? savedOption) &&
+                savedOption == unlocked.First.Id;
+
+            QuestSnapshot roundTrip = quests.Capture();
+            quests.StoryChoices.Clear();
+            quests.Restore(roundTrip);
+            IReadOnlyList<string> journal = quests.GetJournalLines(english: false);
+            bool savedChoiceAppearsInJournal =
+                journal.Contains(unlocked.NameAr) &&
+                journal.Contains("  " + unlocked.First.LabelAr) &&
+                journal.Any(line => line.Contains("1/5", StringComparison.Ordinal));
+
+            return prerequisiteFilteringWorks &&
+                quests.StoryChoices.Count == 1 &&
+                quests.StoryChoices.GetValueOrDefault(unlocked.Id) == unlocked.First.Id &&
+                savedChoiceAppearsInJournal;
+        }
+        finally
+        {
+            quests.Restore(previous);
         }
     }
 
