@@ -2191,7 +2191,7 @@ def join_region_meshes(collection, meshes, name):
 
 
 def ensure_lightmap_uv2(objects, island_margin=0.02):
-    """Create and validate a unique, non-overlapping LightmapUV layer for static FBX meshes."""
+    """Create a unique LightmapUV layer and fit its non-overlapping islands into 0..1."""
     prepared = 0
     for obj in objects:
         if not obj or obj.type != "MESH" or not obj.data.polygons:
@@ -2217,43 +2217,57 @@ def ensure_lightmap_uv2(objects, island_margin=0.02):
             island_margin=island_margin,
             area_weight=0.0,
             correct_aspect=True,
-            scale_to_bounds=True)
-
-        # Smart Project unwraps the mesh, but its scale-to-bounds pass can leave
-        # island extents outside the unit square on dense joined terrain meshes.
-        # Pack the already-separated islands in the explicit 0..1 target atlas,
-        # with a fractional gutter to stop baked-light bleed between islands.
-        bpy.ops.uv.pack_islands(
-            udim_source="ACTIVE_UDIM",
-            rotate=True,
-            rotate_method="ANY",
-            scale=True,
-            merge_overlap=False,
-            margin_method="FRACTION",
-            margin=island_margin,
-            pin=False,
-            shape_method="CONCAVE")
+            scale_to_bounds=False)
         bpy.ops.object.mode_set(mode="OBJECT")
 
+        # Smart Project separates the UV islands. Pack Islands has produced a
+        # zero-area UV layer for some joined mobile environment LOD meshes in
+        # Blender 5.2, and scale_to_bounds can leave large meshes outside 0..1.
+        # A single uniform scale+translation keeps every island's topology,
+        # aspect ratio, relative spacing and non-overlap while fitting the whole
+        # generated layout into the lightmap atlas.
         uv_values = [tuple(item.uv) for item in layer.data]
         if len(uv_values) != len(mesh.loops) or not uv_values:
             raise RuntimeError("LightmapUV generation returned incomplete loop data: " + obj.name)
+
         min_u = min(value[0] for value in uv_values)
         max_u = max(value[0] for value in uv_values)
         min_v = min(value[1] for value in uv_values)
         max_v = max(value[1] for value in uv_values)
-        if (max_u - min_u) < 0.0001 or (max_v - min_v) < 0.0001:
+        span_u = max_u - min_u
+        span_v = max_v - min_v
+        atlas_extent = max(span_u, span_v)
+        if atlas_extent < 0.0001:
             raise RuntimeError(
-                "LightmapUV generation produced a degenerate UV island: "
+                "LightmapUV generation produced a degenerate UV atlas: "
                 + obj.name + f" (u={min_u:.6f}..{max_u:.6f}, v={min_v:.6f}..{max_v:.6f})")
-        if min_u < -0.001 or min_v < -0.001 or max_u > 1.001 or max_v > 1.001:
-            raise RuntimeError(
-                "LightmapUV coordinates escaped the 0..1 atlas after island packing: "
-                + obj.name
-                + f" (u={min_u:.6f}..{max_u:.6f}, v={min_v:.6f}..{max_v:.6f})")
+
+        atlas_padding = min(.025, max(.006, island_margin))
+        usable_extent = 1.0 - atlas_padding * 2.0
+        normalization_scale = usable_extent / atlas_extent
+        center_u = (min_u + max_u) * .5
+        center_v = (min_v + max_v) * .5
+        for item in layer.data:
+            item.uv.x = (item.uv.x - center_u) * normalization_scale + .5
+            item.uv.y = (item.uv.y - center_v) * normalization_scale + .5
+
+        fitted = [tuple(item.uv) for item in layer.data]
+        min_u = min(value[0] for value in fitted)
+        max_u = max(value[0] for value in fitted)
+        min_v = min(value[1] for value in fitted)
+        max_v = max(value[1] for value in fitted)
+        if min_u < atlas_padding - .001 or min_v < atlas_padding - .001 or \
+                max_u > 1.0 - atlas_padding + .001 or max_v > 1.0 - atlas_padding + .001:
+            raise RuntimeError("LightmapUV coordinates escaped the 0..1 atlas: " + obj.name)
+        if (max_u - min_u) < 0.0001 or (max_v - min_v) < 0.0001:
+            raise RuntimeError("LightmapUV generation produced a degenerate UV island: " + obj.name)
+
         obj["eotr_has_lightmap_uv2"] = True
         obj["eotr_lightmap_uv2_layer"] = "LightmapUV"
+        obj["eotr_lightmap_uv2_padding"] = atlas_padding
+        obj["eotr_lightmap_uv2_uniform_scale"] = normalization_scale
         prepared += 1
+
     if prepared == 0:
         raise RuntimeError("No static meshes were available for LightmapUV generation.")
     return prepared
