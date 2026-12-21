@@ -42,6 +42,11 @@ public partial class AudioManager : Node
     [
         "ui_confirm", "ui_back", "sword_light", "sword_heavy", "hit",
         "critical", "dodge", "parry", "ability", "transformation",
+        "dual_blades_light", "dual_blades_heavy",
+        "greatsword_light", "greatsword_heavy",
+        "spear_thrust", "spear_heavy",
+        "bow_release", "bow_heavy",
+        "energy_weapon_light", "energy_weapon_heavy",
         "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery"
     ];
 
@@ -275,6 +280,42 @@ public partial class AudioManager : Node
         voice.Pan = Math.Clamp(pan, -1f, 1f);
         voice.Active = true;
         return true;
+    }
+
+    /// <summary>
+    /// Plays an authored, weapon-family-specific original procedural attack cue.
+    /// Combo steps add a subtle gain and stereo accent without changing timing.
+    /// </summary>
+    public bool PlayWeaponAttack(
+        string weaponStyle,
+        bool heavy,
+        int comboStep,
+        float gain = 1f)
+    {
+        string cueId = (weaponStyle, heavy) switch
+        {
+            ("single_sword", false) => "sword_light",
+            ("single_sword", true) => "sword_heavy",
+            ("dual_blades", false) => "dual_blades_light",
+            ("dual_blades", true) => "dual_blades_heavy",
+            ("greatsword", false) => "greatsword_light",
+            ("greatsword", true) => "greatsword_heavy",
+            ("spear", false) => "spear_thrust",
+            ("spear", true) => "spear_heavy",
+            ("bow", false) => "bow_release",
+            ("bow", true) => "bow_heavy",
+            ("energy_weapon", false) => "energy_weapon_light",
+            ("energy_weapon", true) => "energy_weapon_heavy",
+            _ => heavy ? "sword_heavy" : "sword_light"
+        };
+
+        int safeComboStep = Math.Clamp(comboStep, 1, 3);
+        float comboAccent = 1f + (safeComboStep - 1) * .055f;
+        float stereoAccent = (safeComboStep - 2) * .10f;
+        return PlayOneShot(
+            cueId,
+            Math.Clamp(gain * comboAccent, 0f, 2.5f),
+            Math.Clamp(stereoAccent, -.15f, .15f));
     }
 
     public void SetMusicState(string state, float fadeSeconds = 2f)
@@ -592,6 +633,21 @@ public partial class AudioManager : Node
         _cueSamples["ui_back"] = CreateSweep(.11f, 540f, 310f, .13f, .015f, .68f);
         _cueSamples["sword_light"] = CreateSweep(.19f, 720f, 145f, .21f, .46f, .8f);
         _cueSamples["sword_heavy"] = CreateSweep(.34f, 230f, 52f, .32f, .58f, .94f);
+        // Paired high-frequency cuts give dual blades a fast, airy signature.
+        _cueSamples["dual_blades_light"] = CreateSweep(.135f, 1320f, 310f, .15f, .88f, .78f);
+        _cueSamples["dual_blades_heavy"] = CreateSweep(.255f, 610f, 86f, .34f, .68f, .90f);
+        // Broad low-register transients emphasize the mass of the greatsword.
+        _cueSamples["greatsword_light"] = CreateSweep(.245f, 470f, 68f, .54f, .40f, .92f);
+        _cueSamples["greatsword_heavy"] = CreateSweep(.49f, 205f, 34f, .72f, .62f, 1f);
+        // A rising, narrow spear transient contrasts with the short heavy impact.
+        _cueSamples["spear_thrust"] = CreateSweep(.175f, 255f, 1660f, .40f, .60f, .82f);
+        _cueSamples["spear_heavy"] = CreateSweep(.315f, 325f, 78f, .56f, .52f, .92f);
+        // Bow cues have a taut string snap and a brighter charged release.
+        _cueSamples["bow_release"] = CreateSweep(.155f, 1180f, 460f, .20f, .86f, .82f);
+        _cueSamples["bow_heavy"] = CreateSweep(.285f, 620f, 1880f, .28f, .70f, .94f);
+        // Energy weapons layer a sustained harmonic rise over a restrained noise bed.
+        _cueSamples["energy_weapon_light"] = CreateSweep(.255f, 145f, 1320f, .82f, .16f, .80f);
+        _cueSamples["energy_weapon_heavy"] = CreateSweep(.68f, 58f, 940f, .88f, .25f, .98f);
         _cueSamples["hit"] = CreateSweep(.13f, 155f, 42f, .38f, .66f, .9f);
         _cueSamples["critical"] = CreateSweep(.31f, 1120f, 180f, .28f, .35f, .9f);
         _cueSamples["dodge"] = CreateSweep(.18f, 820f, 210f, .24f, .44f, .65f);
