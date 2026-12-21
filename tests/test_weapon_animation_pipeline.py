@@ -1,0 +1,41 @@
+import ast
+import unittest
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+
+class WeaponAnimationPipelineTests(unittest.TestCase):
+    def test_runtime_selects_weapon_and_combo_specific_clips(self):
+        driver=(ROOT/"godot/Scripts/Actors/HeroAnimationDriver.cs").read_text()
+        player=(ROOT/"godot/Scripts/Actors/PlayerCharacter.cs").read_text()
+        combat=(ROOT/"godot/Scripts/Systems/CombatController.cs").read_text()
+        self.assertIn("BuildWeaponAttackClipName",driver)
+        self.assertIn('["energy_weapon"] = "EnergyWeapon"',driver)
+        self.assertIn("_animationDriver.PlayWeaponAttack(weaponStyle, heavy, comboStep)",player)
+        self.assertIn("_owner.PlayCombatAction(weapon.Style, heavy, _comboStep)",combat)
+
+    def test_godot_art_import_rejects_missing_weapon_clips(self):
+        importer=(ROOT/"godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text()
+        builder=(ROOT/"godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text()
+        self.assertIn("RequiredWeaponClips",importer)
+        self.assertIn("weaponMovesetClips",builder)
+        self.assertIn("Weapon_EnergyWeapon_Heavy",builder)
+
+    def test_blender_generator_is_syntax_valid_and_preserves_source(self):
+        source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()
+        ast.parse(source)
+        for style in ("SingleSword","DualBlades","Greatsword","Spear","Bow","EnergyWeapon"):
+            self.assertIn(style,source)
+        self.assertIn("master_hash",source)
+        self.assertIn("EOTR_WeaponMoveset_Source.blend",source)
+        self.assertIn("len(clips)!=43",source.replace(" ",""))
+
+    def test_ci_generates_checks_and_copies_additive_movesets(self):
+        workflow=(ROOT/".github/workflows/blender-region-expansion.yml").read_text()
+        self.assertIn("generate_weapon_movesets.py",workflow)
+        self.assertIn("EOTR_WeaponMoveset_Manifest.json",workflow)
+        self.assertIn("godot/art/characters_combat",workflow)
+        self.assertIn("EOTR_WeaponMoveset_Source.blend",workflow)
+        self.assertIn("EOTR_WEAPON_MOVESETS_OK",workflow)
+
+if __name__=="__main__": unittest.main()
