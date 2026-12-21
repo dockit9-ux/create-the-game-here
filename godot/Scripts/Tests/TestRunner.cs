@@ -2802,8 +2802,8 @@ public partial class TestRunner : Node
                     glow is not null && glow.LightEnergy > 0f && !glow.ShadowEnabled;
                 bool configured =
                     material is not null &&
-                    Math.Abs(material.GetShaderParameter("flow_speed").AsSingle() - 1.35f) < .001f &&
-                    Math.Abs(material.GetShaderParameter("glow_strength").AsSingle() - 1.8f) < .001f;
+                    Math.Abs(material.GetShaderParameter("flow_speed").As<float>() - 1.35f) < .001f &&
+                    Math.Abs(material.GetShaderParameter("glow_strength").As<float>() - 1.8f) < .001f;
                 if (configured)
                     auraColors.Add(material!.GetShaderParameter("portal_color").AsColor());
 
