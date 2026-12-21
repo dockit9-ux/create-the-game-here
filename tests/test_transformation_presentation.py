@@ -172,5 +172,22 @@ class TransformationPresentationTests(unittest.TestCase):
         self.assertIn("public float DamageMultiplier => currentForm != null ? currentForm.DamageMultiplier : 1f", source)
 
 
+    def test_godot_transformations_use_four_distinct_original_audio_motifs(self):
+        audio = (ROOT / "godot/Scripts/Systems/AudioManager.cs").read_text(encoding="utf-8")
+        player = (ROOT / "godot/Scripts/Actors/PlayerCharacter.cs").read_text(encoding="utf-8")
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
+        for cue in (
+            "transform_rift_awakening",
+            "transform_wildheart",
+            "transform_astral",
+            "transform_sovereign",
+        ):
+            self.assertIn(f'"{cue}"', audio)
+            self.assertIn(f'_cueSamples["{cue}"] = CreateSweep', audio)
+        self.assertIn("GetTransformationCueId(string formId)", audio)
+        self.assertIn("BeginTransformationCinematic(target, 6f)", player)
+        self.assertIn("AvailableCueCount == 19", runner)
+
+
 if __name__ == "__main__":
     unittest.main()
