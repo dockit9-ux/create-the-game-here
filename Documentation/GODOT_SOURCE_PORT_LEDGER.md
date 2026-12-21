@@ -198,3 +198,10 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Shutdown still reports RendererDummy/ObjectDB/RID allocations. The no-APK CI pass is not evidence of leak-free native shutdown or sustained device performance; memory/thermal/battery validation remains open.
 - The physical Realme X2 Pro Arabic UI and overall device acceptance have not been performed. No APK was exported by this run.
 - Overall release gate stays locked: all 17 acceptance gates remain false until individual content, parity, art, audio, performance and device evidence is complete.
+
+
+## NavigationServer static-bake and path fixture — runtime verified (December 21, 2026)
+
+- Godot run #50847996303 verified an asynchronous/runtime NavigationServer integration fixture: 2 baked polygons, post-bake map and region iteration advances, active map, registered/enabled region, matching .50/.25 m rasterizer cells, map ownership of the sample, a 12 m three-point path and a valid NavigationAgent3D path.
+- Overall Godot gameplay/save acceptance: 325 passed / 0 failed, with no Android package produced.
+- This closes the synthetic navigation API/bake regression only. Actual region terrain, world traversal and interior/NPC navigation remain pending and must be measured separately.

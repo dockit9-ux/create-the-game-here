@@ -426,3 +426,11 @@ The premium UI source row is **partial**: Noto Sans Arabic is embedded under SIL
 - The no-APK run still reports RendererDummy process-shutdown allocations: 1,834 ObjectDB instances, 965 resources and the logged dummy renderer RIDs. These are not marked resolved or leak-free; actual renderer/device memory, performance and thermal testing remain open.
 - Physical Android acceptance remains pending: contextual Arabic shaping, mixed-script line wrapping, caret position, clipping, safe areas and screenshots must still be verified on the Realme X2 Pro. No APK was produced and no phone test is claimed.
 - The release manifest remains `release_ready: false`; all 17 master release gates remain open until their own evidence is attached.
+
+
+## NavigationServer bake/path acceptance fixture — Godot 4.8 verified (December 21, 2026)
+
+- Godot source-validation run #50847996303 passed the runtime navigation fixture after the navigation map and region synchronization diagnostics were added.
+- Evidence: NavigationMesh baked 2 walkable polygons; map iteration advanced from 0 to 2; region iteration advanced from 0 to 1; the region RID was registered and enabled on the active World3D map; map rasterizer cell size/height matched the mesh (.50/.25 m); the merged map owned its region sample; a three-point 12 m path was returned; NavigationAgent3D returned a valid three-point path.
+- The fixture passed within the **325/325** Godot gameplay/save assertion run. No APK was exported.
+- Scope boundary: this proves the Godot 4.8 static-geometry bake/map-query/path API contract on a controlled floor. It does not yet accept the five imported world regions, bridges/stairs, cliffs, cave/interior navmeshes, off-mesh links, NPC route quality or navigation-bake cost on Realme X2 Pro. Those remain open under the five-region world gate.
