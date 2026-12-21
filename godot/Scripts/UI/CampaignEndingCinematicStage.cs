@@ -264,8 +264,8 @@ public partial class CampaignEndingCinematicStage : Control
             }
         }
 
-        StringName[] clips = animationPlayer.GetAnimationList();
-        if (clips.Length > 0)
+        var clips = animationPlayer.GetAnimationList();
+        if (clips.Count > 0)
             animationPlayer.Play(clips[0]);
     }
 
