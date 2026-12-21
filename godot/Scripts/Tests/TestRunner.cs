@@ -1213,6 +1213,9 @@ public partial class TestRunner : Node
         Check(await TestFinalBossWaitsForAllFiveCampaignDecisions(),
             "rift_sovereign_remains_sealed_and_immune_until_the_fifth_permanent_decision_then_awakens_with_the_final_campaign_profile");
 
+        Check(TestCampaignEndingUnlockRequiresFinalBossVictory(),
+            "all_five_decisions_alone_do_not_unlock_the_ending_until_rift_sovereign_is_defeated_and_the_presented_flag_prevents_duplicate_endings");
+
         Check(await TestCampaignEndingCinematicStage(),
             "each_campaign_ending_reuses_the_original_selected_hero_rift_sovereign_and_citadel_models_in_a_route_tinted_mobile_3d_epilogue");
 
@@ -5584,6 +5587,72 @@ public partial class TestRunner : Node
             state.CurrentRegion = previousRegion;
             state.QualityPreset = previousPreset;
             state.NotifySettingsChanged();
+        }
+    }
+
+    private bool TestCampaignEndingUnlockRequiresFinalBossVictory()
+    {
+        WorldService world = WorldService.Instance;
+        QuestService quests = QuestService.Instance;
+        WorldSnapshot originalWorld = world.Capture();
+        QuestSnapshot originalQuests = quests.Capture();
+
+        int endingEvents = 0;
+        CampaignConsequenceOutcome? announcedOutcome = null;
+        Action<CampaignConsequenceOutcome> observer = outcome =>
+        {
+            endingEvents++;
+            announcedOutcome = outcome;
+        };
+        quests.CampaignEndingUnlocked += observer;
+
+        try
+        {
+            quests.StoryChoices = NarrativeChoiceCatalog.Choices.ToDictionary(
+                choice => choice.Id,
+                choice => choice.First.Id,
+                StringComparer.Ordinal);
+            world.CompletedBosses = new HashSet<string>(StringComparer.Ordinal);
+            world.PersistentFlags = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+            // Five permanent decisions describe the ending route, but they do
+            // not themselves finish the campaign while the Sovereign survives.
+            quests.NotifyFinalBossDefeated();
+            bool sealedUntilFinalBoss =
+                endingEvents == 0 &&
+                !world.HasPersistentFlag("campaign.ending.unlocked") &&
+                !world.HasPersistentFlag("campaign.route.restoration");
+
+            world.CompletedBosses.Add("boss.rift_sovereign");
+            quests.NotifyFinalBossDefeated();
+            bool finalVictoryPublishesEnding =
+                endingEvents == 1 &&
+                announcedOutcome is { HasAllFiveDecisions: true, Route: CampaignEndingRoute.Restoration } &&
+                world.HasPersistentFlag("campaign.route.restoration") &&
+                world.HasPersistentFlag("campaign.ending.unlocked");
+
+            // Once the HUD records that the ending was presented, re-checking
+            // the defeated boss must not publish a duplicate ending event.
+            world.SetPersistentFlag("campaign.ending.presented");
+            quests.NotifyFinalBossDefeated();
+            bool presentedEndingIsNotRepeated =
+                endingEvents == 1 &&
+                world.HasPersistentFlag("campaign.ending.presented");
+
+            return sealedUntilFinalBoss &&
+                finalVictoryPublishesEnding &&
+                presentedEndingIsNotRepeated;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][CAMPAIGN_TEST] Final ending unlock contract failed: " + exception);
+            return false;
+        }
+        finally
+        {
+            quests.CampaignEndingUnlocked -= observer;
+            quests.Restore(originalQuests);
+            world.Restore(originalWorld);
         }
     }
 
