@@ -200,7 +200,7 @@ public partial class RegionalNavigationBuilder : Node3D
         {
             if (collision.Shape is ConcavePolygonShape3D concave)
             {
-                PackedVector3Array faces = concave.GetFaces();
+                Vector3[] faces = concave.GetFaces();
                 if (faces.Length >= 3)
                 {
                     _sourceGeometryData!.AddFaces(faces, nodeToRegion);
