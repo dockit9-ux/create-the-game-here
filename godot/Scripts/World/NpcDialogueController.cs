@@ -24,6 +24,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private Button? _acceptButton;
     private Button? _declineButton;
     private Button? _closeButton;
+    private Button? _choicePrimaryButton;
+    private Button? _choiceSecondaryButton;
 
     private NpcDefinition? _currentNpc;
     private PlayerCharacter? _player;
@@ -31,6 +33,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
     private bool _usingCompletedQuestDialogue;
     private string _offeredQuestId = "";
     private bool _offeringQuest;
+    private bool _offeringStoryChoice;
+    private NarrativeChoiceDefinition? _offeredStoryChoice;
     private bool _showingResult;
     private bool _treeWasPaused;
     private OriginalActorVisual? _actorVisual;
@@ -115,6 +119,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _lineIndex = 0;
         _offeringQuest = false;
         _offeredQuestId = "";
+        _offeringStoryChoice = false;
+        _offeredStoryChoice = null;
         _showingResult = false;
         _treeWasPaused = tree.Paused;
 
@@ -140,9 +146,20 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         get
         {
             if (_currentNpc is null) return Array.Empty<DialogueLine>();
-            if (_usingCompletedQuestDialogue && _currentNpc.CompletionDialogue.Count > 0)
-                return _currentNpc.CompletionDialogue;
-            return _currentNpc.Dialogue;
+            IReadOnlyList<DialogueLine> source = _usingCompletedQuestDialogue &&
+                _currentNpc.CompletionDialogue.Count > 0
+                ? _currentNpc.CompletionDialogue
+                : _currentNpc.Dialogue;
+
+            if (!_usingCompletedQuestDialogue ||
+                !NarrativeChoiceCatalog.TryGetRecordedAftermath(
+                    _currentNpc.Id, QuestService.Instance.StoryChoices, out DialogueLine aftermath))
+                return source;
+
+            var expanded = new List<DialogueLine>(source.Count + 1);
+            foreach (DialogueLine line in source) expanded.Add(line);
+            expanded.Add(aftermath);
+            return expanded;
         }
     }
 
@@ -184,6 +201,17 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _offeredQuestId = ResolvePendingNpcQuest();
         return !string.IsNullOrWhiteSpace(_offeredQuestId) &&
             QuestService.Instance.CanAccept(_offeredQuestId);
+    }
+
+    private bool CanOfferStoryChoice()
+    {
+        _offeredStoryChoice = null;
+        return _usingCompletedQuestDialogue && _currentNpc is not null &&
+            NarrativeChoiceCatalog.TryGetPending(
+                _currentNpc.Id,
+                QuestService.Instance.CompletedQuests,
+                QuestService.Instance.StoryChoices,
+                out _offeredStoryChoice);
     }
 
     private string GetQuestFlowHint()
@@ -235,13 +263,15 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _nextButton!.Visible = false;
         _acceptButton!.Visible = false;
         _declineButton!.Visible = false;
+        _choicePrimaryButton!.Visible = false;
+        _choiceSecondaryButton!.Visible = false;
         _closeButton!.Visible = true;
         _closeButton.Text = LocaleService.Instance.CurrentLocale == "en" ? "Close" : "إغلاق";
     }
 
     private void AdvanceDialogue()
     {
-        if (!IsDialogueActive || _offeringQuest || _showingResult) return;
+        if (!IsDialogueActive || _offeringQuest || _offeringStoryChoice || _showingResult) return;
 
         // The first tap completes the current sentence; a second tap advances the story.
         if (_dialogueTyping)
@@ -254,6 +284,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _lineIndex++;
         if (_lineIndex < ActiveLines.Count)
         {
+            RefreshDialogueInterface();
+            return;
+        }
+
+        if (CanOfferStoryChoice())
+        {
+            _offeringStoryChoice = true;
             RefreshDialogueInterface();
             return;
         }
@@ -291,6 +328,27 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
                 ? "This chapter is not available yet. Review its prerequisites in the journal."
                 : "هذا الفصل غير متاح بعد. راجع متطلباته في سجل المهمات.");
         _offeringQuest = false;
+        ShowDialogueResult(result);
+    }
+
+    private void ResolveStoryChoice(string optionId)
+    {
+        if (!IsDialogueActive || !_offeringStoryChoice || _offeredStoryChoice is null)
+            return;
+
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        bool recorded = QuestService.Instance.TryRecordStoryChoice(
+            _offeredStoryChoice.Id, optionId, out NarrativeChoiceOption? option);
+        _offeringStoryChoice = false;
+        _offeredStoryChoice = null;
+
+        string result = recorded && option is not null
+            ? (english
+                ? option.AftermathEn + "\\n\\nDecision recorded. Its reward and later dialogue are now saved."
+                : option.AftermathAr + "\\n\\nتم حفظ القرار ومكافأته وأثره في الحوارات اللاحقة.")
+            : (english
+                ? "This decision is no longer available. Your previous story choice remains unchanged."
+                : "لم يعد هذا القرار متاحاً. بقي اختيارك السابق محفوظاً دون تغيير.");
         ShowDialogueResult(result);
     }
 
@@ -407,10 +465,16 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _acceptButton = MakeButton("قبول المهمة", AcceptQuest);
         _declineButton = MakeButton("رفض", CloseDialogue);
         _closeButton = MakeButton("إغلاق", CloseDialogue);
+        _choicePrimaryButton = MakeButton("الاختيار الأول", () =>
+            ResolveStoryChoice(_offeredStoryChoice?.First.Id ?? ""));
+        _choiceSecondaryButton = MakeButton("الاختيار الثاني", () =>
+            ResolveStoryChoice(_offeredStoryChoice?.Second.Id ?? ""));
         actions.AddChild(_nextButton);
         actions.AddChild(_acceptButton);
         actions.AddChild(_declineButton);
         actions.AddChild(_closeButton);
+        actions.AddChild(_choicePrimaryButton);
+        actions.AddChild(_choiceSecondaryButton);
 
         LocaleService.Instance.ApplyDirection(panel);
     }
@@ -624,6 +688,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
 
         if (_offeringQuest)
         {
+            _choicePrimaryButton!.Visible = false;
+            _choiceSecondaryButton!.Visible = false;
             string offerText = GameCatalog.Quests.TryGetValue(
                 _offeredQuestId, out QuestDefinition? offeredQuest)
                 ? (english
@@ -637,6 +703,26 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
             _closeButton!.Visible = false;
             _acceptButton.Text = english ? "Accept" : "قبول المهمة";
             _declineButton.Text = english ? "Decline" : "رفض";
+            return;
+        }
+
+        if (_offeringStoryChoice && _offeredStoryChoice is not null)
+        {
+            ShowDialogueLine(english
+                ? _offeredStoryChoice.PromptEn
+                : _offeredStoryChoice.PromptAr, animate: false);
+            _nextButton!.Visible = false;
+            _acceptButton!.Visible = false;
+            _declineButton!.Visible = false;
+            _closeButton!.Visible = false;
+            _choicePrimaryButton!.Visible = true;
+            _choiceSecondaryButton!.Visible = true;
+            _choicePrimaryButton.Text = english
+                ? _offeredStoryChoice.First.LabelEn
+                : _offeredStoryChoice.First.LabelAr;
+            _choiceSecondaryButton.Text = english
+                ? _offeredStoryChoice.Second.LabelEn
+                : _offeredStoryChoice.Second.LabelAr;
             return;
         }
 
@@ -654,6 +740,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _nextButton.Text = english ? "Next" : "التالي";
         _acceptButton!.Visible = false;
         _declineButton!.Visible = false;
+        _choicePrimaryButton!.Visible = false;
+        _choiceSecondaryButton!.Visible = false;
         _closeButton!.Visible = false;
     }
 
@@ -676,10 +764,14 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable
         _acceptButton = null;
         _declineButton = null;
         _closeButton = null;
+        _choicePrimaryButton = null;
+        _choiceSecondaryButton = null;
         _currentNpc = null;
         _player = null;
         _lineIndex = 0;
         _offeringQuest = false;
+        _offeringStoryChoice = false;
+        _offeredStoryChoice = null;
         _showingResult = false;
         _usingCompletedQuestDialogue = false;
         _offeredQuestId = "";

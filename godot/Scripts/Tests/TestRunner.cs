@@ -64,6 +64,57 @@ public partial class TestRunner : Node
 
         Check(QuestCampaignCatalog.Validate(out string campaignCatalogFailure),
             "eight_step_main_campaign_has_a_playable_last_shore_mission_before_the_true_finale");
+        Check(NarrativeChoiceCatalog.Validate(out string narrativeChoiceFailure) &&
+            NarrativeChoiceCatalog.Choices.Count == 5,
+            "five_regional_story_choices_have_distinct_outcomes_rewards_and_completed_quest_gates");
+
+        QuestService narrativePersistence = QuestService.Instance;
+        QuestSnapshot narrativeSnapshotBefore = narrativePersistence.Capture();
+        bool narrativeChoiceDiskShapeRoundTrip = false;
+        bool narrativeChoiceWaitsForItsStoryQuest = false;
+        try
+        {
+            narrativeChoiceWaitsForItsStoryQuest =
+                !NarrativeChoiceCatalog.TryGetPending(
+                    "npc.verdant.alen",
+                    new HashSet<string>(StringComparer.Ordinal),
+                    new Dictionary<string, string>(StringComparer.Ordinal),
+                    out _) &&
+                NarrativeChoiceCatalog.TryGetPending(
+                    "npc.verdant.alen",
+                    new HashSet<string>(StringComparer.Ordinal) { "quest.verdant.roots_that_remember" },
+                    new Dictionary<string, string>(StringComparer.Ordinal),
+                    out NarrativeChoiceDefinition? pendingDecision) &&
+                pendingDecision?.Id == "choice.verdant.root_memory";
+
+            narrativePersistence.Restore(new QuestSnapshot
+            {
+                CompletedQuests = ["quest.verdant.roots_that_remember"],
+                StoryChoices = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["choice.verdant.root_memory"] = "preserve_roots"
+                }
+            });
+            string narrativeJson = System.Text.Json.JsonSerializer.Serialize(
+                narrativePersistence.Capture());
+            QuestSnapshot? loadedNarrative =
+                System.Text.Json.JsonSerializer.Deserialize<QuestSnapshot>(narrativeJson);
+            narrativePersistence.Restore(loadedNarrative ?? new QuestSnapshot());
+            narrativeChoiceDiskShapeRoundTrip =
+                narrativePersistence.StoryChoices.TryGetValue(
+                    "choice.verdant.root_memory", out string? savedOutcome) &&
+                savedOutcome == "preserve_roots" &&
+                NarrativeChoiceCatalog.TryGetRecordedAftermath(
+                    "npc.verdant.alen", narrativePersistence.StoryChoices, out DialogueLine aftermath) &&
+                !string.IsNullOrWhiteSpace(aftermath.Arabic) &&
+                !string.IsNullOrWhiteSpace(aftermath.English);
+        }
+        finally
+        {
+            narrativePersistence.Restore(narrativeSnapshotBefore);
+        }
+        Check(narrativeChoiceWaitsForItsStoryQuest && narrativeChoiceDiskShapeRoundTrip,
+            "regional_story_choices_require_completed_quests_and_survive_quest_snapshot_serialization");
 
         var campaignStartPrerequisites = new HashSet<string>(StringComparer.Ordinal)
         {
