@@ -472,6 +472,22 @@ public partial class CampaignEndingCinematicStage : Control
     {
         if (_motes is not null && GodotObject.IsInstanceValid(_motes))
             _motes.Emitting = false;
+
+        // AnimationPlayer track caches point at imported Skeleton3D bones.
+        // Clear those bindings before the viewport tears down its FBX hierarchies.
+        if (_worldRoot is not null && GodotObject.IsInstanceValid(_worldRoot))
+        {
+            foreach (AnimationPlayer player in
+                FindDescendants<AnimationPlayer>(_worldRoot).ToArray())
+            {
+                if (!GodotObject.IsInstanceValid(player))
+                    continue;
+                player.Stop();
+                player.ClearQueue();
+                player.ClearCaches();
+            }
+        }
+
         _viewport = null;
         _camera = null;
         _cameraRig = null;
