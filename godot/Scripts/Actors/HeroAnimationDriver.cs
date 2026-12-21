@@ -231,14 +231,50 @@ public partial class HeroAnimationDriver : Node
         }
     }
 
+    public override void _ExitTree()
+    {
+        // AnimationTree owns an AnimationRootNode resource graph. Detach the graph
+        // while both objects are alive so the engine can disconnect its root signals
+        // before the model hierarchy destroys the imported skeleton and AnimationPlayer.
+        ReleaseAnimationTree();
+        ReleaseHandIkModifierCallbacks();
+    }
+
+    private void ReleaseAnimationTree()
+    {
+        AnimationTree? tree = _animationTree;
+        _animationTree = null;
+        _playback = null;
+        _upperPlayback = null;
+
+        if (tree is null || !GodotObject.IsInstanceValid(tree))
+            return;
+
+        tree.Active = false;
+        if (tree.TreeRoot is not null)
+            tree.TreeRoot = null!;
+        if (tree.IsInsideTree() && !tree.IsQueuedForDeletion())
+            tree.QueueFree();
+    }
+
+    private void ReleaseHandIkModifierCallbacks()
+    {
+        foreach ((string side, TwoBoneIK3D modifier) in _handIkModifiers)
+        {
+            if (GodotObject.IsInstanceValid(modifier) &&
+                _handIkModifierCallbacks.TryGetValue(side, out Callable callback) &&
+                modifier.IsConnected(SkeletonModifier3D.SignalName.ModificationProcessed, callback))
+                modifier.Disconnect(SkeletonModifier3D.SignalName.ModificationProcessed, callback);
+        }
+        _handIkModifierCallbacks.Clear();
+    }
+
     public void BindOriginalHero(Node3D originalModel)
     {
         ArgumentNullException.ThrowIfNull(originalModel);
 
-        _animationTree?.QueueFree();
-        _animationTree = null;
-        _playback = null;
-        _upperPlayback = null;
+        ReleaseAnimationTree();
+        ReleaseHandIkModifierCallbacks();
         _upperActionLocked = false;
         _upperLockedState = "";
         _upperBodyFilterTrackCount = 0;
@@ -258,16 +294,6 @@ public partial class HeroAnimationDriver : Node
         _blinkElapsed = 0f;
         _blinkDurationSeconds = BlinkDurationSeconds;
         _blinkActive = false;
-        foreach ((string side, TwoBoneIK3D existingModifier) in _handIkModifiers)
-        {
-            if (GodotObject.IsInstanceValid(existingModifier) &&
-                _handIkModifierCallbacks.TryGetValue(side, out Callable callback) &&
-                existingModifier.IsConnected(
-                    SkeletonModifier3D.SignalName.ModificationProcessed, callback))
-                existingModifier.Disconnect(
-                    SkeletonModifier3D.SignalName.ModificationProcessed, callback);
-        }
-        _handIkModifierCallbacks.Clear();
         _handIkModifiers.Clear();
         _handIkTargets.Clear();
         _handIkPoles.Clear();
