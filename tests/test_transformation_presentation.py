@@ -181,12 +181,38 @@ class TransformationPresentationTests(unittest.TestCase):
             "transform_wildheart",
             "transform_astral",
             "transform_sovereign",
+            "transform_reveal_rift_awakening",
+            "transform_reveal_wildheart",
+            "transform_reveal_astral",
+            "transform_reveal_sovereign",
         ):
             self.assertIn(f'"{cue}"', audio)
             self.assertIn(f'_cueSamples["{cue}"] = CreateSweep', audio)
         self.assertIn("GetTransformationCueId(string formId)", audio)
+        self.assertIn("PlayTransformationRevealCue(string formId)", audio)
         self.assertIn("BeginTransformationCinematic(target, 6f)", player)
-        self.assertIn("AvailableCueCount == 29", runner)
+        self.assertIn("PlayTransformationRevealCue(target)", player)
+        self.assertIn("AvailableCueCount == 33", runner)
+
+    def test_godot_transformations_have_timed_bilingual_onscreen_dialogue(self):
+        catalog = (ROOT / "godot/Scripts/Core/TransformationDialogueCatalog.cs").read_text(encoding="utf-8")
+        director = (ROOT / "godot/Scripts/Actors/TransformationCinematicDirector.cs").read_text(encoding="utf-8")
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
+        for form in ("rift_awakening", "wildheart_ascension", "astral_ascendant", "rift_sovereign"):
+            self.assertIn(f'["{form}"]', catalog)
+        for contract in (
+            "StartSeconds", "HoldSeconds", "SpeakerArabic", "SpeakerEnglish",
+            "TextArabic", "TextEnglish", "Validate(out string reason)",
+        ):
+            self.assertIn(contract, catalog)
+        for contract in (
+            "BuildSubtitlePresentation", "PlaySubtitleSequence",
+            "OnSubtitleLanguageChanged", "ClearSubtitleOverlay",
+            "LanguageChanged += OnSubtitleLanguageChanged",
+            "ApplyDirection(root)",
+        ):
+            self.assertIn(contract, director)
+        self.assertIn("four_transformations_have_distinct_timed_arabic_and_english_cinematic_subtitle_sequences", runner)
 
 
 if __name__ == "__main__":
