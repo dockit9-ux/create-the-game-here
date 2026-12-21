@@ -5131,9 +5131,18 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestEmbeddedArabicFontAndBidi()
     {
-        Theme? theme = GD.Load<Theme>("res://themes/eotr_ui_theme.tres");
+        // The editor pipeline replaces the initial source theme with its final
+        // premium mobile theme. Verify the effective theme the game actually uses,
+        // not the bootstrap theme that is superseded during import.
+        string configuredThemePath =
+            ProjectSettings.GetSetting("gui/theme/custom").AsString();
+        Theme? theme = GD.Load<Theme>(configuredThemePath);
+        FontFile? embeddedArabicFont =
+            GD.Load<FontFile>("res://fonts/NotoSansArabic-Variable.ttf");
         Font? font = theme?.DefaultFont;
-        if (theme is null || font is null)
+        if (theme is null || embeddedArabicFont is null || font is null ||
+            configuredThemePath != "res://ui/themes/eotr_mobile_theme.tres" ||
+            font.GetInstanceId() != embeddedArabicFont.GetInstanceId())
             return false;
 
         const string arabicSample = "أصداء الصدع — العربية والعراق ١٢٣";
@@ -5222,12 +5231,11 @@ public partial class TestRunner : Node
                 lineEdit.TextDirection == Control.TextDirection.Ltr &&
                 textEdit.TextDirection == Control.TextDirection.Ltr;
 
-            Variant customThemeValue = ProjectSettings.GetSetting("gui/theme/custom");
-            string customThemePath = customThemeValue.AsString();
             bool customThemeApplied =
-                customThemePath == "res://themes/eotr_ui_theme.tres";
-            GD.Print($"[EOTR][ARABIC_BIDI] themeSettingType={customThemeValue.VariantType}; " +
-                $"themeSetting='{customThemePath}'; " +
+                theme.ResourceName == "EOTR Premium Mobile Theme" &&
+                theme.DefaultFont?.GetInstanceId() == embeddedArabicFont.GetInstanceId();
+            GD.Print($"[EOTR][ARABIC_BIDI] activeTheme={configuredThemePath}; " +
+                $"themeName={theme.ResourceName}; embeddedDefaultFont={customThemeApplied}; " +
                 $"glyphs={arabicGlyphsPresent}/{latinAndDigitsPresent}; " +
                 $"bounds={arabicBounds}/{mixedBounds}; rtl={rtl}/{rtlText}; " +
                 $"ltr={ltr}/{ltrText}; fontApplied={fontApplied}; " +

@@ -235,17 +235,27 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     /// <summary>
     /// Godot-native replacement for the Unity premium UI resource setup.
-    /// Generates a deterministic project Theme from reusable controls styles;
-    /// the font remains Godot's platform fallback until the Android Arabic font
-    /// and shaping acceptance gate has been completed on a physical device.
+    /// Generates the mobile Theme with the embedded, SIL OFL-licensed Noto Sans
+    /// Arabic font. Physical Android shaping and layout acceptance remains a
+    /// separate device gate; it does not remove the font from the shipped Theme.
     /// </summary>
     private void GeneratePremiumMobileTheme()
     {
         EnsureFolder("res://ui/themes/");
 
+        FontFile? arabicFont = GD.Load<FontFile>(
+            "res://fonts/NotoSansArabic-Variable.ttf");
+        if (arabicFont is null)
+        {
+            GD.PushError("[EOTR][UI] Embedded Noto Sans Arabic could not be loaded; " +
+                "the premium mobile Theme was not generated.");
+            return;
+        }
+
         var theme = new Theme
         {
             ResourceName = "EOTR Premium Mobile Theme",
+            DefaultFont = arabicFont,
             DefaultFontSize = 18,
             DefaultBaseScale = 1.0f
         };
