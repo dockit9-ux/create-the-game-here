@@ -27,6 +27,12 @@ public static class EotrProceduralPbrTextureFactory
 
     public static int CachedSetCount => Cache.Count;
 
+    /// <summary>
+    /// Release process-local runtime/test references after their owning scenes
+    /// have been removed. The normal game keeps this cache for the full session.
+    /// </summary>
+    public static void ClearCache() => Cache.Clear();
+
     public static ProceduralPbrTextureSet Get(
         string biomeId, string surfaceFamily, int resolution = 512)
     {
