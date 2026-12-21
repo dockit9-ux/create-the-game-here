@@ -73,8 +73,9 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("modifier.object==rig",source)
         self.assertNotIn('mesh.parent_type!="ARMATURE"',source)
 
-    def test_runtime_uses_two_bone_terrain_foot_ik_for_both_legs(self):
-        controller=(ROOT/"godot/Scripts/Actors/HeroFootIkController.cs").read_text()
+    def test_runtime_uses_one_unified_two_bone_ik_rig_for_feet_and_weapon_support(self):
+        controller=(ROOT/"godot/Scripts/Actors/HeroProceduralIkController.cs").read_text()
+        driver=(ROOT/"godot/Scripts/Actors/HeroAnimationDriver.cs").read_text()
         player=(ROOT/"godot/Scripts/Actors/PlayerCharacter.cs").read_text()
         self.assertIn("TwoBoneIK3D",controller)
         self.assertIn("SetRootBoneName",controller)
@@ -82,10 +83,14 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("SetEndBoneName",controller)
         self.assertIn("SetTargetNode",controller)
         self.assertIn("IntersectRay",controller)
-        self.assertIn("MinimumGroundNormalDot",controller)
-        self.assertIn("modifier.Influence",controller)
-        self.assertIn("_footIk?.BindModel(model, this)",player)
-        self.assertIn("_footIk?.Unbind()",player)
+        self.assertIn("SupportHandTwoBoneIK",controller)
+        self.assertIn("UpdateOffHandTarget",controller)
+        self.assertIn("HasRequiredHumanoidBones",controller)
+        self.assertIn("_ikController.Bind(originalModel, GetParent() as CharacterBody3D)",driver)
+        self.assertIn("_ikController?.SetWeaponStyle(weaponStyle)",driver)
+        self.assertIn("_ikController?.UpdateFootPlacement(grounded)",driver)
+        self.assertNotIn("HeroFootIkController",player)
+        self.assertNotIn("_footIk",player)
         for side in ("Left","Right"):
             self.assertIn(f'"{side}UpperLeg"',controller)
             self.assertIn(f'"{side}LowerLeg"',controller)
