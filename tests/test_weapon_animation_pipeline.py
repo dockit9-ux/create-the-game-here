@@ -73,7 +73,8 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         for style in ("single_sword","dual_blades","greatsword","spear","bow","energy_weapon"):
             self.assertIn(f'("{style}", false)',audio)
             self.assertIn(f'("{style}", true)',audio)
-        self.assertIn("PlayWeaponAttack(weapon.Style, heavy, _comboStep",combat)
+        self.assertIn("AudioManager.Instance.PlayWeaponAttack(",combat)
+        self.assertIn("weapon.Style, heavy, _comboStep",combat)
 
     def test_blender_hero_contract_checks_real_armature_skinning(self):
         source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()
