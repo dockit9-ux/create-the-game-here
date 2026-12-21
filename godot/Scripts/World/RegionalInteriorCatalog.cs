@@ -111,9 +111,11 @@ public static class RegionalInteriorCatalog
             // Interiors live in a deterministic, isolated vertical layer below
             // the outdoor biome. Each room set is loaded with its owning region,
             // never as a global singleton or as a second full world.
+            int campaignRegionIndex = Array.FindIndex(
+                GameCatalog.Regions.ToArray(), region => region.Id == location.RegionId);
             Vector3 origin = new(
                 0f,
-                -180f - regionIndex * 42f,
+                -160f - Math.Max(0, campaignRegionIndex) * 260f - regionIndex * 42f,
                 0f);
 
             result.Add(new RegionalInteriorDefinition(
