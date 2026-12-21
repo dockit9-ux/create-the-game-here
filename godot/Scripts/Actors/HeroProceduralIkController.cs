@@ -13,8 +13,8 @@ public partial class HeroProceduralIkController : Node
     [Export] public float FootHeight { get; set; } = .055f;
     [Export] public float RayStartHeight { get; set; } = .45f;
     [Export] public float RayDepth { get; set; } = .90f;
-    [Export] public float MaximumFootHeightCorrection { get; set; } = .58f;
-    [Export] public float MinimumWalkableNormalDot { get; set; } = .48f;
+    [Export] public float MaximumStepHeight { get; set; } = .58f;
+    [Export] public float MinimumGroundNormalDot { get; set; } = .48f;
     [Export] public float MaximumFootInfluence { get; set; } = .68f;
     [Export] public float FootBlendSpeed { get; set; } = 12f;
 
@@ -214,7 +214,7 @@ public partial class HeroProceduralIkController : Node
         }
 
         Vector3 currentFoot = GetBoneWorldPosition(footBone);
-        if (Math.Abs(groundPosition.Y - currentFoot.Y) > MaximumFootHeightCorrection)
+        if (Math.Abs(groundPosition.Y - currentFoot.Y) > MaximumStepHeight)
         {
             modifier.Influence = Mathf.MoveToward(
                 modifier.Influence, 0f, FootBlendSpeed * delta);
@@ -258,7 +258,7 @@ public partial class HeroProceduralIkController : Node
             return false;
 
         Vector3 normal = hit["normal"].AsVector3();
-        if (normal.Dot(Vector3.Up) < MinimumWalkableNormalDot)
+        if (normal.Dot(Vector3.Up) < MinimumGroundNormalDot)
             return false;
 
         position = hit["position"].AsVector3();
