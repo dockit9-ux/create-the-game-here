@@ -113,6 +113,35 @@ public static class NpcRoutineCatalog
 
     public static IReadOnlyList<NpcRoutineProfile> All => Profiles;
 
+    public static string GetAmbientAnimation(NpcRoutineProfile profile, NpcRoutinePeriod period)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+
+        if (period == NpcRoutinePeriod.Night)
+            return "Idle";
+        if (period == NpcRoutinePeriod.Day)
+            return "Work";
+
+        if (period == NpcRoutinePeriod.Evening)
+            return profile.RoleId switch
+            {
+                "citadel_guard" or "ice_sentinel" => "Work",
+                _ => "Talk"
+            };
+
+        // Dawn activities differ by profession, avoiding a synchronized crowd
+        // of identical gestures at the start of every day.
+        return profile.RoleId switch
+        {
+            "rift_hunter" or "ice_sentinel" or "citadel_guard" => "Talk",
+            "ash_smith" or "potter" or "mire_ferryman" or
+                "lantern_keeper" or "herb_gatherer" => "Work",
+            "forest_keeper" or "relic_scholar" or "cartographer" or
+                "wind_weaver" or "archive_keeper" => "Interact",
+            _ => "Idle"
+        };
+    }
+
     public static bool TryGet(string npcId, out NpcRoutineProfile? profile)
     {
         if (ByNpcId.TryGetValue(npcId ?? "", out NpcRoutineProfile? found))
@@ -153,6 +182,13 @@ public static class NpcRoutineCatalog
             ];
             if (routes.Any(route => route is null || route.Length < 2 || route.Length > 6))
                 failures.Add("NPC routine must provide two to six waypoints in every period: " + profile.NpcId);
+
+            foreach (NpcRoutinePeriod period in Enum.GetValues<NpcRoutinePeriod>())
+            {
+                string clip = GetAmbientAnimation(profile, period);
+                if (clip is not ("Idle" or "Walk" or "Work" or "Interact" or "Talk"))
+                    failures.Add($"Unsupported ambient animation '{clip}' for {profile.NpcId}.");
+            }
 
             if (!float.IsFinite(profile.MoveSpeed) || profile.MoveSpeed < .25f || profile.MoveSpeed > .9f ||
                 !float.IsFinite(profile.TurnSpeedDegrees) || profile.TurnSpeedDegrees < 120f ||

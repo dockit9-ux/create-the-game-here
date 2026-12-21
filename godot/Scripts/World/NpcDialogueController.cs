@@ -101,21 +101,34 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _actorVisual?.SetAlwaysProcess(false);
     }
 
-    public void SetAmbientMovementAnimation(bool walking)
+    public void SetAmbientMovementAnimation(bool walking) =>
+        SetAmbientRoutineAnimation(walking ? "Walk" : "Idle");
+
+    public void SetAmbientRoutineAnimation(string requestedClip)
     {
         if (IsDialogueActive || _actorVisual is null ||
             !GodotObject.IsInstanceValid(_actorVisual) || !_actorVisual.IsLoaded)
             return;
 
-        if (_ambientWalking == walking &&
-            string.Equals(_actorVisual.CurrentClip, walking ? "Walk" : "Idle",
-                StringComparison.OrdinalIgnoreCase))
+        string clip = requestedClip switch
+        {
+            "Walk" or "Work" or "Interact" or "Talk" or "Idle" => requestedClip,
+            _ => "Idle"
+        };
+        // Every NPC actor FBX is authored with Work/Interact/Talk actions.
+        // If an older imported rig is encountered, fall back to its guaranteed
+        // Idle clip rather than leaving the character frozen on a missing action.
+        if (!_actorVisual.HasClip(clip))
+            clip = "Idle";
+        if (!_actorVisual.HasClip(clip))
             return;
 
-        _ambientWalking = walking;
-        string clip = walking ? "Walk" : "Idle";
-        if (_actorVisual.HasClip(clip))
-            _actorVisual.Play(clip, restart: false);
+        _ambientWalking = string.Equals(clip, "Walk", StringComparison.Ordinal);
+        if (string.Equals(_actorVisual.CurrentClip, clip, StringComparison.OrdinalIgnoreCase) &&
+            _actorVisual.AnimationPlayer?.IsPlaying() == true)
+            return;
+
+        _actorVisual.Play(clip, restart: false);
     }
 
     public bool CanInteract(PlayerCharacter player) =>

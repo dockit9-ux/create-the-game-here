@@ -74,3 +74,24 @@ def test_npc_routines_follow_region_navigation_mesh_and_use_dynamic_avoidance():
     assert "Fail closed rather than walking through walls" in routine
     assert "NavigationAgentAcceptance" in runner
     assert "navigationAgentPathValid" in runner
+
+
+
+def test_npc_profession_animations_use_authored_fbx_work_talk_and_interact_clips():
+    catalog = read("godot/Scripts/World/NpcRoutineCatalog.cs")
+    behaviour = read("godot/Scripts/World/AmbientVillagerWanderBehaviour.cs")
+    dialogue = read("godot/Scripts/World/NpcDialogueController.cs")
+    actor_visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+    blender = read("Tools/Blender/generate_actor_expansions.py")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "GetAmbientAnimation(NpcRoutineProfile profile, NpcRoutinePeriod period)" in catalog
+    assert '"Work"' in catalog and '"Interact"' in catalog and '"Talk"' in catalog
+    assert "NpcRoutineCatalog.GetAmbientAnimation(_routineProfile, _schedulePeriod)" in behaviour
+    assert "SetAmbientRoutineAnimation(string requestedClip)" in dialogue
+    assert "if (IsDialogueActive" in dialogue
+    assert "_actorVisual.HasClip(clip)" in dialogue
+    assert 'art.add_action(rig, "Work"' in blender
+    assert 'art.add_action(rig, "Talk"' in blender
+    assert 'art.add_action(rig, "Interact"' in blender
+    assert "CanonicalClipName" in actor_visual
+    assert "npc_profession_animations_switch_between_work_interact_talk_and_night_idle" in runner

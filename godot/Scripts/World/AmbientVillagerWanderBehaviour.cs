@@ -23,6 +23,7 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
 
     private Node3D? _mover;
     private NpcDialogueController? _npc;
+    private NpcRoutineProfile? _routineProfile;
     private int _waypointIndex;
     private double _pauseRemaining;
     private bool _routeReady;
@@ -71,6 +72,8 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
     {
         _mover = GetParent() as Node3D ?? this;
         _npc = GetParent() as NpcDialogueController;
+        if (_npc is not null)
+            NpcRoutineCatalog.TryGet(_npc.NpcId, out _routineProfile);
         _routeReady = HasRoute;
         _waypointIndex = 0;
         _pauseRemaining = Math.Max(0, PauseAtWaypointSeconds);
@@ -311,11 +314,16 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
 
     private void SetMoving(bool moving)
     {
-        if (_isMoving == moving)
+        _isMoving = moving;
+        if (_npc is null)
             return;
 
-        _isMoving = moving;
-        _npc?.SetAmbientMovementAnimation(moving);
+        string clip = moving
+            ? "Walk"
+            : _routineProfile is null
+                ? "Idle"
+                : NpcRoutineCatalog.GetAmbientAnimation(_routineProfile, _schedulePeriod);
+        _npc.SetAmbientRoutineAnimation(clip);
     }
 
     public void Configure(

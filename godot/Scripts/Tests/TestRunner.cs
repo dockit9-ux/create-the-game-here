@@ -108,6 +108,28 @@ public partial class TestRunner : Node
             AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(20f) == NpcRoutinePeriod.Night &&
             AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(24f) == NpcRoutinePeriod.Night,
             "all_thirteen_npcs_have_unique_role_based_dawn_work_evening_and_night_routes");
+        bool routineAnimationsValid = NpcRoutineCatalog.All.All(profile =>
+            new[]
+            {
+                NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Dawn),
+                NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Day),
+                NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Evening),
+                NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Night)
+            }.All(clip => clip is "Idle" or "Work" or "Interact" or "Talk") &&
+            NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Day) == "Work" &&
+            NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Night) == "Idle");
+        Check(routineAnimationsValid &&
+            NpcRoutineCatalog.TryGet("npc.ember.marek", out NpcRoutineProfile? smith) &&
+            smith is not null &&
+            NpcRoutineCatalog.GetAmbientAnimation(smith, NpcRoutinePeriod.Dawn) == "Work" &&
+            NpcRoutineCatalog.TryGet("npc.sahar", out NpcRoutineProfile? scholar) &&
+            scholar is not null &&
+            NpcRoutineCatalog.GetAmbientAnimation(scholar, NpcRoutinePeriod.Dawn) == "Interact" &&
+            NpcRoutineCatalog.TryGet("npc.rami", out NpcRoutineProfile? hunter) &&
+            hunter is not null &&
+            NpcRoutineCatalog.GetAmbientAnimation(hunter, NpcRoutinePeriod.Dawn) == "Talk",
+            "npc_profession_animations_switch_between_work_interact_talk_and_night_idle");
+
         if (npcRoutineIssues.Length > 0)
             GD.PushError("[EOTR][NPC_ROUTINE] " + string.Join(" | ", npcRoutineIssues));
 
