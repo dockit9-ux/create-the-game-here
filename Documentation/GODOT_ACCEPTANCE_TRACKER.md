@@ -366,3 +366,9 @@ Run #713: source/compile/import passed; 268 gameplay/save checks passed and the 
 ### Region enable/layer diagnostics (pending #715)
 
 After #714, map active=true, cell sizes matched, map had 1 registered region, and map iteration IDs were nonzero, but map closest point/random point stayed zero. Runtime builder and test now explicitly enable the region and set navigation layer bitmask 1 at the NavigationServer level. The test records RegionGetEnabled, RegionGetNavigationLayers, RegionGetRandomPoint, MapGetClosestPointOwner and map up direction. Route acceptance remains pending.
+
+
+## Additional Unity quest parity closure — December 21, 2026
+
+- Unity `QuestDefinition.cs` and `QuestLog.cs` have been promoted from pending to accepted only after adding Godot runtime assertions for bilingual multi-objective definitions, invalid/null objective filtering, minimum goal counts, reward normalization, Arabic/English journal lines, multi-signal completion, one-time rewards and legacy save recovery.
+- This closes two source-parity rows only. It does not claim the whole narrative, complete campaign, all 86 Unity runtime files, all nine Editor tools or the final release gate is complete.

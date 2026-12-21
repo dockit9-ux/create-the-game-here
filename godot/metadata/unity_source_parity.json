@@ -390,30 +390,32 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Core/GameCatalog.cs"
           ],
-          "parity_note": "Unity objective and quest definitions are represented as immutable typed Godot records with localized text, multiple signal objectives, required counts and rewards; authored quest catalog validation and completion tests cover the data contract. Engine verification remains deferred.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after Godot 4.8 Mono runtime coverage proved null and invalid objectives are filtered, valid bilingual multi-objective definitions are preserved, required counts normalize to at least one, quest IDs are trimmed, and negative rewards clamp to zero.",
+          "next_action": "No further action for this source file; the remaining quest campaign, progression, world-event and save modules stay independently tracked.",
           "evidence": [
-            "Godot GameCatalog defines QuestObjectiveDefinition and QuestDefinition records plus CreateSafe normalization.",
-            "Godot/Scripts/Tests/TestRunner.cs checks eight-region quest content/objectives, objective signal progress, reward claiming and overflow saturation.",
-            "Python test_quest_save_integrity.py verifies the original quest/save contract against the Godot implementation."
+            "godot/Scripts/Core/GameCatalog.cs: QuestObjectiveDefinition, QuestDefinition.CreateSafe and Goal",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_definition_null_objectives_and_negative_rewards_are_safely_normalized",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_definition_preserves_valid_bilingual_multi_objectives_and_normalizes_required_counts",
+            "tests/test_quest_save_integrity.py"
           ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Systems/QuestService.cs"
           ],
-          "parity_note": "The original active/completed quest log, objective progress, localized journal, acceptance and save/restore responsibilities are consolidated into QuestService and QuestSnapshot. Engine verification remains deferred.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after Godot 4.8 Mono runtime coverage proved quest acceptance, multi-objective signal progression, automatic one-time rewards, duplicate-completion rejection, snapshot/save restoration, duplicate legacy-record handling, and Arabic/English journal rendering of titles, descriptions and objectives.",
+          "next_action": "No further action for this source file; the remaining quest campaign, progression, world-event and save modules stay independently tracked.",
           "evidence": [
-            "Godot QuestService provides Accept, IsActive/active dictionary, completed set, AddProgress, AddProgressBySignal, GetJournalLines, Capture, Restore and RestoreLegacy.",
-            "Godot/Scripts/Tests/TestRunner.cs covers objective accumulation, completion, one-time rewards and snapshot restoration.",
-            "Python test_quest_save_integrity.py validates quest state persistence and migrations."
+            "godot/Scripts/Systems/QuestService.cs: Accept, AddProgressBySignal, ClaimReward, Capture, Restore and GetJournalLines",
+            "godot/Scripts/Tests/TestRunner.cs: quest_accept, multi_objective_completion_auto_claims_and_persists_completed_quest, unity_quest_log_journal_renders_arabic_and_english_titles_descriptions_and_objectives",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_rejects_a_second_manual_reward_claim, completed_quest_cannot_repeat, worker_thread_autosave_serializes_off_thread_and_roundtrips_a_checksum_verified_slot",
+            "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs and QuestLog.cs source comparison"
           ]
         },
         {

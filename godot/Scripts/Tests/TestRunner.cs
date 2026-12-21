@@ -1467,6 +1467,32 @@ public partial class TestRunner : Node
             safeQuest.CurrencyReward == 0,
             "unity_quest_definition_null_objectives_and_negative_rewards_are_safely_normalized");
 
+        QuestDefinition safeMultiObjectiveQuest = QuestDefinition.CreateSafe(
+            "  quest.multi_test  ", "مهمة متعددة الأهداف", "وصف عربي كامل",
+            [
+                new QuestObjectiveDefinition("objective.first", "signal.first",
+                    "الهدف الأول", "First objective", 0),
+                new QuestObjectiveDefinition("", "signal.invalid",
+                    "هدف غير صالح", "Invalid objective", 4),
+                new QuestObjectiveDefinition("objective.second", "signal.second",
+                    "الهدف الثاني", "Second objective", 3)
+            ],
+            140, 25, "Multi Objective Quest", "Full English description");
+        Check(safeMultiObjectiveQuest.Id == "quest.multi_test" &&
+            safeMultiObjectiveQuest.NameAr == "مهمة متعددة الأهداف" &&
+            safeMultiObjectiveQuest.NameEn == "Multi Objective Quest" &&
+            safeMultiObjectiveQuest.DescriptionAr == "وصف عربي كامل" &&
+            safeMultiObjectiveQuest.DescriptionEn == "Full English description" &&
+            safeMultiObjectiveQuest.Objectives.Count == 2 &&
+            safeMultiObjectiveQuest.Objectives[0].RequiredCount == 1 &&
+            safeMultiObjectiveQuest.Objectives[1].RequiredCount == 3 &&
+            safeMultiObjectiveQuest.Objectives[0].DescriptionAr == "الهدف الأول" &&
+            safeMultiObjectiveQuest.Objectives[0].DescriptionEn == "First objective" &&
+            safeMultiObjectiveQuest.Goal == 4 &&
+            safeMultiObjectiveQuest.ExperienceReward == 140 &&
+            safeMultiObjectiveQuest.CurrencyReward == 25,
+            "unity_quest_definition_preserves_valid_bilingual_multi_objectives_and_normalizes_required_counts");
+
         FormDefinition safeForm = FormDefinition.CreateSafe(
             "form.test", "UnityTestForm", "تحول اختبار", "Test Form",
             float.NaN, float.PositiveInfinity, float.NaN,
@@ -2094,6 +2120,16 @@ public partial class TestRunner : Node
         ShopService.Instance.CloseShop();
 
         Check(QuestService.Instance.Accept("quest.first_echoes"), "quest_accept");
+        QuestDefinition firstEchoesDefinition = GameCatalog.Quests["quest.first_echoes"];
+        IReadOnlyList<string> arabicQuestJournal = QuestService.Instance.GetJournalLines(english: false);
+        IReadOnlyList<string> englishQuestJournal = QuestService.Instance.GetJournalLines(english: true);
+        Check(arabicQuestJournal.Contains(firstEchoesDefinition.NameAr) &&
+            arabicQuestJournal.Contains(firstEchoesDefinition.DescriptionAr) &&
+            arabicQuestJournal.Contains(firstEchoesDefinition.Objectives[0].DescriptionAr) &&
+            englishQuestJournal.Contains(firstEchoesDefinition.NameEn) &&
+            englishQuestJournal.Contains(firstEchoesDefinition.DescriptionEn) &&
+            englishQuestJournal.Contains(firstEchoesDefinition.Objectives[0].DescriptionEn),
+            "unity_quest_log_journal_renders_arabic_and_english_titles_descriptions_and_objectives");
         Check(QuestService.Instance.AddProgressBySignal("combat.enemy_defeated") == 1,
             "quest_first_objective_signal");
         Check(QuestService.Instance.AddProgressBySignal("combat.enemy_defeated") == 1,
