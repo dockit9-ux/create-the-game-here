@@ -827,10 +827,51 @@ public partial class TestRunner : Node
             !numericResourceProbe.CanSpendStamina(-1f) &&
             numericResourceProbe.CanSpendStamina(99f) &&
             numericResourceProbe.SpendStamina(0f);
+        numericResourceProbe.SetMaximumEnergy(.5f);
+        bool energyMinimumMaximumClamps =
+            Mathf.IsEqualApprox(numericResourceProbe.MaxEnergy, 1f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.Energy, .3f);
+        numericResourceProbe.SetMaximumEnergy(200f);
+        numericResourceProbe.SetCurrentEnergy(60f);
+
+        numericResourceProbe.SetMaximumStamina(.5f);
+        bool staminaMinimumMaximumClamps =
+            Mathf.IsEqualApprox(numericResourceProbe.MaxStamina, 1f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.Stamina, .5f);
+        numericResourceProbe.SetMaximumStamina(200f);
+        numericResourceProbe.SetCurrentStamina(100f);
+        numericResourceProbe.SpendStamina(0f);
+        numericResourceProbe._Process(GameState.StaminaRegenerationDelay);
+        float staminaBeforeOneSecondRegen = numericResourceProbe.Stamina;
+        for (int frame = 0; frame < 10; frame++)
+            numericResourceProbe._Process(.1d);
+        float expectedStaminaAfterOneSecond =
+            staminaBeforeOneSecondRegen +
+            GameState.StaminaRegenerationRate *
+            numericResourceProbe.ProgressionStaminaRegenerationMultiplier;
+        bool staminaRegeneratesContinuously =
+            Mathf.IsEqualApprox(numericResourceProbe.Stamina, expectedStaminaAfterOneSecond);
+
+        numericResourceProbe.SetCurrentStamina(100f);
+        numericResourceProbe.RestoreStamina(10f);
+        numericResourceProbe._Process(GameState.StaminaRegenerationDelay);
+        float staminaAfterRestoreDelay = numericResourceProbe.Stamina;
+        for (int frame = 0; frame < 10; frame++)
+            numericResourceProbe._Process(.1d);
+        bool staminaRestoreDoesNotRestartDelay =
+            Mathf.IsEqualApprox(numericResourceProbe.Stamina,
+                staminaAfterRestoreDelay +
+                GameState.StaminaRegenerationRate *
+                numericResourceProbe.ProgressionStaminaRegenerationMultiplier);
+
         Check(energyMaximumPreservesRatio && energySetCurrentAndCanSpend &&
-            staminaMaximumPreservesRatio && staminaSetCurrentAndCanSpend,
-            "unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts");
+            staminaMaximumPreservesRatio && staminaSetCurrentAndCanSpend &&
+            energyMinimumMaximumClamps && staminaMinimumMaximumClamps &&
+            staminaRegeneratesContinuously && staminaRestoreDoesNotRestartDelay,
+            "unity_energy_and_stamina_contracts_include_minimum_maximum_ratio_zero_cost_and_continuous_regeneration");
         numericResourceProbe.Free();
+
+
 
         Check(typeof(IDamageable).IsAssignableFrom(typeof(Actors.PlayerCharacter)) &&
             typeof(IDamageable).IsAssignableFrom(typeof(Actors.EnemyCharacter)) &&

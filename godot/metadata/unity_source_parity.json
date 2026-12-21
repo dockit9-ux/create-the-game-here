@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-21",
   "project": "ECHOES OF THE RIFT",
   "policy": "Every preserved Unity runtime/editor C# file is individually inventoried. A Godot target is a mapping lead, not proof of behavior parity. No source item may be marked accepted without test evidence. APK/release remains blocked until every release gate passes. The source counts are live-inventory counts, not parity percentages.",
   "counts": {
@@ -131,30 +131,30 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/EnergyResource.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Core/GameState.cs"
           ],
-          "parity_note": "Unity maximum/current/restore/spend/set-current/set-maximum semantics are ported into GameState, including finite-value rejection and percentage-preserving maximum changes. Engine verification remains deferred.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after direct source/destination comparison and Godot runtime tests covering minimum maximum clamping, normalized ratio preservation, finite-value handling, zero-cost and positive spending, restore, and state notifications.",
+          "next_action": "No further action for this source file; related gameplay callers and platform-specific tuning remain independently tracked.",
           "evidence": [
-            "Godot GameState now provides Energy, MaxEnergy, NormalizedEnergy, CanSpendEnergy, SpendEnergy, RestoreEnergy, SetMaximumEnergy and SetCurrentEnergy.",
-            "Godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts.",
-            "Godot/Scripts/Tests/TestRunner.cs: unity_energy_stamina_and_health_numeric_safety_rejects_nan_and_infinity."
+            "Documentation/PortEvidence/Runtime-Combat-Energy-Stamina-Resources.md",
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_contracts_include_minimum_maximum_ratio_zero_cost_and_continuous_regeneration."
           ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/StaminaResource.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Core/GameState.cs"
           ],
-          "parity_note": "Unity stamina maximum/current/normalized/exhaustion/can-spend/restore/regeneration-delay behavior is represented by GameState, including ratio preservation and zero-cost operations that do not start a regeneration delay. Engine verification remains deferred.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after direct source/destination comparison and Godot runtime tests covering minimum maximum clamping, normalized ratio preservation, finite-value handling, zero-cost spend deadline behavior, 0.85-second post-spend delay, 24/s continuous regeneration, and restore without resetting the delay.",
+          "next_action": "No further action for this source file; related gameplay callers and platform-specific tuning remain independently tracked.",
           "evidence": [
-            "Godot GameState now provides Stamina, MaxStamina, NormalizedStamina, IsStaminaExhausted, CanSpendStamina, SpendStamina, SetMaximumStamina and SetCurrentStamina.",
-            "Godot GameState preserves the 24/sec regeneration rate and 0.85 sec post-spend delay.",
-            "Godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts."
+            "Documentation/PortEvidence/Runtime-Combat-Energy-Stamina-Resources.md",
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_contracts_include_minimum_maximum_ratio_zero_cost_and_continuous_regeneration."
           ]
         },
         {
