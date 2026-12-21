@@ -2217,7 +2217,7 @@ def ensure_lightmap_uv2(objects, island_margin=0.02):
             island_margin=island_margin,
             area_weight=0.0,
             correct_aspect=True,
-            scale_to_bounds=False)
+            scale_to_bounds=True)
         bpy.ops.object.mode_set(mode="OBJECT")
 
         uv_values = [tuple(item.uv) for item in layer.data]
