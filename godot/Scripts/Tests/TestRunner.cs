@@ -1399,6 +1399,8 @@ public partial class TestRunner : Node
             UI.MobileControls.ComputeTouchTargetRadius(15f, 1.5f) >= 36f &&
             UI.MobileControls.ComputeTouchTargetRadius(32f, 1f) >= 32f,
             "mobile_controls_apply_scaled_48px_minimum_hit_targets_and_smooth_radial_deadzone");
+        Check(TestMobileMultitouchPointerLifecycle(),
+            "mobile_controls_route_simultaneous_move_camera_pinch_pointers_and_cancel_cleanly");
         Check(Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 0f, 8.5f, false, false) == 70f &&
             Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 8.5f, 8.5f, true, true) <= 77.3f,
             "mobile_camera_inertia_and_dynamic_fov_keep_bounded_camera_response");
@@ -5121,6 +5123,90 @@ public partial class TestRunner : Node
                 menu.Free();
             if (locale.CurrentLocale != previousLocale)
                 locale.SetLanguage(previousLocale);
+        }
+    }
+
+    private bool TestMobileMultitouchPointerLifecycle()
+    {
+        var controls = new UI.MobileControls
+        {
+            Name = "MobileMultitouchAcceptance",
+            Size = new Vector2(1000f, 600f)
+        };
+        AddChild(controls);
+        try
+        {
+            // Finger 1 reserves the left virtual stick.
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 1,
+                Position = new Vector2(130f, 500f),
+                Pressed = true
+            });
+            // Fingers 2 and 3 independently control camera orbit and pinch zoom.
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 2,
+                Position = new Vector2(800f, 300f),
+                Pressed = true
+            });
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 3,
+                Position = new Vector2(900f, 300f),
+                Pressed = true
+            });
+            bool threeFingerRolesAreIndependent =
+                controls.HasMovePointer &&
+                controls.HasCameraPointer &&
+                controls.HasPinchPointer &&
+                controls.ActiveTouchPointerCount == 2;
+
+            controls._Input(new InputEventScreenDrag
+            {
+                Index = 2,
+                Position = new Vector2(790f, 310f),
+                Relative = new Vector2(-10f, 10f)
+            });
+            controls._Input(new InputEventScreenDrag
+            {
+                Index = 3,
+                Position = new Vector2(920f, 330f),
+                Relative = new Vector2(20f, 30f)
+            });
+            bool pinchPositionsAreTracked = controls.ActiveTouchPointerCount == 2;
+
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 3,
+                Position = new Vector2(920f, 330f),
+                Pressed = false
+            });
+            bool pinchReleaseRetainsCamera =
+                !controls.HasPinchPointer && controls.HasCameraPointer &&
+                controls.ActiveTouchPointerCount == 1;
+
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 4,
+                Position = new Vector2(950f, 340f),
+                Pressed = true
+            });
+            bool focusOutClearsEveryPointer = controls.ActiveTouchPointerCount == 2;
+            controls._Notification(2017);
+            focusOutClearsEveryPointer &= !controls.HasMovePointer &&
+                !controls.HasCameraPointer && !controls.HasPinchPointer &&
+                controls.ActiveActionPointerCount == 0 &&
+                controls.ActiveTouchPointerCount == 0;
+
+            return threeFingerRolesAreIndependent &&
+                pinchPositionsAreTracked && pinchReleaseRetainsCamera &&
+                focusOutClearsEveryPointer;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(controls) && controls.IsInsideTree())
+                controls.Free();
         }
     }
 

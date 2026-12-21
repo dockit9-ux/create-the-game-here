@@ -34,6 +34,13 @@ public partial class MobileControls : Control
     private Vector2 _stickValue;
     private PlayerCharacter? _player;
 
+    // Read-only diagnostics used by deterministic multitouch acceptance tests.
+    public int ActiveActionPointerCount => _actionPointers.Count;
+    public int ActiveTouchPointerCount => _touchPositions.Count;
+    public bool HasMovePointer => _stickPointer >= 0;
+    public bool HasCameraPointer => _cameraPointer >= 0;
+    public bool HasPinchPointer => _pinchPointer >= 0;
+
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

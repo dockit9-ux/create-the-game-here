@@ -218,5 +218,21 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         self.assertIn("RegionPopulationComposer.TryCompose", runner)
 
 
+    def test_mobile_touch_controls_have_multitouch_role_state_and_focus_loss_cleanup(self):
+        controls = read("godot/Scripts/UI/MobileControls.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for marker in (
+            "ActiveActionPointerCount", "ActiveTouchPointerCount",
+            "HasMovePointer", "HasCameraPointer", "HasPinchPointer",
+            "HandleTouch", "HandleDrag", "ResetPointers",
+            "_player?.SetMobileZoomDelta", "_player?.SetMobileCameraDelta",
+        ):
+            self.assertIn(marker, controls)
+        self.assertIn("controls._Input(new InputEventScreenTouch", runner)
+        self.assertIn("controls._Input(new InputEventScreenDrag", runner)
+        self.assertIn("controls._Notification(2017)", runner)
+        self.assertIn("mobile_controls_route_simultaneous_move_camera_pinch_pointers_and_cancel_cleanly", runner)
+
+
 if __name__ == "__main__":
     unittest.main()
