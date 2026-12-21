@@ -1682,6 +1682,7 @@ def export_fbx_collection(filepath: Path, objects):
     meshes = [obj for obj in objects if obj and obj.type == "MESH"]
     if not meshes:
         raise RuntimeError("Landmark FBX export has no visible meshes: " + str(filepath))
+    ensure_lightmap_uv2(meshes)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in meshes:
         obj.select_set(True)
@@ -2127,7 +2128,58 @@ def join_region_meshes(collection, meshes, name):
     return combined
 
 
+def ensure_lightmap_uv2(objects, island_margin=0.02):
+    """Create and validate a unique, non-overlapping LightmapUV layer for static FBX meshes."""
+    prepared = 0
+    for obj in objects:
+        if not obj or obj.type != "MESH" or not obj.data.polygons:
+            continue
+        if obj.data.users > 1:
+            obj.data = obj.data.copy()
+        mesh = obj.data
+        layer = mesh.uv_layers.get("LightmapUV")
+        if layer is None:
+            layer = mesh.uv_layers.new(name="LightmapUV")
+        mesh.uv_layers.active = layer
+        mesh.uv_layers.active_index = list(mesh.uv_layers).index(layer)
+
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        if obj.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(
+            angle_limit=66.0,
+            island_margin=island_margin,
+            area_weight=0.0,
+            correct_aspect=True,
+            scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+        uv_values = [tuple(item.uv) for item in layer.data]
+        if len(uv_values) != len(mesh.loops) or not uv_values:
+            raise RuntimeError("LightmapUV generation returned incomplete loop data: " + obj.name)
+        min_u = min(value[0] for value in uv_values)
+        max_u = max(value[0] for value in uv_values)
+        min_v = min(value[1] for value in uv_values)
+        max_v = max(value[1] for value in uv_values)
+        if (max_u - min_u) < 0.01 or (max_v - min_v) < 0.01:
+            raise RuntimeError("LightmapUV generation produced a flat UV island: " + obj.name)
+        if min_u < -0.001 or min_v < -0.001 or max_u > 1.001 or max_v > 1.001:
+            raise RuntimeError("LightmapUV coordinates escaped the 0..1 atlas: " + obj.name)
+        obj["eotr_has_lightmap_uv2"] = True
+        obj["eotr_lightmap_uv2_layer"] = "LightmapUV"
+        prepared += 1
+    if prepared == 0:
+        raise RuntimeError("No static meshes were available for LightmapUV generation.")
+    return prepared
+
+
 def export_fbx(filepath: Path, obj):
+    if not filepath.stem.endswith("TerrainCollision"):
+        ensure_lightmap_uv2([obj])
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
     bpy.context.view_layer.objects.active=obj
@@ -2243,6 +2295,7 @@ def main():
                 "type":"static-environment","region":region_id,"display_name":display_name,
                 "lod":lod_name,"vertices":len(lod_obj.data.vertices),
                 "triangles":sum(len(poly.vertices)-2 for poly in lod_obj.data.polygons),
+                "lightmap_uv2":True,"lightmap_uv2_layer":"LightmapUV",
                 "materials":sorted({mat.name for mat in lod_obj.data.materials if mat}),
                 "sha256":sha256(filepath)
             })
@@ -2310,6 +2363,8 @@ def main():
             "poi_ids": poi_ids,
             "settlement_building_count": len(settlement_objects),
             "settlement_ids": settlement_ids,
+            "lightmap_uv2": True,
+            "lightmap_uv2_layer": "LightmapUV",
             "sha256": sha256(landmark_path),
         }
         records.append(asset)
@@ -2370,6 +2425,8 @@ def main():
             "interior_ids": interior_ids,
             "vertices": vertices,
             "triangles": triangles,
+            "lightmap_uv2": True,
+            "lightmap_uv2_layer": "LightmapUV",
             "sha256": sha256(interior_path),
         }
         records.append(asset)
