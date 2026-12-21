@@ -106,8 +106,11 @@ public partial class HeroProceduralIkController : Node
             return;
         }
 
+        // Keep targets under the Skeleton3D so relative NodePaths are valid
+        // even during EditorScenePostImport, before the imported root enters
+        // a SceneTree. Both modifiers and targets are siblings in the rig.
         _targetRoot = new Node3D { Name = "HeroProceduralIKTargets" };
-        originalModel.AddChild(_targetRoot);
+        _skeleton.AddChild(_targetRoot);
 
         if (hasLegs)
         {
@@ -326,7 +329,8 @@ public partial class HeroProceduralIkController : Node
         modifier.SetRootBoneName(0, rootBone);
         modifier.SetMiddleBoneName(0, middleBone);
         modifier.SetEndBoneName(0, endBone);
-        modifier.SetTargetNode(0, modifier.GetPathTo(target));
+        modifier.SetTargetNode(0,
+            new NodePath("../HeroProceduralIKTargets/" + target.Name));
         modifier.SetPoleDirectionVector(0, new Vector3(0f, 0f, -1f));
         return modifier;
     }
