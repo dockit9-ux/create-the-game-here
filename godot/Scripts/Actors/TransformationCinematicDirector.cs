@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Core;
 
 namespace EchoesOfTheRift.Actors;
 
@@ -29,6 +30,12 @@ public partial class TransformationCinematicDirector : Node
     private float _originalCameraFov;
     private Node3D? _effectRoot;
     private Tween? _timeline;
+    private Tween? _subtitleTimeline;
+    private CanvasLayer? _subtitleLayer;
+    private PanelContainer? _subtitlePanel;
+    private Label? _subtitleSpeaker;
+    private Label? _subtitleText;
+    private TransformationSubtitleLine? _activeSubtitleLine;
     private Action? _onReveal;
     private Action? _onFinished;
     private bool _running;
@@ -119,6 +126,7 @@ public partial class TransformationCinematicDirector : Node
         ActiveFormId = profile.FormId;
 
         BuildEnergyPresentation(profile);
+        BuildSubtitlePresentation(profile);
         RunCameraAndEnergyChoreography(profile);
     }
 
@@ -293,6 +301,165 @@ public partial class TransformationCinematicDirector : Node
         return particles;
     }
 
+private void BuildSubtitlePresentation(FormCinematicProfile profile)
+    {
+        if (!TransformationDialogueCatalog.Validate(out string failure))
+        {
+            GD.PushError("[EOTR][CINEMATIC] Transformation subtitle catalog rejected: " + failure);
+            return;
+        }
+
+        _subtitleLayer = new CanvasLayer
+        {
+            Name = "TransformationSubtitleLayer",
+            Layer = 80,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        AddChild(_subtitleLayer);
+
+        var root = new Control
+        {
+            Name = "TransformationSubtitleSafeArea",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _subtitleLayer.AddChild(root);
+
+        _subtitlePanel = new PanelContainer
+        {
+            Name = "TransformationSubtitlePanel",
+            AnchorLeft = .10f,
+            AnchorRight = .90f,
+            AnchorTop = .785f,
+            AnchorBottom = .955f,
+            Modulate = new Color(1f, 1f, 1f, 0f),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        var panelStyle = new StyleBoxFlat
+        {
+            BgColor = new Color(.012f, .025f, .055f, .91f),
+            BorderColor = new Color(profile.Aura.R, profile.Aura.G, profile.Aura.B, .82f)
+        };
+        panelStyle.SetBorderWidthAll(1);
+        panelStyle.SetCornerRadiusAll(12);
+        panelStyle.ContentMarginLeft = 18;
+        panelStyle.ContentMarginRight = 18;
+        panelStyle.ContentMarginTop = 8;
+        panelStyle.ContentMarginBottom = 8;
+        _subtitlePanel.AddThemeStyleboxOverride("panel", panelStyle);
+        root.AddChild(_subtitlePanel);
+
+        var column = new VBoxContainer
+        {
+            Name = "TransformationSubtitleStack",
+            Alignment = BoxContainer.AlignmentMode.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        column.AddThemeConstantOverride("separation", 3);
+        _subtitlePanel.AddChild(column);
+
+        _subtitleSpeaker = new Label
+        {
+            Name = "TransformationSubtitleSpeaker",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _subtitleSpeaker.AddThemeFontSizeOverride("font_size", 15);
+        _subtitleSpeaker.AddThemeColorOverride("font_color", profile.Aura.Lightened(.18f));
+        column.AddChild(_subtitleSpeaker);
+
+        _subtitleText = new Label
+        {
+            Name = "TransformationSubtitleLine",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _subtitleText.AddThemeFontSizeOverride("font_size", 19);
+        _subtitleText.AddThemeColorOverride("font_color", new Color(.96f, .98f, 1f));
+        column.AddChild(_subtitleText);
+
+        LocaleService.Instance.LanguageChanged += OnSubtitleLanguageChanged;
+        LocaleService.Instance.ApplyDirection(root);
+        PlaySubtitleSequence(profile);
+    }
+
+private void PlaySubtitleSequence(FormCinematicProfile profile)
+    {
+        if (_subtitlePanel is null)
+            return;
+
+        IReadOnlyList<TransformationSubtitleLine> lines =
+            TransformationDialogueCatalog.GetLines(profile.FormId);
+        _subtitleTimeline = CreateTween().BindNode(this);
+        float elapsed = 0f;
+
+        foreach (TransformationSubtitleLine line in lines)
+        {
+            float gap = Math.Max(0f, line.StartSeconds - elapsed);
+            if (gap > .01f)
+                _subtitleTimeline.TweenInterval(gap);
+
+            _subtitleTimeline.TweenCallback(Callable.From(() => SetSubtitleLine(line)));
+            _subtitleTimeline.TweenProperty(
+                _subtitlePanel, new NodePath("modulate:a"), 1f, .16f)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.Out);
+            _subtitleTimeline.TweenInterval(line.HoldSeconds);
+            _subtitleTimeline.TweenProperty(
+                _subtitlePanel, new NodePath("modulate:a"), 0f, .18f)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.In);
+            elapsed = line.StartSeconds + line.HoldSeconds + .34f;
+        }
+
+        _subtitleTimeline.TweenCallback(Callable.From(() => ClearSubtitleOverlay(stopTimeline: false)));
+    }
+
+private void SetSubtitleLine(TransformationSubtitleLine line)
+    {
+        _activeSubtitleLine = line;
+        OnSubtitleLanguageChanged();
+    }
+
+private void OnSubtitleLanguageChanged()
+    {
+        if (_activeSubtitleLine is not TransformationSubtitleLine line ||
+            _subtitleSpeaker is null || _subtitleText is null ||
+            !GodotObject.IsInstanceValid(_subtitleSpeaker) ||
+            !GodotObject.IsInstanceValid(_subtitleText))
+            return;
+
+        bool english = !LocaleService.Instance.IsRtl;
+        _subtitleSpeaker.Text = english ? line.SpeakerEnglish : line.SpeakerArabic;
+        _subtitleText.Text = english ? line.TextEnglish : line.TextArabic;
+        if (_subtitlePanel is not null && GodotObject.IsInstanceValid(_subtitlePanel))
+            LocaleService.Instance.ApplyDirection(_subtitlePanel);
+    }
+
+private void ClearSubtitleOverlay(bool stopTimeline = true)
+    {
+        if (stopTimeline && _subtitleTimeline is not null && _subtitleTimeline.IsRunning())
+            _subtitleTimeline.Kill();
+        _subtitleTimeline = null;
+        _activeSubtitleLine = null;
+
+        if (LocaleService.Instance is not null &&
+            GodotObject.IsInstanceValid(LocaleService.Instance))
+            LocaleService.Instance.LanguageChanged -= OnSubtitleLanguageChanged;
+
+        if (_subtitleLayer is not null && GodotObject.IsInstanceValid(_subtitleLayer))
+            _subtitleLayer.QueueFree();
+        _subtitleLayer = null;
+        _subtitlePanel = null;
+        _subtitleSpeaker = null;
+        _subtitleText = null;
+    }
+
     private void RunCameraAndEnergyChoreography(FormCinematicProfile profile)
     {
         if (_effectRoot is null || _cameraPivot is null || _camera is null)
@@ -353,6 +520,7 @@ public partial class TransformationCinematicDirector : Node
 
     private void Complete()
     {
+        ClearSubtitleOverlay();
         if (!_running)
             return;
 
@@ -368,6 +536,7 @@ public partial class TransformationCinematicDirector : Node
 
     private void CancelAndRestore()
     {
+        ClearSubtitleOverlay();
         if (_timeline is not null && _timeline.IsRunning())
             _timeline.Kill();
         RestoreCamera();
