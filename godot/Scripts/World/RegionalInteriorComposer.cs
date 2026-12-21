@@ -1,0 +1,594 @@
+using Godot;
+using EchoesOfTheRift.Core;
+using EchoesOfTheRift.Editor;
+
+namespace EchoesOfTheRift.World;
+
+/// <summary>
+/// Builds mobile-sized, persistent pocket interiors for the authored Cave,
+/// Dungeon and Secret POIs. They use real static collision, region-specific
+/// tiled PBR surfaces, multiple chambers, a return portal and a recoverable
+/// treasure cache. Interior roots are child scenes of the active WorldBuilder;
+/// their world transforms are deterministic so the offline position save works.
+/// </summary>
+public static class RegionalInteriorComposer
+{
+    private const string InteriorGroup = "regional_interiors";
+    private const string LocationMeta = "regional_interior_location_id";
+    private const string InteriorShaderPath = "res://shaders/eotr_interior_surface_mobile.gdshader";
+
+    private static Shader? _surfaceShader;
+
+    private static readonly Color[] RegionAccents =
+    [
+        new Color(.27f, .94f, .54f),
+        new Color(1f, .34f, .10f),
+        new Color(.36f, .75f, 1f),
+        new Color(.34f, .92f, .62f),
+        new Color(.74f, .34f, 1f)
+    ];
+
+    public static bool TryCompose(
+        Node3D regionRoot,
+        RegionDefinition region,
+        out int createdCount,
+        out string failure)
+    {
+        createdCount = 0;
+        failure = "";
+
+        if (regionRoot is null || !GodotObject.IsInstanceValid(regionRoot) ||
+            !regionRoot.IsInsideTree())
+        {
+            failure = "Regional interiors require an active region root.";
+            return false;
+        }
+
+        if (!RegionalInteriorCatalog.Validate(out string[] issues))
+        {
+            failure = "Regional interior catalogue is incomplete: " +
+                string.Join("; ", issues);
+            return false;
+        }
+
+        _surfaceShader ??= GD.Load<Shader>(InteriorShaderPath);
+        if (_surfaceShader is null)
+        {
+            failure = "The Android interior PBR surface shader is missing.";
+            return false;
+        }
+
+        RegionalInteriorDefinition[] definitions =
+            RegionalInteriorCatalog.ForRegion(region.Id).ToArray();
+        if (definitions.Length < 2)
+        {
+            failure = $"Region '{region.Id}' has fewer than two enterable interiors.";
+            return false;
+        }
+
+        var createdRoots = new List<Node3D>(definitions.Length);
+        foreach (RegionalInteriorDefinition definition in definitions)
+        {
+            MapLocationDefinition? location = GameCatalog.MapLocations.FirstOrDefault(item =>
+                item.Id == definition.LocationId && item.RegionId == definition.RegionId);
+            if (location is null)
+                return Fail(
+                    $"Interior '{definition.Id}' has no authored exterior map location.",
+                    createdRoots, out createdCount, out failure);
+
+            var interior = new Node3D
+            {
+                Name = "Interior_" + definition.LocationId.Replace('.', '_'),
+                Position = definition.Origin
+            };
+            interior.AddToGroup(InteriorGroup);
+            interior.SetMeta(LocationMeta, definition.LocationId);
+            regionRoot.AddChild(interior);
+            createdRoots.Add(interior);
+
+            if (!BuildInteriorGeometry(interior, definition))
+                return Fail(
+                    $"Interior '{definition.Id}' could not build its static architecture.",
+                    createdRoots, out createdCount, out failure);
+
+            BuildReturnPortal(interior, regionRoot, location, definition);
+            BuildInteriorTreasure(interior, definition);
+
+            if (!interior.IsInsideTree() ||
+                interior.GetNodeOrNull<StaticBody3D>("ArchitectureCollision") is null ||
+                interior.GetNodeOrNull<WorldInteractable>("InteriorReturnPortal") is null)
+                return Fail(
+                    $"Interior '{definition.Id}' did not register its floor, collision and return portal.",
+                    createdRoots, out createdCount, out failure);
+
+            createdCount++;
+        }
+
+        GD.Print(
+            $"[EOTR][INTERIORS] Region '{region.Id}' composed {createdCount} " +
+            "enterable cave, dungeon and secret interiors with mobile PBR and static collision.");
+        return true;
+    }
+
+    public static Node3D? FindInterior(Node3D regionRoot, string locationId)
+    {
+        foreach (Node child in regionRoot.GetChildren())
+        {
+            if (child is Node3D interior &&
+                interior.IsInGroup(InteriorGroup) &&
+                interior.HasMeta(LocationMeta) &&
+                string.Equals(
+                    interior.GetMeta(LocationMeta).AsString(),
+                    locationId,
+                    StringComparison.Ordinal))
+                return interior;
+        }
+
+        return null;
+    }
+
+    private static bool BuildInteriorGeometry(
+        Node3D root,
+        RegionalInteriorDefinition definition)
+    {
+        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet stoneTextures =
+            EotrProceduralPbrTextureFactory.Get(definition.RegionId, "stone", 256);
+        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet crystalTextures =
+            EotrProceduralPbrTextureFactory.Get(definition.RegionId, "crystal", 256);
+        Color accent = ResolveAccent(definition.RegionId);
+
+        ShaderMaterial stone = CreateSurfaceMaterial(
+            stoneTextures, new Color(.73f, .76f, .78f), 2.6f);
+        ShaderMaterial darkStone = CreateSurfaceMaterial(
+            stoneTextures, new Color(.36f, .40f, .43f), 3.4f);
+        ShaderMaterial crystal = CreateSurfaceMaterial(
+            crystalTextures, accent.Lightened(.52f), 1.9f);
+        ShaderMaterial trim = CreateSurfaceMaterial(
+            stoneTextures, accent.Darkened(.24f), 1.8f, accent, .22f);
+
+        var architectureCollision = new StaticBody3D
+        {
+            Name = "ArchitectureCollision",
+            CollisionLayer = 1,
+            CollisionMask = 1
+        };
+        root.AddChild(architectureCollision);
+
+        for (int chamber = 0; chamber < definition.ChamberCount; chamber++)
+        {
+            float centerZ = -chamber * 17f;
+            BuildChamberShell(
+                root, architectureCollision, definition, chamber, centerZ,
+                stone, darkStone);
+            BuildChamberDecoration(
+                root, definition, chamber, centerZ, crystal, trim, accent);
+        }
+
+        for (int corridor = 0; corridor < definition.ChamberCount - 1; corridor++)
+        {
+            float centerZ = -corridor * 17f - 8.5f;
+            AddArchitectureBox(
+                root, architectureCollision,
+                "PassageFloor_" + corridor,
+                new Vector3(0f, -.32f, centerZ),
+                new Vector3(4.8f, .64f, 5f),
+                stone);
+            AddArchitectureBox(
+                root, architectureCollision,
+                "PassageCeiling_" + corridor,
+                new Vector3(0f, 6.25f, centerZ),
+                new Vector3(4.8f, .5f, 5f),
+                darkStone);
+            foreach (int side in new[] { -1, 1 })
+            {
+                AddArchitectureBox(
+                    root, architectureCollision,
+                    $"PassageWall_{corridor}_{side}",
+                    new Vector3(side * 2.35f, 2.95f, centerZ),
+                    new Vector3(.62f, 5.9f, 5f),
+                    darkStone);
+            }
+        }
+
+        if (architectureCollision.GetChildCount() < 20)
+            return false;
+
+        return true;
+    }
+
+    private static void BuildChamberShell(
+        Node3D root,
+        StaticBody3D collisionRoot,
+        RegionalInteriorDefinition definition,
+        int chamber,
+        float centerZ,
+        Material stone,
+        Material darkStone)
+    {
+        AddArchitectureBox(
+            root, collisionRoot, "ChamberFloor_" + chamber,
+            new Vector3(0f, -.32f, centerZ),
+            new Vector3(14f, .64f, 12f), stone);
+        AddArchitectureBox(
+            root, collisionRoot, "ChamberCeiling_" + chamber,
+            new Vector3(0f, 6.3f, centerZ),
+            new Vector3(14f, .6f, 12f), darkStone);
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            AddArchitectureBox(
+                root, collisionRoot, $"ChamberSideWall_{chamber}_{side}",
+                new Vector3(side * 6.65f, 2.95f, centerZ),
+                new Vector3(.7f, 5.9f, 12f), darkStone);
+        }
+
+        bool openFront = chamber == 0 || chamber > 0;
+        bool openBack = chamber < definition.ChamberCount - 1;
+        BuildCrossWall(
+            root, collisionRoot,
+            "ChamberFrontWall_" + chamber,
+            centerZ + 5.65f,
+            openFront,
+            darkStone);
+        BuildCrossWall(
+            root, collisionRoot,
+            "ChamberBackWall_" + chamber,
+            centerZ - 5.65f,
+            openBack,
+            darkStone);
+    }
+
+    private static void BuildCrossWall(
+        Node3D root,
+        StaticBody3D collisionRoot,
+        string prefix,
+        float z,
+        bool doorway,
+        Material material)
+    {
+        if (!doorway)
+        {
+            AddArchitectureBox(
+                root, collisionRoot, prefix,
+                new Vector3(0f, 2.95f, z),
+                new Vector3(14f, 5.9f, .7f),
+                material);
+            return;
+        }
+
+        foreach (int side in new[] { -1, 1 })
+        {
+            AddArchitectureBox(
+                root, collisionRoot, prefix + "_" + side,
+                new Vector3(side * 4.95f, 2.95f, z),
+                new Vector3(4.1f, 5.9f, .7f),
+                material);
+        }
+
+        AddArchitectureBox(
+            root, collisionRoot, prefix + "_Lintel",
+            new Vector3(0f, 5.15f, z),
+            new Vector3(5.8f, 1.5f, .7f),
+            material);
+    }
+
+    private static void BuildChamberDecoration(
+        Node3D root,
+        RegionalInteriorDefinition definition,
+        int chamber,
+        float centerZ,
+        Material crystalMaterial,
+        Material trimMaterial,
+        Color accent)
+    {
+        foreach (int xSide in new[] { -1, 1 })
+        {
+            foreach (int zSide in new[] { -1, 1 })
+            {
+                var pillar = new MeshInstance3D
+                {
+                    Name = $"CarvedPillar_{chamber}_{xSide}_{zSide}",
+                    Mesh = new CylinderMesh
+                    {
+                        TopRadius = .38f,
+                        BottomRadius = .58f,
+                        Height = 5.5f,
+                        RadialSegments = 12,
+                        Rings = 2
+                    },
+                    MaterialOverride = trimMaterial,
+                    Position = new Vector3(
+                        xSide * 5.9f, 2.75f, centerZ + zSide * 4.7f)
+                };
+                root.AddChild(pillar);
+            }
+        }
+
+        // Layered ribs and inlaid rings create a distinct silhouette in each
+        // chamber while keeping the geometry to a small number of mobile draws.
+        var rib = new MeshInstance3D
+        {
+            Name = "CarvedCeilingRib_" + chamber,
+            Mesh = new TorusMesh
+            {
+                InnerRadius = 5.6f,
+                OuterRadius = 5.92f,
+                Rings = 8,
+                RingSegments = 36
+            },
+            MaterialOverride = darken(trimMaterial),
+            Position = new Vector3(0f, 4.95f, centerZ),
+            Rotation = new Vector3(Mathf.Pi * .5f, 0f, 0f),
+            Scale = new Vector3(1f, .84f, .22f)
+        };
+        root.AddChild(rib);
+
+        for (int cluster = 0; cluster < 3; cluster++)
+        {
+            int side = cluster % 2 == 0 ? -1 : 1;
+            float localZ = centerZ + (cluster - 1) * 3.2f;
+            var shard = new MeshInstance3D
+            {
+                Name = $"RiftCrystal_{chamber}_{cluster}",
+                Mesh = new ConeMesh
+                {
+                    TopRadius = .025f,
+                    BottomRadius = .36f + cluster * .07f,
+                    Height = 1.8f + cluster * .42f,
+                    RadialSegments = 6,
+                    Rings = 3
+                },
+                MaterialOverride = crystalMaterial,
+                Position = new Vector3(side * (5.2f - cluster * .18f), 1.1f, localZ),
+                Rotation = new Vector3(0f, cluster * .73f, side * .11f)
+            };
+            root.AddChild(shard);
+        }
+
+        var floorSigil = new MeshInstance3D
+        {
+            Name = "InteriorFloorSigil_" + chamber,
+            Mesh = new TorusMesh
+            {
+                InnerRadius = 1.8f,
+                OuterRadius = 1.92f,
+                Rings = 8,
+                RingSegments = 32
+            },
+            MaterialOverride = trimMaterial,
+            Position = new Vector3(0f, .035f, centerZ - 1.6f)
+        };
+        root.AddChild(floorSigil);
+
+        root.AddChild(new OmniLight3D
+        {
+            Name = "InteriorAccentLight_" + chamber,
+            Position = new Vector3(0f, 4.15f, centerZ),
+            LightColor = accent,
+            LightEnergy = .9f,
+            OmniRange = 12.5f,
+            ShadowEnabled = false
+        });
+
+        if (chamber == definition.ChamberCount - 1)
+        {
+            var altar = new MeshInstance3D
+            {
+                Name = "RiftRelicAltar",
+                Mesh = new CylinderMesh
+                {
+                    TopRadius = .95f,
+                    BottomRadius = 1.35f,
+                    Height = 1.25f,
+                    RadialSegments = 12,
+                    Rings = 2
+                },
+                MaterialOverride = trimMaterial,
+                Position = new Vector3(0f, .63f, centerZ - 3.4f)
+            };
+            root.AddChild(altar);
+
+            var relic = new MeshInstance3D
+            {
+                Name = "RiftRelicCrystal",
+                Mesh = new ConeMesh
+                {
+                    TopRadius = .04f,
+                    BottomRadius = .58f,
+                    Height = 2.6f,
+                    RadialSegments = 7,
+                    Rings = 3
+                },
+                MaterialOverride = crystalMaterial,
+                Position = new Vector3(0f, 2.5f, centerZ - 3.4f)
+            };
+            root.AddChild(relic);
+        }
+    }
+
+    private static ShaderMaterial CreateSurfaceMaterial(
+        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textures,
+        Color tint,
+        float uvScale,
+        Color? emission = null,
+        float emissionStrength = 0f)
+    {
+        var material = new ShaderMaterial
+        {
+            Shader = _surfaceShader,
+            ResourceName = $"EOTR_Interior_{textures.Biome}_{textures.Family}_PBR"
+        };
+        material.SetShaderParameter("albedo_texture", textures.Albedo);
+        material.SetShaderParameter("normal_texture", textures.Normal);
+        material.SetShaderParameter("orm_texture", textures.Orm);
+        material.SetShaderParameter("base_tint", tint);
+        material.SetShaderParameter("uv_scale", uvScale);
+        material.SetShaderParameter("normal_strength", .72f);
+        material.SetShaderParameter("emission_color", emission ?? Colors.Black);
+        material.SetShaderParameter("emission_strength", emissionStrength);
+        return material;
+    }
+
+    private static void AddArchitectureBox(
+        Node3D visualRoot,
+        StaticBody3D collisionRoot,
+        string nodeName,
+        Vector3 position,
+        Vector3 size,
+        Material material)
+    {
+        visualRoot.AddChild(new MeshInstance3D
+        {
+            Name = nodeName,
+            Mesh = new BoxMesh { Size = size },
+            MaterialOverride = material,
+            Position = position
+        });
+
+        collisionRoot.AddChild(new CollisionShape3D
+        {
+            Name = nodeName + "_Collision",
+            Shape = new BoxShape3D { Size = size },
+            Position = position
+        });
+    }
+
+    private static void BuildReturnPortal(
+        Node3D interior,
+        Node3D regionRoot,
+        MapLocationDefinition location,
+        RegionalInteriorDefinition definition)
+    {
+        var exit = new WorldInteractable
+        {
+            Name = "InteriorReturnPortal",
+            Kind = WorldInteractable.InteractableKind.InteriorExit,
+            Identifier = definition.LocationId,
+            TeleportDestination = regionRoot.ToGlobal(
+                location.TravelPosition + definition.ExteriorEntranceOffset),
+            Position = definition.ExitPortalPosition,
+            CollisionLayer = WorldInteractionLayers.Interactable,
+            CollisionMask = 0
+        };
+        exit.AddChild(new CollisionShape3D
+        {
+            Name = "InteriorReturnInteractionShape",
+            Position = new Vector3(0f, 1.55f, 0f),
+            Shape = new BoxShape3D { Size = new Vector3(3.0f, 3.2f, 1.4f) }
+        });
+
+        var visual = new RegionGatePortalVisual
+        {
+            Name = "InteriorReturnVisual"
+        };
+        visual.Configure(definition.RegionId);
+        exit.AddChild(visual);
+        interior.AddChild(exit);
+    }
+
+    private static void BuildInteriorTreasure(
+        Node3D interior,
+        RegionalInteriorDefinition definition)
+    {
+        (string itemId, int quantity) = definition.RegionId switch
+        {
+            "verdant_reach" => ("item.healing_herb", 4),
+            "ember_scar" => ("item.ember_core", 2),
+            "frostveil" => ("item.frost_essence", 2),
+            "drowned_mire" => ("item.rift_shard", 3),
+            _ => ("item.rift_shard", 4)
+        };
+
+        float lastRoomZ = -(definition.ChamberCount - 1) * 17f;
+        var cache = new WorldInteractable
+        {
+            Name = "InteriorRelicCache",
+            Kind = WorldInteractable.InteractableKind.Chest,
+            Identifier = "cache." + definition.LocationId,
+            Position = new Vector3(4.1f, 0f, lastRoomZ - 2.1f),
+            CollisionLayer = WorldInteractionLayers.Interactable,
+            CollisionMask = 0,
+            CurrencyReward = 75 + definition.ChamberCount * 18
+        };
+        cache.ConfigureTreasureCache(
+            "cache." + definition.LocationId,
+            itemId,
+            quantity,
+            75 + definition.ChamberCount * 18,
+            bonusItemId: "item.rift_shard",
+            bonusItemCount: definition.Kind == MapLocationKind.Secret ? 2 : 1);
+        cache.AddChild(new CollisionShape3D
+        {
+            Name = "InteriorCacheInteractionShape",
+            Position = new Vector3(0f, .7f, 0f),
+            Shape = new BoxShape3D { Size = new Vector3(1.65f, 1.5f, 1.35f) }
+        });
+        cache.AddChild(new MeshInstance3D
+        {
+            Name = "InteriorCacheChestVisual",
+            Mesh = new BoxMesh { Size = new Vector3(1.35f, .72f, 1.05f) },
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(.25f, .14f, .075f),
+                Metallic = .58f,
+                Roughness = .36f
+            },
+            Position = new Vector3(0f, .62f, 0f)
+        });
+        cache.AddChild(new MeshInstance3D
+        {
+            Name = "InteriorCacheRiftInlay",
+            Mesh = new TorusMesh
+            {
+                InnerRadius = .28f,
+                OuterRadius = .36f,
+                Rings = 8,
+                RingSegments = 20
+            },
+            MaterialOverride = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                AlbedoColor = ResolveAccent(definition.RegionId),
+                EmissionEnabled = true,
+                Emission = ResolveAccent(definition.RegionId),
+                EmissionEnergyMultiplier = 1.4f
+            },
+            Position = new Vector3(0f, 1.04f, -.04f)
+        });
+        interior.AddChild(cache);
+    }
+
+    private static ShaderMaterial darken(ShaderMaterial source)
+    {
+        // Material resources are shared by this interior's architecture. Return
+        // a duplicate so the ceiling rib has an independent low-luminance tint.
+        var copy = source.Duplicate() as ShaderMaterial ?? source;
+        copy.SetShaderParameter("base_tint", new Color(.62f, .66f, .72f));
+        return copy;
+    }
+
+    private static Color ResolveAccent(string regionId)
+    {
+        int index = Array.FindIndex(GameCatalog.Regions.ToArray(),
+            region => region.Id == GameCatalog.NormalizeRegionId(regionId));
+        return index >= 0 && index < RegionAccents.Length
+            ? RegionAccents[index]
+            : Colors.Cyan;
+    }
+
+    private static bool Fail(
+        string reason,
+        IEnumerable<Node3D> createdRoots,
+        out int createdCount,
+        out string failure)
+    {
+        foreach (Node3D root in createdRoots)
+            if (GodotObject.IsInstanceValid(root) && !root.IsQueuedForDeletion())
+                root.QueueFree();
+
+        createdCount = 0;
+        failure = reason;
+        GD.PushError("[EOTR][INTERIORS] Composition rejected: " + reason);
+        return false;
+    }
+}
