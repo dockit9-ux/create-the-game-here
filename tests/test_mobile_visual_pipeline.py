@@ -1377,3 +1377,18 @@ class MobileVisualPipelineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+def test_hero_eye_gaze_is_smoothed_and_manual_blinks_are_tested_on_the_imported_rig():
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "FacialGazeResponse" in driver
+    assert "FacialGazeWeight" in driver
+    assert "MathF.Exp(-FacialGazeResponse" in driver
+    assert "SetLookTarget(null)" in runner
+    assert "gazeFadesOutSmoothly" in runner
+    assert "TriggerBlink(.40f)" in runner
+    assert "manualBlinkMovesBothEyelids" in runner
+    assert "manualBlinkReturnsToRest" in runner
+    assert "hero_manual_cinematic_blink_moves_both_original_eyelids_and_restores_pose" in runner

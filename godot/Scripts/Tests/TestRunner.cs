@@ -3212,6 +3212,8 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
                 bool eyeGazeRespondsAndRestores = false;
+                bool manualBlinkMovesBothEyelids = false;
+                bool manualBlinkReturnsToRest = false;
                 if (hasFacialRig && heroSkeleton is not null)
                 {
                     int headBone = heroSkeleton.FindBone("Head");
@@ -3227,8 +3229,11 @@ public partial class TestRunner : Node
                         AddChild(gazeTarget);
                         gazeTarget.GlobalPosition = headWorld + new Vector3(2.2f, .15f, -2.8f);
                         animationDriver.SetLookTarget(gazeTarget);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        for (int frame = 0; frame < 10; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        bool gazeBlendsInSmoothly =
+                            animationDriver.FacialGazeWeight > .2f &&
+                            animationDriver.FacialGazeWeight < .99f;
 
                         Quaternion leftEyeLook = heroSkeleton.GetBonePoseRotation(leftEyeBone);
                         Quaternion rightEyeLook = heroSkeleton.GetBonePoseRotation(rightEyeBone);
@@ -3239,15 +3244,50 @@ public partial class TestRunner : Node
                             rightGazeAngle > .01f && rightGazeAngle < .55f;
 
                         animationDriver.SetLookTarget(null);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        bool gazeFadesOutSmoothly = false;
+                        for (int frame = 0; frame < 42; frame++)
+                        {
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                            if (frame == 2)
+                                gazeFadesOutSmoothly =
+                                    animationDriver.FacialGazeWeight > .01f &&
+                                    animationDriver.FacialGazeWeight < .95f;
+                        }
                         bool eyesReturnToRest =
+                            animationDriver.FacialGazeWeight < .01f &&
                             leftEyeRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftEyeBone)) < .04f &&
                             rightEyeRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightEyeBone)) < .04f;
-                        eyeGazeRespondsAndRestores = bothEyesFollowTarget && eyesReturnToRest;
+                        eyeGazeRespondsAndRestores =
+                            gazeBlendsInSmoothly && bothEyesFollowTarget &&
+                            gazeFadesOutSmoothly && eyesReturnToRest;
+
+                        bool blinkStarts = animationDriver.TriggerBlink(.40f);
+                        int leftLidBone = heroSkeleton.FindBone("Eyelid_L");
+                        int rightLidBone = heroSkeleton.FindBone("Eyelid_R");
+                        Quaternion leftLidRest = leftLidBone >= 0
+                            ? heroSkeleton.GetBonePoseRotation(leftLidBone)
+                            : Quaternion.Identity;
+                        Quaternion rightLidRest = rightLidBone >= 0
+                            ? heroSkeleton.GetBonePoseRotation(rightLidBone)
+                            : Quaternion.Identity;
+                        for (int frame = 0; frame < 7; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        manualBlinkMovesBothEyelids = blinkStarts && animationDriver.IsBlinking &&
+                            leftLidBone >= 0 && rightLidBone >= 0 &&
+                            leftLidRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftLidBone)) > .01f &&
+                            rightLidRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightLidBone)) > .01f;
+                        for (int frame = 0; frame < 32; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        manualBlinkReturnsToRest = !animationDriver.IsBlinking &&
+                            leftLidBone >= 0 && rightLidBone >= 0 &&
+                            leftLidRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftLidBone)) < .04f &&
+                            rightLidRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightLidBone)) < .04f;
                         gazeTarget.QueueFree();
                     }
                 }
+
+                Check(manualBlinkMovesBothEyelids && manualBlinkReturnsToRest,
+                    "hero_manual_cinematic_blink_moves_both_original_eyelids_and_restores_pose");
 
                 bool handIkTargetsDriveBothArms = false;
                 bool handIkClearsWithoutResidualInfluence = false;
@@ -3491,6 +3531,7 @@ public partial class TestRunner : Node
                     hasHandPlacementIK && hasFacialRig && hasCompleteFacialClipSet &&
                     angerExpressionUsesFacialLayer && surpriseExpressionUsesFacialLayer &&
                     eyeGazeRespondsAndRestores &&
+                    manualBlinkMovesBothEyelids && manualBlinkReturnsToRest &&
                     handIkTargetsDriveBothArms && handIkClearsWithoutResidualInfluence &&
                     hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
                     hasFormSpecificTransformationClipSet && formTransformationsUseFullBodyLayer &&

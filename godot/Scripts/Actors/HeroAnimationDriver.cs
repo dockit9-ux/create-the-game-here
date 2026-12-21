@@ -59,10 +59,13 @@ public partial class HeroAnimationDriver : Node
     private Node3D? _footTargetsRoot;
     private PlayerCharacter? _ikPlayer;
     private Node3D? _facialLookTarget;
+    private float _facialGazeWeight;
+    private const float FacialGazeResponse = 8.5f;
     private readonly Dictionary<int, Quaternion> _eyeRestRotations = new();
     private readonly Dictionary<int, Quaternion> _eyelidRestRotations = new();
     private float _blinkTimer = 3.8f;
     private float _blinkElapsed;
+    private float _blinkDurationSeconds = BlinkDurationSeconds;
     private bool _blinkActive;
     private const float BlinkDurationSeconds = .18f;
     private readonly Dictionary<string, TwoBoneIK3D> _handIkModifiers =
@@ -131,6 +134,7 @@ public partial class HeroAnimationDriver : Node
     public bool HasFacialEyeRig =>
         _eyeRestRotations.Count == 2 && _eyelidRestRotations.Count == 2;
     public bool IsBlinking => _blinkActive;
+    public float FacialGazeWeight => _facialGazeWeight;
 
     public bool IsDialoguePresentationActive { get; private set; }
 
@@ -230,10 +234,12 @@ public partial class HeroAnimationDriver : Node
         _ikPlayer = null;
         _footIkChains.Clear();
         _facialLookTarget = null;
+        _facialGazeWeight = 0f;
         _eyeRestRotations.Clear();
         _eyelidRestRotations.Clear();
         _blinkTimer = 3.8f;
         _blinkElapsed = 0f;
+        _blinkDurationSeconds = BlinkDurationSeconds;
         _blinkActive = false;
         _handIkModifiers.Clear();
         _handIkTargets.Clear();
@@ -662,6 +668,24 @@ public partial class HeroAnimationDriver : Node
                 : null;
     }
 
+    /// <summary>
+    /// Starts a controlled eyelid blink for a dialogue or cinematic beat.
+    /// Automatic idle blinking continues independently.
+    /// </summary>
+    public bool TriggerBlink(float durationSeconds = BlinkDurationSeconds)
+    {
+        if (_boundSkeleton is null ||
+            !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            _eyelidRestRotations.Count != 2 ||
+            !float.IsFinite(durationSeconds))
+            return false;
+
+        _blinkDurationSeconds = Mathf.Clamp(durationSeconds, .08f, .45f);
+        _blinkElapsed = 0f;
+        _blinkActive = true;
+        return true;
+    }
+
     public bool SetHandIkTarget(string side, Vector3 worldPosition, float influence = .32f)
     {
         if (string.IsNullOrWhiteSpace(side) ||
@@ -715,6 +739,7 @@ public partial class HeroAnimationDriver : Node
 
         if (active)
         {
+            TriggerBlink();
             PlayAction("Dialogue_Talk", "Talk");
             return;
         }
@@ -762,7 +787,7 @@ public partial class HeroAnimationDriver : Node
         }
 
         _blinkElapsed += delta;
-        float normalized = Mathf.Clamp(_blinkElapsed / BlinkDurationSeconds, 0f, 1f);
+        float normalized = Mathf.Clamp(_blinkElapsed / Math.Max(.01f, _blinkDurationSeconds), 0f, 1f);
         float closedWeight = normalized < .5f
             ? SmoothBlinkCurve(normalized * 2f)
             : 1f - SmoothBlinkCurve((normalized - .5f) * 2f);
@@ -777,6 +802,7 @@ public partial class HeroAnimationDriver : Node
         {
             _blinkActive = false;
             _blinkElapsed = 0f;
+            _blinkDurationSeconds = BlinkDurationSeconds;
             _blinkTimer = 3.4f + GD.Randf() * 2.6f;
             foreach ((int boneIndex, Quaternion rest) in _eyelidRestRotations)
                 _boundSkeleton.SetBonePoseRotation(boneIndex, rest);
@@ -792,37 +818,50 @@ public partial class HeroAnimationDriver : Node
         return PlayAction(expression);
     }
 
-    private void UpdateFacialEyeGaze()
+    private void UpdateFacialEyeGaze(float delta)
     {
-        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
-            return;
-        if (_facialLookTarget is null ||
-            !GodotObject.IsInstanceValid(_facialLookTarget) ||
-            !_facialLookTarget.IsInsideTree() ||
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton) ||
             _eyeRestRotations.Count != 2)
-        {
-            RestoreFacialEyeRestPose();
             return;
+
+        bool hasTarget = _facialLookTarget is not null &&
+            GodotObject.IsInstanceValid(_facialLookTarget) &&
+            _facialLookTarget.IsInsideTree();
+        if (!hasTarget)
+            _facialLookTarget = null;
+
+        // Blend the gaze in and out; target removal no longer snaps the eyes
+        // directly to the rest pose.
+        float desiredWeight = hasTarget ? 1f : 0f;
+        float response = 1f - MathF.Exp(-FacialGazeResponse * Math.Max(0f, delta));
+        _facialGazeWeight = Mathf.Lerp(_facialGazeWeight, desiredWeight, response);
+        if (_facialGazeWeight < .001f)
+            _facialGazeWeight = 0f;
+
+        Quaternion gaze = Quaternion.Identity;
+        if (hasTarget && _facialLookTarget is not null)
+        {
+            int headIndex = _boundSkeleton.FindBone("Head");
+            if (headIndex >= 0)
+            {
+                Vector3 headOrigin = _boundSkeleton.GetBoneGlobalPose(headIndex).Origin;
+                Vector3 targetInSkeleton = _boundSkeleton.GlobalTransform.AffineInverse() *
+                    (_facialLookTarget.GlobalPosition + Vector3.Up * 1.1f);
+                Vector3 direction = (targetInSkeleton - headOrigin).Normalized();
+                if (direction.LengthSquared() > .001f)
+                {
+                    float yaw = Mathf.Clamp(Mathf.Atan2(direction.X, -direction.Z), -.34f, .34f);
+                    float pitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(direction.Y, -1f, 1f)), -.20f, .20f);
+                    gaze = new Quaternion(Vector3.Up, yaw) *
+                        new Quaternion(Vector3.Right, -pitch);
+                }
+            }
         }
 
-        int headIndex = _boundSkeleton.FindBone("Head");
-        if (headIndex < 0)
-            return;
-
-        Vector3 headOrigin = _boundSkeleton.GetBoneGlobalPose(headIndex).Origin;
-        Vector3 targetInSkeleton = _boundSkeleton.GlobalTransform.AffineInverse() *
-            (_facialLookTarget.GlobalPosition + Vector3.Up * 1.1f);
-        Vector3 direction = (targetInSkeleton - headOrigin).Normalized();
-        if (direction.LengthSquared() < .001f)
-            return;
-
-        float yaw = Mathf.Clamp(Mathf.Atan2(direction.X, -direction.Z), -.34f, .34f);
-        float pitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(direction.Y, -1f, 1f)), -.20f, .20f);
-        Quaternion gaze = new Quaternion(Vector3.Up, yaw) *
-            new Quaternion(Vector3.Right, -pitch);
+        float eyeWeight = _facialGazeWeight * .82f;
         foreach ((int boneIndex, Quaternion rest) in _eyeRestRotations)
             _boundSkeleton.SetBonePoseRotation(
-                boneIndex, rest.Slerp(rest * gaze, .82f));
+                boneIndex, rest.Slerp(rest * gaze, eyeWeight));
     }
 
     private void UpdateHandIkPoles()
@@ -1061,7 +1100,7 @@ public partial class HeroAnimationDriver : Node
 
     public override void _Process(double delta)
     {
-        UpdateFacialEyeGaze();
+        UpdateFacialEyeGaze((float)delta);
         UpdateAutomaticBlink((float)delta);
         float trailDelta = (float)Math.Max(0d, delta);
         if (_weaponTrailPending)
