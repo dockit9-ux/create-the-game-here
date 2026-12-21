@@ -779,7 +779,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         root.SetMeta("eotr_triplanar_pbr_surface_count", pbrSurfaces);
         root.SetMeta("eotr_rift_portal_surface_count", riftPortalSurfaces);
         root.SetMeta("eotr_procedural_pbr_texture_set_count", proceduralPbrSets);
-        root.SetMeta("eotr_triplanar_texture_surface_count", triplanarSurfaces);
+        root.SetMeta("eotr_layered_terrain_surface_count", layeredTerrainSurfaces);
         bool terrainCollisionAsset = importedRootName.Contains("TerrainCollision", StringComparison.OrdinalIgnoreCase);
         bool portalExpected =
             importedRootName.Contains("HollowCitadel", StringComparison.OrdinalIgnoreCase) &&
