@@ -410,6 +410,18 @@ public partial class TestRunner : Node
             World.NpcDailyScheduleCatalog.PhaseAt(19f) == World.NpcDailyPhase.Social,
             "all_thirteen_spawned_region_npcs_have_day_night_routines");
 
+        Check(TransformationDialogueCatalog.Validate(out string transformationDialogueFailure) &&
+            TransformationDialogueCatalog.FormIds.Count == 4 &&
+            TransformationDialogueCatalog.FormIds.All(formId =>
+                TransformationDialogueCatalog.GetLines(formId).Count == 3 &&
+                TransformationDialogueCatalog.GetLines(formId).All(line =>
+                    line.StartSeconds >= 0 &&
+                    line.HoldSeconds >= .25f &&
+                    !string.IsNullOrWhiteSpace(line.SpeakerArabic) &&
+                    !string.IsNullOrWhiteSpace(line.SpeakerEnglish) &&
+                    !string.IsNullOrWhiteSpace(line.TextArabic) &&
+                    !string.IsNullOrWhiteSpace(line.TextEnglish))),
+            "four_transformations_have_distinct_timed_arabic_and_english_cinematic_subtitle_sequences");
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles() &&
             Actors.TransformationCinematicDirector.GetProfile("rift_awakening").EntryClip ==
                 "Transform_RiftAwakening_Entry" &&
@@ -424,16 +436,20 @@ public partial class TestRunner : Node
             "four_transformations_use_distinct_blender_authored_entry_and_reveal_clips_and_camera_energy_profiles");
         Check(AudioManager.Instance is not null &&
             AudioManager.Instance.HasProceduralAudio &&
-            AudioManager.Instance.AvailableCueCount == 29 &&
+            AudioManager.Instance.AvailableCueCount == 33 &&
             AudioManager.IsSupportedCue("transformation") &&
             AudioManager.IsSupportedCue("boss_telegraph") &&
             AudioManager.GetTransformationCueId("rift_awakening") == "transform_rift_awakening" &&
             AudioManager.GetTransformationCueId("wildheart_ascension") == "transform_wildheart" &&
             AudioManager.GetTransformationCueId("astral_ascendant") == "transform_astral" &&
             AudioManager.GetTransformationCueId("rift_sovereign") == "transform_sovereign" &&
-            new[] { "transform_rift_awakening", "transform_wildheart", "transform_astral", "transform_sovereign" }
-                .All(AudioManager.IsSupportedCue),
-            "original_procedural_audio_engine_builds_adaptive_score_and_twenty_nine_event_cues_including_four_distinct_transformation_motifs");
+            new[]
+            {
+                "transform_rift_awakening", "transform_wildheart", "transform_astral", "transform_sovereign",
+                "transform_reveal_rift_awakening", "transform_reveal_wildheart",
+                "transform_reveal_astral", "transform_reveal_sovereign"
+            }.All(AudioManager.IsSupportedCue),
+            "original_procedural_audio_engine_builds_adaptive_score_and_thirty_three_event_cues_including_four_transform_entry_and_reveal_pairs");
         Check(new[] { "menu", "opening", "explore", "dialogue", "combat", "boss", "transformation" }
             .All(AudioManager.IsSupportedMusicState),
             "adaptive_music_supports_every_presentation_and_gameplay_state");
