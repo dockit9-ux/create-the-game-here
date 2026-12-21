@@ -79,8 +79,8 @@ public partial class WorldInteriorPortal : StaticBody3D, IWorldInteractable
                 interactor.TeleportTo(definition.SpawnPosition);
             }
 
-            if (GetParent() is WorldBuilder worldBuilder)
-                worldBuilder.SetActiveInteriorReflectionProbe(InteriorId);
+            if (GetParent() is WorldBuilder entryWorldBuilder)
+                entryWorldBuilder.SetActiveInteriorReflectionProbe(InteriorId);
 
             QuestService.Instance.AddProgressBySignal("world.interior.entered." + InteriorId);
             return true;
@@ -90,8 +90,8 @@ public partial class WorldInteriorPortal : StaticBody3D, IWorldInteractable
             return false;
 
         interactor.TeleportTo(returnPosition);
-        if (GetParent() is WorldBuilder worldBuilder)
-            worldBuilder.SetActiveInteriorReflectionProbe("");
+        if (GetParent() is WorldBuilder exitWorldBuilder)
+            exitWorldBuilder.SetActiveInteriorReflectionProbe("");
         return true;
     }
 }
