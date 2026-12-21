@@ -100,3 +100,12 @@ def test_player_interior_entry_and_return_update_normal_saved_world_position():
     assert "player.TeleportTo(TeleportDestination)" in interactable
     assert "GameState.Instance.PlayerPosition = destination" in player
     assert "SaveService.Instance.RequestAutosave()" in player
+
+def test_interior_acceptance_requires_a_connected_path_from_entry_to_the_relic_chamber():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "allInteriorChamberPathsReachable" in runner
+    assert "NavigationServer3D.MapGetClosestPoint(" in runner
+    assert "NavigationServer3D.MapGetPath(" in runner
+    assert "chamberPath.Length >= 2" in runner
+    assert "all_twelve_cave_and_dungeon_navigation_paths_connect_entry_to_the_final_relic_chamber" in runner
+    assert "pathPoints={chamberPath.Length}; connected={connected}" in runner
