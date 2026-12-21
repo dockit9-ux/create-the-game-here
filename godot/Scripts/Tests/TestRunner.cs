@@ -553,6 +553,35 @@ public partial class TestRunner : Node
         Check(new[] { "menu", "opening", "explore", "dialogue", "combat", "boss", "transformation" }
             .All(AudioManager.IsSupportedMusicState),
             "adaptive_music_supports_every_presentation_and_gameplay_state");
+
+        string[] musicRegionIds =
+        [
+            "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"
+        ];
+        int[] musicTempos = musicRegionIds
+            .Select(AudioManager.GetRegionalMusicTempo).ToArray();
+        string[] harmonicPaths = musicRegionIds.Select(region =>
+            string.Join(",", Enumerable.Range(0, 4)
+                .Select(index => AudioManager.GetRegionalChordRootOffset(region, index)) +
+                "|" +
+                string.Join(",", Enumerable.Range(0, 4)
+                    .Select(index => AudioManager.GetRegionalChordToneOffset(region, index))))
+            .ToArray();
+        string[] melodicContours = musicRegionIds.Select(region =>
+            string.Join(",", Enumerable.Range(0, 8)
+                .Select(index => AudioManager.GetRegionalMotifDegree(region, index))))
+            .ToArray();
+        bool allRegionsHaveDistinctMusic =
+            musicTempos.Distinct().Count() == 5 &&
+            harmonicPaths.Distinct(StringComparer.Ordinal).Count() == 5 &&
+            melodicContours.Distinct(StringComparer.Ordinal).Count() == 5 &&
+            musicRegionIds.All(region =>
+                AudioManager.GetRegionalMotifAccent(region, 0) > .5f &&
+                AudioManager.GetRegionalBassAccent(region, 0) > .5f) &&
+            AudioManager.GetRegionalChordRootOffset("verdant_reach", -1) ==
+                AudioManager.GetRegionalChordRootOffset("verdant_reach", 3);
+        Check(allRegionsHaveDistinctMusic,
+            "five_world_regions_have_distinct_procedural_music_tempo_harmony_melody_and_bass_signatures");
         Check(UI.OpeningCinematic.HasOriginalCinematicAssets(),
             "opening_cinematic_uses_original_imported_hero_and_verdant_reach_environment_assets");
         Check(UI.MainMenuBackdrop.HasCinematicMenuAssets(),

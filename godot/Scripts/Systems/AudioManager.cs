@@ -58,15 +58,65 @@ public partial class AudioManager : Node
         "footstep_snow", "footstep_mud", "footstep_ash"
     ];
 
-    private static readonly int[][] ChordDegrees =
+    // Five distinct biome score signatures. These are an adaptive/procedural
+    // score layer, not a substitute for the final authored/licensed soundtrack.
+    // Each region owns its harmonic path, chord voicing, melodic contour, bass
+    // motion, accents and exploration tempo; combat layers keep their own tempo.
+    private static readonly int[][] RegionalChordRootOffsets =
     [
-        [0, 3, 7, 12],
-        [5, 8, 12, 17],
-        [3, 7, 10, 15],
-        [7, 10, 14, 19]
+        [0, 5, 3, 7],   // Verdant Reach: open, hopeful woodland movement.
+        [0, 1, 5, 8],   // Ember Scar: Phrygian tension and descending heat.
+        [0, 7, 5, 2],   // Frostveil: spacious, suspended, glacial movement.
+        [0, 3, 8, 5],   // Drowned Mire: minor, wavering, unsettled harmony.
+        [0, 1, 6, 8]    // Hollow Citadel: symmetrical, ominous diminished pull.
     ];
 
-    private static readonly int[] ArpeggioDegrees = [0, 3, 7, 10, 12, 10, 7, 3];
+    private static readonly int[][] RegionalChordVoicings =
+    [
+        [0, 4, 7, 11],   // Major seventh.
+        [0, 3, 7, 10],   // Minor seventh.
+        [0, 2, 7, 9],    // Suspended second / sixth.
+        [0, 3, 7, 10],   // Dark minor seventh.
+        [0, 3, 6, 9]     // Diminished seventh.
+    ];
+
+    private static readonly int[][] RegionalMotifDegrees =
+    [
+        [0, 2, 4, 7, 9, 7, 4, 2],
+        [0, 1, 3, 5, 7, 8, 7, 3],
+        [0, 2, 5, 7, 9, 12, 9, 5],
+        [0, 3, 5, 6, 7, 10, 7, 3],
+        [0, 1, 4, 6, 7, 9, 6, 1]
+    ];
+
+    private static readonly float[][] RegionalMotifAccents =
+    [
+        [.92f, .18f, .48f, .24f, .82f, .20f, .52f, .14f],
+        [1.00f, .14f, .72f, .26f, .92f, .36f, .66f, .16f],
+        [.68f, .12f, .34f, .08f, .74f, .12f, .46f, .10f],
+        [.94f, .16f, .40f, .20f, .60f, .10f, .74f, .18f],
+        [1.00f, .24f, .38f, .12f, .72f, .34f, .88f, .16f]
+    ];
+
+    private static readonly int[][] RegionalBassDegrees =
+    [
+        [0, 0, 7, 0],
+        [0, 0, 7, 12],
+        [0, 7, 0, 5],
+        [0, 3, 0, 7],
+        [0, 0, 6, 0]
+    ];
+
+    private static readonly float[][] RegionalBassAccents =
+    [
+        [1.00f, .24f, .72f, .20f],
+        [1.00f, .36f, .86f, .46f],
+        [.80f, .22f, .68f, .18f],
+        [1.00f, .20f, .54f, .34f],
+        [1.00f, .42f, .72f, .10f]
+    ];
+
+    private static readonly int[] RegionalExploreTempo = [82, 96, 72, 68, 88];
 
     public static AudioManager Instance { get; private set; } = null!;
 
@@ -718,6 +768,7 @@ public partial class AudioManager : Node
         }
 
         float secondsPerFrame = 1f / MixRate;
+        int regionIndex = GetRegionIndex(_regionId);
         float bpm = _scoreState switch
         {
             ScoreState.Menu => 66f,
@@ -726,6 +777,7 @@ public partial class AudioManager : Node
             ScoreState.Combat => 116f,
             ScoreState.Boss => 102f,
             ScoreState.Transformation => 88f,
+            ScoreState.Explore => RegionalExploreTempo[regionIndex],
             _ => 78f
         };
 
@@ -741,7 +793,7 @@ public partial class AudioManager : Node
             float beatPhase = (float)(time / beatLength - beat);
             int bar = beat / 4;
             int chordIndex = bar & 3;
-            int chordRoot = rootMidi + ChordDegrees[chordIndex][0];
+            int chordRoot = rootMidi + RegionalChordRootOffsets[regionIndex][chordIndex];
             double left = 0;
             double right = 0;
 
@@ -759,16 +811,17 @@ public partial class AudioManager : Node
 
             for (int tone = 0; tone < 4; tone++)
             {
-                int midi = chordRoot + ChordDegrees[chordIndex][tone];
+                int midi = chordRoot + RegionalChordVoicings[regionIndex][tone];
                 float frequency = MidiFrequency(midi);
                 left += Math.Sin(2.0 * Math.PI * frequency * time) * padGain * (tone == 0 ? .72 : .33);
                 right += Math.Sin(2.0 * Math.PI * (frequency * 1.003f) * time) * padGain * (tone == 0 ? .72 : .33);
             }
 
             int step = (int)(time * bpm / 30.0);
+            int motifStep = step & 7;
             float stepPhase = (float)(time * bpm / 30.0 - step);
-            int arpNote = rootMidi + ChordDegrees[chordIndex][0] +
-                ArpeggioDegrees[step & 7] + 12;
+            int arpNote = chordRoot + RegionalMotifDegrees[regionIndex][motifStep] + 12;
+            float arpRegionalAccent = RegionalMotifAccents[regionIndex][motifStep];
             float arpEnvelope = Mathf.Exp(-6.8f * stepPhase);
             float arpGain = _scoreState switch
             {
@@ -779,16 +832,20 @@ public partial class AudioManager : Node
                 ScoreState.Boss => .023f,
                 ScoreState.Transformation => .042f,
                 _ => .024f
-            } * arpEnvelope;
+            } * arpEnvelope * arpRegionalAccent;
             float arpFrequency = MidiFrequency(arpNote);
             double arp = Math.Sin(2.0 * Math.PI * arpFrequency * time) +
                 .24 * Math.Sin(2.0 * Math.PI * arpFrequency * 2.01 * time);
             left += arp * arpGain;
             right += arp * arpGain * .84;
 
-            float bassFrequency = MidiFrequency(rootMidi - 12 + (beat & 1) * 7);
+            int bassBeat = beat & 3;
+            float bassRegionalAccent = RegionalBassAccents[regionIndex][bassBeat];
+            float bassFrequency = MidiFrequency(
+                chordRoot - 12 + RegionalBassDegrees[regionIndex][bassBeat]);
             float bassEnvelope = .72f + .28f * Mathf.Exp(-beatPhase * 4.5f);
-            float bassGain = _scoreState is ScoreState.Combat or ScoreState.Boss ? .115f : .052f;
+            float bassGain = (_scoreState is ScoreState.Combat or ScoreState.Boss ? .115f : .052f) *
+                bassRegionalAccent;
             double bass = Math.Sin(2.0 * Math.PI * bassFrequency * time) +
                 .12 * Math.Sin(2.0 * Math.PI * bassFrequency * 2.0 * time);
             left += bass * bassEnvelope * bassGain;
@@ -1206,6 +1263,58 @@ public partial class AudioManager : Node
         "hollow_citadel" => 46,
         _ => 48
     };
+
+    private static int GetRegionIndex(string regionId) =>
+        GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "ember_scar" => 1,
+            "frostveil" => 2,
+            "drowned_mire" => 3,
+            "hollow_citadel" => 4,
+            _ => 0
+        };
+
+    private static int WrapIndex(int index, int length) =>
+        ((index % length) + length) % length;
+
+    public static int GetRegionalMusicTempo(string regionId) =>
+        RegionalExploreTempo[GetRegionIndex(regionId)];
+
+    public static int GetRegionalChordRootOffset(string regionId, int chordIndex)
+    {
+        int region = GetRegionIndex(regionId);
+        return RegionalChordRootOffsets[region][WrapIndex(chordIndex, 4)];
+    }
+
+    public static int GetRegionalChordToneOffset(string regionId, int toneIndex)
+    {
+        int region = GetRegionIndex(regionId);
+        return RegionalChordVoicings[region][WrapIndex(toneIndex, 4)];
+    }
+
+    public static int GetRegionalMotifDegree(string regionId, int step)
+    {
+        int region = GetRegionIndex(regionId);
+        return RegionalMotifDegrees[region][WrapIndex(step, 8)];
+    }
+
+    public static float GetRegionalMotifAccent(string regionId, int step)
+    {
+        int region = GetRegionIndex(regionId);
+        return RegionalMotifAccents[region][WrapIndex(step, 8)];
+    }
+
+    public static int GetRegionalBassDegree(string regionId, int beat)
+    {
+        int region = GetRegionIndex(regionId);
+        return RegionalBassDegrees[region][WrapIndex(beat, 4)];
+    }
+
+    public static float GetRegionalBassAccent(string regionId, int beat)
+    {
+        int region = GetRegionIndex(regionId);
+        return RegionalBassAccents[region][WrapIndex(beat, 4)];
+    }
 
     public static bool IsSupportedMusicState(string state) =>
         state.ToLowerInvariant() is "menu" or "opening" or "cinematic" or
