@@ -266,7 +266,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "8c76daf4103bdc3921f6bc7eadf2a6090223b196c7a2da75512c23dcb71019b6"
+      "sha256": "57e1820ee5e54a40afeda9583aeec04993da704bf8468482933f3a785e1ec8f0"
     },
     {
       "name": "EOTR_EmberScar_Environment_LOD1",
@@ -286,7 +286,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "2456e47416bc9caad1171ca56adf59bc9671782610faea51b635551d4100a22e"
+      "sha256": "ac9666246fc63d6a6744190a7ec94f117aebb9ac4252e5e6ef14f08ca044c5c5"
     },
     {
       "name": "EOTR_EmberScar_Environment_LOD2",
@@ -306,7 +306,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "5ef519425cac52f5cb6cfbcd1d7d8e3f59e89effdbfef640fb9572c36385e6f4"
+      "sha256": "5f88caf572ff2a3dcdaf11eb3fc8d5f3518a416e50fcb880673f56ae1c3d91dc"
     },
     {
       "name": "EOTR_EmberScar_TerrainCollision",
@@ -315,7 +315,7 @@
       "region": "ember_scar",
       "vertices": 3249,
       "triangles": 6272,
-      "sha256": "f1aafe317f0d13033cec7b909f9790e94cb4435d895938ebc79470a89e314cb8"
+      "sha256": "494a1b3622f240ffe4c575b97f67cf8c0b32e682733ef3fbef4acd9e7dc5d407"
     },
     {
       "name": "EOTR_Frostveil_Environment_LOD0",
@@ -335,7 +335,7 @@
         "EOTR_Frostveil_Terrain",
         "EOTR_Frostveil_Wood"
       ],
-      "sha256": "47ac53e1e0a19aad3be8e05bd9f239ab4df55f24541ec752a66090f3ca5657e4"
+      "sha256": "0a4a6f0d0c03a48e4153ad54cd10cf904be61d78f35ee58b24de494c9b40b97c"
     },
     {
       "name": "EOTR_Frostveil_Environment_LOD1",
@@ -355,7 +355,7 @@
         "EOTR_Frostveil_Terrain",
         "EOTR_Frostveil_Wood"
       ],
-      "sha256": "ee24679ddac8c0336c24d7664b33960a5c89409c150e37da0990afe9594568bf"
+      "sha256": "ebc78eddf23829d50d1f51551fedb6517a164031faef566235a4a7102b64f19f"
     },
     {
       "name": "EOTR_Frostveil_Environment_LOD2",
@@ -375,7 +375,7 @@
         "EOTR_Frostveil_Terrain",
         "EOTR_Frostveil_Wood"
       ],
-      "sha256": "882379339dfdc4131305d8097838f03ad70811821f6210c82ec69144b068db8e"
+      "sha256": "2a8e7f0c2ea6518e1351691c1229d9e8452b7a932cc0a6397748b3b9c78ada32"
     },
     {
       "name": "EOTR_Frostveil_TerrainCollision",
@@ -384,7 +384,7 @@
       "region": "frostveil",
       "vertices": 3721,
       "triangles": 7200,
-      "sha256": "600e56d5c390a4b842087586c3042c093ffca33b273679d1c9fb66f550f66624"
+      "sha256": "af74fbe768daf5edc0ee18da72181057a8cdd2be4eda49204722ece76d1ebbdd"
     },
     {
       "name": "EOTR_DrownedMire_Environment_LOD0",
@@ -406,7 +406,7 @@
         "EOTR_DrownedMire_Water",
         "EOTR_DrownedMire_Wood"
       ],
-      "sha256": "7b57740d74a250dc01fd5c5f1dbd492c2907556ae964e1ea0066d4feb6a39306"
+      "sha256": "f59d657ac9a99191f3e63f7b799e47a9b59d231449814663c163e4a8a61cfa0b"
     },
     {
       "name": "EOTR_DrownedMire_Environment_LOD1",
@@ -428,7 +428,7 @@
         "EOTR_DrownedMire_Water",
         "EOTR_DrownedMire_Wood"
       ],
-      "sha256": "f56cb28bc6b4d601cbd4784ab8bc0517d6c87c962118eb1b3f38022c602511d6"
+      "sha256": "b949cd8ac660f4f14f6966250c1d2929d6945f521c872635002bfe653fcb32e6"
     },
     {
       "name": "EOTR_DrownedMire_Environment_LOD2",
@@ -450,7 +450,7 @@
         "EOTR_DrownedMire_Water",
         "EOTR_DrownedMire_Wood"
       ],
-      "sha256": "767fa9fb9ce25a66cee19f500664b3b52c4d1f5466d259e22c7d8d0292618c66"
+      "sha256": "8e449479bf68a8c648ab623b939f58524a423e10c633452c2bf93225f096620f"
     },
     {
       "name": "EOTR_DrownedMire_TerrainCollision",
@@ -459,7 +459,7 @@
       "region": "drowned_mire",
       "vertices": 3249,
       "triangles": 6272,
-      "sha256": "1f69f445b01a0a23f3616b24bc29fe095cab5e1b958bacf475610ba14daa1b44"
+      "sha256": "75cf4a6963bd1a93f7ca6cc3dd09126e33818d64a70f5e347816a22169351434"
     },
     {
       "name": "EOTR_HollowCitadel_Environment_LOD0",
@@ -479,7 +479,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "a567f25376a576da73c74a559602c2e0f8ccf2b804b32049fad3d4bbb31f31d6"
+      "sha256": "ba50b5b0581a84f7375ce7ba73cf800a2b23fa0649d553ec7b84bbf92d83917a"
     },
     {
       "name": "EOTR_HollowCitadel_Environment_LOD1",
@@ -499,7 +499,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "303e32e88b82eca17dfed1a9a28017e336f5a137bb4767647fe5b513ec4bb4b6"
+      "sha256": "948a365ce26ca4f17294becda2dde6a5f2a5e353b8bb0b57857dcbdda8fb38a6"
     },
     {
       "name": "EOTR_HollowCitadel_Environment_LOD2",
@@ -519,7 +519,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "986a74e7bc9d40cec862f0fee449c5f0709662e53bdeae21ce1680754125e06a"
+      "sha256": "da7e94e24f69d310cced7ebfbc12aa886f1deed6a3eead5b02b8027aaae6f556"
     },
     {
       "name": "EOTR_HollowCitadel_TerrainCollision",
@@ -528,7 +528,7 @@
       "region": "hollow_citadel",
       "vertices": 3249,
       "triangles": 6272,
-      "sha256": "bdbcfe770ff90ad65b1cf1ef29f4e8c205c5741d2de6796df0ec9b97212f830c"
+      "sha256": "44bd3c477f66e8982ac6549d720f40c25ecb9e7f6624aad8b1c6f19db6b91860"
     },
     {
       "name": "EOTR_VerdantReach_Landmarks",
@@ -557,7 +557,7 @@
         "EOTR_SETTLEMENT_VerdantReach_05_stall",
         "EOTR_SETTLEMENT_VerdantReach_06_watchpost"
       ],
-      "sha256": "755225bb0a4786267c321edaf90974d3771a18850d892a8f5922f2dd07dd8d97"
+      "sha256": "552a56b97fdb55ee354a0db9308eac2ceedb45c286b5cdb7a12615d0f4a27328"
     },
     {
       "name": "EOTR_EmberScar_Landmarks",
@@ -585,7 +585,7 @@
         "EOTR_SETTLEMENT_EmberScar_05_stall",
         "EOTR_SETTLEMENT_EmberScar_06_watchpost"
       ],
-      "sha256": "d81003bc04f5c42055b867f489777f18b226ec7aed8a0a5ed86bdfb74dbcbe0a"
+      "sha256": "7fcfb83e0b2ff761a416439dfd6296ebee89b7ac877258fc4a7a9f9d5ffdd5f6"
     },
     {
       "name": "EOTR_Frostveil_Landmarks",
@@ -613,7 +613,7 @@
         "EOTR_SETTLEMENT_Frostveil_05_stall",
         "EOTR_SETTLEMENT_Frostveil_06_watchpost"
       ],
-      "sha256": "f6412a140953288d307a97211c623fc55182c24f2167cac77cd29374d1e13be7"
+      "sha256": "e13611511e1b5790e987423a5b88bd610d5c84dc5c20377b9915ce6ab6f3e28d"
     },
     {
       "name": "EOTR_DrownedMire_Landmarks",
@@ -642,7 +642,7 @@
         "EOTR_SETTLEMENT_DrownedMire_05_apothecary",
         "EOTR_SETTLEMENT_DrownedMire_06_lantern_post"
       ],
-      "sha256": "a7e4390b9d646610a9bedd48ed283bcb91f586132b5b3448510c0e5c65ee9cdd"
+      "sha256": "42088c02402c8a8ede7ee1995b559e8893b7cb6aa2d429b922850055845f117c"
     },
     {
       "name": "EOTR_HollowCitadel_Landmarks",
@@ -670,7 +670,7 @@
         "EOTR_SETTLEMENT_HollowCitadel_05_apothecary",
         "EOTR_SETTLEMENT_HollowCitadel_06_ruined_home"
       ],
-      "sha256": "b7a862274e09766243310f4c6ce9a2473476ab482b7a99fdf41dc8220239c1ed"
+      "sha256": "8d0db9810ae0ae8167957c3997ef219d5a82fced1c697a25078e986f107fd893"
     },
     {
       "name": "EOTR_VerdantReach_Interiors",
@@ -686,7 +686,7 @@
       ],
       "vertices": 4302,
       "triangles": 7884,
-      "sha256": "b18f936e8d97a5283ad567cb59683b0dd75bc457582ca384c62c21a0bbcbdd71"
+      "sha256": "1db9238e660e41d28970edf61560b74e496a7abf7128a00f14ad59c9688e21ef"
     },
     {
       "name": "EOTR_EmberScar_Interiors",
@@ -701,7 +701,7 @@
       ],
       "vertices": 3720,
       "triangles": 6700,
-      "sha256": "f6aac66e0835bf5fce75c316c11bda1cf7221a11c04dad45e60ecdfb86484bb6"
+      "sha256": "80c596451728526b2beddba8287707770cd3c1666e5b0afccc926bbb6e4898e3"
     },
     {
       "name": "EOTR_Frostveil_Interiors",
@@ -716,7 +716,7 @@
       ],
       "vertices": 3964,
       "triangles": 7436,
-      "sha256": "29db849d1a1542fdbdb8a5fe7ede32ba4c1a2e29150f7b864c4403e794b8d04f"
+      "sha256": "3350ee2a8079c7630cce5ed305e073529b372eb5fcef5844afb0d9f4a2869fd8"
     },
     {
       "name": "EOTR_DrownedMire_Interiors",
@@ -731,7 +731,7 @@
       ],
       "vertices": 4560,
       "triangles": 8436,
-      "sha256": "58ca5268dc14f08448a70950f1fe6d854bc365bb19663416c7d54b05b5ec73d5"
+      "sha256": "305b3b9597c7e688d0e0a206351daa714719461fdcb50de60cd05746c84d8311"
     },
     {
       "name": "EOTR_HollowCitadel_Interiors",
@@ -746,7 +746,7 @@
       ],
       "vertices": 8016,
       "triangles": 14536,
-      "sha256": "cd7459ce1a465d30688111d0a67e3631d9f4eed989732ae9b79eb856c95724bf"
+      "sha256": "f8050c89de2f1502bc1367fcaa1e3be13a0804ce36e428b77dfed686baa93785"
     }
   ],
   "textures": [
@@ -4113,7 +4113,7 @@
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend",
-    "size_bytes": 9229573,
-    "sha256": "fcca75ac9d449322dfa6484230d74d3153115d9edec519d047f5d0cf0d9e23fa"
+    "size_bytes": 9229580,
+    "sha256": "ea8fc6bbaecc17ab8821f43c3b9bf98646d7ea4a1b2bb8dfe9802f9a7c9b3b64"
   }
 }
