@@ -1385,6 +1385,12 @@ public partial class TestRunner : Node
             "drowned_mire_village_huts_platforms_open_doors_and_boardwalks_have_static_collision");
         Check(TestExpandedRegionArchitectureCollisionImports(),
             "all_four_expanded_regions_have_biome_specific_static_architecture_collision");
+        Check(World.WorldBuilder.ValidateRegionalLandmarkOccluder("ember_scar") &&
+            World.WorldBuilder.ValidateRegionalLandmarkOccluder("frostveil") &&
+            World.WorldBuilder.ValidateRegionalLandmarkOccluder("hollow_citadel") &&
+            World.WorldBuilder.BuildRegionalLandmarkOccluder("verdant_reach").GetVertices().Length == 0 &&
+            World.WorldBuilder.BuildRegionalLandmarkOccluder("drowned_mire").GetVertices().Length == 0,
+            "expanded_region_static_occluders_cover_only_authored_roofs_and_sealed_doors_without_culling_open_approaches");
 
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftAwakening.tscn"),
             "generated_rift_awakening_scene_is_loadable");

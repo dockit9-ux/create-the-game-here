@@ -46,6 +46,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     public bool EnvironmentReady { get; private set; }
     public int MobileReflectionProbeCount => GetChildren().OfType<ReflectionProbe>().Count();
     public int DrownedMireOcclusionQuadCount { get; private set; }
+    public int RegionalLandmarkOcclusionQuadCount { get; private set; }
     public string EnvironmentLoadFailure { get; private set; } = "";
     public string ActiveRegionId => _region?.Id ?? "";
 
@@ -148,6 +149,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         _originalArtRoot = artRoot;
         CreateDrownedMireInteriorAcoustics();
         CreateDrownedMireInteriorOcclusion();
+        CreateRegionalLandmarkOcclusion();
 
         // The active NavigationRegion3D becomes the parent of the original
         // imported art root so its baker can parse only the region's static
@@ -564,6 +566,167 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             instance.Occluder?.GetVertices().Length / 4 ?? 0;
         GD.Print($"[EOTR][OCCLUSION] {_region.Id}: one static ArrayOccluder3D, " +
             $"{DrownedMireOcclusionQuadCount} wall panels; door/window apertures excluded.");
+    }
+
+    /// <summary>
+    /// Creates conservative static occluders for authored, opaque landmark
+    /// surfaces in the expanded biomes. The Ember/Frost roofs and sealed
+    /// entrance doors are actual FBX surfaces; walking approaches/open arches
+    /// remain uncovered. Drowned Mire's ten open-sided huts use their own
+    /// sixty-panel wall occluder above.
+    /// </summary>
+    public static ArrayOccluder3D BuildRegionalLandmarkOccluder(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        var vertices = new List<Vector3>();
+        var indices = new List<int>();
+
+        if (id == "ember_scar")
+        {
+            // Ashwatch roof: source Blender (x,y,z) -> Godot (x,z,-y).
+            float roofBase = EmberScarTerrainHeight(38f, 34f) + 6.31f;
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(32.2f, roofBase, -38.7f),
+                new Vector3(43.8f, roofBase, -38.7f),
+                new Vector3(43.8f, roofBase, -29.3f),
+                new Vector3(32.2f, roofBase, -29.3f));
+
+            // The mine's dark entrance is a deliberately sealed opaque portal
+            // surface; its flanking arch and the route in front stay visible.
+            float mineZ = EmberScarTerrainHeight(-40f, 34f);
+            float entrancePlaneZ = -(34f - .10f);
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(-42.35f, mineZ + .30f, entrancePlaneZ),
+                new Vector3(-37.65f, mineZ + .30f, entrancePlaneZ),
+                new Vector3(-37.65f, mineZ + 4.40f, entrancePlaneZ),
+                new Vector3(-42.35f, mineZ + 4.40f, entrancePlaneZ));
+        }
+        else if (id == "frostveil")
+        {
+            // Monastery roof is a solid overhead surface; open courtyard edges
+            // and the approach path are intentionally not part of this mesh.
+            float roofBase = FrostveilTerrainHeight(-39f, 36f) + 6.575f;
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(-45.1f, roofBase, -40.6f),
+                new Vector3(-32.9f, roofBase, -40.6f),
+                new Vector3(-32.9f, roofBase, -31.4f),
+                new Vector3(-45.1f, roofBase, -31.4f));
+
+            // FBX-authored monastery door is a solid, closed metal panel.
+            float monasteryZ = FrostveilTerrainHeight(-39f, 36f);
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(-40.6f, monasteryZ + .1f, -30.18f),
+                new Vector3(-37.4f, monasteryZ + .1f, -30.18f),
+                new Vector3(-37.4f, monasteryZ + 4.5f, -30.18f),
+                new Vector3(-40.6f, monasteryZ + 4.5f, -30.18f));
+        }
+        else if (id == "hollow_citadel")
+        {
+            // Outer Ossuary SealDoor: an authored closed rune slab, not an
+            // inferred wall. The flanking columns/courtyard remain uncovered.
+            float ossuaryZ = HollowCitadelTerrainHeight(39f, 36f);
+            float doorPlaneZ = -(36f - 5.1f);
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(36.8f, ossuaryZ + .2f, doorPlaneZ),
+                new Vector3(41.2f, ossuaryZ + .2f, doorPlaneZ),
+                new Vector3(41.2f, ossuaryZ + 4.8f, doorPlaneZ),
+                new Vector3(36.8f, ossuaryZ + 4.8f, doorPlaneZ));
+        }
+
+        var result = new ArrayOccluder3D();
+        result.SetArrays(vertices.ToArray(), indices.ToArray());
+        return result;
+    }
+
+    public static bool ValidateRegionalLandmarkOccluder(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        ArrayOccluder3D occluder = BuildRegionalLandmarkOccluder(id);
+        Vector3[] vertices = occluder.Vertices;
+        int expectedQuads = id switch
+        {
+            "ember_scar" or "frostveil" => 2,
+            "hollow_citadel" => 1,
+            _ => 0
+        };
+        if (vertices.Length != expectedQuads * 4 ||
+            occluder.GetIndices().Length != expectedQuads * 6)
+            return false;
+
+        bool PointCovered(Vector3 point) =>
+            Enumerable.Range(0, expectedQuads)
+                .Any(index => IsPointCoveredByOcclusionQuad(vertices.Skip(index * 4).Take(4).ToArray(), point));
+
+        return id switch
+        {
+            "ember_scar" =>
+                PointCovered(new Vector3(38f, EmberScarTerrainHeight(38f, 34f) + 6.31f, -34f)) &&
+                PointCovered(new Vector3(-40f, EmberScarTerrainHeight(-40f, 34f) + 2.35f, -33.9f)) &&
+                !PointCovered(new Vector3(-40f, EmberScarTerrainHeight(-40f, 34f) + 2.35f, -31.5f)),
+            "frostveil" =>
+                PointCovered(new Vector3(-39f, FrostveilTerrainHeight(-39f, 36f) + 6.575f, -36f)) &&
+                PointCovered(new Vector3(-39f, FrostveilTerrainHeight(-39f, 36f) + 2.3f, -30.18f)) &&
+                !PointCovered(new Vector3(-39f, FrostveilTerrainHeight(-39f, 36f) + 2.3f, -27.7f)),
+            "hollow_citadel" =>
+                PointCovered(new Vector3(39f, HollowCitadelTerrainHeight(39f, 36f) + 2.5f, -30.9f)) &&
+                !PointCovered(new Vector3(39f, HollowCitadelTerrainHeight(39f, 36f) + 2.5f, -27.9f)),
+            _ => expectedQuads == 0
+        };
+    }
+
+    private static float EmberScarTerrainHeight(float x, float sourceY)
+    {
+        float ridges = .7f * MathF.Sin(x * .22f) + .42f * MathF.Cos(sourceY * .19f);
+        float volcanic = 2.5f * MathF.Exp(-((x - 11f) * (x - 11f) +
+            (sourceY - 5f) * (sourceY - 5f)) / 105f);
+        volcanic += 1.9f * MathF.Exp(-((x + 13f) * (x + 13f) +
+            (sourceY + 8f) * (sourceY + 8f)) / 125f);
+        float fissure = .85f * MathF.Exp(-(x * x) / 8.5f) *
+            (.75f + .25f * MathF.Sin(sourceY * .28f));
+        return ridges + volcanic - fissure;
+    }
+
+    private static float FrostveilTerrainHeight(float x, float sourceY)
+    {
+        float ridge = 3f * MathF.Exp(-((x - 14f) * (x - 14f)) / 72f) +
+            3.6f * MathF.Exp(-((x + 13f) * (x + 13f)) / 88f);
+        float peaks = 1.1f * MathF.Sin(sourceY * .13f + x * .07f) +
+            .55f * MathF.Cos(x * .22f);
+        float bowl = -.65f * MathF.Exp(-(x * x + sourceY * sourceY) / 160f);
+        return ridge + peaks + bowl;
+    }
+
+    private static float HollowCitadelTerrainHeight(float x, float sourceY)
+    {
+        float fortress = .18f * MathF.Sin(x * .19f) + .16f * MathF.Cos(sourceY * .18f);
+        float plateau = 1.1f * MathF.Exp(-(x * x + sourceY * sourceY) / 410f);
+        float moat = -.42f * MathF.Exp(-((Math.Abs(x) - 15f) *
+            (Math.Abs(x) - 15f)) / 9f);
+        return fortress + plateau + moat;
+    }
+
+    private void CreateRegionalLandmarkOcclusion()
+    {
+        ArrayOccluder3D occluder = BuildRegionalLandmarkOccluder(_region.Id);
+        int quadCount = occluder.GetVertices().Length / 4;
+        if (quadCount == 0)
+            return;
+
+        var instance = new OccluderInstance3D
+        {
+            Name = "RegionalLandmarkStaticOccluder_" + _region.Id,
+            Occluder = occluder,
+            BakeSimplificationDistance = .01f
+        };
+        AddChild(instance);
+        RegionalLandmarkOcclusionQuadCount = quadCount;
+        GD.Print($"[EOTR][OCCLUSION] {_region.Id}: {quadCount} authored static landmark panels; " +
+            "sealed surfaces only, walking approaches remain uncovered.");
     }
 
     public static float DrownedMireTerrainHeight(

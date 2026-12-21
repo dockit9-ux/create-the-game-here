@@ -202,3 +202,18 @@ class MireHutInteriorSourceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_expanded_region_landmark_occluders_follow_only_authored_solid_surfaces():
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        assert "CreateRegionalLandmarkOcclusion();" in world_builder
+        assert "BuildRegionalLandmarkOccluder(string regionId)" in world_builder
+        assert "Ember_Ashwatch_Roof" in read("Tools/Blender/generate_aaa_region_expansions.py")
+        assert "Ember_ObsidianMine_DarkEntrance" in read("Tools/Blender/generate_aaa_region_expansions.py")
+        assert "Frostveil_WindwardMonastery_Roof" in read("Tools/Blender/generate_aaa_region_expansions.py")
+        assert "Frostveil_WindwardMonastery_Door" in read("Tools/Blender/generate_aaa_region_expansions.py")
+        assert "Citadel_OuterOssuary_SealDoor" in read("Tools/Blender/generate_aaa_region_expansions.py")
+        assert '"ember_scar"' in world_builder and '"frostveil"' in world_builder
+        assert '"hollow_citadel"' in world_builder
+        assert "walking approaches remain uncovered" in world_builder
+        assert "ValidateRegionalLandmarkOccluder" in world_builder
