@@ -4,7 +4,7 @@
 
 The Godot project now embeds **Noto Sans Arabic** as its default UI font:
 
-- Font: `godot/fonts/NotoSansArabic[wdth,wght].ttf`
+- Font: `godot/fonts/NotoSansArabic-Variable.ttf`
 - Theme: `godot/themes/eotr_ui_theme.tres`
 - Project default: `gui/theme/custom`
 - Locale service sets both layout direction and text direction to RTL for Arabic and LTR for English.

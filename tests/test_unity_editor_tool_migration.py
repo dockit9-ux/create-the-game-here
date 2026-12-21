@@ -143,7 +143,7 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         factory = read("godot/Scripts/UI/PremiumCanvasUIFactory.cs")
         locale = read("godot/Scripts/Core/LocaleService.cs")
         project = read("godot/project.godot")
-        font = ROOT / "godot/fonts/NotoSansArabic[wdth,wght].ttf"
+        font = ROOT / "godot/fonts/NotoSansArabic-Variable.ttf"
         license = ROOT / "godot/fonts/licenses/OFL.txt"
         theme = ROOT / "godot/themes/eotr_ui_theme.tres"
         runtime_test = read("godot/Scripts/Tests/TestRunner.cs")
