@@ -1117,7 +1117,15 @@ public partial class TestRunner : Node
             Check(populationMatches && everyActorUsesOriginalRig && everyMerchantHasShopAnimations,
                 "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
-            populationHost.Free();
+
+            // These production actors own CharacterBody3D/CollisionShape3D,
+            // skinned meshes and AnimationPlayers. Queue deletion, then let both
+            // SceneTree and physics servers process it before constructing the
+            // next region population; immediate Free() bypasses that lifecycle.
+            populationHost.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
         string[] enemyClips =
