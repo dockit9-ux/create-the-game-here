@@ -487,12 +487,14 @@ public partial class TestRunner : Node
             heroAnimationGraphHasGroundAirBlend && heroAnimationGraphHasActionOverlay,
             "hero_animation_tree_builds_ground_air_blends_and_transient_action_overlay");
 
-        Check(Actors.HeroFootIkController.HasRequiredLegBones(
+        Check(Actors.HeroProceduralIkController.HasRequiredHumanoidBones(
             ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
-             "RightUpperLeg", "RightLowerLeg", "RightFoot"]) &&
-            !Actors.HeroFootIkController.HasRequiredLegBones(
-                ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot"]),
-            "hero_terrain_foot_ik_requires_both_two_bone_leg_chains");
+             "RightUpperLeg", "RightLowerLeg", "RightFoot",
+             "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightHand"]) &&
+            !Actors.HeroProceduralIkController.HasRequiredHumanoidBones(
+                ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+                 "RightUpperLeg", "RightLowerLeg", "RightFoot"]),
+            "hero_procedural_ik_requires_complete_foot_and_support_hand_chains");
 
         string[] weaponAnimationStyles =
             ["single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"];
