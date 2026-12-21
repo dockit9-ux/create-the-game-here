@@ -3517,6 +3517,8 @@ public partial class TestRunner : Node
                             $"motionProcessed={leftMotionModifierProcessed}/{rightMotionModifierProcessed}; " +
                             $"chainDirect={leftArmChainIsDirect}/{rightArmChainIsDirect}; " +
                             $"bindPosePole=true; " +
+                            $"poleSigns={animationDriver.GetHandIkPoleSign("left"):F0}/" +
+                            $"{animationDriver.GetHandIkPoleSign("right"):F0}; " +
                             $"reach={leftReachMin:F3}-{leftReachMax:F3}/{rightReachMin:F3}-{rightReachMax:F3}; " +
                             $"probeDistance={leftProbeDistance:F3}/{rightProbeDistance:F3}; " +
                             $"dialogueWeightsRestored={dialogueWeightsRestored}; " +

@@ -975,16 +975,23 @@ public partial class HeroAnimationDriver : Node
             float currentError = currentHand.DistanceTo(target.GlobalPosition);
             float previousError = _handIkPreviousTargetErrors.GetValueOrDefault(
                 side, float.PositiveInfinity);
-            if (_handIkPoleCalibrationPending.Contains(side) &&
-                float.IsFinite(previousError))
+            if (_handIkPoleCalibrationPending.Contains(side))
             {
-                // TwoBoneIK3D publishes the completed pose after this driver's
-                // physics callback. On the next frame, compare the actual hand
-                // error and choose the opposite pole hemisphere only when the
-                // first solver result moved away from the live target.
-                if (currentError > previousError + .0015f)
-                    _handIkPoleSigns[side] = -_handIkPoleSigns.GetValueOrDefault(side, 1f);
-                _handIkPoleCalibrationPending.Remove(side);
+                if (!float.IsFinite(previousError))
+                {
+                    GD.Print($"[EOTR][IK_POLE] {side}: baseline={currentError:F4}, " +
+                        $"influence={_handIkModifiers.GetValueOrDefault(side)?.Influence:F2}.");
+                }
+                else
+                {
+                    bool movedAway = currentError > previousError + .001f;
+                    if (movedAway)
+                        _handIkPoleSigns[side] = -_handIkPoleSigns.GetValueOrDefault(side, 1f);
+                    _handIkPoleCalibrationPending.Remove(side);
+                    GD.Print($"[EOTR][IK_POLE] {side}: previous={previousError:F4}, " +
+                        $"current={currentError:F4}, movedAway={movedAway}, " +
+                        $"selectedSign={_handIkPoleSigns.GetValueOrDefault(side, 1f):F0}.");
+                }
             }
             _handIkPreviousTargetErrors[side] = currentError;
 
