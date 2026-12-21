@@ -472,6 +472,28 @@ public partial class TestRunner : Node
             presetChangeRebasesGovernor,
             "adaptive_resolution_respects_manual_render_scale_and_quality_preset_changes");
 
+        bool standardInteriorFound = World.WorldInteriorCatalog.TryGet(
+            "loc.verdant.mira", out World.WorldInteriorDefinition standardInterior);
+        bool dungeonInteriorFound = World.WorldInteriorCatalog.TryGet(
+            "loc.ember.ashen_forge", out World.WorldInteriorDefinition dungeonInterior) &&
+            World.WorldDungeonCatalog.TryGetByInterior(dungeonInterior.Id, out _);
+        World.InteriorReflectionProbeProfile standardReflection =
+            standardInteriorFound
+                ? World.WorldBuilder.GetInteriorReflectionProbeProfile(standardInterior)
+                : default;
+        World.InteriorReflectionProbeProfile dungeonReflection =
+            dungeonInteriorFound
+                ? World.WorldBuilder.GetInteriorReflectionProbeProfile(dungeonInterior)
+                : default;
+        Check(standardInteriorFound && dungeonInteriorFound &&
+            standardReflection.Size.X is > 17f and < 18f &&
+            standardReflection.Size.Y is > 6f and < 7f &&
+            standardReflection.Size.Z is > 15f and < 16f &&
+            dungeonReflection.Size.Y > 14f &&
+            standardReflection.Center.Y > standardInterior.Center.Y &&
+            dungeonReflection.Center.Y > dungeonInterior.Center.Y,
+            "mobile_interior_reflection_profiles_fit_single_floor_rooms_and_three_floor_dungeons");
+
         var heroAnimationGraph = Actors.HeroAnimationDriver.CreateAnimationTreeGraph(
             "Idle", "Walk", "Run", "Jump", "Fall");
         bool heroAnimationGraphHasGroundBlend =
