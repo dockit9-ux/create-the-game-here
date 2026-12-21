@@ -77,10 +77,20 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
             self.assertIn(f"Transform_{form}_Reveal",source)
             self.assertIn(f"Transform_{form}_Entry",director)
             self.assertIn(f"Transform_{form}_Reveal",director)
-            self.assertIn(f"Transform_{form}_Entry",runner)
-            self.assertIn(f"Transform_{form}_Reveal",runner)
-        self.assertIn("formCinematics=",runner)
-        self.assertIn("requiredFormCinematics",runner)
+            self.assertIn(f"Transform_{form}_Entry",director)
+            self.assertIn(f"Transform_{form}_Reveal",director)
+            self.assertIn(f"Transform_{form}_Entry",source)
+            self.assertIn(f"Transform_{form}_Reveal",source)
+        # The runtime acceptance loop intentionally derives all eight names
+        # from one four-form list; it must verify both tracks and nonzero clips
+        # in every imported hero FBX without duplicating the names inline.
+        self.assertIn('cinematicForms =',runner)
+        self.assertIn('"RiftAwakening", "WildheartAscension", "AstralAscendant", "RiftSovereign"',runner)
+        self.assertIn('"Transform_{cinematicForm}_Entry"',runner)
+        self.assertIn('"Transform_{cinematicForm}_Reveal"',runner)
+        self.assertIn('emptyFormCinematics',runner)
+        self.assertIn('formCinematics=',runner)
+        self.assertIn('requiredFormCinematics',runner)
 
     def test_godot_runtime_validates_real_imported_weapon_moveset_fbx_assets(self):
         runner=(ROOT/"godot/Scripts/Tests/TestRunner.cs").read_text()
