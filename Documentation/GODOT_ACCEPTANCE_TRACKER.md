@@ -394,3 +394,10 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 - The Godot startup menu now has a dedicated engine test for save-aware Continue, all eight actions, language event refresh and RTL/LTR direction. The corresponding Unity editor tool `MainMenuSceneBuilder.cs` is accepted.
 - Godot source validation #50824805633 passed **322 tests / 0 failures**, including the menu runtime assertion and the 64 additive streamed region chunk scenes. Android export remains locked and no APK was created.
 - RendererDummy shutdown still reports native ObjectDB/resource/RID allocations; this is tracked and not represented as leak-free device acceptance.
+
+
+## Arabic font asset integrated — December 21, 2026
+
+- Added Noto Sans Arabic from the official Google Fonts `ofl/notosansarabic` source, with its SIL OFL 1.1 license stored alongside the font.
+- Set it as the Godot project Theme default font and updated `LocaleService` to set both `Control.LayoutDirection` and `Control.TextDirection` for Arabic/English.
+- Added a runtime check for Arabic/Latin glyph coverage, non-empty shaped sample bounds and RTL/LTR control direction. Physical-device shaping, clipping, safe-area and all-screen screenshots remain open.

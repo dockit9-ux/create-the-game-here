@@ -1131,15 +1131,18 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/PremiumUiProjectSetup.cs",
-          "status": "partial",
+          "status": "ported_pending_device_verification",
           "godot_targets": [
             "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
           ],
-          "parity_note": "Godot Premium Theme, safe-area responsive controls, RTL direction and interface builders replace Unity TextMeshPro UI setup. The repository contains no Arabic-capable font asset; verified shaping/ligature/font coverage is still missing.",
-          "next_action": "Add a licensed redistributable Arabic-capable TTF/OTF font, assign it to the Godot mobile Theme, then verify shaping, mixed RTL/LTR, punctuation, clipping and screenshots on the Android target device.",
+          "parity_note": "Godot now has a Theme-backed premium UI factory, responsive safe-area controls, Arabic/English bidi direction and an embedded Noto Sans Arabic font licensed under SIL OFL 1.1. Godot CI checks font import, Arabic/Latin glyph coverage, shaped sample bounds and RTL/LTR text direction; real Android clipping, line wrapping, input caret order and screenshot coverage are not yet device-verified.",
+          "next_action": "Complete on-device typography/layout checks across main menu, HUD, inventory, journal, dialogue and settings on the Realme X2 Pro/target Android display; only then accept the full PremiumUiProjectSetup source row.",
           "evidence": [
-            "tests/test_unity_editor_tool_migration.py::test_premium_ui_setup_has_a_godot_theme_replacement_but_preserves_open_arabic_font_gap confirms Godot Theme/UI replacement and explicitly scans for absent font binaries.",
-            "Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md records the missing redistributable Arabic font and required physical Android shaping/layout checks."
+            "godot/fonts/NotoSansArabic[wdth,wght].ttf and godot/fonts/licenses/OFL.txt",
+            "godot/themes/eotr_ui_theme.tres and godot/project.godot gui/theme/custom",
+            "godot/Scripts/Core/LocaleService.cs: LayoutDirection and TextDirection switching",
+            "godot/Scripts/Tests/TestRunner.cs: embedded_noto_arabic_font_covers_arabic_latin_and_applies_rtl_ltr_text_direction",
+            "Documentation/ARABIC_FONT.md and Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md"
           ]
         },
         {

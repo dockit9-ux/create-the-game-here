@@ -137,15 +137,16 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
                             "voxel_gi", "volumetric_fog_enabled", "ssr_enabled"):
             self.assertNotIn(unsupported, profile)
 
-    def test_premium_ui_setup_has_a_godot_theme_replacement_but_preserves_open_arabic_font_gap(self):
+    def test_premium_ui_setup_has_a_godot_theme_and_licensed_arabic_font_with_device_acceptance_pending(self):
         unity = read("Assets/EchoesOfTheRift/Editor/PremiumUiProjectSetup.cs")
         plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
         factory = read("godot/Scripts/UI/PremiumCanvasUIFactory.cs")
         locale = read("godot/Scripts/Core/LocaleService.cs")
-        font_files = [
-            path for path in ROOT.joinpath("godot").rglob("*")
-            if path.is_file() and path.suffix.lower() in {".ttf", ".otf", ".woff", ".woff2"}
-        ]
+        project = read("godot/project.godot")
+        font = ROOT / "godot/fonts/NotoSansArabic[wdth,wght].ttf"
+        license = ROOT / "godot/fonts/licenses/OFL.txt"
+        theme = ROOT / "godot/themes/eotr_ui_theme.tres"
+        runtime_test = read("godot/Scripts/Tests/TestRunner.cs")
 
         self.assertIn("EnsureTextMeshProResources", unity)
         self.assertIn("GeneratePremiumMobileTheme", plugin)
@@ -153,14 +154,19 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         self.assertIn("PremiumCanvasUIFactory", factory)
         self.assertIn("ApplySafeArea", factory)
         self.assertIn("LayoutDirectionEnum.Rtl", locale)
+        self.assertIn("TextDirectionEnum.Rtl", locale)
         self.assertIn("TextServer", factory)
-        # There is no committed source font to copy; do not claim the TMP font import
-        # has been replicated until a licensed Arabic-capable mobile font is included.
-        self.assertEqual(font_files, [])
-        self.assertIn('CurrentLocale { get; private set; } = "ar"', locale)
-        self.assertIn("IsRtl => CurrentLocale == \"ar\"", locale)
-        self.assertIn("LayoutDirectionEnum.Rtl", locale)
+        self.assertTrue(font.is_file() and font.stat().st_size > 100_000)
+        self.assertTrue(license.is_file())
+        self.assertIn("SIL OPEN FONT LICENSE Version 1.1", license.read_text(encoding="utf-8"))
+        self.assertTrue(theme.is_file())
+        self.assertIn("default_font = ExtResource", theme.read_text(encoding="utf-8"))
+        self.assertIn('theme/custom="res://themes/eotr_ui_theme.tres"', project)
+        self.assertIn("TestEmbeddedArabicFontAndBidi()", runtime_test)
+        self.assertIn("embedded_noto_arabic_font_covers_arabic_latin_and_applies_rtl_ltr_text_direction", runtime_test)
         self.assertIn("shaping", read("Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md"))
+        # Device shaping, clipping, safe-area and mixed-direction screenshots stay
+        # open until the target Android phone is exercised.
 
     def test_graybox_scene_builder_is_superseded_by_original_art_region_world_builders(self):
         unity = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
