@@ -310,11 +310,14 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         self.assertIn("len(uv_values) != len(mesh.loops)", generator)
         self.assertIn('"lightmap_uv2":True', generator)
         self.assertIn('"lightmap_uv2_layer":"LightmapUV"', generator)
-        self.assertIn("ensure_lightmap_uv2(meshes)", generator)
+        self.assertIn('if filepath.stem.endswith("_Environment_LOD0")', generator)
+        self.assertIn("ensure_lightmap_uv2([obj])", generator)
+        self.assertNotIn("ensure_lightmap_uv2(meshes)", generator)
         self.assertIn("ApplyStaticLightmapCandidateProfile(scene, profile)", importer)
         self.assertIn('mesh.Set("gi_mode", 1)', importer)
         self.assertIn('mesh.SetMeta("eotr_expected_uv2_layer", "LightmapUV")', importer)
         self.assertIn('"eotr_lightmap_bake_required"', importer)
+
 
 
 if __name__ == "__main__":
