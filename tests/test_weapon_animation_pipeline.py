@@ -87,28 +87,34 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("modifier.object==rig",source)
         self.assertNotIn('mesh.parent_type!="ARMATURE"',source)
 
-    def test_runtime_uses_one_unified_two_bone_ik_rig_for_feet_and_weapon_support(self):
-        controller=(ROOT/"godot/Scripts/Actors/HeroProceduralIkController.cs").read_text()
+    def test_runtime_uses_separate_two_bone_ik_rigs_for_feet_and_weapon_support(self):
+        hand=(ROOT/"godot/Scripts/Actors/HeroProceduralIkController.cs").read_text()
+        foot=(ROOT/"godot/Scripts/Actors/HeroFootIkController.cs").read_text()
         driver=(ROOT/"godot/Scripts/Actors/HeroAnimationDriver.cs").read_text()
         player=(ROOT/"godot/Scripts/Actors/PlayerCharacter.cs").read_text()
-        self.assertIn("TwoBoneIK3D",controller)
-        self.assertIn("SetRootBoneName",controller)
-        self.assertIn("SetMiddleBoneName",controller)
-        self.assertIn("SetEndBoneName",controller)
-        self.assertIn("SetTargetNode",controller)
-        self.assertIn("IntersectRay",controller)
-        self.assertIn("SupportHandTwoBoneIK",controller)
-        self.assertIn("UpdateOffHandTarget",controller)
-        self.assertIn("HasRequiredHumanoidBones",controller)
+
+        # Weapon support is solved only on the off-hand arm chain.
+        for contract in ("TwoBoneIK3D", "SetRootBoneName", "SetMiddleBoneName",
+                         "SetEndBoneName", "SetTargetNode", "SupportHandTwoBoneIK",
+                         "UpdateOffHandTarget", "HasRequiredSupportBones",
+                         "ShouldUseSupportHandIk"):
+            self.assertIn(contract, hand)
+        self.assertNotIn("IntersectRay", hand)
+        self.assertNotIn("LeftUpperLeg", hand)
         self.assertIn("_ikController.Bind(originalModel, GetParent() as CharacterBody3D)",driver)
         self.assertIn("_ikController?.SetWeaponStyle(weaponStyle)",driver)
-        self.assertIn("_ikController?.UpdateFootPlacement(grounded)",driver)
-        self.assertNotIn("HeroFootIkController",player)
-        self.assertNotIn("_footIk",player)
-        for side in ("Left","Right"):
-            self.assertIn(f'"{side}UpperLeg"',controller)
-            self.assertIn(f'"{side}LowerLeg"',controller)
-            self.assertIn(f'"{side}Foot"',controller)
+        self.assertIn("_ikController?.SetActionLocked(true)",driver)
+
+        # Ground placement uses two distinct raycasted leg chains with smoothed targets.
+        for contract in ("PhysicsRayQueryParameters3D.Create", "IntersectRay",
+                         "HasRequiredLegBones", "ResolveGroundTarget",
+                         "PositionSharpness", "InfluenceOnGround", "LeftUpperLeg",
+                         "LeftLowerLeg", "LeftFoot", "RightUpperLeg",
+                         "RightLowerLeg", "RightFoot"):
+            self.assertIn(contract, foot)
+        self.assertIn("_footIk = new HeroFootIkController",player)
+        self.assertIn("_footIk.BindModel(model, this)",player)
+        self.assertIn("_footIk?.Unbind()",player)
 
     def test_ci_generates_checks_and_copies_additive_movesets(self):
         workflow=(ROOT/".github/workflows/blender-region-expansion.yml").read_text()
