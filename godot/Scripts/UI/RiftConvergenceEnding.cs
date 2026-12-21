@@ -25,6 +25,16 @@ public partial class RiftConvergenceEnding : CanvasLayer
         backdrop.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(backdrop);
 
+        CampaignEndingProfile endingProfile =
+            NarrativeChoiceCatalog.ResolveCampaignEnding(QuestService.Instance.StoryChoices);
+        Color endingAccent = endingProfile.Id switch
+        {
+            "restored_dawn" => new Color(.48f, .86f, .62f),
+            "sheltered_dawn" => new Color(.90f, .62f, .30f),
+            "fivefold_accord" => new Color(.54f, .76f, 1f),
+            _ => new Color(.60f, .64f, .72f)
+        };
+
         var panel = new PanelContainer
         {
             Name = "EpiloguePanel",
@@ -47,16 +57,6 @@ public partial class RiftConvergenceEnding : CanvasLayer
         var column = new VBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
         column.AddThemeConstantOverride("separation", 20);
         margin.AddChild(column);
-
-        CampaignEndingProfile endingProfile =
-            NarrativeChoiceCatalog.ResolveCampaignEnding(QuestService.Instance.StoryChoices);
-        Color endingAccent = endingProfile.Id switch
-        {
-            "restored_dawn" => new Color(.48f, .86f, .62f),
-            "sheltered_dawn" => new Color(.90f, .62f, .30f),
-            "fivefold_accord" => new Color(.54f, .76f, 1f),
-            _ => new Color(.60f, .64f, .72f)
-        };
 
         var chapter = new Label
         {
