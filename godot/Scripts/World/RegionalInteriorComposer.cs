@@ -341,7 +341,6 @@ public static class RegionalInteriorComposer
                 Mesh = new CylinderMesh
                 {
                     TopRadius = .025f,
-                    TopRadius = .025f,
                     BottomRadius = .36f + cluster * .07f,
                     Height = 1.8f + cluster * .42f,
                     RadialSegments = 6,
