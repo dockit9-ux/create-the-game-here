@@ -273,7 +273,7 @@ jobs:
           set -o pipefail
           # TestRunner owns its exit: it prints the result, frees test fixtures,
           # waits for deferred destruction, and calls SceneTree.Quit(exit_code).
-          # Do not race that cleanup with Godot's independent --quit-after timer.
+          # Avoid racing that cleanup with a second frame-count based exit timer.
           timeout --foreground --signal=TERM --kill-after=10s 240s \
             "$GODOT_BIN" --headless --path godot res://scenes/test_runner.tscn \
             2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
