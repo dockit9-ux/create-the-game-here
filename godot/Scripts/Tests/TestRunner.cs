@@ -3384,6 +3384,9 @@ public partial class TestRunner : Node
                         bool influenceMatchesLiveDialogueGesture =
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
+                        bool handModifiersUseMeasuredSkeleton =
+                            leftHandModifier.GetParent() == heroSkeleton &&
+                            rightHandModifier.GetParent() == heroSkeleton;
                         // Keep AnimationTree active so normal locomotion and the
                         // AnimationMixer -> SkeletonModifier ordering remain intact.
                         // Freeze only the driver's moving-pole update while the solver
@@ -3479,6 +3482,7 @@ public partial class TestRunner : Node
                             leftMotionTargetAccepted && rightMotionTargetAccepted &&
                             leftMotionModifierProcessed && rightMotionModifierProcessed &&
                             leftArmChainIsDirect && rightArmChainIsDirect &&
+                            handModifiersUseMeasuredSkeleton &&
                             bothHandsMoveTowardTheirTargets;
 
                         // Restore the exact production dialogue placement/weights
@@ -3516,6 +3520,10 @@ public partial class TestRunner : Node
                             $"{rightMotionAfter.DistanceTo(rightMotionGoal):F4}; " +
                             $"motionProcessed={leftMotionModifierProcessed}/{rightMotionModifierProcessed}; " +
                             $"chainDirect={leftArmChainIsDirect}/{rightArmChainIsDirect}; " +
+                            $"modifierSkeletonMatches={handModifiersUseMeasuredSkeleton}; " +
+                            $"modifierParents=({leftHandModifier.GetParent()?.GetPath()})/" +
+                            $"({rightHandModifier.GetParent()?.GetPath()}); " +
+                            $"measuredSkeleton={heroSkeleton.GetPath()}; " +
                             $"bindPosePole=true; " +
                             $"poleSigns={animationDriver.GetHandIkPoleSign("left"):F0}/" +
                             $"{animationDriver.GetHandIkPoleSign("right"):F0}; " +
