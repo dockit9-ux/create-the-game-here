@@ -92,9 +92,10 @@ public partial class GameplayHud : CanvasLayer
 
         bool english = LocaleService.Instance.CurrentLocale == "en";
         Vector2 viewport = GetViewport().GetVisibleRect().Size;
+        bool compact = viewport.Y < 620f;
         Vector2 panelSize = new(
             Math.Min(760f, viewport.X * .9f),
-            Math.Min(560f, viewport.Y * .86f));
+            Math.Min(680f, viewport.Y * .9f));
 
         var layer = new CanvasLayer
         {
@@ -150,10 +151,10 @@ public partial class GameplayHud : CanvasLayer
         };
         style.SetBorderWidthAll(2);
         style.SetCornerRadiusAll(18);
-        style.ContentMarginLeft = 28;
-        style.ContentMarginRight = 28;
-        style.ContentMarginTop = 26;
-        style.ContentMarginBottom = 24;
+        style.ContentMarginLeft = compact ? 16 : 28;
+        style.ContentMarginRight = compact ? 16 : 28;
+        style.ContentMarginTop = compact ? 14 : 26;
+        style.ContentMarginBottom = compact ? 14 : 24;
         panel.AddThemeStyleboxOverride("panel", style);
         layer.AddChild(panel);
 
@@ -162,31 +163,49 @@ public partial class GameplayHud : CanvasLayer
             Alignment = BoxContainer.AlignmentMode.Center,
             ProcessMode = ProcessModeEnum.Always
         };
-        column.AddThemeConstantOverride("separation", 16);
+        column.AddThemeConstantOverride("separation", compact ? 8 : 16);
         panel.AddChild(column);
 
-        var eyebrow = MakeLabel(english ? "ECHOES OF THE RIFT" : "أصداء الصدع", 16);
+        var eyebrow = MakeLabel(english ? "ECHOES OF THE RIFT" : "أصداء الصدع", compact ? 13 : 16);
         eyebrow.HorizontalAlignment = HorizontalAlignment.Center;
         eyebrow.AddThemeColorOverride("font_color", new Color(.62f, .78f, .96f));
         column.AddChild(eyebrow);
 
         var title = MakeLabel(
-            CampaignConsequenceCatalog.GetEndingTitle(outcome.Route, english), 34);
+            CampaignConsequenceCatalog.GetEndingTitle(outcome.Route, english), compact ? 27 : 34);
         title.HorizontalAlignment = HorizontalAlignment.Center;
         title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         title.AddThemeColorOverride("font_color", new Color(.98f, .91f, .72f));
         column.AddChild(title);
 
         var body = MakeLabel(
-            CampaignConsequenceCatalog.GetEndingBody(outcome.Route, english), 21);
+            CampaignConsequenceCatalog.GetEndingBody(outcome.Route, english), compact ? 16 : 21);
         body.HorizontalAlignment = HorizontalAlignment.Center;
         body.VerticalAlignment = VerticalAlignment.Center;
         body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         body.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
         column.AddChild(body);
 
+        var decisionHeading = MakeLabel(
+            english ? "YOUR FIVE DECISIONS" : "قراراتك الخمسة",
+            compact ? 12 : 14);
+        decisionHeading.HorizontalAlignment = HorizontalAlignment.Center;
+        decisionHeading.AddThemeColorOverride("font_color", new Color(.60f, .82f, .94f));
+        column.AddChild(decisionHeading);
+
+        IReadOnlyList<string> decisionRecap =
+            CampaignConsequenceCatalog.GetDecisionRecapLines(
+                QuestService.Instance.StoryChoices, english);
+        var decisionLines = MakeLabel(
+            string.Join("  •  ", decisionRecap), compact ? 12 : 14);
+        decisionLines.HorizontalAlignment = HorizontalAlignment.Center;
+        decisionLines.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        decisionLines.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        decisionLines.AddThemeColorOverride("font_color", new Color(.84f, .88f, .96f));
+        column.AddChild(decisionLines);
+
         var tally = MakeLabel(
-            CampaignConsequenceCatalog.GetJournalSummary(outcome, english), 16);
+            CampaignConsequenceCatalog.GetJournalSummary(outcome, english), compact ? 13 : 16);
         tally.HorizontalAlignment = HorizontalAlignment.Center;
         tally.AddThemeColorOverride("font_color", new Color(.70f, .82f, .92f));
         column.AddChild(tally);
@@ -195,7 +214,7 @@ public partial class GameplayHud : CanvasLayer
         {
             Name = "CampaignEndingContinue",
             Text = english ? "Continue" : "متابعة",
-            CustomMinimumSize = new Vector2(220, 54),
+            CustomMinimumSize = new Vector2(220, compact ? 46 : 54),
             ProcessMode = ProcessModeEnum.Always
         };
         continueButton.Pressed += DismissCampaignEnding;
