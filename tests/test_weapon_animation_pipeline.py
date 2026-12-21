@@ -34,6 +34,15 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("EOTR_WeaponMoveset_Source.blend",source)
         self.assertIn("len(clips)!=43",source.replace(" ",""))
 
+    def test_godot_runtime_validates_real_imported_weapon_moveset_fbx_assets(self):
+        runner=(ROOT/"godot/Scripts/Tests/TestRunner.cs").read_text()
+        self.assertIn("TestHeroWeaponMovesetAssetImport",runner)
+        self.assertIn("res://art/characters_combat/EOTR_Hero_",runner)
+        self.assertIn("clip.GetTrackCount() == 0",runner)
+        self.assertIn("weaponClips={required.Length - missing.Length - empty.Length}/24",runner)
+        for form in ("RiftAwakening","WildheartAscension","AstralAscendant","RiftSovereign"):
+            self.assertIn(form,runner)
+
     def test_blender_hero_contract_checks_real_armature_skinning(self):
         source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()
         self.assertIn('modifier.type=="ARMATURE"',source)
