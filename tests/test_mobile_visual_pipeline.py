@@ -433,10 +433,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
         water = read("godot/shaders/eotr_water.gdshader")
         foliage = read("godot/shaders/eotr_foliage_wind.gdshader")
         pbr = read("godot/shaders/eotr_triplanar_pbr.gdshader")
+        terrain = read("godot/shaders/eotr_biome_terrain_mobile.gdshader")
         for shader_path in (
             "eotr_water.gdshader",
             "eotr_foliage_wind.gdshader",
             "eotr_triplanar_pbr.gdshader",
+            "eotr_biome_terrain_mobile.gdshader",
         ):
             self.assertIn(shader_path, importer)
         self.assertIn("River_Enamel", importer)
@@ -451,6 +453,10 @@ class MobileVisualPipelineTests(unittest.TestCase):
         for channel in ("METALLIC", "ROUGHNESS", "AO", "NORMAL_MAP"):
             self.assertIn(channel, pbr)
         self.assertIn("triplanar_noise", pbr)
+        self.assertIn("rock_weight", terrain)
+        self.assertIn("cover_weight", terrain)
+        self.assertIn("NORMAL_MAP = blended_normal", terrain)
+        self.assertIn('Shader = terrainProjection ? terrainShader : pbrShader', importer)
         self.assertIn("wave_amplitude", water)
         self.assertIn("wind_strength", foliage)
         for uniform in (
@@ -538,6 +544,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         factory = read("godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs")
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         shader = read("godot/shaders/eotr_triplanar_pbr.gdshader")
+        terrain = read("godot/shaders/eotr_biome_terrain_mobile.gdshader")
         foliage = read("godot/shaders/eotr_foliage_wind.gdshader")
         for biome in ("verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"):
             self.assertIn(f'"{biome}"', importer + factory)
@@ -563,7 +570,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ultraFineFrequency", factory)
         self.assertIn("normalSlopeScale", factory)
         self.assertIn('private static int NormalizeResolution(int requested)', factory)
-        self.assertIn('SetShaderParameter("use_triplanar", terrainProjection)', importer)
+        self.assertIn('SetShaderParameter("use_triplanar", false)', importer)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(biomeId, "stone", textureResolution)', importer)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(biomeId, coverFamily, textureResolution)', importer)
+        self.assertIn('SetShaderParameter("world_uv_scale"', importer)
+        self.assertIn("rock_slope_start", terrain)
+        self.assertIn("snow_coverage", terrain)
         self.assertIn("use_triplanar", shader)
         self.assertIn("texture_scale", shader)
         self.assertIn("tri_weights", shader)
