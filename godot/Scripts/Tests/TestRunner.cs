@@ -5222,10 +5222,13 @@ public partial class TestRunner : Node
                 lineEdit.TextDirection == Control.TextDirection.Ltr &&
                 textEdit.TextDirection == Control.TextDirection.Ltr;
 
+            Variant customThemeValue = ProjectSettings.GetSetting("gui/theme/custom");
+            string customThemePath = customThemeValue.AsString();
             bool customThemeApplied =
-                ProjectSettings.GetSetting("gui/theme/custom").AsString() ==
-                    "res://themes/eotr_ui_theme.tres";
-            GD.Print($"[EOTR][ARABIC_BIDI] glyphs={arabicGlyphsPresent}/{latinAndDigitsPresent}; " +
+                customThemePath == "res://themes/eotr_ui_theme.tres";
+            GD.Print($"[EOTR][ARABIC_BIDI] themeSettingType={customThemeValue.VariantType}; " +
+                $"themeSetting='{customThemePath}'; " +
+                $"glyphs={arabicGlyphsPresent}/{latinAndDigitsPresent}; " +
                 $"bounds={arabicBounds}/{mixedBounds}; rtl={rtl}/{rtlText}; " +
                 $"ltr={ltr}/{ltrText}; fontApplied={fontApplied}; " +
                 $"fontId={font.GetInstanceId()}; labelFontId={label.GetThemeFont("font").GetInstanceId()}; " +
