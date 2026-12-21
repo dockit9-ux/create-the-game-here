@@ -111,7 +111,7 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         runner=(ROOT/"godot/Scripts/Tests/TestRunner.cs").read_text()
         for token in ("TwoBoneIK3D","SetRootBoneName","SetMiddleBoneName",
                       "SetEndBoneName","SetTargetNode","IntersectRay",
-                      "MinimumGroundNormalDot","MaximumStepHeight"):
+                      "MinimumWalkableNormalDot","MaximumFootHeightCorrection"):
             self.assertIn(token,controller)
         self.assertIn("LeftFootTwoBoneIK",controller)
         self.assertIn("RightFootTwoBoneIK",controller)
