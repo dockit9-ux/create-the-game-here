@@ -270,5 +270,27 @@ class GeneratedArtPipelineTests(unittest.TestCase):
             self.assertIn(contract, source)
 
 
+
+    def test_static_region_art_generates_lightmap_uv2_and_is_marked_for_baking(self):
+        generator = (
+            ROOT / "Tools/Blender/generate_region_expansions.py"
+        ).read_text(encoding="utf-8")
+        importer = (
+            ROOT / "godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("def ensure_lightmap_uv2(objects", generator)
+        self.assertIn('mesh.uv_layers.new(name="LightmapUV")', generator)
+        self.assertIn("bpy.ops.uv.smart_project(", generator)
+        self.assertIn("len(uv_values) != len(mesh.loops)", generator)
+        self.assertIn('"lightmap_uv2":True', generator)
+        self.assertIn('"lightmap_uv2_layer":"LightmapUV"', generator)
+        self.assertIn("ensure_lightmap_uv2(meshes)", generator)
+        self.assertIn("ApplyStaticLightmapCandidateProfile(scene, profile)", importer)
+        self.assertIn('mesh.Set("gi_mode", 1)', importer)
+        self.assertIn('mesh.SetMeta("eotr_expected_uv2_layer", "LightmapUV")', importer)
+        self.assertIn('"eotr_lightmap_bake_required"', importer)
+
+
 if __name__ == "__main__":
     unittest.main()
