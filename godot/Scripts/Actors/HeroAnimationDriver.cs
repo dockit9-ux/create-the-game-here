@@ -194,6 +194,30 @@ public partial class HeroAnimationDriver : Node
         return null;
     }
 
+    private static readonly IReadOnlyDictionary<string, string> WeaponStyleTokens =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["single_sword"] = "SingleSword", ["dual_blades"] = "DualBlades",
+            ["greatsword"] = "Greatsword", ["spear"] = "Spear",
+            ["bow"] = "Bow", ["energy_weapon"] = "EnergyWeapon"
+        };
+
+    public static string BuildWeaponAttackClipName(string weaponStyle, bool heavy, int comboStep)
+    {
+        if (!WeaponStyleTokens.TryGetValue(weaponStyle, out string? token)) return "";
+        return heavy ? $"Weapon_{token}_Heavy" :
+            $"Weapon_{token}_Light_{Math.Clamp(comboStep, 1, 3)}";
+    }
+
+    public bool PlayWeaponAttack(string weaponStyle, bool heavy, int comboStep)
+    {
+        string authoredClip = BuildWeaponAttackClipName(weaponStyle, heavy, comboStep);
+        string fallback = heavy ? "Attack_Heavy" : "Attack_Light";
+        return string.IsNullOrEmpty(authoredClip)
+            ? PlayAction(fallback)
+            : PlayAction(authoredClip, fallback);
+    }
+
     public bool PlayAction(params string[] preferredClipNames)
     {
         if (_animationPlayer is null || preferredClipNames.Length == 0) return false;

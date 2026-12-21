@@ -279,8 +279,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _animationDriver.PlayAction("Jump");
     }
 
-    public void PlayCombatAction(bool heavy) =>
-        _animationDriver.PlayAction(heavy ? "Attack_Heavy" : "Attack_Light");
+    public void PlayCombatAction(string weaponStyle, bool heavy, int comboStep) =>
+        _animationDriver.PlayWeaponAttack(weaponStyle, heavy, comboStep);
 
     /// <summary>
     /// Short, additive third-person camera impulse for confirmed hits. The impulse is

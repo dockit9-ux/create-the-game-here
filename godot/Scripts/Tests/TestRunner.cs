@@ -440,6 +440,22 @@ public partial class TestRunner : Node
             heroAnimationGraphHasGroundAirBlend && heroAnimationGraphHasActionOverlay,
             "hero_animation_tree_builds_ground_air_blends_and_transient_action_overlay");
 
+        string[] weaponAnimationStyles =
+            ["single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"];
+        string[] weaponAnimationClips = weaponAnimationStyles
+            .SelectMany(style => Enumerable.Range(1, 3)
+                .Select(step => Actors.HeroAnimationDriver.BuildWeaponAttackClipName(style, false, step))
+                .Append(Actors.HeroAnimationDriver.BuildWeaponAttackClipName(style, true, 1)))
+            .ToArray();
+        Check(weaponAnimationClips.Length == 24 &&
+            weaponAnimationClips.Distinct(StringComparer.Ordinal).Count() == 24 &&
+            weaponAnimationStyles.All(style =>
+                !string.IsNullOrWhiteSpace(Actors.HeroAnimationDriver.BuildWeaponAttackClipName(style, true, 1))) &&
+            Actors.HeroAnimationDriver.BuildWeaponAttackClipName("greatsword", false, 2) == "Weapon_Greatsword_Light_2" &&
+            Actors.HeroAnimationDriver.BuildWeaponAttackClipName("bow", true, 1) == "Weapon_Bow_Heavy" &&
+            Actors.HeroAnimationDriver.BuildWeaponAttackClipName("invalid", false, 1) == "",
+            "six_weapon_styles_resolve_to_24_unique_authored_attack_clips");
+
         var adaptiveSaveProbe = new GameState { AdaptiveResolutionEnabled = false };
         bool adaptivePreferencePersists = !adaptiveSaveProbe.Capture().AdaptiveResolutionEnabled;
         adaptiveSaveProbe.Free();

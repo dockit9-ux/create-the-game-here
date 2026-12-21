@@ -28,7 +28,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         ("RiftSovereign", "EOTR_Hero_RiftSovereign.fbx", "Ultimate_VoidImpact")
     ];
 
-    private const string HeroFolder = "res://art/characters/";
+    private const string HeroFolder = "res://art/characters_combat/";
     private const string VerdantFolder = "res://art/verdant_reach/";
     private const string VerdantLandmarkPath = "res://art/regions/verdant_reach/EOTR_VerdantReach_Landmarks.fbx";
     private const string VerdantInteriorPath = "res://art/regions/verdant_reach/EOTR_VerdantReach_Interiors.fbx";
@@ -532,6 +532,13 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             "Jump", "Fall", "Land", "Interact", "Cast", "Victory", "Defeat",
             signatureClip
         ];
+        string[] styleTokens = ["SingleSword", "DualBlades", "Greatsword", "Spear", "Bow", "EnergyWeapon"];
+        string[] weaponMovesetClips = styleTokens.SelectMany(token => new[]
+        {
+            $"Weapon_{token}_Light_1", $"Weapon_{token}_Light_2",
+            $"Weapon_{token}_Light_3", $"Weapon_{token}_Heavy"
+        }).ToArray();
+        required = required.Concat(weaponMovesetClips).ToArray();
 
         bool valid = hasSkin && skeleton is not null && skeleton.GetBoneCount() >= 18 &&
             required.All(name => clipNames.Contains(name, StringComparer.OrdinalIgnoreCase));

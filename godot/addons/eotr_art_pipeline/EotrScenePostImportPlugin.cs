@@ -10,7 +10,7 @@ namespace EchoesOfTheRift.Editor;
 [Tool]
 public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 {
-    private const string HeroPrefix = "res://art/characters/EOTR_Hero_";
+    private const string HeroPrefix = "res://art/characters_combat/EOTR_Hero_";
     private const string EnvironmentPrefix = "res://art/verdant_reach/EOTR_VerdantReach_Environment_";
     private const string TerrainCollisionPath = "res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx";
     private const string RegionPrefix = "res://art/regions/";
@@ -22,6 +22,16 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         "RightUpperArm", "RightLowerArm", "RightHand",
         "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
         "RightUpperLeg", "RightLowerLeg", "RightFoot"
+    ];
+
+    private static readonly string[] RequiredWeaponClips =
+    [
+        "Weapon_SingleSword_Light_1", "Weapon_SingleSword_Light_2", "Weapon_SingleSword_Light_3", "Weapon_SingleSword_Heavy",
+        "Weapon_DualBlades_Light_1", "Weapon_DualBlades_Light_2", "Weapon_DualBlades_Light_3", "Weapon_DualBlades_Heavy",
+        "Weapon_Greatsword_Light_1", "Weapon_Greatsword_Light_2", "Weapon_Greatsword_Light_3", "Weapon_Greatsword_Heavy",
+        "Weapon_Spear_Light_1", "Weapon_Spear_Light_2", "Weapon_Spear_Light_3", "Weapon_Spear_Heavy",
+        "Weapon_Bow_Light_1", "Weapon_Bow_Light_2", "Weapon_Bow_Light_3", "Weapon_Bow_Heavy",
+        "Weapon_EnergyWeapon_Light_1", "Weapon_EnergyWeapon_Light_2", "Weapon_EnergyWeapon_Light_3", "Weapon_EnergyWeapon_Heavy"
     ];
 
     private static readonly string[] RequiredBaseClips =
@@ -216,7 +226,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             .Select(name => CanonicalClipName(name.ToString()))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        string[] missingClips = RequiredBaseClips.Where(name => !clips.Contains(name)).ToArray();
+        string[] missingClips = RequiredBaseClips.Concat(RequiredWeaponClips)
+            .Where(name => !clips.Contains(name)).ToArray();
         string signatureClip = form switch
         {
             "WildheartAscension" => "Finisher_Wildheart",
