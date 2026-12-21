@@ -779,63 +779,15 @@ public partial class HeroAnimationDriver : Node
         float beforeError = float.PositiveInfinity;
         if (_boundSkeleton is not null && GodotObject.IsInstanceValid(_boundSkeleton))
         {
-            string shoulderBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
-                ? "LeftUpperArm" : "RightUpperArm";
-            string elbowBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
-                ? "LeftLowerArm" : "RightLowerArm";
             string handBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
                 ? "LeftHand" : "RightHand";
-            int shoulderIndex = _boundSkeleton.FindBone(shoulderBone);
-            int elbowIndex = _boundSkeleton.FindBone(elbowBone);
             int handIndex = _boundSkeleton.FindBone(handBone);
-            if (shoulderIndex >= 0 && elbowIndex >= 0 && handIndex >= 0)
+            if (handIndex >= 0)
             {
-                Transform3D skeletonTransform = _boundSkeleton.GlobalTransform;
-                Vector3 shoulderPosition = (skeletonTransform *
-                    _boundSkeleton.GetBoneGlobalPose(shoulderIndex)).Origin;
-                Vector3 elbowPosition = (skeletonTransform *
-                    _boundSkeleton.GetBoneGlobalPose(elbowIndex)).Origin;
-                Vector3 handPosition = (skeletonTransform *
+                Vector3 handPosition = (_boundSkeleton.GlobalTransform *
                     _boundSkeleton.GetBoneGlobalPose(handIndex)).Origin;
-
-                // Rebuild the bend plane for this exact target from the current
-                // elbow pose. A bind-pose vector can be valid for one aim direction
-                // but collapse or twist when the target moves around the shoulder.
-                Vector3 shoulderToTarget = worldPosition - shoulderPosition;
-                float targetDistance = shoulderToTarget.Length();
-                if (targetDistance > .001f)
-                {
-                    Vector3 targetAxis = shoulderToTarget / targetDistance;
-                    float elbowAlongAxis = Mathf.Clamp(
-                        (elbowPosition - shoulderPosition).Dot(targetAxis),
-                        targetDistance * .20f,
-                        targetDistance * .80f);
-                    Vector3 projectedElbow = shoulderPosition +
-                        targetAxis * elbowAlongAxis;
-                    Vector3 authoredBend = elbowPosition - projectedElbow;
-                    if (authoredBend.LengthSquared() < .0004f &&
-                        _handIkRestBendDirections.TryGetValue(side, out Vector3 fallbackBend))
-                    {
-                        Basis skeletonBasis = _boundSkeleton.GlobalBasis.Orthonormalized();
-                        authoredBend = skeletonBasis * fallbackBend;
-                        authoredBend -= targetAxis * authoredBend.Dot(targetAxis);
-                    }
-
-                    if (authoredBend.LengthSquared() > .0004f)
-                    {
-                        Basis skeletonBasis = _boundSkeleton.GlobalBasis.Orthonormalized();
-                        _handIkRestBendDirections[side] =
-                            skeletonBasis.Inverse() * authoredBend.Normalized();
-                        _handIkElbowAxisFractions[side] =
-                            Mathf.Clamp(elbowAlongAxis / targetDistance, .20f, .80f);
-                    }
-                }
-
                 beforeError = handPosition.DistanceTo(worldPosition);
-                // Place the pole against the freshly captured bend plane before
-                // the modifier processes the new target; subsequent frames keep
-                // that same target-relative geometry rather than snapping back
-                // to a stale setup-time bind-pose bend.
+                CaptureHandIkBendPlane(side, worldPosition);
                 UpdateHandIkPole(side);
             }
         }
@@ -900,14 +852,23 @@ public partial class HeroAnimationDriver : Node
 
         bool movedAway = afterError > beforeError + .0015f;
         if (movedAway)
+        {
             _handIkPoleSigns[side] = -_handIkPoleSigns.GetValueOrDefault(side, 1f);
+        }
+        else
+        {
+            // The first successful solve is the most reliable articulation sample.
+            // Persist its actual elbow plane so the next physics update cannot snap
+            // the pole back toward an obsolete pre-IK bend vector.
+            CaptureHandIkBendPlane(side, target.GlobalPosition);
+        }
 
         _handIkPoleCalibrationPending.Remove(side);
-        if (movedAway)
-            UpdateHandIkPole(side);
+        UpdateHandIkPole(side);
 
         GD.Print($"[EOTR][IK_POLE] {side}: before={beforeError:F4}, " +
             $"after={afterError:F4}, movedAway={movedAway}, " +
+            $"capturedSolvedPlane={!movedAway}, " +
             $"selectedSign={_handIkPoleSigns.GetValueOrDefault(side, 1f):F0}.");
     }
 
@@ -1051,6 +1012,45 @@ public partial class HeroAnimationDriver : Node
         foreach ((int boneIndex, Quaternion rest) in _eyeRestRotations)
             _boundSkeleton.SetBonePoseRotation(
                 boneIndex, rest.Slerp(rest * gaze, eyeWeight));
+    }
+
+    private bool CaptureHandIkBendPlane(string side, Vector3 targetPosition)
+    {
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
+            return false;
+
+        string shoulderBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+            ? "LeftUpperArm" : "RightUpperArm";
+        string elbowBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+            ? "LeftLowerArm" : "RightLowerArm";
+        int shoulderIndex = _boundSkeleton.FindBone(shoulderBone);
+        int elbowIndex = _boundSkeleton.FindBone(elbowBone);
+        if (shoulderIndex < 0 || elbowIndex < 0)
+            return false;
+
+        Transform3D skeletonTransform = _boundSkeleton.GlobalTransform;
+        Vector3 shoulder = (skeletonTransform *
+            _boundSkeleton.GetBoneGlobalPose(shoulderIndex)).Origin;
+        Vector3 elbow = (skeletonTransform *
+            _boundSkeleton.GetBoneGlobalPose(elbowIndex)).Origin;
+        Vector3 shoulderToTarget = targetPosition - shoulder;
+        float distance = shoulderToTarget.Length();
+        if (distance < .001f)
+            return false;
+
+        Vector3 axis = shoulderToTarget / distance;
+        float elbowAlongAxis = Mathf.Clamp(
+            (elbow - shoulder).Dot(axis), distance * .20f, distance * .80f);
+        Vector3 projectedElbow = shoulder + axis * elbowAlongAxis;
+        Vector3 bend = elbow - projectedElbow;
+        if (bend.LengthSquared() < .0004f)
+            return false;
+
+        Basis skeletonBasis = _boundSkeleton.GlobalBasis.Orthonormalized();
+        _handIkRestBendDirections[side] = skeletonBasis.Inverse() * bend.Normalized();
+        _handIkElbowAxisFractions[side] =
+            Mathf.Clamp(elbowAlongAxis / distance, .20f, .80f);
+        return true;
     }
 
     private void UpdateHandIkPoles()
