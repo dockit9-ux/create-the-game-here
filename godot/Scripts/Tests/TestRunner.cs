@@ -3002,9 +3002,9 @@ public partial class TestRunner : Node
             bool connected = mapStart.DistanceTo(requestedStart) <= 1.5f &&
                 mapEnd.DistanceTo(requestedEnd) <= 1.5f &&
                 chamberPath.Length >= 2 &&
-                chamberPath.Sum((point, index) => index == 0
+                chamberPath.Select((point, index) => index == 0
                     ? 0f
-                    : point.DistanceTo(chamberPath[index - 1])) >=
+                    : point.DistanceTo(chamberPath[index - 1])).Sum() >=
                     16f * (definition.ChamberCount - 1);
             allInteriorChamberPathsReachable &= connected;
             interiorPathReports.Add(
