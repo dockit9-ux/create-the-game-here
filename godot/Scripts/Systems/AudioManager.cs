@@ -42,7 +42,9 @@ public partial class AudioManager : Node
     [
         "ui_confirm", "ui_back", "sword_light", "sword_heavy", "hit",
         "critical", "dodge", "parry", "ability", "transformation",
-        "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery"
+        "transform_rift_awakening", "transform_wildheart", "transform_astral",
+        "transform_sovereign", "quest_complete", "chest_open", "enemy_death",
+        "boss_telegraph", "discovery"
     ];
 
     private static readonly int[][] ChordDegrees =
@@ -316,14 +318,26 @@ public partial class AudioManager : Node
             SetMusicState("combat", .9f);
     }
 
-    public void BeginTransformationCinematic(float seconds = 7f)
+    public static string GetTransformationCueId(string formId) => formId switch
+    {
+        "wildheart_ascension" => "transform_wildheart",
+        "astral_ascendant" => "transform_astral",
+        "rift_sovereign" => "transform_sovereign",
+        _ => "transform_rift_awakening"
+    };
+
+    public void BeginTransformationCinematic(string formId, float seconds = 7f)
     {
         if (_scoreState != ScoreState.Transformation)
             _stateBeforeTransformation = _scoreState;
         _transformationRemaining = Math.Max(_transformationRemaining, seconds);
         SetMusicState("transformation", .45f);
-        PlayOneShot("transformation", 1f);
+        PlayOneShot(GetTransformationCueId(formId), 1f);
     }
+
+    // Compatibility overload for callers that do not yet have a resolved form ID.
+    public void BeginTransformationCinematic(float seconds = 7f) =>
+        BeginTransformationCinematic("rift_awakening", seconds);
 
     public void EndTransformationCinematic()
     {
@@ -598,6 +612,11 @@ public partial class AudioManager : Node
         _cueSamples["parry"] = CreateSweep(.28f, 1580f, 440f, .42f, .32f, .82f);
         _cueSamples["ability"] = CreateSweep(.52f, 240f, 1240f, .54f, .16f, .82f);
         _cueSamples["transformation"] = CreateSweep(1.36f, 58f, 780f, .66f, .24f, 1f);
+        // Each transformation has its own original synthesized harmonic identity.
+        _cueSamples["transform_rift_awakening"] = CreateSweep(1.12f, 74f, 1180f, .72f, .17f, .92f);
+        _cueSamples["transform_wildheart"] = CreateSweep(1.24f, 48f, 430f, .84f, .42f, .96f);
+        _cueSamples["transform_astral"] = CreateSweep(1.18f, 360f, 1680f, .31f, .07f, .78f);
+        _cueSamples["transform_sovereign"] = CreateSweep(1.48f, 34f, 940f, .88f, .36f, 1f);
         _cueSamples["quest_complete"] = CreateSweep(.62f, 440f, 990f, .34f, .015f, .8f);
         _cueSamples["chest_open"] = CreateSweep(.36f, 390f, 1280f, .22f, .08f, .74f);
         _cueSamples["enemy_death"] = CreateSweep(.27f, 180f, 58f, .3f, .38f, .76f);
