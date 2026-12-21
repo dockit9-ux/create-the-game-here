@@ -74,10 +74,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         else if (profile == "region_interiors")
             ValidateInteriorKit(scene);
 
-        if (profile.StartsWith("region_lod", StringComparison.Ordinal) ||
-            profile == "region_landmarks" ||
-            profile == "region_interiors")
+        if (profile is "environment_lod0" or "region_lod0" or
+            "region_landmarks" or "region_interiors")
             ApplyStaticLightmapCandidateProfile(scene, profile);
+        else if (profile is "environment_lod1" or "environment_lod2" or
+                 "region_lod1" or "region_lod2")
+            ApplyDynamicGiProfile(scene, profile);
     }
 
     private static string ResolveProfile(string sourcePath)
@@ -166,6 +168,32 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         }
 
         return vertexCount > 0;
+    }
+
+    private static void ApplyDynamicGiProfile(Node root, string profile)
+    {
+        int dynamicMeshes = 0;
+        foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
+        {
+            if (mesh.Mesh is null)
+                continue;
+
+            // Only the near LOD0 geometry participates in the static atlas.
+            // LOD1/2 are mutually exclusive runtime replacements and must not
+            // create overlapping baked UV charts or frozen duplicate shadows.
+            mesh.Set("gi_mode", 2); // GI_MODE_DYNAMIC
+            mesh.SetMeta("eotr_static_lightmap_candidate", false);
+            dynamicMeshes++;
+        }
+
+        root.SetMeta("eotr_dynamic_gi_mesh_count", dynamicMeshes);
+        root.SetMeta("eotr_static_lightmap_candidate_count", 0);
+        root.SetMeta("eotr_lightmap_bake_required", false);
+        root.SetMeta("eotr_import_validation_ok", dynamicMeshes > 0);
+        if (dynamicMeshes == 0)
+            GD.PushError($"EOTR far LOD '{profile}' contains no dynamic geometry.");
+        else
+            GD.Print($"[EOTR][IMPORT] {profile}: {dynamicMeshes} runtime-dynamic LOD meshes excluded from static lightmaps.");
     }
 
     private static void ApplyStaticLightmapCandidateProfile(Node root, string profile)
