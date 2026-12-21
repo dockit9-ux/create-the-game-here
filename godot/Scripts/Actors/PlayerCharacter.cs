@@ -25,6 +25,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     private CombatController _combat = null!;
     private TransformationController _transformation = null!;
     private HeroAnimationDriver _animationDriver = null!;
+    private HeroFootIkController _footIk = null!;
     private TargetLockController _targetLock = null!;
     private Vector2 _mobileMove;
     private bool _mobileSprint;
@@ -68,6 +69,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _animationDriver = GetNode<HeroAnimationDriver>("HeroAnimationDriver");
         _targetLock = GetNode<TargetLockController>("TargetLockController");
         _playerInteractor = GetNode<PlayerInteractor>("PlayerInteractor");
+        _footIk = new HeroFootIkController { Name = "HeroFootIKController" };
+        AddChild(_footIk);
         _playerInteractor.PromptChanged += OnInteractionPromptChanged;
         _playerInteractor.Interacted += OnWorldInteractionCompleted;
         _cameraPivot.Rotation = new Vector3(-.22f, 0, 0);
@@ -501,6 +504,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     public void ApplyFormVisual(string formId)
     {
         Node3D visual = GetNode<Node3D>("Visual");
+        _footIk?.Unbind();
         foreach (Node child in visual.GetChildren())
             if (child.Name.ToString().StartsWith("ImportedForm", StringComparison.Ordinal))
                 child.QueueFree();
@@ -530,5 +534,6 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             fallbackHead.Visible = false;
 
         _animationDriver.BindOriginalHero(model);
+        _footIk?.BindModel(model, this);
     }
 }
