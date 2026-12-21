@@ -197,8 +197,14 @@ jobs:
         if: steps.region-art.outputs.ready == 'true'
         shell: bash
         run: |
+          # The project-level Theme is loaded before Godot's first filesystem scan.
+          # On a clean checkout this can precede the first TTF import. The bootstrap
+          # pass creates the imported FontFile; the verified pass must then load the
+          # project Theme without any font/resource errors.
           set +e
-          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 600 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 600 2>&1 | tee "$RUNNER_TEMP/godot-import-bootstrap.log"
+          GODOT_BOOTSTRAP_EXIT=${PIPESTATUS[0]}
+          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 600 2>&1 | tee "$RUNNER_TEMP/godot-import-verified.log"
           GODOT_IMPORT_EXIT=${PIPESTATUS[0]}
           set -e
 
@@ -206,13 +212,33 @@ jobs:
           # while Android export settings are queried during editor shutdown. They
           # are accepted only as exact known messages, at most once each, and only
           # after all required imported FBX-derived scenes are confirmed below.
-          python3 - "$RUNNER_TEMP/godot-import.log" "$GODOT_IMPORT_EXIT" <<'PY'
+          python3 - "$RUNNER_TEMP/godot-import-bootstrap.log" "$RUNNER_TEMP/godot-import-verified.log" "$GODOT_IMPORT_EXIT" "$GODOT_BOOTSTRAP_EXIT" <<'PY'
           import sys
           from pathlib import Path
 
-          log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
-          exit_code = int(sys.argv[2])
+          bootstrap_log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          log = Path(sys.argv[2]).read_text(errors="replace").splitlines()
+          combined_log = bootstrap_log + log
+          exit_code = int(sys.argv[3])
+          bootstrap_exit = int(sys.argv[4])
           errors = [line for line in log if "ERROR:" in line]
+
+          # Only these clean-checkout, first-scan font/theme messages may occur
+          # in the bootstrap pass. The second pass must not emit them.
+          allowed_bootstrap = {
+              'ERROR: No loader found for resource: res://fonts/NotoSansArabic-Variable.ttf (expected type: FontFile)',
+              'ERROR: res://themes/eotr_ui_theme.tres:6 - Parse Error: [ext_resource] referenced non-existent resource at: res://fonts/NotoSansArabic-Variable.ttf.',
+              'ERROR: Failed loading resource: res://themes/eotr_ui_theme.tres.',
+              "ERROR: Error loading custom project theme 'res://themes/eotr_ui_theme.tres'",
+              'ERROR: EditorSettings not instantiated yet when getting setting "export/android/android_sdk_path".',
+              'ERROR: EditorSettings not instantiated yet when getting setting "export/android/shutdown_adb_on_exit".',
+          }
+          bootstrap_errors = [line for line in bootstrap_log if "ERROR:" in line]
+          unexpected_bootstrap = [line for line in bootstrap_errors if line not in allowed_bootstrap]
+          if unexpected_bootstrap:
+              raise SystemExit(f"Unexpected bootstrap import errors: {unexpected_bootstrap}")
+          if bootstrap_exit != 0 and not bootstrap_errors:
+              raise SystemExit(f"Godot bootstrap import exited {bootstrap_exit} without diagnostic output.")
           allowed = {
               'ERROR: EditorSettings not instantiated yet when getting setting "export/android/android_sdk_path".',
               'ERROR: EditorSettings not instantiated yet when getting setting "export/android/shutdown_adb_on_exit".',
@@ -266,7 +292,7 @@ jobs:
               raise SystemExit("Godot did not generate all source-derived scenes: " + ", ".join(missing))
           # The import log is also a content gate: source-level markers alone do not
           # prove that each biome's material surfaces received real packed textures.
-          pbr_lines = [line for line in log if "[EOTR][PBR_TEXTURES] Generated " in line]
+          pbr_lines = [line for line in combined_log if "[EOTR][PBR_TEXTURES] Generated " in line]
           required_biomes = (
               "verdant_reach", "ember_scar", "frostveil",
               "drowned_mire", "hollow_citadel",
