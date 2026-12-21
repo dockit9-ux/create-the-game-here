@@ -89,6 +89,8 @@ public partial class HeroAnimationDriver : Node
         new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _handIkPoleCalibrationPending =
         new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Callable> _handIkModifierCallbacks =
+        new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, MeshInstance3D> _weaponVisuals =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, BoneAttachment3D> _weaponTrailAttachments =
@@ -256,6 +258,16 @@ public partial class HeroAnimationDriver : Node
         _blinkElapsed = 0f;
         _blinkDurationSeconds = BlinkDurationSeconds;
         _blinkActive = false;
+        foreach ((string side, TwoBoneIK3D existingModifier) in _handIkModifiers)
+        {
+            if (GodotObject.IsInstanceValid(existingModifier) &&
+                _handIkModifierCallbacks.TryGetValue(side, out Callable callback) &&
+                existingModifier.IsConnected(
+                    SkeletonModifier3D.SignalName.ModificationProcessed, callback))
+                existingModifier.Disconnect(
+                    SkeletonModifier3D.SignalName.ModificationProcessed, callback);
+        }
+        _handIkModifierCallbacks.Clear();
         _handIkModifiers.Clear();
         _handIkTargets.Clear();
         _handIkPoles.Clear();
@@ -690,6 +702,10 @@ public partial class HeroAnimationDriver : Node
             _handIkModifiers.Add(side, modifier);
             _handIkTargets.Add(side, target);
             _handIkPoles.Add(side, pole);
+            Callable calibrationCallback = Callable.From(() => CalibrateHandIkPole(side));
+            _handIkModifierCallbacks.Add(side, calibrationCallback);
+            modifier.Connect(
+                SkeletonModifier3D.SignalName.ModificationProcessed, calibrationCallback);
         }
 
         GD.Print($"[EOTR][IK] Original hero hand placement configured: {_handIkModifiers.Count}/2 arm chains.");
@@ -759,8 +775,23 @@ public partial class HeroAnimationDriver : Node
         target.GlobalPosition = worldPosition;
         modifier.Influence = Mathf.Clamp(influence, 0f, .65f);
         _handIkPoleSigns[side] = 1f;
-        _handIkPreviousTargetErrors[side] = float.PositiveInfinity;
-        if (modifier.Influence >= .30f)
+
+        float beforeError = float.PositiveInfinity;
+        if (_boundSkeleton is not null && GodotObject.IsInstanceValid(_boundSkeleton))
+        {
+            string handBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+                ? "LeftHand" : "RightHand";
+            int handIndex = _boundSkeleton.FindBone(handBone);
+            if (handIndex >= 0)
+            {
+                Vector3 handPosition = (_boundSkeleton.GlobalTransform *
+                    _boundSkeleton.GetBoneGlobalPose(handIndex)).Origin;
+                beforeError = handPosition.DistanceTo(worldPosition);
+            }
+        }
+
+        _handIkPreviousTargetErrors[side] = beforeError;
+        if (modifier.Influence >= .30f && float.IsFinite(beforeError))
             _handIkPoleCalibrationPending.Add(side);
         else
             _handIkPoleCalibrationPending.Remove(side);
@@ -793,6 +824,42 @@ public partial class HeroAnimationDriver : Node
 
     public float GetHandIkPoleSign(string side) =>
         _handIkPoleSigns.GetValueOrDefault(side, 1f);
+
+    private void CalibrateHandIkPole(string side)
+    {
+        if (!_handIkPoleCalibrationPending.Contains(side) ||
+            _boundSkeleton is null ||
+            !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            !_handIkTargets.TryGetValue(side, out Node3D? target) ||
+            !GodotObject.IsInstanceValid(target))
+            return;
+
+        string handBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+            ? "LeftHand" : "RightHand";
+        int handIndex = _boundSkeleton.FindBone(handBone);
+        if (handIndex < 0)
+            return;
+
+        Vector3 handPosition = (_boundSkeleton.GlobalTransform *
+            _boundSkeleton.GetBoneGlobalPose(handIndex)).Origin;
+        float afterError = handPosition.DistanceTo(target.GlobalPosition);
+        float beforeError = _handIkPreviousTargetErrors.GetValueOrDefault(
+            side, float.PositiveInfinity);
+        if (!float.IsFinite(beforeError))
+            return;
+
+        bool movedAway = afterError > beforeError + .0015f;
+        if (movedAway)
+            _handIkPoleSigns[side] = -_handIkPoleSigns.GetValueOrDefault(side, 1f);
+
+        _handIkPoleCalibrationPending.Remove(side);
+        if (movedAway)
+            UpdateHandIkPole(side);
+
+        GD.Print($"[EOTR][IK_POLE] {side}: before={beforeError:F4}, " +
+            $"after={afterError:F4}, movedAway={movedAway}, " +
+            $"selectedSign={_handIkPoleSigns.GetValueOrDefault(side, 1f):F0}.");
+    }
 
     public void SetDialogueMode(bool active)
     {
@@ -941,78 +1008,51 @@ public partial class HeroAnimationDriver : Node
         if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
             return;
 
+        foreach (string side in _handIkPoles.Keys.ToArray())
+            UpdateHandIkPole(side);
+    }
+
+    private bool UpdateHandIkPole(string side)
+    {
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            !_handIkPoles.TryGetValue(side, out Node3D? pole) ||
+            !GodotObject.IsInstanceValid(pole) ||
+            !_handIkTargets.TryGetValue(side, out Node3D? target) ||
+            !GodotObject.IsInstanceValid(target) ||
+            !_handIkRestBendDirections.TryGetValue(side, out Vector3 localRestBend) ||
+            !_handIkElbowAxisFractions.TryGetValue(side, out float elbowAxisFraction))
+            return false;
+
+        string shoulderBone = side.Equals("left", StringComparison.OrdinalIgnoreCase)
+            ? "LeftUpperArm" : "RightUpperArm";
+        int shoulderIndex = _boundSkeleton.FindBone(shoulderBone);
+        if (shoulderIndex < 0)
+            return false;
+
         Basis skeletonBasis = _boundSkeleton.GlobalBasis.Orthonormalized();
-        foreach ((string side, Node3D pole) in _handIkPoles)
+        Vector3 shoulder = (_boundSkeleton.GlobalTransform *
+            _boundSkeleton.GetBoneGlobalPose(shoulderIndex)).Origin;
+        Vector3 shoulderToTarget = target.GlobalPosition - shoulder;
+        float distance = shoulderToTarget.Length();
+        if (distance < .001f)
+            return false;
+
+        Vector3 axis = shoulderToTarget / distance;
+        Vector3 bendDirection = skeletonBasis * localRestBend;
+        bendDirection -= axis * bendDirection.Dot(axis);
+        if (bendDirection.LengthSquared() < .0004f)
         {
-            if (!GodotObject.IsInstanceValid(pole) ||
-                !_handIkTargets.TryGetValue(side, out Node3D? target) ||
-                !GodotObject.IsInstanceValid(target) ||
-                !_handIkRestBendDirections.TryGetValue(side, out Vector3 localRestBend) ||
-                !_handIkElbowAxisFractions.TryGetValue(side, out float elbowAxisFraction))
-                continue;
-
-            string shoulderBone = side == "left" ? "LeftUpperArm" : "RightUpperArm";
-            int shoulderIndex = _boundSkeleton.FindBone(shoulderBone);
-            if (shoulderIndex < 0)
-                continue;
-
-            Vector3 shoulder = (_boundSkeleton.GlobalTransform *
-                _boundSkeleton.GetBoneGlobalPose(shoulderIndex)).Origin;
-            Vector3 shoulderToTarget = target.GlobalPosition - shoulder;
-            float distance = shoulderToTarget.Length();
-            if (distance < .001f)
-                continue;
-
-            Vector3 axis = shoulderToTarget / distance;
-
-            string handBone = side == "left" ? "LeftHand" : "RightHand";
-            int handIndex = _boundSkeleton.FindBone(handBone);
-            if (handIndex < 0)
-                continue;
-
-            Vector3 currentHand = (_boundSkeleton.GlobalTransform *
-                _boundSkeleton.GetBoneGlobalPose(handIndex)).Origin;
-            float currentError = currentHand.DistanceTo(target.GlobalPosition);
-            float previousError = _handIkPreviousTargetErrors.GetValueOrDefault(
-                side, float.PositiveInfinity);
-            if (_handIkPoleCalibrationPending.Contains(side))
-            {
-                if (!float.IsFinite(previousError))
-                {
-                    GD.Print($"[EOTR][IK_POLE] {side}: baseline={currentError:F4}, " +
-                        $"influence={_handIkModifiers.GetValueOrDefault(side)?.Influence:F2}.");
-                }
-                else
-                {
-                    bool movedAway = currentError > previousError + .001f;
-                    if (movedAway)
-                        _handIkPoleSigns[side] = -_handIkPoleSigns.GetValueOrDefault(side, 1f);
-                    _handIkPoleCalibrationPending.Remove(side);
-                    GD.Print($"[EOTR][IK_POLE] {side}: previous={previousError:F4}, " +
-                        $"current={currentError:F4}, movedAway={movedAway}, " +
-                        $"selectedSign={_handIkPoleSigns.GetValueOrDefault(side, 1f):F0}.");
-                }
-            }
-            _handIkPreviousTargetErrors[side] = currentError;
-
-            Vector3 bendDirection = skeletonBasis * localRestBend;
-            bendDirection -= axis * bendDirection.Dot(axis);
-            if (bendDirection.LengthSquared() < .0004f)
-            {
-                Vector3 fallback = skeletonBasis * Vector3.Up;
-                bendDirection = fallback - axis * fallback.Dot(axis);
-            }
-            if (bendDirection.LengthSquared() < .0004f)
-                continue;
-
-            // Use the per-rig bind-pose bend direction and elbow fraction.
-            // The pole hemisphere is calibrated from one actual modifier result,
-            // not a fixed left/right assumption, and then locked for this target.
-            float poleSign = _handIkPoleSigns.GetValueOrDefault(side, 1f);
-            pole.GlobalPosition = shoulder +
-                axis * (distance * elbowAxisFraction) +
-                bendDirection.Normalized() * (.30f * poleSign);
+            Vector3 fallback = skeletonBasis * Vector3.Up;
+            bendDirection = fallback - axis * fallback.Dot(axis);
         }
+        if (bendDirection.LengthSquared() < .0004f)
+            return false;
+
+        float poleSign = _handIkPoleSigns.GetValueOrDefault(side, 1f);
+        pole.GlobalPosition = shoulder +
+            axis * (distance * elbowAxisFraction) +
+            bendDirection.Normalized() * (.30f * poleSign);
+        return true;
     }
 
     private void SetupFootPlacementIK(Node3D originalModel)
