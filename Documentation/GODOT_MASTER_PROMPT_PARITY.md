@@ -338,3 +338,13 @@ After #713, cell dimensions and region registration were verified, but map queri
 ### Navigation region enable and layer verification
 
 The next diagnostic iteration explicitly enables the region and sets server-side navigation layers to 1, then checks those values and queries region random point, map owner RID and map up vector. Map-level route acceptance has not yet passed; no agent navigation is claimed complete until it does.
+
+## Original-rig campaign epilogue stage (2026-12-21)
+
+- The existing three-route campaign ending is now presented over a dedicated 3D `SubViewport` with its own `World3D`, mobile-resolution shrink, camera choreography, filmic lighting, fog and no shadow-casting lights.
+- The stage loads the player's currently selected original Blender hero-form FBX, the original Rift Sovereign FBX, and the Hollow Citadel AAA HLOD2 FBX. It does not create substitute hero or boss meshes.
+- Restoration, Balance and Containment use separate route energy palettes. The stage adds a rotating rift convergence ring, a ground sigil, a short rift light column and a 36-particle GPU mote layer. The existing bilingual ending text, choice tally, Continue action and `campaign.ending.presented` save flag remain the source of campaign truth.
+- The ending overlay remains a presentation of the current campaign consequence model; it does not change rewards, recorded choices or final-boss balance.
+- CI run #50879860918 passed Godot 4.8 Mono compilation, original FBX validation, Arabic font inspection, resource import and 336 gameplay/save smoke assertions (0 test failures). The new runtime assertion verifies original hero/boss/Citadel model loading and all three route palettes.
+- This is structural/headless acceptance only. Visual framing, text readability and sustained performance still require review on Realme X2 Pro. No Android APK was exported.
+- Headless exit still reports 2,447 ObjectDB instances, 1,358 resources in use, 128 renderer scene-cull instances and Jolt/dummy-renderer RIDs. These remain unresolved release-quality warnings; they are not represented as zero-leak acceptance.
