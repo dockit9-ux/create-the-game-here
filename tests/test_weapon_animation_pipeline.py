@@ -81,6 +81,23 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         for form in ("RiftAwakening","WildheartAscension","AstralAscendant","RiftSovereign"):
             self.assertIn(form,runner)
 
+    def test_all_six_weapon_styles_dispatch_distinct_original_audio_cues(self):
+        audio=(ROOT/"godot/Scripts/Systems/AudioManager.cs").read_text()
+        combat=(ROOT/"godot/Scripts/Systems/CombatController.cs").read_text()
+        for cue in (
+            "dual_blades_light", "dual_blades_heavy",
+            "greatsword_light", "greatsword_heavy",
+            "spear_thrust", "spear_heavy",
+            "bow_release", "bow_heavy",
+            "energy_weapon_light", "energy_weapon_heavy",
+        ):
+            self.assertIn(f'["{cue}"]',audio)
+        for style in ("single_sword","dual_blades","greatsword","spear","bow","energy_weapon"):
+            self.assertIn(f'("{style}", false)',audio)
+            self.assertIn(f'("{style}", true)',audio)
+        self.assertIn("AudioManager.Instance.PlayWeaponAttack(",combat)
+        self.assertIn("weapon.Style, heavy, _comboStep",combat)
+
     def test_blender_hero_contract_checks_real_armature_skinning(self):
         source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()
         self.assertIn('modifier.type=="ARMATURE"',source)
