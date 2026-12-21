@@ -348,3 +348,10 @@ The next diagnostic iteration explicitly enables the region and sets server-side
 - CI run #50879860918 passed Godot 4.8 Mono compilation, original FBX validation, Arabic font inspection, resource import and 336 gameplay/save smoke assertions (0 test failures). The new runtime assertion verifies original hero/boss/Citadel model loading and all three route palettes.
 - This is structural/headless acceptance only. Visual framing, text readability and sustained performance still require review on Realme X2 Pro. No Android APK was exported.
 - Headless exit still reports 2,447 ObjectDB instances, 1,358 resources in use, 128 renderer scene-cull instances and Jolt/dummy-renderer RIDs. These remain unresolved release-quality warnings; they are not represented as zero-leak acceptance.
+
+### Campaign decision recap in the ending (2026-12-21)
+
+- The epilogue panel now reads the five saved `QuestService.StoryChoices` and displays each regional decision's actual bilingual chapter title and selected option label. Partial save data only produces lines for decisions that are actually present; the completed ending still requires all five choices.
+- The ending layout reduces panel margins, spacing, headings and button height on short viewports to make room for the decision recap on mobile screens.
+- Godot run #50881613153 passed C# compilation, the additive FBX audit, Arabic-font inspection, resource import and 336 gameplay/save smoke tests (0 failures), including the five-choice recap checks and the original-rig ending-stage test.
+- The headless process still reports 2,455 ObjectDB instances and 1,358 resources in use at shutdown, with 128 renderer scene-cull instances and the existing Jolt/dummy-renderer RID warnings. Zero-leak acceptance remains open. No APK was exported; the epilogue still needs on-device visual/readability and performance review.
