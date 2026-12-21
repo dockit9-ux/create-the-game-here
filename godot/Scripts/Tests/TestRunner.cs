@@ -4404,6 +4404,8 @@ public partial class TestRunner : Node
     {
         WorldService world = WorldService.Instance;
         GameState state = GameState.Instance;
+        WorldSnapshot originalWorld = world.Capture();
+        QuestSnapshot originalQuests = QuestService.Instance.Capture();
         int originalLevel = state.Level;
         string originalRegion = state.CurrentRegion;
         Vector3 originalPosition = state.PlayerPosition;
@@ -4420,6 +4422,10 @@ public partial class TestRunner : Node
         AddChild(authoredMarker);
 
         state.Level = Math.Max(originalLevel, GameCatalog.GetRegion("ember_scar").UnlockLevel);
+        // The new campaign gate must accept this transition only after the
+        // Verdant boss and its main-story choice have both been recorded.
+        world.CompletedBosses.Add("boss.verdant_guardian");
+        QuestService.Instance.StoryChoices["choice.verdant.root_memory"] = "preserve_roots";
         string requestedRegion = "";
         Vector3 requestedPosition = Vector3.Zero;
         Quaternion requestedRotation = Quaternion.Identity;
@@ -4440,6 +4446,8 @@ public partial class TestRunner : Node
 
         state.Level = originalLevel;
         authoredMarker.Free();
+        world.Restore(originalWorld);
+        QuestService.Instance.Restore(originalQuests);
 
         Quaternion expectedRotation = authoredTransform.Basis.GetRotationQuaternion();
         bool requestWasRaised = accepted &&
