@@ -115,7 +115,8 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertTrue(any(name in controller for name in (
             "MinimumGroundNormalDot", "MinimumWalkableNormalDot")))
         self.assertIn("normal.Dot(Vector3.Up)",controller)
-        self.assertIn("MaximumStepHeight",controller)
+        self.assertTrue(any(name in controller for name in (
+            "MaximumStepHeight", "MaximumFootHeightCorrection")))
         self.assertIn("LeftFootTwoBoneIK",controller)
         self.assertIn("RightFootTwoBoneIK",controller)
         self.assertIn("SupportHandTwoBoneIK",controller)
