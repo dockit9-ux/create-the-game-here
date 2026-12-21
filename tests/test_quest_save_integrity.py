@@ -38,3 +38,15 @@ class QuestSaveIntegritySourceTests(unittest.TestCase):
         self.assertIn('lines.Add("✓ " +', service)
         self.assertIn("No quests yet. Speak to the people of the world to accept quests.", service)
 
+
+
+    def test_godot_quest_journal_lists_completed_entries_and_bilingual_empty_state(self):
+        service = (ROOT / "godot/Scripts/Systems/QuestService.cs").read_text(encoding="utf-8")
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
+        self.assertIn('lines.Add("✓ " +', service)
+        self.assertIn('"Completed"', service)
+        self.assertIn('"مكتملة"', service)
+        self.assertIn("No quests yet. Speak to the people of the world to accept quests.", service)
+        self.assertIn("TestEmptyQuestJournalState()", runner)
+        self.assertIn("unity_quest_log_journal_lists_completed_quests_in_arabic_and_english", runner)
+        self.assertIn("unity_quest_log_displays_bilingual_empty_state_without_active_or_completed_quests", runner)

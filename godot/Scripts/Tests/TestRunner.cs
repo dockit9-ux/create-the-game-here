@@ -1447,7 +1447,10 @@ public partial class TestRunner : Node
             "generated_verdant_scene_keeps_resident_lod0_lod1_lod2_and_original_collision");
         WeaponDefinition safeWeapon = WeaponDefinition.CreateSafe(
             "weapon.test", "رمح اختبار", "Test Spear", "spear",
-            -1f, -2f, 0f, 0f, -5f, -10, 0);
+            -1f, -2f, 0f, 0f, -5f, -10, 0,
+            lightWindupSeconds: float.NaN, heavyWindupSeconds: 8f,
+            lightActiveDuration: .001f, heavyActiveDuration: .9f,
+            lightRecoverySeconds: -1f, heavyRecoverySeconds: float.PositiveInfinity);
         Check(safeWeapon.Id == "weapon.test" &&
             safeWeapon.Category == "spear" &&
             Mathf.IsEqualApprox(safeWeapon.LightDamage, .1f) &&
@@ -1455,7 +1458,13 @@ public partial class TestRunner : Node
             Mathf.IsEqualApprox(safeWeapon.AttackRadius, .2f) &&
             Mathf.IsEqualApprox(safeWeapon.AttackReach, .1f) &&
             Mathf.IsEqualApprox(safeWeapon.EnergyPerHit, 0f) &&
-            safeWeapon.UnlockCost == 0 && safeWeapon.UpgradeCostBase == 1,
+            safeWeapon.UnlockCost == 0 && safeWeapon.UpgradeCostBase == 1 &&
+            Mathf.IsEqualApprox(safeWeapon.LightWindup, .12f) &&
+            Mathf.IsEqualApprox(safeWeapon.HeavyWindup, 2f) &&
+            Mathf.IsEqualApprox(safeWeapon.LightActive, .02f) &&
+            Mathf.IsEqualApprox(safeWeapon.HeavyActive, .75f) &&
+            Mathf.IsEqualApprox(safeWeapon.LightRecovery, 0f) &&
+            Mathf.IsEqualApprox(safeWeapon.HeavyRecovery, .62f),
             "unity_weapon_definition_invalid_configuration_is_clamped_in_godot_data_factory");
 
         QuestDefinition safeQuest = QuestDefinition.CreateSafe(
@@ -2143,6 +2152,17 @@ public partial class TestRunner : Node
         Check(!QuestService.Instance.ActiveQuests.ContainsKey("quest.first_echoes") &&
             QuestService.Instance.CompletedQuests.Contains("quest.first_echoes"),
             "multi_objective_completion_auto_claims_and_persists_completed_quest");
+        IReadOnlyList<string> completedArabicJournal = QuestService.Instance.GetJournalLines(english: false);
+        IReadOnlyList<string> completedEnglishJournal = QuestService.Instance.GetJournalLines(english: true);
+        Check(completedArabicJournal.Any(line =>
+                line.Contains(firstEchoesDefinition.NameAr, StringComparison.Ordinal) &&
+                line.Contains("مكتملة", StringComparison.Ordinal)) &&
+            completedEnglishJournal.Any(line =>
+                line.Contains(firstEchoesDefinition.NameEn, StringComparison.Ordinal) &&
+                line.Contains("Completed", StringComparison.Ordinal)),
+            "unity_quest_log_journal_lists_completed_quests_in_arabic_and_english");
+        Check(TestEmptyQuestJournalState(),
+            "unity_quest_log_displays_bilingual_empty_state_without_active_or_completed_quests");
         Check(!QuestService.Instance.ClaimReward("quest.first_echoes"),
             "unity_quest_log_rejects_a_second_manual_reward_claim");
         Check(!QuestService.Instance.Accept("quest.first_echoes"), "completed_quest_cannot_repeat");
@@ -5032,6 +5052,32 @@ public partial class TestRunner : Node
                 quests.StoryChoices.Count == 1 &&
                 quests.StoryChoices.GetValueOrDefault(unlocked.Id) == unlocked.First.Id &&
                 savedChoiceAppearsInJournal;
+        }
+        finally
+        {
+            quests.Restore(previous);
+        }
+    }
+
+    private bool TestEmptyQuestJournalState()
+    {
+        QuestService quests = QuestService.Instance;
+        QuestSnapshot previous = quests.Capture();
+        try
+        {
+            quests.Restore(new QuestSnapshot
+            {
+                ActiveQuests = new(StringComparer.Ordinal),
+                CompletedQuests = [],
+                SignalHistory = new(StringComparer.Ordinal),
+                StoryChoices = new(StringComparer.Ordinal)
+            });
+            IReadOnlyList<string> arabic = quests.GetJournalLines(english: false);
+            IReadOnlyList<string> english = quests.GetJournalLines(english: true);
+            return arabic.Count == 1 &&
+                arabic[0] == "لا توجد مهام بعد. تحدث مع شخصيات العالم لقبول المهام." &&
+                english.Count == 1 &&
+                english[0] == "No quests yet. Speak to the people of the world to accept quests.";
         }
         finally
         {
