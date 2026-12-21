@@ -19,6 +19,27 @@ class LightmapUv2PipelineTests(unittest.TestCase):
         self.assertIn("max_u > 1.001",helper)
         self.assertIn("LightmapUV coordinates escaped the 0..1 atlas",helper)
 
+    def test_only_lod0_and_static_architecture_enter_lightmap_bake(self):
+        importer=(ROOT/"godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text()
+        self.assertIn('"environment_lod0" or "region_lod0"',importer)
+        self.assertIn('"environment_lod1" or "environment_lod2"',importer)
+        self.assertIn("ApplyDynamicGiProfile(scene, profile)",importer)
+        self.assertIn('mesh.Set("gi_mode", 2)',importer)
+
+    def test_every_original_region_scene_receives_one_validated_outdoor_lightmap_target(self):
+        builder=(ROOT/"godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text()
+        self.assertIn('ConfigureOutdoorStaticLighting(root, "verdant_reach")',builder)
+        self.assertIn("ConfigureOutdoorStaticLighting(root, region.Id)",builder)
+        self.assertIn('Name = "OutdoorLightmapGI"',builder)
+        self.assertIn("Directional = true",builder)
+        self.assertIn("Bounces = 2",builder)
+        self.assertIn('GetNodeOrNull<Node3D>("LOD0_Original")',builder)
+        self.assertIn('GetNodeOrNull<Node3D>("OriginalLandmarkArchitecture")',builder)
+        self.assertIn('"pending_editor_gpu_bake"',builder)
+        self.assertIn("eotr_outdoor_lightmap_static_mesh_count",builder)
+        self.assertIn("LightmapGIData", (ROOT/"godot/Scripts/Tests/TestRunner.cs").read_text() +
+                      builder.replace("LightmapGI", "LightmapGIData", 0))
+
     def test_uv2_preparation_is_applied_to_every_non_collision_fbx_export(self):
         source=(ROOT/"Tools/Blender/generate_region_expansions.py").read_text()
         export=source[source.index("def export_fbx(filepath:"):source.index("def region_materials")]
