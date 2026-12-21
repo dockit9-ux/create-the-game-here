@@ -31,6 +31,19 @@ class LightmapUv2PipelineTests(unittest.TestCase):
         self.assertIn("LOD1/LOD2 are runtime-dynamic replacements",export)
         self.assertNotIn('endswith("TerrainCollision")',export)
 
+    def test_service_buildings_stay_visible_but_outside_the_static_lightmap_atlas(self):
+        source=(ROOT/"Tools/Blender/generate_region_expansions.py").read_text()
+        export=source[source.index("def export_fbx_collection"):source.index("# Each room is authored")]
+        importer=(ROOT/"godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text()
+        self.assertIn('not obj.name.startswith("EOTR_SETTLEMENT_")',export)
+        self.assertIn("ensure_lightmap_uv2(lightmap_meshes)",export)
+        self.assertIn("for obj in meshes:",export)  # Every visible building still exports.
+        self.assertIn('meshName.StartsWith("EOTR_SETTLEMENT_"',importer)
+        self.assertIn('mesh.Set("gi_mode", 2); // GI_MODE_DYNAMIC',importer)
+        self.assertIn('mesh.SetMeta("eotr_dynamic_gi_reason", "regional_service_building_mobile_budget")',importer)
+        self.assertIn('"eotr_dynamic_settlement_mesh_count"',importer)
+        self.assertIn("invalidUv2Meshes == 0",importer)
+
 
 if __name__ == "__main__":
     unittest.main()

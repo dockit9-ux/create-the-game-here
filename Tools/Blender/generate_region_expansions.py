@@ -1682,7 +1682,18 @@ def export_fbx_collection(filepath: Path, objects):
     meshes = [obj for obj in objects if obj and obj.type == "MESH"]
     if not meshes:
         raise RuntimeError("Landmark FBX export has no visible meshes: " + str(filepath))
-    ensure_lightmap_uv2(meshes)
+
+    # Settlement service buildings remain fully visible and collision-backed,
+    # but their multi-part joined exteriors use real-time GI on Android. Bake
+    # only the authored POI landmark meshes whose UV charts are dedicated to
+    # the regional static-lighting atlas.
+    lightmap_meshes = [
+        obj for obj in meshes
+        if not obj.name.startswith("EOTR_SETTLEMENT_")
+    ]
+    if not lightmap_meshes:
+        raise RuntimeError("Landmark FBX has no eligible static POI meshes for LightmapUV: " + str(filepath))
+    ensure_lightmap_uv2(lightmap_meshes)
     bpy.ops.object.select_all(action="DESELECT")
     for obj in meshes:
         obj.select_set(True)

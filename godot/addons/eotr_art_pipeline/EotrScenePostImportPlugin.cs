@@ -212,6 +212,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     {
         int staticCandidates = 0;
         int foliageExcluded = 0;
+        int settlementDynamic = 0;
         int invalidUv2Meshes = 0;
         int uv2VertexCount = 0;
         foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
@@ -229,7 +230,23 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             if (windAnimated)
             {
                 mesh.Set("gi_mode", 2); // GI_MODE_DYNAMIC
+                mesh.SetMeta("eotr_static_lightmap_candidate", false);
                 foliageExcluded++;
+                continue;
+            }
+
+            // Six joined regional service buildings contain many individual
+            // facade, roof, counter and prop islands. They remain static,
+            // visible and collision-backed, but use realtime GI in the mobile
+            // renderer. Their atlas space is reserved for the terrain/POI set.
+            bool settlementRuntimeDynamic =
+                meshName.StartsWith("EOTR_SETTLEMENT_", StringComparison.Ordinal);
+            if (settlementRuntimeDynamic)
+            {
+                mesh.Set("gi_mode", 2); // GI_MODE_DYNAMIC
+                mesh.SetMeta("eotr_static_lightmap_candidate", false);
+                mesh.SetMeta("eotr_dynamic_gi_reason", "regional_service_building_mobile_budget");
+                settlementDynamic++;
                 continue;
             }
 
@@ -251,6 +268,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
         root.SetMeta("eotr_static_lightmap_candidate_count", staticCandidates);
         root.SetMeta("eotr_dynamic_foliage_mesh_count", foliageExcluded);
+        root.SetMeta("eotr_dynamic_settlement_mesh_count", settlementDynamic);
         root.SetMeta("eotr_invalid_uv2_mesh_count", invalidUv2Meshes);
         root.SetMeta("eotr_uv2_vertex_count", uv2VertexCount);
         root.SetMeta("eotr_lightmap_bake_required", staticCandidates > 0);
@@ -265,7 +283,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         }
 
         GD.Print($"[EOTR][IMPORT] {profile}: {staticCandidates} static LightmapGI candidates " +
-            $"({uv2VertexCount} UV2 vertices), {foliageExcluded} animated foliage meshes excluded.");
+            $"({uv2VertexCount} UV2 vertices), {foliageExcluded} animated foliage and " +
+            $"{settlementDynamic} service-building meshes kept runtime-dynamic.");
     }
 
     private static void ValidateLandmarkKit(Node root)
