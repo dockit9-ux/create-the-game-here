@@ -355,3 +355,12 @@ The next diagnostic iteration explicitly enables the region and sets server-side
 - The ending layout reduces panel margins, spacing, headings and button height on short viewports to make room for the decision recap on mobile screens.
 - Godot run #50881613153 passed C# compilation, the additive FBX audit, Arabic-font inspection, resource import and 336 gameplay/save smoke tests (0 failures), including the five-choice recap checks and the original-rig ending-stage test.
 - The headless process still reports 2,455 ObjectDB instances and 1,358 resources in use at shutdown, with 128 renderer scene-cull instances and the existing Jolt/dummy-renderer RID warnings. Zero-leak acceptance remains open. No APK was exported; the epilogue still needs on-device visual/readability and performance review.
+
+### Sequential five-region campaign integration acceptance (2026-12-21)
+
+- The headless campaign walkthrough now exercises the real `WorldService.CanEnterRegion` path from Verdant Reach through Ember Scar, Frostveil, Drowned Mire and Hollow Citadel.
+- At each of the four chapter gates the test proves entry is denied before the required boss is recorded, remains denied after boss victory while the chapter decision is absent, and becomes available only after the saved bilingual narrative choice is published. It then advances the discovered-region/current-region state to test the next gate.
+- The Citadel's fifth decision completes the saved five-choice restoration route. The test restores the original QuestService, WorldService and GameState snapshots in `finally`, so it does not leave test progress in the player save.
+- Latest Godot run #50883006546 passed compilation, FBX/font audits, resource import and 337 gameplay/save assertions (0 failed), including the sequential five-region campaign walkthrough, 12 enterable interiors and their entry-to-relic navigation paths, and the original-rig 3D epilogue.
+- Navigation status supersedes the earlier diagnostic notes above: the current acceptance suite now verifies map-queryable navigation surfaces for all five authored outdoor regions and all twelve pocket interiors, including connected paths through each interior.
+- The latest headless exit still reports 2,455 ObjectDB instances and 1,358 resources in use (plus Jolt/dummy-renderer RIDs). These are unresolved shutdown warnings. Physical Realme X2 Pro review, FPS/frame-time, thermal, memory and battery measurements remain outstanding. The release manifest remains `release_ready=false`; no APK was exported.
