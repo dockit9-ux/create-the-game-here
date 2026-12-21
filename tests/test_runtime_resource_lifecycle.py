@@ -1,0 +1,56 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def test_original_actor_rigs_release_animation_target_caches_before_scene_removal():
+    actor = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "public void ReleaseAnimationTargets()" in actor
+    assert "_animationPlayer.Stop()" in actor
+    assert "_animationPlayer.ClearQueue()" in actor
+    assert "_animationPlayer.ClearCaches()" in actor
+    assert "public override void _ExitTree()" in actor
+    assert "ReleaseAnimationTargets();" in actor
+    assert "visual.ReleaseAnimationTargets();" in runner
+    assert "ReleaseAnimationCaches(populationHost);" in runner
+    assert "ReleaseAnimationCaches(this);" in runner
+
+
+def test_audio_generator_playbacks_are_stopped_and_released_on_autoload_exit():
+    audio = read("godot/Scripts/Systems/AudioManager.cs")
+    for field in (
+        "_musicPlayback", "_ambiencePlayback", "_sfxPlayback", "_dialoguePlayback",
+        "_musicGenerator", "_ambienceGenerator", "_sfxGenerator", "_dialogueGenerator",
+        "_musicPlayer", "_ambiencePlayer", "_sfxPlayer", "_dialoguePlayer",
+    ):
+        assert f"{field} = null;" in audio
+    assert "StopGeneratorPlayer(_musicPlayer)" in audio
+    assert "StopGeneratorPlayer(_ambiencePlayer)" in audio
+    assert "StopGeneratorPlayer(_sfxPlayer)" in audio
+    assert "StopGeneratorPlayer(_dialoguePlayer)" in audio
+
+
+def test_runtime_pbr_and_interior_shader_caches_can_be_released_after_fixture_teardown():
+    factory = read("godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs")
+    composer = read("godot/Scripts/World/RegionalInteriorComposer.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "public static void ClearCache() => Cache.Clear();" in factory
+    assert "public static void ClearRuntimeShaderCache() => _surfaceShader = null;" in composer
+    assert "EotrProceduralPbrTextureFactory.ClearCache()" in runner
+    assert "RegionalInteriorComposer.ClearRuntimeShaderCache()" in runner
+    assert runner.index("QueueFree()") < runner.index("EotrProceduralPbrTextureFactory.ClearCache()")
+
+
+def test_test_runner_clears_animation_player_track_caches_not_native_nodes_by_force():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "private static void ReleaseAnimationCaches(Node root)" in runner
+    assert "player.Stop();" in runner
+    assert "player.ClearQueue();" in runner
+    assert "player.ClearCaches();" in runner
+    assert "GodotObject.IsInstanceValid(player)" in runner
+    assert "node.Free()" not in runner
