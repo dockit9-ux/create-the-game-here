@@ -7,6 +7,7 @@
     "modified": false
   },
   "weapon_clip_count": 24,
+  "form_cinematic_clip_count": 2,
   "weapon_styles": [
     "SingleSword",
     "DualBlades",
@@ -24,7 +25,12 @@
       "bones": 20,
       "original_clip_count": 19,
       "weapon_clip_count": 24,
-      "total_clip_count": 43,
+      "form_cinematic_clip_count": 2,
+      "form_cinematic_clips": [
+        "Transform_RiftAwakening_Entry",
+        "Transform_RiftAwakening_Reveal"
+      ],
+      "total_clip_count": 45,
       "original_clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -90,6 +96,8 @@
         "Technique_RiftBlast",
         "Transform",
         "Transform_End",
+        "Transform_RiftAwakening_Entry",
+        "Transform_RiftAwakening_Reveal",
         "Victory",
         "Walk",
         "Weapon_Bow_Heavy",
@@ -117,7 +125,7 @@
         "Weapon_Spear_Light_2",
         "Weapon_Spear_Light_3"
       ],
-      "sha256": "e18d33a21479fff523c3eb83810ddd3603f7f05e6d461b82eae928992c64d146"
+      "sha256": "b40e099f3dc95fb5bbed34b6ddf7e373246a59fac778e5469fa4f1acdfbf8287"
     },
     {
       "form": "WildheartAscension",
@@ -127,7 +135,12 @@
       "bones": 20,
       "original_clip_count": 19,
       "weapon_clip_count": 24,
-      "total_clip_count": 43,
+      "form_cinematic_clip_count": 2,
+      "form_cinematic_clips": [
+        "Transform_WildheartAscension_Entry",
+        "Transform_WildheartAscension_Reveal"
+      ],
+      "total_clip_count": 45,
       "original_clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -193,6 +206,8 @@
         "Run",
         "Transform",
         "Transform_End",
+        "Transform_WildheartAscension_Entry",
+        "Transform_WildheartAscension_Reveal",
         "Victory",
         "Walk",
         "Weapon_Bow_Heavy",
@@ -220,7 +235,7 @@
         "Weapon_Spear_Light_2",
         "Weapon_Spear_Light_3"
       ],
-      "sha256": "63299893844694568250117916af710866dbc690451947f85630162e8d1d9f29"
+      "sha256": "516c6ac44d0d73d0c8fd568819a1e54fae39a01c996df0d14863e47a5120d79b"
     },
     {
       "form": "AstralAscendant",
@@ -230,7 +245,12 @@
       "bones": 20,
       "original_clip_count": 19,
       "weapon_clip_count": 24,
-      "total_clip_count": 43,
+      "form_cinematic_clip_count": 2,
+      "form_cinematic_clips": [
+        "Transform_AstralAscendant_Entry",
+        "Transform_AstralAscendant_Reveal"
+      ],
+      "total_clip_count": 45,
       "original_clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -295,6 +315,8 @@
         "Run",
         "Technique_CelestialSpear",
         "Transform",
+        "Transform_AstralAscendant_Entry",
+        "Transform_AstralAscendant_Reveal",
         "Transform_End",
         "Victory",
         "Walk",
@@ -323,7 +345,7 @@
         "Weapon_Spear_Light_2",
         "Weapon_Spear_Light_3"
       ],
-      "sha256": "cfb80e3f2011d751d84065af58b88150ad44c953bcbddea44b7401bb9bb7b482"
+      "sha256": "a433599729122ebc712d5e044492ec1d70303445aeca85c8b39e2f28acaaffb1"
     },
     {
       "form": "RiftSovereign",
@@ -333,7 +355,12 @@
       "bones": 20,
       "original_clip_count": 19,
       "weapon_clip_count": 24,
-      "total_clip_count": 43,
+      "form_cinematic_clip_count": 2,
+      "form_cinematic_clips": [
+        "Transform_RiftSovereign_Entry",
+        "Transform_RiftSovereign_Reveal"
+      ],
+      "total_clip_count": 45,
       "original_clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -398,6 +425,8 @@
         "Run",
         "Transform",
         "Transform_End",
+        "Transform_RiftSovereign_Entry",
+        "Transform_RiftSovereign_Reveal",
         "Ultimate_VoidImpact",
         "Victory",
         "Walk",
@@ -426,12 +455,12 @@
         "Weapon_Spear_Light_2",
         "Weapon_Spear_Light_3"
       ],
-      "sha256": "0bd3ec1538d24e8d2c6f31ab2dc10cb232f7e13472b08aa815097d7af525ae38"
+      "sha256": "8b26b7a68f7460dd16aeb7f323a89d43d56412b764edec564b36a30ec13442ea"
     }
   ],
   "derivative_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_WeaponMoveset_Source.blend",
-    "size_bytes": 2082334,
-    "sha256": "66dcc575477be07bc17f93d0e85bb0617b5352d2e8d842a2e394851068308407"
+    "size_bytes": 2097527,
+    "sha256": "074d7ac9f388e4a7c87671cb42cc2a64dedcc2eefb93ab111c34fb895f37b2d1"
   }
 }
