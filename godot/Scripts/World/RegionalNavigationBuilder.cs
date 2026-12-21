@@ -119,12 +119,26 @@ public partial class RegionalNavigationBuilder : Node3D
             return;
         }
 
-        // Parse only collision geometry on the main thread, from the explicit
-        // imported FBX root. Recast then bakes the immutable parsed snapshot on a
-        // worker thread; no rendering-mesh readback or live-scene access occurs
-        // during the expensive bake step.
+        // The imported art root is attached only after the NavigationRegion has
+        // entered the active SceneTree. Reparenting at this deferred point gives
+        // Recast one stable Node3D root whose complete collision hierarchy and
+        // global transforms are valid for the parser. Preserve its world transform.
+        if (_geometryRoot.GetParent() != _navigationRegion)
+            _geometryRoot.Reparent(_navigationRegion, keepGlobalTransform: true);
+
+        if (!_geometryRoot.IsInsideTree() ||
+            !_navigationRegion.IsInsideTree() ||
+            _geometryRoot.GetTree() != _navigationRegion.GetTree())
+        {
+            Fail($"Imported navigation geometry for '{RegionId}' left the active scene tree during registration.");
+            return;
+        }
+
+        // Parse only static collision geometry on the main thread from the
+        // registered NavigationRegion root. Recast then bakes the immutable parsed
+        // snapshot on a worker thread; it never reads the live scene during baking.
         NavigationServer3D.ParseSourceGeometryData(
-            _navigationMesh, _sourceGeometryData, _geometryRoot);
+            _navigationMesh, _sourceGeometryData, _navigationRegion);
         NavigationServer3D.BakeFromSourceGeometryDataAsync(
             _navigationMesh, _sourceGeometryData, Callable.From(OnBakeFinished));
 
