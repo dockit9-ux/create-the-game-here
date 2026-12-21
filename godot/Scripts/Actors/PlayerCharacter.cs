@@ -533,7 +533,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         if (visual.GetNodeOrNull<MeshInstance3D>("Head") is { } fallbackHead)
             fallbackHead.Visible = false;
 
-        _animationDriver.BindOriginalHero(model, this);
+        _animationDriver.BindOriginalHero(model);
         _footIk?.BindModel(model, this);
     }
 }
