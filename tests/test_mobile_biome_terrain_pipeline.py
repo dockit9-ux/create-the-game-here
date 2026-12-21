@@ -18,7 +18,8 @@ def test_mobile_biome_terrain_shader_blends_three_complete_pbr_surface_families(
     assert "cover_strength" in shader
     assert "surface_wetness" in shader
     assert "snow_coverage" in shader
-    assert "NORMAL_MAP = blended_normal" in shader
+    assert "texture(base_normal_texture, UV * detail_scale).rgb * 2.0 - 1.0" in shader
+    assert "NORMAL_MAP = blended_normal * 0.5 + 0.5" in shader
     assert "ROUGHNESS = clamp" in shader
     assert "METALLIC = clamp" in shader
     assert "AO = clamp" in shader
@@ -28,6 +29,9 @@ def test_mobile_import_pipeline_assigns_cached_biome_maps_and_terrain_shader():
     importer = IMPORTER_PATH.read_text(encoding="utf-8")
     assert 'res://shaders/eotr_biome_terrain_mobile.gdshader' in importer
     assert 'terrainProjection ? terrainShader : pbrShader' in importer
+    assert 'root.SetMeta("eotr_layered_terrain_surface_count", layeredTerrainSurfaces)' in importer
+    assert "int layeredTerrainSurfaces = 0;" in importer
+    assert "layeredTerrainSurfaces++;" in importer
     assert 'Get(biomeId, "stone", textureResolution)' in importer
     assert 'Get(biomeId, coverFamily, textureResolution)' in importer
     for parameter in (
