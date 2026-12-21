@@ -12,16 +12,22 @@ namespace EchoesOfTheRift.Core;
 public sealed record RegionGateDefinition(
     string SourceRegionId,
     string LocationId,
-    string DestinationRegionId);
+    string DestinationRegionId,
+    string RequiredBossId,
+    string RequiredChoiceId);
 
 public static class RegionGateCatalog
 {
     private static readonly RegionGateDefinition[] GateData =
     [
-        new("verdant_reach", "loc.verdant.gate", "ember_scar"),
-        new("ember_scar", "loc.ember.gate", "frostveil"),
-        new("frostveil", "loc.frost.gate", "drowned_mire"),
-        new("drowned_mire", "loc.mire.gate", "hollow_citadel")
+        new("verdant_reach", "loc.verdant.gate", "ember_scar",
+            "boss.verdant_guardian", "choice.verdant.root_memory"),
+        new("ember_scar", "loc.ember.gate", "frostveil",
+            "boss.ember_tyrant", "choice.ember.kiln_future"),
+        new("frostveil", "loc.frost.gate", "drowned_mire",
+            "boss.frost_warden", "choice.frost.watcher_record"),
+        new("drowned_mire", "loc.mire.gate", "hollow_citadel",
+            "boss.mire_oracle", "choice.mire.last_lantern")
     ];
 
     public static IReadOnlyList<RegionGateDefinition> Gates => Array.AsReadOnly(GateData);
@@ -36,12 +42,51 @@ public static class RegionGateCatalog
         return definition is not null;
     }
 
+    public static bool TryGetForDestination(
+        string destinationRegionId,
+        out RegionGateDefinition? definition)
+    {
+        string normalized = GameCatalog.NormalizeRegionId(destinationRegionId ?? "");
+        definition = GateData.FirstOrDefault(gate =>
+            string.Equals(gate.DestinationRegionId, normalized, StringComparison.Ordinal));
+        return definition is not null;
+    }
+
     public static bool MeetsLevelRequirement(string destinationRegionId, int playerLevel)
     {
         RegionDefinition? destination = GameCatalog.Regions.FirstOrDefault(region =>
             region.Id == GameCatalog.NormalizeRegionId(destinationRegionId ?? ""));
         return destination is not null &&
             playerLevel >= destination.UnlockLevel;
+    }
+
+    /// <summary>
+    /// The first region is the campaign entry point. Every later region requires
+    /// both the previous regional boss defeat and the permanent story decision
+    /// unlocked by that region's authored main quest.
+    /// </summary>
+    public static bool MeetsCampaignRequirement(
+        string destinationRegionId,
+        IReadOnlySet<string> completedBossIds,
+        IReadOnlyDictionary<string, string> recordedChoices)
+    {
+        string normalized = GameCatalog.NormalizeRegionId(destinationRegionId ?? "");
+        if (GameCatalog.Regions.Count == 0 ||
+            !GameCatalog.Regions.Any(region => region.Id == normalized))
+            return false;
+
+        if (GameCatalog.Regions[0].Id == normalized)
+            return true;
+
+        if (!TryGetForDestination(normalized, out RegionGateDefinition? gate) ||
+            gate is null ||
+            !completedBossIds.Contains(gate.RequiredBossId) ||
+            !recordedChoices.TryGetValue(gate.RequiredChoiceId, out string? optionId))
+            return false;
+
+        return NarrativeChoiceCatalog.TryResolveOption(
+            gate.RequiredChoiceId, optionId, out _, out NarrativeChoiceOption? option) &&
+            option is not null;
     }
 
     public static bool Validate(out string[] issues)
@@ -82,6 +127,15 @@ public static class RegionGateCatalog
                 location.RegionId != gate.SourceRegionId ||
                 location.Kind != MapLocationKind.LockedArea)
                 failures.Add($"Regional exit '{gate.LocationId}' must use its existing LockedArea map marker.");
+
+            if (!GameCatalog.Bosses.Any(boss =>
+                    boss.Id == gate.RequiredBossId && boss.RegionId == gate.SourceRegionId))
+                failures.Add($"Regional exit '{gate.LocationId}' requires a boss from its source region.");
+
+            if (!NarrativeChoiceCatalog.TryGet(gate.RequiredChoiceId, out NarrativeChoiceDefinition? choice) ||
+                choice is null ||
+                !GameCatalog.Quests.ContainsKey(choice.UnlockQuestId))
+                failures.Add($"Regional exit '{gate.LocationId}' requires an existing permanent story decision.");
 
             if (destination is not null && index + 1 < GameCatalog.Regions.Count - 1)
             {
