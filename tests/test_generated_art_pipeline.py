@@ -92,6 +92,16 @@ class GeneratedArtPipelineTests(unittest.TestCase):
         source_digest = hashlib.sha256(source.read_bytes()).hexdigest()
         self.assertEqual(source_digest, manifest["source_blend"]["sha256"])
 
+    def test_regional_interior_pipeline_authors_a_separate_lightmap_uv2_channel(self):
+        source = (ROOT / "Tools/Blender/generate_region_expansions.py").read_text(encoding="utf-8")
+        self.assertIn('def unwrap_interior_lightmap_uv(obj):', source)
+        self.assertIn('data.uv_layers.new(name="LightmapUV")', source)
+        self.assertIn("bpy.ops.uv.smart_project(", source)
+        self.assertIn('obj["eotr_lightmap_uv_layer"] = "LightmapUV"', source)
+        self.assertIn('unwrap_interior_lightmap_uv(room)', source)
+        self.assertIn("eotr_lightmap_uv_overlap_policy", source)
+        self.assertIn("eotr_lightmap_uv_bounds", source)
+
     def test_blender_generator_authors_a_distinct_exit_clip_for_each_form(self):
         source = (ROOT / "Tools/Blender/generate_eotr_assets.py").read_text(encoding="utf-8")
         for action_name in (

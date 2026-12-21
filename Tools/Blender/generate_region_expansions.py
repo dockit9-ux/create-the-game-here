@@ -1727,6 +1727,67 @@ INTERIOR_LOCATIONS = (
 )
 
 
+def unwrap_interior_lightmap_uv(obj):
+    """Author a non-overlapping secondary UV channel for baked indoor lighting.
+
+    The original UVMap remains untouched for albedo/normal/ORM textures.
+    LightmapUV is exported as the FBX secondary UV channel (Godot UV2).
+    """
+    if obj is None or obj.type != "MESH" or not obj.data.polygons:
+        raise RuntimeError("Lightmap UV generation requires a non-empty interior mesh.")
+
+    data = obj.data
+    existing = data.uv_layers.get("LightmapUV")
+    if existing is not None:
+        data.uv_layers.remove(existing)
+
+    lightmap_layer = data.uv_layers.new(name="LightmapUV")
+    data.uv_layers.active_index = len(data.uv_layers) - 1
+
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    try:
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(
+            angle_limit=math.radians(66.0),
+            island_margin=0.018,
+            area_weight=0.0,
+            correct_aspect=True,
+            scale_to_bounds=False)
+    finally:
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+    layer = data.uv_layers.get("LightmapUV")
+    if layer is None or len(layer.data) != len(data.loops):
+        raise RuntimeError("Interior lightmap UV channel was not fully generated: " + obj.name)
+
+    coordinates = [tuple(item.uv) for item in layer.data]
+    if not coordinates:
+        raise RuntimeError("Interior lightmap UV channel is empty: " + obj.name)
+
+    minimum = [min(value[axis] for value in coordinates) for axis in range(2)]
+    maximum = [max(value[axis] for value in coordinates) for axis in range(2)]
+    if any(not math.isfinite(value) for uv in coordinates for value in uv):
+        raise RuntimeError("Interior lightmap UV channel contains non-finite coordinates: " + obj.name)
+    if min(minimum) < -0.001 or max(maximum) > 1.001:
+        raise RuntimeError(
+            f"Interior LightmapUV must fit inside the 0..1 atlas: {obj.name} {minimum}..{maximum}")
+    if any(maximum[axis] - minimum[axis] < 0.01 for axis in range(2)):
+        raise RuntimeError("Interior LightmapUV has a degenerate atlas extent: " + obj.name)
+
+    obj["eotr_lightmap_uv_layer"] = "LightmapUV"
+    obj["eotr_lightmap_uv_loop_count"] = len(layer.data)
+    obj["eotr_lightmap_uv_bounds"] = [minimum[0], minimum[1], maximum[0], maximum[1]]
+    obj["eotr_lightmap_uv_overlap_policy"] = "smart_project_non_overlapping_islands"
+    return {
+        "uv2_layer": "LightmapUV",
+        "uv2_loop_count": len(layer.data),
+        "uv2_bounds": [round(value, 6) for value in (*minimum, *maximum)]
+    }
+
+
 def build_interior_structure(region_id, location_id, kind, center, materials, collection):
     """Build one furnished, walkable room with an open portal doorway."""
     stone, shadow, energy, metal, accent, ground, foliage, wood = materials
@@ -2035,6 +2096,7 @@ def build_interior_structure(region_id, location_id, kind, center, materials, co
     room["eotr_floor_count"] = 3 if is_multifloor_dungeon else 1
     room["eotr_floor_heights"] = [0.0, 4.45, 8.85] if is_multifloor_dungeon else [0.0]
     room["eotr_collision_policy"] = "Godot generates static trimesh collision from this visible room mesh"
+    unwrap_interior_lightmap_uv(room)
     return room
 
 
