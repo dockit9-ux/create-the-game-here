@@ -151,6 +151,14 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         CreateDrownedMireInteriorOcclusion();
         CreateRegionalLandmarkOcclusion();
 
+        if (!RegionalInteriorComposer.TryCompose(
+            this, _region, out int interiorCount, out string interiorFailure))
+        {
+            Fail(interiorFailure);
+            return;
+        }
+        GD.Print($"[EOTR][INTERIORS] {_region.Id}: {interiorCount} enterable interiors ready.");
+
         // The region navigation builder registers the original art root beneath
         // its NavigationRegion only after both nodes have entered the SceneTree.
         // It parses static collision geometry explicitly, excluding runtime actors,
@@ -842,6 +850,39 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
                 portalVisual.Configure(gate.DestinationRegionId);
                 regionGate.AddChild(portalVisual);
                 AddChild(regionGate);
+            }
+
+            // Caves, dungeons and secret sites are separate playable spaces,
+            // not just map markers or outdoor wave spawners. Their deterministic
+            // origin lets the exact player position be restored from an offline save.
+            if (RegionalInteriorCatalog.TryGetForLocation(
+                location.Id, out RegionalInteriorDefinition? interior) &&
+                interior is not null)
+            {
+                var entrance = new WorldInteractable
+                {
+                    Name = "InteriorEntrance_" + location.Id.Replace('.', '_'),
+                    Kind = WorldInteractable.InteractableKind.InteriorEntrance,
+                    Identifier = location.Id,
+                    TeleportDestination = ToGlobal(
+                        interior.Origin + interior.EntrySpawnPosition),
+                    Position = location.MarkerPosition + interior.ExteriorEntranceOffset,
+                    CollisionLayer = WorldInteractionLayers.Interactable,
+                    CollisionMask = 0
+                };
+                entrance.AddChild(new CollisionShape3D
+                {
+                    Name = "InteriorEntranceInteractionShape",
+                    Position = new Vector3(0f, 1.55f, 0f),
+                    Shape = new BoxShape3D { Size = new Vector3(3.0f, 3.2f, 1.4f) }
+                });
+                var entranceVisual = new RegionGatePortalVisual
+                {
+                    Name = "InteriorEntranceVisual"
+                };
+                entranceVisual.Configure(_region.Id);
+                entrance.AddChild(entranceVisual);
+                AddChild(entrance);
             }
         }
     }
