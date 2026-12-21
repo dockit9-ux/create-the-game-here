@@ -16,15 +16,33 @@ public partial class RiftConvergenceDirector : Node
     private const string FinalQuestId = "quest.campaign.rift_convergence";
     private const string FinalBossId = "boss.rift_sovereign";
     private const double InterWaveDelay = 1.8;
-    private const float BossHealthMultiplier = 2.4f;
-    private const float BossDamageMultiplier = 1.38f;
 
-    private static readonly string[][] FinalWaves =
-    [
-        ["elite_guard", "rift_hunter", "arcanist"],
-        ["brute", "skyrake", "wraith"],
-        ["elite_guard", "rift_hunter", "arcanist"]
-    ];
+    public readonly record struct FinalBossChallengeProfile(
+        float HealthMultiplier,
+        float DamageMultiplier);
+
+    private static readonly IReadOnlyDictionary<string, string[][]> FinalWaveRoutes =
+        new Dictionary<string, string[][]>(StringComparer.Ordinal)
+        {
+            ["restoration"] =
+            [
+                ["riftling", "ranger", "arcanist"],
+                ["stalker", "wraith", "skyrake"],
+                ["brute", "elite_guard", "rift_hunter"]
+            ],
+            ["balance"] =
+            [
+                ["elite_guard", "rift_hunter", "arcanist"],
+                ["brute", "skyrake", "wraith"],
+                ["elite_guard", "rift_hunter", "arcanist"]
+            ],
+            ["containment"] =
+            [
+                ["elite_guard", "brute", "rift_hunter"],
+                ["wraith", "arcanist", "skyrake"],
+                ["brute", "rift_hunter", "elite_guard"]
+            ]
+        };
 
     private static readonly Vector3[] SquadOffsets =
     [
@@ -43,8 +61,11 @@ public partial class RiftConvergenceDirector : Node
     private bool _active;
     private bool _waitingForNextWave;
     private double _interWaveRemaining;
+    private CampaignConsequenceOutcome _consequenceOutcome =
+        CampaignConsequenceCatalog.Evaluate(new Dictionary<string, string>(StringComparer.Ordinal));
 
     public bool IsActive => _active;
+    public CampaignConsequenceOutcome ConsequenceOutcome => _consequenceOutcome;
     public bool CanBeginFinalConvergence =>
         IsInsideTree() && IsCommittedRegion() &&
         !_active &&
@@ -52,7 +73,21 @@ public partial class RiftConvergenceDirector : Node
         QuestService.Instance.ActiveQuests.ContainsKey(FinalQuestId);
 
     public int CurrentWave => _waveIndex + 1;
-    public int WaveCount => FinalWaves.Length;
+    public int WaveCount => GetFinalWavesForRoute(_consequenceOutcome.RouteId).Length;
+
+    public static string[][] GetFinalWavesForRoute(string routeId)
+    {
+        string normalized = CampaignConsequenceCatalog.GetEncounterRouteId(routeId);
+        return FinalWaveRoutes[normalized].Select(wave => wave.ToArray()).ToArray();
+    }
+
+    public static FinalBossChallengeProfile GetBossChallengeProfile(string routeId) =>
+        CampaignConsequenceCatalog.GetEncounterRouteId(routeId) switch
+        {
+            "restoration" => new FinalBossChallengeProfile(2.12f, 1.24f),
+            "containment" => new FinalBossChallengeProfile(2.72f, 1.52f),
+            _ => new FinalBossChallengeProfile(2.4f, 1.38f)
+        };
     public int EnemiesRemaining => _activeEnemies.Count(enemy =>
         GodotObject.IsInstanceValid(enemy) && enemy.IsAlive);
 
@@ -87,15 +122,22 @@ public partial class RiftConvergenceDirector : Node
     public static bool Validate(out string failure)
     {
         failure = "";
-        if (FinalWaves.Length != 3 ||
-            FinalWaves.Any(wave => wave.Length != 3) ||
-            FinalWaves.SelectMany(wave => wave).Any(archetype =>
-                !GameCatalog.Enemies.ContainsKey(archetype) ||
-                !ActorSceneCatalog.HasEnemy(archetype)))
+        foreach (string routeId in new[] { "restoration", "balance", "containment" })
         {
-            failure = "The final convergence must contain three complete waves of three original enemy actors.";
-            return false;
+            string[][] waves = GetFinalWavesForRoute(routeId);
+            if (waves.Length != 3 ||
+                waves.Any(wave => wave.Length != 3) ||
+                waves.SelectMany(wave => wave).Any(archetype =>
+                    !GameCatalog.Enemies.ContainsKey(archetype) ||
+                    !ActorSceneCatalog.HasEnemy(archetype)))
+            {
+                failure = $"The '{routeId}' finale route must contain three complete waves of three original enemy actors.";
+                return false;
+            }
         }
+
+        if (!CampaignConsequenceCatalog.Validate(out failure))
+            return false;
 
         if (!GameCatalog.Bosses.Any(boss => boss.Id == FinalBossId) ||
             !ActorSceneCatalog.HasBoss(FinalBossId))
@@ -296,6 +338,8 @@ public partial class RiftConvergenceDirector : Node
             _regionRoot is null)
             return false;
 
+        _consequenceOutcome = CampaignConsequenceCatalog.Evaluate(
+            QuestService.Instance.StoryChoices);
         _active = true;
         _waveIndex = 0;
         _waitingForNextWave = false;
@@ -309,7 +353,7 @@ public partial class RiftConvergenceDirector : Node
         QuestService.Instance.AddProgressBySignal("world.rift_convergence.started");
         AudioManager.Instance.SetMusicState("boss", 1.0f);
         AudioManager.Instance.RaiseCombatAlert(true, 45f);
-        GD.Print("[EOTR][FINALE] Final convergence started: three waves, then the Rift Sovereign.");
+        GD.Print($"[EOTR][FINALE] Final convergence route '{_consequenceOutcome.RouteId}' started: three waves, then the Rift Sovereign.");
         if (!SpawnWave(_waveIndex))
         {
             AbortFinalConvergence("The first original enemy wave could not be spawned.");
@@ -336,7 +380,7 @@ public partial class RiftConvergenceDirector : Node
                 return;
 
             _activeEnemies.Clear();
-            if (_waveIndex >= FinalWaves.Length - 1)
+            if (_waveIndex >= WaveCount - 1)
             {
                 SpawnFinalBoss();
                 return;
@@ -359,14 +403,15 @@ public partial class RiftConvergenceDirector : Node
 
     private bool SpawnWave(int waveIndex)
     {
+        string[][] waves = GetFinalWavesForRoute(_consequenceOutcome.RouteId);
         if (_regionRoot is null || _enemyTemplate is null ||
-            waveIndex < 0 || waveIndex >= FinalWaves.Length)
+            waveIndex < 0 || waveIndex >= waves.Length)
             return false;
 
         var spawned = new List<EnemyCharacter>(3);
-        for (int index = 0; index < FinalWaves[waveIndex].Length; index++)
+        for (int index = 0; index < waves[waveIndex].Length; index++)
         {
-            string archetype = FinalWaves[waveIndex][index];
+            string archetype = waves[waveIndex][index];
             if (!ActorSceneCatalog.HasEnemy(archetype))
             {
                 CleanupSpawned(spawned);
@@ -405,7 +450,7 @@ public partial class RiftConvergenceDirector : Node
 
         _activeEnemies.AddRange(spawned);
         AudioManager.Instance.RaiseCombatAlert(true, 35f);
-        GD.Print($"[EOTR][FINALE] Wave {waveIndex + 1}/{FinalWaves.Length} spawned with three original actors.");
+        GD.Print($"[EOTR][FINALE] {_consequenceOutcome.RouteId} route wave {waveIndex + 1}/{waves.Length} spawned with three original actors.");
         return true;
     }
 
@@ -427,8 +472,9 @@ public partial class RiftConvergenceDirector : Node
         boss.BossId = FinalBossId;
         boss.IsDungeonEchoBoss = true;
         boss.IsFinalConvergenceBoss = true;
-        boss.DungeonEchoHealthMultiplier = BossHealthMultiplier;
-        boss.DungeonEchoDamageMultiplier = BossDamageMultiplier;
+        FinalBossChallengeProfile challenge = GetBossChallengeProfile(_consequenceOutcome.RouteId);
+        boss.DungeonEchoHealthMultiplier = challenge.HealthMultiplier;
+        boss.DungeonEchoDamageMultiplier = challenge.DamageMultiplier;
         boss.Name = "RiftSovereign_FinalConvergence";
         boss.Position = ResolveGroundPosition(new Vector3(0, .1f, 12.0f));
         _regionRoot.AddChild(boss);
@@ -442,7 +488,7 @@ public partial class RiftConvergenceDirector : Node
         }
 
         _finalBoss = boss;
-        GD.Print($"[EOTR][FINALE] Empowered Rift Sovereign entered: health x{BossHealthMultiplier:0.0}, damage x{BossDamageMultiplier:0.00}, three authored phases.");
+        GD.Print($"[EOTR][FINALE] Empowered Rift Sovereign entered on '{_consequenceOutcome.RouteId}': health x{challenge.HealthMultiplier:0.00}, damage x{challenge.DamageMultiplier:0.00}, three authored phases.");
     }
 
     private Vector3 ResolveGroundPosition(Vector3 requested)
@@ -497,6 +543,7 @@ public partial class RiftConvergenceDirector : Node
         {
             Name = "RiftConvergenceEnding"
         };
+        ending.Configure(_consequenceOutcome);
         _regionRoot?.AddChild(ending);
         GD.Print("[EOTR][FINALE] The Rift Sovereign was defeated. The true ending is now saved.");
     }
@@ -527,12 +574,12 @@ public partial class RiftConvergenceDirector : Node
 
         if (_waitingForNextWave)
             return english
-                ? $"Final Convergence — wave {_waveIndex + 1} cleared; prepare for {_waveIndex + 2}/{FinalWaves.Length}"
-                : $"الصدع الأخير — اكتملت الموجة {_waveIndex + 1}؛ استعد للموجة {_waveIndex + 2}/{FinalWaves.Length}";
+                ? $"Final Convergence — wave {_waveIndex + 1} cleared; prepare for {_waveIndex + 2}/{WaveCount}"
+                : $"الصدع الأخير — اكتملت الموجة {_waveIndex + 1}؛ استعد للموجة {_waveIndex + 2}/{WaveCount}";
 
         return english
-            ? $"Final Convergence — wave {_waveIndex + 1}/{FinalWaves.Length}: {EnemiesRemaining} enemies remain"
-            : $"الصدع الأخير — الموجة {_waveIndex + 1}/{FinalWaves.Length}: تبقى {EnemiesRemaining} أعداء";
+            ? $"Final Convergence — {_consequenceOutcome.RouteId} route, wave {_waveIndex + 1}/{WaveCount}: {EnemiesRemaining} enemies remain"
+            : $"الصدع الأخير — مسار {_consequenceOutcome.RouteId}، الموجة {_waveIndex + 1}/{WaveCount}: تبقى {EnemiesRemaining} أعداء";
     }
 
     public override void _ExitTree()
