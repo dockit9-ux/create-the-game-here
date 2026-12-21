@@ -675,8 +675,12 @@ public partial class HeroAnimationDriver : Node
             }
 
             Basis skeletonBasis = _boundSkeleton.GlobalBasis.Orthonormalized();
+            // Godot's TwoBoneIK3D pole plane is mirrored for the imported
+            // left arm. Keep the authored bend vector, but invert only its pole
+            // direction on the left so both arms converge to their targets.
+            float polePolarity = side == "left" ? -1f : 1f;
             _handIkRestBendDirections[side] =
-                skeletonBasis.Inverse() * authoredBend.Normalized();
+                skeletonBasis.Inverse() * authoredBend.Normalized() * polePolarity;
             _handIkElbowAxisFractions[side] = armTargetLength > .001f
                 ? Mathf.Clamp(elbowAlongAxis / armTargetLength, .20f, .80f)
                 : .5f;

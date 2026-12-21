@@ -3393,10 +3393,9 @@ public partial class TestRunner : Node
                         // is measured, avoiding a test-only pole chase.
                         AnimationTree? handIkProbeTree = FindDescendants<AnimationTree>(heroRoot)
                             .FirstOrDefault();
-                        ProcessModeEnum handIkTreeProcessMode =
-                            handIkProbeTree?.ProcessMode ?? ProcessModeEnum.Inherit;
+                        bool previousAnimationTreeActive = handIkProbeTree?.Active ?? false;
                         if (handIkProbeTree is not null)
-                            handIkProbeTree.ProcessMode = ProcessModeEnum.Disabled;
+                            handIkProbeTree.Active = false;
                         // Freeze only animation writes while the native SkeletonModifier3D
                         // solver remains active; sample the same pose for every test frame.
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -3433,9 +3432,8 @@ public partial class TestRunner : Node
                         Vector3 rightArmDirection = (rightMotionBefore - rightShoulderWorld).Normalized();
                         Vector3 leftMotionGoal = leftShoulderWorld + leftArmDirection * leftProbeDistance;
                         Vector3 rightMotionGoal = rightShoulderWorld + rightArmDirection * rightProbeDistance;
-                        // Use the production bind-pose pole computation for each
-                        // imported rig. The left/right forms may have different authored
-                        // bend directions; do not impose a test-only mirrored override.
+                        // Both poles are driven by the production bind-pose solution
+                        // in HeroAnimationDriver; no test-only pole repositioning.
                         bool leftArmChainIsDirect =
                             heroSkeleton.GetBoneParent(leftElbowBone) == leftShoulderBone &&
                             heroSkeleton.GetBoneParent(leftHandBone) == leftElbowBone;
@@ -3503,7 +3501,7 @@ public partial class TestRunner : Node
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
                         if (handIkProbeTree is not null)
-                            handIkProbeTree.ProcessMode = handIkTreeProcessMode;
+                            handIkProbeTree.Active = previousAnimationTreeActive;
                         animationDriver.PlayLocomotionClip("Idle");
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
