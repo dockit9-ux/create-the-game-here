@@ -557,8 +557,14 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         }).ToArray();
         string[] formCinematicClips =
         [
-            $"Transform_{form}_Entry",
-            $"Transform_{form}_Reveal"
+        "Transform_RiftAwakening_Entry",
+        "Transform_RiftAwakening_Reveal",
+        "Transform_WildheartAscension_Entry",
+        "Transform_WildheartAscension_Reveal",
+        "Transform_AstralAscendant_Entry",
+        "Transform_AstralAscendant_Reveal",
+        "Transform_RiftSovereign_Entry",
+        "Transform_RiftSovereign_Reveal"
         ];
         if (requireWeaponMoveset)
             required = required.Concat(weaponMovesetClips).Concat(formCinematicClips).ToArray();

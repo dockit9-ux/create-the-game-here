@@ -35,6 +35,18 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         "Weapon_EnergyWeapon_Light_1", "Weapon_EnergyWeapon_Light_2", "Weapon_EnergyWeapon_Light_3", "Weapon_EnergyWeapon_Heavy"
     ];
 
+    private static readonly string[] RequiredFormCinematicClips =
+    [
+        "Transform_RiftAwakening_Entry",
+        "Transform_RiftAwakening_Reveal",
+        "Transform_WildheartAscension_Entry",
+        "Transform_WildheartAscension_Reveal",
+        "Transform_AstralAscendant_Entry",
+        "Transform_AstralAscendant_Reveal",
+        "Transform_RiftSovereign_Entry",
+        "Transform_RiftSovereign_Reveal"
+    ];
+
     private static readonly string[] RequiredBaseClips =
     [
         "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
@@ -374,8 +386,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             // Godot's FBX importer retains the two cinematic takes authored
             // for this specific hero form. Validate the current form's pair only;
             // other forms are supplied by their own independently imported FBXs.
-            requiredClipList.Add($"Transform_{form}_Entry");
-            requiredClipList.Add($"Transform_{form}_Reveal");
+            requiredClipList.AddRange(RequiredFormCinematicClips);
         }
         IEnumerable<string> requiredClips = requiredClipList;
         string[] missingClips = requiredClips
