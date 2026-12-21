@@ -1,0 +1,102 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def test_authored_cave_dungeon_and_secret_map_pois_have_deterministic_interior_destinations():
+    catalog = read("godot/Scripts/World/RegionalInteriorCatalog.cs")
+    game_catalog = read("godot/Scripts/Core/GameCatalog.cs")
+    for location_id in (
+        "loc.verdant.rootbound_cavern",
+        "loc.verdant.watchtower",
+        "loc.ember.obsidian_mine",
+        "loc.ember.ashen_forge",
+        "loc.frost.blueglass_cavern",
+        "loc.frost.windward_observatory",
+        "loc.mire.sunken_ferry",
+        "loc.mire.drowned_chapel",
+        "loc.citadel.ashen_archive",
+        "loc.citadel.void_vault",
+        "loc.citadel.outer_ossuary",
+        "loc.citadel.outer_watch",
+    ):
+        assert location_id in game_catalog
+    assert "MapLocationKind.Cave" in catalog
+    assert "MapLocationKind.Dungeon" in catalog
+    assert "MapLocationKind.Secret" in catalog
+    assert "InteriorData.Count < 10" in catalog
+    assert "ForRegion(region.Id).Count < 2" in catalog
+    assert "campaignRegionIndex * 260f" in catalog
+    assert "regionIndex * 42f" in catalog
+
+
+def test_mobile_interior_surface_shader_uses_biome_albedo_normal_and_orm_without_screen_reads():
+    shader = read("godot/shaders/eotr_interior_surface_mobile.gdshader")
+    assert "shader_type spatial" in shader
+    assert "sampler2D albedo_texture" in shader
+    assert "sampler2D normal_texture" in shader
+    assert "sampler2D orm_texture" in shader
+    assert "ALBEDO =" in shader
+    assert "NORMAL_MAP =" in shader
+    assert "ROUGHNESS =" in shader
+    assert "METALLIC =" in shader
+    assert "AO =" in shader
+    assert "SCREEN_TEXTURE" not in shader
+    assert "DEPTH_TEXTURE" not in shader
+
+
+def test_interior_composer_creates_walkable_chambers_collision_ribs_crystals_lighting_and_caches():
+    composer = read("godot/Scripts/World/RegionalInteriorComposer.cs")
+    assert "BuildChamberShell(" in composer
+    assert "BuildChamberDecoration(" in composer
+    assert "ArchitectureCollision" in composer
+    assert "BoxShape3D" in composer
+    assert "ChamberFloor_" in composer
+    assert "ChamberCeiling_" in composer
+    assert "PassageFloor_" in composer
+    assert "CarvedCeilingRib_" in composer
+    assert "RiftCrystal_" in composer
+    assert "InteriorAccentLight_" in composer
+    assert "InteriorReturnPortal" in composer
+    assert "InteriorRelicCache" in composer
+    assert "EotrProceduralPbrTextureFactory.Get(definition.RegionId, \"stone\", 256)" in composer
+    assert "EotrProceduralPbrTextureFactory.Get(definition.RegionId, \"crystal\", 256)" in composer
+
+
+def test_world_builder_adds_enterable_portals_and_persistent_indoor_returns_for_every_poi():
+    builder = read("godot/Scripts/World/WorldBuilder.cs")
+    composer = read("godot/Scripts/World/RegionalInteriorComposer.cs")
+    assert "RegionalInteriorComposer.TryCompose(" in builder
+    assert "RegionalInteriorCatalog.TryGetForLocation(" in builder
+    assert "InteractableKind.InteriorEntrance" in builder
+    assert "TeleportDestination = ToGlobal(" in builder
+    assert "InteriorEntranceInteractionShape" in builder
+    assert "InteriorEntranceVisual" in builder
+    assert "TeleportDestination = regionRoot.ToGlobal(" in composer
+    assert "InteractableKind.InteriorExit" in composer
+
+
+def test_interior_activities_spawn_inside_cave_and_dungeon_roots_not_at_outdoor_pois():
+    composer = read("godot/Scripts/World/RegionalActivityComposer.cs")
+    test_runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "RegionalInteriorComposer.FindInterior(" in composer
+    assert "activityHost = interiorRoot" in composer
+    assert "activityPosition = interiorDefinition.ActivityPosition" in composer
+    assert "activityHost.AddChild(activity)" in composer
+    assert "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers" in test_runner
+    assert "interiorActivityCount == interiorCount" in test_runner
+
+
+def test_player_interior_entry_and_return_update_normal_saved_world_position():
+    interactable = read("godot/Scripts/World/WorldInteractable.cs")
+    player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+    assert "InteriorEntrance, InteriorExit" in interactable
+    assert "IsValidInteriorDestination()" in interactable
+    assert "UseInteriorPortal(player)" in interactable
+    assert "player.TeleportTo(TeleportDestination)" in interactable
+    assert "GameState.Instance.PlayerPosition = destination" in player
+    assert "SaveService.Instance.RequestAutosave()" in player
