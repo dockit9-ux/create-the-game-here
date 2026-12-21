@@ -122,6 +122,29 @@ public partial class OriginalActorVisual : Node3D
         CurrentClip = "";
     }
 
+    /// <summary>
+    /// Release AnimationMixer's cached bone, mesh and property targets before
+    /// this imported rig leaves its owning scene. This is deliberately separate
+    /// from Stop(): normal combat/animation transitions retain warm track caches.
+    /// </summary>
+    public void ReleaseAnimationTargets()
+    {
+        if (_animationPlayer is not null &&
+            GodotObject.IsInstanceValid(_animationPlayer))
+        {
+            _animationPlayer.Stop();
+            _animationPlayer.ClearQueue();
+            _animationPlayer.ClearCaches();
+        }
+
+        CurrentClip = "";
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseAnimationTargets();
+    }
+
     private static string CanonicalClipName(string source)
     {
         string result = source;
