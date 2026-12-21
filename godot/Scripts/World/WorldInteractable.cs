@@ -339,8 +339,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
     {
         RegionDefinition? region = ResolveDestinationRegion();
         return region is not null &&
-            GameState.Instance.Level >= region.UnlockLevel &&
-            WorldService.Instance.HasOriginalEnvironment(region.Id);
+            WorldService.Instance.CanEnterRegion(region.Id);
     }
 
     private string GetRegionGatePrompt(bool english)
