@@ -561,12 +561,13 @@ public partial class TestRunner : Node
         int[] musicTempos = musicRegionIds
             .Select(AudioManager.GetRegionalMusicTempo).ToArray();
         string[] harmonicPaths = musicRegionIds.Select(region =>
-            string.Join(",", Enumerable.Range(0, 4)
-                .Select(index => AudioManager.GetRegionalChordRootOffset(region, index))) +
-            "|" +
-            string.Join(",", Enumerable.Range(0, 4)
-                .Select(index => AudioManager.GetRegionalChordToneOffset(region, index))))
-            .ToArray();
+        {
+            string roots = string.Join(",", Enumerable.Range(0, 4)
+                .Select(index => AudioManager.GetRegionalChordRootOffset(region, index)));
+            string voicing = string.Join(",", Enumerable.Range(0, 4)
+                .Select(index => AudioManager.GetRegionalChordToneOffset(region, index)));
+            return roots + "|" + voicing;
+        }).ToArray();
         string[] melodicContours = musicRegionIds.Select(region =>
             string.Join(",", Enumerable.Range(0, 8)
                 .Select(index => AudioManager.GetRegionalMotifDegree(region, index))))
