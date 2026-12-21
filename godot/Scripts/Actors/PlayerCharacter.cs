@@ -378,6 +378,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
                     !GodotObject.IsInstanceValid(this) || !IsInsideTree())
                     return;
 
+                AudioManager.Instance.PlayTransformationRevealCue(target);
                 ApplyFormVisual(target);
                 _animationDriver.PlayAction(profile.RevealClip, "Transform_End", "Idle");
             },
