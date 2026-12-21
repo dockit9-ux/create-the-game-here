@@ -1206,6 +1206,9 @@ public partial class TestRunner : Node
         Check(GameCatalog.NpcById.Keys.All(World.NpcDialogueController.HasOriginalNpcPortrait),
             "every_dialogue_character_has_an_original_rigged_3d_portrait_scene");
 
+        Check(await TestFinalBossWaitsForAllFiveCampaignDecisions(),
+            "rift_sovereign_remains_sealed_and_immune_until_the_fifth_permanent_decision_then_awakens_with_the_final_campaign_profile");
+
         Check(Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(true) - .42f) < .001f &&
             Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(false) - 1f) < .001f,
             "camera_impact_respects_reduced_camera_shake_accessibility_setting");
@@ -4461,6 +4464,121 @@ public partial class TestRunner : Node
             world.CurrentWeather == originalWeather;
 
         return requestWasRaised && saveStateWasNotMutated;
+    }
+
+    private async Task<bool> TestFinalBossWaitsForAllFiveCampaignDecisions()
+    {
+        QuestService quests = QuestService.Instance;
+        WorldService world = WorldService.Instance;
+        QuestSnapshot originalQuests = quests.Capture();
+        WorldSnapshot originalWorld = world.Capture();
+        BossCharacter? boss = null;
+        int readyEvents = 0;
+        Action<BossCharacter> readyObserver = candidate =>
+        {
+            if (boss is not null && candidate == boss)
+                readyEvents++;
+        };
+        BossCharacter.BossReady += readyObserver;
+
+        try
+        {
+            // Stage the first four valid chapter choices, but deliberately leave
+            // the Citadel's "erased names" decision unresolved.
+            var stagedChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
+            {
+                if (choice.Id == "choice.citadel.erased_names")
+                    continue;
+                stagedChoices[choice.Id] = choice.First.Id;
+            }
+
+            quests.StoryChoices = stagedChoices;
+            world.CompletedBosses.Remove("boss.rift_sovereign");
+
+            PackedScene? bossScene = ResourceLoader.Load<PackedScene>(
+                "res://scenes/actors/boss.tscn");
+            if (bossScene is null)
+            {
+                GD.PushError("[EOTR][CAMPAIGN_TEST] Original boss controller scene is missing.");
+                return false;
+            }
+
+            boss = bossScene.Instantiate<BossCharacter>();
+            if (boss is null)
+                return false;
+
+            boss.BossId = "boss.rift_sovereign";
+            boss.Name = "RiftSovereignFinalDecisionAcceptance";
+            AddChild(boss);
+
+            float sealedHealth = boss.Health;
+            bool sealVisible = boss.GetNodeOrNull<Node3D>(
+                "RiftSovereignCampaignSeal") is
+                {
+                    IsInsideTree: true
+                } seal &&
+                seal.GetNodeOrNull<MeshInstance3D>("SovereignSealOuterRing")?.Mesh is TorusMesh &&
+                seal.GetNodeOrNull<MeshInstance3D>("SovereignSealInnerRing")?.Mesh is TorusMesh &&
+                seal.GetNodeOrNull<Label3D>("SovereignSealRequirement") is not null;
+
+            bool sealedCorrectly = boss.IsInsideTree() &&
+                boss.HasOriginalActorVisual &&
+                boss.IsCampaignSealed &&
+                !boss.IsInGroup("enemies") &&
+                !boss.IsInGroup("bosses") &&
+                boss.CollisionLayer == 0 &&
+                boss.CollisionMask == 0 &&
+                sealVisible &&
+                readyEvents == 0;
+
+            boss.TakeDamage(800f, Vector3.Zero);
+            boss.ApplyStagger(2f);
+            bool sealedBossCannotBeDamaged = boss.IsCampaignSealed &&
+                Math.Abs(boss.Health - sealedHealth) < .001f &&
+                boss.CampaignRoute == CampaignEndingRoute.Unresolved;
+
+            NarrativeChoiceDefinition finalChoice = NarrativeChoiceCatalog.Choices
+                .Single(choice => choice.Id == "choice.citadel.erased_names");
+            quests.StoryChoices[finalChoice.Id] = finalChoice.First.Id;
+            bool published = quests.NotifyStoryChoiceRecorded(
+                finalChoice.Id, finalChoice.First.Id);
+
+            bool awakenedWithRestorationRoute = published &&
+                !boss.IsCampaignSealed &&
+                boss.IsInGroup("enemies") &&
+                boss.IsInGroup("bosses") &&
+                boss.CollisionLayer > 0 &&
+                boss.CollisionMask > 0 &&
+                boss.CampaignRoute == CampaignEndingRoute.Restoration &&
+                Math.Abs(boss.CampaignProfile.HealthMultiplier - .94f) < .001f &&
+                Math.Abs(boss.CampaignProfile.DamageMultiplier - .88f) < .001f &&
+                Math.Abs(boss.MaxHealth - boss.Definition!.Health * .94f) < .01f &&
+                readyEvents == 1;
+
+            Check(sealedCorrectly && sealedBossCannotBeDamaged,
+                "rift_sovereign_is_visible_under_a_campaign_seal_but_cannot_be_targeted_or_damaged_before_choice_five");
+            Check(awakenedWithRestorationRoute,
+                "recording_the_citadel_choice_removes_the_seal_restores_boss_collision_and_applies_the_five_choice_restoration_profile");
+
+            return sealedCorrectly && sealedBossCannotBeDamaged &&
+                awakenedWithRestorationRoute;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][CAMPAIGN_TEST] Final boss seal test failed: " + exception);
+            return false;
+        }
+        finally
+        {
+            BossCharacter.BossReady -= readyObserver;
+            if (boss is not null && GodotObject.IsInstanceValid(boss))
+                boss.QueueFree();
+
+            quests.Restore(originalQuests);
+            world.Restore(originalWorld);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
     }
 
     private async Task<bool> TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
