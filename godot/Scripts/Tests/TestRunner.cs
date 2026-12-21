@@ -509,14 +509,17 @@ public partial class TestRunner : Node
             heroAnimationGraphHasGroundAirBlend && heroAnimationGraphHasActionOverlay,
             "hero_animation_tree_builds_ground_air_blends_and_transient_action_overlay");
 
-        Check(Actors.HeroProceduralIkController.HasRequiredHumanoidBones(
+        Check(Actors.HeroFootIkController.HasRequiredLegBones(
             ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
-             "RightUpperLeg", "RightLowerLeg", "RightFoot",
-             "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightHand"]) &&
-            !Actors.HeroProceduralIkController.HasRequiredHumanoidBones(
-                ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
-                 "RightUpperLeg", "RightLowerLeg", "RightFoot"]),
-            "hero_procedural_ik_requires_complete_foot_and_support_hand_chains");
+             "RightUpperLeg", "RightLowerLeg", "RightFoot"]) &&
+            !Actors.HeroFootIkController.HasRequiredLegBones(
+                ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot"]),
+            "hero_terrain_foot_ik_requires_both_two_bone_leg_chains");
+        Check(Actors.HeroProceduralIkController.HasRequiredSupportBones(
+            ["LeftUpperArm", "LeftLowerArm", "LeftHand", "RightHand"]) &&
+            !Actors.HeroProceduralIkController.HasRequiredSupportBones(
+                ["LeftUpperArm", "LeftLowerArm", "LeftHand"]),
+            "hero_weapon_support_ik_requires_complete_off_hand_chain");
 
         string[] weaponAnimationStyles =
             ["single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"];
@@ -1932,7 +1935,7 @@ public partial class TestRunner : Node
             GD.Print($"[EOTR][WEAPON-FBX] {form}: players={players.Count}, " +
                 $"bones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
                 $"weaponClips={required.Length - missing.Length - empty.Length}/24, " +
-                $"formCinematics={requiredFormCinematics.Length - missingFormCinematics.Length - emptyFormCinematics.Length}/8, " +
+                $"formCinematics={requiredFormCinematics.Length - missingFormCinematics.Length - emptyFormCinematics.Length}/2, " +
                 $"missing=[{string.Join(", ", missing)}], empty=[{string.Join(", ", empty)}], " +
                 $"missingCinematics=[{string.Join(", ", missingFormCinematics)}]");
 
