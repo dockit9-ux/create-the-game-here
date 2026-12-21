@@ -18,6 +18,9 @@ public partial class TestRunner : Node
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        Check(await TestMainMenuControllerRuntime(),
+            "unity_main_menu_builder_replacement_instantiates_all_save_settings_language_and_navigation_controls");
+
         string[] transformationFormIds =
         [
             "rift_awakening",
@@ -5066,6 +5069,58 @@ public partial class TestRunner : Node
         finally
         {
             quests.Restore(previous);
+        }
+    }
+
+    private async Task<bool> TestMainMenuControllerRuntime()
+    {
+        LocaleService locale = LocaleService.Instance;
+        string previousLocale = locale.CurrentLocale;
+        var menu = new EchoesOfTheRift.UI.MainMenuController
+        {
+            Name = "MainMenuRuntimeAcceptance"
+        };
+        AddChild(menu);
+        try
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            string[] requiredButtons =
+            [
+                "continue", "new_game", "load", "save_slot",
+                "settings", "language", "credits", "exit"
+            ];
+            Dictionary<string, Button> buttons = FindDescendants<Button>(menu)
+                .ToDictionary(button => button.Name.ToString(), StringComparer.Ordinal);
+            bool allControlsExist = requiredButtons.All(buttons.ContainsKey) &&
+                menu.GetNodeOrNull<Label>("") is null &&
+                FindDescendants<Label>(menu).Any(label => label.Name == "GameTitle") &&
+                FindDescendants<Label>(menu).Any(label => label.Name == "Subtitle") &&
+                FindDescendants<Label>(menu).Any(label => label.Name == "BuildInfo") &&
+                buttons["continue"].Disabled == !SaveService.Instance.HasAnySave();
+            if (!allControlsExist)
+                return false;
+
+            string originalLanguageText = buttons["language"].Text;
+            locale.ToggleLanguage();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            bool languageRefreshWorks =
+                locale.CurrentLocale != previousLocale &&
+                buttons["language"].Text != originalLanguageText;
+            bool localizedLayoutWorks = menu.LayoutDirection ==
+                (locale.IsRtl ? Control.LayoutDirectionEnum.Rtl : Control.LayoutDirectionEnum.Ltr);
+
+            locale.ToggleLanguage();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            return languageRefreshWorks && localizedLayoutWorks &&
+                locale.CurrentLocale == previousLocale &&
+                buttons["language"].Text == originalLanguageText;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(menu) && menu.IsInsideTree())
+                menu.Free();
+            if (locale.CurrentLocale != previousLocale)
+                locale.SetLanguage(previousLocale);
         }
     }
 
