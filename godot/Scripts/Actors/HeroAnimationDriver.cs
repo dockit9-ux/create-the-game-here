@@ -29,8 +29,12 @@ public partial class HeroAnimationDriver : Node
     private bool _actionLocked;
     private string _locomotion = "";
     private float _actionRemaining;
+    private HeroProceduralIkController? _ikController;
 
     public IReadOnlyCollection<string> AvailableClips => _available;
+    public bool HasProceduralFootIk => _ikController?.HasFootPlacementIk == true;
+    public bool HasProceduralOffHandIk => _ikController?.HasOffHandIk == true;
+    public int ProceduralIkModifierCount => _ikController?.ActiveModifierCount ?? 0;
     public bool HasOriginalAnimationRig => _animationPlayer is not null && _available.Count > 0;
     public bool HasGroundedFootIk => _inverseKinematics is not null &&
         GodotObject.IsInstanceValid(_inverseKinematics) && _inverseKinematics.HasBothFootIk;
@@ -71,6 +75,10 @@ public partial class HeroAnimationDriver : Node
         originalModel.AddChild(_inverseKinematics);
         _inverseKinematics.Bind(originalModel, owner);
 
+        _ikController ??= new HeroProceduralIkController { Name = "HeroProceduralIK" };
+        if (_ikController.GetParent() is null)
+            AddChild(_ikController);
+
         _animationPlayer = FindAnimationPlayer(originalModel);
         _available.Clear();
         _locomotion = "";
@@ -86,6 +94,8 @@ public partial class HeroAnimationDriver : Node
         foreach (StringName name in _animationPlayer.GetAnimationList())
             _available.Add(name.ToString());
         _animationPlayer.AnimationFinished += OnAnimationFinished;
+
+        _ikController.Bind(originalModel, GetParent() as CharacterBody3D);
 
         if (!BuildAnimationTree())
             PlayLocomotionClip("Idle", "idle", "RESET");
@@ -223,6 +233,7 @@ public partial class HeroAnimationDriver : Node
 
     public bool PlayWeaponAttack(string weaponStyle, bool heavy, int comboStep)
     {
+        _ikController?.SetWeaponStyle(weaponStyle);
         string authoredClip = BuildWeaponAttackClipName(weaponStyle, heavy, comboStep);
         string fallback = heavy ? "Attack_Heavy" : "Attack_Light";
         return string.IsNullOrEmpty(authoredClip)
@@ -255,6 +266,7 @@ public partial class HeroAnimationDriver : Node
 
     public void UpdateLocomotion(bool grounded, float horizontalSpeed, float verticalSpeed)
     {
+        _ikController?.UpdateFootPlacement(grounded);
         if (_animationPlayer is null) return;
 
         if (HasAnimationTree)
@@ -347,6 +359,26 @@ public partial class HeroAnimationDriver : Node
         string? resolved = ResolveClip(clipName);
         if (_animationPlayer is null || resolved is null) return fallbackSeconds;
         return (float)Math.Clamp(_animationPlayer.GetAnimation(resolved).Length, .1, 5.0);
+    }
+
+    public void ReleaseBoundRig()
+    {
+        if (_animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer))
+        {
+            _animationPlayer.AnimationFinished -= OnAnimationFinished;
+            _animationPlayer.Stop();
+        }
+
+        if (_animationTree is not null && GodotObject.IsInstanceValid(_animationTree))
+        {
+            _animationTree.Active = false;
+            _animationTree.QueueFree();
+            _animationTree = null;
+        }
+
+        _ikController?.DisableRig();
+        _actionLocked = false;
+        _actionRemaining = 0f;
     }
 
     public void ReleaseActionLock()
