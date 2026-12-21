@@ -31,6 +31,7 @@ public partial class HeroAnimationDriver : Node
     private HeroProceduralIkController? _ikController;
 
     public IReadOnlyCollection<string> AvailableClips => _available;
+    public bool HasProceduralFootIk => _ikController?.HasFootPlacementIk == true;
     public bool HasProceduralOffHandIk => _ikController?.HasOffHandIk == true;
     public int ProceduralIkModifierCount => _ikController?.ActiveModifierCount ?? 0;
     public bool HasOriginalAnimationRig => _animationPlayer is not null && _available.Count > 0;
@@ -255,8 +256,11 @@ public partial class HeroAnimationDriver : Node
         return true;
     }
 
-    public void UpdateLocomotion(bool grounded, float horizontalSpeed, float verticalSpeed)
+    public void UpdateLocomotion(
+        bool grounded, float horizontalSpeed, float verticalSpeed,
+        float deltaSeconds = 1f / 60f)
     {
+        _ikController?.UpdateFootPlacement(grounded, deltaSeconds);
         if (_animationPlayer is null) return;
 
         if (HasAnimationTree)
