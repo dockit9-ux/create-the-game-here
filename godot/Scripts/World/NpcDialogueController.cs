@@ -43,6 +43,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private Tween? _dialogueTypingTween;
     private bool _dialogueTyping;
     private bool _ambientWalking;
+    private string _ambientRoutineClip = "";
     private SubViewport? _portraitViewport;
     private OriginalActorVisual? _portraitVisual;
 
@@ -124,10 +125,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             return;
 
         _ambientWalking = string.Equals(clip, "Walk", StringComparison.Ordinal);
-        if (string.Equals(_actorVisual.CurrentClip, clip, StringComparison.OrdinalIgnoreCase) &&
-            _actorVisual.AnimationPlayer?.IsPlaying() == true)
+        // Remember the requested ambient state even for one-shot Interact clips:
+        // do not restart that gesture every physics frame after it has completed.
+        if (string.Equals(_ambientRoutineClip, clip, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(_actorVisual.CurrentClip, clip, StringComparison.OrdinalIgnoreCase))
             return;
 
+        _ambientRoutineClip = clip;
         _actorVisual.Play(clip, restart: false);
     }
 
