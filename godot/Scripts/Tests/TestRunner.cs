@@ -3388,8 +3388,16 @@ public partial class TestRunner : Node
                         // AnimationMixer -> SkeletonModifier ordering remain intact.
                         // Freeze only the driver's moving-pole update while the solver
                         // is measured, avoiding a test-only pole chase.
+                        AnimationTree? handIkProbeTree = FindDescendants<AnimationTree>(heroRoot)
+                            .FirstOrDefault();
+                        ProcessModeEnum handIkTreeProcessMode =
+                            handIkProbeTree?.ProcessMode ?? ProcessModeEnum.Inherit;
                         bool previousDriverPhysics = animationDriver.IsPhysicsProcessing();
                         animationDriver.SetPhysicsProcess(false);
+                        if (handIkProbeTree is not null)
+                            handIkProbeTree.ProcessMode = ProcessModeEnum.Disabled;
+                        // Freeze only animation writes while the native SkeletonModifier3D
+                        // solver remains active; sample the same pose for every test frame.
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         int leftShoulderBone = heroSkeleton.FindBone("LeftUpperArm");
@@ -3493,7 +3501,10 @@ public partial class TestRunner : Node
                         bool dialogueWeightsRestored = dialogueIkRestored &&
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
+                        if (handIkProbeTree is not null)
+                            handIkProbeTree.ProcessMode = handIkTreeProcessMode;
                         animationDriver.SetPhysicsProcess(previousDriverPhysics);
+                        animationDriver.PlayLocomotionClip("Idle");
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
