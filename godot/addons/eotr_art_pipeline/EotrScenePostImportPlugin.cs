@@ -469,11 +469,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         Shader? waterShader = GD.Load<Shader>("res://shaders/eotr_water.gdshader");
         Shader? foliageShader = GD.Load<Shader>("res://shaders/eotr_foliage_wind.gdshader");
         Shader? pbrShader = GD.Load<Shader>("res://shaders/eotr_triplanar_pbr.gdshader");
+        Shader? terrainShader = GD.Load<Shader>("res://shaders/eotr_biome_terrain_mobile.gdshader");
         Shader? riftPortalShader = GD.Load<Shader>("res://shaders/eotr_rift_portal.gdshader");
         if (waterShader is null || foliageShader is null || pbrShader is null ||
-            riftPortalShader is null)
+            terrainShader is null || riftPortalShader is null)
         {
-            GD.PushError("[EOTR][IMPORT] Required mobile water, foliage, triplanar PBR or Rift portal shader resource is missing.");
+            GD.PushError("[EOTR][IMPORT] Required mobile water, foliage, layered terrain PBR or Rift portal shader resource is missing.");
             return;
         }
 
@@ -484,7 +485,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         int pbrSurfaces = 0;
         int riftPortalSurfaces = 0;
         int proceduralPbrSets = 0;
-        int triplanarSurfaces = 0;
+        int layeredTerrainSurfaces = 0;
         foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
         {
             if (mesh.Mesh is null)
@@ -586,10 +587,14 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     string pbrName = string.IsNullOrWhiteSpace(materialName)
                         ? "Surface_" + surface
                         : materialName;
+                    string family = ResolvePbrSurfaceFamily(materialName);
+                    bool terrainProjection = family == "terrain";
                     var pbr = new ShaderMaterial
                     {
-                        Shader = pbrShader,
-                        ResourceName = "EOTR_PBR_" + pbrName
+                        Shader = terrainProjection ? terrainShader : pbrShader,
+                        ResourceName = (terrainProjection
+                            ? "EOTR_BiomeTerrain_PBR_"
+                            : "EOTR_PBR_") + pbrName
                     };
                     pbr.SetShaderParameter("base_color", standardPbr.AlbedoColor);
                     pbr.SetShaderParameter("surface_metallic",
@@ -619,7 +624,6 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                         materialName.Contains("Bark", StringComparison.OrdinalIgnoreCase) ? .36f : .24f);
                     pbr.SetShaderParameter("detail_normal_strength", .16f);
 
-                    string family = ResolvePbrSurfaceFamily(materialName);
                     EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textureSet =
                         EotrProceduralPbrTextureFactory.Get(biomeId, family, textureResolution);
                     Texture2D pbrAlbedo = standardPbr.AlbedoTexture ?? textureSet.Albedo;
@@ -628,22 +632,89 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                         standardPbr.NormalTexture is Texture2D sourceNormal
                             ? sourceNormal
                             : textureSet.Normal;
-                    pbr.SetShaderParameter("albedo_texture", pbrAlbedo);
-                    pbr.SetShaderParameter("orm_texture", pbrOrm);
-                    pbr.SetShaderParameter("normal_texture", pbrNormal);
-                    pbr.SetShaderParameter("use_albedo_texture", true);
-                    pbr.SetShaderParameter("use_orm_texture", true);
-                    pbr.SetShaderParameter("use_normal_texture", true);
-                    bool terrainProjection = family == "terrain";
-                    pbr.SetShaderParameter("use_triplanar", terrainProjection);
-                    pbr.SetShaderParameter("texture_scale",
-                        terrainProjection ? .26f : family == "bark" ? 1.35f : 1.1f);
+                    if (terrainProjection)
+                    {
+                        string coverFamily = biomeId == "frostveil" ? "terrain" : "foliage";
+                        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet rockTextures =
+                            EotrProceduralPbrTextureFactory.Get(biomeId, "stone", textureResolution);
+                        EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet coverTextures =
+                            EotrProceduralPbrTextureFactory.Get(biomeId, coverFamily, textureResolution);
+
+                        pbr.SetShaderParameter("base_albedo_texture", pbrAlbedo);
+                        pbr.SetShaderParameter("base_orm_texture", pbrOrm);
+                        pbr.SetShaderParameter("base_normal_texture", pbrNormal);
+                        pbr.SetShaderParameter("rock_albedo_texture", rockTextures.Albedo);
+                        pbr.SetShaderParameter("rock_orm_texture", rockTextures.Orm);
+                        pbr.SetShaderParameter("rock_normal_texture", rockTextures.Normal);
+                        pbr.SetShaderParameter("cover_albedo_texture", coverTextures.Albedo);
+                        pbr.SetShaderParameter("cover_orm_texture", coverTextures.Orm);
+                        pbr.SetShaderParameter("cover_normal_texture", coverTextures.Normal);
+
+                        Color rockTint = biomeId switch
+                        {
+                            "ember_scar" => new Color(.61f, .43f, .35f, 1f),
+                            "frostveil" => new Color(.64f, .73f, .82f, 1f),
+                            "drowned_mire" => new Color(.47f, .43f, .34f, 1f),
+                            "hollow_citadel" => new Color(.53f, .55f, .63f, 1f),
+                            _ => new Color(.62f, .58f, .49f, 1f)
+                        };
+                        Color coverTint = biomeId switch
+                        {
+                            "ember_scar" => new Color(.48f, .34f, .22f, 1f),
+                            "frostveil" => new Color(.82f, .90f, .98f, 1f),
+                            "drowned_mire" => new Color(.42f, .68f, .46f, 1f),
+                            "hollow_citadel" => new Color(.39f, .43f, .52f, 1f),
+                            _ => new Color(.48f, .72f, .38f, 1f)
+                        };
+                        float coverStrength = biomeId switch
+                        {
+                            "ember_scar" => .16f,
+                            "frostveil" => .74f,
+                            "drowned_mire" => .62f,
+                            "hollow_citadel" => .12f,
+                            _ => .48f
+                        };
+                        float wetness = biomeId switch
+                        {
+                            "drowned_mire" => .64f,
+                            "frostveil" => .16f,
+                            "ember_scar" => .025f,
+                            _ => .10f
+                        };
+
+                        pbr.SetShaderParameter("rock_tint", rockTint);
+                        pbr.SetShaderParameter("cover_tint", coverTint);
+                        pbr.SetShaderParameter("world_uv_scale",
+                            biomeId == "hollow_citadel" ? .31f : .26f);
+                        pbr.SetShaderParameter("rock_slope_start", .28f);
+                        pbr.SetShaderParameter("rock_slope_end", .74f);
+                        pbr.SetShaderParameter("cover_strength", coverStrength);
+                        pbr.SetShaderParameter("cover_noise_scale",
+                            biomeId == "drowned_mire" ? .17f : .13f);
+                        pbr.SetShaderParameter("surface_wetness", wetness);
+                        pbr.SetShaderParameter("snow_coverage",
+                            biomeId == "frostveil" ? .70f : 0f);
+                        pbr.SetMeta("eotr_terrain_layer_families",
+                            "base=" + family + ";rock=stone;cover=" + coverFamily);
+                        layeredTerrainSurfaces++;
+                    }
+                    else
+                    {
+                        pbr.SetShaderParameter("albedo_texture", pbrAlbedo);
+                        pbr.SetShaderParameter("orm_texture", pbrOrm);
+                        pbr.SetShaderParameter("normal_texture", pbrNormal);
+                        pbr.SetShaderParameter("use_albedo_texture", true);
+                        pbr.SetShaderParameter("use_orm_texture", true);
+                        pbr.SetShaderParameter("use_normal_texture", true);
+                        pbr.SetShaderParameter("use_triplanar", false);
+                        pbr.SetShaderParameter("texture_scale",
+                            family == "bark" ? 1.35f : 1.1f);
+                    }
+
                     pbr.SetMeta("eotr_pbr_texture_set",
                         biomeId + "/" + family + "/" + textureResolution);
                     pbr.SetMeta("eotr_orm_channel_layout", "R=AO;G=Roughness;B=Metallic");
                     proceduralPbrSets++;
-                    if (terrainProjection)
-                        triplanarSurfaces++;
 
                     mesh.SetSurfaceOverrideMaterial(surface, pbr);
                     pbrSurfaces++;
@@ -729,7 +800,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         }
         else
         {
-            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, PBR={pbrSurfaces}, procedural-map surfaces={proceduralPbrSets}, triplanar-terrain={triplanarSurfaces}, rift portal={riftPortalSurfaces} (expected={portalExpected}, biome-validation={validateBiomeCoverage}).");
+            GD.Print($"[EOTR][IMPORT] Mobile material stack assigned: water={waterSurfaces} (expected={waterExpected}), wind foliage={foliageSurfaces}, PBR={pbrSurfaces}, procedural-map surfaces={proceduralPbrSets}, layered-terrain={layeredTerrainSurfaces}, rift portal={riftPortalSurfaces} (expected={portalExpected}, biome-validation={validateBiomeCoverage}).");
         }
     }
 
