@@ -201,11 +201,11 @@ public partial class RegionalNavigationBuilder : Node3D
             if (collision.Shape is ConcavePolygonShape3D concave)
             {
                 PackedVector3Array faces = concave.GetFaces();
-                if (faces.Count >= 3)
+                if (faces.Length >= 3)
                 {
                     _sourceGeometryData!.AddFaces(faces, nodeToRegion);
                     _parsedCollisionShapeCount++;
-                    _parsedTriangleCount += faces.Count / 3;
+                    _parsedTriangleCount += faces.Length / 3;
                 }
             }
             else
@@ -218,7 +218,7 @@ public partial class RegionalNavigationBuilder : Node3D
                 {
                     _sourceGeometryData!.AddMesh(collisionMesh, nodeToRegion);
                     _parsedCollisionShapeCount++;
-                    _parsedTriangleCount += collisionMesh.GetFaces().Count / 3;
+                    _parsedTriangleCount += collisionMesh.GetFaces().Length / 3;
                 }
             }
         }
