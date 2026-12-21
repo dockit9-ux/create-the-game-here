@@ -186,7 +186,7 @@ class TransformationPresentationTests(unittest.TestCase):
             self.assertIn(f'_cueSamples["{cue}"] = CreateSweep', audio)
         self.assertIn("GetTransformationCueId(string formId)", audio)
         self.assertIn("BeginTransformationCinematic(target, 6f)", player)
-        self.assertIn("AvailableCueCount == 19", runner)
+        self.assertIn("AvailableCueCount == 29", runner)
 
 
 if __name__ == "__main__":
