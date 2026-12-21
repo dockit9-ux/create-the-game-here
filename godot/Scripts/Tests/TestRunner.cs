@@ -65,8 +65,7 @@ public partial class TestRunner : Node
         Check(await TestFiveAuthoredRegionNavigationBakes(),
             "all_five_authored_region_scenes_bake_and_register_queryable_navigation_surfaces");
 
-        bool regionalGatesValid = RegionGateCatalog.Validate(out string[] regionalGateIssues) &&
-            RegionGateCatalog.Gates.Count == 4 &&
+        bool regionalLevelsValid =
             !RegionGateCatalog.MeetsLevelRequirement("ember_scar", 2) &&
             RegionGateCatalog.MeetsLevelRequirement("ember_scar", 3) &&
             !RegionGateCatalog.MeetsLevelRequirement("frostveil", 5) &&
@@ -75,8 +74,49 @@ public partial class TestRunner : Node
             RegionGateCatalog.MeetsLevelRequirement("drowned_mire", 9) &&
             !RegionGateCatalog.MeetsLevelRequirement("hollow_citadel", 11) &&
             RegionGateCatalog.MeetsLevelRequirement("hollow_citadel", 12);
+
+        bool regionalCampaignRequirementsValid =
+            RegionGateCatalog.MeetsCampaignRequirement(
+                "verdant_reach",
+                new HashSet<string>(StringComparer.Ordinal),
+                new Dictionary<string, string>(StringComparer.Ordinal));
+
+        foreach (RegionGateDefinition gate in RegionGateCatalog.Gates)
+        {
+            bool validChoiceFound =
+                NarrativeChoiceCatalog.TryGet(gate.RequiredChoiceId, out NarrativeChoiceDefinition? choice) &&
+                choice is not null;
+            string optionId = validChoiceFound ? choice!.First.Id : "";
+            var withChoiceOnly = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [gate.RequiredChoiceId] = optionId
+            };
+            var withBossOnly = new HashSet<string>(StringComparer.Ordinal)
+            {
+                gate.RequiredBossId
+            };
+            var withBothBossAndChoice = new Dictionary<string, string>(withChoiceOnly, StringComparer.Ordinal);
+            bool missingBossStaysLocked = !RegionGateCatalog.MeetsCampaignRequirement(
+                gate.DestinationRegionId,
+                new HashSet<string>(StringComparer.Ordinal),
+                withChoiceOnly);
+            bool missingDecisionStaysLocked = !RegionGateCatalog.MeetsCampaignRequirement(
+                gate.DestinationRegionId,
+                withBossOnly,
+                new Dictionary<string, string>(StringComparer.Ordinal));
+            bool bothStoryAndBossUnlock = RegionGateCatalog.MeetsCampaignRequirement(
+                gate.DestinationRegionId,
+                withBossOnly,
+                withBothBossAndChoice);
+            regionalCampaignRequirementsValid &= validChoiceFound &&
+                missingBossStaysLocked && missingDecisionStaysLocked && bothStoryAndBossUnlock;
+        }
+
+        bool regionalGatesValid = RegionGateCatalog.Validate(out string[] regionalGateIssues) &&
+            RegionGateCatalog.Gates.Count == 4 &&
+            regionalLevelsValid && regionalCampaignRequirementsValid;
         Check(regionalGatesValid,
-            "four_authored_region_portals_follow_campaign_order_and_enforce_each_destination_level");
+            "four_authored_region_portals_require_prior_boss_victory_story_choice_and_destination_level");
         if (regionalGateIssues.Length > 0)
             GD.PushError("[EOTR][REGION_GATE] " + string.Join(" | ", regionalGateIssues));
 
