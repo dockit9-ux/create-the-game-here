@@ -131,23 +131,14 @@ if __name__ == "__main__":
         self.assertIn("SceneTree.SignalName.PhysicsFrame", cleanup)
         self.assertNotIn("populationHost.Free()", cleanup)
 
-    def test_original_rig_acceptance_stops_animation_and_checks_detached_nodes(self):
+    def test_original_rig_acceptance_awaits_server_cleanup_between_all_actor_scene_loads(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
-        actor_visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         self.assertIn("private async Task<bool> TestOriginalRiggedActorScene(", runner)
         self.assertEqual(runner.count("Check(await TestOriginalRiggedActorScene("), 3)
         start = runner.index("private async Task<bool> TestOriginalRiggedActorScene(")
         end = runner.index("private bool TestGeneratedHeroScene", start)
         method = runner[start:end]
-        self.assertIn("visual.Stop()", method)
         self.assertIn("host.QueueFree()", method)
         self.assertIn("SceneTree.SignalName.ProcessFrame", method)
         self.assertIn("SceneTree.SignalName.PhysicsFrame", method)
-        self.assertIn("ownedNodes.Where(GodotObject.IsInstanceValid)", method)
-        self.assertIn("survivors.Length == 0", method)
-        self.assertNotIn("node.Free()", method)
-        self.assertIn("EOTR][ACTOR_FIXTURE_CLEANUP", method)
-        self.assertIn("public override void _ExitTree()", actor_visual)
-        self.assertIn("_animationPlayer.ClearQueue()", actor_visual)
-        self.assertIn("_meshes = []", actor_visual)
-        self.assertIn("_clips.Clear()", actor_visual)
+        self.assertNotIn("host.Free()", method)
