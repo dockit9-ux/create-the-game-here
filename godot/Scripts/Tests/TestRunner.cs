@@ -141,6 +141,60 @@ public partial class TestRunner : Node
         Check(narrativeChoiceWaitsForItsStoryQuest && narrativeChoiceDiskShapeRoundTrip,
             "regional_story_choices_require_completed_quests_and_survive_quest_snapshot_serialization");
 
+        Check(CampaignConsequenceCatalog.Validate(out string campaignConsequenceFailure),
+            "five_regional_choices_resolve_into_restoration_balance_or_containment_campaign_routes");
+
+        var allRestorationChoices = NarrativeChoiceCatalog.Choices.ToDictionary(
+            choice => choice.Id, choice => choice.First.Id, StringComparer.Ordinal);
+        var allContainmentChoices = NarrativeChoiceCatalog.Choices.ToDictionary(
+            choice => choice.Id, choice => choice.Second.Id, StringComparer.Ordinal);
+        var mixedCampaignChoices = NarrativeChoiceCatalog.Choices.ToDictionary(
+            choice => choice.Id,
+            choice => choice.Id is "choice.verdant.root_memory" or
+                "choice.ember.forge_workers" or "choice.frost.brothers_record"
+                ? choice.First.Id : choice.Second.Id,
+            StringComparer.Ordinal);
+        var incompleteCampaignChoices = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [NarrativeChoiceCatalog.Choices[0].Id] = NarrativeChoiceCatalog.Choices[0].First.Id
+        };
+        CampaignConsequenceOutcome restorationOutcome =
+            CampaignConsequenceCatalog.Evaluate(allRestorationChoices);
+        CampaignConsequenceOutcome containmentOutcome =
+            CampaignConsequenceCatalog.Evaluate(allContainmentChoices);
+        CampaignConsequenceOutcome mixedOutcome =
+            CampaignConsequenceCatalog.Evaluate(mixedCampaignChoices);
+        CampaignConsequenceOutcome incompleteOutcome =
+            CampaignConsequenceCatalog.Evaluate(incompleteCampaignChoices);
+        bool allRoutesAreDifferentPlayableFinales =
+            restorationOutcome.RouteId == "restoration" &&
+            containmentOutcome.RouteId == "containment" &&
+            mixedOutcome.RouteId == "balance" &&
+            incompleteOutcome.RouteId == "unresolved" &&
+            !incompleteOutcome.HasAllFiveDecisions &&
+            restorationOutcome.DecisionsRecorded == 5 &&
+            containmentOutcome.ContainmentDecisions == 5;
+        string[][] restorationWaves = RiftConvergenceDirector.GetFinalWavesForRoute("restoration");
+        string[][] balanceWaves = RiftConvergenceDirector.GetFinalWavesForRoute("balance");
+        string[][] containmentWaves = RiftConvergenceDirector.GetFinalWavesForRoute("containment");
+        RiftConvergenceDirector.FinalBossChallengeProfile restorationBoss =
+            RiftConvergenceDirector.GetBossChallengeProfile("restoration");
+        RiftConvergenceDirector.FinalBossChallengeProfile containmentBoss =
+            RiftConvergenceDirector.GetBossChallengeProfile("containment");
+        bool routeChangesActualFinalEncounter =
+            restorationWaves.Length == 3 && balanceWaves.Length == 3 && containmentWaves.Length == 3 &&
+            restorationWaves.All(wave => wave.Length == 3) &&
+            balanceWaves.All(wave => wave.Length == 3) &&
+            containmentWaves.All(wave => wave.Length == 3) &&
+            !restorationWaves.SelectMany(wave => wave).SequenceEqual(
+                containmentWaves.SelectMany(wave => wave), StringComparer.Ordinal) &&
+            restorationBoss.HealthMultiplier < containmentBoss.HealthMultiplier &&
+            restorationBoss.DamageMultiplier < containmentBoss.DamageMultiplier &&
+            CampaignConsequenceCatalog.GetEndingBody(restorationOutcome, true) !=
+                CampaignConsequenceCatalog.GetEndingBody(containmentOutcome, true);
+        Check(allRoutesAreDifferentPlayableFinales && routeChangesActualFinalEncounter,
+            "five_saved_regional_decisions_change_the_true_finale_waves_boss_challenge_and_bilingual_epilogue");
+
         var campaignStartPrerequisites = new HashSet<string>(StringComparer.Ordinal)
         {
             "quest.first_echoes"
@@ -357,6 +411,15 @@ public partial class TestRunner : Node
             World.NpcDailyScheduleCatalog.PhaseAt(19f) == World.NpcDailyPhase.Social,
             "all_thirteen_spawned_region_npcs_have_day_night_routines");
 
+        Check(TransformationDialogueCatalog.Validate(out string transformationDialogueFailure) &&
+            TransformationDialogueCatalog.FormIds.Count == 4 &&
+            TransformationDialogueCatalog.FormIds.All(formId =>
+                TransformationDialogueCatalog.GetLines(formId).Count == 3 &&
+                TransformationDialogueCatalog.GetLines(formId).All(line =>
+                    !string.IsNullOrWhiteSpace(line.TextArabic) &&
+                    !string.IsNullOrWhiteSpace(line.TextEnglish) &&
+                    line.HoldSeconds >= .25f)),
+            "four_transformations_have_distinct_timed_arabic_and_english_cinematic_subtitle_sequences");
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles() &&
             Actors.TransformationCinematicDirector.GetProfile("rift_awakening").EntryClip ==
                 "Transform_RiftAwakening_Entry" &&
@@ -371,10 +434,17 @@ public partial class TestRunner : Node
             "four_transformations_use_distinct_blender_authored_entry_and_reveal_clips_and_camera_energy_profiles");
         Check(AudioManager.Instance is not null &&
             AudioManager.Instance.HasProceduralAudio &&
-            AudioManager.Instance.AvailableCueCount == 15 &&
+            AudioManager.Instance.AvailableCueCount == 23 &&
             AudioManager.IsSupportedCue("transformation") &&
-            AudioManager.IsSupportedCue("boss_telegraph"),
-            "original_procedural_audio_engine_builds_adaptive_score_and_fifteen_event_cues");
+            AudioManager.IsSupportedCue("boss_telegraph") &&
+            new[]
+            {
+                "transform_awakening", "transform_reveal_awakening",
+                "transform_wildheart", "transform_reveal_wildheart",
+                "transform_astral", "transform_reveal_astral",
+                "transform_sovereign", "transform_reveal_sovereign"
+            }.All(AudioManager.IsSupportedCue),
+            "original_procedural_audio_engine_builds_adaptive_score_and_twenty_three_event_cues_including_four_unique_transformation_pairs");
         Check(new[] { "menu", "opening", "explore", "dialogue", "combat", "boss", "transformation" }
             .All(AudioManager.IsSupportedMusicState),
             "adaptive_music_supports_every_presentation_and_gameplay_state");
