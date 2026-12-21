@@ -1372,6 +1372,12 @@ public partial class AudioManager : Node
         ApplySavedVolumes();
     }
 
+    private static void StopGeneratorPlayer(AudioStreamPlayer? player)
+    {
+        if (player is not null && GodotObject.IsInstanceValid(player))
+            player.Stop();
+    }
+
     public override void _ExitTree()
     {
         if (WorldService.Instance is not null &&
@@ -1384,8 +1390,30 @@ public partial class AudioManager : Node
             GodotObject.IsInstanceValid(QuestService.Instance))
             QuestService.Instance.QuestCompleted -= OnQuestCompleted;
 
+        // Drop the four generator playbacks as well as their owning stream
+        // references. Leaving these managed handles alive after the autoload exits
+        // pins native AudioStreamGenerator/Playback instances until process shutdown.
+        StopGeneratorPlayer(_musicPlayer);
+        StopGeneratorPlayer(_ambiencePlayer);
+        StopGeneratorPlayer(_sfxPlayer);
+        StopGeneratorPlayer(_dialoguePlayer);
+
+        _musicPlayback = null;
+        _ambiencePlayback = null;
+        _sfxPlayback = null;
+        _dialoguePlayback = null;
+        _musicGenerator = null;
+        _ambienceGenerator = null;
+        _sfxGenerator = null;
+        _dialogueGenerator = null;
+        _musicPlayer = null;
+        _ambiencePlayer = null;
+        _sfxPlayer = null;
+        _dialoguePlayer = null;
+
         foreach (AudioStreamPlayer3D player in _spatialPlayers)
-            player.Stop();
+            if (GodotObject.IsInstanceValid(player))
+                player.Stop();
         _spatialPlayers.Clear();
         _spatialCueStreams.Clear();
         _initialized = false;
