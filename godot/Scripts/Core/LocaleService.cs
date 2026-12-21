@@ -73,9 +73,17 @@ public partial class LocaleService : Node
             ? Control.LayoutDirectionEnum.Rtl
             : Control.LayoutDirectionEnum.Ltr;
         control.LayoutDirection = direction;
-        control.TextDirection = IsRtl
-            ? Control.TextDirectionEnum.Rtl
-            : Control.TextDirectionEnum.Ltr;
+
+        // TextDirection is a nested Control enum exposed by text-rendering
+        // controls (not a property of the base Control class).
+        Control.TextDirection textDirection = IsRtl
+            ? Control.TextDirection.Rtl
+            : Control.TextDirection.Ltr;
+        if (control is Label label)
+            label.TextDirection = textDirection;
+        else if (control is RichTextLabel richTextLabel)
+            richTextLabel.TextDirection = textDirection;
+
         foreach (Node child in control.GetChildren())
             if (child is Control nested) ApplyDirection(nested);
     }

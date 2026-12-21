@@ -5165,7 +5165,7 @@ public partial class TestRunner : Node
             locale.ApplyDirection(label);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             bool rtl = label.LayoutDirection == Control.LayoutDirectionEnum.Rtl &&
-                label.TextDirection == Control.TextDirectionEnum.Rtl &&
+                label.TextDirection == Control.TextDirection.Rtl &&
                 label.GetThemeFont("font").GetInstanceId() == font.GetInstanceId();
 
             label.Text = mixedSample;
@@ -5173,7 +5173,7 @@ public partial class TestRunner : Node
             locale.ApplyDirection(label);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             bool ltr = label.LayoutDirection == Control.LayoutDirectionEnum.Ltr &&
-                label.TextDirection == Control.TextDirectionEnum.Ltr &&
+                label.TextDirection == Control.TextDirection.Ltr &&
                 label.GetThemeFont("font").GetInstanceId() == font.GetInstanceId();
 
             return arabicGlyphsPresent && latinAndDigitsPresent &&
