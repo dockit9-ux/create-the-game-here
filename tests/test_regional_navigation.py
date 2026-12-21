@@ -26,7 +26,7 @@ class RegionalNavigationTests(unittest.TestCase):
 
     def test_navigation_bakes_only_mobile_static_collision_geometry_asynchronously(self):
         self.assertIn("NavigationRegion3D", self.builder)
-        self.assertIn("CallDeferred(nameof(StartBakeAfterTreeReady))", self.builder)
+        self.assertIn("Callable.From(StartBakeAfterTreeReady).CallDeferred()", self.builder)
         self.assertIn("private void StartBakeAfterTreeReady()", self.builder)
         self.assertIn("!_navigationRegion.IsInsideTree()", self.builder)
         ready_start = self.builder.index("public override void _Ready()")
