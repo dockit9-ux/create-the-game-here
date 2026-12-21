@@ -31,7 +31,6 @@ public partial class HeroAnimationDriver : Node
     private HeroProceduralIkController? _ikController;
 
     public IReadOnlyCollection<string> AvailableClips => _available;
-    public bool HasProceduralFootIk => _ikController?.HasFootPlacementIk == true;
     public bool HasProceduralOffHandIk => _ikController?.HasOffHandIk == true;
     public int ProceduralIkModifierCount => _ikController?.ActiveModifierCount ?? 0;
     public bool HasOriginalAnimationRig => _animationPlayer is not null && _available.Count > 0;
@@ -47,6 +46,7 @@ public partial class HeroAnimationDriver : Node
         if (_actionRemaining <= 0f)
         {
             _actionLocked = false;
+            _ikController?.SetActionLocked(false);
             _locomotion = "";
         }
     }
@@ -96,6 +96,7 @@ public partial class HeroAnimationDriver : Node
     private void OnAnimationFinished(StringName _animationName)
     {
         _actionLocked = false;
+        _ikController?.SetActionLocked(false);
         _actionRemaining = 0f;
         _locomotion = "";
     }
@@ -240,12 +241,14 @@ public partial class HeroAnimationDriver : Node
             _animationTree!.Set(ActionClipPath, new StringName(clip));
             _animationTree.Set(ActionRequestPath, OneShotRequestFire);
             _actionLocked = true;
+            _ikController?.SetActionLocked(true);
             _actionRemaining = GetClipLength(clip) + ActionFadeOutSeconds;
             _locomotion = "";
             return true;
         }
 
         _actionLocked = true;
+        _ikController?.SetActionLocked(true);
         _actionRemaining = GetClipLength(clip) + ActionFadeOutSeconds;
         _locomotion = "";
         _animationPlayer.Play(clip, customBlend: .08);
@@ -254,7 +257,6 @@ public partial class HeroAnimationDriver : Node
 
     public void UpdateLocomotion(bool grounded, float horizontalSpeed, float verticalSpeed)
     {
-        _ikController?.UpdateFootPlacement(grounded);
         if (_animationPlayer is null) return;
 
         if (HasAnimationTree)
@@ -310,6 +312,7 @@ public partial class HeroAnimationDriver : Node
         {
             _animationTree!.Set(ActionRequestPath, OneShotRequestAbort);
             _actionLocked = false;
+            _ikController?.SetActionLocked(false);
             _actionRemaining = 0f;
             string canonical = CanonicalClipName(clip);
 
@@ -338,6 +341,7 @@ public partial class HeroAnimationDriver : Node
 
         _animationPlayer.Play(clip, customBlend: .16);
         _actionLocked = false;
+        _ikController?.SetActionLocked(false);
         _actionRemaining = 0f;
         _locomotion = clip;
     }
@@ -374,6 +378,7 @@ public partial class HeroAnimationDriver : Node
         if (HasAnimationTree)
             _animationTree!.Set(ActionRequestPath, OneShotRequestAbort);
         _actionLocked = false;
+        _ikController?.SetActionLocked(false);
         _actionRemaining = 0f;
         _locomotion = "";
     }
