@@ -34,6 +34,19 @@ public partial class HeroProceduralIkController : Node
         (IsUsable(_rightFootIk) ? 1 : 0) +
         (IsUsable(_offHandIk) ? 1 : 0);
 
+    public static bool HasRequiredHumanoidBones(IEnumerable<string> boneNames)
+    {
+        ArgumentNullException.ThrowIfNull(boneNames);
+        var available = new HashSet<string>(boneNames, StringComparer.Ordinal);
+        string[] required =
+        [
+            "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+            "RightUpperLeg", "RightLowerLeg", "RightFoot",
+            "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightHand"
+        ];
+        return required.All(available.Contains);
+    }
+
     public override void _Process(double delta)
     {
         if (!IsUsable(_offHandIk) || _offHandTarget is null ||
@@ -67,17 +80,19 @@ public partial class HeroProceduralIkController : Node
         _leftHandBone = _skeleton.FindBone("LeftHand");
         _rightHandBone = _skeleton.FindBone("RightHand");
 
+        string[] availableBones = Enumerable.Range(0, _skeleton.GetBoneCount())
+            .Select(index => _skeleton.GetBoneName(index).ToString())
+            .ToArray();
         string[] requiredBones =
         [
             "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
             "RightUpperLeg", "RightLowerLeg", "RightFoot",
-            "LeftUpperArm", "LeftLowerArm", "LeftHand",
-            "RightHand"
+            "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightHand"
         ];
         string[] missing = requiredBones
-            .Where(name => _skeleton.FindBone(name) < 0)
+            .Where(name => !availableBones.Contains(name, StringComparer.Ordinal))
             .ToArray();
-        if (missing.Length > 0)
+        if (missing.Length > 0 || !HasRequiredHumanoidBones(availableBones))
         {
             GD.PushWarning("Hero IK was not bound; imported humanoid rig lacks: " +
                 string.Join(", ", missing));
