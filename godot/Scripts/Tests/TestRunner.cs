@@ -120,6 +120,9 @@ public partial class TestRunner : Node
         if (regionalGateIssues.Length > 0)
             GD.PushError("[EOTR][REGION_GATE] " + string.Join(" | ", regionalGateIssues));
 
+        Check(TestEndToEndCampaignChapterProgression(),
+            "full_five_region_campaign_requires_each_prior_boss_and_story_choice_before_opening_the_next_chapter");
+
         Check(TestRegionalGatePortalVisuals(),
             "four_regional_gates_build_distinct_mobile_rift_membranes_stone_frames_energy_rings_and_glow_lights");
 
@@ -5581,6 +5584,106 @@ public partial class TestRunner : Node
             state.CurrentRegion = previousRegion;
             state.QualityPreset = previousPreset;
             state.NotifySettingsChanged();
+        }
+    }
+
+    private bool TestEndToEndCampaignChapterProgression()
+    {
+        WorldService world = WorldService.Instance;
+        QuestService quests = QuestService.Instance;
+        GameState state = GameState.Instance;
+        WorldSnapshot originalWorld = world.Capture();
+        QuestSnapshot originalQuests = quests.Capture();
+        PlayerSnapshot originalPlayer = state.Capture();
+
+        try
+        {
+            world.DiscoveredRegions = new HashSet<string>(
+                ["verdant_reach"], StringComparer.Ordinal);
+            world.CompletedBosses = new HashSet<string>(StringComparer.Ordinal);
+            quests.CompletedQuests = new HashSet<string>(StringComparer.Ordinal);
+            quests.StoryChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+            state.CurrentRegion = "verdant_reach";
+            state.Level = GameCatalog.GetRegion("verdant_reach").UnlockLevel;
+
+            bool campaignStartsAtFirstRegion = world.CanEnterRegion("verdant_reach");
+            bool everyChapterRequiresBossAndDecision = campaignStartsAtFirstRegion;
+
+            foreach (RegionGateDefinition gate in RegionGateCatalog.Gates)
+            {
+                RegionDefinition destination = GameCatalog.GetRegion(gate.DestinationRegionId);
+                NarrativeChoiceDefinition? choice =
+                    NarrativeChoiceCatalog.Choices.FirstOrDefault(item =>
+                        item.Id == gate.RequiredChoiceId);
+
+                state.Level = Math.Max(state.Level, destination.UnlockLevel);
+
+                bool lockedBeforeBoss = !world.CanEnterRegion(destination.Id);
+                world.CompletedBosses.Add(gate.RequiredBossId);
+                bool lockedBeforeDecision = !world.CanEnterRegion(destination.Id);
+
+                bool recorded = false;
+                if (choice is not null)
+                {
+                    // The main chapter quest must be complete before the saved
+                    // dialogue choice is published to the live campaign systems.
+                    quests.CompletedQuests.Add(choice.UnlockQuestId);
+                    quests.StoryChoices[choice.Id] = choice.First.Id;
+                    recorded = quests.NotifyStoryChoiceRecorded(choice.Id, choice.First.Id);
+                }
+
+                bool openedAfterBothRequirements = world.CanEnterRegion(destination.Id);
+                everyChapterRequiresBossAndDecision &= choice is not null &&
+                    lockedBeforeBoss && lockedBeforeDecision &&
+                    recorded && openedAfterBothRequirements;
+
+                if (!openedAfterBothRequirements)
+                    break;
+
+                world.DiscoveredRegions.Add(destination.Id);
+                state.CurrentRegion = destination.Id;
+            }
+
+            NarrativeChoiceDefinition? finalChoice =
+                NarrativeChoiceCatalog.Choices.FirstOrDefault(choice =>
+                    choice.Id == "choice.citadel.erased_names");
+            bool finalDecisionRecorded = false;
+            if (finalChoice is not null)
+            {
+                quests.CompletedQuests.Add(finalChoice.UnlockQuestId);
+                quests.StoryChoices[finalChoice.Id] = finalChoice.First.Id;
+                finalDecisionRecorded = quests.NotifyStoryChoiceRecorded(
+                    finalChoice.Id, finalChoice.First.Id);
+            }
+
+            CampaignConsequenceOutcome ending =
+                CampaignConsequenceCatalog.Resolve(quests.StoryChoices);
+            IReadOnlyList<string> recap =
+                CampaignConsequenceCatalog.GetDecisionRecapLines(
+                    quests.StoryChoices, english: true);
+
+            bool completeRestorationCampaign = everyChapterRequiresBossAndDecision &&
+                state.CurrentRegion == "hollow_citadel" &&
+                world.DiscoveredRegions.Contains("hollow_citadel") &&
+                finalDecisionRecorded &&
+                ending.HasAllFiveDecisions &&
+                ending.Route == CampaignEndingRoute.Restoration &&
+                recap.Count == 5;
+
+            return completeRestorationCampaign;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][CAMPAIGN_TEST] End-to-end chapter progression failed: " + exception);
+            return false;
+        }
+        finally
+        {
+            quests.Restore(originalQuests);
+            world.Restore(originalWorld);
+            state.Restore(originalPlayer);
+            LocaleService.Instance.SetLanguage(GameState.Instance.Language);
+            AudioManager.Instance.ApplySavedVolumes();
         }
     }
 
