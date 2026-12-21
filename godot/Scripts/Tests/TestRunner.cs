@@ -62,6 +62,8 @@ public partial class TestRunner : Node
 
         Check(await TestNavigationMeshBakingAndPathfinding(),
             "navigation_mesh_bakes_static_geometry_and_returns_a_valid_cross_region_path");
+        Check(await TestFiveAuthoredRegionNavigationBakes(),
+            "all_five_authored_region_scenes_bake_and_register_queryable_navigation_surfaces");
 
         Check(await TestCombatImpactFeedback(),
             "mobile_combat_impact_flash_ring_and_sparks_spawn_and_clean_up_on_schedule");
@@ -4936,6 +4938,70 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
         }
+    }
+
+    private async Task<bool> TestFiveAuthoredRegionNavigationBakes()
+    {
+        int acceptedRegions = 0;
+        foreach (RegionDefinition region in GameCatalog.Regions)
+        {
+            if (!RegionSceneCatalog.TryGetArtScenePath(region.Id, out string artScenePath) ||
+                !ResourceLoader.Exists(artScenePath, "PackedScene"))
+            {
+                GD.PushError($"[EOTR][NAV_REGION_TEST] Missing authored art scene for '{region.Id}'.");
+                return false;
+            }
+
+            PackedScene? packed = ResourceLoader.Load<PackedScene>(artScenePath);
+            Node? instance = packed?.Instantiate();
+            if (instance is not Node3D artRoot)
+            {
+                instance?.Free();
+                GD.PushError($"[EOTR][NAV_REGION_TEST] Art scene for '{region.Id}' did not instantiate as Node3D.");
+                return false;
+            }
+
+            var host = new Node3D
+            {
+                Name = "NavigationRegionAcceptance_" + region.Id
+            };
+            AddChild(host);
+            host.AddChild(artRoot);
+
+            var builder = new RegionalNavigationBuilder
+            {
+                Name = "NavigationBuilderAcceptance_" + region.Id
+            };
+            builder.Configure(artRoot, region.Id);
+            host.AddChild(builder);
+
+            // Exercise the production asynchronous bake, NavigationServer map
+            // synchronization, region registration and merged-map sample query.
+            // IsReady is only raised by RegionalNavigationBuilder after all of
+            // those checks pass, not merely because the NavigationMesh has polygons.
+            for (int frame = 0; frame < 300 &&
+                !builder.IsReady &&
+                string.IsNullOrWhiteSpace(builder.Failure); frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+            bool accepted = builder.IsReady && builder.PolygonCount > 0;
+            GD.Print($"[EOTR][NAV_REGION_TEST] region={region.Id}; " +
+                $"scene={artScenePath}; ready={builder.IsReady}; " +
+                $"polygons={builder.PolygonCount}; failure={builder.Failure}.");
+
+            if (GodotObject.IsInstanceValid(host) && host.IsInsideTree())
+            {
+                host.QueueFree();
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            }
+
+            if (!accepted)
+                return false;
+            acceptedRegions++;
+        }
+
+        return acceptedRegions == GameCatalog.Regions.Count;
     }
 
     private bool TestPoolReuse()
