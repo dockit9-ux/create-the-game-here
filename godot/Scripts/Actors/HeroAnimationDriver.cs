@@ -80,6 +80,15 @@ public partial class HeroAnimationDriver : Node
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, float> _handIkElbowAxisFractions =
         new(StringComparer.OrdinalIgnoreCase);
+    // Select the pole hemisphere from the first real solver result for this target.
+    // Mirrored/imported arm rigs can use opposite bend hemispheres even when the
+    // hierarchy and bone names are identical.
+    private readonly Dictionary<string, float> _handIkPoleSigns =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, float> _handIkPreviousTargetErrors =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _handIkPoleCalibrationPending =
+        new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, MeshInstance3D> _weaponVisuals =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, BoneAttachment3D> _weaponTrailAttachments =
@@ -586,6 +595,9 @@ public partial class HeroAnimationDriver : Node
         _handIkPoles.Clear();
         _handIkRestBendDirections.Clear();
         _handIkElbowAxisFractions.Clear();
+        _handIkPoleSigns.Clear();
+        _handIkPreviousTargetErrors.Clear();
+        _handIkPoleCalibrationPending.Clear();
         if (_boundSkeleton is null)
             return;
 
@@ -656,6 +668,8 @@ public partial class HeroAnimationDriver : Node
             _handIkElbowAxisFractions[side] = armTargetLength > .001f
                 ? Mathf.Clamp(elbowAlongAxis / armTargetLength, .20f, .80f)
                 : .5f;
+            _handIkPoleSigns[side] = 1f;
+            _handIkPreviousTargetErrors[side] = float.PositiveInfinity;
 
             var modifier = new TwoBoneIK3D
             {
@@ -744,6 +758,12 @@ public partial class HeroAnimationDriver : Node
 
         target.GlobalPosition = worldPosition;
         modifier.Influence = Mathf.Clamp(influence, 0f, .65f);
+        _handIkPoleSigns[side] = 1f;
+        _handIkPreviousTargetErrors[side] = float.PositiveInfinity;
+        if (modifier.Influence >= .30f)
+            _handIkPoleCalibrationPending.Add(side);
+        else
+            _handIkPoleCalibrationPending.Remove(side);
         return true;
     }
 
@@ -766,7 +786,13 @@ public partial class HeroAnimationDriver : Node
             target.GlobalPosition = pose.Origin;
         }
         modifier.Influence = 0f;
+        _handIkPoleCalibrationPending.Remove(side);
+        _handIkPreviousTargetErrors[side] = float.PositiveInfinity;
+        _handIkPoleSigns[side] = 1f;
     }
+
+    public float GetHandIkPoleSign(string side) =>
+        _handIkPoleSigns.GetValueOrDefault(side, 1f);
 
     public void SetDialogueMode(bool active)
     {
@@ -938,6 +964,30 @@ public partial class HeroAnimationDriver : Node
                 continue;
 
             Vector3 axis = shoulderToTarget / distance;
+
+            string handBone = side == "left" ? "LeftHand" : "RightHand";
+            int handIndex = _boundSkeleton.FindBone(handBone);
+            if (handIndex < 0)
+                continue;
+
+            Vector3 currentHand = (_boundSkeleton.GlobalTransform *
+                _boundSkeleton.GetBoneGlobalPose(handIndex)).Origin;
+            float currentError = currentHand.DistanceTo(target.GlobalPosition);
+            float previousError = _handIkPreviousTargetErrors.GetValueOrDefault(
+                side, float.PositiveInfinity);
+            if (_handIkPoleCalibrationPending.Contains(side) &&
+                float.IsFinite(previousError))
+            {
+                // TwoBoneIK3D publishes the completed pose after this driver's
+                // physics callback. On the next frame, compare the actual hand
+                // error and choose the opposite pole hemisphere only when the
+                // first solver result moved away from the live target.
+                if (currentError > previousError + .0015f)
+                    _handIkPoleSigns[side] = -_handIkPoleSigns.GetValueOrDefault(side, 1f);
+                _handIkPoleCalibrationPending.Remove(side);
+            }
+            _handIkPreviousTargetErrors[side] = currentError;
+
             Vector3 bendDirection = skeletonBasis * localRestBend;
             bendDirection -= axis * bendDirection.Dot(axis);
             if (bendDirection.LengthSquared() < .0004f)
@@ -948,12 +998,13 @@ public partial class HeroAnimationDriver : Node
             if (bendDirection.LengthSquared() < .0004f)
                 continue;
 
-            // Use the bind-pose bend direction and elbow fraction. Reading the
-            // elbow after TwoBoneIK3D has processed it feeds the solver's own
-            // output back into its next pole, making the target drift away.
+            // Use the per-rig bind-pose bend direction and elbow fraction.
+            // The pole hemisphere is calibrated from one actual modifier result,
+            // not a fixed left/right assumption, and then locked for this target.
+            float poleSign = _handIkPoleSigns.GetValueOrDefault(side, 1f);
             pole.GlobalPosition = shoulder +
                 axis * (distance * elbowAxisFraction) +
-                bendDirection.Normalized() * .30f;
+                bendDirection.Normalized() * (.30f * poleSign);
         }
     }
 
