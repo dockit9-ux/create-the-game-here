@@ -38,6 +38,7 @@ public partial class GameplayHud : CanvasLayer
     private Control? _bossEncounterOverlay;
     private Tween? _bossEncounterTween;
     private CanvasLayer? _campaignEndingOverlay;
+    private Control? _campaignEndingStage;
     private Tween? _campaignEndingTween;
     private bool _campaignEndingWasPaused;
     private readonly HashSet<BossCharacter> _trackedBosses = new();
@@ -104,6 +105,17 @@ public partial class GameplayHud : CanvasLayer
         AddChild(layer);
         _campaignEndingOverlay = layer;
 
+        var cinematicStage = new CampaignEndingCinematicStage
+        {
+            Name = "CampaignEndingOriginalRigStage",
+            Modulate = new Color(1f, 1f, 1f, 0f),
+            ProcessMode = ProcessModeEnum.Always
+        };
+        cinematicStage.Configure(outcome.Route, GameState.Instance.ActiveForm);
+        cinematicStage.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(cinematicStage);
+        _campaignEndingStage = cinematicStage;
+
         var shade = new ColorRect
         {
             Name = "CampaignEndingShade",
@@ -126,7 +138,9 @@ public partial class GameplayHud : CanvasLayer
         panel.SetAnchorsPreset(Control.LayoutPreset.Center);
         var style = new StyleBoxFlat
         {
-            BgColor = new Color(.012f, .026f, .058f, .985f),
+            // Preserve a cinematic window to the original hero/boss stage behind
+            // the ending copy. The dark tint remains high enough for legibility.
+            BgColor = new Color(.012f, .026f, .058f, .84f),
             BorderColor = outcome.Route switch
             {
                 CampaignEndingRoute.Restoration => new Color(.30f, .78f, .58f, .96f),
@@ -194,9 +208,10 @@ public partial class GameplayHud : CanvasLayer
         tween.SetPauseMode(Tween.TweenPauseMode.Process)
             .SetTrans(Tween.TransitionType.Cubic)
             .SetEase(Tween.EaseType.Out);
-        tween.TweenProperty(shade, new NodePath("color:a"), .84f, .7f);
-        tween.Parallel().TweenProperty(panel, new NodePath("modulate:a"), 1f, .8f);
-        tween.Parallel().TweenProperty(panel, new NodePath("scale"), Vector2.One, .85f);
+        tween.TweenProperty(shade, new NodePath("color:a"), .48f, .85f);
+        tween.Parallel().TweenProperty(cinematicStage, new NodePath("modulate:a"), 1f, 1.35f);
+        tween.Parallel().TweenProperty(panel, new NodePath("modulate:a"), 1f, .95f);
+        tween.Parallel().TweenProperty(panel, new NodePath("scale"), Vector2.One, 1.0f);
         _campaignEndingTween = tween;
     }
 
@@ -208,6 +223,7 @@ public partial class GameplayHud : CanvasLayer
             GodotObject.IsInstanceValid(_campaignEndingOverlay))
             _campaignEndingOverlay.QueueFree();
         _campaignEndingOverlay = null;
+        _campaignEndingStage = null;
 
         WorldService.Instance.SetPersistentFlag("campaign.ending.presented");
         GetTree().Paused = _campaignEndingWasPaused;
@@ -1446,6 +1462,7 @@ public partial class GameplayHud : CanvasLayer
         if (_campaignEndingOverlay is not null && GodotObject.IsInstanceValid(_campaignEndingOverlay))
             _campaignEndingOverlay.QueueFree();
         _campaignEndingOverlay = null;
+        _campaignEndingStage = null;
         if (WorldService.Instance is not null)
         {
             WorldService.Instance.RegionChanged -= OnRegionChanged;
