@@ -71,12 +71,19 @@ public partial class WorldService : Node
         return true;
     }
 
+    public bool CanEnterRegion(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(item => item.Id == id);
+        return region is not null &&
+            RegionGateCatalog.MeetsLevelRequirement(id, GameState.Instance.Level) &&
+            HasOriginalEnvironment(id);
+    }
+
     public bool UnlockRegion(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
-        RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(r => r.Id == id);
-        if (region is null || !HasOriginalEnvironment(id) ||
-            GameState.Instance.Level < region.UnlockLevel) return false;
+        if (!CanEnterRegion(id)) return false;
         bool added = DiscoveredRegions.Add(id);
         if (added) SaveService.Instance.RequestAutosave();
         return added;
@@ -92,9 +99,7 @@ public partial class WorldService : Node
     public bool EnterRegion(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
-        RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(item => item.Id == id);
-        if (region is null || !HasOriginalEnvironment(id) ||
-            GameState.Instance.Level < region.UnlockLevel)
+        if (!CanEnterRegion(id))
             return false;
 
         if (id == GameState.Instance.CurrentRegion)
