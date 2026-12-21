@@ -406,3 +406,12 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 ## Arabic font source state — December 21, 2026
 
 The premium UI source row is **partial**: Noto Sans Arabic is embedded under SIL OFL 1.1 and tested in Godot, while physical Android shaping, line-wrap, input caret, clipping and safe-area screenshot acceptance remain unverified.
+
+## Regional procedural score signatures — Godot 4.8 Mono runtime verified (December 21, 2026)
+
+- The adaptive score now has five distinct exploration signatures: region-specific four-bar chord-root paths, chord voicings, eight-step melodic contours, motif accents, bass-note movement and exploration tempo.
+- The five signatures are keyed to Verdant Reach, Ember Scar, Frostveil, Drowned Mire and Hollow Citadel. Combat/boss tempo and cinematic state transitions remain independent.
+- The Godot runtime assertion compares tempo, harmonic path and melodic contour uniqueness for all five regions, checks regional accent/bass data and verifies negative-step wrapping.
+- Godot Source Validation run #50847996303 passed **325 gameplay/save assertions / 0 failures**, including the five-region music signature test. The Android-binary absence assertion passed; no APK was created.
+- Scope boundary: this is an original adaptive procedural score layer, not the final recorded/licensed orchestral soundtrack. Composer-authored themes, stems, transitions, mix/master and in-device audio QA remain open.
+- Headless RendererDummy shutdown still reports 1,834 ObjectDB instances and 965 resources in use. The gameplay process exits successfully, but leak-free shutdown and device memory/thermal acceptance remain open.

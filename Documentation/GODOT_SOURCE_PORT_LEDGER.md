@@ -179,3 +179,11 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 
 - Premium UI editor-source parity remains **partial**, not accepted. The font asset and Godot theme are embedded and engine checks are being run, but physical Android shaping/clipping/caret/safe-area checks are still required.
 - Current source parity count remains **7/86 Runtime** and **1/9 Editor** accepted; the main-menu scene builder is the single accepted Editor tool.
+
+## Five-region adaptive score signature — runtime acceptance (December 21, 2026)
+
+- `AudioManager` now resolves region-specific tempo, chord progression, chord voicing, eight-step melodic contour and accents, plus bass movement and beat emphasis.
+- The score remains state-adaptive for menu, opening, dialogue, exploration, combat, boss and transformation. Exploration tempo and phrase signatures are regional; combat/boss state tempos remain separately authored.
+- `TestRunner` verifies five distinct tempos, harmonic progressions and melodic contours, with safe negative-step wrapping and regional accent data.
+- Godot run #50847996303 passed **325/325 gameplay/save assertions** after C# build and resource import; no APK was exported.
+- These source/engine results do not accept the complete audio gate. A final authored/licensed soundtrack, voice acting, full mix and Realme X2 Pro audio QA remain pending. RendererDummy still reports native resources in use at shutdown.
