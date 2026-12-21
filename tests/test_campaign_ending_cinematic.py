@@ -72,3 +72,32 @@ def test_runtime_campaign_epilogue_acceptance_checks_real_imported_models_and_ro
     assert "stage.ParticleBudget == 36" in runner
     assert "CampaignEpilogueMotes" in runner
     assert "all_three_mobile_route_stages" in runner
+
+def test_campaign_epilogue_recap_uses_the_exact_five_saved_choices_in_bilingual_chapter_order():
+    catalog = read("godot/Scripts/Core/CampaignConsequenceCatalog.cs")
+    hud = read("godot/Scripts/UI/GameplayHud.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "GetDecisionRecapLines(" in catalog
+    assert "NarrativeChoiceCatalog.Choices" in catalog
+    assert "TryResolveOption(" in catalog
+    assert "choice.NameEn" in catalog and "choice.NameAr" in catalog
+    assert "option.LabelEn" in catalog and "option.LabelAr" in catalog
+    assert "QuestService.Instance.StoryChoices" in hud
+    assert "YOUR FIVE DECISIONS" in hud and "قراراتك الخمسة" in hud
+    assert "string.Join(\"  •  \", decisionRecap)" in hud
+    assert "restorationRecap.Count == 5" in runner
+    assert "containmentRecap.Count == 5" in runner
+    assert "partialRecap.Count == 4" in runner
+    assert "actualFiveChoicesAreRecapped" in runner
+
+
+def test_campaign_ending_layout_uses_compact_mobile_dimensions_when_viewport_height_is_limited():
+    hud = read("godot/Scripts/UI/GameplayHud.cs")
+    start = hud.index("private void ShowCampaignEnding(")
+    end = hud.index("private void DismissCampaignEnding()", start)
+    ending = hud[start:end]
+    assert "bool compact = viewport.Y < 620f" in ending
+    assert "Math.Min(680f, viewport.Y * .9f)" in ending
+    assert "compact ? 8 : 16" in ending
+    assert "compact ? 16 : 28" in ending
+    assert "compact ? 12 : 14" in ending
