@@ -9,7 +9,7 @@ class LightmapUv2PipelineTests(unittest.TestCase):
     def test_blender_smart_project_preserves_and_uniformly_fits_uv2_into_unit_atlas(self):
         source=(ROOT/"Tools/Blender/generate_region_expansions.py").read_text()
         helper_start=source.index("def ensure_lightmap_uv2(")
-        helper_end=source.index("def export_fbx(filepath:",helper_start)
+        helper_end=source.index("def export_fbx(",helper_start)
         helper=source[helper_start:helper_end]
         self.assertIn('mesh.uv_layers.new(name="LightmapUV")',helper)
         self.assertIn("bpy.ops.uv.smart_project(",helper)
