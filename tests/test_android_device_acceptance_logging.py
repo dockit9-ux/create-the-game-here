@@ -52,7 +52,7 @@ class AndroidDeviceAcceptanceLoggingTests(unittest.TestCase):
             "Flush()",
         ):
             self.assertIn(contract, recorder)
-        self.assertIn('AndroidDeviceTelemetry="*res://Scripts/Systems/AndroidDeviceTelemetry.gd"', project)
+        self.assertIn('AndroidDeviceTelemetry="*res://Scripts/Systems/AndroidDeviceTelemetry.cs"', project)
         self.assertIn('DeviceAcceptanceRecorder="*res://Scripts/Systems/DeviceAcceptanceRecorder.cs"', project)
         self.assertIn("BuildBatterySummary()", diagnostics)
         self.assertIn('DeviceAcceptanceRecorder', diagnostics)
