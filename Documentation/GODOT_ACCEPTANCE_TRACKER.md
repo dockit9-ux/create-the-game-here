@@ -183,7 +183,7 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - BossReady now triggers a localized boss encounter banner and boss score; phase changes reinforce the boss cue, and removing the last boss restores the exploration score.
 - These changes are presentation/system foundations, not final AAA content acceptance. The procedural score is not a substitute for final composed/licensed music and recorded SFX/voice; the five base regions still need authored interiors/props/nav, the narrative needs full quest/story arcs and final cinematic content, and all art/audio/touch/performance must be reviewed on the Realme X2 Pro.
 - Headless shutdown still reports non-fatal EditorSettings/PhysicsServer/renderer/Jolt teardown diagnostics after the 218 passing assertions. They remain tracked; no claim of zero runtime errors or device stability is made.
-- Unity source parity remains **4/86 runtime and 0/9 Editor tools accepted as complete**. The project release manifest still has 16 false gates; no Android APK was exported.
+- Unity source parity remains **7/86 runtime and 0/9 Editor tools accepted as complete**. The project release manifest still has 16 false gates; no Android APK was exported.
 
 
 ## Latest NPC dialogue presentation — run #290 (2026-12-17)
@@ -378,3 +378,11 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 
 - A bilingual journal runtime assertion found that the Godot implementation omitted each quest's general description. The code now includes title, quest description, objective text/progress and separators in Arabic or English.
 - Quest definition parity is accepted. QuestLog parity remains pending until the engine test verifies the correction; the other quest lifecycle/save checks remain in place.
+
+
+## Verified source parity and imported AAA region batch — December 21, 2026
+
+- Per-file Unity Runtime source parity now has **7/86 accepted** files. Newly accepted rows: `QuestLog.cs` and `WeaponDefinition.cs`; `QuestDefinition.cs` remains accepted. The nine Unity Editor tool rows remain open.
+- Blender Additive Android Region Expansion run #50819325182 generated and preserved an additive 80-FBX region batch: 64 spatial LOD0 chunks, 12 HLOD meshes and four terrain/architecture collision meshes. The workflow verified 11 original Blender/FBX hashes remained unchanged.
+- Godot no-APK source validation run #50822728751 then built C#, imported the region/actor assets (including all 64 chunk PackedScenes), and passed **321 gameplay/save checks with zero failures**. Its Android-binary absence assertion passed. No APK was created.
+- The wider 17 release acceptance gates remain false until all art/audio/campaign/mobile/device requirements have evidence; this successful migration test run is not the final-game release sign-off.

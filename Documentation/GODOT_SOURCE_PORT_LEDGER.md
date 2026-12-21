@@ -142,7 +142,7 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Each inventory row records a concrete Godot destination, an honest `partial`/`pending` state, a parity note and a required next action. A destination mapping is explicitly **not** accepted behavioral parity.
 - `godot/tools/validate_source_parity.py` compares the manifest against the live Unity source tree, rejects duplicate or omitted source files, checks every mapped Godot destination, requires evidence before an item can be accepted, and prevents the release manifest from claiming source parity while any item remains open.
 - `.github/workflows/godot-source-validation.yml` runs this audit as part of the normal source-only CI. It does not export an APK.
-- At this checkpoint, **5/86 runtime files and 0/9 editor tools are accepted as complete parity**. The mapped items remain partial until each behavior and its edge cases are tested. Existing 16 final release gates remain locked.
+- At this checkpoint, **7/86 runtime files and 0/9 editor tools are accepted as complete parity**. The mapped items remain partial until each behavior and its edge cases are tested. Existing 16 final release gates remain locked.
 
 
 ## Quest definition and journal parity — Godot 4.8 Mono runtime verified (2026-12-21)
@@ -157,3 +157,11 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - The new runtime test caught a real parity gap: Godot's quest journal listed the title and objectives but omitted the quest-level description present in Unity's `QuestLog.GetJournalLines()`.
 - `QuestService.GetJournalLines(bool english)` now emits the localized title, localized description, each localized objective with progress, and a separating line. The runtime acceptance assertion verifies both Arabic and English content.
 - `QuestDefinition.cs` remains accepted; `QuestLog.cs` stays pending until this runtime correction passes CI. Current accepted Unity Runtime source count: **5/86**.
+
+
+## QuestLog and WeaponDefinition — accepted after Godot 4.8 Mono runtime verification (December 21, 2026)
+
+- Unity `QuestLog.cs` is accepted. Godot runtime coverage now verifies Arabic and English active quest title, full description, objective text and progress; completed-quest journal entries; the bilingual empty state; multi-objective signal completion; immediate single reward grant; rejection of duplicate claims/re-acceptance; and save/snapshot restoration.
+- Unity `WeaponDefinition.cs` is accepted. The Godot `CreateSafe` factory now preserves the six Unity attack timing defaults and the original finite-value bounds: windup [0,2] seconds, active [0.02,0.75] seconds, recovery [0,5] seconds, with safe fallback values for NaN/Infinity. Engine assertions cover the defaults and all six boundaries.
+- Current accepted Unity runtime parity: **7/86**; Unity Editor tool parity: **0/9**. The latest no-APK Godot CI run #50822728751 passed **321 tests / 0 failures**, imported all required region chunk scenes and exited cleanly.
+- This is per-file behavioral acceptance only; it does not close the complete campaign, authored audio, realistic final art, lightmap baking, phone QA, or the final release gate.

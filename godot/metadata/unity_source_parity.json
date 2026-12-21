@@ -159,14 +159,22 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs",
-          "status": "partial",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Core/GameCatalog.cs",
             "godot/Scripts/Systems/CombatTuning.cs",
             "godot/Scripts/Systems/CombatController.cs"
           ],
-          "parity_note": "Six weapon styles and per-style timing/geometry are represented; all source weapon properties, attack windows and upgrade interactions need acceptance.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Accepted after Godot 4.8 Mono runtime tests proved the original Unity attack timing defaults and all six finite-value bounds are retained by the Godot factory, while existing weapon-specific combat/animation tests validate the six weapon styles, attack windows, and runtime consumption of per-weapon windup/active/recovery values.",
+          "next_action": "No further action for the data definition source file; full combat balance, all enemy/boss encounters and device acceptance remain separate release gates.",
+          "evidence": [
+            "godot/Scripts/Core/GameCatalog.cs: WeaponDefinition record and CreateSafe factory with six timing parameters",
+            "godot/Scripts/Tests/TestRunner.cs: unity_weapon_definition_uses_original_default_attack_timing_values",
+            "godot/Scripts/Tests/TestRunner.cs: unity_weapon_definition_invalid_configuration_is_clamped_in_godot_data_factory",
+            "tests/test_weapon_definition_parity.py: direct Unity ConfigureAttackTiming vs Godot CreateSafe bounds/default regression",
+            "tests/test_weapon_specific_combat.py and tests/test_godot_weapon_animation_mapping.py: category-specific attack behavior, timing windows and animation resolution",
+            "Godot no-APK CI run 50822728751: GODOT_TESTS_PASSED=321, GODOT_TESTS_FAILED=0, clean process exit"
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingRecipeDefinition.cs",
@@ -405,17 +413,19 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Systems/QuestService.cs"
           ],
-          "parity_note": "Quest lifecycle, objectives, rewards and persistence are ported and tested. The journal is being completed against Unity's exact content contract; a missing quest-level description was identified and fixed, and requires a green runtime run before acceptance.",
-          "next_action": "Verify Arabic and English journal title, description, objective text/progress, empty-state and completed-state output in Godot 4.8 runtime; source comparison exposed a missing quest-level description in the current Godot journal, now fixed and awaiting engine CI.",
+          "parity_note": "Accepted after Godot 4.8 Mono runtime tests cover active bilingual quest title/description/objectives with per-objective progress, completion entries in Arabic and English, a localized empty journal, multi-objective signal progression, immediate one-time reward granting, duplicate claim/re-accept rejection and state restoration.",
+          "next_action": "No further action for this source file; full authored campaign length, voice acting, branching playthrough and the broader quest/interactions release gate remain tracked separately.",
           "evidence": [
-            "godot/Scripts/Systems/QuestService.cs: Accept, AddProgressBySignal, ClaimReward, Capture, Restore and GetJournalLines",
-            "godot/Scripts/Tests/TestRunner.cs: quest_accept, multi_objective_completion_auto_claims_and_persists_completed_quest and bilingual journal acceptance",
-            "godot/Scripts/Tests/TestRunner.cs: worker_thread_autosave_serializes_off_thread_and_roundtrips_a_checksum_verified_slot",
-            "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs: GetJournalLines includes title, quest description and objective progress"
+            "godot/Scripts/Systems/QuestService.cs: Accept, AddProgressBySignal, AddObjectiveProgress, ClaimReward, GetJournalLines, Capture and Restore",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_journal_renders_arabic_and_english_titles_descriptions_and_objectives",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_journal_lists_completed_quests_in_arabic_and_english",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_displays_bilingual_empty_state_without_active_or_completed_quests",
+            "godot/Scripts/Tests/TestRunner.cs: multi_objective_completion_auto_claims_and_persists_completed_quest, unity_quest_log_rejects_a_second_manual_reward_claim, completed_quest_cannot_repeat",
+            "Godot no-APK CI run 50822728751: GODOT_TESTS_PASSED=321, GODOT_TESTS_FAILED=0, clean process exit"
           ]
         },
         {
