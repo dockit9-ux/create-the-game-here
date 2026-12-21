@@ -118,28 +118,8 @@ public partial class OriginalActorVisual : Node3D
 
     public void Stop()
     {
-        if (_animationPlayer is not null &&
-            GodotObject.IsInstanceValid(_animationPlayer))
-        {
-            _animationPlayer.Stop();
-            _animationPlayer.ClearQueue();
-        }
+        _animationPlayer?.Stop();
         CurrentClip = "";
-    }
-
-    public override void _ExitTree()
-    {
-        // Release AnimationPlayer's cached node targets before its imported
-        // Skeleton3D hierarchy leaves the active SceneTree. Keep shared
-        // PackedScene/FBX Resources cached by ResourceLoader; only drop instance
-        // references owned by this visual adapter.
-        Stop();
-        _animationPlayer = null;
-        _meshes = [];
-        _importedRoot = null;
-        _clips.Clear();
-        CurrentClip = "";
-        SourceScenePath = "";
     }
 
     private static string CanonicalClipName(string source)
