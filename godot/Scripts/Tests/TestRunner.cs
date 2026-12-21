@@ -4658,8 +4658,8 @@ public partial class TestRunner : Node
             quests.Restore(roundTrip);
             IReadOnlyList<string> journal = quests.GetJournalLines(english: false);
             bool savedChoiceAppearsInJournal =
-                journal.Contains(unlocked.NameAr) &&
-                journal.Contains("  " + unlocked.First.LabelAr) &&
+                journal.Any(line => line.Contains(unlocked.NameAr, StringComparison.Ordinal) &&
+                    line.Contains(unlocked.First.LabelAr, StringComparison.Ordinal)) &&
                 journal.Any(line => line.Contains("1/5", StringComparison.Ordinal));
 
             return prerequisiteFilteringWorks &&
