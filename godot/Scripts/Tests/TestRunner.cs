@@ -1210,6 +1210,9 @@ public partial class TestRunner : Node
         Check(await TestFinalBossWaitsForAllFiveCampaignDecisions(),
             "rift_sovereign_remains_sealed_and_immune_until_the_fifth_permanent_decision_then_awakens_with_the_final_campaign_profile");
 
+        Check(await TestCampaignEndingCinematicStage(),
+            "each_campaign_ending_reuses_the_original_selected_hero_rift_sovereign_and_citadel_models_in_a_route_tinted_mobile_3d_epilogue");
+
         Check(Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(true) - .42f) < .001f &&
             Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(false) - 1f) < .001f,
             "camera_impact_respects_reduced_camera_shake_accessibility_setting");
@@ -4477,6 +4480,86 @@ public partial class TestRunner : Node
             world.CurrentWeather == originalWeather;
 
         return requestWasRaised && saveStateWasNotMutated;
+    }
+
+    private async Task<bool> TestCampaignEndingCinematicStage()
+    {
+        const string formId = "wildheart_ascension";
+        if (!UI.CampaignEndingCinematicStage.HasOriginalAssets(formId))
+        {
+            GD.PushError("[EOTR][ENDING_STAGE_TEST] A required original hero, boss or Citadel FBX is missing.");
+            return false;
+        }
+
+        var stage = new UI.CampaignEndingCinematicStage
+        {
+            Name = "CampaignEndingCinematicRuntimeAcceptance",
+            Modulate = Colors.White
+        };
+        stage.Configure(CampaignEndingRoute.Restoration, formId);
+        AddChild(stage);
+
+        try
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            SubViewportContainer? container =
+                stage.GetNodeOrNull<SubViewportContainer>("EndingStageViewportContainer");
+            SubViewport? viewport = container?.GetNodeOrNull<SubViewport>("EndingStageWorld");
+            Node3D? world = viewport?.GetNodeOrNull<Node3D>("CampaignEpilogueWorld");
+            bool stageStructureReady = stage.IsStageReady &&
+                stage.Route == CampaignEndingRoute.Restoration &&
+                stage.HeroFormId == formId &&
+                stage.HeroAssetPath.EndsWith("EOTR_Hero_WildheartAscension.fbx", StringComparison.Ordinal) &&
+                stage.BossAssetPath.EndsWith("EOTR_Boss_boss_rift_sovereign.fbx", StringComparison.Ordinal) &&
+                container is { Stretch: true, StretchShrink: 2 } &&
+                viewport is { OwnWorld3D: true, RenderTargetUpdateMode: SubViewport.UpdateMode.Always } &&
+                stage.StageCamera is { Current: true } &&
+                world is not null;
+
+            bool allOriginalModelsLoaded = stage.HasOriginalHeroRig &&
+                stage.HasOriginalBossRig &&
+                stage.HasOriginalCitadelBackdrop &&
+                FindDescendants<Node3D>(stage).Any(node => node.Name == "EndingHero_wildheart_ascension") &&
+                FindDescendants<Node3D>(stage).Any(node => node.Name == "EndingRiftSovereign") &&
+                FindDescendants<Node3D>(stage).Any(node => node.Name == "OriginalHollowCitadelEpilogueBackdrop");
+
+            Color restoration = UI.CampaignEndingCinematicStage.GetRouteAccent(CampaignEndingRoute.Restoration);
+            Color balance = UI.CampaignEndingCinematicStage.GetRouteAccent(CampaignEndingRoute.Balance);
+            Color containment = UI.CampaignEndingCinematicStage.GetRouteAccent(CampaignEndingRoute.Containment);
+            bool routesHaveDistinctEnergy = restoration != balance &&
+                restoration != containment && balance != containment &&
+                stage.RouteAccent == restoration;
+
+            bool originalStagePresentation = stage.ParticleBudget == 36 &&
+                FindDescendants<MeshInstance3D>(stage).Any(mesh => mesh.Name == "CampaignRiftConvergenceRing") &&
+                FindDescendants<MeshInstance3D>(stage).Any(mesh => mesh.Name == "CampaignRouteGroundSigil") &&
+                FindDescendants<MeshInstance3D>(stage).Any(mesh => mesh.Name == "EpilogueObsidianStageFloor") &&
+                FindDescendants<GpuParticles3D>(stage).Any(particles =>
+                    particles.Name == "CampaignEpilogueMotes" && particles.Amount == 36) &&
+                FindDescendants<OmniLight3D>(stage).Any(light =>
+                    light.Name == "CampaignRouteCoreLight" && !light.ShadowEnabled);
+
+            bool accepted = stageStructureReady && allOriginalModelsLoaded &&
+                routesHaveDistinctEnergy && originalStagePresentation;
+            Check(accepted,
+                "campaign_epilogue_loads_original_selected_hero_sovereign_and_hollow_citadel_with_three_distinct_mobile_route_stages");
+            if (!accepted)
+                GD.PushError(
+                    $"[EOTR][ENDING_STAGE_TEST] structure={stageStructureReady}; " +
+                    $"originalModels={allOriginalModelsLoaded}; routes={routesHaveDistinctEnergy}; " +
+                    $"presentation={originalStagePresentation}; hero={stage.HeroAssetPath}; " +
+                    $"route={stage.Route}; particles={stage.ParticleBudget}.");
+            return accepted;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(stage) && stage.IsInsideTree())
+                stage.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
     }
 
     private async Task<bool> TestFinalBossWaitsForAllFiveCampaignDecisions()
