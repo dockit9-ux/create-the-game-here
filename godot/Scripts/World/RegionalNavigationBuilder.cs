@@ -99,7 +99,7 @@ public partial class RegionalNavigationBuilder : Node3D
         // NavigationRegion3D must complete its own scene-tree entry before the
         // engine can read its world transform for asynchronous Recast baking.
         // Starting the bake inside this parent's _Ready can race child entry.
-        CallDeferred(nameof(StartBakeAfterTreeReady));
+        Callable.From(StartBakeAfterTreeReady).CallDeferred();
     }
 
     private void StartBakeAfterTreeReady()
