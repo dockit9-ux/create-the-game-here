@@ -4323,7 +4323,9 @@ public partial class TestRunner : Node
         return requestWasRaised && saveStateWasNotMutated;
     }
 
-    private async Task<bool> TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
+    private async Task<bool> TestOriginalRiggedActorScene(
+        string resourcePath,
+        IReadOnlyList<string> requiredClips)
     {
         var host = new Node3D { Name = "OriginalActorRuntimeAcceptanceHost" };
         AddChild(host);
@@ -4353,14 +4355,49 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // Imported actor rigs own skeletons, skinned meshes and AnimationPlayers.
-        // Queue deletion and let the render/physics servers process those nodes before
-        // the next of the 33 actor scenes is instantiated by this acceptance loop.
+        // Snapshot every instance created by this imported actor scene. Some
+        // imported FBX rigs include BoneAttachment3D and AnimationPlayer nodes;
+        // they must be released even if an importer-owned child was detached.
+        var ownedNodes = new List<Node>();
+        void CaptureHierarchy(Node parent)
+        {
+            ownedNodes.Add(parent);
+            foreach (Node child in parent.GetChildren())
+                CaptureHierarchy(child);
+        }
+        CaptureHierarchy(host);
+
         host.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        return valid;
+
+        // QueueFree handles the normal hierarchy. Explicitly release any
+        // surviving captured nodes afterward; these are test-owned instances,
+        // not shared ResourceLoader assets, and no runtime system should retain
+        // a detached actor rig node after its acceptance fixture is removed.
+        if (GodotObject.IsInstanceValid(host))
+            host.Free();
+
+        int detachedFreed = 0;
+        foreach (Node node in ownedNodes.AsEnumerable().Reverse())
+        {
+            if (!GodotObject.IsInstanceValid(node))
+                continue;
+
+            detachedFreed++;
+            node.Free();
+        }
+
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        bool allNodesReleased = ownedNodes.All(node =>
+            !GodotObject.IsInstanceValid(node));
+
+        GD.Print(
+            $"[EOTR][ACTOR_FIXTURE_CLEANUP] asset={resourcePath}; " +
+            $"captured={ownedNodes.Count}; detachedOrSurvivingFreed={detachedFreed}; " +
+            $"allReleased={allNodesReleased};");
+        return valid && allNodesReleased;
     }
 
     private bool TestGeneratedHeroScene(string resourcePath)
