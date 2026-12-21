@@ -976,8 +976,18 @@ def main():
         if required not in transformation_editmode:
             fail("Unity EditMode boss transformation unlock regression is missing: " + required)
 
-    if any(ROOT.rglob("*.gd")):
-        fail("Godot/GDScript source found; this repository must remain Unity/C# only.")
+    gd_sources = list(ROOT.rglob("*.gd"))
+    godot_sources = [
+        path for path in gd_sources
+        if path.relative_to(ROOT).parts and path.relative_to(ROOT).parts[0] == "godot"
+    ]
+    unexpected_gd_sources = [path for path in gd_sources if path not in godot_sources]
+    if unexpected_gd_sources:
+        fail(
+            "GDScript source is allowed only inside the explicit godot/ migration subtree: "
+            + ", ".join(str(path.relative_to(ROOT)) for path in unexpected_gd_sources)
+        )
+    print(f"PASS: {len(godot_sources)} Godot GDScript source files are isolated under godot/.")
 
     print("Repository validation passed.")
     print("Unity import, C# compilation, Unity tests, Android build, and device profiling remain unverified.")

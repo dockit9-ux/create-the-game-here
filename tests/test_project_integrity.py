@@ -480,5 +480,14 @@ class ProjectIntegrityTests(unittest.TestCase):
         self.assertIn("timeOfDay + Time.deltaTime / fullDayDurationSeconds", atmosphere)
 
 
+
+    def test_migration_validator_allows_gdscript_only_inside_godot_subtree(self):
+        validator = (ROOT / "scripts/validate_repo.py").read_text(encoding="utf-8")
+        self.assertIn('path.relative_to(ROOT).parts[0] == "godot"', validator)
+        self.assertIn("unexpected_gd_sources", validator)
+        self.assertIn("GDScript source is allowed only inside the explicit godot/", validator)
+        self.assertIn("Unity/C#", validator) if "Unity/C#" in validator else self.assertIn("Unity source", validator)
+
+
 if __name__ == "__main__":
     unittest.main()
