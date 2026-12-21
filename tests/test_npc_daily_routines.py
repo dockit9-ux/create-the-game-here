@@ -58,3 +58,19 @@ def test_runtime_acceptance_checks_all_thirteen_profiles_and_schedule_boundaries
     assert "ResolveSchedulePeriod(5f)" in runner
     assert "ResolveSchedulePeriod(17f)" in runner
     assert "ResolveSchedulePeriod(20f)" in runner
+
+
+
+def test_npc_routines_follow_region_navigation_mesh_and_use_dynamic_avoidance():
+    routine = read("godot/Scripts/World/AmbientVillagerWanderBehaviour.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "new NavigationAgent3D" in routine
+    assert "AvoidanceEnabled = true" in routine
+    assert "VelocityComputed += OnNavigationVelocityComputed" in routine
+    assert "NavigationServer3D.MapGetClosestPoint" in routine
+    assert "GetNextPathPosition()" in routine
+    assert "MapGetIterationId(map) == 0" in routine
+    assert "OnNavigationVelocityComputed(Vector3 safeVelocity)" in routine
+    assert "Fail closed rather than walking through walls" in routine
+    assert "NavigationAgentAcceptance" in runner
+    assert "navigationAgentPathValid" in runner

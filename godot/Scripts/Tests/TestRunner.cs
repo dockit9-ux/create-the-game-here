@@ -4503,6 +4503,41 @@ public partial class TestRunner : Node
                 break;
             }
 
+            var navigationAgentHost = new Node3D
+            {
+                Name = "NavigationAgentAcceptanceHost",
+                GlobalPosition = mapStart
+            };
+            AddChild(navigationAgentHost);
+            var navigationAgent = new NavigationAgent3D
+            {
+                Name = "NavigationAgentAcceptance",
+                NavigationLayers = 1,
+                PathDesiredDistance = .3f,
+                TargetDesiredDistance = .4f,
+                PathMaxDistance = 1.2f,
+                AvoidanceEnabled = false
+            };
+            navigationAgentHost.AddChild(navigationAgent);
+            navigationAgent.TargetPosition = mapEnd;
+            Godot.Collections.Array<Vector3> agentPath = new();
+            Vector3 agentNextPosition = Vector3.Zero;
+            for (int frame = 0; frame < 8; frame++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                agentPath = navigationAgent.GetCurrentNavigationPath();
+                if (agentPath.Count >= 2)
+                {
+                    agentNextPosition = navigationAgent.GetNextPathPosition();
+                    break;
+                }
+            }
+            bool navigationAgentPathValid = agentPath.Count >= 2 &&
+                agentPath[0].DistanceTo(agentPath[^1]) >= 8f &&
+                agentNextPosition.DistanceTo(mapStart) > .05f;
+            navigationAgentHost.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
             GD.Print(
                 $"[EOTR][NAV_TEST] polygons={navigationMesh.GetPolygonCount()}, " +
                 $"mapIteration={mapIteration}/{mapIterationBeforeBake}, " +
@@ -4517,6 +4552,8 @@ public partial class TestRunner : Node
                 $"regionEnd={regionEnd}, regionRandom={regionRandomPoint}, " +
                 $"closestOwner={closestStartOwnerPoint}, mapUp={mapUp}, randomPoint={randomPoint}, " +
                 $"pathPoints={path.Length}, " +
+                $"agentPathPoints={agentPath.Count}, agentNext={agentNextPosition}, " +
+                $"agentPathValid={navigationAgentPathValid}, " +
                 $"pathDistance={(path.Length >= 2 ? path[0].DistanceTo(path[^1]) : 0f):F2}.");
 
             return regionRegistered &&
@@ -4525,7 +4562,8 @@ public partial class TestRunner : Node
                 mapStart.DistanceTo(requestedStart) < 1f &&
                 mapEnd.DistanceTo(requestedEnd) < 1f &&
                 path.Length >= 2 &&
-                path[0].DistanceTo(path[^1]) >= 8f;
+                path[0].DistanceTo(path[^1]) >= 8f &&
+                navigationAgentPathValid;
         }
         finally
         {
