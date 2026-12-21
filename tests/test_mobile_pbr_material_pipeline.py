@@ -201,8 +201,8 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         )
         locations = ast.literal_eval(assignment.value)
         location_ids = [entry[1] for entry in locations]
-        self.assertEqual(len(locations), 36)
-        self.assertEqual(len(set(location_ids)), 36)
+        self.assertEqual(len(locations), 37)
+        self.assertEqual(len(set(location_ids)), 37)
         for region_id in (
             "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"
         ):
@@ -252,6 +252,36 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         self.assertIn("eotr_landmark_poi_count", pipeline)
 
 
+
+    def test_last_shore_is_an_authored_drowned_mire_coast_with_beacons_and_story_defence(self):
+        source = read("Tools/Blender/generate_region_expansions.py")
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        director = read("godot/Scripts/World/TideboundShoreDirector.cs")
+        interactable = read("godot/Scripts/World/WorldInteractable.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        hud = read("godot/Scripts/UI/GameplayHud.cs")
+        self.assertIn('"loc.mire.last_shore"', source)
+        self.assertIn('"shore"', source)
+        self.assertIn("EOTR_DrownedMire_ShoreSand", source)
+        self.assertIn("EOTR_DrownedMire_LastShore_SandMesh", source)
+        self.assertIn("EOTR_DrownedMire_LastShore_TidalWaterMesh", source)
+        self.assertIn("Mire_TideBeacon_Pillar_", source)
+        self.assertIn("Mire_TideBeacon_Crystal_", source)
+        self.assertIn("Mire_LastShore_LanternTower", source)
+        self.assertIn("Mire_LastShore_Driftwood_", source)
+        self.assertIn('"loc.mire.last_shore"', catalog)
+        self.assertIn('"quest.campaign.tidebound_shore"', catalog)
+        self.assertIn('"world.mire.tide_beacon_activated"', catalog)
+        self.assertIn('"world.mire.last_shore_cleared"', catalog)
+        self.assertIn('AdditionalQuestIds: ["quest.campaign.mire_seal", "quest.campaign.tidebound_shore"]', catalog)
+        self.assertIn("TideBeacon", interactable)
+        self.assertIn("MarkMechanismActivated(Identifier)", interactable)
+        self.assertIn("tidebound_shore_directors", hud)
+        self.assertIn('if (_region.Id == "drowned_mire")', builder)
+        self.assertIn("Waves.Length != 3", director)
+        self.assertIn("BeaconIds.Length != 3", director)
+        self.assertIn("WaveEncounterId", director)
+        self.assertIn("ActivatedBeaconCount", director)
 
     def test_sixteen_walkable_interiors_match_world_map_locations(self):
         source = read("Tools/Blender/generate_region_expansions.py")
@@ -372,7 +402,7 @@ class MobilePbrMaterialPipelineTests(unittest.TestCase):
         game_catalog = read("godot/Scripts/Core/GameCatalog.cs")
         self.assertIn("EOTR_SETTLEMENT_", composer)
         self.assertIn("created.Count != 6", composer)
-        self.assertIn("GameCatalog.Quests.Count == 25", read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("GameCatalog.Quests.Count == 26", read("godot/Scripts/Tests/TestRunner.cs"))
         self.assertIn("RegionSettlementServiceComposer.Compose(this, _region.Id)", builder)
         for kind in (
             "home", "herbalist", "workshop", "inn", "stall", "watchpost",
