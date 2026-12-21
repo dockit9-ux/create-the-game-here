@@ -5222,12 +5222,21 @@ public partial class TestRunner : Node
                 lineEdit.TextDirection == Control.TextDirection.Ltr &&
                 textEdit.TextDirection == Control.TextDirection.Ltr;
 
+            bool customThemeApplied =
+                ProjectSettings.GetSetting("gui/theme/custom").AsString() ==
+                    "res://themes/eotr_ui_theme.tres";
+            GD.Print($"[EOTR][ARABIC_BIDI] glyphs={arabicGlyphsPresent}/{latinAndDigitsPresent}; " +
+                $"bounds={arabicBounds}/{mixedBounds}; rtl={rtl}/{rtlText}; " +
+                $"ltr={ltr}/{ltrText}; fontApplied={fontApplied}; " +
+                $"fontId={font.GetInstanceId()}; labelFontId={label.GetThemeFont("font").GetInstanceId()}; " +
+                $"layout={label.LayoutDirection}/{richText.LayoutDirection}/{button.LayoutDirection}/" +
+                $"{lineEdit.LayoutDirection}/{textEdit.LayoutDirection}; " +
+                $"text={label.TextDirection}/{richText.TextDirection}/{button.TextDirection}/" +
+                $"{lineEdit.TextDirection}/{textEdit.TextDirection}; theme={customThemeApplied}.");
             return arabicGlyphsPresent && latinAndDigitsPresent &&
                 arabicBounds.X > 20f && arabicBounds.Y > 20f &&
                 mixedBounds.X > 20f && mixedBounds.Y > 20f &&
-                rtl && rtlText && ltr && ltrText && fontApplied &&
-                ProjectSettings.GetSetting("gui/theme/custom").AsString() ==
-                    "res://themes/eotr_ui_theme.tres";
+                rtl && rtlText && ltr && ltrText && fontApplied && customThemeApplied;
         }
         finally
         {
