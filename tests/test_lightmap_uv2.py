@@ -23,11 +23,13 @@ class LightmapUv2PipelineTests(unittest.TestCase):
         self.assertNotIn("bpy.ops.uv.pack_islands(",helper)
         self.assertNotIn("scale_to_bounds=True",helper)
 
-    def test_uv2_preparation_is_applied_to_every_non_collision_fbx_export(self):
+    def test_uv2_preparation_is_limited_to_static_lod0_environment_exports(self):
         source=(ROOT/"Tools/Blender/generate_region_expansions.py").read_text()
         export=source[source.index("def export_fbx(filepath:"):source.index("def region_materials")]
-        self.assertIn('if not filepath.stem.endswith("TerrainCollision")',export)
+        self.assertIn('filepath.stem.endswith("_Environment_LOD0")',export)
         self.assertIn("ensure_lightmap_uv2([obj])",export)
+        self.assertIn("LOD1/LOD2 are runtime-dynamic replacements",export)
+        self.assertNotIn('endswith("TerrainCollision")',export)
 
 
 if __name__ == "__main__":
