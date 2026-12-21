@@ -255,6 +255,22 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         if (!_navigationBuilder.IsReady)
             return;
 
+        // A cave/dungeon encounter is only exposed after its own Recast floor
+        // and corridor mesh has synchronized with the same active NavigationMap.
+        RegionalNavigationBuilder[] interiorNavigation = FindDescendants<RegionalNavigationBuilder>(this)
+            .Where(builder => builder.IsInGroup("regional_interior_navigation_builders"))
+            .ToArray();
+        foreach (RegionalNavigationBuilder interiorBuilder in interiorNavigation)
+        {
+            if (!string.IsNullOrWhiteSpace(interiorBuilder.Failure))
+            {
+                Fail("Regional interior navigation failed: " + interiorBuilder.Failure);
+                return;
+            }
+            if (!interiorBuilder.IsReady || interiorBuilder.PolygonCount <= 0)
+                return;
+        }
+
         EnvironmentReady = true;
         SetProcess(false);
         GD.Print(
