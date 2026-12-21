@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "feature/aaa-android-visual-gameplay-overhaul"
+      - "feature/campaign-outcome-and-transformation-dialogue"
     paths:
       - "godot/**"
       - "Assets/EchoesOfTheRift/Art/Generated/**"
