@@ -193,6 +193,10 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
         // NavigationAgent3D must be advanced exactly once per physics frame
         // while following a live path. Empty paths can occur for one frame while
         // the map refreshes; after a bounded wait the next local goal is tried.
+        // This call is what advances NavigationAgent's internal path state.
+        // It must happen once per physics frame after setting TargetPosition;
+        // reading GetCurrentNavigationPath alone does not request/recalculate it.
+        Vector3 nextPathPosition = _navigationAgent.GetNextPathPosition();
         Vector3[] currentPath = _navigationAgent.GetCurrentNavigationPath();
         if (currentPath.Length < 2)
         {
@@ -212,8 +216,6 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
             AdvanceWaypoint();
             return;
         }
-
-        Vector3 nextPathPosition = _navigationAgent.GetNextPathPosition();
         Vector3 direction = nextPathPosition - _mover.GlobalPosition;
         direction.Y = 0;
         if (direction.LengthSquared() <= .0004f)

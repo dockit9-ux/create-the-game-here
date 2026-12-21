@@ -4526,12 +4526,12 @@ public partial class TestRunner : Node
             for (int frame = 0; frame < 8; frame++)
             {
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                // NavigationAgent3D computes/advances its path only when this
+                // method is called from the physics cadence after target setup.
+                agentNextPosition = navigationAgent.GetNextPathPosition();
                 agentPath = navigationAgent.GetCurrentNavigationPath();
                 if (agentPath.Length >= 2)
-                {
-                    agentNextPosition = navigationAgent.GetNextPathPosition();
                     break;
-                }
             }
             bool navigationAgentPathValid = agentPath.Length >= 2 &&
                 agentPath[0].DistanceTo(agentPath[^1]) >= 8f &&
