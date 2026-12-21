@@ -32,15 +32,18 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
             self.assertIn(style,source)
         self.assertIn("master_hash",source)
         self.assertIn("EOTR_WeaponMoveset_Source.blend",source)
-        self.assertIn("len(clips)!=45",source.replace(" ",""))
+        self.assertIn("len(clips)!=51",source.replace(" ",""))
+        self.assertIn("expected_cinematic",source)
         self.assertIn("FORM_CINEMATIC_CLIPS",source)
+        self.assertIn("for cinematic_form,(entry_clip,reveal_clip) in FORM_CINEMATIC_CLIPS.items()",source)
         self.assertIn("transformation_keyframes",source)
 
-    def test_each_hero_form_has_two_additive_transformation_animation_clips(self):
+    def test_every_hero_file_authors_all_eight_form_specific_transformation_clips(self):
         source=(ROOT/"Tools/Blender/generate_weapon_movesets.py").read_text()
         importer=(ROOT/"godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text()
         director=(ROOT/"godot/Scripts/Actors/TransformationCinematicDirector.cs").read_text()
-        self.assertIn("form_cinematic_clip_count",source)
+        self.assertIn('"form_cinematic_clip_count":8',source)
+        self.assertIn('for cinematic_form,(entry_clip,reveal_clip) in FORM_CINEMATIC_CLIPS.items()',source)
         self.assertIn('Transform_{form}_Entry',importer)
         self.assertIn('Transform_{form}_Reveal',importer)
         for form in ("RiftAwakening","WildheartAscension","AstralAscendant","RiftSovereign"):

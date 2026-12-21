@@ -134,9 +134,10 @@ def main():
     add_action,export_fbx=api["add_action"],api["export_fbx"]
     expected_weapon=sorted({f"Weapon_{s}_Light_{n}" for s in STYLES for n in STEPS} |
                            {f"Weapon_{s}_Heavy" for s in STYLES})
+    expected_cinematic=sorted({clip for pair in FORM_CINEMATIC_CLIPS.values() for clip in pair})
     manifest={"project":"ECHOES OF THE RIFT","blender_version":bpy.app.version_string,
       "original_master":{"path":str(master.relative_to(root)),"sha256":master_hash,"modified":False},
-      "weapon_clip_count":24,"form_cinematic_clip_count":2,"weapon_styles":list(STYLES),"forms":[]}
+      "weapon_clip_count":24,"form_cinematic_clip_count":8,"weapon_styles":list(STYLES),"forms":[]}
     for form,objname in FORMS:
         rig,mesh=bpy.data.objects.get(objname+"_Rig"),bpy.data.objects.get(objname+"_SkinnedMesh")
         if rig is None or mesh is None or rig.type!="ARMATURE" or mesh.type!="MESH":
@@ -153,12 +154,14 @@ def main():
         for style in STYLES:
             for step in STEPS: add_action(rig,f"Weapon_{style}_Light_{step}",phases(style,False,step))
             add_action(rig,f"Weapon_{style}_Heavy",phases(style,True,1))
-        entry_clip,reveal_clip=FORM_CINEMATIC_CLIPS[form]
-        add_action(rig,entry_clip,transformation_keyframes(form,"Entry"))
-        add_action(rig,reveal_clip,transformation_keyframes(form,"Reveal"))
-        expected_form=sorted(expected_weapon+[entry_clip,reveal_clip])
+        # Each file can be the current or destination form in any transformation.
+        # Therefore every source rig must carry all eight form-specific clips.
+        for cinematic_form,(entry_clip,reveal_clip) in FORM_CINEMATIC_CLIPS.items():
+            add_action(rig,entry_clip,transformation_keyframes(cinematic_form,"Entry"))
+            add_action(rig,reveal_clip,transformation_keyframes(cinematic_form,"Reveal"))
         clips=sorted({strip.name for track in rig.animation_data.nla_tracks for strip in track.strips})
-        if len(clips)!=45 or not set(expected_form).issubset(set(clips)):
+        expected_form=sorted(expected_weapon+expected_cinematic)
+        if len(clips)!=51 or not set(expected_form).issubset(set(clips)):
             raise RuntimeError(f"Incomplete weapon/transformation clip set for {form}: {len(clips)}")
         path=output/(objname+".fbx")
         sockets=[o for o in bpy.context.scene.objects if o.type=="EMPTY" and o.parent==rig]
@@ -166,7 +169,7 @@ def main():
         manifest["forms"].append({"form":form,"path":str(path.relative_to(root)),
           "vertices":len(mesh.data.vertices),"triangles":sum(len(p.vertices)-2 for p in mesh.data.polygons),
           "bones":len(rig.data.bones),"original_clip_count":len(original),"weapon_clip_count":24,
-          "form_cinematic_clip_count":2,"form_cinematic_clips":[entry_clip,reveal_clip],
+          "form_cinematic_clip_count":8,"form_cinematic_clips":expected_cinematic,
           "total_clip_count":len(clips),"original_clips":original,"weapon_clips":expected_weapon,
           "all_clips":clips,"sha256":sha(path)})
     derivative=source_dir/"EOTR_WeaponMoveset_Source.blend"
@@ -186,6 +189,6 @@ def main():
     if derivative.stat().st_size<4096 or sha(derivative)!=manifest["derivative_blend"]["sha256"]:
         raise RuntimeError("Weapon source blend integrity failed.")
     print("EOTR_WEAPON_MOVESETS_OK")
-    print("4 hero forms; 6 styles; 24 weapon clips plus 2 form-specific cinematic clips per hero; 45 clips per hero.")
+    print("4 hero forms; 6 styles; 24 weapon clips plus all 8 transformation entry/reveal clips per hero; 51 clips per hero.")
 
 if __name__=="__main__": main()

@@ -155,7 +155,7 @@ jobs:
             --source-dir Tools/Blender/Generated/Source 2>&1 | tee "$RUNNER_TEMP/eotr-weapon-movesets.log"
           grep -F "EOTR_WEAPON_MOVESETS_OK" "$RUNNER_TEMP/eotr-weapon-movesets.log"
 
-      - name: Validate 24 weapon clips per hero and preserve original Blender source
+      - name: Validate 24 weapon clips and eight transformation clips per hero
         shell: bash
         run: |
           set -euo pipefail
@@ -167,16 +167,17 @@ jobs:
           styles={"SingleSword","DualBlades","Greatsword","Spear","Bow","EnergyWeapon"}
           required=({f"Weapon_{s}_Light_{n}" for s in styles for n in (1,2,3)} |
                     {f"Weapon_{s}_Heavy" for s in styles})
-          assert len(m["forms"])==4 and m["weapon_clip_count"]==24 and m["form_cinematic_clip_count"]==2
+          cinematic_forms=["RiftAwakening","WildheartAscension","AstralAscendant","RiftSovereign"]
+          form_clips={f"Transform_{form}_{phase}" for form in cinematic_forms for phase in ("Entry","Reveal")}
+          assert len(m["forms"])==4 and m["weapon_clip_count"]==24 and m["form_cinematic_clip_count"]==8
           assert m["original_master"]["modified"] is False
           for h in m["forms"]:
-              form_clips={f"Transform_{h['form']}_Entry",f"Transform_{h['form']}_Reveal"}
               path=Path(h["path"])
               assert path.is_file() and path.stat().st_size>4096
               assert hashlib.sha256(path.read_bytes()).hexdigest()==h["sha256"]
               assert h["original_clip_count"]==19 and h["weapon_clip_count"]==24
-              assert h["form_cinematic_clip_count"]==2 and set(h["form_cinematic_clips"])==form_clips
-              assert h["total_clip_count"]==45
+              assert h["form_cinematic_clip_count"]==8 and set(h["form_cinematic_clips"])==form_clips
+              assert h["total_clip_count"]==51
               assert set(h["weapon_clips"])==required and required.issubset(set(h["all_clips"]))
               assert form_clips.issubset(set(h["all_clips"]))
               assert h["bones"]>=18 and h["vertices"]>=700
@@ -187,7 +188,7 @@ jobs:
           derivative=Path(m["derivative_blend"]["path"])
           assert derivative.is_file() and derivative.stat().st_size>4096
           assert hashlib.sha256(derivative.read_bytes()).hexdigest()==m["derivative_blend"]["sha256"]
-          print("Validated four hero FBXs, 96 weapon clips, eight transformation clips and preserved original Blender master.")
+          print("Validated four hero FBXs, 96 weapon clips, 32 form-specific transformation clips and preserved original Blender master.")
           PY
 
       - name: Validate every original actor FBX, rig, animation and SHA-256
@@ -441,7 +442,7 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(source, destination)
 
-          print("Copied 26 regional FBX files, 33 rigged actors, 120 PBR maps and four additive hero FBXs with 104 combat/cinematic clips into Godot.")
+          print("Copied 26 regional FBX files, 33 rigged actors, 120 PBR maps and four hero FBXs with 128 weapon/transformation clips into Godot.")
           PY
 
       - name: Run repository and source-preservation checks
