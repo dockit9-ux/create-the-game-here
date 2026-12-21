@@ -21,7 +21,7 @@ class AndroidDeviceAcceptanceLoggingTests(unittest.TestCase):
         for contract in (
             'OS.get_name() != "Android"',
             'Engine.get_singleton("AndroidRuntime")',
-            'Engine.get_singleton("JavaClassWrapper")',
+            'Engine.has_singleton("JavaClassWrapper")',
             'JavaClassWrapper.wrap("android.os.Build$VERSION")',
             'getApplicationContext()',
             'getSystemService("power")',
