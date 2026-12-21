@@ -35,6 +35,14 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         "Weapon_EnergyWeapon_Light_1", "Weapon_EnergyWeapon_Light_2", "Weapon_EnergyWeapon_Light_3", "Weapon_EnergyWeapon_Heavy"
     ];
 
+    private static readonly string[] RequiredFormCinematicClips =
+    [
+        "Transform_RiftAwakening_Entry", "Transform_RiftAwakening_Reveal",
+        "Transform_WildheartAscension_Entry", "Transform_WildheartAscension_Reveal",
+        "Transform_AstralAscendant_Entry", "Transform_AstralAscendant_Reveal",
+        "Transform_RiftSovereign_Entry", "Transform_RiftSovereign_Reveal"
+    ];
+
     private static readonly string[] RequiredBaseClips =
     [
         "Idle", "Walk", "Run", "Attack_Light", "Attack_Heavy",
@@ -236,8 +244,9 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         if (requireWeaponMoveset)
         {
             requiredClipList.AddRange(RequiredWeaponClips);
-            requiredClipList.Add($"Transform_{form}_Entry");
-            requiredClipList.Add($"Transform_{form}_Reveal");
+            // A hero can transform from its current form into any destination form.
+            // Every combat FBX therefore needs all four entry/reveal pairs.
+            requiredClipList.AddRange(RequiredFormCinematicClips);
         }
         IEnumerable<string> requiredClips = requiredClipList;
         string[] missingClips = requiredClips
