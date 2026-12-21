@@ -4608,10 +4608,11 @@ public partial class TestRunner : Node
             choice => choice.Id, choice => choice.First.Id, StringComparer.Ordinal);
         var containment = choices.ToDictionary(
             choice => choice.Id, choice => choice.Second.Id, StringComparer.Ordinal);
-        var mixed = choices.ToDictionary(
-            choice => choice.Id,
-            choice => choices.IndexOf(choice) < 3 ? choice.First.Id : choice.Second.Id,
-            StringComparer.Ordinal);
+        var mixed = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (int index = 0; index < choices.Count; index++)
+            mixed[choices[index].Id] = index < 3
+                ? choices[index].First.Id
+                : choices[index].Second.Id;
         var partial = choices.Take(4).ToDictionary(
             choice => choice.Id, choice => choice.First.Id, StringComparer.Ordinal);
 
