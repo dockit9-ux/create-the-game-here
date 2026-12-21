@@ -106,9 +106,12 @@ void fragment() {
 
     // The imported tangent-space normal maps share the authored terrain UV basis.
     // World-space albedo/ORM mapping remains independent of the source UV density.
-    vec3 base_normal = texture(base_normal_texture, UV * detail_scale).rgb;
-    vec3 rock_normal = texture(rock_normal_texture, UV * detail_scale * 1.17).rgb;
-    vec3 cover_normal = texture(cover_normal_texture, UV * detail_scale * 0.91).rgb;
+    vec3 base_normal = normalize(
+        texture(base_normal_texture, UV * detail_scale).rgb * 2.0 - 1.0);
+    vec3 rock_normal = normalize(
+        texture(rock_normal_texture, UV * detail_scale * 1.17).rgb * 2.0 - 1.0);
+    vec3 cover_normal = normalize(
+        texture(cover_normal_texture, UV * detail_scale * 0.91).rgb * 2.0 - 1.0);
     vec3 blended_normal = normalize(
         base_normal * base_weight +
         rock_normal * rock_weight +
@@ -126,7 +129,7 @@ void fragment() {
         0.055, 1.0);
     AO = clamp(blended_orm.r * (0.96 - (1.0 - macro_noise) * 0.08), 0.5, 1.0);
     AO_LIGHT_AFFECT = 0.62;
-    NORMAL_MAP = blended_normal;
+    NORMAL_MAP = blended_normal * 0.5 + 0.5;
     NORMAL_MAP_DEPTH = clamp(normal_strength + detail_normal_strength * (macro_noise - 0.5), 0.0, 1.0);
     EMISSION = emission_color.rgb * emission_energy;
 }
