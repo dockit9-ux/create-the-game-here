@@ -26,7 +26,17 @@ class RegionalNavigationTests(unittest.TestCase):
 
     def test_navigation_bakes_only_mobile_static_collision_geometry_asynchronously(self):
         self.assertIn("NavigationRegion3D", self.builder)
-        self.assertIn("BakeNavigationMesh(onThread: true)", self.builder)
+        self.assertIn("CallDeferred(nameof(StartBakeAfterTreeReady))", self.builder)
+        self.assertIn("private void StartBakeAfterTreeReady()", self.builder)
+        self.assertIn("!_navigationRegion.IsInsideTree()", self.builder)
+        ready_start = self.builder.index("public override void _Ready()")
+        bake_start = self.builder.index("private void StartBakeAfterTreeReady()")
+        bake_call = self.builder.index("_navigationRegion.BakeNavigationMesh(onThread: true)")
+        self.assertNotIn(
+            "_navigationRegion.BakeNavigationMesh(onThread: true)",
+            self.builder[ready_start:bake_start])
+        self.assertLess(ready_start, bake_start)
+        self.assertLess(bake_start, bake_call)
         self.assertIn('mesh.Set("geometry_parsed_geometry_type", 1)', self.builder)
         self.assertIn('mesh.Set("geometry_source_geometry_mode", 0)', self.builder)
         self.assertIn("GeometryCollisionMask = 1", self.builder)
