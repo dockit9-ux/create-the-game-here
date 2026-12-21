@@ -8,6 +8,7 @@ on:
     paths:
       - "Tools/Blender/generate_region_expansions.py"
       - "Tools/Blender/generate_actor_expansions.py"
+      - "Tools/Blender/generate_weapon_movesets.py"
   workflow_dispatch:
 
 permissions:
@@ -138,6 +139,52 @@ jobs:
             --python Tools/Blender/generate_actor_expansions.py -- \
             --output-dir Assets/EchoesOfTheRift/Art/Generated/Actors \
             --source-dir Tools/Blender/Generated/Source
+
+      - name: Generate six weapon-specific animation libraries for all four hero forms
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/generate_weapon_movesets.py
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            --python-exit-code 1 \
+            --python Tools/Blender/generate_weapon_movesets.py -- \
+            --source-blend Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            --output-dir Assets/EchoesOfTheRift/Art/Generated/WeaponMovesets \
+            --source-dir Tools/Blender/Generated/Source 2>&1 | tee "$RUNNER_TEMP/eotr-weapon-movesets.log"
+          grep -F "EOTR_WEAPON_MOVESETS_OK" "$RUNNER_TEMP/eotr-weapon-movesets.log"
+
+      - name: Validate 24 weapon clips per hero and preserve original Blender source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root=Path("Assets/EchoesOfTheRift/Art/Generated/WeaponMovesets")
+          m=json.loads((root/"EOTR_WeaponMoveset_Manifest.json").read_text())
+          styles={"SingleSword","DualBlades","Greatsword","Spear","Bow","EnergyWeapon"}
+          required=({f"Weapon_{s}_Light_{n}" for s in styles for n in (1,2,3)} |
+                    {f"Weapon_{s}_Heavy" for s in styles})
+          assert len(m["forms"])==4 and m["weapon_clip_count"]==24
+          assert m["original_master"]["modified"] is False
+          for h in m["forms"]:
+              path=Path(h["path"])
+              assert path.is_file() and path.stat().st_size>4096
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==h["sha256"]
+              assert h["original_clip_count"]==19 and h["weapon_clip_count"]==24
+              assert h["total_clip_count"]==43
+              assert set(h["weapon_clips"])==required and required.issubset(set(h["all_clips"]))
+              assert h["bones"]>=18 and h["vertices"]>=700
+          master=Path(m["original_master"]["path"])
+          original=json.loads(Path("Assets/EchoesOfTheRift/Art/Generated/EOTR_Art_Manifest.json").read_text())
+          assert hashlib.sha256(master.read_bytes()).hexdigest()==m["original_master"]["sha256"]
+          assert m["original_master"]["sha256"]==original["source_blend"]["sha256"]
+          derivative=Path(m["derivative_blend"]["path"])
+          assert derivative.is_file() and derivative.stat().st_size>4096
+          assert hashlib.sha256(derivative.read_bytes()).hexdigest()==m["derivative_blend"]["sha256"]
+          print("Validated four hero FBXs, 96 weapon clips and preserved original Blender master.")
+          PY
 
       - name: Validate every original actor FBX, rig, animation and SHA-256
         shell: bash
@@ -381,7 +428,16 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(source, destination)
 
-          print("Copied 26 regional FBX files (including five POI landmark kits and five walkable interior kits) and 33 rigged actor FBX files, plus 120 mobile PBR maps for all five biomes, into Godot.")
+          weapon_root = Path("Assets/EchoesOfTheRift/Art/Generated/WeaponMovesets")
+          weapon_manifest = json.loads((weapon_root / "EOTR_WeaponMoveset_Manifest.json").read_text())
+          weapon_destination = Path("godot/art/characters_combat")
+          for hero in weapon_manifest["forms"]:
+              source = Path(hero["path"])
+              destination = weapon_destination / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          print("Copied 26 regional FBX files, 33 rigged actors, 120 PBR maps and four additive weapon-moveset hero FBXs into Godot.")
           PY
 
       - name: Run repository and source-preservation checks
@@ -399,8 +455,11 @@ jobs:
           git add \
             Assets/EchoesOfTheRift/Art/Generated/Regions \
             Assets/EchoesOfTheRift/Art/Generated/Actors \
+            Assets/EchoesOfTheRift/Art/Generated/WeaponMovesets \
             Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
             Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend \
+            Tools/Blender/Generated/Source/EOTR_WeaponMoveset_Source.blend \
+            godot/art/characters_combat \
             godot/art/regions \
             godot/art/enemies \
             godot/art/bosses \
@@ -412,7 +471,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "art: add five-region landmarks, service buildings and walkable interiors"
+          git commit -m "art: expand regions and author six hero weapon movesets"
           git fetch origin "$GITHUB_REF_NAME"
           git rebase "origin/$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"

@@ -510,7 +510,9 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             "rift_sovereign" => "RiftSovereign",
             _ => "RiftAwakening"
         };
-        string resourcePath = $"res://art/characters/EOTR_Hero_{suffix}.fbx";
+        string combatPath = $"res://art/characters_combat/EOTR_Hero_{suffix}.fbx";
+        string originalPath = $"res://art/characters/EOTR_Hero_{suffix}.fbx";
+        string resourcePath = ResourceLoader.Exists(combatPath) ? combatPath : originalPath;
         if (!ResourceLoader.Exists(resourcePath)) return;
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         if (packed is null) return;
