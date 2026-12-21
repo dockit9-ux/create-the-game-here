@@ -21,6 +21,9 @@ uniform float world_uv_scale : hint_range(0.02, 2.0, 0.01) = 0.26;
 uniform float detail_scale : hint_range(0.25, 16.0, 0.05) = 1.45;
 uniform float detail_strength : hint_range(0.0, 0.5, 0.01) = 0.12;
 uniform float normal_strength : hint_range(0.0, 1.0, 0.01) = 0.34;
+uniform float detail_normal_strength : hint_range(0.0, 0.5, 0.01) = 0.16;
+uniform float surface_metallic : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float surface_roughness : hint_range(0.05, 1.0, 0.01) = 0.78;
 uniform float rock_slope_start : hint_range(0.0, 1.0, 0.01) = 0.30;
 uniform float rock_slope_end : hint_range(0.0, 1.0, 0.01) = 0.76;
 uniform float cover_strength : hint_range(0.0, 1.0, 0.01) = 0.34;
@@ -116,13 +119,14 @@ void fragment() {
     ALBEDO = blended_albedo *
         (1.0 - wetness * 0.13) *
         (0.94 + (macro_noise - 0.5) * detail_strength);
-    METALLIC = clamp(blended_orm.b, 0.0, 1.0);
+    METALLIC = clamp(mix(surface_metallic, blended_orm.b, 0.82), 0.0, 1.0);
+    float material_roughness = mix(surface_roughness, blended_orm.g, 0.82);
     ROUGHNESS = clamp(
-        mix(blended_orm.g, min(blended_orm.g, 0.24), wetness),
+        mix(material_roughness, min(material_roughness, 0.24), wetness),
         0.055, 1.0);
     AO = clamp(blended_orm.r * (0.96 - (1.0 - macro_noise) * 0.08), 0.5, 1.0);
     AO_LIGHT_AFFECT = 0.62;
     NORMAL_MAP = blended_normal;
-    NORMAL_MAP_DEPTH = clamp(normal_strength, 0.0, 1.0);
+    NORMAL_MAP_DEPTH = clamp(normal_strength + detail_normal_strength * (macro_noise - 0.5), 0.0, 1.0);
     EMISSION = emission_color.rgb * emission_energy;
 }
