@@ -1879,14 +1879,12 @@ public partial class TestRunner : Node
             string[] required = styles.SelectMany(style =>
                 Enumerable.Range(1, 3).Select(step => $"Weapon_{style}_Light_{step}")
                     .Append($"Weapon_{style}_Heavy")).ToArray();
-            // A hero may transition from any source form to any destination form.
-            // Require the complete four-form cinematic library on every combat hero FBX.
+            // Godot imports the paired cinematic takes that belong to this
+            // form from its own combat FBX; the other forms are separate assets.
             string[] requiredFormCinematics =
             [
-                "Transform_RiftAwakening_Entry", "Transform_RiftAwakening_Reveal",
-                "Transform_WildheartAscension_Entry", "Transform_WildheartAscension_Reveal",
-                "Transform_AstralAscendant_Entry", "Transform_AstralAscendant_Reveal",
-                "Transform_RiftSovereign_Entry", "Transform_RiftSovereign_Reveal"
+                $"Transform_{form}_Entry",
+                $"Transform_{form}_Reveal"
             ];
 
             Dictionary<string, Animation> clips = [];
