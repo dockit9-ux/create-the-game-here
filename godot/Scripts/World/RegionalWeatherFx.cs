@@ -19,8 +19,14 @@ public partial class RegionalWeatherFx : Node3D
     private float _qualityScale = 1f;
     private readonly List<GeometryInstance3D> _foliageInstances = [];
     private readonly List<MeshInstance3D> _heroClothInstances = [];
+    private readonly List<MeshInstance3D> _terrainInstances = [];
     private float _foliageScanClock;
     private float _windUpdateClock;
+    private float _surfaceResponseClock;
+    private float _surfaceWetness;
+    private float _targetSurfaceWetness;
+    private float _surfaceSnowCoverage;
+    private float _targetSurfaceSnowCoverage;
 
     public string ActiveProfile => _activeProfile;
     public bool HasActiveParticles =>
@@ -114,10 +120,17 @@ public partial class RegionalWeatherFx : Node3D
         }
 
         _windUpdateClock += (float)delta;
+        _surfaceResponseClock += (float)delta;
         if (_windUpdateClock >= .15f)
         {
             _windUpdateClock = 0f;
             UpdateFoliageWind();
+        }
+        if (_surfaceResponseClock >= .15f)
+        {
+            float responseDelta = _surfaceResponseClock;
+            _surfaceResponseClock = 0f;
+            UpdateTerrainSurfaceResponse(responseDelta);
         }
     }
 
@@ -125,6 +138,7 @@ public partial class RegionalWeatherFx : Node3D
     {
         _foliageInstances.Clear();
         _heroClothInstances.Clear();
+        _terrainInstances.Clear();
 
         // Hero cloth is global player presentation, not world foliage. It receives
         // the same regional wind vector but never the vegetation player-bend force.
@@ -147,6 +161,15 @@ public partial class RegionalWeatherFx : Node3D
                 geometry.IsInsideTree() &&
                 BelongsToRegion(geometry, regionRoot))
                 _foliageInstances.Add(geometry);
+        }
+
+        foreach (Node node in GetTree().GetNodesInGroup("world_terrain"))
+        {
+            if (node is MeshInstance3D terrain &&
+                GodotObject.IsInstanceValid(terrain) &&
+                terrain.IsInsideTree() &&
+                BelongsToRegion(terrain, regionRoot))
+                _terrainInstances.Add(terrain);
         }
     }
 
@@ -319,9 +342,72 @@ public partial class RegionalWeatherFx : Node3D
         material.SetShaderParameter("camera_fade_strength", cameraFadeStrength);
     }
 
+    private void ResolveTerrainWeatherTargets(string weather)
+    {
+        string regionId = GetParent() is WorldBuilder builder
+            ? GameCatalog.NormalizeRegionId(builder.ActiveRegionId)
+            : "verdant_reach";
+
+        float regionalWetness = regionId switch
+        {
+            "drowned_mire" => .64f,
+            "frostveil" => .16f,
+            "ember_scar" => .025f,
+            _ => .10f
+        };
+        float regionalSnow = regionId == "frostveil" ? .70f : 0f;
+
+        (_targetSurfaceWetness, _targetSurfaceSnowCoverage) = weather switch
+        {
+            "rain" => (Mathf.Max(regionalWetness, .86f), regionalSnow),
+            "snow" when regionId == "frostveil" => (.22f, .94f),
+            "blizzard" when regionId == "frostveil" => (.28f, 1f),
+            "snow" or "blizzard" => (regionalWetness, 0f),
+            "volcanic_ash" when regionId == "ember_scar" => (.14f, 0f),
+            "volcanic_ash" => (Mathf.Max(regionalWetness, .22f), regionalSnow),
+            "fog" or "toxic_mist" => (Mathf.Max(regionalWetness, .42f), regionalSnow),
+            "rift_storm" or "eclipse" => (Mathf.Max(regionalWetness, .36f), regionalSnow),
+            _ => (regionalWetness, regionalSnow)
+        };
+    }
+
+    private void UpdateTerrainSurfaceResponse(float delta)
+    {
+        if (_terrainInstances.Count == 0)
+            return;
+
+        float blend = 1f - Mathf.Exp(-4.5f * Math.Max(0f, delta));
+        _surfaceWetness = Mathf.Lerp(_surfaceWetness, _targetSurfaceWetness, blend);
+        _surfaceSnowCoverage = Mathf.Lerp(
+            _surfaceSnowCoverage, _targetSurfaceSnowCoverage, blend);
+
+        foreach (MeshInstance3D terrain in _terrainInstances)
+        {
+            if (!GodotObject.IsInstanceValid(terrain) ||
+                !terrain.IsInsideTree() ||
+                terrain.Mesh is null)
+                continue;
+
+            for (int surface = 0; surface < terrain.Mesh.GetSurfaceCount(); surface++)
+            {
+                ShaderMaterial? material =
+                    terrain.GetSurfaceOverrideMaterial(surface) as ShaderMaterial ??
+                    terrain.Mesh.SurfaceGetMaterial(surface) as ShaderMaterial;
+                if (material is null ||
+                    !GodotObject.IsInstanceValid(material) ||
+                    !material.HasMeta("eotr_terrain_layer_families"))
+                    continue;
+
+                material.SetShaderParameter("surface_wetness", _surfaceWetness);
+                material.SetShaderParameter("snow_coverage", _surfaceSnowCoverage);
+            }
+        }
+    }
+
     public void ApplyWeatherProfile(string weather)
     {
         _activeProfile = string.IsNullOrWhiteSpace(weather) ? "clear" : weather;
+        ResolveTerrainWeatherTargets(_activeProfile);
         if (_precipitation is null || _secondary is null)
             return;
 
