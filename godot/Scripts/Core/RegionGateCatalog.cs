@@ -68,9 +68,14 @@ public static class RegionGateCatalog
             MapLocationDefinition? location = GameCatalog.MapLocations.FirstOrDefault(item =>
                 item.Id == gate.LocationId);
 
+            int sourceIndex = source is null
+                ? -1
+                : Array.FindIndex(GameCatalog.Regions.ToArray(), region => region.Id == source.Id);
+            int destinationIndex = destination is null
+                ? -1
+                : Array.FindIndex(GameCatalog.Regions.ToArray(), region => region.Id == destination.Id);
             if (source is null || destination is null ||
-                GameCatalog.Regions.IndexOf(source) + 1 !=
-                    GameCatalog.Regions.IndexOf(destination))
+                sourceIndex < 0 || destinationIndex != sourceIndex + 1)
                 failures.Add($"Regional exit '{gate.LocationId}' does not advance to the next authored region.");
 
             if (location is null ||
