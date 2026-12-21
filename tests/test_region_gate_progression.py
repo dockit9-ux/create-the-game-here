@@ -100,3 +100,28 @@ def test_runtime_suite_builds_and_validates_all_four_mobile_portal_visuals():
         assert required in runner
     assert "auraColors.Count == destinationRegions.Length" in runner
     assert "portal.Free()" in runner
+
+def test_regional_gates_require_previous_boss_defeat_and_recorded_main_story_decision():
+    gates = read("godot/Scripts/Core/RegionGateCatalog.cs")
+    world_service = read("godot/Scripts/Systems/WorldService.cs")
+    interactable = read("godot/Scripts/World/WorldInteractable.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    for required_boss, required_choice in (
+        ("boss.verdant_guardian", "choice.verdant.root_memory"),
+        ("boss.ember_tyrant", "choice.ember.kiln_future"),
+        ("boss.frost_warden", "choice.frost.watcher_record"),
+        ("boss.mire_oracle", "choice.mire.last_lantern"),
+    ):
+        assert required_boss in gates
+        assert required_choice in gates
+    assert "MeetsCampaignRequirement(" in gates
+    assert "completedBossIds.Contains(gate.RequiredBossId)" in gates
+    assert "recordedChoices.TryGetValue(gate.RequiredChoiceId" in gates
+    assert "NarrativeChoiceCatalog.TryResolveOption(" in gates
+    assert "RegionGateCatalog.MeetsCampaignRequirement(" in world_service
+    assert "DiscoveredRegions.Contains(id)" in world_service
+    assert "Defeat {bossName} first" in interactable
+    assert "Speak with the regional guide and decide: {choiceName}" in interactable
+    assert "missingBossStaysLocked" in runner
+    assert "missingDecisionStaysLocked" in runner
+    assert "bothStoryAndBossUnlock" in runner
