@@ -13,26 +13,34 @@ namespace EchoesOfTheRift.World;
 public partial class AmbientVillagerWanderBehaviour : Node3D
 {
     [Export] public Godot.Collections.Array<Vector3> Waypoints { get; set; } = new();
+    [Export] public Godot.Collections.Array<Vector3> DawnWaypoints { get; set; } = new();
+    [Export] public Godot.Collections.Array<Vector3> EveningWaypoints { get; set; } = new();
     [Export] public Godot.Collections.Array<Vector3> NightWaypoints { get; set; } = new();
     [Export(PropertyHint.Range, "0.05,5.0,0.05")] public float MoveSpeed { get; set; } = 0.62f;
     [Export(PropertyHint.Range, "1,720,1")] public float TurnSpeedDegrees { get; set; } = 260f;
     [Export(PropertyHint.Range, "0,10,0.1")] public float PauseAtWaypointSeconds { get; set; } = 1.4f;
     [Export(PropertyHint.Range, "0.05,2,0.01")] public float ArrivalDistance { get; set; } = 0.22f;
-    [Export(PropertyHint.Range, "0,23.5,0.5")] public float NightStartHour { get; set; } = 20f;
-    [Export(PropertyHint.Range, "0,23.5,0.5")] public float NightEndHour { get; set; } = 6f;
 
     private Node3D? _mover;
     private NpcDialogueController? _npc;
     private int _waypointIndex;
     private double _pauseRemaining;
     private bool _routeReady;
+    private bool _usingDawnRoute;
+    private bool _usingEveningRoute;
     private bool _usingNightRoute;
     private bool _isMoving;
+    private NpcRoutinePeriod _schedulePeriod = NpcRoutinePeriod.Day;
 
     public bool HasRoute => Waypoints is not null && Waypoints.Count >= 2;
+    public bool HasDawnRoute => DawnWaypoints is not null && DawnWaypoints.Count >= 2;
+    public bool HasEveningRoute => EveningWaypoints is not null && EveningWaypoints.Count >= 2;
     public bool HasNightRoute => NightWaypoints is not null && NightWaypoints.Count >= 2;
     public bool IsMoving => _isMoving;
+    public bool IsUsingDawnRoute => _usingDawnRoute;
+    public bool IsUsingEveningRoute => _usingEveningRoute;
     public bool IsUsingNightRoute => _usingNightRoute;
+    public NpcRoutinePeriod CurrentSchedulePeriod => _schedulePeriod;
 
     private bool IsActiveRegion
     {
@@ -79,8 +87,13 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
         }
 
         RefreshSchedule(force: false);
-        Godot.Collections.Array<Vector3> route =
-            _usingNightRoute && HasNightRoute ? NightWaypoints : Waypoints;
+        Godot.Collections.Array<Vector3> route = _schedulePeriod switch
+        {
+            NpcRoutinePeriod.Dawn when HasDawnRoute => DawnWaypoints,
+            NpcRoutinePeriod.Evening when HasEveningRoute => EveningWaypoints,
+            NpcRoutinePeriod.Night when HasNightRoute => NightWaypoints,
+            _ => Waypoints
+        };
 
         if (_pauseRemaining > 0)
         {
@@ -115,22 +128,35 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
         SetMoving(true);
     }
 
+    public static NpcRoutinePeriod ResolveSchedulePeriod(float worldHour)
+    {
+        if (!float.IsFinite(worldHour))
+            return NpcRoutinePeriod.Day;
+
+        float hour = ((worldHour % 24f) + 24f) % 24f;
+        if (hour >= 20f || hour < 5f)
+            return NpcRoutinePeriod.Night;
+        if (hour >= 5f && hour < 8f)
+            return NpcRoutinePeriod.Dawn;
+        if (hour >= 17f)
+            return NpcRoutinePeriod.Evening;
+        return NpcRoutinePeriod.Day;
+    }
+
     private void RefreshSchedule(bool force)
     {
-        bool shouldUseNightRoute = false;
-        if (WorldService.Instance is not null &&
-            GodotObject.IsInstanceValid(WorldService.Instance))
-        {
-            float hour = WorldService.Instance.WorldTimeHours;
-            shouldUseNightRoute = NightStartHour > NightEndHour
-                ? hour >= NightStartHour || hour < NightEndHour
-                : hour >= NightStartHour && hour < NightEndHour;
-        }
-
-        if (!force && shouldUseNightRoute == _usingNightRoute)
+        float hour = WorldService.Instance is not null &&
+            GodotObject.IsInstanceValid(WorldService.Instance)
+                ? WorldService.Instance.WorldTimeHours
+                : 9f;
+        NpcRoutinePeriod nextPeriod = ResolveSchedulePeriod(hour);
+        if (!force && nextPeriod == _schedulePeriod)
             return;
 
-        _usingNightRoute = shouldUseNightRoute && HasNightRoute;
+        _schedulePeriod = nextPeriod;
+        _usingDawnRoute = nextPeriod == NpcRoutinePeriod.Dawn && HasDawnRoute;
+        _usingEveningRoute = nextPeriod == NpcRoutinePeriod.Evening && HasEveningRoute;
+        _usingNightRoute = nextPeriod == NpcRoutinePeriod.Night && HasNightRoute;
         _waypointIndex = 0;
         _pauseRemaining = .25f;
         SetMoving(false);
@@ -146,24 +172,27 @@ public partial class AmbientVillagerWanderBehaviour : Node3D
     }
 
     public void Configure(
-        IEnumerable<Vector3> route,
+        IEnumerable<Vector3> dayRoute,
         float speed = 0.62f,
         float rotationSpeed = 260f,
         float pauseSeconds = 1.4f,
-        IEnumerable<Vector3>? nightRoute = null)
+        IEnumerable<Vector3>? nightRoute = null,
+        IEnumerable<Vector3>? eveningRoute = null,
+        IEnumerable<Vector3>? dawnRoute = null)
     {
-        var dayPoints = new Godot.Collections.Array<Vector3>();
-        foreach (Vector3 point in route)
-            dayPoints.Add(point);
-        Waypoints = dayPoints;
-
-        var nightPoints = new Godot.Collections.Array<Vector3>();
-        if (nightRoute is not null)
+        static Godot.Collections.Array<Vector3> ToGodotRoute(IEnumerable<Vector3>? points)
         {
-            foreach (Vector3 point in nightRoute)
-                nightPoints.Add(point);
+            var result = new Godot.Collections.Array<Vector3>();
+            if (points is not null)
+                foreach (Vector3 point in points)
+                    result.Add(point);
+            return result;
         }
-        NightWaypoints = nightPoints;
+
+        Waypoints = ToGodotRoute(dayRoute);
+        DawnWaypoints = ToGodotRoute(dawnRoute);
+        EveningWaypoints = ToGodotRoute(eveningRoute);
+        NightWaypoints = ToGodotRoute(nightRoute);
 
         MoveSpeed = Math.Max(0.05f, speed);
         TurnSpeedDegrees = Math.Max(1f, rotationSpeed);

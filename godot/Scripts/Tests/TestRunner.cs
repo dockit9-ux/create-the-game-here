@@ -90,6 +90,27 @@ public partial class TestRunner : Node
         if (reactionIssues.Length > 0)
             GD.PushError("[EOTR][NPC_REACTION] " + string.Join(" | ", reactionIssues));
 
+        bool npcRoutinesValid = NpcRoutineCatalog.Validate(out string[] npcRoutineIssues) &&
+            NpcRoutineCatalog.All.Count == 13 &&
+            NpcRoutineCatalog.All.All(profile =>
+                profile.DawnOffsets.Length >= 2 &&
+                profile.DayOffsets.Length >= 2 &&
+                profile.EveningOffsets.Length >= 2 &&
+                profile.NightOffsets.Length >= 2);
+        Check(npcRoutinesValid &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(4.99f) == NpcRoutinePeriod.Night &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(5f) == NpcRoutinePeriod.Dawn &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(7.99f) == NpcRoutinePeriod.Dawn &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(8f) == NpcRoutinePeriod.Day &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(16.99f) == NpcRoutinePeriod.Day &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(17f) == NpcRoutinePeriod.Evening &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(19.99f) == NpcRoutinePeriod.Evening &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(20f) == NpcRoutinePeriod.Night &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(24f) == NpcRoutinePeriod.Night,
+            "all_thirteen_npcs_have_unique_role_based_dawn_work_evening_and_night_routes");
+        if (npcRoutineIssues.Length > 0)
+            GD.PushError("[EOTR][NPC_ROUTINE] " + string.Join(" | ", npcRoutineIssues));
+
         bool allRegionalQuestsLinked = GameCatalog.Regions.All(region =>
             GameCatalog.Quests.Values.Any(quest => quest.Objectives.Any(objective =>
                 objective.SignalId == RegionalActivityCatalog.VillageProtectedFlag(region.Id))));
