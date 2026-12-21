@@ -1162,6 +1162,7 @@ public partial class TestRunner : Node
             // skinned meshes and AnimationPlayers. Queue deletion, then let both
             // SceneTree and physics servers process it before constructing the
             // next region population; immediate Free() bypasses that lifecycle.
+            ReleaseAnimationCaches(populationHost);
             populationHost.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -2464,6 +2465,10 @@ public partial class TestRunner : Node
 
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
 
+        // Release imported AnimationMixer target caches while every rig is
+        // still addressable, then let scene/physics/render servers process teardown.
+        ReleaseAnimationCaches(this);
+
         // Flush queued nodes, physics shapes and renderer instances before the
         // headless test process exits. Short-lived presentation used by an assertion
         // is freed explicitly immediately after that assertion.
@@ -2474,6 +2479,7 @@ public partial class TestRunner : Node
     {
         SceneTree tree = GetTree();
         Node[] fixtures = GetChildren().ToArray();
+        ReleaseAnimationCaches(this);
         foreach (Node fixture in fixtures)
         {
             if (GodotObject.IsInstanceValid(fixture) && !fixture.IsQueuedForDeletion())
@@ -2482,6 +2488,13 @@ public partial class TestRunner : Node
 
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+
+        // These are explicit process-local caches, not global scene resources.
+        // Once every test fixture has exited, drop their references so texture,
+        // shader and image RIDs can be reclaimed before the headless process quits.
+        global::EchoesOfTheRift.Editor.EotrProceduralPbrTextureFactory.ClearCache();
+        World.RegionalInteriorComposer.ClearRuntimeShaderCache();
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
         global::System.GC.Collect();
@@ -4611,6 +4624,8 @@ public partial class TestRunner : Node
         // Imported actor rigs own skeletons, skinned meshes and AnimationPlayers.
         // Queue deletion and let the render/physics servers process those nodes before
         // the next of the 33 actor scenes is instantiated by this acceptance loop.
+        visual.ReleaseAnimationTargets();
+        ReleaseAnimationCaches(host);
         host.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -4714,6 +4729,25 @@ public partial class TestRunner : Node
             staticBodyCount > 0 && collisionShapeCount > 0 &&
             collisionBodiesIndependentOfHiddenMeshes &&
             lod0Accepted && lod1 && lod2;
+    }
+
+    private static void ReleaseAnimationCaches(Node root)
+    {
+        foreach (Actors.OriginalActorVisual visual in
+            FindDescendants<Actors.OriginalActorVisual>(root).ToArray())
+        {
+            if (GodotObject.IsInstanceValid(visual))
+                visual.ReleaseAnimationTargets();
+        }
+
+        foreach (AnimationPlayer player in FindDescendants<AnimationPlayer>(root).ToArray())
+        {
+            if (!GodotObject.IsInstanceValid(player))
+                continue;
+            player.Stop();
+            player.ClearQueue();
+            player.ClearCaches();
+        }
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
