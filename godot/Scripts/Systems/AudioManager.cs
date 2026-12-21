@@ -42,7 +42,11 @@ public partial class AudioManager : Node
     [
         "ui_confirm", "ui_back", "sword_light", "sword_heavy", "hit",
         "critical", "dodge", "parry", "ability", "transformation",
-        "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery"
+        "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery",
+        "transform_awakening", "transform_reveal_awakening",
+        "transform_wildheart", "transform_reveal_wildheart",
+        "transform_astral", "transform_reveal_astral",
+        "transform_sovereign", "transform_reveal_sovereign"
     ];
 
     private static readonly int[][] ChordDegrees =
@@ -316,13 +320,33 @@ public partial class AudioManager : Node
             SetMusicState("combat", .9f);
     }
 
-    public void BeginTransformationCinematic(float seconds = 7f)
+    public void BeginTransformationCinematic(float seconds = 7f, string formId = "")
     {
         if (_scoreState != ScoreState.Transformation)
             _stateBeforeTransformation = _scoreState;
         _transformationRemaining = Math.Max(_transformationRemaining, seconds);
         SetMusicState("transformation", .45f);
-        PlayOneShot("transformation", 1f);
+        if (string.IsNullOrWhiteSpace(formId))
+            PlayOneShot("transformation", 1f);
+        else
+            PlayTransformationCue(formId, reveal: false);
+    }
+
+    public bool PlayTransformationCue(string formId, bool reveal)
+    {
+        string cue = (formId, reveal) switch
+        {
+            ("wildheart_ascension", false) => "transform_wildheart",
+            ("wildheart_ascension", true) => "transform_reveal_wildheart",
+            ("astral_ascendant", false) => "transform_astral",
+            ("astral_ascendant", true) => "transform_reveal_astral",
+            ("rift_sovereign", false) => "transform_sovereign",
+            ("rift_sovereign", true) => "transform_reveal_sovereign",
+            ("rift_awakening", false) => "transform_awakening",
+            ("rift_awakening", true) => "transform_reveal_awakening",
+            _ => reveal ? "transform_reveal_awakening" : "transform_awakening"
+        };
+        return PlayOneShot(cue, reveal ? .92f : 1f);
     }
 
     public void EndTransformationCinematic()
@@ -603,6 +627,16 @@ public partial class AudioManager : Node
         _cueSamples["enemy_death"] = CreateSweep(.27f, 180f, 58f, .3f, .38f, .76f);
         _cueSamples["boss_telegraph"] = CreateSweep(.7f, 72f, 196f, .82f, .1f, .86f);
         _cueSamples["discovery"] = CreateSweep(.48f, 520f, 1460f, .42f, .025f, .84f);
+
+        // Distinct original procedural tones for each transformation identity.
+        _cueSamples["transform_awakening"] = CreateSweep(.92f, 92f, 720f, .72f, .22f, .92f);
+        _cueSamples["transform_reveal_awakening"] = CreateSweep(.42f, 780f, 1480f, .42f, .12f, .80f);
+        _cueSamples["transform_wildheart"] = CreateSweep(1.04f, 64f, 420f, .60f, .34f, .96f);
+        _cueSamples["transform_reveal_wildheart"] = CreateSweep(.46f, 360f, 980f, .54f, .18f, .88f);
+        _cueSamples["transform_astral"] = CreateSweep(1.10f, 180f, 1120f, .82f, .06f, .88f);
+        _cueSamples["transform_reveal_astral"] = CreateSweep(.48f, 1180f, 1860f, .36f, .04f, .86f);
+        _cueSamples["transform_sovereign"] = CreateSweep(1.22f, 42f, 560f, .58f, .42f, 1f);
+        _cueSamples["transform_reveal_sovereign"] = CreateSweep(.54f, 210f, 940f, .88f, .28f, 1f);
     }
 
     private float[] CreateSweep(
