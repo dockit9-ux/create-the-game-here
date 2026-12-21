@@ -269,7 +269,7 @@ public partial class CampaignEndingCinematicStage : Control
         }
 
         var clips = animationPlayer.GetAnimationList();
-        if (clips.Count > 0)
+        if (clips.Length > 0)
             animationPlayer.Play(clips[0]);
     }
 
