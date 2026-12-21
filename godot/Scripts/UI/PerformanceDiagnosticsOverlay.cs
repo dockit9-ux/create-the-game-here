@@ -50,14 +50,14 @@ public partial class PerformanceDiagnosticsOverlay : Control
         _panel = new PanelContainer
         {
             Visible = false,
-            CustomMinimumSize = new Vector2(330, 220),
+            CustomMinimumSize = new Vector2(360, 268),
             MouseFilter = MouseFilterEnum.Stop
         };
         _panel.SetAnchorsPreset(LayoutPreset.TopRight);
         _panel.OffsetLeft = -346;
         _panel.OffsetTop = 62;
         _panel.OffsetRight = -16;
-        _panel.OffsetBottom = 288;
+        _panel.OffsetBottom = 336;
         var style = new StyleBoxFlat
         {
             BgColor = new Color(.015f, .025f, .055f, .94f),
@@ -151,6 +151,12 @@ public partial class PerformanceDiagnosticsOverlay : Control
         int poolActive = RuntimeObjectPool.Instance?.ActiveCount ?? 0;
         int poolRetained = RuntimeObjectPool.Instance?.RetainedCount ?? 0;
 
+        string batterySummary = BuildBatterySummary();
+        Node? recorder = GetNodeOrNull<Node>("/root/DeviceAcceptanceRecorder");
+        string sessionLogPath = recorder is null
+            ? "unavailable"
+            : recorder.Get("SessionLogPath").AsString();
+
         _metrics.Text = english
             ? $"FPS: {fps:0.0}  |  Frame: {averageFrameSeconds * 1000:0.00} ms\n" +
               $"CPU process: {processMs:0.00} ms  |  Physics: {physicsMs:0.00} ms\n" +
@@ -160,6 +166,8 @@ public partial class PerformanceDiagnosticsOverlay : Control
               $"Static memory: {ToMegabytes(memoryBytes)}  |  Video memory: {ToMegabytes(videoBytes)}\n" +
               $"Enemies: {enemies}  |  Bosses: {bosses}\n" +
               $"Pool active: {poolActive}  |  retained: {poolRetained}\n" +
+              $"Battery: {batterySummary}\n" +
+              $"Device log: {sessionLogPath}\n" +
               $"Region: {currentRegion}"
             : $"الإطارات: {fps:0.0}  |  زمن الإطار: {averageFrameSeconds * 1000:0.00} ms\n" +
               $"المعالج: {processMs:0.00} ms  |  الفيزياء: {physicsMs:0.00} ms\n" +
@@ -169,7 +177,36 @@ public partial class PerformanceDiagnosticsOverlay : Control
               $"الذاكرة: {ToMegabytes(memoryBytes)}  |  ذاكرة الفيديو: {ToMegabytes(videoBytes)}\n" +
               $"الأعداء: {enemies}  |  الزعماء: {bosses}\n" +
               $"Pool active: {poolActive}  |  retained: {poolRetained}\n" +
+              $"البطارية: {batterySummary}\n" +
+              $"سجل الجهاز: {sessionLogPath}\n" +
               $"المنطقة: {currentRegion}";
+    }
+
+    private string BuildBatterySummary()
+    {
+        Node? telemetry = GetNodeOrNull<Node>("/root/AndroidDeviceTelemetry");
+        if (telemetry is null)
+            return LocaleService.Instance.IsRtl ? "غير متاح" : "unavailable";
+
+        Variant snapshotVariant = telemetry.Call("get_snapshot");
+        if (snapshotVariant.VariantType != Variant.Type.Dictionary)
+            return LocaleService.Instance.IsRtl ? "غير متاح" : "unavailable";
+
+        Godot.Collections.Dictionary snapshot = snapshotVariant.AsGodotDictionary();
+        double percent = snapshot.ContainsKey("battery_percent")
+            ? snapshot["battery_percent"].AsDouble() : -1;
+        double temperature = snapshot.ContainsKey("battery_temp_c")
+            ? snapshot["battery_temp_c"].AsDouble() : -1;
+        string thermal = snapshot.ContainsKey("thermal_status_label")
+            ? snapshot["thermal_status_label"].AsString() : "unavailable";
+
+        string percentText = percent >= 0
+            ? $"{percent:0}%" : (LocaleService.Instance.IsRtl ? "غير متاح" : "n/a");
+        string temperatureText = temperature >= 0
+            ? $"{temperature:0.0}°C" : (LocaleService.Instance.IsRtl ? "غير متاح" : "n/a");
+        return LocaleService.Instance.IsRtl
+            ? $"{percentText} | حرارة البطارية {temperatureText} | حراري {thermal}"
+            : $"{percentText} | battery {temperatureText} | thermal {thermal}";
     }
 
     private static string ToMegabytes(double bytes) =>

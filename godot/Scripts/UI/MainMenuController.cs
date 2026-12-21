@@ -271,8 +271,8 @@ public partial class MainMenuController : Control
                 GameState.Instance.ShadowDistance = (float)value;
                 ApplyPerformanceSettings();
             });
-        AddSlider(column!, LocaleService.Instance.IsRtl ? "معدل الإطارات المستهدف" : "Target frame rate",
-            30, 60, 30, GameState.Instance.TargetFrameRate,
+        AddSlider(column!, LocaleService.Instance.IsRtl ? "معدل الإطارات المستهدف (30 / 60 / 90 / 120)" : "Target frame rate (30 / 60 / 90 / 120)",
+            30, 120, 30, GameState.Instance.TargetFrameRate,
             value =>
             {
                 GameState.Instance.TargetFrameRate = (int)value;
