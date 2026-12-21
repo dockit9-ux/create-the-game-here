@@ -125,3 +125,25 @@ def test_regional_gates_require_previous_boss_defeat_and_recorded_main_story_dec
     assert "missingBossStaysLocked" in runner
     assert "missingDecisionStaysLocked" in runner
     assert "bothStoryAndBossUnlock" in runner
+
+def test_runtime_campaign_walkthrough_opens_each_chapter_only_after_boss_and_decision_then_restores_snapshots():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    start = runner.index("private bool TestEndToEndCampaignChapterProgression()")
+    end = runner.index("private static bool TestCampaignChoiceRoutes()", start)
+    method = runner[start:end]
+    assert "WorldSnapshot originalWorld = world.Capture()" in method
+    assert "QuestSnapshot originalQuests = quests.Capture()" in method
+    assert "PlayerSnapshot originalPlayer = state.Capture()" in method
+    assert "world.CanEnterRegion(\"verdant_reach\")" in method
+    assert "foreach (RegionGateDefinition gate in RegionGateCatalog.Gates)" in method
+    assert "lockedBeforeBoss" in method
+    assert "lockedBeforeDecision" in method
+    assert "quests.NotifyStoryChoiceRecorded(choice.Id, choice.First.Id)" in method
+    assert "openedAfterBothRequirements" in method
+    assert 'choice.Id == "choice.citadel.erased_names"' in method
+    assert "ending.Route == CampaignEndingRoute.Restoration" in method
+    assert "recap.Count == 5" in method
+    assert "quests.Restore(originalQuests)" in method
+    assert "world.Restore(originalWorld)" in method
+    assert "state.Restore(originalPlayer)" in method
+    assert 'TestEndToEndCampaignChapterProgression()' in runner
