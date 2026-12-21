@@ -424,7 +424,7 @@ public partial class TestRunner : Node
             "four_transformations_use_distinct_blender_authored_entry_and_reveal_clips_and_camera_energy_profiles");
         Check(AudioManager.Instance is not null &&
             AudioManager.Instance.HasProceduralAudio &&
-            AudioManager.Instance.AvailableCueCount == 19 &&
+            AudioManager.Instance.AvailableCueCount == 29 &&
             AudioManager.IsSupportedCue("transformation") &&
             AudioManager.IsSupportedCue("boss_telegraph") &&
             AudioManager.GetTransformationCueId("rift_awakening") == "transform_rift_awakening" &&
@@ -433,7 +433,7 @@ public partial class TestRunner : Node
             AudioManager.GetTransformationCueId("rift_sovereign") == "transform_sovereign" &&
             new[] { "transform_rift_awakening", "transform_wildheart", "transform_astral", "transform_sovereign" }
                 .All(AudioManager.IsSupportedCue),
-            "original_procedural_audio_engine_builds_adaptive_score_and_nineteen_event_cues_including_four_distinct_transformation_motifs");
+            "original_procedural_audio_engine_builds_adaptive_score_and_twenty_nine_event_cues_including_four_distinct_transformation_motifs");
         Check(new[] { "menu", "opening", "explore", "dialogue", "combat", "boss", "transformation" }
             .All(AudioManager.IsSupportedMusicState),
             "adaptive_music_supports_every_presentation_and_gameplay_state");
