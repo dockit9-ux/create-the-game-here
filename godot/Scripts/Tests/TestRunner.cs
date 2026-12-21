@@ -18,6 +18,42 @@ public partial class TestRunner : Node
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        string[] transformationFormIds =
+        [
+            "rift_awakening",
+            "wildheart_ascension",
+            "astral_ascendant",
+            "rift_sovereign"
+        ];
+        bool transformationScriptsValid =
+            TransformationDialogueCatalog.Validate(out string transformationDialogueFailure) &&
+            transformationFormIds.All(formId =>
+            {
+                IReadOnlyList<TransformationSubtitleLine> lines =
+                    TransformationDialogueCatalog.GetLines(formId);
+                return lines.Count == 3 &&
+                    lines.All(line =>
+                        line.StartSeconds >= 0f &&
+                        line.HoldSeconds >= .25f &&
+                        !string.IsNullOrWhiteSpace(line.SpeakerArabic) &&
+                        !string.IsNullOrWhiteSpace(line.SpeakerEnglish) &&
+                        !string.IsNullOrWhiteSpace(line.TextArabic) &&
+                        !string.IsNullOrWhiteSpace(line.TextEnglish)) &&
+                    lines[0].StartSeconds < lines[1].StartSeconds &&
+                    lines[1].StartSeconds < lines[2].StartSeconds;
+            });
+        Check(transformationScriptsValid,
+            "all_four_transformations_have_valid_timed_arabic_and_english_cinematic_dialogue");
+        if (!transformationScriptsValid)
+            GD.PushError("[EOTR][CINEMATIC] " + transformationDialogueFailure);
+
+        bool transformationCueLibraryValid = transformationFormIds.All(formId =>
+            AudioManager.Instance.HasCue(AudioManager.ResolveTransformationCueId(formId, reveal: false)) &&
+            AudioManager.Instance.HasCue(AudioManager.ResolveTransformationCueId(formId, reveal: true)));
+        Check(transformationCueLibraryValid,
+            "all_four_transformations_have_distinct_original_start_and_reveal_sound_cues");
+
+
         Check(await TestNavigationMeshBakingAndPathfinding(),
             "navigation_mesh_bakes_static_geometry_and_returns_a_valid_cross_region_path");
 
