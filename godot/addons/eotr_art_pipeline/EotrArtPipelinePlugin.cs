@@ -555,8 +555,15 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             $"Weapon_{token}_Light_1", $"Weapon_{token}_Light_2",
             $"Weapon_{token}_Light_3", $"Weapon_{token}_Heavy"
         }).ToArray();
+        string[] formCinematicClips =
+        [
+            "Transform_RiftAwakening_Entry", "Transform_RiftAwakening_Reveal",
+            "Transform_WildheartAscension_Entry", "Transform_WildheartAscension_Reveal",
+            "Transform_AstralAscendant_Entry", "Transform_AstralAscendant_Reveal",
+            "Transform_RiftSovereign_Entry", "Transform_RiftSovereign_Reveal"
+        ];
         if (requireWeaponMoveset)
-            required = required.Concat(weaponMovesetClips).ToArray();
+            required = required.Concat(weaponMovesetClips).Concat(formCinematicClips).ToArray();
 
         bool valid = hasSkin && skeleton is not null && skeleton.GetBoneCount() >= 18 &&
             required.All(name => clipNames.Contains(name, StringComparer.OrdinalIgnoreCase));
