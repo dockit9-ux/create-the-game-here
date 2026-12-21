@@ -405,17 +405,17 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs",
-          "status": "accepted",
+          "status": "ported_pending_engine_verification",
           "godot_targets": [
             "godot/Scripts/Systems/QuestService.cs"
           ],
-          "parity_note": "Accepted after Godot 4.8 Mono runtime coverage proved quest acceptance, multi-objective signal progression, automatic one-time rewards, duplicate-completion rejection, snapshot/save restoration, duplicate legacy-record handling, and Arabic/English journal rendering of titles, descriptions and objectives.",
-          "next_action": "No further action for this source file; the remaining quest campaign, progression, world-event and save modules stay independently tracked.",
+          "parity_note": "Quest lifecycle, objectives, rewards and persistence are ported and tested. The journal is being completed against Unity's exact content contract; a missing quest-level description was identified and fixed, and requires a green runtime run before acceptance.",
+          "next_action": "Verify Arabic and English journal title, description, objective text/progress, empty-state and completed-state output in Godot 4.8 runtime; source comparison exposed a missing quest-level description in the current Godot journal, now fixed and awaiting engine CI.",
           "evidence": [
             "godot/Scripts/Systems/QuestService.cs: Accept, AddProgressBySignal, ClaimReward, Capture, Restore and GetJournalLines",
-            "godot/Scripts/Tests/TestRunner.cs: quest_accept, multi_objective_completion_auto_claims_and_persists_completed_quest, unity_quest_log_journal_renders_arabic_and_english_titles_descriptions_and_objectives",
-            "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_rejects_a_second_manual_reward_claim, completed_quest_cannot_repeat, worker_thread_autosave_serializes_off_thread_and_roundtrips_a_checksum_verified_slot",
-            "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs and QuestLog.cs source comparison"
+            "godot/Scripts/Tests/TestRunner.cs: quest_accept, multi_objective_completion_auto_claims_and_persists_completed_quest and bilingual journal acceptance",
+            "godot/Scripts/Tests/TestRunner.cs: worker_thread_autosave_serializes_off_thread_and_roundtrips_a_checksum_verified_slot",
+            "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs: GetJournalLines includes title, quest description and objective progress"
           ]
         },
         {

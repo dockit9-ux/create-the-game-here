@@ -43,3 +43,14 @@ def test_quest_definition_and_journal_preserve_unity_configuration_contract():
     assert "GetJournalLines()" in quest_log
     assert "DisplayTitle" in quest_log and "DisplayDescription" in quest_log
     assert "ProgressChanged" in quest_log
+
+
+def test_godot_quest_journal_includes_the_unity_description_and_progress_lines():
+    service = read("godot/Scripts/Systems/QuestService.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    unity = read("Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs")
+    assert 'lines.Add(english ? definition.DescriptionEn : definition.DescriptionAr);' in service
+    assert 'lines.Add($"  • {description} ({value}/{objective.RequiredCount})");' in service
+    assert 'lines.Add(string.Empty);' in service
+    assert 'lines.Add(definition.DisplayDescription);' in unity
+    assert 'unity_quest_log_journal_renders_arabic_and_english_titles_descriptions_and_objectives' in runner

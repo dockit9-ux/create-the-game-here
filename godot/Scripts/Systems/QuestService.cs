@@ -226,12 +226,14 @@ public partial class QuestService : Node
         {
             if (!GameCatalog.Quests.TryGetValue(questId, out QuestDefinition? definition)) continue;
             lines.Add(english ? definition.NameEn : definition.NameAr);
+            lines.Add(english ? definition.DescriptionEn : definition.DescriptionAr);
             foreach (QuestObjectiveDefinition objective in definition.Objectives)
             {
                 int value = progress.ObjectiveProgress.GetValueOrDefault(objective.Id);
                 string description = english ? objective.DescriptionEn : objective.DescriptionAr;
-                lines.Add($"  {description} ({value}/{objective.RequiredCount})");
+                lines.Add($"  • {description} ({value}/{objective.RequiredCount})");
             }
+            lines.Add(string.Empty);
             if (progress.Completed) lines.Add(english ? "  Reward ready" : "  المكافأة جاهزة");
         }
         if (StoryChoices.Count > 0)

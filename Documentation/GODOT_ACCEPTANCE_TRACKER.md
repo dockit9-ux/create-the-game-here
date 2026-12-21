@@ -372,3 +372,9 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 
 - Unity `QuestDefinition.cs` and `QuestLog.cs` have been promoted from pending to accepted only after adding Godot runtime assertions for bilingual multi-objective definitions, invalid/null objective filtering, minimum goal counts, reward normalization, Arabic/English journal lines, multi-signal completion, one-time rewards and legacy save recovery.
 - This closes two source-parity rows only. It does not claim the whole narrative, complete campaign, all 86 Unity runtime files, all nine Editor tools or the final release gate is complete.
+
+
+## Quest journal source-parity correction — December 21, 2026
+
+- A bilingual journal runtime assertion found that the Godot implementation omitted each quest's general description. The code now includes title, quest description, objective text/progress and separators in Arabic or English.
+- Quest definition parity is accepted. QuestLog parity remains pending until the engine test verifies the correction; the other quest lifecycle/save checks remain in place.

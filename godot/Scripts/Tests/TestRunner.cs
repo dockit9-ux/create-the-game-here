@@ -2125,10 +2125,14 @@ public partial class TestRunner : Node
         IReadOnlyList<string> englishQuestJournal = QuestService.Instance.GetJournalLines(english: true);
         Check(arabicQuestJournal.Contains(firstEchoesDefinition.NameAr) &&
             arabicQuestJournal.Contains(firstEchoesDefinition.DescriptionAr) &&
-            arabicQuestJournal.Contains(firstEchoesDefinition.Objectives[0].DescriptionAr) &&
+            arabicQuestJournal.Any(line => line.Contains(
+                firstEchoesDefinition.Objectives[0].DescriptionAr, StringComparison.Ordinal) &&
+                line.Contains("(0/2)", StringComparison.Ordinal)) &&
             englishQuestJournal.Contains(firstEchoesDefinition.NameEn) &&
             englishQuestJournal.Contains(firstEchoesDefinition.DescriptionEn) &&
-            englishQuestJournal.Contains(firstEchoesDefinition.Objectives[0].DescriptionEn),
+            englishQuestJournal.Any(line => line.Contains(
+                firstEchoesDefinition.Objectives[0].DescriptionEn, StringComparison.Ordinal) &&
+                line.Contains("(0/2)", StringComparison.Ordinal)),
             "unity_quest_log_journal_renders_arabic_and_english_titles_descriptions_and_objectives");
         Check(QuestService.Instance.AddProgressBySignal("combat.enemy_defeated") == 1,
             "quest_first_objective_signal");
