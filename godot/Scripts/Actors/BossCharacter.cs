@@ -274,20 +274,6 @@ public partial class BossCharacter : EnemyCharacter
             $"cooldown={_campaignAttackCooldownMultiplier:F2}.");
     }
 
-    public override void ApplyStagger(float duration)
-    {
-        if (_isCampaignSealed)
-            return;
-        base.ApplyStagger(duration);
-    }
-
-    public override void TakeDamage(float amount, Vector3 sourcePosition)
-    {
-        if (_isCampaignSealed)
-            return;
-        base.TakeDamage(amount, sourcePosition);
-    }
-
     private void AnnounceReady()
     {
         if (_announcedReady || _isCampaignSealed ||
@@ -534,7 +520,7 @@ public partial class BossCharacter : EnemyCharacter
 
     public override void ApplyStagger(float duration)
     {
-        if (IsDefeated || duration <= 0) return;
+        if (_isCampaignSealed || IsDefeated || duration <= 0) return;
         _pendingPattern = null;
         ClearTelegraph();
         base.ApplyStagger(duration);
@@ -542,7 +528,7 @@ public partial class BossCharacter : EnemyCharacter
 
     public override void TakeDamage(float amount, Vector3 sourcePosition)
     {
-        if (IsDefeated) return;
+        if (_isCampaignSealed || IsDefeated) return;
         base.TakeDamage(amount, sourcePosition);
         if (Health <= 0 || _definition is null) return;
 
