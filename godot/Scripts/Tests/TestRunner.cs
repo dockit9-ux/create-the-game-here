@@ -509,17 +509,25 @@ public partial class TestRunner : Node
             heroAnimationGraphHasGroundAirBlend && heroAnimationGraphHasActionOverlay,
             "hero_animation_tree_builds_ground_air_blends_and_transient_action_overlay");
 
-        Check(Actors.HeroFootIkController.HasRequiredLegBones(
+        Check(Actors.HeroProceduralIkController.HasRequiredLegBones(
             ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
              "RightUpperLeg", "RightLowerLeg", "RightFoot"]) &&
-            !Actors.HeroFootIkController.HasRequiredLegBones(
+            !Actors.HeroProceduralIkController.HasRequiredLegBones(
                 ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot"]),
-            "hero_terrain_foot_ik_requires_both_two_bone_leg_chains");
+            "hero_unified_procedural_ik_requires_both_two_bone_leg_chains");
         Check(Actors.HeroProceduralIkController.HasRequiredSupportBones(
             ["LeftUpperArm", "LeftLowerArm", "LeftHand", "RightHand"]) &&
             !Actors.HeroProceduralIkController.HasRequiredSupportBones(
                 ["LeftUpperArm", "LeftLowerArm", "LeftHand"]),
-            "hero_weapon_support_ik_requires_complete_off_hand_chain");
+            "hero_unified_procedural_ik_requires_complete_off_hand_chain");
+        Check(Actors.HeroProceduralIkController.HasRequiredHumanoidBones(
+            ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+             "RightUpperLeg", "RightLowerLeg", "RightFoot",
+             "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightHand"]) &&
+            !Actors.HeroProceduralIkController.HasRequiredHumanoidBones(
+                ["LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+                 "RightUpperLeg", "RightLowerLeg", "RightFoot"]),
+            "hero_unified_procedural_ik_requires_complete_humanoid_rig");
 
         string[] weaponAnimationStyles =
             ["single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"];
