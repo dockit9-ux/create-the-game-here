@@ -44,6 +44,8 @@ public partial class AudioManager : Node
         "critical", "dodge", "parry", "ability", "transformation",
         "transform_rift_awakening", "transform_wildheart", "transform_astral",
         "transform_sovereign",
+        "transform_reveal_rift_awakening", "transform_reveal_wildheart",
+        "transform_reveal_astral", "transform_reveal_sovereign",
         "dual_blades_light", "dual_blades_heavy",
         "greatsword_light", "greatsword_heavy",
         "spear_thrust", "spear_heavy",
@@ -368,6 +370,18 @@ public partial class AudioManager : Node
         _ => "transform_rift_awakening"
     };
 
+    public bool PlayTransformationRevealCue(string formId)
+    {
+        string cue = formId switch
+        {
+            "wildheart_ascension" => "transform_reveal_wildheart",
+            "astral_ascendant" => "transform_reveal_astral",
+            "rift_sovereign" => "transform_reveal_sovereign",
+            _ => "transform_reveal_rift_awakening"
+        };
+        return PlayOneShot(cue, .92f);
+    }
+
     public void BeginTransformationCinematic(string formId, float seconds = 7f)
     {
         if (_scoreState != ScoreState.Transformation)
@@ -674,6 +688,10 @@ public partial class AudioManager : Node
         _cueSamples["transform_wildheart"] = CreateSweep(1.24f, 48f, 430f, .84f, .42f, .96f);
         _cueSamples["transform_astral"] = CreateSweep(1.18f, 360f, 1680f, .31f, .07f, .78f);
         _cueSamples["transform_sovereign"] = CreateSweep(1.48f, 34f, 940f, .88f, .36f, 1f);
+        _cueSamples["transform_reveal_rift_awakening"] = CreateSweep(.42f, 780f, 1480f, .42f, .12f, .80f);
+        _cueSamples["transform_reveal_wildheart"] = CreateSweep(.46f, 360f, 980f, .54f, .18f, .88f);
+        _cueSamples["transform_reveal_astral"] = CreateSweep(.48f, 1220f, 1880f, .36f, .04f, .86f);
+        _cueSamples["transform_reveal_sovereign"] = CreateSweep(.56f, 190f, 920f, .88f, .28f, 1f);
         _cueSamples["quest_complete"] = CreateSweep(.62f, 440f, 990f, .34f, .015f, .8f);
         _cueSamples["chest_open"] = CreateSweep(.36f, 390f, 1280f, .22f, .08f, .74f);
         _cueSamples["enemy_death"] = CreateSweep(.27f, 180f, 58f, .3f, .38f, .76f);
