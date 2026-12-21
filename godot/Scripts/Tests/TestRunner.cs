@@ -4513,11 +4513,8 @@ public partial class TestRunner : Node
             AddChild(boss);
 
             float sealedHealth = boss.Health;
-            bool sealVisible = boss.GetNodeOrNull<Node3D>(
-                "RiftSovereignCampaignSeal") is
-                {
-                    IsInsideTree: true
-                } seal &&
+            Node3D? seal = boss.GetNodeOrNull<Node3D>("RiftSovereignCampaignSeal");
+            bool sealVisible = seal is not null && seal.IsInsideTree() &&
                 seal.GetNodeOrNull<MeshInstance3D>("SovereignSealOuterRing")?.Mesh is TorusMesh &&
                 seal.GetNodeOrNull<MeshInstance3D>("SovereignSealInnerRing")?.Mesh is TorusMesh &&
                 seal.GetNodeOrNull<Label3D>("SovereignSealRequirement") is not null;
