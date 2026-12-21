@@ -4322,16 +4322,34 @@ public partial class TestRunner : Node
         }
 
         bool hasSpatialLod0 = World.RegionSceneCatalog.HasSpatialChunks(regionId);
+        Node? runtimeInstance = packed.Instantiate();
+        bool collisionBodiesIndependentOfHiddenMeshes =
+            runtimeInstance is not null &&
+            FindDescendants<StaticBody3D>(runtimeInstance).All(body =>
+            {
+                Node? ancestor = body.GetParent();
+                while (ancestor is not null && ancestor != runtimeInstance)
+                {
+                    if (ancestor is MeshInstance3D)
+                        return false;
+                    ancestor = ancestor.GetParent();
+                }
+                return true;
+            });
+        runtimeInstance?.Free();
+
         bool lod0Accepted = streamedLod0Expected
             ? !lod0 && hasSpatialLod0
             : lod0 && !hasSpatialLod0;
         GD.Print($"[EOTR][DERIVED_REGION] {regionId}: nodes={state.GetNodeCount()}, " +
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, " +
-            $"collisionShapes={collisionShapeCount}, residentLod0={lod0}, " +
+            $"collisionShapes={collisionShapeCount}, collisionBodiesIndependent={collisionBodiesIndependentOfHiddenMeshes}, " +
+            $"residentLod0={lod0}, " +
             $"residentLod1={lod1}, residentLod2={lod2}, streamedLod0={hasSpatialLod0}");
 
         return geometryCount >= (streamedLod0Expected ? 3 : 4) &&
             staticBodyCount > 0 && collisionShapeCount > 0 &&
+            collisionBodiesIndependentOfHiddenMeshes &&
             lod0Accepted && lod1 && lod2;
     }
 

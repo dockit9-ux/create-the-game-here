@@ -763,10 +763,25 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (mesh.Mesh is null)
                 continue;
 
-            bool existingCollider = FindDescendants<CollisionShape3D>(mesh)
-                .Any(shape => shape.Shape is not null);
-            if (existingCollider)
+            bool postImportedCollisionExists = mesh.HasMeta("eotr_collision_generated");
+            StaticBody3D[] nestedBodies = FindDescendants<StaticBody3D>(mesh)
+                .Where(body => FindDescendants<CollisionShape3D>(body)
+                    .Any(shape => shape.Shape is not null))
+                .ToArray();
+            if (postImportedCollisionExists || nestedBodies.Length > 0)
             {
+                // Preserve existing source collision, but detach nested bodies from
+                // the hidden render mesh so NavigationMesh can parse them reliably.
+                foreach (StaticBody3D nestedBody in nestedBodies)
+                {
+                    if (nestedBody.GetParent() is null)
+                        continue;
+                    Transform3D relative = GetTransformRelativeToRoot(nestedBody, sceneOwner);
+                    nestedBody.Reparent(sceneOwner, keepGlobalTransform: false);
+                    nestedBody.Transform = relative;
+                    SetOwnerRecursively(nestedBody, sceneOwner);
+                    nestedBody.SetMeta("eotr_navigation_collision_source", true);
+                }
                 mesh.Visible = false;
                 createdOrPreserved++;
                 continue;
@@ -788,15 +803,34 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 Shape = shapeResource
             };
 
-            mesh.AddChild(body);
+            body.Transform = GetTransformRelativeToRoot(mesh, sceneOwner);
+            sceneOwner.AddChild(body);
             body.AddChild(collision);
             SetOwnerRecursively(body, sceneOwner);
+            body.SetMeta("eotr_navigation_collision_source", true);
             mesh.Visible = false;
             createdOrPreserved++;
         }
 
         GD.Print($"[EOTR][ART] Authored derived region scene contains {createdOrPreserved} original terrain collision shapes.");
         return createdOrPreserved;
+    }
+
+    private static Transform3D GetTransformRelativeToRoot(Node3D node, Node root)
+    {
+        Transform3D relative = node.Transform;
+        Node? parent = node.GetParent();
+        while (parent is not null && parent != root)
+        {
+            if (parent is Node3D parent3D)
+                relative = parent3D.Transform * relative;
+            parent = parent.GetParent();
+        }
+
+        if (parent != root)
+            throw new InvalidOperationException(
+                $"Terrain collision node '{node.Name}' is not a descendant of the derived scene root.");
+        return relative;
     }
 
     private static bool TryLoadOriginalScene(string path, out PackedScene? packed)

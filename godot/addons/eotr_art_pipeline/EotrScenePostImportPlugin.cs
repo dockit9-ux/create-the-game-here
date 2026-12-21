@@ -915,12 +915,25 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 regionArchitectureMinimum);
             // Nodes created by an import post-processor are not serialized into
             // the imported PackedScene unless their Owner is set to the scene root.
+            if (root is not Node3D sceneRoot)
+            {
+                body.Free();
+                shape.Free();
+                GD.PushError("EOTR terrain collision root must be Node3D so static colliders can be kept outside hidden render meshes.");
+                continue;
+            }
+
             if (mesh.Owner is null)
                 mesh.Owner = root;
-            mesh.AddChild(body);
+            // Keep navigation/physics geometry independent from the render mesh.
+            // The visual FBX node is hidden below; a StaticBody3D nested beneath
+            // that hidden MeshInstance is not a reliable NavigationMesh source.
+            body.Transform = GetTransformRelativeToRoot(mesh, root);
+            root.AddChild(body);
             body.Owner = root;
             body.AddChild(shape);
             shape.Owner = root;
+            body.SetMeta("eotr_navigation_collision_source", true);
             mesh.Visible = false;
             mesh.SetMeta("eotr_collision_generated", true);
             generated++;
@@ -955,6 +968,23 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 $"[EOTR][IMPORT] Original terrain collision created {generated} static trimesh collider(s); " +
                 $"regional architecture={regionArchitectureComponents}/{regionArchitectureMinimum}, " +
                 $"legacy Drowned Mire hut components={mireArchitectureComponents}.");
+    }
+
+    private static Transform3D GetTransformRelativeToRoot(Node3D node, Node root)
+    {
+        Transform3D relative = node.Transform;
+        Node? parent = node.GetParent();
+        while (parent is not null && parent != root)
+        {
+            if (parent is Node3D parent3D)
+                relative = parent3D.Transform * relative;
+            parent = parent.GetParent();
+        }
+
+        if (parent != root)
+            throw new InvalidOperationException(
+                $"Terrain collision node '{node.GetPath()}' is not a descendant of the imported scene root.");
+        return relative;
     }
 
     private static int ReadRegionArchitectureCollisionCount(Node root)

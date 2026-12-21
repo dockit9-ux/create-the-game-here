@@ -10,6 +10,19 @@ def read(relative):
 
 
 class MobileVisualPipelineTests(unittest.TestCase):
+    def test_terrain_collision_bodies_are_independent_of_hidden_render_meshes(self):
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        runtime = read("godot/Scripts/Tests/TestRunner.cs")
+        for source in (importer, plugin):
+            self.assertIn("GetTransformRelativeToRoot(mesh", source)
+            self.assertIn("eotr_navigation_collision_source", source)
+            self.assertIn("root.AddChild(body)", source) if source is importer else self.assertIn("sceneOwner.AddChild(body)", source)
+            self.assertNotIn("mesh.AddChild(body)", source)
+        self.assertIn("collisionBodiesIndependentOfHiddenMeshes", runtime)
+        self.assertIn("ancestor is MeshInstance3D", runtime)
+
+
     def test_regenerated_hero_fbx_manifest_contains_full_body_facial_and_weapon_animation_suites(self):
         manifest = json.loads(read("godot/art/EOTR_Godot_Art_Manifest.json"))
         heroes = [item for item in manifest["assets"] if item.get("type") == "skinned-character"]
