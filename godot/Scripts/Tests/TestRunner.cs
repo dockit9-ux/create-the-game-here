@@ -1445,6 +1445,14 @@ public partial class TestRunner : Node
                 "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn",
                 "verdant_reach", streamedLod0Expected: false),
             "generated_verdant_scene_keeps_resident_lod0_lod1_lod2_and_original_collision");
+        WeaponDefinition defaultTimingWeapon = GameCatalog.Weapons["weapon.training_sword"];
+        Check(Mathf.IsEqualApprox(defaultTimingWeapon.LightWindup, .12f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.HeavyWindup, .28f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.LightActive, .13f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.HeavyActive, .18f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.LightRecovery, .34f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.HeavyRecovery, .62f),
+            "unity_weapon_definition_uses_original_default_attack_timing_values");
         WeaponDefinition safeWeapon = WeaponDefinition.CreateSafe(
             "weapon.test", "رمح اختبار", "Test Spear", "spear",
             -1f, -2f, 0f, 0f, -5f, -10, 0,
