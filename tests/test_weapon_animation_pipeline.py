@@ -115,6 +115,10 @@ class WeaponAnimationPipelineTests(unittest.TestCase):
         self.assertIn("_footIk = new HeroFootIkController",player)
         self.assertIn("_footIk?.BindModel(model, this)",player)
         self.assertIn("_footIk?.Unbind()",player)
+        self.assertIn("public int ActiveModifierCount",foot)
+        self.assertIn("grounded ? InfluenceOnGround : 0f",foot)
+        self.assertIn("normal.Dot(up) < .42f",foot)
+        self.assertIn("query.Exclude = excluded",foot)
 
     def test_ci_generates_checks_and_copies_additive_movesets(self):
         workflow=(ROOT/".github/workflows/blender-region-expansion.yml").read_text()
