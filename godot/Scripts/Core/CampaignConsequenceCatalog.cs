@@ -107,6 +107,32 @@ public static class CampaignConsequenceCatalog
             : "لم تكتمل قرارات المناطق الخمسة بعد. لا يمكن تحديد مسار النهاية حتى الآن."
     };
 
+    /// <summary>
+    /// Returns the five permanent player decisions in campaign order. The ending
+    /// screen uses these lines so the epilogue reflects the actual saved choices,
+    /// not only the aggregate route classification.
+    /// </summary>
+    public static IReadOnlyList<string> GetDecisionRecapLines(
+        IReadOnlyDictionary<string, string> recordedChoices,
+        bool english)
+    {
+        var lines = new List<string>(NarrativeChoiceCatalog.Choices.Count);
+        foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
+        {
+            if (!recordedChoices.TryGetValue(choice.Id, out string? optionId) ||
+                !NarrativeChoiceCatalog.TryResolveOption(
+                    choice.Id, optionId, out _, out NarrativeChoiceOption? option) ||
+                option is null)
+                continue;
+
+            string choiceName = english ? choice.NameEn : choice.NameAr;
+            string optionLabel = english ? option.LabelEn : option.LabelAr;
+            lines.Add(choiceName + ": " + optionLabel);
+        }
+
+        return lines.AsReadOnly();
+    }
+
     public static string GetJournalSummary(CampaignConsequenceOutcome outcome, bool english)
     {
         string counts = english
