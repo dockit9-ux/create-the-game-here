@@ -3391,13 +3391,9 @@ public partial class TestRunner : Node
                         // AnimationMixer -> SkeletonModifier ordering remain intact.
                         // Freeze only the driver's moving-pole update while the solver
                         // is measured, avoiding a test-only pole chase.
-                        AnimationTree? handIkProbeTree = FindDescendants<AnimationTree>(heroRoot)
-                            .FirstOrDefault();
-                        bool previousAnimationTreeActive = handIkProbeTree?.Active ?? false;
-                        if (handIkProbeTree is not null)
-                            handIkProbeTree.Active = false;
-                        // Freeze only animation writes while the native SkeletonModifier3D
-                        // solver remains active; sample the same pose for every test frame.
+                        // Leave the real AnimationTree and driver update loop active:
+                        // this acceptance probe must exercise the production moving pole
+                        // logic and native TwoBoneIK3D together, not a frozen test rig.
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         int leftShoulderBone = heroSkeleton.FindBone("LeftUpperArm");
@@ -3499,8 +3495,6 @@ public partial class TestRunner : Node
                         bool dialogueWeightsRestored = dialogueIkRestored &&
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
-                        if (handIkProbeTree is not null)
-                            handIkProbeTree.Active = previousAnimationTreeActive;
                         animationDriver.PlayLocomotionClip("Idle");
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
