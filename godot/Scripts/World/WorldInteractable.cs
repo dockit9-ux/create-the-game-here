@@ -420,14 +420,28 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                     : $"الممر مختوم — اهزم {bossName} أولاً";
             }
 
-            if (!QuestService.Instance.StoryChoices.ContainsKey(gate.RequiredChoiceId) &&
-                NarrativeChoiceCatalog.TryGet(gate.RequiredChoiceId, out NarrativeChoiceDefinition? choice) &&
+            if (NarrativeChoiceCatalog.TryGet(
+                gate.RequiredChoiceId, out NarrativeChoiceDefinition? choice) &&
                 choice is not null)
             {
-                string choiceName = english ? choice.NameEn : choice.NameAr;
-                return english
-                    ? $"Speak with the regional guide and decide: {choiceName}"
-                    : $"تحدث مع دليل المنطقة وسجّل قرارك: {choiceName}";
+                if (!QuestService.Instance.CompletedQuests.Contains(choice.UnlockQuestId) &&
+                    GameCatalog.Quests.TryGetValue(
+                        choice.UnlockQuestId, out QuestDefinition? requiredQuest) &&
+                    requiredQuest is not null)
+                {
+                    string questName = english ? requiredQuest.NameEn : requiredQuest.NameAr;
+                    return english
+                        ? $"Complete the main quest first: {questName}"
+                        : $"أكمل المهمة الرئيسية أولاً: {questName}";
+                }
+
+                if (!QuestService.Instance.StoryChoices.ContainsKey(gate.RequiredChoiceId))
+                {
+                    string choiceName = english ? choice.NameEn : choice.NameAr;
+                    return english
+                        ? $"Speak with the regional guide and decide: {choiceName}"
+                        : $"تحدث مع دليل المنطقة وسجّل قرارك: {choiceName}";
+                }
             }
         }
 
