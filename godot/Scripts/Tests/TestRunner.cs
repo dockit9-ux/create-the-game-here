@@ -4639,6 +4639,10 @@ public partial class TestRunner : Node
             // Stage the first four valid chapter choices, but deliberately leave
             // the Citadel's "erased names" decision unresolved.
             var stagedChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+            quests.CompletedQuests = NarrativeChoiceCatalog.Choices
+                .Where(choice => choice.Id != "choice.citadel.erased_names")
+                .Select(choice => choice.UnlockQuestId)
+                .ToHashSet(StringComparer.Ordinal);
             foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
             {
                 if (choice.Id == "choice.citadel.erased_names")
@@ -4690,6 +4694,8 @@ public partial class TestRunner : Node
 
             NarrativeChoiceDefinition finalChoice = NarrativeChoiceCatalog.Choices
                 .Single(choice => choice.Id == "choice.citadel.erased_names");
+            bool stillSealedWithoutFifthQuest = !quests.HasAllCompletedCampaignDecisions;
+            quests.CompletedQuests.Add(finalChoice.UnlockQuestId);
             quests.StoryChoices[finalChoice.Id] = finalChoice.First.Id;
             bool published = quests.NotifyStoryChoiceRecorded(
                 finalChoice.Id, finalChoice.First.Id);
@@ -4700,14 +4706,15 @@ public partial class TestRunner : Node
                 boss.IsInGroup("bosses") &&
                 boss.CollisionLayer > 0 &&
                 boss.CollisionMask > 0 &&
+                quests.HasAllCompletedCampaignDecisions &&
                 boss.CampaignRoute == CampaignEndingRoute.Restoration &&
                 Math.Abs(boss.CampaignProfile.HealthMultiplier - .94f) < .001f &&
                 Math.Abs(boss.CampaignProfile.DamageMultiplier - .88f) < .001f &&
                 Math.Abs(boss.MaxHealth - boss.Definition!.Health * .94f) < .01f &&
                 readyEvents == 1;
 
-            Check(sealedCorrectly && sealedBossCannotBeDamaged,
-                "rift_sovereign_is_visible_under_a_campaign_seal_but_cannot_be_targeted_or_damaged_before_choice_five");
+            Check(sealedCorrectly && sealedBossCannotBeDamaged && stillSealedWithoutFifthQuest,
+                "rift_sovereign_is_sealed_until_the_fifth_chapter_quest_and_choice_are_both_complete");
             Check(awakenedWithRestorationRoute,
                 "recording_the_citadel_choice_removes_the_seal_restores_boss_collision_and_applies_the_five_choice_restoration_profile");
 
@@ -5688,13 +5695,27 @@ public partial class TestRunner : Node
                 choice => choice.Id,
                 choice => choice.First.Id,
                 StringComparer.Ordinal);
+            quests.CompletedQuests = new HashSet<string>(StringComparer.Ordinal);
             world.CompletedBosses = new HashSet<string>(StringComparer.Ordinal);
             world.PersistentFlags = new Dictionary<string, bool>(StringComparer.Ordinal);
 
-            // Five permanent decisions describe the ending route, but they do
-            // not themselves finish the campaign while the Sovereign survives.
+            // Choice values without their five completed main quests are not a
+            // valid campaign route and cannot unseal the Sovereign or ending.
+            quests.NotifyFinalBossDefeated();
+            bool choicesWithoutQuestsStayInvalid =
+                !quests.HasAllCompletedCampaignDecisions &&
+                endingEvents == 0 &&
+                !world.HasPersistentFlag("campaign.ending.unlocked");
+
+            quests.CompletedQuests = NarrativeChoiceCatalog.Choices
+                .Select(choice => choice.UnlockQuestId)
+                .ToHashSet(StringComparer.Ordinal);
+
+            // Five completed decisions describe the ending route, but they do
+            // not finish the campaign while the Sovereign survives.
             quests.NotifyFinalBossDefeated();
             bool sealedUntilFinalBoss =
+                choicesWithoutQuestsStayInvalid &&
                 endingEvents == 0 &&
                 !world.HasPersistentFlag("campaign.ending.unlocked") &&
                 !world.HasPersistentFlag("campaign.route.restoration");
@@ -5702,6 +5723,7 @@ public partial class TestRunner : Node
             world.CompletedBosses.Add("boss.rift_sovereign");
             quests.NotifyFinalBossDefeated();
             bool finalVictoryPublishesEnding =
+                quests.HasAllCompletedCampaignDecisions &&
                 endingEvents == 1 &&
                 announcedOutcome is { HasAllFiveDecisions: true, Route: CampaignEndingRoute.Restoration } &&
                 world.HasPersistentFlag("campaign.route.restoration") &&
