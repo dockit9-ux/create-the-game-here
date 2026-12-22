@@ -82,7 +82,7 @@ public partial class WorldService : Node
 
         // Preserve previously discovered regions for migrated/older offline
         // saves, but every newly entered chapter must prove its preceding boss
-        // victory and permanent regional narrative decision.
+        // victory, completed main quest and permanent regional narrative decision.
         if (DiscoveredRegions.Contains(id))
             return true;
 
