@@ -74,7 +74,8 @@ public partial class BossCharacter : EnemyCharacter
 
             CampaignConsequenceOutcome campaign = CampaignConsequenceCatalog.Resolve(
                 QuestService.Instance.StoryChoices);
-            if (!campaign.HasAllFiveDecisions)
+            if (!QuestService.Instance.HasAllCompletedCampaignDecisions ||
+                !campaign.HasAllFiveDecisions)
             {
                 SealFinalBossUntilFifthDecision();
                 return;
@@ -243,7 +244,8 @@ public partial class BossCharacter : EnemyCharacter
 
         CampaignConsequenceOutcome outcome = CampaignConsequenceCatalog.Resolve(
             QuestService.Instance.StoryChoices);
-        if (!outcome.HasAllFiveDecisions ||
+        if (!QuestService.Instance.HasAllCompletedCampaignDecisions ||
+            !outcome.HasAllFiveDecisions ||
             !NarrativeChoiceCatalog.TryResolveOption(
                 choiceId, optionId, out _, out NarrativeChoiceOption? option) ||
             option is null)
