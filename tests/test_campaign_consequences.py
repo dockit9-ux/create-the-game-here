@@ -145,6 +145,9 @@ def test_main_campaign_journal_unifies_all_five_region_quests_bosses_choices_and
     assert "Regional boss:" in journal
     assert "Permanent decision:" in journal
     assert "Next region gate:" in journal
+    assert "world.CanEnterRegion(next.RegionId)" in journal
+    assert "requires the main quest, this boss, this decision and level" in journal
+    assert "تتطلب المهمة الرئيسية وهزيمة الزعيم وتسجيل القرار وبلوغ المستوى" in journal
     assert "بوابة المنطقة التالية" in journal
     assert "CampaignChapterJournal.BuildJournalLines(this, english)" in quest_service
 
