@@ -68,6 +68,7 @@ public static class RegionGateCatalog
     public static bool MeetsCampaignRequirement(
         string destinationRegionId,
         IReadOnlySet<string> completedBossIds,
+        IReadOnlySet<string> completedQuestIds,
         IReadOnlyDictionary<string, string> recordedChoices)
     {
         string normalized = GameCatalog.NormalizeRegionId(destinationRegionId ?? "");
@@ -81,6 +82,9 @@ public static class RegionGateCatalog
         if (!TryGetForDestination(normalized, out RegionGateDefinition? gate) ||
             gate is null ||
             !completedBossIds.Contains(gate.RequiredBossId) ||
+            !NarrativeChoiceCatalog.TryGet(gate.RequiredChoiceId, out NarrativeChoiceDefinition? choice) ||
+            choice is null ||
+            !completedQuestIds.Contains(choice.UnlockQuestId) ||
             !recordedChoices.TryGetValue(gate.RequiredChoiceId, out string? optionId))
             return false;
 
