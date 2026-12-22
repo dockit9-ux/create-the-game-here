@@ -6364,14 +6364,15 @@ public partial class TestRunner : Node
             int sourceOrbs = FindDescendants<MeshInstance3D>(backdrop)
                 .Count(mesh => mesh.Name.ToString().StartsWith(
                     "AncientSourceOrb_", StringComparison.Ordinal));
+            bool filmicEnvironmentReady = environment?.Environment is Godot.Environment activeEnvironment &&
+                activeEnvironment.FogEnabled &&
+                activeEnvironment.GlowEnabled &&
+                activeEnvironment.TonemapMode == Godot.Environment.ToneMapper.Filmic;
             bool filmicStageReady =
                 originalWorld is not null && worldMeshes.Length > 0 &&
                 originalHero is not null && heroIsOriginalRig &&
                 camera is not null && camera.Current &&
-                environment?.Environment is not null &&
-                environment.Environment.FogEnabled &&
-                environment.Environment.GlowEnabled &&
-                environment.Environment.TonemapMode == Godot.Environment.ToneMapper.Filmic &&
+                filmicEnvironmentReady &&
                 sourceOrbs == 5 &&
                 motes is not null && motes.Emitting && motes.Amount == 54;
             bool heroAnimationBound = heroDriver is not null &&
