@@ -4276,6 +4276,7 @@ public partial class TestRunner : Node
         bool hierarchyReleased = false;
         try
         {
+            await AttachImportedFixtureForPhysics(model);
             MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(model).ToArray();
             bool HasShaderSurface(MeshInstance3D mesh, string shaderPath, string nameToken)
             {
@@ -4957,7 +4958,7 @@ public partial class TestRunner : Node
         return nodeCount >= 2;
     }
 
-    private bool TestGeneratedRegionArt(
+    private async Task<bool> TestGeneratedRegionArt(
         string path, string regionId, bool streamedLod0Expected = true)
     {
         PackedScene? packed = GD.Load<PackedScene>(path);
@@ -5010,21 +5011,31 @@ public partial class TestRunner : Node
 
         bool hasSpatialLod0 = World.RegionSceneCatalog.HasSpatialChunks(regionId);
         Node? runtimeInstance = packed.Instantiate();
-        bool collisionBodiesIndependentOfHiddenMeshes =
-            runtimeInstance is not null &&
-            FindDescendants<StaticBody3D>(runtimeInstance).All(body =>
+        bool collisionBodiesIndependentOfHiddenMeshes = false;
+        bool runtimeHierarchyReleased = false;
+        if (runtimeInstance is not null)
+        {
+            try
             {
-                Node? ancestor = body.GetParent();
-                while (ancestor is not null && ancestor != runtimeInstance)
-                {
-                    if (ancestor is MeshInstance3D)
-                        return false;
-                    ancestor = ancestor.GetParent();
-                }
-                return true;
-            });
-        bool runtimeHierarchyReleased = runtimeInstance is not null &&
-            ReleaseOffTreeImportedFixture(runtimeInstance);
+                await AttachImportedFixtureForPhysics(runtimeInstance);
+                collisionBodiesIndependentOfHiddenMeshes =
+                    FindDescendants<StaticBody3D>(runtimeInstance).All(body =>
+                    {
+                        Node? ancestor = body.GetParent();
+                        while (ancestor is not null && ancestor != runtimeInstance)
+                        {
+                            if (ancestor is MeshInstance3D)
+                                return false;
+                            ancestor = ancestor.GetParent();
+                        }
+                        return true;
+                    });
+            }
+            finally
+            {
+                runtimeHierarchyReleased = await ReleaseAttachedImportedFixture(runtimeInstance);
+            }
+        }
 
         bool lod0Accepted = streamedLod0Expected
             ? !lod0 && hasSpatialLod0
