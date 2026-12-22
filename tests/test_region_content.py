@@ -131,7 +131,7 @@ if __name__ == "__main__":
         self.assertIn("SceneTree.SignalName.PhysicsFrame", cleanup)
         self.assertNotIn("populationHost.Free()", cleanup)
 
-    def test_original_rig_acceptance_releases_only_the_imported_owner_subtree(self):
+    def test_original_rig_acceptance_releases_imported_owner_and_only_queues_surviving_orphan_roots(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         self.assertIn("private async Task<bool> TestOriginalRiggedActorScene(", runner)
@@ -139,21 +139,26 @@ if __name__ == "__main__":
         start = runner.index("private async Task<bool> TestOriginalRiggedActorScene(")
         end = runner.index("private bool TestGeneratedHeroScene", start)
         method = runner[start:end]
-        self.assertIn("visual.ReleaseOriginalScene(immediate: true)", method)
+        self.assertIn("visual.ReleaseOriginalScene()", method)
         self.assertIn("ReleaseAnimationCaches(host)", method)
         self.assertIn("host.QueueFree()", method)
+        self.assertIn("survivorIds.Contains(parent.GetInstanceId())", method)
+        self.assertIn("orphanRoot.QueueFree()", method)
         self.assertIn("SceneTree.SignalName.ProcessFrame", method)
         self.assertIn("SceneTree.SignalName.PhysicsFrame", method)
         self.assertNotIn("node.Free()", method)
         self.assertNotIn("host.Free()", method)
-        self.assertIn("public void ReleaseOriginalScene(bool immediate = false)", visual)
-        release_start = visual.index("public void ReleaseOriginalScene(bool immediate = false)")
+        self.assertNotIn("orphanRoot.Free()", method)
+        self.assertIn("public void ReleaseOriginalScene()", visual)
+        release_start = visual.index("public void ReleaseOriginalScene()")
         release_end = visual.index("public override void _ExitTree()", release_start)
         release = visual[release_start:release_end]
-        self.assertIn("RemoveChild(importedRoot)", release)
-        self.assertIn("importedRoot.Free()", release)
         self.assertIn("importedRoot.QueueFree()", release)
-        self.assertNotIn("FindDescendants", release)
+        self.assertIn("_animationPlayer = null", release)
+        self.assertIn("_meshes = []", release)
+        self.assertIn("_clips.Clear()", release)
+        self.assertNotIn("RemoveChild(importedRoot)", release)
+        self.assertNotIn("importedRoot.Free()", release)
 
     def test_actor_exit_tree_clears_animation_targets_without_double_freeing_the_parented_rig(self):
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
