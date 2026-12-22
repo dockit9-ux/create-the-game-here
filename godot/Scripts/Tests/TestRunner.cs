@@ -5724,6 +5724,25 @@ public partial class TestRunner : Node
             Check(navigationSurfaceDetached,
                 $"regional_navigation_surface_detaches_before_art_disposal_{region.Id}");
             accepted &= navigationSurfaceDetached;
+            ulong[] importedArtNodeIds = FindDescendants<Node>(artRoot)
+                .Skip(1)
+                .Select(node => node.GetInstanceId())
+                .ToArray();
+            foreach (Node importedBranch in artRoot.GetChildren().ToArray())
+            {
+                if (GodotObject.IsInstanceValid(importedBranch) &&
+                    !importedBranch.IsQueuedForDeletion())
+                    importedBranch.QueueFree();
+            }
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            int remainingImportedArtNodes = importedArtNodeIds.Count(GodotObject.IsInstanceIdValid);
+            GD.Print($"[EOTR][NAV_ART_BRANCH_TEARDOWN] region={region.Id}; " +
+                $"nodes={importedArtNodeIds.Length}; remaining={remainingImportedArtNodes}.");
+            Check(remainingImportedArtNodes == 0,
+                $"authored_region_art_branches_release_before_region_root_{region.Id}");
+            accepted &= remainingImportedArtNodes == 0;
             if (GodotObject.IsInstanceValid(host) && host.IsInsideTree())
                 host.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
