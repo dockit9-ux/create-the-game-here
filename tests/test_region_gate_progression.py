@@ -82,7 +82,7 @@ def test_runtime_suite_checks_four_exits_and_all_level_threshold_boundaries():
     assert 'RegionGateCatalog.MeetsLevelRequirement("frostveil", 6)' in runner
     assert 'RegionGateCatalog.MeetsLevelRequirement("drowned_mire", 9)' in runner
     assert 'RegionGateCatalog.MeetsLevelRequirement("hollow_citadel", 12)' in runner
-    assert "four_authored_region_portals_follow_campaign_order_and_enforce_each_destination_level" in runner
+    assert "four_authored_region_portals_require_prior_boss_victory_completed_main_quest_story_choice_and_destination_level" in runner
 
 def test_runtime_suite_builds_and_validates_all_four_mobile_portal_visuals():
     runner = read("godot/Scripts/Tests/TestRunner.cs")
