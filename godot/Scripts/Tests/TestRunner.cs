@@ -12,9 +12,16 @@ public partial class TestRunner : Node
 {
     private int _passed;
     private int _failed;
+    private readonly Dictionary<ulong, string> _detachedNodeAudit = [];
+    private Callable _nodeAddedAuditCallable = new();
+    private Callable _nodeRemovedAuditCallable = new();
+    private int _trackedNodeEntries;
+    private int _trackedNodeExits;
 
     public override async void _Ready()
     {
+        StartDetachedNodeAudit(GetTree());
+
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
@@ -2565,6 +2572,7 @@ public partial class TestRunner : Node
         long managedMemoryBytes = global::System.GC.GetTotalMemory(false);
         GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
             $"remaining={GetChildCount()}; managedMemory={managedMemoryBytes} bytes.");
+        ReportDetachedNodeAudit(tree);
         tree.Quit(_failed == 0 ? 0 : 1);
     }
 
@@ -6440,8 +6448,48 @@ public partial class TestRunner : Node
         }
     }
 
-    private static string SafeNodePath(Node? node)
+    private void StartDetachedNodeAudit(SceneTree tree)
     {
+        _nodeAddedAuditCallable = Callable.From<Node>(OnAuditedNodeAdded);
+        _nodeRemovedAuditCallable = Callable.From<Node>(OnAuditedNodeRemoved);
+        tree.Connect(SceneTree.SignalName.NodeAdded, _nodeAddedAuditCallable);
+        tree.Connect(SceneTree.SignalName.NodeRemoved, _nodeRemovedAuditCallable);
+    }
+
+    private void OnAuditedNodeAdded(Node node)
+    {
+        _trackedNodeEntries++;
+        _detachedNodeAudit.Remove(node.GetInstanceId());
+    }
+
+    private void OnAuditedNodeRemoved(Node node)
+    {
+        _trackedNodeExits++;
+        Node? parent = node.GetParent();
+        _detachedNodeAudit[node.GetInstanceId()] =
+            $"{node.GetType().Name}:{node.Name}; parent={parent?.GetType().Name ?? "<none>"}/" +
+            $"{parent?.Name.ToString() ?? "<none>"}; queued={node.IsQueuedForDeletion()}";
+    }
+
+    private void ReportDetachedNodeAudit(SceneTree tree)
+    {
+        if (tree.IsConnected(SceneTree.SignalName.NodeAdded, _nodeAddedAuditCallable))
+            tree.Disconnect(SceneTree.SignalName.NodeAdded, _nodeAddedAuditCallable);
+        if (tree.IsConnected(SceneTree.SignalName.NodeRemoved, _nodeRemovedAuditCallable))
+            tree.Disconnect(SceneTree.SignalName.NodeRemoved, _nodeRemovedAuditCallable);
+
+        var survivors = _detachedNodeAudit
+            .Where(item => GodotObject.IsInstanceIdValid(item.Key))
+            .OrderBy(item => item.Key)
+            .ToArray();
+        GD.Print($"[EOTR][DETACHED_NODE_AUDIT] entered={_trackedNodeEntries}; " +
+            $"exited={_trackedNodeExits}; stillValid={survivors.Length}");
+        foreach (var survivor in survivors)
+            GD.PushWarning($"[EOTR][DETACHED_NODE_SURVIVOR] id={survivor.Key}; {survivor.Value}");
+        _detachedNodeAudit.Clear();
+    }
+
+    private static string SafeNodePath(Node? node)    {
         return node is not null &&
             GodotObject.IsInstanceValid(node) &&
             node.IsInsideTree()
