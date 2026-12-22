@@ -260,6 +260,8 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("[EOTR][NAV_SCENE_TEARDOWN_SURVIVOR]", method)
         self.assertIn("ParentName", method)
         self.assertIn("OwnerName", method)
+        self.assertNotIn("Instance: node", method)
+        self.assertNotIn("survivor.Instance", method)
         self.assertIn("authored_region_navigation_fixture_", method)
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", method)
 
