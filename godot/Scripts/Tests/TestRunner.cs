@@ -6399,6 +6399,10 @@ public partial class TestRunner : Node
         (ulong Id, string Type, string Name, string Parent, ulong ParentId, string Owner, ulong OwnerId, string Path)[] gameplayNodeAudit = [];
         bool sliceAccepted = false;
         bool sceneReleased = true;
+        bool transformationCommitted = false;
+        bool meleeAttackLanded = false;
+        bool npcDialogueOpenedAndClosed = false;
+        bool merchantShopOpenedAndClosed = false;
 
         try
         {
@@ -6508,11 +6512,6 @@ public partial class TestRunner : Node
                 (bossCount > 0
                     ? AudioManager.Instance.CurrentMusicState == "boss"
                     : AudioManager.Instance.CurrentMusicState == "explore");
-
-            bool transformationCommitted = false;
-            bool meleeAttackLanded = false;
-            bool npcDialogueOpenedAndClosed = false;
-            bool merchantShopOpenedAndClosed = false;
 
             if (sceneReady && player is not null && activeWorld is not null)
             {
