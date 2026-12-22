@@ -342,7 +342,7 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("parent.RemoveChild(child);", release_helper)
         self.assertIn("child.Free();", release_helper)
         self.assertLess(release_helper.index("ReleaseImportedChildrenDeepestFirst(importedRoot)"), release_helper.index("currentParent.RemoveChild(importedRoot);"))
-        self.assertLess(release_helper.index("expectedParent.RemoveChild(importedRoot);"), release_helper.index("importedRoot.Free();"))
+        self.assertLess(release_helper.index("currentParent.RemoveChild(importedRoot);"), release_helper.index("importedRoot.Free();"))
         self.assertNotIn("DescendantsDeepestFirst", world_builder)
         self.assertNotIn("importedNode.QueueFree()", world_builder)
         swap_start = loader.index("if (_activeRegionRoot is not null && GodotObject.IsInstanceValid(_activeRegionRoot))")
