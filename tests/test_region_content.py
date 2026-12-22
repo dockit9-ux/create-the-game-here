@@ -260,8 +260,11 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("[EOTR][NAV_SCENE_TEARDOWN_SURVIVOR]", method)
         self.assertIn("ParentName", method)
         self.assertIn("OwnerName", method)
-        self.assertNotIn("Instance: node", method)
-        self.assertNotIn("survivor.Instance", method)
+        self.assertIn("Reference: node", method)
+        self.assertIn("survivor.Reference.Free()", method)
+        self.assertIn("OrderByDescending(node => node.Depth)", method)
+        self.assertIn("remainingRegionNodes == 0", method)
+        self.assertIn("[EOTR][NAV_SCENE_TEARDOWN_RELEASE]", method)
         self.assertIn("authored_region_navigation_fixture_", method)
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", method)
 
