@@ -4768,8 +4768,11 @@ public partial class TestRunner : Node
         // released as one owner-managed subtree; no Skeleton/Skin child is freed
         // individually.
         var ownedNodes = FindDescendants<Node>(host).ToArray();
+        // OriginalActorVisual owns the imported rig and clears its AnimationMixer
+        // cache as part of ReleaseOriginalScene. Do not call ReleaseAnimationCaches
+        // again here: clearing the same FBX AnimationPlayer twice while BoneAttachment3D
+        // is shutting down can invalidate native skeleton targets and crash Godot.
         visual.ReleaseOriginalScene();
-        ReleaseAnimationCaches(host);
         host.QueueFree();
 
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
