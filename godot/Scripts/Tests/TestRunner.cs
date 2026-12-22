@@ -4312,13 +4312,13 @@ public partial class TestRunner : Node
         }
         finally
         {
-            hierarchyReleased = await ReleaseImportedSceneFixture(model);
+            hierarchyReleased = await ReleaseAttachedImportedFixture(model);
         }
 
         return accepted && hierarchyReleased;
     }
 
-        private async Task<bool> TestExpandedRegionArchitectureCollisionImports()
+    private async Task<bool> TestExpandedRegionArchitectureCollisionImports()
     {
         (string Id, string ShortName, int Minimum)[] regions =
         [
@@ -4385,7 +4385,7 @@ public partial class TestRunner : Node
         return allAccepted;
     }
 
-        private async Task<bool> TestMireHutArchitectureCollisionImport()
+    private async Task<bool> TestMireHutArchitectureCollisionImport()
     {
         const string path =
             "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_TerrainCollision.fbx";
@@ -4429,7 +4429,7 @@ public partial class TestRunner : Node
         return accepted && hierarchyReleased;
     }
 
-        private async Task<bool> TestStaticModelImport(string resourcePath)
+    private async Task<bool> TestStaticModelImport(string resourcePath)
     {
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         if (packed is null)
