@@ -4775,10 +4775,20 @@ public partial class TestRunner : Node
         // Node wrappers. Stop animation caches, then let the owning parent
         // destroy the imported FBX hierarchy in one native SceneTree operation.
         var ownedNodes = FindDescendants<Node>(host)
-            .Select(node => (
-                Id: node.GetInstanceId(),
-                Type: node.GetType().Name,
-                Name: node.Name.ToString()))
+            .Select(node =>
+            {
+                Node? parent = node.GetParent();
+                Node? owner = node.Owner;
+                return (
+                    Id: node.GetInstanceId(),
+                    Type: node.GetType().Name,
+                    Name: node.Name.ToString(),
+                    ParentId: parent?.GetInstanceId() ?? 0UL,
+                    ParentName: parent?.Name.ToString() ?? "<none>",
+                    OwnerId: owner?.GetInstanceId() ?? 0UL,
+                    OwnerName: owner?.Name.ToString() ?? "<none>",
+                    Path: node.IsInsideTree() ? node.GetPath().ToString() : "<outside-tree>");
+            })
             .ToArray();
 
         // Release the imported FBX root while the adapter is still alive.
@@ -4800,10 +4810,9 @@ public partial class TestRunner : Node
         if (survivors.Length > 0)
         {
             string detail = string.Join(" | ", survivors
-                .GroupBy(node => node.Type)
-                .OrderByDescending(group => group.Count())
-                .Select(group =>
-                    $"{group.Key}={group.Count()} [{string.Join(", ", group.Take(5).Select(node => node.Name))}]"));
+                .Select(node =>
+                    $"{node.Type}:{node.Name} parent={node.ParentName}#{node.ParentId} " +
+                    $"owner={node.OwnerName}#{node.OwnerId} path={node.Path}"));
             GD.PushWarning(
                 $"[EOTR][ACTOR_FIXTURE_RELEASE] asset={resourcePath}; " +
                 $"captured={ownedNodes.Length}; survivors={survivors.Length}; {detail}");
