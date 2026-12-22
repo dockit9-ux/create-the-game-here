@@ -444,3 +444,11 @@ The premium UI source row is **partial**: Noto Sans Arabic is embedded under SIL
 - The final workflow assertion verified that **no Android binaries or APK were packaged**.
 - Headless process shutdown still reports **615 ObjectDB instances**, 5 Jolt shape RIDs, 10 Jolt body RIDs, 183 DummyRenderer materials, 7 dummy shaders, 32 dummy meshes, 168 dummy textures and 32 renderer scene-cull RIDs, plus orphan StringNames and leaked-instance dependencies. This is not accepted as leak-free teardown.
 - No Realme X2 Pro install, sustained FPS/frame-time, CPU/GPU time, memory, thermal, battery, touch, Android lifecycle or long-session stability result is implied. The game is not release-ready, and all 17 full-game release gates remain open.
+
+## Headless shutdown baseline — 22 December 2026 (run #1629)
+
+- [Godot Source Validation run #1629](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51140799207), commit `d5cae9fb`, completed successfully with **368 gameplay/save assertions passed and 0 failed**.
+- The captured process-exit log for this exact run contains **no ObjectDB-leak summary, no leaked RID allocation summary, no leaked-instance records and no “resources still in use” summary**.
+- Godot still reports **31 unclaimed StringNames**, primarily imported Skeleton3D, actor-rig and bone-name identifiers. This is not described as completely clean shutdown.
+- This run is a baseline for the recursive generated-region-scene disposal change. It predates the later change that attaches temporary imported FBX/collision fixtures to the active physics SceneTree before release; that later lifecycle change still requires its own successful run.
+- The final workflow assertion confirms no APK was exported. No Android device/performance or visual acceptance is implied.
