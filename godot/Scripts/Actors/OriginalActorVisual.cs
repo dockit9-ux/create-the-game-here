@@ -131,9 +131,11 @@ public partial class OriginalActorVisual : Node3D
     /// </summary>
     public void ReleaseAnimationTargets()
     {
-        // AnimationPlayer.ClearCaches mutates native Skeleton3D/BoneAttachment3D
-        // target registrations. Make teardown idempotent so ReleaseOriginalScene
-        // and the owning Node's _ExitTree can never clear the same FBX player twice.
+        // Stop playback before the owning imported scene is removed. Do not call
+        // AnimationPlayer.ClearCaches here: Godot owns those cached BoneAttachment
+        // and Skeleton targets and releases them with the AnimationPlayer itself.
+        // Mutating the cache while the Skeleton is still alive was leaving detached
+        // BoneAttachment3D nodes behind in the native SceneTree on FBX teardown.
         if (_animationTargetsReleased)
         {
             CurrentClip = "";
@@ -146,7 +148,6 @@ public partial class OriginalActorVisual : Node3D
         {
             _animationPlayer.Stop();
             _animationPlayer.ClearQueue();
-            _animationPlayer.ClearCaches();
         }
 
         CurrentClip = "";
