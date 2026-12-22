@@ -39,6 +39,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     private string _pendingArtScenePath = "";
     private bool _importRequestStarted;
     private bool _compositionComplete;
+    private bool _campaignChoiceEventBound;
     private RegionDefinition _region = null!;
     private Node3D? _originalArtRoot;
     private RegionalNavigationBuilder? _navigationBuilder;
@@ -84,6 +85,36 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
         _importRequestStarted = true;
         SetProcess(true);
+    }
+
+    public override void _ExitTree()
+    {
+        if (_campaignChoiceEventBound &&
+            QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance))
+        {
+            QuestService.Instance.StoryChoiceRecorded -= OnCampaignStoryChoiceRecorded;
+            _campaignChoiceEventBound = false;
+        }
+    }
+
+    private void OnCampaignStoryChoiceRecorded(string choiceId, string optionId)
+    {
+        CampaignChapterDefinition? chapter = CampaignChapterJournal.Chapters.FirstOrDefault(item =>
+            item.RegionId == _region.Id);
+        if (chapter is null || chapter.StoryChoiceId != choiceId ||
+            !EnvironmentReady || !IsInsideTree())
+            return;
+
+        if (!CampaignChoiceWorldConsequenceComposer.TryApply(
+            this, _region.Id, out bool applied, out string failure))
+        {
+            GD.PushWarning("[EOTR][CAMPAIGN_WORLD] " + failure);
+            return;
+        }
+
+        if (applied)
+            GD.Print($"[EOTR][CAMPAIGN_WORLD] {_region.Id} changed immediately after choice '{choiceId}' -> '{optionId}'.");
     }
 
     public override void _Process(double delta)
@@ -199,6 +230,21 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         ApplyRuntimeLodScale(artRoot, Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f));
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();
+
+        if (!CampaignChoiceWorldConsequenceComposer.TryApply(
+            this, _region.Id, out bool consequenceApplied, out string consequenceFailure))
+        {
+            Fail(consequenceFailure);
+            return;
+        }
+        if (consequenceApplied)
+            GD.Print($"[EOTR][CAMPAIGN_WORLD] Restored saved choice landmark for '{_region.Id}'.");
+        if (QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance))
+        {
+            QuestService.Instance.StoryChoiceRecorded += OnCampaignStoryChoiceRecorded;
+            _campaignChoiceEventBound = true;
+        }
 
         if (!RegionPopulationCatalog.HasCompleteOriginalPopulation(_region.Id, out string[] missingActors))
         {
