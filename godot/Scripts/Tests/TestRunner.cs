@@ -5020,7 +5020,8 @@ public partial class TestRunner : Node
                 }
                 return true;
             });
-        runtimeInstance?.Free();
+        bool runtimeHierarchyReleased = runtimeInstance is not null &&
+            ReleaseOffTreeImportedFixture(runtimeInstance);
 
         bool lod0Accepted = streamedLod0Expected
             ? !lod0 && hasSpatialLod0
@@ -5033,7 +5034,7 @@ public partial class TestRunner : Node
 
         return geometryCount >= (streamedLod0Expected ? 3 : 4) &&
             staticBodyCount > 0 && collisionShapeCount > 0 &&
-            collisionBodiesIndependentOfHiddenMeshes &&
+            collisionBodiesIndependentOfHiddenMeshes && runtimeHierarchyReleased &&
             lod0Accepted && lod1 && lod2;
     }
 
