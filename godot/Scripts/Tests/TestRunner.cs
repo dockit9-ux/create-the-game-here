@@ -6306,7 +6306,7 @@ public partial class TestRunner : Node
         int maxFpsBefore = Engine.MaxFps;
         bool pausedBefore = GetTree().Paused;
         EchoesOfTheRift.GameplayController? gameplay = null;
-        ulong[] gameplayNodeIds = [];
+        (ulong Id, string Type, string Name, string Parent, string Path)[] gameplayNodeAudit = [];
         bool sliceAccepted = false;
         bool sceneReleased = true;
 
@@ -6415,11 +6415,22 @@ public partial class TestRunner : Node
                 enemyCount >= 4 && bossCount >= 1 && npcCount >= 1 &&
                 shopkeeperCount >= 1 && interactableCount >= 10 &&
                 hud is not null && mobileControls is not null &&
-                AudioManager.Instance.CurrentMusicState == "explore";
+                (bossCount > 0
+                    ? AudioManager.Instance.CurrentMusicState == "boss"
+                    : AudioManager.Instance.CurrentMusicState == "explore");
 
             if (gameplay is not null)
-                gameplayNodeIds = FindDescendants<Node>(gameplay)
-                    .Select(node => node.GetInstanceId())
+                gameplayNodeAudit = FindDescendants<Node>(gameplay)
+                    .Select(node =>
+                    {
+                        Node? parent = node.GetParent();
+                        return (
+                            Id: node.GetInstanceId(),
+                            Type: node.GetType().Name,
+                            Name: node.Name.ToString(),
+                            Parent: parent is null ? "<none>" : $"{parent.GetType().Name}/{parent.Name}",
+                            Path: node.IsInsideTree() ? node.GetPath().ToString() : "<outside-tree>");
+                    })
                     .ToArray();
 
             GD.Print($"[EOTR][VERTICAL_SLICE] region={loader.ActiveRegionId}; " +
@@ -6451,10 +6462,16 @@ public partial class TestRunner : Node
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-            int remainingGameplayNodes = gameplayNodeIds.Count(GodotObject.IsInstanceIdValid);
-            GD.Print($"[EOTR][VERTICAL_SLICE_TEARDOWN] nodes={gameplayNodeIds.Length}; " +
-                $"remaining={remainingGameplayNodes}.");
-            sceneReleased = remainingGameplayNodes == 0;
+            var survivingGameplayNodes = gameplayNodeAudit
+                .Where(node => GodotObject.IsInstanceIdValid(node.Id))
+                .ToArray();
+            GD.Print($"[EOTR][VERTICAL_SLICE_TEARDOWN] nodes={gameplayNodeAudit.Length}; " +
+                $"remaining={survivingGameplayNodes.Length}.");
+            foreach (var survivor in survivingGameplayNodes)
+                GD.PushWarning($"[EOTR][VERTICAL_SLICE_SURVIVOR] id={survivor.Id}; " +
+                    $"type={survivor.Type}; name={survivor.Name}; " +
+                    $"parent={survivor.Parent}; path={survivor.Path}.");
+            sceneReleased = survivingGameplayNodes.Length == 0;
 
             world.Restore(worldBefore);
             quests.Restore(questsBefore);
