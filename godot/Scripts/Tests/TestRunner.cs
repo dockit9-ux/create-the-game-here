@@ -2540,6 +2540,13 @@ public partial class TestRunner : Node
         Check(TestUnityLegacySaveV8Migration(),
             "unity_schema_v8_real_save_file_migrates_all_progression_inventory_quest_world_and_mobile_settings_without_losing_source");
 
+        // Explicitly release the generated player/playback objects while the
+        // AudioManager is still inside the SceneTree; _ExitTree repeats this as
+        // a safety fallback for normal application shutdown.
+        AudioManager.Instance.ShutdownAudioResources();
+        Check(AudioManager.Instance.AudioResourcesReleased,
+            "all_generator_playback_and_spatial_wav_players_are_freed_before_engine_shutdown");
+
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
 
         // Release imported AnimationMixer target caches while every rig is
