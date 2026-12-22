@@ -6305,7 +6305,7 @@ public partial class TestRunner : Node
         string musicBefore = AudioManager.Instance.CurrentMusicState;
         int maxFpsBefore = Engine.MaxFps;
         bool pausedBefore = GetTree().Paused;
-        GameplayController? gameplay = null;
+        EchoesOfTheRift.GameplayController? gameplay = null;
         ulong[] gameplayNodeIds = [];
         bool sliceAccepted = false;
         bool sceneReleased = true;
@@ -6333,7 +6333,7 @@ public partial class TestRunner : Node
             }
 
             Node? instance = packed.Instantiate();
-            if (instance is not GameplayController controller)
+            if (instance is not EchoesOfTheRift.GameplayController controller)
             {
                 instance?.Free();
                 GD.PushError("[EOTR][VERTICAL_SLICE] Gameplay scene root is not GameplayController.");
@@ -6408,7 +6408,7 @@ public partial class TestRunner : Node
                 : FindDescendants<Camera3D>(player).FirstOrDefault();
 
             bool sceneReady = loader.ActiveRegionId == "verdant_reach" &&
-                activeWorld?.EnvironmentReady == true &&
+                activeWorld is not null && activeWorld.EnvironmentReady &&
                 player is not null && originalHeroReady &&
                 gameplayCamera is not null && gameplayCamera.Current &&
                 worldMeshes.Length > 0 && activeWorld.MobileReflectionProbeCount >= 2 &&
