@@ -24,17 +24,18 @@ The project owner later selected Godot instead of Unity because of Unity cloud-b
 
 ## Latest verified source checkpoint — 22 December 2026
 
-[Godot source-validation run #1549](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51092175500) completed successfully:
+[Godot source-validation run #1554](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51102412085) completed successfully on commit `a1f7adef`:
 
-- Godot C# solution restore and compilation passed.
-- Project resource import passed.
-- Original-source/migration validation and the 86-runtime / 9-editor inventory audit passed.
+- Godot 4.8 Mono / .NET 10 C# restore and compilation passed.
+- The full Godot project import passed; CI verified **42 source-derived hero, region and actor scenes** and **76 tileable ASTC material-family sets** across all five biomes.
+- Original-source/migration validation and the inventory audit of 86 Unity runtime, 9 Editor and 7 Unity test source files passed. This is an inventory/audit check, not proof that every Unity behavior or test has full semantic parity.
 - The additive 80-FBX region batch and embedded Arabic font checks passed.
-- **341 Godot gameplay/save assertions passed; 0 failed.**
-- All 28 previously failing enemy, boss and NPC rig acceptance tests now pass. They validate skin/animation import, SceneTree ownership, the absence of a nested visual wrapper and teardown of the imported actor subtree.
-- The run's explicit assertion that no Android binaries were packaged passed.
+- **341 Godot gameplay/save assertions passed; 0 failed.** The actor-rig teardown checks that previously failed also pass.
+- The workflow's explicit no-Android-binary / no-APK assertion passed.
 
-This is a source/import/headless gameplay test result, **not** a final Android release or device-performance acceptance. Headless shutdown still reports 615 ObjectDB instances and Jolt/RendererDummy RID/resource diagnostics. Those warnings remain open; the project is not described as leak-free.
+This is a source/import/headless gameplay test result, **not** final visual acceptance, Android export, or device-performance acceptance. Shutdown is still not clean: the same run reports **623 ObjectDB instances**, **393 resources still in use**, leaked Jolt and RendererDummy RIDs, and detached-node messages in Godot's leak dump. These are unresolved; the project is not leak-free.
+
+The latest branch revision adds a SceneTree-based audit that records nodes which leave the tree but remain valid after test cleanup. Its result is pending in [run #1556](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51103545745).
 
 ## Production scope still open
 
