@@ -5744,34 +5744,25 @@ public partial class TestRunner : Node
                 $"regional_navigation_surface_detaches_before_art_disposal_{region.Id}");
             accepted &= navigationSurfaceDetached;
             ulong[] importedArtNodeIds = FindDescendants<Node>(artRoot)
-                .Skip(1)
                 .Select(node => node.GetInstanceId())
                 .ToArray();
-            var importedArtNodes = FindDescendants<Node>(artRoot)
-                .Skip(1)
-                .Select(node =>
-                {
-                    int depth = 0;
-                    for (Node? current = node; current is not null && current != artRoot; current = current.GetParent())
-                        depth++;
-                    return (Node: node, Id: node.GetInstanceId(), Depth: depth);
-                })
-                .OrderByDescending(node => node.Depth)
-                .ToArray();
-            foreach (var importedNode in importedArtNodes)
+            // After the navigation builder unregisters its map and Jolt source
+            // references, dispose the imported FBX scene as one owner subtree.
+            // Deleting every nested LOD child before its parent corrupts Godot's
+            // child-name hash and can leave detached mesh/collision nodes alive.
+            if (artRoot.GetParent() == host)
             {
-                if (GodotObject.IsInstanceValid(importedNode.Node) &&
-                    !importedNode.Node.IsQueuedForDeletion())
-                    importedNode.Node.QueueFree();
+                host.RemoveChild(artRoot);
+                artRoot.Free();
             }
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             int remainingImportedArtNodes = importedArtNodeIds.Count(GodotObject.IsInstanceIdValid);
-            GD.Print($"[EOTR][NAV_ART_BRANCH_TEARDOWN] region={region.Id}; " +
+            GD.Print($"[EOTR][NAV_ART_ROOT_TEARDOWN] region={region.Id}; " +
                 $"nodes={importedArtNodeIds.Length}; remaining={remainingImportedArtNodes}.");
             Check(remainingImportedArtNodes == 0,
-                $"authored_region_art_branches_release_before_region_root_{region.Id}");
+                $"authored_region_art_root_releases_all_lod_and_collision_children_{region.Id}");
             accepted &= remainingImportedArtNodes == 0;
             if (GodotObject.IsInstanceValid(host) && host.IsInsideTree())
                 host.QueueFree();
