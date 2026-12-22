@@ -148,3 +148,20 @@ def test_campaign_chapter_journal_runtime_acceptance_checks_bilingual_story_prog
     assert "CampaignChapterJournal.BuildJournalLines(QuestService.Instance, english: false)" in runner
     assert "CampaignChapterJournal.BuildJournalLines(QuestService.Instance, english: true)" in runner
     assert "five_main_campaign_chapters_show_bilingual_quest_boss_permanent_decision_and_next_gate_progress" in runner
+
+def test_mobile_hud_tracks_actionable_main_campaign_objectives_and_final_boss_unlock_order():
+    journal = read("godot/Scripts/Systems/CampaignChapterJournal.cs")
+    hud = read("godot/Scripts/UI/GameplayHud.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "BuildHudObjectiveLines(" in journal
+    assert "Gather two healing herbs" in journal
+    assert "Defeat the regional boss:" in journal
+    assert "Speak with {guideName} and record the decision" in journal
+    assert "cross the rift gate to {nextRegion.NameEn}" in journal
+    assert "Return to {guideName} and record the final decision" in journal
+    assert "The five memories converge" in journal
+    assert "CampaignChapterJournal.BuildHudObjectiveLines(QuestService.Instance, english)" in hud
+    assert "TestCampaignHudObjectives()" in runner
+    assert "finalBossRemainsSealedUntilDecision" in runner
+    assert "awakensAfterFifthChoice" in runner
+    assert "finalRouteIsShown" in runner
