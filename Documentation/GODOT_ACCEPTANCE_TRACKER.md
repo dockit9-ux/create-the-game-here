@@ -434,3 +434,13 @@ The premium UI source row is **partial**: Noto Sans Arabic is embedded under SIL
 - Evidence: NavigationMesh baked 2 walkable polygons; map iteration advanced from 0 to 2; region iteration advanced from 0 to 1; the region RID was registered and enabled on the active World3D map; map rasterizer cell size/height matched the mesh (.50/.25 m); the merged map owned its region sample; a three-point 12 m path was returned; NavigationAgent3D returned a valid three-point path.
 - The fixture passed within the **325/325** Godot gameplay/save assertion run. No APK was exported.
 - Scope boundary: this proves the Godot 4.8 static-geometry bake/map-query/path API contract on a controlled floor. It does not yet accept the five imported world regions, bridges/stairs, cliffs, cave/interior navmeshes, off-mesh links, NPC route quality or navigation-bake cost on Realme X2 Pro. Those remain open under the five-region world gate.
+
+## Latest no-APK validation — 22 December 2026 (run #1549)
+
+- [Godot source-validation run #1549](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51092175500), commit `4e197f2b`, completed successfully.
+- Preserved-source validation, the 86 Unity-runtime / 9 Unity-editor inventory audit, repository regressions, Godot 4.8 Mono / .NET 10 compilation, the 80-FBX additive region check, Arabic-font check and full Godot resource import all passed.
+- **341 Godot gameplay/save assertions passed; 0 failed.** All 28 actor fixture tests now pass: 10 enemy rigs, 5 boss rigs and 13 NPC rigs. The generated actor scene now uses the original Blender FBX Node3D root directly instead of nesting it below an additional wrapper; runtime tests verify the rig is in the SceneTree and the imported subtree is released.
+- Four actor-related Python regressions are now registered inside the unittest class; the `unittest.main()` guard is at the end of the file.
+- The final workflow assertion verified that **no Android binaries or APK were packaged**.
+- Headless process shutdown still reports **615 ObjectDB instances**, 5 Jolt shape RIDs, 10 Jolt body RIDs, 183 DummyRenderer materials, 7 dummy shaders, 32 dummy meshes, 168 dummy textures and 32 renderer scene-cull RIDs, plus orphan StringNames and leaked-instance dependencies. This is not accepted as leak-free teardown.
+- No Realme X2 Pro install, sustained FPS/frame-time, CPU/GPU time, memory, thermal, battery, touch, Android lifecycle or long-session stability result is implied. The game is not release-ready, and all 17 full-game release gates remain open.
