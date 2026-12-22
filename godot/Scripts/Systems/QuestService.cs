@@ -142,7 +142,9 @@ public partial class QuestService : Node
 
     public bool NotifyStoryChoiceRecorded(string choiceId, string optionId)
     {
-        if (!StoryChoices.TryGetValue(choiceId ?? "", out string? recordedOption) ||
+        if (string.IsNullOrWhiteSpace(choiceId) ||
+            string.IsNullOrWhiteSpace(optionId) ||
+            !StoryChoices.TryGetValue(choiceId, out string? recordedOption) ||
             !string.Equals(recordedOption, optionId, StringComparison.Ordinal) ||
             !NarrativeChoiceCatalog.TryResolveOption(
                 choiceId, optionId,
