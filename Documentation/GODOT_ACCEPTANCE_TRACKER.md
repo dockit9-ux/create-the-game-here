@@ -6,16 +6,17 @@ Updated: 22 December 2026. Active work branch: `feature/aaa-full-production-acce
 
 | Gate | Latest evidence | Status |
 |---|---|---|
-| Godot 4.8 Mono / .NET 10 toolchain | Restore and C# compilation passed in source-validation [run #1635](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51154596810). | Passed |
+| Godot 4.8 Mono / .NET 10 toolchain | Restore and C# compilation passed in source-validation [run #1641](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51157744026). | Passed |
 | Preserved source and asset integrity | Unity/Blender source migration audit passed; additive region workflow checks the complete 80-FBX batch and verifies protected original-source hashes remain unchanged. | Passed as an integrity/import check; semantic source parity remains partial |
-| Godot resource import | All active Godot resources, including additive region/actor scenes and embedded Arabic font, imported in run #1635. | Passed |
-| Gameplay/save smoke suite | **368 Godot gameplay/save assertions passed; 0 failed** in run #1635. | Passed |
-| Integrated gameplay vertical slice | Verdant Reach loaded with 194 environment meshes, 12 hero meshes, original hero rig, 6 enemies, 1 boss, 5 NPCs, 1 merchant, 18 interactables, HUD, mobile controls and adaptive boss music. | Headless integration passed; visual/device acceptance pending |
-| Gameplay scene and five-region teardown | The vertical slice captured 624 nodes and released all of them; all five regional navigation fixtures and temporary FBX/collision fixtures reported zero surviving nodes. | Passed in this headless fixture |
-| Native resource shutdown | Run #1635 contains no ObjectDB-leak summary, RID-leak summary, leaked-instance records or resources-still-in-use summary; **31 orphan StringNames** remain from imported actor/skeleton/bone names. | Improved; not perfectly clean |
-| Android ARM64 APK export | The source-validation workflow explicitly confirms that no APK or Android binary is packaged. Historical APK evidence is not a current delivery. | Intentionally not exported |
+| Godot resource import | All active Godot resources, including additive region/actor scenes and embedded Arabic font, imported in run #1641. | Passed |
+| Gameplay/save smoke suite | **369 Godot gameplay/save assertions passed; 0 failed** in run #1641. | Passed |
+| Integrated gameplay vertical slice | Verdant Reach loaded with 194 environment meshes, 12 hero meshes, original hero rig, 6 enemies, 1 boss, 5 NPCs, 1 merchant, 18 interactables, HUD and mobile controls. | Headless scene integration passed; final visual/device acceptance pending |
+| Real gameplay interaction loop | The test switched to the original Wildheart FBX form, landed a spear hit that reduced an imported enemy's health, opened/closed original NPC dialogue and opened/closed the merchant ShopService with pause restoration. | Passed for this bounded fixture; not a full combat/campaign playthrough |
+| Gameplay scene teardown | The interaction-complete vertical slice captured **655 nodes** and released all of them; zero survivors were reported. | Passed in this headless fixture |
+| Native resource shutdown | Run #1641 has no ObjectDB-leak summary, RID-leak summary, leaked-instance records or resources-still-in-use summary; **31 orphan StringNames** remain from imported actor/skeleton/bone names. | Improved; not perfectly clean |
+| Android ARM64 APK export | The source-validation workflow explicitly confirms that no APK or Android binary is packaged. | Intentionally not exported |
 | Realme X2 Pro installation and device performance | No accepted phone install, sustained FPS/frame-time, CPU/GPU, RAM, thermal, battery, touch or Android lifecycle report. | Pending |
-| Full-game production release | Final character art, complete region/interior content, bespoke cinematics, final audio/voice, campaign, localization-on-device and full playthrough remain open. | Not release-ready |
+| Full-game production release | Final character art, complete region/interior content, bespoke cinematics, final audio/voice, complete campaign, localization-on-device and full playthrough remain open. | Not release-ready |
 
 Historical run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`. This is not the final game APK.
 
@@ -459,3 +460,11 @@ The premium UI source row is **partial**: Noto Sans Arabic is embedded under SIL
 - The gameplay scene captured 624 nodes and reported **0 surviving nodes** after teardown. Each of the five authored region navigation fixtures and the temporary imported FBX/collision fixtures also reported zero remaining nodes, including the five regional Jolt collision scenes after entering and exiting the physics SceneTree.
 - Process shutdown reported no ObjectDB leaks, RID allocation leaks, leaked instances or resources still in use. It still reported **31 orphan StringNames** associated with imported actor rigs, Skeleton3D and bone names; do not claim completely clean shutdown.
 - No APK or Android binary was packaged. This is headless source/import/integration acceptance only; final visual art, physical Android behaviour, measured performance/thermal/battery, final music/voice, complete campaign and 17 release gates remain unaccepted.
+
+## Interaction-complete vertical slice — 22 December 2026 (run #1641)
+
+- [Godot source-validation run #1641](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51157744026), commit `7cdfeaab`, completed successfully with **369 gameplay/save assertions / 0 failures**, after C# compilation, repository/source audits, the complete 80-FBX check, Arabic-font integrity and full resource import.
+- The Verdant Reach gameplay scene passed with 194 environment meshes, 12 hero meshes, the original skinned hero, 6 enemies, 1 boss, 5 NPCs, 1 merchant, 18 interactables, HUD and touch controls.
+- The runtime test executed four real interactions: Wildheart Ascension was switched to and remained the single visible imported form; a `weapon.spear` attack reduced an imported enemy's health; an original NPC dialogue session opened and closed; and a merchant opened and closed ShopService while restoring the game's unpaused state.
+- The scene teardown audit captured **655 nodes; remaining=0**. The run's process-exit log reported no ObjectDB, RID, leaked-instance or resources-still-in-use summaries. **31 orphan StringNames** from imported actor/skeleton/bone names remain.
+- No APK was exported. This verifies one narrow interaction loop in a headless fixture; it is not final movement/feel/boss balance, full story, full campaign or visual/device acceptance. The release manifest remains `release_ready: false`; all 17 gates remain open.
