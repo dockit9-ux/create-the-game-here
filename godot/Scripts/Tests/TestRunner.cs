@@ -5728,11 +5728,22 @@ public partial class TestRunner : Node
                 .Skip(1)
                 .Select(node => node.GetInstanceId())
                 .ToArray();
-            foreach (Node importedBranch in artRoot.GetChildren().ToArray())
+            var importedArtNodes = FindDescendants<Node>(artRoot)
+                .Skip(1)
+                .Select(node =>
+                {
+                    int depth = 0;
+                    for (Node? current = node; current is not null && current != artRoot; current = current.GetParent())
+                        depth++;
+                    return (Node: node, Id: node.GetInstanceId(), Depth: depth);
+                })
+                .OrderByDescending(node => node.Depth)
+                .ToArray();
+            foreach (var importedNode in importedArtNodes)
             {
-                if (GodotObject.IsInstanceValid(importedBranch) &&
-                    !importedBranch.IsQueuedForDeletion())
-                    importedBranch.QueueFree();
+                if (GodotObject.IsInstanceValid(importedNode.Node) &&
+                    !importedNode.Node.IsQueuedForDeletion())
+                    importedNode.Node.QueueFree();
             }
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
