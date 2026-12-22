@@ -5746,15 +5746,11 @@ public partial class TestRunner : Node
             ulong[] importedArtNodeIds = FindDescendants<Node>(artRoot)
                 .Select(node => node.GetInstanceId())
                 .ToArray();
-            // After the navigation builder unregisters its map and Jolt source
-            // references, dispose the imported FBX scene as one owner subtree.
-            // Deleting every nested LOD child before its parent corrupts Godot's
-            // child-name hash and can leave detached mesh/collision nodes alive.
-            if (artRoot.GetParent() == host)
-            {
-                host.RemoveChild(artRoot);
-                artRoot.Free();
-            }
+            // Match the production unload path: after NavigationServer and Jolt
+            // detach, synchronously release every imported LOD/collision child
+            // deepest-first before freeing its generated wrapper.
+            bool importedArtHierarchyReleased =
+                WorldBuilder.ReleaseImportedArtHierarchy(artRoot, host);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -5764,16 +5760,17 @@ public partial class TestRunner : Node
                 .ToArray();
             int remainingImportedArtNodes = survivingImportedArtNodes.Length;
             GD.Print($"[EOTR][NAV_ART_ROOT_TEARDOWN] region={region.Id}; " +
-                $"nodes={importedArtNodeIds.Length}; remaining={remainingImportedArtNodes}.");
+                $"nodes={importedArtNodeIds.Length}; remaining={remainingImportedArtNodes}; " +
+                $"released={importedArtHierarchyReleased}.");
             foreach (var survivor in survivingImportedArtNodes)
                 GD.PushWarning($"[EOTR][NAV_ART_ROOT_SURVIVOR] id={survivor.Id}; " +
                     $"type={survivor.Type}; name={survivor.Name}; parent={survivor.ParentName}#{survivor.ParentId}; " +
                     $"parentValid={GodotObject.IsInstanceIdValid(survivor.ParentId)}; " +
                     $"owner={survivor.OwnerName}#{survivor.OwnerId}; " +
                     $"ownerValid={GodotObject.IsInstanceIdValid(survivor.OwnerId)}; path={survivor.Path}.");
-            Check(remainingImportedArtNodes == 0,
+            Check(importedArtHierarchyReleased && remainingImportedArtNodes == 0,
                 $"authored_region_art_root_releases_all_lod_and_collision_children_{region.Id}");
-            accepted &= remainingImportedArtNodes == 0;
+            accepted &= importedArtHierarchyReleased && remainingImportedArtNodes == 0;
             if (GodotObject.IsInstanceValid(host) && host.IsInsideTree())
                 host.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
