@@ -3942,9 +3942,9 @@ public partial class TestRunner : Node
                             $"stabilityFrames={handIkStabilityFrames}; " +
                             $"chainDirect={leftArmChainIsDirect}/{rightArmChainIsDirect}; " +
                             $"modifierSkeletonMatches={handModifiersUseMeasuredSkeleton}; " +
-                            $"modifierParents=({leftHandModifier.GetParent()?.GetPath()})/" +
-                            $"({rightHandModifier.GetParent()?.GetPath()}); " +
-                            $"measuredSkeleton={heroSkeleton.GetPath()}; " +
+                            $"modifierParents=({SafeNodePath(leftHandModifier.GetParent())})/" +
+                            $"({SafeNodePath(rightHandModifier.GetParent())}); " +
+                            $"measuredSkeleton={SafeNodePath(heroSkeleton)}; " +
                             $"bindPosePole=true; " +
                             $"poleSigns={animationDriver.GetHandIkPoleSign("left"):F0}/" +
                             $"{animationDriver.GetHandIkPoleSign("right"):F0}; " +
@@ -6438,6 +6438,15 @@ public partial class TestRunner : Node
             quests.SignalHistory = previousSignals;
             quests.StoryChoices = previousChoices;
         }
+    }
+
+    private static string SafeNodePath(Node? node)
+    {
+        return node is not null &&
+            GodotObject.IsInstanceValid(node) &&
+            node.IsInsideTree()
+                ? node.GetPath().ToString()
+                : "<outside-tree>";
     }
 
     private void Check(bool condition, string name)
