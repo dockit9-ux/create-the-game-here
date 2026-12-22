@@ -4759,7 +4759,7 @@ public partial class TestRunner : Node
 
         // Release the imported FBX subtree as one owner-managed unit. Never
         // detach or manually Free Skeleton3D/BoneAttachment3D descendants.
-        visual.ReleaseOriginalScene();
+        visual.ReleaseOriginalScene(immediate: true);
         ReleaseAnimationCaches(host);
         host.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
