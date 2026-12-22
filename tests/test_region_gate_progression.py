@@ -127,6 +127,8 @@ def test_regional_gates_require_previous_boss_defeat_and_recorded_main_story_dec
     assert "missingDecisionStaysLocked" in runner
     assert "missingMainQuestStaysLocked" in runner
     assert "allThreeChapterRequirementsUnlock" in runner
+    assert "missingMainQuestStaysLocked" in runner
+    assert "allThreeChapterRequirementsUnlock" in runner
 
 def test_runtime_campaign_walkthrough_opens_each_chapter_only_after_boss_and_decision_then_restores_snapshots():
     runner = read("godot/Scripts/Tests/TestRunner.cs")
