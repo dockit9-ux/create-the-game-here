@@ -366,6 +366,16 @@ public partial class TestRunner : Node
             "five_main_campaign_chapters_show_bilingual_quest_boss_permanent_decision_and_next_gate_progress");
         if (campaignChapterIssues.Length > 0)
             GD.PushError("[EOTR][CAMPAIGN_CHAPTER] " + string.Join(" | ", campaignChapterIssues));
+
+        bool campaignWorldConsequencesValid =
+            CampaignChoiceWorldConsequenceComposer.Validate(out string[] consequenceIssues) &&
+            CampaignChoiceWorldConsequenceComposer.ChoiceIds.Count ==
+                NarrativeChoiceCatalog.Choices.Count;
+        Check(campaignWorldConsequencesValid,
+            "all_five_permanent_story_decisions_have_unique_mobile_pbr_world_landmark_anchors");
+        if (consequenceIssues.Length > 0)
+            GD.PushError("[EOTR][CAMPAIGN_WORLD] " + string.Join(" | ", consequenceIssues));
+
         Check(TestCampaignHudObjectives(),
             "campaign_hud_tracks_collect_quest_boss_choice_gate_and_sealed_final_boss_as_next_actions");
 
