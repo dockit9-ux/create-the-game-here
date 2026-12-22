@@ -177,6 +177,15 @@ class RegionContentTests(unittest.TestCase):
         self.assertNotIn("QueueFree()", exit_method)
         self.assertNotIn("Free()", exit_method)
 
+    def test_ik_diagnostics_never_request_paths_from_detached_nodes(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("private static string SafeNodePath(Node? node)", runner)
+        self.assertIn("SafeNodePath(leftHandModifier.GetParent())", runner)
+        self.assertIn("SafeNodePath(rightHandModifier.GetParent())", runner)
+        self.assertIn("SafeNodePath(heroSkeleton)", runner)
+        self.assertNotIn("leftHandModifier.GetParent()?.GetPath()", runner)
+        self.assertNotIn("rightHandModifier.GetParent()?.GetPath()", runner)
+        self.assertNotIn("measuredSkeleton={heroSkeleton.GetPath()}", runner)
     def test_actor_exit_tree_clears_animation_targets_without_double_freeing_the_parented_rig(self):
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         exit_start = visual.index("public override void _ExitTree()")
