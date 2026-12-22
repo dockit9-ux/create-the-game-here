@@ -205,6 +205,19 @@ class RegionContentTests(unittest.TestCase):
         self.assertLess(validation.index('"procedural_art_blockouts_are_disabled_by_default"'), validation.index("disabledRiftBlockout.Free();"))
         self.assertLess(validation.index("disabledRiftBlockout.Free();"), validation.index("disabledWarriorBlockout.Free();"))
 
+    def test_regional_composition_teardown_checks_every_descendant_instance(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        start = runner.index("private async Task<bool> TestRegionalWorldActivityComposition()")
+        end = runner.index("private async Task<bool> TestBossPhaseTransitionFeedback()", start)
+        method = runner[start:end]
+        self.assertIn("FindDescendants<Node>(parent)", method)
+        self.assertIn("ulong[] compositionNodeIds", method)
+        self.assertIn("compositionNodeIds.Count(GodotObject.IsInstanceIdValid)", method)
+        self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", method)
+        self.assertIn("[EOTR][COMPOSITION_TEARDOWN]", method)
+        self.assertIn("composedDescendantsReleased", method)
+        self.assertIn("linkedQuestActivated && parentReleased && composedDescendantsReleased", method)
+
     def test_actor_exit_tree_clears_animation_targets_without_double_freeing_the_parented_rig(self):
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         exit_start = visual.index("public override void _ExitTree()")
