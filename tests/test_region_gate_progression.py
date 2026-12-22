@@ -116,6 +116,7 @@ def test_regional_gates_require_previous_boss_defeat_and_recorded_main_story_dec
         assert required_choice in gates
     assert "MeetsCampaignRequirement(" in gates
     assert "completedBossIds.Contains(gate.RequiredBossId)" in gates
+    assert "completedQuestIds.Contains(choice.UnlockQuestId)" in gates
     assert "recordedChoices.TryGetValue(gate.RequiredChoiceId" in gates
     assert "NarrativeChoiceCatalog.TryResolveOption(" in gates
     assert "RegionGateCatalog.MeetsCampaignRequirement(" in world_service
@@ -124,7 +125,8 @@ def test_regional_gates_require_previous_boss_defeat_and_recorded_main_story_dec
     assert "Speak with the regional guide and decide: {choiceName}" in interactable
     assert "missingBossStaysLocked" in runner
     assert "missingDecisionStaysLocked" in runner
-    assert "bothStoryAndBossUnlock" in runner
+    assert "missingMainQuestStaysLocked" in runner
+    assert "allThreeChapterRequirementsUnlock" in runner
 
 def test_runtime_campaign_walkthrough_opens_each_chapter_only_after_boss_and_decision_then_restores_snapshots():
     runner = read("godot/Scripts/Tests/TestRunner.cs")
