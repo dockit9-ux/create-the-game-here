@@ -139,15 +139,20 @@ if __name__ == "__main__":
         start = runner.index("private async Task<bool> TestOriginalRiggedActorScene(")
         end = runner.index("private bool TestGeneratedHeroScene", start)
         method = runner[start:end]
-        self.assertIn("ReleaseAnimationCaches(host)", method)
+        self.assertIn("visual.ReleaseAnimationTargets()", method)
         self.assertIn("host.Free()", method)
+        self.assertNotIn("ReleaseAnimationCaches(host)", method)
         self.assertNotIn("visual.ReleaseOriginalScene()", method)
-        self.assertNotIn("orphanRoot.QueueFree()", method)
         self.assertIn("GodotObject.IsInstanceIdValid(node.Id)", method)
         self.assertIn("SceneTree.SignalName.ProcessFrame", method)
         self.assertIn("SceneTree.SignalName.PhysicsFrame", method)
         self.assertNotIn("node.Free()", method)
         self.assertIn("private static void ReleaseAnimationCaches(Node root)", runner)
+        cleanup = runner[runner.index("private static void ReleaseAnimationCaches(Node root)"):]
+        self.assertIn("actorAnimationPlayerIds.Contains(player.GetInstanceId())", cleanup)
+        self.assertIn("private bool _animationTargetsReleased;", visual)
+        self.assertIn("if (_animationTargetsReleased)", visual)
+        self.assertIn("_animationTargetsReleased = true", visual)
         exit_start = visual.index("public override void _ExitTree()")
         exit_end = visual.index("private static string CanonicalClipName", exit_start)
         exit_method = visual[exit_start:exit_end]
