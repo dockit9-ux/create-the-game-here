@@ -391,3 +391,12 @@ The next diagnostic iteration explicitly enables the region and sets server-side
 - A passing source-validation run does not accept final hero/character art, finished PBR and lighting, completed five-region town/interior/secret content, bespoke four-form cinematics, final recorded music/SFX/voice, complete campaign, Arabic-on-device visual quality, Realme X2 Pro FPS/frame-time/CPU/GPU/RAM/thermal/battery/touch/lifecycle, or a full start-to-end playthrough.
 - No APK is being exported or delivered until all 17 release gates have their own traceable production and device evidence.
 
+## Interaction-complete integrated gameplay acceptance — 22 December 2026 (run #1641)
+
+- [Godot source-validation run #1641](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51157744026), commit `7cdfeaab`, passed **369 gameplay/save assertions / 0 failures**.
+- The real Verdant Reach scene reported 194 environment meshes, 12 hero meshes and original skinned hero rig, six enemies, one boss, five NPCs, one merchant, 18 interactables, HUD and touch controls.
+- The test now goes beyond entity counting: it calls the production transformation sequence and skip path to commit `wildheart_ascension` and confirms exactly one imported form is visible; it starts the production `weapon.spear` attack and confirms an imported enemy loses health; it opens/closes a real NPC dialogue session; and it opens/closes the real merchant ShopService session while checking pause restoration.
+- The complete interaction scene teardown captured **655 nodes; remaining=0**. No ObjectDB leaks, RID allocations, leaked instances or resources-still-in-use records appear in the process-exit log; 31 unclaimed StringNames remain from imported actor skeleton/bone identifiers.
+- No Android APK was exported. This bounded first-region interaction slice is not a full campaign, final-quality art sign-off, complete transformation-film acceptance, recorded soundtrack/voice, or Realme device performance/lifecycle test.
+- Full source parity is still partial (**7/86 Unity runtime files and 1/9 Editor tools accepted**); seven Unity test source files/31 methods still require their one-to-one Godot behavioral disposition. All **17/17 master release gates remain open (0 accepted)** and `release_ready=false`.
+
