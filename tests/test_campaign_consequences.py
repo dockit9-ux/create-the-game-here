@@ -165,3 +165,42 @@ def test_mobile_hud_tracks_actionable_main_campaign_objectives_and_final_boss_un
     assert "finalBossRemainsSealedUntilDecision" in runner
     assert "awakensAfterFifthChoice" in runner
     assert "finalRouteIsShown" in runner
+
+def test_five_regional_story_choices_create_persistent_pbr_landmarks_at_authored_world_sites():
+    composer = read("godot/Scripts/World/CampaignChoiceWorldConsequenceComposer.cs")
+    visual = read("godot/Scripts/World/CampaignConsequenceLandmarkVisual.cs")
+    builder = read("godot/Scripts/World/WorldBuilder.cs")
+    expected = (
+        ("choice.verdant.root_memory", "loc.verdant.rootbound_cavern", "preserve_roots", "harvest_rootheart"),
+        ("choice.ember.kiln_future", "loc.ember.ashen_forge", "restore_kiln", "fortify_pass"),
+        ("choice.frost.watcher_record", "loc.frost.windward_observatory", "reveal_record", "protect_refuge"),
+        ("choice.mire.last_lantern", "loc.mire.sunken_ferry", "follow_lantern", "secure_landing"),
+        ("choice.citadel.erased_names", "loc.citadel.ashen_archive", "restore_names", "seal_archive"),
+    )
+    for choice_id, location_id, restoration, containment in expected:
+        assert f'"{choice_id}"' in composer
+        assert f'"{location_id}"' in composer
+        assert f'"{restoration}"' in composer
+        assert f'"{containment}"' in composer
+    assert "EotrProceduralPbrTextureFactory.Get(normalizedRegion, \"stone\", 256)" in composer
+    assert "EotrProceduralPbrTextureFactory.Get(normalizedRegion, \"crystal\", 256)" in composer
+    assert "eotr_interior_surface_mobile.gdshader" in composer
+    assert "EnergyRing" in composer
+    assert "StoryAccentLight" in composer
+    assert "BuildRegionalForm(" in composer
+    assert "public override void _Process(double delta)" in visual
+    assert "StoryChoiceRecorded += OnCampaignStoryChoiceRecorded" in builder
+    assert "StoryChoiceRecorded -= OnCampaignStoryChoiceRecorded" in builder
+    assert "OnCampaignStoryChoiceRecorded(" in builder
+    assert "TryApply(this, _region.Id" in builder
+
+
+def test_world_choice_landmarks_are_checked_against_the_five_decision_runtime_catalogue():
+    composer = read("godot/Scripts/World/CampaignChoiceWorldConsequenceComposer.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "public static bool Validate(out string[] issues)" in composer
+    assert "MapLocationKind.Cave" in composer
+    assert "MapLocationKind.Dungeon" in composer
+    assert "MapLocationKind.Secret" in composer
+    assert "CampaignChoiceWorldConsequenceComposer.Validate" in runner
+    assert "all_five_permanent_story_decisions_have_unique_mobile_pbr_world_landmark_anchors" in runner
