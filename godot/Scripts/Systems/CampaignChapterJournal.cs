@@ -160,7 +160,7 @@ public static class CampaignChapterJournal
             }
             else
             {
-                bool allDecisions = quests.StoryChoices.Count == NarrativeChoiceCatalog.Choices.Count;
+                bool allDecisions = quests.HasAllCompletedCampaignDecisions;
                 lines.Add("  " + (english ? "Final convergence: " : "الخاتمة النهائية: ") +
                     (allDecisions
                         ? CampaignConsequenceCatalog.GetEndingTitle(
