@@ -99,6 +99,8 @@ public partial class WorldRegionLoader : Node
     {
         if (WorldService.Instance is not null)
             WorldService.Instance.RegionTransitionRequested -= OnRegionTransitionRequested;
+        PrepareRegionForRelease(_candidateRegionRoot);
+        PrepareRegionForRelease(_activeRegionRoot);
     }
 
     /// <summary>
@@ -284,7 +286,10 @@ public partial class WorldRegionLoader : Node
         // The requested scene and all of its original meshes/collision are now
         // accepted. Keep the previous region alive until this exact point.
         if (_activeRegionRoot is not null && GodotObject.IsInstanceValid(_activeRegionRoot))
+        {
+            PrepareRegionForRelease(_activeRegionRoot);
             _activeRegionRoot.QueueFree();
+        }
 
         _activeRegionRoot = readyRegion;
         _activeRegionId = destinationRegion;
@@ -361,7 +366,10 @@ public partial class WorldRegionLoader : Node
         string failedRegion = _pendingRegionId;
         if (_candidateRegionRoot is not null &&
             GodotObject.IsInstanceValid(_candidateRegionRoot))
+        {
+            PrepareRegionForRelease(_candidateRegionRoot);
             _candidateRegionRoot.QueueFree();
+        }
         _candidateRegionRoot = null;
 
         ClearPending();
