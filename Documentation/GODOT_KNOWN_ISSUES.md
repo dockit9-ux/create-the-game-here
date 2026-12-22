@@ -168,3 +168,12 @@ Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 - Remaining verified issue: headless shutdown reports 866 resources still in use and renderer dummy RIDs (352 materials, 2 shaders, 33 meshes, 90 scene instances). This is not hidden or whitelisted. Inspect verbose shutdown details and identify the owning scene/resource lifetime before claiming zero leaks.
 - Not yet verified: Realme X2 Pro install, Vulkan driver behavior, touch/safe-area comfort, actual GPU frame time, 30/60-FPS consistency, memory/thermal/battery behavior and Android pause/force-stop recovery. Release acceptance remains blocked and no APK is to be exported.
 
+## Latest verified actor-scene teardown correction — 22 December 2026 (run #1549)
+
+- The previous no-APK run #1547 compiled/imported the project but failed 28 actor-scene cleanup assertions because all 10 enemy, 5 boss and 13 NPC fixture scenes left eight descendants after teardown.
+- The additive actor-scene builder previously wrapped each imported Blender scene beneath an extra Node3D root. It now uses the original imported FBX Node3D root as the generated PackedScene root and assigns ownership across that original hierarchy. The source Blender/Unity assets were not replaced.
+- Runtime acceptance now requires the original rig subtree and all descendants to be inside the SceneTree, rejects the extra nested `OriginalRiggedVisual` wrapper, verifies the imported root is released and confirms no captured child node survives.
+- Four source regressions in `tests/test_region_content.py` were below an early `unittest.main()` call; the guard is now at end-of-file so test discovery executes them.
+- [Run #1549](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51092175500) passed C# compilation, Godot resource import and **341 Godot C# assertions / 0 failures**. All 28 actor rig/skin/clip/teardown tests passed.
+- **Still unresolved:** process shutdown reports 615 ObjectDB instances plus Jolt and DummyRenderer resource/RID diagnostics. Do not mark native teardown leak-free or infer device memory health from this headless run.
+- No APK was exported. All 17 full-game release gates remain open. Realme X2 Pro installation, Vulkan-driver compatibility, frame time/FPS, CPU/GPU load, memory, temperature, battery, touch, Android lifecycle and complete playthrough remain unverified.
