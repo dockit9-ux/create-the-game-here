@@ -140,9 +140,42 @@ public partial class OriginalActorVisual : Node3D
         CurrentClip = "";
     }
 
-    public override void _ExitTree()
+    /// <summary>
+    /// Release the imported FBX instance as one owned subtree. Do not detach or
+    /// manually free Skeleton3D/BoneAttachment3D descendants: their Skin,
+    /// AnimationLibrary and mesh ownership belongs to the imported root and
+    /// Godot's deferred node lifecycle. Clearing the adapter's references here
+    /// also prevents a streamed-out actor from retaining 33+ imported resources
+    /// through its cached mesh/player arrays.
+    /// </summary>
+    public void ReleaseOriginalScene()
     {
         ReleaseAnimationTargets();
+
+        Node3D? importedRoot = _importedRoot;
+        if (importedRoot is not null &&
+            GodotObject.IsInstanceValid(importedRoot) &&
+            !importedRoot.IsQueuedForDeletion())
+        {
+            if (importedRoot.GetParent() == this)
+                importedRoot.QueueFree();
+            else
+                GD.PushWarning(
+                    $"[EOTR][ACTOR_RELEASE] Imported rig root '{importedRoot.Name}' " +
+                    "was no longer parented to its owning OriginalActorVisual.");
+        }
+
+        _animationPlayer = null;
+        _importedRoot = null;
+        _meshes = [];
+        _clips.Clear();
+        CurrentClip = "";
+        SourceScenePath = "";
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseOriginalScene();
     }
 
     private static string CanonicalClipName(string source)
