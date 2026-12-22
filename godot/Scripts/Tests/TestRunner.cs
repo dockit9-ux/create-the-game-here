@@ -341,6 +341,32 @@ public partial class TestRunner : Node
             "five_regional_decisions_resolve_to_restoration_balance_and_containment_endings_only_when_complete");
         Check(TestNarrativeChoiceSnapshotPersistence(),
             "regional_campaign_choices_restore_only_after_their_unlocking_story_quest_and_remain_in_the_journal");
+
+        bool campaignChapterCatalogueValid =
+            CampaignChapterJournal.Validate(out string[] campaignChapterIssues) &&
+            CampaignChapterJournal.Chapters.Count == GameCatalog.Regions.Count &&
+            CampaignChapterJournal.Chapters.Select(chapter => chapter.RegionId)
+                .SequenceEqual(GameCatalog.Regions.Select(region => region.Id));
+        IReadOnlyList<string> arabicCampaignJournal =
+            CampaignChapterJournal.BuildJournalLines(QuestService.Instance, english: false);
+        IReadOnlyList<string> englishCampaignJournal =
+            CampaignChapterJournal.BuildJournalLines(QuestService.Instance, english: true);
+        bool campaignJournalBilingualAndConnected =
+            arabicCampaignJournal.FirstOrDefault()?.Contains("الحملة الرئيسية") == true &&
+            englishCampaignJournal.FirstOrDefault()?.Contains("MAIN CAMPAIGN") == true &&
+            arabicCampaignJournal.Any(line => line.Contains("المهمة الرئيسية")) &&
+            englishCampaignJournal.Any(line => line.Contains("Main quest:")) &&
+            arabicCampaignJournal.Any(line => line.Contains("زعيم المنطقة")) &&
+            englishCampaignJournal.Any(line => line.Contains("Regional boss:")) &&
+            arabicCampaignJournal.Any(line => line.Contains("القرار الدائم")) &&
+            englishCampaignJournal.Any(line => line.Contains("Permanent decision:")) &&
+            arabicCampaignJournal.Any(line => line.Contains("بوابة المنطقة التالية")) &&
+            englishCampaignJournal.Any(line => line.Contains("Next region gate:"));
+        Check(campaignChapterCatalogueValid && campaignJournalBilingualAndConnected,
+            "five_main_campaign_chapters_show_bilingual_quest_boss_permanent_decision_and_next_gate_progress");
+        if (campaignChapterIssues.Length > 0)
+            GD.PushError("[EOTR][CAMPAIGN_CHAPTER] " + string.Join(" | ", campaignChapterIssues));
+
         AudioManager? audioManager = AudioManager.Instance;
         Check(audioManager is not null &&
             audioManager.HasProceduralAudio &&
