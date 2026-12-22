@@ -139,9 +139,11 @@ if __name__ == "__main__":
         start = runner.index("private async Task<bool> TestOriginalRiggedActorScene(")
         end = runner.index("private bool TestGeneratedHeroScene", start)
         method = runner[start:end]
-        self.assertIn("visual.ReleaseOriginalScene()", method)
+        self.assertIn("visual.ReleaseOriginalScene(immediate: true)", method)
+        self.assertIn("importedRootId != 0 && !GodotObject.IsInstanceIdValid(importedRootId)", method)
+        self.assertIn("importedRootReleasedImmediately", method)
         self.assertIn("host.QueueFree()", method)
-        self.assertLess(method.index("visual.ReleaseOriginalScene()"), method.index("host.QueueFree()"))
+        self.assertLess(method.index("visual.ReleaseOriginalScene(immediate: true)"), method.index("host.QueueFree()"))
         self.assertIn("SceneTree.SignalName.ProcessFrame", method)
         self.assertIn("SceneTree.SignalName.PhysicsFrame", method)
         self.assertIn("GodotObject.IsInstanceIdValid(node.Id)", method)
