@@ -4223,6 +4223,10 @@ public partial class TestRunner : Node
         }
 
         Node instance = packed.Instantiate();
+        ulong[] instanceNodeIds = FindDescendants<Node>(instance)
+            .Select(node => node.GetInstanceId())
+            .ToArray();
+        bool dependenciesValid = false;
         try
         {
             bool hasActor = instance is Actors.PlayerCharacter;
@@ -4232,12 +4236,20 @@ public partial class TestRunner : Node
             bool hasTargetLock = instance.GetNodeOrNull<TargetLockController>("TargetLockController") is not null;
             bool hasInteractor = instance.GetNodeOrNull<World.PlayerInteractor>("PlayerInteractor") is not null;
             GD.Print($"[EOTR][PLAYER] actor={hasActor}, combat={hasCombat}, transform={hasTransformation}, animation={hasAnimation}, targetLock={hasTargetLock}, interactor={hasInteractor}");
-            return hasActor && hasCombat && hasTransformation && hasAnimation && hasTargetLock && hasInteractor;
+            dependenciesValid = hasActor && hasCombat && hasTransformation && hasAnimation && hasTargetLock && hasInteractor;
         }
         finally
         {
-            instance.QueueFree();
+            // This fixture was instantiated off-tree; QueueFree has no active
+            // SceneTree boundary to process here, so release it immediately.
+            instance.Free();
         }
+
+        int playerSceneSurvivors = instanceNodeIds.Count(GodotObject.IsInstanceIdValid);
+        GD.Print($"[EOTR][PLAYER_SCENE_TEARDOWN] nodes={instanceNodeIds.Length}; survivors={playerSceneSurvivors}.");
+        Check(playerSceneSurvivors == 0,
+            "off_tree_player_scene_dependency_fixture_releases_every_node_immediately");
+        return dependenciesValid && playerSceneSurvivors == 0;
     }
 
     private bool TestOriginalEnvironmentShaderImport(string resourcePath)
