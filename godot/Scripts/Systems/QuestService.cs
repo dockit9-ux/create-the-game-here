@@ -123,12 +123,22 @@ public partial class QuestService : Node
     /// </summary>
     public bool HasAllCompletedCampaignDecisions =>
         NarrativeChoiceCatalog.Choices.Count == 5 &&
-        NarrativeChoiceCatalog.Choices.All(choice =>
-            CompletedQuests.Contains(choice.UnlockQuestId) &&
-            StoryChoices.TryGetValue(choice.Id, out string? optionId) &&
-            NarrativeChoiceCatalog.TryResolveOption(
-                choice.Id, optionId, out _, out NarrativeChoiceOption? option) &&
-            option is not null);
+        NarrativeChoiceCatalog.Choices.All(HasResolvedCampaignChoice);
+
+    private bool HasResolvedCampaignChoice(NarrativeChoiceDefinition? choice)
+    {
+        if (choice is null ||
+            string.IsNullOrWhiteSpace(choice.Id) ||
+            string.IsNullOrWhiteSpace(choice.UnlockQuestId) ||
+            !CompletedQuests.Contains(choice.UnlockQuestId) ||
+            !StoryChoices.TryGetValue(choice.Id, out string? optionId) ||
+            string.IsNullOrWhiteSpace(optionId))
+            return false;
+
+        return NarrativeChoiceCatalog.TryResolveOption(
+            choice.Id, optionId, out _, out NarrativeChoiceOption? option) &&
+            option is not null;
+    }
 
     public bool NotifyStoryChoiceRecorded(string choiceId, string optionId)
     {
