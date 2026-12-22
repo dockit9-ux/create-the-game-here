@@ -49,10 +49,33 @@ public partial class RegionalNavigationBuilder : Node3D
                 _navigationRegion.NavigationMesh is null;
         }
 
+        // Remove the imported static collision from Jolt before its FBX nodes
+        // enter the SceneTree deletion queue. This prevents a queued scene root
+        // from leaving detached terrain bodies/shapes registered until shutdown.
+        if (_geometryRoot is not null && GodotObject.IsInstanceValid(_geometryRoot))
+            DisableImportedCollision(_geometryRoot);
+
         _geometryRoot = null;
         _sourceGeometryData = null;
         _navigationMesh = null;
         return surfaceDetached;
+    }
+
+    private static void DisableImportedCollision(Node root)
+    {
+        foreach (Node node in root.GetChildren().ToArray())
+            DisableImportedCollision(node);
+
+        if (root is CollisionShape3D collisionShape &&
+            GodotObject.IsInstanceValid(collisionShape))
+            collisionShape.Disabled = true;
+
+        if (root is StaticBody3D staticBody &&
+            GodotObject.IsInstanceValid(staticBody))
+        {
+            staticBody.CollisionLayer = 0;
+            staticBody.CollisionMask = 0;
+        }
     }
 
     public override void _ExitTree()
