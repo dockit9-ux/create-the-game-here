@@ -124,6 +124,10 @@ class RegionContentTests(unittest.TestCase):
         scene = read("godot/scenes/main_menu.tscn")
         self.assertIn('path="res://Scripts/UI/MainMenuBackdrop.cs"', scene)
         self.assertIn('path="res://Scripts/UI/MainMenuController.cs"', scene)
+        controller = read("godot/Scripts/UI/MainMenuController.cs")
+        self.assertIn("LocaleService.Instance.LanguageChanged += RefreshText;", controller)
+        self.assertIn("public override void _ExitTree()", controller)
+        self.assertIn("LocaleService.Instance.LanguageChanged -= RefreshText;", controller)
 
     def test_production_player_scene_contains_no_legacy_visual_blockouts(self):
         scene = read("godot/scenes/actors/player.tscn")
