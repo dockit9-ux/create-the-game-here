@@ -5635,7 +5635,20 @@ public partial class TestRunner : Node
         {
             if (GodotObject.IsInstanceValid(region) && region.IsInsideTree())
             {
+                // Unregister the baked navigation surface and remove the
+                // test floor from Jolt before the owning region exits.
+                region.Enabled = false;
+                region.NavigationMesh = null;
+                foreach (CollisionShape3D shape in FindDescendants<CollisionShape3D>(region))
+                    shape.Disabled = true;
+                foreach (StaticBody3D body in FindDescendants<StaticBody3D>(region))
+                {
+                    body.CollisionLayer = 0;
+                    body.CollisionMask = 0;
+                }
                 region.QueueFree();
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
         }
