@@ -94,13 +94,21 @@ class RegionContentTests(unittest.TestCase):
         start = audio.index("public override void _ExitTree()")
         end = audio.index("\n    }", start)
         exit_method = audio[start:end]
-        self.assertIn("private static void ReleaseGeneratorPlayer(AudioStreamPlayer? player)", audio)
-        self.assertEqual(exit_method.count("ReleaseGeneratorPlayer("), 4)
-        self.assertIn("player.Stream = null;", exit_method)
-        self.assertIn("player.Stop();", exit_method)
-        self.assertIn("_spatialPlayers.Clear();", exit_method)
-        self.assertIn("_spatialCueStreams.Clear();", exit_method)
-        self.assertIn("player.Stream = null;", exit_method)
+        self.assertIn("private static void ReleaseGeneratorPlayer(ref AudioStreamPlayer? player)", audio)
+        self.assertIn("ShutdownAudioResources();", exit_method)
+        start_shutdown = audio.index("public void ShutdownAudioResources()")
+        end_shutdown = audio.index("public override void _ExitTree()", start_shutdown)
+        shutdown = audio[start_shutdown:end_shutdown]
+        self.assertEqual(shutdown.count("ReleaseGeneratorPlayer(ref _"), 4)
+        self.assertIn("instance.Stream = null;", shutdown)
+        self.assertIn("instance.Free();", shutdown)
+        self.assertIn("player.Stream = null;", shutdown)
+        self.assertIn("player.Free();", shutdown)
+        self.assertIn("_spatialPlayers.Clear();", shutdown)
+        self.assertIn("_spatialCueStreams.Clear();", shutdown)
+        self.assertIn("public bool AudioResourcesReleased", audio)
+        self.assertIn("AudioManager.Instance.ShutdownAudioResources();", read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("AudioManager.Instance.AudioResourcesReleased", read("godot/Scripts/Tests/TestRunner.cs"))
         self.assertNotIn("StopGeneratorPlayer(", audio)
 
     def test_gameplay_vertical_slice_runs_the_real_world_and_restores_runtime_snapshots(self):
@@ -298,6 +306,25 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("disabledWarriorBlockout.Free();", validation)
         self.assertLess(validation.index('"procedural_art_blockouts_are_disabled_by_default"'), validation.index("disabledRiftBlockout.Free();"))
         self.assertLess(validation.index("disabledRiftBlockout.Free();"), validation.index("disabledWarriorBlockout.Free();"))
+
+    def test_off_tree_imported_fbxs_use_recursive_disposal_for_all_temporary_art_fixtures(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        helper_start = runner.index("private static bool ReleaseOffTreeImportedFixture(Node root)")
+        helper_end = runner.index("private static IEnumerable<T> FindDescendants<T>", helper_start)
+        helper = runner[helper_start:helper_end]
+        self.assertIn("WorldBuilder.ReleaseImportedArtHierarchy(spatial, expectedParent: null)", helper)
+        for name, end in [
+            ("private bool TestOriginalEnvironmentShaderImport(string resourcePath)", "private bool TestExpandedRegionArchitectureCollisionImports()"),
+            ("private bool TestExpandedRegionArchitectureCollisionImports()", "private bool TestMireHutArchitectureCollisionImport()"),
+            ("private bool TestMireHutArchitectureCollisionImport()", "private bool TestStaticModelImport("),
+            ("private bool TestStaticModelImport(string resourcePath)", "private bool TestFullSkillTreeModifiers()"),
+        ]:
+            start = runner.index(name)
+            stop = runner.index(end, start)
+            method = runner[start:stop]
+            self.assertIn("ReleaseOffTreeImportedFixture(", method)
+            self.assertNotIn("root.Free();", method)
+            self.assertNotIn("model.Free();", method)
 
     def test_world_unload_detaches_navigation_before_queueing_the_art_scene(self):
         world_builder = read("godot/Scripts/World/WorldBuilder.cs")
