@@ -140,7 +140,7 @@ if __name__ == "__main__":
         end = runner.index("private bool TestGeneratedHeroScene", start)
         method = runner[start:end]
         self.assertIn("visual.ReleaseOriginalScene()", method)
-        self.assertIn("ReleaseAnimationCaches(host)", method)
+        self.assertNotIn("ReleaseAnimationCaches(host)", method)
         self.assertIn("host.QueueFree()", method)
         self.assertIn("survivorIds.Contains(parent.GetInstanceId())", method)
         self.assertIn("orphanRoot.QueueFree()", method)
