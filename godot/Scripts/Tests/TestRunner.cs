@@ -4265,6 +4265,8 @@ public partial class TestRunner : Node
             return false;
 
         Node model = packed.Instantiate();
+        bool accepted = false;
+        bool hierarchyReleased = false;
         try
         {
             MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(model).ToArray();
@@ -4298,15 +4300,17 @@ public partial class TestRunner : Node
                     $"{(mesh.GetSurfaceOverrideMaterial(surface) as ShaderMaterial)?.ResourceName ?? "no-shader"}")));
             GD.Print($"[EOTR][NATURE_SHADER] water={water}; foliage={foliage}; " +
                 $"sourceMeshes={meshes.Length}; surfaces={surfaceReport}");
-            return water && foliage;
+            accepted = water && foliage;
         }
         finally
         {
-            model.Free();
+            hierarchyReleased = ReleaseOffTreeImportedFixture(model);
         }
+
+        return accepted && hierarchyReleased;
     }
 
-    private bool TestExpandedRegionArchitectureCollisionImports()
+        private bool TestExpandedRegionArchitectureCollisionImports()
     {
         (string Id, string ShortName, int Minimum)[] regions =
         [
@@ -4341,6 +4345,8 @@ public partial class TestRunner : Node
             }
 
             Node root = packed.Instantiate();
+            bool regionAccepted = false;
+            bool hierarchyReleased = false;
             try
             {
                 int components = root.HasMeta("eotr_region_architecture_collision_components")
@@ -4351,25 +4357,26 @@ public partial class TestRunner : Node
                     : 0;
                 bool accepted = root.HasMeta("eotr_region_architecture_collision_present") &&
                     root.GetMeta("eotr_region_architecture_collision_present").AsBool();
-                bool regionAccepted = components >= expectedMinimum &&
+                regionAccepted = components >= expectedMinimum &&
                     minimum == expectedMinimum && accepted &&
                     staticBodies > 0 && collisionShapes > 0;
 
                 GD.Print($"[EOTR][REGION_COLLISION] {id}: metadata={components}/{minimum}, " +
                     $"sceneNodes={sceneState.GetNodeCount()}, StaticBody3D={staticBodies}, " +
                     $"CollisionShape3D={collisionShapes}, accepted={regionAccepted}.");
-                allAccepted &= regionAccepted;
             }
             finally
             {
-                root.Free();
+                hierarchyReleased = ReleaseOffTreeImportedFixture(root);
             }
+
+            allAccepted &= regionAccepted && hierarchyReleased;
         }
 
         return allAccepted;
     }
 
-    private bool TestMireHutArchitectureCollisionImport()
+        private bool TestMireHutArchitectureCollisionImport()
     {
         const string path =
             "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_TerrainCollision.fbx";
@@ -4381,6 +4388,8 @@ public partial class TestRunner : Node
         }
 
         Node root = packed.Instantiate();
+        bool accepted = false;
+        bool hierarchyReleased = false;
         try
         {
             int architectureComponents = root.HasMeta(
@@ -4397,18 +4406,20 @@ public partial class TestRunner : Node
             GD.Print(
                 $"[EOTR][MIRE_COLLISION] components={architectureComponents}, " +
                 $"staticBodies={staticBodies}, shapes={shapes}.");
-            return architectureComponents >= 100 &&
+            accepted = architectureComponents >= 100 &&
                 metadataAccepted &&
                 staticBodies > 0 &&
                 shapes > 0;
         }
         finally
         {
-            root.Free();
+            hierarchyReleased = ReleaseOffTreeImportedFixture(root);
         }
+
+        return accepted && hierarchyReleased;
     }
 
-    private bool TestStaticModelImport(string resourcePath)
+        private bool TestStaticModelImport(string resourcePath)
     {
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         if (packed is null)
@@ -4418,19 +4429,23 @@ public partial class TestRunner : Node
         }
 
         Node model = packed.Instantiate();
+        bool modelAccepted = false;
+        bool hierarchyReleased = false;
         try
         {
             int meshCount = FindDescendants<MeshInstance3D>(model).Count();
             GD.Print($"[EOTR][FBX] {resourcePath}: meshInstances={meshCount}");
-            return meshCount > 0;
+            modelAccepted = meshCount > 0;
         }
         finally
         {
-            model.Free();
+            hierarchyReleased = ReleaseOffTreeImportedFixture(model);
         }
+
+        return modelAccepted && hierarchyReleased;
     }
 
-    private bool TestFullSkillTreeModifiers()
+        private bool TestFullSkillTreeModifiers()
     {
         ProgressionService progression = ProgressionService.Instance;
         GameState state = GameState.Instance;
@@ -5040,6 +5055,24 @@ public partial class TestRunner : Node
             player.ClearQueue();
             player.ClearCaches();
         }
+    }
+
+    private static bool ReleaseOffTreeImportedFixture(Node root)
+    {
+        if (root is null || !GodotObject.IsInstanceValid(root))
+            return true;
+
+        if (root is Node3D spatial)
+            return WorldBuilder.ReleaseImportedArtHierarchy(spatial, expectedParent: null);
+
+        ulong rootId = root.GetInstanceId();
+        foreach (Node child in root.GetChildren().ToArray())
+        {
+            root.RemoveChild(child);
+            child.Free();
+        }
+        root.Free();
+        return !GodotObject.IsInstanceIdValid(rootId);
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
