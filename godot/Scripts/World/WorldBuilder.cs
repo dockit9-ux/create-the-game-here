@@ -125,22 +125,8 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         // detach the topmost imported root, then synchronously free that root.
         Node3D? importedRoot = _originalArtRoot;
         _originalArtRoot = null;
-        if (importedRoot is not null &&
-            GodotObject.IsInstanceValid(importedRoot) &&
-            !importedRoot.IsQueuedForDeletion())
-        {
-            if (importedRoot.GetParent() == this)
-            {
-                RemoveChild(importedRoot);
-                importedRoot.Free();
-            }
-            else
-            {
-                GD.PushWarning(
-                    $"[EOTR][WORLD_RELEASE] Imported root '{importedRoot.Name}' " +
-                    "was no longer parented to its owning WorldBuilder.");
-            }
-        }
+        if (importedRoot is not null && GodotObject.IsInstanceValid(importedRoot))
+            allNavigationSurfacesDetached &= ReleaseImportedArtHierarchy(importedRoot, this);
         return allNavigationSurfacesDetached;
     }
 
@@ -1005,6 +991,69 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
                 geometry.VisibilityRangeBegin = begin * detailScale;
             if (end > 0)
                 geometry.VisibilityRangeEnd = end * detailScale;
+        }
+    }
+
+    /// <summary>
+    /// Releases the generated region wrapper and every nested imported FBX branch.
+    /// Godot's imported scene roots can leave their immediate MeshInstance/physics
+    /// children orphaned when only the wrapper is freed. Walk every branch
+    /// deepest-first, detach each child from its live parent, and free it before
+    /// freeing that parent. Call only after navigation and Jolt references detach.
+    /// </summary>
+    public static bool ReleaseImportedArtHierarchy(Node3D importedRoot, Node expectedParent)
+    {
+        if (importedRoot is null || !GodotObject.IsInstanceValid(importedRoot))
+            return true;
+
+        if (importedRoot.GetParent() != expectedParent)
+        {
+            GD.PushWarning(
+                $"[EOTR][WORLD_RELEASE] Imported art root '{importedRoot.Name}' " +
+                "was no longer parented to its expected owner.");
+            return false;
+        }
+
+        ulong rootId = importedRoot.GetInstanceId();
+        ulong[] descendantIds = FindDescendants<Node>(importedRoot)
+            .Skip(1)
+            .Select(node => node.GetInstanceId())
+            .ToArray();
+
+        ReleaseImportedChildrenDeepestFirst(importedRoot);
+        int remainingDescendants = descendantIds.Count(GodotObject.IsInstanceIdValid);
+
+        if (GodotObject.IsInstanceValid(importedRoot) &&
+            importedRoot.GetParent() == expectedParent)
+        {
+            expectedParent.RemoveChild(importedRoot);
+            if (!importedRoot.IsQueuedForDeletion())
+                importedRoot.Free();
+        }
+
+        bool rootReleased = !GodotObject.IsInstanceIdValid(rootId);
+        GD.Print($"[EOTR][WORLD_RELEASE] descendants={descendantIds.Length}; " +
+            $"remaining={remainingDescendants}; rootReleased={rootReleased}.");
+        return remainingDescendants == 0 && rootReleased;
+    }
+
+    private static void ReleaseImportedChildrenDeepestFirst(Node parent)
+    {
+        foreach (Node child in parent.GetChildren().ToArray())
+        {
+            if (!GodotObject.IsInstanceValid(child))
+                continue;
+
+            ReleaseImportedChildrenDeepestFirst(child);
+            if (!GodotObject.IsInstanceValid(child))
+                continue;
+
+            // RemoveChild makes the imported node leave SceneTree while preserving
+            // its children until they have already been synchronously destroyed.
+            if (child.GetParent() == parent)
+                parent.RemoveChild(child);
+            if (!child.IsQueuedForDeletion())
+                child.Free();
         }
     }
 
