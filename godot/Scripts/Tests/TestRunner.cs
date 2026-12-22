@@ -5674,11 +5674,23 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
             bool accepted = builder.IsReady && builder.PolygonCount > 0;
-            ulong[] regionNodeIds = FindDescendants<Node>(host)
-                .Select(node => node.GetInstanceId())
+            var regionNodes = FindDescendants<Node>(host)
+                .Select(node =>
+                {
+                    Node? parentNode = node.GetParent();
+                    return (
+                        Id: node.GetInstanceId(),
+                        Type: node.GetType().Name,
+                        Name: node.Name.ToString(),
+                        ParentId: parentNode?.GetInstanceId() ?? 0UL,
+                        ParentName: parentNode?.Name.ToString() ?? "<none>",
+                        Path: SafeNodePath(node),
+                        OwnerId: node.Owner?.GetInstanceId() ?? 0UL,
+                        OwnerName: node.Owner?.Name.ToString() ?? "<none>");
+                })
                 .ToArray();
-            Dictionary<string, int> regionNodeTypes = FindDescendants<Node>(host)
-                .GroupBy(node => node.GetType().Name)
+            Dictionary<string, int> regionNodeTypes = regionNodes
+                .GroupBy(node => node.Type)
                 .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
             GD.Print($"[EOTR][NAV_REGION_TEST] region={region.Id}; " +
                 $"scene={artScenePath}; ready={builder.IsReady}; " +
@@ -5689,10 +5701,18 @@ public partial class TestRunner : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            int regionNodeSurvivors = regionNodeIds.Count(GodotObject.IsInstanceIdValid);
+            var survivingRegionNodes = regionNodes
+                .Where(node => GodotObject.IsInstanceIdValid(node.Id))
+                .ToArray();
+            int regionNodeSurvivors = survivingRegionNodes.Length;
             GD.Print($"[EOTR][NAV_SCENE_TEARDOWN] region={region.Id}; " +
-                $"nodes={regionNodeIds.Length}; survivors={regionNodeSurvivors}; " +
+                $"nodes={regionNodes.Length}; survivors={regionNodeSurvivors}; " +
                 $"types={string.Join(",", regionNodeTypes.Select(pair => pair.Key + ':' + pair.Value))}.");
+            foreach (var survivor in survivingRegionNodes)
+                GD.PushWarning($"[EOTR][NAV_SCENE_TEARDOWN_SURVIVOR] region={region.Id}; " +
+                    $"id={survivor.Id}; type={survivor.Type}; name={survivor.Name}; " +
+                    $"parent={survivor.ParentName}#{survivor.ParentId}; " +
+                    $"owner={survivor.OwnerName}#{survivor.OwnerId}; path={survivor.Path}.");
             Check(regionNodeSurvivors == 0,
                 $"authored_region_navigation_fixture_{region.Id}_releases_all_imported_nodes");
             accepted &= regionNodeSurvivors == 0;
