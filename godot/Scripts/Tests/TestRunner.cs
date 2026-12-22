@@ -34,6 +34,9 @@ public partial class TestRunner : Node
         Check(await TestMainMenuControllerRuntime(),
             "unity_main_menu_builder_replacement_instantiates_all_save_settings_language_and_navigation_controls");
 
+        Check(await TestGameplayVerticalSliceScene(),
+            "gameplay_scene_loads_original_hero_five_region_world_population_boss_npc_hud_touch_controls_and_adaptive_audio_together");
+
         string[] transformationFormIds =
         [
             "rift_awakening",
@@ -6287,6 +6290,185 @@ public partial class TestRunner : Node
         {
             quests.Restore(previous);
         }
+    }
+
+    private async Task<bool> TestGameplayVerticalSliceScene()
+    {
+        GameState state = GameState.Instance;
+        WorldService world = WorldService.Instance;
+        QuestService quests = QuestService.Instance;
+        WorldPersistentState persistent = WorldPersistentState.Instance;
+        PlayerSnapshot stateBefore = state.Capture();
+        WorldSnapshot worldBefore = world.Capture();
+        QuestSnapshot questsBefore = quests.Capture();
+        WorldObjectSnapshot persistentBefore = persistent.Capture();
+        string musicBefore = AudioManager.Instance.CurrentMusicState;
+        int maxFpsBefore = Engine.MaxFps;
+        bool pausedBefore = GetTree().Paused;
+        GameplayController? gameplay = null;
+        ulong[] gameplayNodeIds = [];
+        bool sliceAccepted = false;
+        bool sceneReleased = true;
+
+        try
+        {
+            // Start a deterministic first-chapter session in memory only.
+            // Initial region loading does not commit a region transition or write a save.
+            GetTree().Paused = false;
+            state.CurrentRegion = "verdant_reach";
+            state.PlayerPosition = new Vector3(0f, 1.2f, 0f);
+            state.PlayerRotation = Quaternion.Identity;
+            state.ActiveForm = "";
+            state.UnlockedForms.Add("rift_awakening");
+            world.DiscoveredRegions.Add("verdant_reach");
+            world.CompletedBosses.Remove("boss.verdant_guardian");
+            world.PersistentFlags.Remove("campaign.ending.unlocked");
+            world.PersistentFlags.Remove("campaign.ending.presented");
+
+            PackedScene? packed = GD.Load<PackedScene>("res://scenes/gameplay.tscn");
+            if (packed is null)
+            {
+                GD.PushError("[EOTR][VERTICAL_SLICE] Gameplay scene is missing.");
+                return false;
+            }
+
+            Node? instance = packed.Instantiate();
+            if (instance is not GameplayController controller)
+            {
+                instance?.Free();
+                GD.PushError("[EOTR][VERTICAL_SLICE] Gameplay scene root is not GameplayController.");
+                return false;
+            }
+
+            gameplay = controller;
+            AddChild(gameplay);
+            WorldRegionLoader? loader = gameplay.GetNodeOrNull<WorldRegionLoader>(
+                "WorldRegionLoader");
+            if (loader is null)
+            {
+                GD.PushError("[EOTR][VERTICAL_SLICE] GameplayController did not create WorldRegionLoader.");
+                return false;
+            }
+
+            WorldBuilder? activeWorld = null;
+            for (int frame = 0; frame < 1800; frame++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                activeWorld = FindDescendants<WorldBuilder>(gameplay).FirstOrDefault();
+                if (loader.ActiveRegionId == "verdant_reach" &&
+                    activeWorld?.EnvironmentReady == true)
+                    break;
+                if (!loader.IsLoading && string.IsNullOrWhiteSpace(loader.ActiveRegionId))
+                    break;
+            }
+
+            PlayerCharacter? player = FindDescendants<PlayerCharacter>(gameplay).FirstOrDefault();
+            UI.GameplayHud? hud = FindDescendants<UI.GameplayHud>(gameplay).FirstOrDefault();
+            UI.MobileControls? mobileControls = hud is null
+                ? null
+                : FindDescendants<UI.MobileControls>(hud).FirstOrDefault();
+            MeshInstance3D[] heroMeshes = player is null
+                ? []
+                : FindDescendants<MeshInstance3D>(player)
+                    .Where(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0)
+                    .ToArray();
+            bool originalHeroReady = player is not null &&
+                heroMeshes.Any(mesh => mesh.Skin is not null) &&
+                FindDescendants<Skeleton3D>(player).Any() &&
+                FindDescendants<Actors.HeroAnimationDriver>(player).Any();
+
+            MeshInstance3D[] worldMeshes = activeWorld is null
+                ? []
+                : FindDescendants<MeshInstance3D>(activeWorld)
+                    .Where(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0)
+                    .ToArray();
+            int enemyCount = activeWorld is null
+                ? 0
+                : FindDescendants<Actors.EnemyCharacter>(activeWorld)
+                    .Count(enemy => !enemy.IsBoss && enemy.HasOriginalActorVisual);
+            int bossCount = activeWorld is null
+                ? 0
+                : FindDescendants<Actors.BossCharacter>(activeWorld)
+                    .Count(boss => boss.HasOriginalActorVisual);
+            int npcCount = activeWorld is null
+                ? 0
+                : FindDescendants<NpcDialogueController>(activeWorld)
+                    .Count(npc => npc.HasOriginalActorVisual);
+            int shopkeeperCount = activeWorld is null
+                ? 0
+                : FindDescendants<ShopkeeperInteractable>(activeWorld)
+                    .Count(shopkeeper => shopkeeper.HasOriginalActorVisual &&
+                        shopkeeper.HasCompleteShopAnimationLibrary);
+            int interactableCount = activeWorld is null
+                ? 0
+                : FindDescendants<Node>(activeWorld)
+                    .Count(node => node is IWorldInteractable);
+            Camera3D? gameplayCamera = player is null
+                ? null
+                : FindDescendants<Camera3D>(player).FirstOrDefault();
+
+            bool sceneReady = loader.ActiveRegionId == "verdant_reach" &&
+                activeWorld?.EnvironmentReady == true &&
+                player is not null && originalHeroReady &&
+                gameplayCamera is not null && gameplayCamera.Current &&
+                worldMeshes.Length > 0 && activeWorld.MobileReflectionProbeCount >= 2 &&
+                enemyCount >= 4 && bossCount >= 1 && npcCount >= 1 &&
+                shopkeeperCount >= 1 && interactableCount >= 10 &&
+                hud is not null && mobileControls is not null &&
+                AudioManager.Instance.CurrentMusicState == "explore";
+
+            if (gameplay is not null)
+                gameplayNodeIds = FindDescendants<Node>(gameplay)
+                    .Select(node => node.GetInstanceId())
+                    .ToArray();
+
+            GD.Print($"[EOTR][VERTICAL_SLICE] region={loader.ActiveRegionId}; " +
+                $"environmentReady={activeWorld?.EnvironmentReady ?? false}; " +
+                $"worldMeshes={worldMeshes.Length}; heroMeshes={heroMeshes.Length}; " +
+                $"heroRig={originalHeroReady}; enemies={enemyCount}; bosses={bossCount}; " +
+                $"npcs={npcCount}; shopkeepers={shopkeeperCount}; " +
+                $"interactables={interactableCount}; mobileControls={mobileControls is not null}; " +
+                $"music={AudioManager.Instance.CurrentMusicState}; accepted={sceneReady}.");
+            sliceAccepted = sceneReady;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][VERTICAL_SLICE] Gameplay smoke test threw: " + exception);
+            sliceAccepted = false;
+        }
+        finally
+        {
+            if (gameplay is not null &&
+                GodotObject.IsInstanceValid(gameplay) &&
+                gameplay.IsInsideTree())
+                gameplay.QueueFree();
+
+            // Wait for player, HUD, regional worker jobs, navigation and Jolt
+            // teardown before restoring persistent in-memory service snapshots.
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            int remainingGameplayNodes = gameplayNodeIds.Count(GodotObject.IsInstanceIdValid);
+            GD.Print($"[EOTR][VERTICAL_SLICE_TEARDOWN] nodes={gameplayNodeIds.Length}; " +
+                $"remaining={remainingGameplayNodes}.");
+            sceneReleased = remainingGameplayNodes == 0;
+
+            world.Restore(worldBefore);
+            quests.Restore(questsBefore);
+            persistent.Restore(persistentBefore);
+            state.Restore(stateBefore);
+            AudioManager.Instance.SetRegion(state.CurrentRegion);
+            AudioManager.Instance.SetMusicState(musicBefore, .4f);
+            Engine.MaxFps = maxFpsBefore;
+            GetTree().Paused = pausedBefore;
+        }
+
+        Check(sceneReleased,
+            "gameplay_vertical_slice_releases_player_hud_population_navigation_and_region_nodes");
+        return sliceAccepted && sceneReleased;
     }
 
     private async Task<bool> TestCinematicMainMenuScene()
