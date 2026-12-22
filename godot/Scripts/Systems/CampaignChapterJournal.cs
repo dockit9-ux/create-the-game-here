@@ -174,6 +174,135 @@ public static class CampaignChapterJournal
         return lines;
     }
 
+    /// <summary>
+    /// Two-line mobile HUD objective for the active campaign chapter. It
+    /// prioritizes the next action the player can actually perform, including
+    /// the fifth decision before the sealed final boss can awaken.
+    /// </summary>
+    public static IReadOnlyList<string> BuildHudObjectiveLines(
+        QuestService quests,
+        bool english)
+    {
+        if (!Validate(out _))
+            return [english ? "Campaign data unavailable" : "بيانات الحملة غير متاحة"];
+
+        string currentRegion = GameCatalog.NormalizeRegionId(
+            GameState.Instance.CurrentRegion ?? "");
+        CampaignChapterDefinition? chapter = ChapterData.FirstOrDefault(item =>
+            item.RegionId == currentRegion);
+        if (chapter is null)
+            return [english ? "Explore the current region" : "استكشف المنطقة الحالية"];
+
+        RegionDefinition region = GameCatalog.GetRegion(chapter.RegionId);
+        QuestDefinition quest = GameCatalog.Quests[chapter.MainQuestId];
+        BossDefinition boss = GameCatalog.Bosses.First(item => item.Id == chapter.BossId);
+        NarrativeChoiceDefinition choice = NarrativeChoiceCatalog.Choices.First(
+            item => item.Id == chapter.StoryChoiceId);
+        string regionName = english ? region.NameEn : region.NameAr;
+        string questName = english ? quest.NameEn : quest.NameAr;
+        string bossName = english ? boss.NameEn : boss.NameAr;
+        string guideName = GameCatalog.NpcById.TryGetValue(
+            choice.NpcId, out NpcDefinition? guide)
+                ? english ? guide.NameEn : guide.NameAr
+                : choice.NpcId;
+
+        string heading = english
+            ? $"CHAPTER {chapter.Number}/5 · {regionName}"
+            : $"الفصل {chapter.Number}/5 · {regionName}";
+
+        bool questDone = quests.CompletedQuests.Contains(chapter.MainQuestId);
+        bool bossDone = WorldService.Instance.CompletedBosses.Contains(chapter.BossId);
+        bool choiceDone = quests.StoryChoices.TryGetValue(
+                chapter.StoryChoiceId, out string? optionId) &&
+            NarrativeChoiceCatalog.TryResolveOption(
+                chapter.StoryChoiceId, optionId, out _, out _);
+
+        if (!questDone &&
+            quests.ActiveQuests.TryGetValue(chapter.MainQuestId, out QuestProgress? progress))
+        {
+            QuestObjectiveDefinition? objective = quest.Objectives.FirstOrDefault(item =>
+                progress.ObjectiveProgress.GetValueOrDefault(item.Id) < item.RequiredCount);
+            if (objective is not null)
+            {
+                int current = progress.ObjectiveProgress.GetValueOrDefault(objective.Id);
+                string description = english ? objective.DescriptionEn : objective.DescriptionAr;
+                return [
+                    heading,
+                    $"{questName}: {description} ({current}/{objective.RequiredCount})"
+                ];
+            }
+        }
+
+        if (!questDone)
+            return [
+                heading,
+                english
+                    ? $"Speak with {guideName} to begin: {questName}"
+                    : $"تحدث مع {guideName} لبدء المهمة: {questName}"
+            ];
+
+        // The fifth choice is the key that awakens the sealed Rift Sovereign.
+        // Never direct the player to attack the final boss before recording it.
+        if (chapter.Number == ChapterData.Length && !choiceDone)
+            return [
+                heading,
+                english
+                    ? $"Return to {guideName} and record the final decision: {choice.NameEn}"
+                    : $"عُد إلى {guideName} وسجّل القرار الأخير: {choice.NameAr}"
+            ];
+
+        if (!bossDone)
+            return [
+                heading,
+                english ? $"Defeat the regional boss: {bossName}" :
+                    $"اهزم زعيم المنطقة: {bossName}"
+            ];
+
+        if (!choiceDone)
+            return [
+                heading,
+                english
+                    ? $"Speak with {guideName} and record the decision: {choice.NameEn}"
+                    : $"تحدث مع {guideName} وسجّل القرار: {choice.NameAr}"
+            ];
+
+        if (chapter.Number < ChapterData.Length)
+        {
+            CampaignChapterDefinition next = ChapterData[chapter.Number];
+            RegionDefinition nextRegion = GameCatalog.GetRegion(next.RegionId);
+            if (WorldService.Instance.CanEnterRegion(next.RegionId))
+                return [
+                    heading,
+                    english
+                        ? $"Chapter complete — cross the rift gate to {nextRegion.NameEn}"
+                        : $"اكتمل الفصل — اعبر بوابة الصدع إلى {nextRegion.NameAr}"
+                ];
+
+            if (GameState.Instance.Level < nextRegion.UnlockLevel)
+                return [
+                    heading,
+                    english
+                        ? $"Chapter complete — reach level {nextRegion.UnlockLevel} to enter {nextRegion.NameEn}"
+                        : $"اكتمل الفصل — بلغ المستوى {nextRegion.UnlockLevel} لدخول {nextRegion.NameAr}"
+                ];
+
+            return [
+                heading,
+                english
+                    ? $"Chapter complete — find the rift gate to {nextRegion.NameEn}"
+                    : $"اكتمل الفصل — اعثر على بوابة الصدع إلى {nextRegion.NameAr}"
+            ];
+        }
+
+        CampaignConsequenceOutcome ending = CampaignConsequenceCatalog.Resolve(quests.StoryChoices);
+        return [
+            heading,
+            english
+                ? "The five memories converge — " + CampaignConsequenceCatalog.GetEndingTitle(ending.Route, true)
+                : "تجتمع الذكريات الخمس — " + CampaignConsequenceCatalog.GetEndingTitle(ending.Route, false)
+        ];
+    }
+
     private static string GetQuestProgress(
         QuestDefinition quest,
         QuestProgress progress,
