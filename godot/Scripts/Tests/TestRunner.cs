@@ -1040,6 +1040,10 @@ public partial class TestRunner : Node
         Check(!disabledRiftBlockout.Enabled && !disabledRiftBlockout.IsBuilt &&
             !disabledWarriorBlockout.Enabled && !disabledWarriorBlockout.IsBuilt,
             "procedural_art_blockouts_are_disabled_by_default");
+        // These off-tree validation objects are real Nodes even when disabled;
+        // release both immediately instead of relying on the SceneTree fixture sweep.
+        disabledRiftBlockout.Free();
+        disabledWarriorBlockout.Free();
 
         var creatureBlockout = new Validation.ProceduralRiftCreatureBlockout { Enabled = true, HasWings = true };
         AddChild(creatureBlockout);
