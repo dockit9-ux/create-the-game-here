@@ -205,6 +205,23 @@ class RegionContentTests(unittest.TestCase):
         self.assertLess(validation.index('"procedural_art_blockouts_are_disabled_by_default"'), validation.index("disabledRiftBlockout.Free();"))
         self.assertLess(validation.index("disabledRiftBlockout.Free();"), validation.index("disabledWarriorBlockout.Free();"))
 
+    def test_navigation_builder_releases_imported_art_and_collision_source_references(self):
+        builder = read("godot/Scripts/World/RegionalNavigationBuilder.cs")
+        self.assertIn("public override void _ExitTree()", builder)
+        self.assertIn("_geometryRoot = null;", builder)
+        self.assertIn("_sourceGeometryData = null;", builder)
+        self.assertIn("_navigationRegion = null;", builder)
+        self.assertIn("_navigationMesh = null;", builder)
+        self.assertIn("public bool HasReleasedSourceReferences", builder)
+        start = builder.index("NavigationServer3D.BakeFromSourceGeometryDataAsync(")
+        end = builder.index("GD.Print(", start)
+        dispatch = builder[start:end]
+        self.assertIn("_geometryRoot = null;", dispatch)
+        self.assertIn("_sourceGeometryData = null;", dispatch)
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("builder.HasReleasedSourceReferences", runner)
+        self.assertIn("regional_navigation_builder_releases_imported_source_references_", runner)
+
     def test_regional_composition_teardown_checks_every_descendant_instance(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         start = runner.index("private async Task<bool> TestRegionalWorldActivityComposition()")
