@@ -394,6 +394,29 @@ public partial class WorldRegionLoader : Node
         GD.PushError(reason);
     }
 
+    private static bool PrepareRegionForRelease(Node3D? regionRoot)
+    {
+        if (regionRoot is null || !GodotObject.IsInstanceValid(regionRoot))
+            return true;
+
+        bool allNavigationSurfacesDetached = true;
+        if (regionRoot is WorldBuilder worldBuilder)
+            allNavigationSurfacesDetached = worldBuilder.PrepareForUnload();
+        else
+        {
+            foreach (RegionalNavigationBuilder builder in Descendants(regionRoot)
+                .OfType<RegionalNavigationBuilder>())
+            {
+                if (GodotObject.IsInstanceValid(builder))
+                    allNavigationSurfacesDetached &= builder.PrepareForRelease();
+            }
+        }
+
+        if (!allNavigationSurfacesDetached)
+            GD.PushWarning($"[EOTR][WORLD_UNLOAD] One or more navigation surfaces could not be detached before releasing '{regionRoot.Name}'.");
+        return allNavigationSurfacesDetached;
+    }
+
     private void ClearPending()
     {
         _isLoading = false;
