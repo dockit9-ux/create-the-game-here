@@ -4748,16 +4748,40 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // Imported actor rigs own skeletons, skinned meshes and AnimationPlayers.
-        // Queue deletion and let the render/physics servers process those nodes before
-        // the next of the 33 actor scenes is instantiated by this acceptance loop.
-        visual.ReleaseAnimationTargets();
+        // Record native instance IDs only; holding Node references here would
+        // itself keep managed wrappers alive and contaminate the leak diagnostic.
+        var ownedNodes = FindDescendants<Node>(host)
+            .Select(node => (
+                Id: node.GetInstanceId(),
+                Type: node.GetType().Name,
+                Name: node.Name.ToString()))
+            .ToArray();
+
+        // Release the imported FBX subtree as one owner-managed unit. Never
+        // detach or manually Free Skeleton3D/BoneAttachment3D descendants.
+        visual.ReleaseOriginalScene();
         ReleaseAnimationCaches(host);
         host.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        return valid;
+
+        var survivors = ownedNodes
+            .Where(node => GodotObject.IsInstanceIdValid(node.Id))
+            .ToArray();
+        if (survivors.Length > 0)
+        {
+            string detail = string.Join(" | ", survivors
+                .GroupBy(node => node.Type)
+                .OrderByDescending(group => group.Count())
+                .Select(group =>
+                    $"{group.Key}={group.Count()} [{string.Join(", ", group.Take(5).Select(node => node.Name))}]"));
+            GD.PushWarning(
+                $"[EOTR][ACTOR_FIXTURE_RELEASE] asset={resourcePath}; " +
+                $"captured={ownedNodes.Length}; survivors={survivors.Length}; {detail}");
+        }
+
+        return valid && survivors.Length == 0;
     }
 
     private bool TestGeneratedHeroScene(string resourcePath)
