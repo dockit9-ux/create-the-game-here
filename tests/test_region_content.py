@@ -75,6 +75,20 @@ class RegionContentTests(unittest.TestCase):
                        "Mire Arena Shallow Pool", "Citadel Arena Rift Sigil"):
             self.assertIn(marker, builder)
 
+    def test_world_atmosphere_is_owned_only_by_the_committed_region(self):
+        gameplay = read("godot/Scripts/GameplayController.cs")
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        self.assertNotIn('new WorldAtmosphere { Name = "WorldAtmosphere" }', gameplay)
+        self.assertIn('AddChild(new WorldAtmosphere { Name = "WorldAtmosphere" });', world_builder)
+
+    def test_campaign_choice_validation_rejects_missing_choice_ids_before_resolution(self):
+        quest_service = read("godot/Scripts/Systems/QuestService.cs")
+        self.assertIn("NarrativeChoiceCatalog.Choices.All(HasResolvedCampaignChoice)", quest_service)
+        self.assertIn("private bool HasResolvedCampaignChoice(NarrativeChoiceDefinition? choice)", quest_service)
+        self.assertIn("string.IsNullOrWhiteSpace(choice.Id)", quest_service)
+        self.assertIn("string.IsNullOrWhiteSpace(optionId)", quest_service)
+        self.assertIn("choice.Id, optionId, out _, out NarrativeChoiceOption? option", quest_service)
+
     def test_production_player_scene_contains_no_legacy_visual_blockouts(self):
         scene = read("godot/scenes/actors/player.tscn")
         self.assertIn('[node name="Visual" type="Node3D" parent="."]', scene)
