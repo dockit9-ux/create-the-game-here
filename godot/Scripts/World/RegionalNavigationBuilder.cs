@@ -27,20 +27,37 @@ public partial class RegionalNavigationBuilder : Node3D
     public int PolygonCount =>
         _navigationRegion?.NavigationMesh?.GetPolygonCount() ?? 0;
 
-    public override void _ExitTree()
+    public bool PrepareForRelease()
     {
-        // The baked mesh has its own resource reference after dispatch. The
-        // imported collision hierarchy is no longer needed once numeric source
-        // faces have been submitted, so never retain an entire FBX tree through
-        // a region transition or a completed asynchronous bake.
+        if (_isExitingTree)
+            return _navigationRegion is null ||
+                !GodotObject.IsInstanceValid(_navigationRegion) ||
+                (!_navigationRegion.Enabled && _navigationRegion.NavigationMesh is null);
+
+        // Detach the baked surface before the imported FBX hierarchy is queued
+        // for deletion. Freeing the art first leaves NavigationServer holding
+        // native mesh/collision references to nodes that no longer have a scene.
         _isExitingTree = true;
         SetPhysicsProcess(false);
+        bool surfaceDetached = true;
         if (_navigationRegion is not null &&
             GodotObject.IsInstanceValid(_navigationRegion))
+        {
             _navigationRegion.Enabled = false;
+            _navigationRegion.NavigationMesh = null;
+            surfaceDetached = !_navigationRegion.Enabled &&
+                _navigationRegion.NavigationMesh is null;
+        }
+
         _geometryRoot = null;
         _sourceGeometryData = null;
         _navigationMesh = null;
+        return surfaceDetached;
+    }
+
+    public override void _ExitTree()
+    {
+        PrepareForRelease();
         _navigationRegion = null;
     }
 
