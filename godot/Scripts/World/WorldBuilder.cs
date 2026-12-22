@@ -124,11 +124,16 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             GodotObject.IsInstanceValid(_originalArtRoot) &&
             _originalArtRoot.IsInsideTree())
         {
-            foreach (Node importedBranch in _originalArtRoot.GetChildren().ToArray())
+            // Imported FBX subscenes contain nested LOD meshes and terrain
+            // collision descendants. Queue every descendant leaf-to-root while
+            // all parents still exist in the SceneTree; queueing only the
+            // imported subscene root left renderer/Jolt child nodes alive in
+            // headless teardown and during fast region swaps.
+            foreach (Node importedNode in DescendantsDeepestFirst(_originalArtRoot))
             {
-                if (GodotObject.IsInstanceValid(importedBranch) &&
-                    !importedBranch.IsQueuedForDeletion())
-                    importedBranch.QueueFree();
+                if (GodotObject.IsInstanceValid(importedNode) &&
+                    !importedNode.IsQueuedForDeletion())
+                    importedNode.QueueFree();
             }
         }
         return allNavigationSurfacesDetached;
@@ -1004,6 +1009,16 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         EnvironmentReady = false;
         SetProcess(false);
         GD.PushError("[EOTR][WORLD] Region composition failed: " + reason);
+    }
+
+    private static IEnumerable<Node> DescendantsDeepestFirst(Node root)
+    {
+        foreach (Node child in root.GetChildren().ToArray())
+        {
+            foreach (Node descendant in DescendantsDeepestFirst(child))
+                yield return descendant;
+            yield return child;
+        }
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
