@@ -236,9 +236,12 @@ class RegionContentTests(unittest.TestCase):
         end = runner.index("private bool TestPoolReuse()", start)
         method = runner[start:end]
         self.assertIn("FindDescendants<Node>(host)", method)
-        self.assertIn("ulong[] regionNodeIds", method)
-        self.assertIn("regionNodeIds.Count(GodotObject.IsInstanceIdValid)", method)
+        self.assertIn("var regionNodes = FindDescendants<Node>(host)", method)
+        self.assertIn("regionNodes.Count(node => GodotObject.IsInstanceIdValid(node.Id))", method)
         self.assertIn("[EOTR][NAV_SCENE_TEARDOWN]", method)
+        self.assertIn("[EOTR][NAV_SCENE_TEARDOWN_SURVIVOR]", method)
+        self.assertIn("ParentName", method)
+        self.assertIn("OwnerName", method)
         self.assertIn("authored_region_navigation_fixture_", method)
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", method)
 
