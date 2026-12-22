@@ -122,6 +122,9 @@ def test_regional_gates_require_previous_boss_defeat_and_recorded_main_story_dec
     assert "RegionGateCatalog.MeetsCampaignRequirement(" in world_service
     assert "DiscoveredRegions.Contains(id)" in world_service
     assert "Defeat {bossName} first" in interactable
+    assert "CompletedQuests.Contains(choice.UnlockQuestId)" in interactable
+    assert "Complete the main quest first: {questName}" in interactable
+    assert "أكمل المهمة الرئيسية أولاً:" in interactable
     assert "Speak with the regional guide and decide: {choiceName}" in interactable
     assert "missingBossStaysLocked" in runner
     assert "missingDecisionStaysLocked" in runner
