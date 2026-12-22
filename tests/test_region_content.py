@@ -186,6 +186,15 @@ class RegionContentTests(unittest.TestCase):
         self.assertNotIn("leftHandModifier.GetParent()?.GetPath()", runner)
         self.assertNotIn("rightHandModifier.GetParent()?.GetPath()", runner)
         self.assertNotIn("measuredSkeleton={heroSkeleton.GetPath()}", runner)
+    def test_shutdown_audits_live_nodes_that_left_the_scene_tree(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("StartDetachedNodeAudit(GetTree())", runner)
+        self.assertIn("SceneTree.SignalName.NodeAdded", runner)
+        self.assertIn("SceneTree.SignalName.NodeRemoved", runner)
+        self.assertIn("GodotObject.IsInstanceIdValid(item.Key)", runner)
+        self.assertIn("[EOTR][DETACHED_NODE_AUDIT]", runner)
+        self.assertIn("[EOTR][DETACHED_NODE_SURVIVOR]", runner)
+        self.assertIn("ReportDetachedNodeAudit(tree)", runner)
     def test_actor_exit_tree_clears_animation_targets_without_double_freeing_the_parented_rig(self):
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         exit_start = visual.index("public override void _ExitTree()")
