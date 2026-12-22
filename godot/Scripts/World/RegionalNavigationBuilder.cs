@@ -14,6 +14,7 @@ public partial class RegionalNavigationBuilder : Node3D
     private NavigationMesh? _navigationMesh;
     private NavigationMeshSourceGeometryData3D? _sourceGeometryData;
     private bool _bakeFinished;
+    private bool _isExitingTree;
     private int _physicsFramesAfterBake;
     private int _parsedCollisionShapeCount;
     private int _parsedTriangleCount;
@@ -25,6 +26,26 @@ public partial class RegionalNavigationBuilder : Node3D
     public bool IsReady { get; private set; }
     public int PolygonCount =>
         _navigationRegion?.NavigationMesh?.GetPolygonCount() ?? 0;
+
+    public override void _ExitTree()
+    {
+        // The baked mesh has its own resource reference after dispatch. The
+        // imported collision hierarchy is no longer needed once numeric source
+        // faces have been submitted, so never retain an entire FBX tree through
+        // a region transition or a completed asynchronous bake.
+        _isExitingTree = true;
+        SetPhysicsProcess(false);
+        if (_navigationRegion is not null &&
+            GodotObject.IsInstanceValid(_navigationRegion))
+            _navigationRegion.Enabled = false;
+        _geometryRoot = null;
+        _sourceGeometryData = null;
+        _navigationMesh = null;
+        _navigationRegion = null;
+    }
+
+    public bool HasReleasedSourceReferences =>
+        _geometryRoot is null && _sourceGeometryData is null;
 
     public void Configure(Node3D geometryRoot, string regionId)
     {
@@ -154,6 +175,11 @@ public partial class RegionalNavigationBuilder : Node3D
         // Recast can safely consume this immutable numeric snapshot off-thread.
         NavigationServer3D.BakeFromSourceGeometryDataAsync(
             _navigationMesh, _sourceGeometryData, Callable.From(OnBakeFinished));
+        // The server retains RefCounted input resources for the worker. The
+        // builder must not keep the large imported scene or collision snapshot
+        // alive after their transformed face data has been submitted.
+        _geometryRoot = null;
+        _sourceGeometryData = null;
 
         GD.Print(
             $"[EOTR][NAV] Parsed {_parsedCollisionShapeCount} static collision shapes " +
@@ -302,6 +328,9 @@ public partial class RegionalNavigationBuilder : Node3D
 
     private void OnBakeFinished()
     {
+        if (_isExitingTree)
+            return;
+
         if (_navigationRegion is null ||
             !GodotObject.IsInstanceValid(_navigationRegion) ||
             _navigationMesh is null)
