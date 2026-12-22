@@ -3392,6 +3392,8 @@ public partial class TestRunner : Node
         }
 
         Node model = packed.Instantiate();
+        bool modelAcceptancePassed = false;
+        bool modelHierarchyReleased = true;
         try
         {
             List<Skeleton3D> skeletons = FindDescendants<Skeleton3D>(model).ToList();
@@ -4184,14 +4186,31 @@ public partial class TestRunner : Node
                 $"maxBones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
                 $"animationClips={clips.Length}, unique={hasUniqueClip}, animationTree={animationTreeReady}");
 
-            return hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat &&
+            modelAcceptancePassed = hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat &&
                 completeWeaponClipSet && weaponResolversMatch &&
                 hasUniqueClip && animationTreeReady;
         }
         finally
         {
+            ulong[] modelNodeIds = FindDescendants<Node>(model)
+                .Select(node => node.GetInstanceId())
+                .ToArray();
+            string[] modelNodeTypes = FindDescendants<Node>(model)
+                .Select(node => node.GetType().Name)
+                .ToArray();
             model.Free();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            int modelSurvivors = modelNodeIds.Count(GodotObject.IsInstanceIdValid);
+            modelHierarchyReleased = modelSurvivors == 0;
+            GD.Print($"[EOTR][HERO_SCENE_TEARDOWN] asset={resourcePath}; " +
+                $"nodes={modelNodeIds.Length}; survivors={modelSurvivors}; " +
+                $"types={string.Join(',', modelNodeTypes.GroupBy(type => type).Select(group => group.Key + ':' + group.Count()))}.");
+            if (!modelHierarchyReleased)
+                GD.PushError($"Hero scene '{resourcePath}' left {modelSurvivors} nodes alive after disposal.");
         }
+
+        return modelAcceptancePassed && modelHierarchyReleased;
     }
 
     private bool TestPlayerSceneDependencies()
@@ -5655,16 +5674,28 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
             bool accepted = builder.IsReady && builder.PolygonCount > 0;
+            ulong[] regionNodeIds = FindDescendants<Node>(host)
+                .Select(node => node.GetInstanceId())
+                .ToArray();
+            Dictionary<string, int> regionNodeTypes = FindDescendants<Node>(host)
+                .GroupBy(node => node.GetType().Name)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
             GD.Print($"[EOTR][NAV_REGION_TEST] region={region.Id}; " +
                 $"scene={artScenePath}; ready={builder.IsReady}; " +
                 $"polygons={builder.PolygonCount}; failure={builder.Failure}.");
 
             if (GodotObject.IsInstanceValid(host) && host.IsInsideTree())
-            {
                 host.QueueFree();
-                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-            }
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            int regionNodeSurvivors = regionNodeIds.Count(GodotObject.IsInstanceIdValid);
+            GD.Print($"[EOTR][NAV_SCENE_TEARDOWN] region={region.Id}; " +
+                $"nodes={regionNodeIds.Length}; survivors={regionNodeSurvivors}; " +
+                $"types={string.Join(',', regionNodeTypes.Select(pair => pair.Key + ':' + pair.Value))}.");
+            Check(regionNodeSurvivors == 0,
+                $"authored_region_navigation_fixture_{region.Id}_releases_all_imported_nodes");
+            accepted &= regionNodeSurvivors == 0;
 
             if (!accepted)
                 return false;
