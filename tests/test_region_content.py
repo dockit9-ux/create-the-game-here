@@ -195,6 +195,16 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("[EOTR][DETACHED_NODE_AUDIT]", runner)
         self.assertIn("[EOTR][DETACHED_NODE_SURVIVOR]", runner)
         self.assertIn("ReportDetachedNodeAudit(tree)", runner)
+    def test_disabled_off_tree_validation_blockouts_are_freed_immediately(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        start = runner.index("var disabledRiftBlockout = new Validation.ProceduralRiftCreatureBlockout();")
+        end = runner.index("var creatureBlockout =", start)
+        validation = runner[start:end]
+        self.assertIn("disabledRiftBlockout.Free();", validation)
+        self.assertIn("disabledWarriorBlockout.Free();", validation)
+        self.assertLess(validation.index('"procedural_art_blockouts_are_disabled_by_default"'), validation.index("disabledRiftBlockout.Free();"))
+        self.assertLess(validation.index("disabledRiftBlockout.Free();"), validation.index("disabledWarriorBlockout.Free();"))
+
     def test_actor_exit_tree_clears_animation_targets_without_double_freeing_the_parented_rig(self):
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         exit_start = visual.index("public override void _ExitTree()")
