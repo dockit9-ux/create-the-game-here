@@ -307,24 +307,31 @@ class RegionContentTests(unittest.TestCase):
         self.assertLess(validation.index('"procedural_art_blockouts_are_disabled_by_default"'), validation.index("disabledRiftBlockout.Free();"))
         self.assertLess(validation.index("disabledRiftBlockout.Free();"), validation.index("disabledWarriorBlockout.Free();"))
 
-    def test_off_tree_imported_fbxs_use_recursive_disposal_for_all_temporary_art_fixtures(self):
+    def test_imported_environment_fixtures_enter_physics_tree_before_deepest_first_release(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
-        helper_start = runner.index("private static bool ReleaseOffTreeImportedFixture(Node root)")
+        helper_start = runner.index("private async Task AttachImportedFixtureForPhysics(Node root)")
         helper_end = runner.index("private static IEnumerable<T> FindDescendants<T>", helper_start)
         helper = runner[helper_start:helper_end]
-        self.assertIn("WorldBuilder.ReleaseImportedArtHierarchy(spatial, expectedParent: null)", helper)
+        self.assertIn("AddChild(host);", helper)
+        self.assertIn("host.AddChild(root);", helper)
+        self.assertIn("SceneTree.SignalName.PhysicsFrame", helper)
+        self.assertIn("WorldBuilder.ReleaseImportedArtHierarchy(spatial, host)", helper)
+        self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame)", helper)
+        self.assertIn("fixtureIds.Count(GodotObject.IsInstanceIdValid)", helper)
+        self.assertIn("host.Free();", helper)
         for name, end in [
-            ("private bool TestOriginalEnvironmentShaderImport(string resourcePath)", "private bool TestExpandedRegionArchitectureCollisionImports()"),
-            ("private bool TestExpandedRegionArchitectureCollisionImports()", "private bool TestMireHutArchitectureCollisionImport()"),
-            ("private bool TestMireHutArchitectureCollisionImport()", "private bool TestStaticModelImport("),
-            ("private bool TestStaticModelImport(string resourcePath)", "private bool TestFullSkillTreeModifiers()"),
+            ("private async Task<bool> TestOriginalEnvironmentShaderImport(string resourcePath)", "private async Task<bool> TestExpandedRegionArchitectureCollisionImports()"),
+            ("private async Task<bool> TestExpandedRegionArchitectureCollisionImports()", "private async Task<bool> TestMireHutArchitectureCollisionImport()"),
+            ("private async Task<bool> TestMireHutArchitectureCollisionImport()", "private async Task<bool> TestStaticModelImport("),
+            ("private async Task<bool> TestStaticModelImport(string resourcePath)", "private bool TestFullSkillTreeModifiers()"),
+            ("private async Task<bool> TestGeneratedRegionArt(", "private static void ReleaseAnimationCaches"),
         ]:
-            start = runner.index(name)
-            stop = runner.index(end, start)
-            method = runner[start:stop]
-            self.assertIn("ReleaseOffTreeImportedFixture(", method)
-            self.assertNotIn("root.Free();", method)
-            self.assertNotIn("model.Free();", method)
+            method_start = runner.index(name)
+            method_end = runner.index(end, method_start)
+            method = runner[method_start:method_end]
+            self.assertIn("AttachImportedFixtureForPhysics(", method)
+            self.assertIn("ReleaseAttachedImportedFixture(", method)
+            self.assertNotIn("ReleaseOffTreeImportedFixture(", method)
 
     def test_world_unload_detaches_navigation_before_queueing_the_art_scene(self):
         world_builder = read("godot/Scripts/World/WorldBuilder.cs")
