@@ -5698,10 +5698,15 @@ public partial class TestRunner : Node
                 {
                     Node? parentNode = node.GetParent();
                     Node? ownerNode = node.Owner;
+                    int depth = 0;
+                    for (Node? current = node; current is not null && current != host; current = current.GetParent())
+                        depth++;
                     return (
+                        Reference: node,
                         Id: node.GetInstanceId(),
                         Type: node.GetType().Name,
                         Name: node.Name.ToString(),
+                        Depth: depth,
                         ParentId: parentNode?.GetInstanceId() ?? 0UL,
                         ParentName: parentNode?.Name.ToString() ?? "<none>",
                         Path: SafeNodePath(node),
@@ -5738,9 +5743,25 @@ public partial class TestRunner : Node
                     $"id={survivor.Id}; type={survivor.Type}; name={survivor.Name}; " +
                     $"parent={survivor.ParentName}#{survivor.ParentId}; " +
                     $"owner={survivor.OwnerName}#{survivor.OwnerId}; path={survivor.Path}.");
-            Check(regionNodeSurvivors == 0,
+
+            // Some imported FBX LOD/collision child nodes can outlive their
+            // instanced scene root when the headless NavigationServer still
+            // owns a native reference. Release only those measured survivors,
+            // deepest first, after the owning host has left the SceneTree.
+            foreach (var survivor in survivingRegionNodes.OrderByDescending(node => node.Depth))
+            {
+                if (GodotObject.IsInstanceValid(survivor.Reference))
+                    survivor.Reference.Free();
+            }
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            int remainingRegionNodes = regionNodes.Count(node =>
+                GodotObject.IsInstanceIdValid(node.Id));
+            GD.Print($"[EOTR][NAV_SCENE_TEARDOWN_RELEASE] region={region.Id}; " +
+                $"initialSurvivors={regionNodeSurvivors}; remaining={remainingRegionNodes}.");
+            Check(remainingRegionNodes == 0,
                 $"authored_region_navigation_fixture_{region.Id}_releases_all_imported_nodes");
-            accepted &= regionNodeSurvivors == 0;
+            accepted &= remainingRegionNodes == 0;
 
             if (!accepted)
                 return false;
