@@ -131,14 +131,36 @@ if __name__ == "__main__":
         self.assertIn("SceneTree.SignalName.PhysicsFrame", cleanup)
         self.assertNotIn("populationHost.Free()", cleanup)
 
-    def test_original_rig_acceptance_awaits_server_cleanup_between_all_actor_scene_loads(self):
+    def test_original_rig_acceptance_releases_only_the_imported_owner_subtree(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
+        visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         self.assertIn("private async Task<bool> TestOriginalRiggedActorScene(", runner)
         self.assertEqual(runner.count("Check(await TestOriginalRiggedActorScene("), 3)
         start = runner.index("private async Task<bool> TestOriginalRiggedActorScene(")
         end = runner.index("private bool TestGeneratedHeroScene", start)
         method = runner[start:end]
+        self.assertIn("visual.ReleaseOriginalScene(immediate: true)", method)
+        self.assertIn("ReleaseAnimationCaches(host)", method)
         self.assertIn("host.QueueFree()", method)
         self.assertIn("SceneTree.SignalName.ProcessFrame", method)
         self.assertIn("SceneTree.SignalName.PhysicsFrame", method)
+        self.assertNotIn("node.Free()", method)
         self.assertNotIn("host.Free()", method)
+        self.assertIn("public void ReleaseOriginalScene(bool immediate = false)", visual)
+        release_start = visual.index("public void ReleaseOriginalScene(bool immediate = false)")
+        release_end = visual.index("public override void _ExitTree()", release_start)
+        release = visual[release_start:release_end]
+        self.assertIn("RemoveChild(importedRoot)", release)
+        self.assertIn("importedRoot.Free()", release)
+        self.assertIn("importedRoot.QueueFree()", release)
+        self.assertNotIn("FindDescendants", release)
+
+    def test_actor_exit_tree_clears_animation_targets_without_double_freeing_the_parented_rig(self):
+        visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+        exit_start = visual.index("public override void _ExitTree()")
+        exit_end = visual.index("private static string CanonicalClipName", exit_start)
+        exit_method = visual[exit_start:exit_end]
+        self.assertIn("ReleaseAnimationTargets()", exit_method)
+        self.assertIn("_animationPlayer = null", exit_method)
+        self.assertNotIn("ReleaseOriginalScene(", exit_method)
+        self.assertNotIn("Free()", exit_method)
