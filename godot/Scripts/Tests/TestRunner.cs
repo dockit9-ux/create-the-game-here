@@ -366,6 +366,8 @@ public partial class TestRunner : Node
             "five_main_campaign_chapters_show_bilingual_quest_boss_permanent_decision_and_next_gate_progress");
         if (campaignChapterIssues.Length > 0)
             GD.PushError("[EOTR][CAMPAIGN_CHAPTER] " + string.Join(" | ", campaignChapterIssues));
+        Check(TestCampaignHudObjectives(),
+            "campaign_hud_tracks_collect_quest_boss_choice_gate_and_sealed_final_boss_as_next_actions");
 
         AudioManager? audioManager = AudioManager.Instance;
         Check(audioManager is not null &&
@@ -5834,6 +5836,131 @@ public partial class TestRunner : Node
             containedBoss.DamageMultiplier > balancedBoss.DamageMultiplier &&
             restoredBoss.AttackCooldownMultiplier > containedBoss.AttackCooldownMultiplier &&
             actualFiveChoicesAreRecapped;
+    }
+
+    private bool TestCampaignHudObjectives()
+    {
+        QuestService quests = QuestService.Instance;
+        WorldService world = WorldService.Instance;
+        GameState state = GameState.Instance;
+
+        Dictionary<string, QuestProgress> originalActive = quests.ActiveQuests;
+        HashSet<string> originalCompleted = quests.CompletedQuests;
+        Dictionary<string, string> originalChoices = quests.StoryChoices;
+        HashSet<string> originalBosses = world.CompletedBosses;
+        HashSet<string> originalRegions = world.DiscoveredRegions;
+        string originalRegion = state.CurrentRegion;
+        int originalLevel = state.Level;
+
+        try
+        {
+            state.Level = Math.Max(12, originalLevel);
+            state.CurrentRegion = "verdant_reach";
+            world.DiscoveredRegions = new HashSet<string>(
+                ["verdant_reach"], StringComparer.Ordinal);
+            world.CompletedBosses = new HashSet<string>(StringComparer.Ordinal);
+            quests.ActiveQuests = new Dictionary<string, QuestProgress>(StringComparer.Ordinal)
+            {
+                ["quest.verdant.roots_that_remember"] = new QuestProgress
+                {
+                    ObjectiveProgress = new Dictionary<string, int>(StringComparer.Ordinal)
+                    {
+                        ["alen.gather_herbs"] = 1,
+                        ["alen.find_cavern"] = 0
+                    }
+                }
+            };
+            quests.CompletedQuests = new HashSet<string>(StringComparer.Ordinal);
+            quests.StoryChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            IReadOnlyList<string> gathering = CampaignChapterJournal.BuildHudObjectiveLines(
+                quests, english: true);
+            bool displaysCurrentMainObjective =
+                gathering.Count == 2 &&
+                gathering[0].Contains("CHAPTER 1/5", StringComparison.Ordinal) &&
+                gathering[1].Contains("Gather two healing herbs", StringComparison.Ordinal) &&
+                gathering[1].Contains("1/2", StringComparison.Ordinal);
+
+            quests.ActiveQuests.Clear();
+            quests.CompletedQuests.Add("quest.verdant.roots_that_remember");
+            IReadOnlyList<string> bossObjective = CampaignChapterJournal.BuildHudObjectiveLines(
+                quests, english: true);
+            bool displaysRegionalBoss =
+                bossObjective.Count == 2 &&
+                bossObjective[1].Contains("Defeat the regional boss: Guardian of Ancient Roots",
+                    StringComparison.Ordinal);
+
+            world.CompletedBosses.Add("boss.verdant_guardian");
+            IReadOnlyList<string> choiceObjective = CampaignChapterJournal.BuildHudObjectiveLines(
+                quests, english: true);
+            bool displaysRegionalDecision =
+                choiceObjective.Count == 2 &&
+                choiceObjective[1].Contains("Speak with Alen", StringComparison.Ordinal) &&
+                choiceObjective[1].Contains("The Memory of Roots", StringComparison.Ordinal);
+
+            quests.StoryChoices["choice.verdant.root_memory"] = "preserve_roots";
+            IReadOnlyList<string> gateObjective = CampaignChapterJournal.BuildHudObjectiveLines(
+                quests, english: true);
+            bool displaysNextGate = gateObjective.Count == 2 &&
+                gateObjective[1].Contains("cross the rift gate to Ember Scar",
+                    StringComparison.Ordinal);
+
+            state.CurrentRegion = "hollow_citadel";
+            quests.CompletedQuests.Clear();
+            quests.CompletedQuests.Add("quest.citadel.names_in_ash");
+            world.CompletedBosses = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "boss.verdant_guardian",
+                "boss.ember_tyrant",
+                "boss.frost_warden",
+                "boss.mire_oracle"
+            };
+            quests.StoryChoices = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["choice.verdant.root_memory"] = "preserve_roots",
+                ["choice.ember.kiln_future"] = "restore_kiln",
+                ["choice.frost.watcher_record"] = "reveal_record",
+                ["choice.mire.last_lantern"] = "follow_lantern"
+            };
+            IReadOnlyList<string> finalChoiceObjective =
+                CampaignChapterJournal.BuildHudObjectiveLines(quests, english: true);
+            bool finalBossRemainsSealedUntilDecision =
+                finalChoiceObjective.Count == 2 &&
+                finalChoiceObjective[1].Contains("record the final decision",
+                    StringComparison.Ordinal) &&
+                finalChoiceObjective[1].Contains("Orin", StringComparison.Ordinal);
+
+            quests.StoryChoices["choice.citadel.erased_names"] = "restore_names";
+            IReadOnlyList<string> finalBossObjective =
+                CampaignChapterJournal.BuildHudObjectiveLines(quests, english: true);
+            bool awakensAfterFifthChoice =
+                finalBossObjective.Count == 2 &&
+                finalBossObjective[1].Contains("Defeat the regional boss: Rift Sovereign",
+                    StringComparison.Ordinal);
+
+            world.CompletedBosses.Add("boss.rift_sovereign");
+            IReadOnlyList<string> endingObjective =
+                CampaignChapterJournal.BuildHudObjectiveLines(quests, english: true);
+            bool finalRouteIsShown =
+                endingObjective.Count == 2 &&
+                endingObjective[1].Contains("The five memories converge",
+                    StringComparison.Ordinal);
+
+            return displaysCurrentMainObjective && displaysRegionalBoss &&
+                displaysRegionalDecision && displaysNextGate &&
+                finalBossRemainsSealedUntilDecision && awakensAfterFifthChoice &&
+                finalRouteIsShown;
+        }
+        finally
+        {
+            quests.ActiveQuests = originalActive;
+            quests.CompletedQuests = originalCompleted;
+            quests.StoryChoices = originalChoices;
+            world.CompletedBosses = originalBosses;
+            world.DiscoveredRegions = originalRegions;
+            state.CurrentRegion = originalRegion;
+            state.Level = originalLevel;
+        }
     }
 
     private bool TestNarrativeChoiceSnapshotPersistence()
