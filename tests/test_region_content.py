@@ -237,13 +237,27 @@ class RegionContentTests(unittest.TestCase):
         method = runner[start:end]
         self.assertIn("FindDescendants<Node>(host)", method)
         self.assertIn("var regionNodes = FindDescendants<Node>(host)", method)
-        self.assertIn("regionNodes.Count(node => GodotObject.IsInstanceIdValid(node.Id))", method)
+        self.assertIn("var survivingRegionNodes = regionNodes", method)
+        self.assertIn(".Where(node => GodotObject.IsInstanceIdValid(node.Id))", method)
         self.assertIn("[EOTR][NAV_SCENE_TEARDOWN]", method)
         self.assertIn("[EOTR][NAV_SCENE_TEARDOWN_SURVIVOR]", method)
         self.assertIn("ParentName", method)
         self.assertIn("OwnerName", method)
         self.assertIn("authored_region_navigation_fixture_", method)
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", method)
+
+    def test_off_tree_player_scene_dependency_fixture_is_freed_without_scene_tree_queue(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        start = runner.index("private bool TestPlayerSceneDependencies()")
+        end = runner.index("private bool TestOriginalEnvironmentShaderImport", start)
+        method = runner[start:end]
+        self.assertIn("FindDescendants<Node>(instance)", method)
+        self.assertIn("ulong[] instanceNodeIds", method)
+        self.assertIn("instance.Free();", method)
+        self.assertNotIn("instance.QueueFree()", method)
+        self.assertIn("instanceNodeIds.Count(GodotObject.IsInstanceIdValid)", method)
+        self.assertIn("[EOTR][PLAYER_SCENE_TEARDOWN]", method)
+        self.assertIn("dependenciesValid && playerSceneSurvivors == 0", method)
 
     def test_actor_exit_tree_clears_animation_targets_without_double_freeing_the_parented_rig(self):
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
