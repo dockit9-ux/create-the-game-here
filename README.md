@@ -24,18 +24,17 @@ The project owner later selected Godot instead of Unity because of Unity cloud-b
 
 ## Latest verified source checkpoint — 22 December 2026
 
-[Godot source-validation run #1554](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51102412085) completed successfully on commit `a1f7adef`:
+[Godot source-validation run #1635](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51154596810) completed successfully on commit `ea5e9ad0`:
 
-- Godot 4.8 Mono / .NET 10 C# restore and compilation passed.
-- The full Godot project import passed; CI verified **42 source-derived hero, region and actor scenes** and **76 tileable ASTC material-family sets** across all five biomes.
-- Original-source/migration validation and the inventory audit of 86 Unity runtime, 9 Editor and 7 Unity test source files passed. This is an inventory/audit check, not proof that every Unity behavior or test has full semantic parity.
-- The additive 80-FBX region batch and embedded Arabic font checks passed.
-- **341 Godot gameplay/save assertions passed; 0 failed.** The actor-rig teardown checks that previously failed also pass.
-- The workflow's explicit no-Android-binary / no-APK assertion passed.
+- Godot 4.8 Mono / .NET 10 restore and C# compilation passed.
+- Original-source/migration validation, the 86 Unity runtime / 9 Editor / 7 Unity-test inventory audit, Python repository regressions, 80-FBX additive region validation, embedded Arabic-font integrity and full Godot resource import passed.
+- **368 Godot gameplay/save assertions passed; 0 failed.**
+- The integrated Verdant Reach gameplay scene loaded with 194 environment meshes, 12 hero meshes, the original skinned hero rig, six enemies, one boss, five NPCs, one merchant, 18 interactables, HUD, touch controls and boss music.
+- The integrated scene teardown released all **624 captured nodes**; the test recorded **0 survivors**. The five authored region navigation fixtures and imported FBX/collision fixtures also recorded zero surviving nodes after their release paths.
+- The exact run's process-exit log has no ObjectDB-leak summary, no leaked RID allocation summary, no leaked-instance records and no resources-still-in-use summary. Godot still reports **31 unclaimed StringNames** from imported actor rigs, Skeleton3D and bone names; shutdown is therefore improved but not perfectly clean.
+- The workflow's explicit no-Android-binary / no-APK assertion passed. No APK was exported.
 
-This is a source/import/headless gameplay test result, **not** final visual acceptance, Android export, or device-performance acceptance. Shutdown is still not clean: the same run reports **623 ObjectDB instances**, **393 resources still in use**, leaked Jolt and RendererDummy RIDs, and detached-node messages in Godot's leak dump. These are unresolved; the project is not leak-free.
-
-The latest branch revision adds a SceneTree-based audit that records nodes which leave the tree but remain valid after test cleanup. Its result is pending in [run #1556](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51103545745).
+This is a source/import/headless integration result, **not** final visual acceptance, Android export, or device-performance acceptance. It does not establish that final sculpted models, PBR lighting, full five-region interiors, final cinematics, recorded audio/voice, complete campaign, physical Android Arabic shaping, touch, FPS, memory, thermals or battery are accepted on the Realme X2 Pro. The game is not release-ready.
 
 ## Production scope still open
 
@@ -45,7 +44,7 @@ The Mobile renderer is selected specifically for Android. Forward+-only features
 
 ## Release policy
 
-`Documentation/GODOT_RELEASE_ACCEPTANCE.json` contains 17 full-game release gates. They remain closed until each gate has traceable evidence. **Do not export or deliver a new APK merely because source tests pass.** No APK was exported by run #1549. Historical debug APKs are not final-game deliveries.
+`Documentation/GODOT_RELEASE_ACCEPTANCE.json` contains 17 full-game release gates. They remain closed until each gate has traceable evidence. **Do not export or deliver a new APK merely because source tests pass.** No APK was exported by run #1635. Historical debug APKs are not final-game deliveries.
 
 No paid services, subscriptions, asset purchases or billing-enabled workarounds are authorized. Preserve the phone-only workflow: the owner should not need to install Godot, Blender, Android Studio, SDKs or local build tools.
 
