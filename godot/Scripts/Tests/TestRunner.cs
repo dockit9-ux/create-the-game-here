@@ -4763,69 +4763,36 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // Keep fixture references only until the native SceneTree and animation
-        // servers have completed their deferred teardown. The imported rig is
-        // released as one owner-managed subtree; no Skeleton/Skin child is freed
-        // individually.
-        var ownedNodes = FindDescendants<Node>(host).ToArray();
-        // OriginalActorVisual owns the imported rig and clears its AnimationMixer
-        // cache as part of ReleaseOriginalScene. Do not call ReleaseAnimationCaches
-        // again here: clearing the same FBX AnimationPlayer twice while BoneAttachment3D
-        // is shutting down can invalidate native skeleton targets and crash Godot.
-        visual.ReleaseOriginalScene();
-        host.QueueFree();
+        // Track only native instance IDs so the test does not retain managed
+        // Node wrappers. Stop animation caches, then let the owning parent
+        // destroy the imported FBX hierarchy in one native SceneTree operation.
+        var ownedNodes = FindDescendants<Node>(host)
+            .Select(node => (
+                Id: node.GetInstanceId(),
+                Type: node.GetType().Name,
+                Name: node.Name.ToString()))
+            .ToArray();
+
+        ReleaseAnimationCaches(host);
+        host.Free();
 
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-        // Some FBX BoneAttachment3D nodes become detached from their imported
-        // rig root while Skeleton3D is shutting down. If a whole detached
-        // subtree survives the parent teardown, queue its highest surviving
-        // owner once; never queue each child and risk a double deletion.
-        Node[] survivors = ownedNodes
-            .Where(GodotObject.IsInstanceValid)
-            .ToArray();
-        var survivorIds = survivors
-            .Select(node => node.GetInstanceId())
-            .ToHashSet();
-        Node[] orphanRoots = survivors
-            .Where(node =>
-                node.GetParent() is not Node parent ||
-                !survivorIds.Contains(parent.GetInstanceId()))
-            .ToArray();
-
-        foreach (Node orphanRoot in orphanRoots)
-        {
-            if (GodotObject.IsInstanceValid(orphanRoot) &&
-                !orphanRoot.IsQueuedForDeletion())
-                orphanRoot.QueueFree();
-        }
-
-        if (orphanRoots.Length > 0)
-        {
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        }
-
-        survivors = ownedNodes
-            .Where(GodotObject.IsInstanceValid)
+        var survivors = ownedNodes
+            .Where(node => GodotObject.IsInstanceIdValid(node.Id))
             .ToArray();
         if (survivors.Length > 0)
         {
             string detail = string.Join(" | ", survivors
-                .GroupBy(node => node.GetType().Name)
+                .GroupBy(node => node.Type)
                 .OrderByDescending(group => group.Count())
                 .Select(group =>
-                    $"{group.Key}={group.Count()} [" +
-                    string.Join(", ", group.Take(5).Select(node =>
-                        $"{node.Name} parent={(node.GetParent()?.Name.ToString() ?? "<none>")} insideTree={node.IsInsideTree()} queued={node.IsQueuedForDeletion()}")) +
-                    "]"));
+                    $"{group.Key}={group.Count()} [{string.Join(", ", group.Take(5).Select(node => node.Name))}]"));
             GD.PushWarning(
                 $"[EOTR][ACTOR_FIXTURE_RELEASE] asset={resourcePath}; " +
-                $"captured={ownedNodes.Length}; orphanRootsQueued={orphanRoots.Length}; " +
-                $"survivors={survivors.Length}; {detail}");
+                $"captured={ownedNodes.Length}; survivors={survivors.Length}; {detail}");
         }
 
         return valid && survivors.Length == 0;
