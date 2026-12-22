@@ -118,9 +118,6 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("worldState.IsObjectDestroyed(persistentId)", destructible)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_live_population_smoke_tests_flush_physics_and_render_deletions_between_regions(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         start = runner.index('var populationHost = new Node3D { Name = "PopulationAcceptance_"')
@@ -191,3 +188,7 @@ if __name__ == "__main__":
         self.assertNotIn("ReleaseOriginalScene(", exit_method)
         self.assertNotIn("QueueFree()", exit_method)
         self.assertNotIn("Free()", exit_method)
+
+
+if __name__ == "__main__":
+    unittest.main()
