@@ -242,6 +242,13 @@ public partial class QuestService : Node
     public IReadOnlyList<string> GetJournalLines(bool english)
     {
         var lines = new List<string>();
+
+        // Main campaign chapters are shown before individual side/main quests,
+        // so the player always sees the next regional goal and why its gate is
+        // still closed without needing to infer it from separate NPC entries.
+        lines.AddRange(CampaignChapterJournal.BuildJournalLines(this, english));
+        lines.Add(english ? "QUESTS & REGIONAL ACTIVITIES" : "المهام والأنشطة الإقليمية");
+
         foreach ((string questId, QuestProgress progress) in ActiveQuests)
         {
             if (!GameCatalog.Quests.TryGetValue(questId, out QuestDefinition? definition)) continue;
