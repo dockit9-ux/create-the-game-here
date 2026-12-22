@@ -79,6 +79,7 @@ public partial class TestRunner : Node
             RegionGateCatalog.MeetsCampaignRequirement(
                 "verdant_reach",
                 new HashSet<string>(StringComparer.Ordinal),
+                new HashSet<string>(StringComparer.Ordinal),
                 new Dictionary<string, string>(StringComparer.Ordinal));
 
         foreach (RegionGateDefinition gate in RegionGateCatalog.Gates)
@@ -95,21 +96,33 @@ public partial class TestRunner : Node
             {
                 gate.RequiredBossId
             };
-            var withBothBossAndChoice = new Dictionary<string, string>(withChoiceOnly, StringComparer.Ordinal);
+            var withRequiredQuest = new HashSet<string>(StringComparer.Ordinal);
+            if (choice is not null)
+                withRequiredQuest.Add(choice.UnlockQuestId);
+
             bool missingBossStaysLocked = !RegionGateCatalog.MeetsCampaignRequirement(
                 gate.DestinationRegionId,
                 new HashSet<string>(StringComparer.Ordinal),
+                withRequiredQuest,
                 withChoiceOnly);
             bool missingDecisionStaysLocked = !RegionGateCatalog.MeetsCampaignRequirement(
                 gate.DestinationRegionId,
                 withBossOnly,
+                withRequiredQuest,
                 new Dictionary<string, string>(StringComparer.Ordinal));
-            bool bothStoryAndBossUnlock = RegionGateCatalog.MeetsCampaignRequirement(
+            bool missingMainQuestStaysLocked = !RegionGateCatalog.MeetsCampaignRequirement(
                 gate.DestinationRegionId,
                 withBossOnly,
-                withBothBossAndChoice);
+                new HashSet<string>(StringComparer.Ordinal),
+                withChoiceOnly);
+            bool allThreeChapterRequirementsUnlock = RegionGateCatalog.MeetsCampaignRequirement(
+                gate.DestinationRegionId,
+                withBossOnly,
+                withRequiredQuest,
+                withChoiceOnly);
             regionalCampaignRequirementsValid &= validChoiceFound &&
-                missingBossStaysLocked && missingDecisionStaysLocked && bothStoryAndBossUnlock;
+                missingBossStaysLocked && missingDecisionStaysLocked &&
+                missingMainQuestStaysLocked && allThreeChapterRequirementsUnlock;
         }
 
         bool regionalGatesValid = RegionGateCatalog.Validate(out string[] regionalGateIssues) &&
