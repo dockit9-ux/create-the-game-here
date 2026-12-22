@@ -559,6 +559,20 @@ public partial class HeroAnimationDriver : Node
             text.Contains("blendshape", StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Transformation entry clips are owned by the cinematic timeline, not by
+    /// the imported clip length. They remain locked after the source animation
+    /// reaches its final frame until PlayerCharacter commits the form reveal,
+    /// restores the camera and explicitly releases the action.
+    /// </summary>
+    public static bool IsHeldActionState(string actionName)
+    {
+        if (string.IsNullOrWhiteSpace(actionName))
+            return false;
+        return HeldActionStates.Contains(actionName) ||
+            actionName.StartsWith("Cinematic_Transform_", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool IsFullBodyAction(string actionName)
     {
         if (FullBodyActionStates.Contains(actionName))
@@ -1341,7 +1355,7 @@ public partial class HeroAnimationDriver : Node
         if (_actionLocked && _playback is not null &&
             GodotObject.IsInstanceValid(_playback) &&
             !string.IsNullOrEmpty(_lockedState) &&
-            !HeldActionStates.Contains(_lockedState) &&
+            !IsHeldActionState(_lockedState) &&
             _playback.GetCurrentNode().ToString() == _lockedState)
         {
             float length = _playback.GetCurrentLength();
@@ -1358,7 +1372,7 @@ public partial class HeroAnimationDriver : Node
         if (_upperActionLocked && _upperPlayback is not null &&
             GodotObject.IsInstanceValid(_upperPlayback) &&
             !string.IsNullOrEmpty(_upperLockedState) &&
-            !HeldActionStates.Contains(_upperLockedState) &&
+            !IsHeldActionState(_upperLockedState) &&
             _upperPlayback.GetCurrentNode().ToString() == _upperLockedState)
         {
             float length = _upperPlayback.GetCurrentLength();
