@@ -5662,6 +5662,7 @@ public partial class TestRunner : Node
                 return false;
             }
 
+            ulong artRootInstanceId = artRoot.GetInstanceId();
             var host = new Node3D
             {
                 Name = "NavigationRegionAcceptance_" + region.Id
@@ -5675,6 +5676,8 @@ public partial class TestRunner : Node
             };
             builder.Configure(artRoot, region.Id);
             host.AddChild(builder);
+            ulong hostInstanceId = host.GetInstanceId();
+            ulong builderInstanceId = builder.GetInstanceId();
 
             // Exercise the production asynchronous bake, NavigationServer map
             // synchronization, region registration and merged-map sample query.
@@ -5691,6 +5694,7 @@ public partial class TestRunner : Node
                 {
                     Node? parentNode = node.GetParent();
                     return (
+                        Instance: node,
                         Id: node.GetInstanceId(),
                         Type: node.GetType().Name,
                         Name: node.Name.ToString(),
@@ -5717,14 +5721,25 @@ public partial class TestRunner : Node
                 .Where(node => GodotObject.IsInstanceIdValid(node.Id))
                 .ToArray();
             int regionNodeSurvivors = survivingRegionNodes.Length;
+            bool hostStillValid = GodotObject.IsInstanceIdValid(hostInstanceId);
+            bool artRootStillValid = GodotObject.IsInstanceIdValid(artRootInstanceId);
+            bool builderStillValid = GodotObject.IsInstanceIdValid(builderInstanceId);
             GD.Print($"[EOTR][NAV_SCENE_TEARDOWN] region={region.Id}; " +
                 $"nodes={regionNodes.Length}; survivors={regionNodeSurvivors}; " +
+                $"hostValid={hostStillValid}; artRootValid={artRootStillValid}; " +
+                $"builderValid={builderStillValid}; " +
                 $"types={string.Join(",", regionNodeTypes.Select(pair => pair.Key + ':' + pair.Value))}.");
             foreach (var survivor in survivingRegionNodes)
+            {
+                Node? currentParent = GodotObject.IsInstanceValid(survivor.Instance)
+                    ? survivor.Instance.GetParent()
+                    : null;
                 GD.PushWarning($"[EOTR][NAV_SCENE_TEARDOWN_SURVIVOR] region={region.Id}; " +
                     $"id={survivor.Id}; type={survivor.Type}; name={survivor.Name}; " +
-                    $"parent={survivor.ParentName}#{survivor.ParentId}; " +
-                    $"owner={survivor.OwnerName}#{survivor.OwnerId}; path={survivor.Path}.");
+                    $"oldParent={survivor.ParentName}#{survivor.ParentId}; " +
+                    $"currentParent={currentParent?.Name.ToString() ?? "<none>"}; " +
+                    $"oldOwner={survivor.OwnerName}#{survivor.OwnerId}; path={survivor.Path}.");
+            }
             Check(regionNodeSurvivors == 0,
                 $"authored_region_navigation_fixture_{region.Id}_releases_all_imported_nodes");
             accepted &= regionNodeSurvivors == 0;
