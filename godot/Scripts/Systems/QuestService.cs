@@ -121,13 +121,26 @@ public partial class QuestService : Node
     /// actors. The same notification is used by actual dialogue recording
     /// and deterministic runtime acceptance tests.
     /// </summary>
+    public bool HasAllCompletedCampaignDecisions =>
+        NarrativeChoiceCatalog.Choices.Count == 5 &&
+        NarrativeChoiceCatalog.Choices.All(choice =>
+            CompletedQuests.Contains(choice.UnlockQuestId) &&
+            StoryChoices.TryGetValue(choice.Id, out string? optionId) &&
+            NarrativeChoiceCatalog.TryResolveOption(
+                choice.Id, optionId, out _, out NarrativeChoiceOption? option) &&
+            option is not null);
+
     public bool NotifyStoryChoiceRecorded(string choiceId, string optionId)
     {
         if (!StoryChoices.TryGetValue(choiceId ?? "", out string? recordedOption) ||
             !string.Equals(recordedOption, optionId, StringComparison.Ordinal) ||
             !NarrativeChoiceCatalog.TryResolveOption(
-                choiceId, optionId, out _, out NarrativeChoiceOption? selected) ||
-            selected is null)
+                choiceId, optionId,
+                out NarrativeChoiceDefinition? definition,
+                out NarrativeChoiceOption? selected) ||
+            definition is null ||
+            selected is null ||
+            !CompletedQuests.Contains(definition.UnlockQuestId))
             return false;
 
         StoryChoiceRecorded?.Invoke(choiceId, optionId);
@@ -138,7 +151,8 @@ public partial class QuestService : Node
     {
         if (WorldService.Instance is null ||
             !GodotObject.IsInstanceValid(WorldService.Instance) ||
-            !WorldService.Instance.CompletedBosses.Contains("boss.rift_sovereign"))
+            !WorldService.Instance.CompletedBosses.Contains("boss.rift_sovereign") ||
+            !HasAllCompletedCampaignDecisions)
             return;
 
         CampaignConsequenceOutcome outcome = CampaignConsequenceCatalog.Resolve(StoryChoices);
