@@ -131,6 +131,18 @@ if __name__ == "__main__":
         self.assertIn("SceneTree.SignalName.PhysicsFrame", cleanup)
         self.assertNotIn("populationHost.Free()", cleanup)
 
+    def test_actor_art_pipeline_keeps_the_original_fbx_rig_as_the_generated_scene_root(self):
+        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        start = plugin.index("private int BuildActorScenes()")
+        end = plugin.index("private bool ValidateActorInstance", start)
+        builder = plugin[start:end]
+        self.assertIn("instance is not Node3D originalRoot", builder)
+        self.assertIn("root = originalRoot", builder)
+        self.assertIn('root.Name = "OriginalRiggedVisual"', builder)
+        self.assertIn("SetOwnerRecursively(root, root)", builder)
+        self.assertNotIn("root.AddChild(visual)", builder)
+        self.assertNotIn("root = new Node3D", builder)
+
     def test_original_rig_acceptance_releases_the_imported_subtree_through_its_owner(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
@@ -142,6 +154,9 @@ if __name__ == "__main__":
         self.assertIn("visual.ReleaseOriginalScene(immediate: true)", method)
         self.assertIn("importedRootId != 0 && !GodotObject.IsInstanceIdValid(importedRootId)", method)
         self.assertIn("importedRootReleasedImmediately", method)
+        self.assertIn("importedRigHierarchyInsideTree", method)
+        self.assertIn("hasNestedOriginalRigWrapper", method)
+        self.assertIn('GetNodeOrNull<Node3D>("OriginalRiggedVisual")', method)
         self.assertIn("host.QueueFree()", method)
         self.assertLess(method.index("visual.ReleaseOriginalScene(immediate: true)"), method.index("host.QueueFree()"))
         self.assertIn("SceneTree.SignalName.ProcessFrame", method)

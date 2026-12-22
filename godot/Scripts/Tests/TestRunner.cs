@@ -4818,6 +4818,11 @@ public partial class TestRunner : Node
         // verify its native ObjectDB IDs are gone before removing the adapter.
         Node3D? importedRoot = visual.GetNodeOrNull<Node3D>("ImportedOriginalRig");
         ulong importedRootId = importedRoot?.GetInstanceId() ?? 0;
+        bool importedRigHierarchyInsideTree = importedRoot is not null &&
+            FindDescendants<Node>(importedRoot).All(node => node.IsInsideTree());
+        bool hasNestedOriginalRigWrapper =
+            importedRoot?.GetNodeOrNull<Node3D>("OriginalRiggedVisual") is not null;
+
         visual.ReleaseOriginalScene(immediate: true);
         bool importedRootReleasedImmediately =
             importedRootId != 0 && !GodotObject.IsInstanceIdValid(importedRootId);
@@ -4845,7 +4850,11 @@ public partial class TestRunner : Node
                 $"captured={ownedNodes.Length}; survivors={survivors.Length}; {detail}");
         }
 
-        return valid && importedRootReleasedImmediately && survivors.Length == 0;
+        return valid &&
+            importedRigHierarchyInsideTree &&
+            !hasNestedOriginalRigWrapper &&
+            importedRootReleasedImmediately &&
+            survivors.Length == 0;
     }
 
     private bool TestGeneratedHeroScene(string resourcePath)

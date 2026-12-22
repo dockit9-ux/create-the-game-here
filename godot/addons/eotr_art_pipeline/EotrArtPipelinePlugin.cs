@@ -426,17 +426,28 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
                 continue;
 
-            Node? visual = null;
+            Node? instance = null;
             Node3D? root = null;
             try
             {
-                visual = source.Instantiate();
-                if (!ValidateActorInstance(visual, actor))
+                instance = source.Instantiate();
+                if (instance is not Node3D originalRoot)
+                {
+                    GD.PushError(
+                        $"Original actor scene '{actor.Id}' must have a Node3D root.");
+                    continue;
+                }
+
+                if (!ValidateActorInstance(originalRoot, actor))
                     continue;
 
-                root = new Node3D { Name = Path.GetFileNameWithoutExtension(actor.FileName) };
-                visual.Name = "OriginalRiggedVisual";
-                root.AddChild(visual);
+                // Keep the Blender FBX root as the generated PackedScene root.
+                // Wrapping it in a second Node3D preserved a nested scene instance
+                // whose rig descendants survived streamed-actor teardown in Godot
+                // 4.8. Saving the original rig root directly gives the runtime
+                // adapter one real owned subtree to release.
+                root = originalRoot;
+                root.Name = "OriginalRiggedVisual";
                 SetOwnerRecursively(root, root);
 
                 string destination = ActorOutputFolder(actor.Family) + Path.GetFileNameWithoutExtension(actor.FileName) + ".tscn";
@@ -454,8 +465,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             {
                 if (root is not null && GodotObject.IsInstanceValid(root))
                     root.Free();
-                else if (visual is not null && GodotObject.IsInstanceValid(visual))
-                    visual.Free();
+                else if (instance is not null && GodotObject.IsInstanceValid(instance))
+                    instance.Free();
             }
         }
 
