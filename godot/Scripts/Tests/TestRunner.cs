@@ -6307,7 +6307,7 @@ public partial class TestRunner : Node
         int maxFpsBefore = Engine.MaxFps;
         bool pausedBefore = GetTree().Paused;
         EchoesOfTheRift.GameplayController? gameplay = null;
-        (ulong Id, string Type, string Name, string Parent, string Path)[] gameplayNodeAudit = [];
+        (ulong Id, string Type, string Name, string Parent, ulong ParentId, string Owner, ulong OwnerId, string Path)[] gameplayNodeAudit = [];
         bool sliceAccepted = false;
         bool sceneReleased = true;
 
