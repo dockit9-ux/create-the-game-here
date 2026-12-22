@@ -98,6 +98,26 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         }
     }
 
+    /// <summary>
+    /// Detaches all region-local navigation surfaces before the owner queues the
+    /// imported LOD/collision hierarchy for deletion. This is required both for
+    /// successful region swaps and for rejected candidate regions.
+    /// </summary>
+    public bool PrepareForUnload()
+    {
+        EnvironmentReady = false;
+        SetProcess(false);
+        SetPhysicsProcess(false);
+        bool allNavigationSurfacesDetached = true;
+        foreach (RegionalNavigationBuilder builder in FindDescendants<RegionalNavigationBuilder>(this))
+        {
+            if (!GodotObject.IsInstanceValid(builder))
+                continue;
+            allNavigationSurfacesDetached &= builder.PrepareForRelease();
+        }
+        return allNavigationSurfacesDetached;
+    }
+
     private void OnCampaignStoryChoiceRecorded(string choiceId, string optionId)
     {
         CampaignChapterDefinition? chapter = CampaignChapterJournal.Chapters.FirstOrDefault(item =>
