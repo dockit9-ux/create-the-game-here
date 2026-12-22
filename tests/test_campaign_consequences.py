@@ -117,3 +117,34 @@ def test_rift_sovereign_stays_sealed_until_the_fifth_story_decision_is_committed
     assert "TestFinalBossWaitsForAllFiveCampaignDecisions()" in runner
     assert "sealedBossCannotBeDamaged" in runner
     assert "awakenedWithRestorationRoute" in runner
+
+def test_main_campaign_journal_unifies_all_five_region_quests_bosses_choices_and_gates():
+    journal = read("godot/Scripts/Systems/CampaignChapterJournal.cs")
+    quest_service = read("godot/Scripts/Systems/QuestService.cs")
+    expected = (
+        ("verdant_reach", "quest.verdant.roots_that_remember", "boss.verdant_guardian", "choice.verdant.root_memory"),
+        ("ember_scar", "quest.ember.ashen_pottery", "boss.ember_tyrant", "choice.ember.kiln_future"),
+        ("frostveil", "quest.frost.windward_records", "boss.frost_warden", "choice.frost.watcher_record"),
+        ("drowned_mire", "quest.mire.last_lantern", "boss.mire_oracle", "choice.mire.last_lantern"),
+        ("hollow_citadel", "quest.citadel.names_in_ash", "boss.rift_sovereign", "choice.citadel.erased_names"),
+    )
+    for region, quest, boss, choice in expected:
+        assert f'"{region}"' in journal
+        assert f'"{quest}"' in journal
+        assert f'"{boss}"' in journal
+        assert f'"{choice}"' in journal
+    assert "Every authored region must have exactly one campaign chapter" in journal
+    assert "questDone && bossDone && choiceDone" in journal
+    assert "Regional boss:" in journal
+    assert "Permanent decision:" in journal
+    assert "Next region gate:" in journal
+    assert "بوابة المنطقة التالية" in journal
+    assert "CampaignChapterJournal.BuildJournalLines(this, english)" in quest_service
+
+
+def test_campaign_chapter_journal_runtime_acceptance_checks_bilingual_story_progress():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "CampaignChapterJournal.Validate" in runner
+    assert "CampaignChapterJournal.BuildJournalLines(QuestService.Instance, english: false)" in runner
+    assert "CampaignChapterJournal.BuildJournalLines(QuestService.Instance, english: true)" in runner
+    assert "five_main_campaign_chapters_show_bilingual_quest_boss_permanent_decision_and_next_gate_progress" in runner
