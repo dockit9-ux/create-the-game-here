@@ -5758,9 +5758,19 @@ public partial class TestRunner : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            int remainingImportedArtNodes = importedArtNodeIds.Count(GodotObject.IsInstanceIdValid);
+            var survivingImportedArtNodes = regionNodes
+                .Where(node => importedArtNodeIds.Contains(node.Id) &&
+                    GodotObject.IsInstanceIdValid(node.Id))
+                .ToArray();
+            int remainingImportedArtNodes = survivingImportedArtNodes.Length;
             GD.Print($"[EOTR][NAV_ART_ROOT_TEARDOWN] region={region.Id}; " +
                 $"nodes={importedArtNodeIds.Length}; remaining={remainingImportedArtNodes}.");
+            foreach (var survivor in survivingImportedArtNodes)
+                GD.PushWarning($"[EOTR][NAV_ART_ROOT_SURVIVOR] id={survivor.Id}; " +
+                    $"type={survivor.Type}; name={survivor.Name}; parent={survivor.ParentName}#{survivor.ParentId}; " +
+                    $"parentValid={GodotObject.IsInstanceIdValid(survivor.ParentId)}; " +
+                    $"owner={survivor.OwnerName}#{survivor.OwnerId}; " +
+                    $"ownerValid={GodotObject.IsInstanceIdValid(survivor.OwnerId)}; path={survivor.Path}.");
             Check(remainingImportedArtNodes == 0,
                 $"authored_region_art_root_releases_all_lod_and_collision_children_{region.Id}");
             accepted &= remainingImportedArtNodes == 0;
@@ -6420,6 +6430,9 @@ public partial class TestRunner : Node
                             Type: node.GetType().Name,
                             Name: node.Name.ToString(),
                             Parent: parent is null ? "<none>" : $"{parent.GetType().Name}/{parent.Name}",
+                            ParentId: parent?.GetInstanceId() ?? 0UL,
+                            Owner: node.Owner is null ? "<none>" : $"{node.Owner.GetType().Name}/{node.Owner.Name}",
+                            OwnerId: node.Owner?.GetInstanceId() ?? 0UL,
                             Path: node.IsInsideTree() ? node.GetPath().ToString() : "<outside-tree>");
                     })
                     .ToArray();
@@ -6461,7 +6474,10 @@ public partial class TestRunner : Node
             foreach (var survivor in survivingGameplayNodes)
                 GD.PushWarning($"[EOTR][VERTICAL_SLICE_SURVIVOR] id={survivor.Id}; " +
                     $"type={survivor.Type}; name={survivor.Name}; " +
-                    $"parent={survivor.Parent}; path={survivor.Path}.");
+                    $"parent={survivor.Parent}#{survivor.ParentId}; " +
+                    $"parentValid={GodotObject.IsInstanceIdValid(survivor.ParentId)}; " +
+                    $"owner={survivor.Owner}#{survivor.OwnerId}; " +
+                    $"ownerValid={GodotObject.IsInstanceIdValid(survivor.OwnerId)}; path={survivor.Path}.");
             sceneReleased = survivingGameplayNodes.Length == 0;
 
             world.Restore(worldBefore);
