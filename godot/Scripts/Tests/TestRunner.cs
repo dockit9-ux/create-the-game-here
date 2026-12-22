@@ -129,7 +129,7 @@ public partial class TestRunner : Node
             RegionGateCatalog.Gates.Count == 4 &&
             regionalLevelsValid && regionalCampaignRequirementsValid;
         Check(regionalGatesValid,
-            "four_authored_region_portals_require_prior_boss_victory_story_choice_and_destination_level");
+            "four_authored_region_portals_require_prior_boss_victory_completed_main_quest_story_choice_and_destination_level");
         if (regionalGateIssues.Length > 0)
             GD.PushError("[EOTR][REGION_GATE] " + string.Join(" | ", regionalGateIssues));
 
