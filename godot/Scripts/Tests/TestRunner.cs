@@ -4813,10 +4813,15 @@ public partial class TestRunner : Node
             })
             .ToArray();
 
-        // Release the imported FBX root while the adapter is still alive.
-        // QueueFree on the root gives Skeleton3D/BoneAttachment3D their own exit
-        // notifications before the visual owner and test host are removed.
-        visual.ReleaseOriginalScene();
+        // The adapter owns one complete imported FBX subtree. Clear the
+        // AnimationMixer caches, detach and free that topmost root once, then
+        // verify its native ObjectDB IDs are gone before removing the adapter.
+        Node3D? importedRoot = visual.GetNodeOrNull<Node3D>("ImportedOriginalRig");
+        ulong importedRootId = importedRoot?.GetInstanceId() ?? 0;
+        visual.ReleaseOriginalScene(immediate: true);
+        bool importedRootReleasedImmediately =
+            importedRootId != 0 && !GodotObject.IsInstanceIdValid(importedRootId);
+
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -4840,7 +4845,7 @@ public partial class TestRunner : Node
                 $"captured={ownedNodes.Length}; survivors={survivors.Length}; {detail}");
         }
 
-        return valid && survivors.Length == 0;
+        return valid && importedRootReleasedImmediately && survivors.Length == 0;
     }
 
     private bool TestGeneratedHeroScene(string resourcePath)
