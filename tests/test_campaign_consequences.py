@@ -53,6 +53,8 @@ def test_quest_service_persists_and_validates_choices_before_rewarding():
     assert "CampaignConsequenceCatalog.Resolve(StoryChoices)" in service
     assert "StoryChoiceRecorded" in service
     assert "NotifyStoryChoiceRecorded(" in service
+    assert "HasAllCompletedCampaignDecisions" in service
+    assert "CompletedQuests.Contains(definition.UnlockQuestId)" in service
     assert "InventoryService.Instance.AddItem(option.RewardItemId" in service
 
 
@@ -114,6 +116,11 @@ def test_rift_sovereign_stays_sealed_until_the_fifth_story_decision_is_committed
     assert "سجّل القرار الخامس لفتح الصدع" in boss
     assert "AwakenFinalBoss" not in boss
     assert "StoryChoiceRecorded?.Invoke(choiceId, optionId)" in quests
+    assert "CompletedQuests.Contains(definition.UnlockQuestId)" in quests
+    assert "HasAllCompletedCampaignDecisions" in quests
+    assert "HasAllCompletedCampaignDecisions" in boss
+    assert "choicesWithoutQuestsStayInvalid" in runner
+    assert "stillSealedWithoutFifthQuest" in runner
     assert "TestFinalBossWaitsForAllFiveCampaignDecisions()" in runner
     assert "sealedBossCannotBeDamaged" in runner
     assert "awakenedWithRestorationRoute" in runner
