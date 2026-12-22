@@ -5702,7 +5702,6 @@ public partial class TestRunner : Node
                     for (Node? current = node; current is not null && current != host; current = current.GetParent())
                         depth++;
                     return (
-                        Reference: node,
                         Id: node.GetInstanceId(),
                         Type: node.GetType().Name,
                         Name: node.Name.ToString(),
@@ -5721,44 +5720,28 @@ public partial class TestRunner : Node
                 $"scene={artScenePath}; ready={builder.IsReady}; " +
                 $"polygons={builder.PolygonCount}; failure={builder.Failure}.");
 
+            bool navigationSurfaceDetached = builder.PrepareForRelease();
+            Check(navigationSurfaceDetached,
+                $"regional_navigation_surface_detaches_before_art_disposal_{region.Id}");
+            accepted &= navigationSurfaceDetached;
             if (GodotObject.IsInstanceValid(host) && host.IsInsideTree())
                 host.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             var survivingRegionNodes = regionNodes
-                .Where(node => GodotObject.IsInstanceIdValid(node.Id))
+                .Where(node => !GodotObject.IsInstanceIdValid(node.Id))
                 .ToArray();
-            int regionNodeSurvivors = survivingRegionNodes.Length;
+            int remainingRegionNodes = regionNodes.Count(node =>
+                GodotObject.IsInstanceIdValid(node.Id));
             bool hostStillValid = GodotObject.IsInstanceIdValid(hostInstanceId);
             bool artRootStillValid = GodotObject.IsInstanceIdValid(artRootInstanceId);
             bool builderStillValid = GodotObject.IsInstanceIdValid(builderInstanceId);
             GD.Print($"[EOTR][NAV_SCENE_TEARDOWN] region={region.Id}; " +
-                $"nodes={regionNodes.Length}; survivors={regionNodeSurvivors}; " +
+                $"nodes={regionNodes.Length}; remaining={remainingRegionNodes}; " +
                 $"hostValid={hostStillValid}; artRootValid={artRootStillValid}; " +
                 $"builderValid={builderStillValid}; " +
                 $"types={string.Join(",", regionNodeTypes.Select(pair => pair.Key + ':' + pair.Value))}.");
-            foreach (var survivor in survivingRegionNodes)
-                GD.PushWarning($"[EOTR][NAV_SCENE_TEARDOWN_SURVIVOR] region={region.Id}; " +
-                    $"id={survivor.Id}; type={survivor.Type}; name={survivor.Name}; " +
-                    $"parent={survivor.ParentName}#{survivor.ParentId}; " +
-                    $"owner={survivor.OwnerName}#{survivor.OwnerId}; path={survivor.Path}.");
-
-            // Some imported FBX LOD/collision child nodes can outlive their
-            // instanced scene root when the headless NavigationServer still
-            // owns a native reference. Release only those measured survivors,
-            // deepest first, after the owning host has left the SceneTree.
-            foreach (var survivor in survivingRegionNodes.OrderByDescending(node => node.Depth))
-            {
-                if (GodotObject.IsInstanceValid(survivor.Reference))
-                    survivor.Reference.Free();
-            }
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-            int remainingRegionNodes = regionNodes.Count(node =>
-                GodotObject.IsInstanceIdValid(node.Id));
-            GD.Print($"[EOTR][NAV_SCENE_TEARDOWN_RELEASE] region={region.Id}; " +
-                $"initialSurvivors={regionNodeSurvivors}; remaining={remainingRegionNodes}.");
             Check(remainingRegionNodes == 0,
                 $"authored_region_navigation_fixture_{region.Id}_releases_all_imported_nodes");
             accepted &= remainingRegionNodes == 0;
