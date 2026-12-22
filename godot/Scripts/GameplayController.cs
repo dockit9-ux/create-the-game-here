@@ -37,7 +37,7 @@ public partial class GameplayController : Node3D
         regionLoader.RegionLoadCompleted += OnRegionLoadCompleted;
         AddChild(regionLoader);
 
-        AddChild(new WorldAtmosphere { Name = "WorldAtmosphere" });
+
 
         var hud = new GameplayHud { Name = "GameplayHUD" };
         AddChild(hud);
