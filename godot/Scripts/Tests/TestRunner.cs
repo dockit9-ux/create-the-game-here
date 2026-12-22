@@ -4053,7 +4053,12 @@ public partial class TestRunner : Node
                 ];
                 bool hasFormSpecificTransformationClipSet =
                     formTransformationClips.All(animationDriver.HasClip);
-                bool formTransformationsUseFullBodyLayer = hasFormSpecificTransformationClipSet;
+                bool everyTransformationEntryIsHeldByTheCinematic =
+                    formTransformationClips.All(Actors.HeroAnimationDriver.IsHeldActionState);
+                bool formTransformationsUseFullBodyLayer =
+                    hasFormSpecificTransformationClipSet &&
+                    everyTransformationEntryIsHeldByTheCinematic;
+                bool transformationLockSurvivesImportedClipEnd = false;
                 foreach (string transformationClip in formTransformationClips)
                 {
                     bool transformationActionStarts =
@@ -4066,7 +4071,23 @@ public partial class TestRunner : Node
                     formTransformationsUseFullBodyLayer &= transformationActionStarts &&
                         animationDriver.CurrentAnimationState == transformationClip &&
                         animationDriver.IsActionLocked &&
-                        !animationDriver.IsUpperBodyActionActive;
+                        !animationDriver.IsUpperBodyActionActive &&
+                        Actors.HeroAnimationDriver.IsHeldActionState(transformationClip);
+
+                    if (transformationClip == formTransformationClips[0] &&
+                        transformationActionStarts)
+                    {
+                        float fullEntryClipLength = animationDriver.GetClipLength(
+                            transformationClip, fallbackSeconds: .75f);
+                        await ToSignal(
+                            GetTree().CreateTimer(Math.Max(.25f, fullEntryClipLength + .08f)),
+                            SceneTreeTimer.SignalName.Timeout);
+                        transformationLockSurvivesImportedClipEnd =
+                            animationDriver.IsActionLocked &&
+                            !animationDriver.IsUpperBodyActionActive &&
+                            animationDriver.CurrentAnimationState == transformationClip;
+                    }
+
                     animationDriver.ReleaseActionLock();
                     await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                     await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -4085,6 +4106,7 @@ public partial class TestRunner : Node
                     handIkClearsWithoutResidualInfluence &&
                     hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
                     hasFormSpecificTransformationClipSet && formTransformationsUseFullBodyLayer &&
+                    transformationLockSurvivesImportedClipEnd &&
                     hasWindDrivenVisualDetailLayer &&
                     hairSpringChainsConfigured && hairSpringRespondsToExternalForce &&
                     completeWeaponClipSet && weaponResolversMatch && hasCompleteWeaponVisualSet &&
