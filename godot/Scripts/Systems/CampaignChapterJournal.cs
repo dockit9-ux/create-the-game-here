@@ -137,8 +137,8 @@ public static class CampaignChapterJournal
             string decision = choiceDone
                 ? GetRecordedChoiceLabel(choice, optionId!, english)
                 : (english
-                    ? "decision pending — return to " + (english ? "the regional guide" : "")
-                    : "القرار لم يُسجّل — عُد إلى دليل المنطقة");
+                    ? "decision pending — speak with the regional guide"
+                    : "القرار لم يُسجّل — تحدث مع دليل المنطقة");
             lines.Add("  " + (english ? "Permanent decision: " : "القرار الدائم: ") +
                 choiceName + " — " + decision);
 
