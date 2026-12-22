@@ -3304,13 +3304,24 @@ public partial class TestRunner : Node
         GameState.Instance.Restore(weatherPlayerSnapshot);
         InventoryService.Instance.Restore(weatherInventorySnapshot);
         ProgressionService.Instance.Restore(weatherProgressionSnapshot);
+        ulong[] compositionNodeIds = FindDescendants<Node>(parent)
+            .Select(node => node.GetInstanceId())
+            .ToArray();
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool parentReleased = !GodotObject.IsInstanceValid(parent);
+        int survivingCompositionNodes = compositionNodeIds.Count(GodotObject.IsInstanceIdValid);
+        bool composedDescendantsReleased = survivingCompositionNodes == 0;
+        GD.Print($"[EOTR][COMPOSITION_TEARDOWN] nodes={compositionNodeIds.Length}; " +
+            $"survivors={survivingCompositionNodes}; parentReleased={parentReleased}.");
+        Check(composedDescendantsReleased,
+            "regional_interiors_and_activity_subtrees_release_every_node_after_region_composition_test");
         return interactionSitesReady && cinematicReady &&
             cinematicLifetimeBounded && firstWaveSpawned && weatherGateClosed &&
             weatherGateOpened && weatherEventWaveSpawned && eventSignalPublished &&
-            linkedQuestActivated && parentReleased;
+            linkedQuestActivated && parentReleased && composedDescendantsReleased;
     }
 
     private async Task<bool> TestBossPhaseTransitionFeedback()
