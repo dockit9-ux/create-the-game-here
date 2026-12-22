@@ -1096,13 +1096,13 @@ public partial class TestRunner : Node
             WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
             "hollow_citadel_has_original_assets_and_authored_runtime_scene");
 
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn", "ember_scar"),
+        Check(await TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn", "ember_scar"),
             "generated_ember_scar_keeps_far_hlod_and_streams_near_lod0");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn", "frostveil"),
+        Check(await TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn", "frostveil"),
             "generated_frostveil_keeps_far_hlod_and_streams_near_lod0");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn", "drowned_mire"),
+        Check(await TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn", "drowned_mire"),
             "generated_drowned_mire_keeps_far_hlod_and_streams_near_lod0");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn", "hollow_citadel"),
+        Check(await TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn", "hollow_citadel"),
             "generated_hollow_citadel_keeps_far_hlod_and_streams_near_lod0");
 
         Vector2 lowerLeftCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(0, 0);
@@ -1599,19 +1599,19 @@ public partial class TestRunner : Node
             "blender_sovereign_has_original_rig_and_unique_ultimate");
         Check(await TestOriginalHeroFormVisualSwitching(),
             "unity_transformation_visual_set_contract_preserved_by_original_godot_hero_rig_scene_switching");
-        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
+        Check(await TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
             "original_verdant_environment_lod0_imports");
-        Check(TestOriginalEnvironmentShaderImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
+        Check(await TestOriginalEnvironmentShaderImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
             "original_blender_river_and_foliage_receive_mobile_water_and_wind_shaders");
-        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx"),
+        Check(await TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx"),
             "original_verdant_environment_lod1_imports");
-        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx"),
+        Check(await TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx"),
             "original_verdant_environment_lod2_imports");
-        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx"),
+        Check(await TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx"),
             "original_verdant_terrain_collision_mesh_imports");
-        Check(TestMireHutArchitectureCollisionImport(),
+        Check(await TestMireHutArchitectureCollisionImport(),
             "drowned_mire_village_huts_platforms_open_doors_and_boardwalks_have_static_collision");
-        Check(TestExpandedRegionArchitectureCollisionImports(),
+        Check(await TestExpandedRegionArchitectureCollisionImports(),
             "all_four_expanded_regions_have_biome_specific_static_architecture_collision");
         Check(World.WorldBuilder.ValidateRegionalLandmarkOccluder("ember_scar") &&
             World.WorldBuilder.ValidateRegionalLandmarkOccluder("frostveil") &&
@@ -1628,7 +1628,7 @@ public partial class TestRunner : Node
             "generated_astral_scene_is_loadable");
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftSovereign.tscn"),
             "generated_sovereign_scene_is_loadable");
-        Check(TestGeneratedRegionArt(
+        Check(await TestGeneratedRegionArt(
                 "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn",
                 "verdant_reach", streamedLod0Expected: false),
             "generated_verdant_scene_keeps_resident_lod0_lod1_lod2_and_original_collision");
@@ -4265,7 +4265,7 @@ public partial class TestRunner : Node
         return dependenciesValid && playerSceneSurvivors == 0;
     }
 
-    private bool TestOriginalEnvironmentShaderImport(string resourcePath)
+    private async Task<bool> TestOriginalEnvironmentShaderImport(string resourcePath)
     {
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         if (packed is null)
@@ -4311,13 +4311,13 @@ public partial class TestRunner : Node
         }
         finally
         {
-            hierarchyReleased = ReleaseOffTreeImportedFixture(model);
+            hierarchyReleased = await ReleaseImportedSceneFixture(model);
         }
 
         return accepted && hierarchyReleased;
     }
 
-        private bool TestExpandedRegionArchitectureCollisionImports()
+        private async Task<bool> TestExpandedRegionArchitectureCollisionImports()
     {
         (string Id, string ShortName, int Minimum)[] regions =
         [
@@ -4356,6 +4356,7 @@ public partial class TestRunner : Node
             bool hierarchyReleased = false;
             try
             {
+                await AttachImportedFixtureForPhysics(root);
                 int components = root.HasMeta("eotr_region_architecture_collision_components")
                     ? root.GetMeta("eotr_region_architecture_collision_components").AsInt32()
                     : 0;
@@ -4374,7 +4375,7 @@ public partial class TestRunner : Node
             }
             finally
             {
-                hierarchyReleased = ReleaseOffTreeImportedFixture(root);
+                hierarchyReleased = await ReleaseAttachedImportedFixture(root);
             }
 
             allAccepted &= regionAccepted && hierarchyReleased;
@@ -4383,7 +4384,7 @@ public partial class TestRunner : Node
         return allAccepted;
     }
 
-        private bool TestMireHutArchitectureCollisionImport()
+        private async Task<bool> TestMireHutArchitectureCollisionImport()
     {
         const string path =
             "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_TerrainCollision.fbx";
@@ -4399,6 +4400,7 @@ public partial class TestRunner : Node
         bool hierarchyReleased = false;
         try
         {
+            await AttachImportedFixtureForPhysics(root);
             int architectureComponents = root.HasMeta(
                 "eotr_mire_hut_architecture_collision_components")
                 ? root.GetMeta("eotr_mire_hut_architecture_collision_components").AsInt32()
@@ -4420,13 +4422,13 @@ public partial class TestRunner : Node
         }
         finally
         {
-            hierarchyReleased = ReleaseOffTreeImportedFixture(root);
+            hierarchyReleased = await ReleaseAttachedImportedFixture(root);
         }
 
         return accepted && hierarchyReleased;
     }
 
-        private bool TestStaticModelImport(string resourcePath)
+        private async Task<bool> TestStaticModelImport(string resourcePath)
     {
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         if (packed is null)
@@ -4440,13 +4442,14 @@ public partial class TestRunner : Node
         bool hierarchyReleased = false;
         try
         {
+            await AttachImportedFixtureForPhysics(model);
             int meshCount = FindDescendants<MeshInstance3D>(model).Count();
             GD.Print($"[EOTR][FBX] {resourcePath}: meshInstances={meshCount}");
             modelAccepted = meshCount > 0;
         }
         finally
         {
-            hierarchyReleased = ReleaseOffTreeImportedFixture(model);
+            hierarchyReleased = await ReleaseAttachedImportedFixture(model);
         }
 
         return modelAccepted && hierarchyReleased;
@@ -5065,22 +5068,59 @@ public partial class TestRunner : Node
         }
     }
 
-    private static bool ReleaseOffTreeImportedFixture(Node root)
+    private Node3D? _importedFixtureHost;
+
+    private async Task AttachImportedFixtureForPhysics(Node root)
     {
-        if (root is null || !GodotObject.IsInstanceValid(root))
-            return true;
+        if (_importedFixtureHost is not null && GodotObject.IsInstanceValid(_importedFixtureHost))
+            throw new InvalidOperationException("Only one imported fixture can be active at a time.");
 
-        if (root is Node3D spatial)
-            return WorldBuilder.ReleaseImportedArtHierarchy(spatial, expectedParent: null);
+        var host = new Node3D { Name = "ImportedFixturePhysicsHost" };
+        _importedFixtureHost = host;
+        AddChild(host);
+        host.AddChild(root);
+        // Let imported StaticBody3D/CollisionShape3D nodes enter the real SceneTree
+        // and register with Jolt before the fixture is released.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+    }
 
-        ulong rootId = root.GetInstanceId();
-        foreach (Node child in root.GetChildren().ToArray())
-        {
-            root.RemoveChild(child);
-            child.Free();
-        }
+    private async Task<bool> ReleaseAttachedImportedFixture(Node root)
+    {
+        Node3D? host = _importedFixtureHost;
+        _importedFixtureHost = null;
+        if (host is null || !GodotObject.IsInstanceValid(host))
+            return false;
+
+        ulong[] fixtureIds = FindDescendants<Node>(root)
+            .Select(node => node.GetInstanceId())
+            .ToArray();
+        bool released = root is Node3D spatial
+            ? WorldBuilder.ReleaseImportedArtHierarchy(spatial, host)
+            : ReleaseNonSpatialFixture(root, host);
+
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        int remaining = fixtureIds.Count(GodotObject.IsInstanceIdValid);
+        bool hostValid = GodotObject.IsInstanceValid(host);
+        if (hostValid && host.IsInsideTree())
+            host.Free();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        GD.Print($"[EOTR][IMPORTED_FIXTURE_RELEASE] nodes={fixtureIds.Length}; " +
+            $"remaining={remaining}; released={released}; hostReleased={!GodotObject.IsInstanceValid(host)}.");
+        return released && remaining == 0 && !GodotObject.IsInstanceValid(host);
+    }
+
+    private static bool ReleaseNonSpatialFixture(Node root, Node expectedParent)
+    {
+        if (!GodotObject.IsInstanceValid(root) || root.GetParent() != expectedParent)
+            return false;
+        expectedParent.RemoveChild(root);
         root.Free();
-        return !GodotObject.IsInstanceIdValid(rootId);
+        return true;
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
