@@ -1372,16 +1372,68 @@ public partial class AudioManager : Node
         ApplySavedVolumes();
     }
 
-    private static void ReleaseGeneratorPlayer(AudioStreamPlayer? player)
+    public bool AudioResourcesReleased =>
+        _musicPlayer is null && _ambiencePlayer is null &&
+        _sfxPlayer is null && _dialoguePlayer is null &&
+        _musicGenerator is null && _ambienceGenerator is null &&
+        _sfxGenerator is null && _dialogueGenerator is null &&
+        _musicPlayback is null && _ambiencePlayback is null &&
+        _sfxPlayback is null && _dialoguePlayback is null &&
+        _spatialPlayers.Count == 0 && _spatialCueStreams.Count == 0;
+
+    private static void ReleaseGeneratorPlayer(ref AudioStreamPlayer? player)
     {
-        if (player is null || !GodotObject.IsInstanceValid(player))
+        AudioStreamPlayer? instance = player;
+        player = null;
+        if (instance is null || !GodotObject.IsInstanceValid(instance))
             return;
 
-        player.Stop();
-        // AudioStreamPlayer retains a native reference to its stream after Stop().
-        // Clearing it before the autoload exits releases both Generator and its
-        // Playback object instead of pinning eight native audio resources.
-        player.Stream = null;
+        instance.Stop();
+        instance.Stream = null;
+        Node? parent = instance.GetParent();
+        if (parent is not null && parent.IsInsideTree())
+            parent.RemoveChild(instance);
+        if (GodotObject.IsInstanceValid(instance))
+            instance.Free();
+    }
+
+    /// <summary>
+    /// Stops and destroys every runtime audio player and native stream reference.
+    /// Called after the final gameplay test and again as an application-exit fallback.
+    /// </summary>
+    public void ShutdownAudioResources()
+    {
+        // Drop playback handles before destroying their owning AudioStreamPlayers.
+        _musicPlayback = null;
+        _ambiencePlayback = null;
+        _sfxPlayback = null;
+        _dialoguePlayback = null;
+
+        ReleaseGeneratorPlayer(ref _musicPlayer);
+        ReleaseGeneratorPlayer(ref _ambiencePlayer);
+        ReleaseGeneratorPlayer(ref _sfxPlayer);
+        ReleaseGeneratorPlayer(ref _dialoguePlayer);
+
+        _musicGenerator = null;
+        _ambienceGenerator = null;
+        _sfxGenerator = null;
+        _dialogueGenerator = null;
+
+        foreach (AudioStreamPlayer3D player in _spatialPlayers.ToArray())
+        {
+            if (!GodotObject.IsInstanceValid(player))
+                continue;
+            player.Stop();
+            player.Stream = null;
+            Node? parent = player.GetParent();
+            if (parent is not null && parent.IsInsideTree())
+                parent.RemoveChild(player);
+            if (GodotObject.IsInstanceValid(player))
+                player.Free();
+        }
+        _spatialPlayers.Clear();
+        _spatialCueStreams.Clear();
+        _initialized = false;
     }
 
     public override void _ExitTree()
@@ -1396,37 +1448,8 @@ public partial class AudioManager : Node
             GodotObject.IsInstanceValid(QuestService.Instance))
             QuestService.Instance.QuestCompleted -= OnQuestCompleted;
 
-        // Drop the four generator playbacks as well as their owning stream
-        // references. Leaving these managed handles alive after the autoload exits
-        // pins native AudioStreamGenerator/Playback instances until process shutdown.
-        ReleaseGeneratorPlayer(_musicPlayer);
-        ReleaseGeneratorPlayer(_ambiencePlayer);
-        ReleaseGeneratorPlayer(_sfxPlayer);
-        ReleaseGeneratorPlayer(_dialoguePlayer);
-
-        _musicPlayback = null;
-        _ambiencePlayback = null;
-        _sfxPlayback = null;
-        _dialoguePlayback = null;
-        _musicGenerator = null;
-        _ambienceGenerator = null;
-        _sfxGenerator = null;
-        _dialogueGenerator = null;
-        _musicPlayer = null;
-        _ambiencePlayer = null;
-        _sfxPlayer = null;
-        _dialoguePlayer = null;
-
-        foreach (AudioStreamPlayer3D player in _spatialPlayers)
-        {
-            if (!GodotObject.IsInstanceValid(player))
-                continue;
-            player.Stop();
-            player.Stream = null;
-        }
-        _spatialPlayers.Clear();
-        _spatialCueStreams.Clear();
-        _initialized = false;
+        // Ensure no player keeps a native stream/playback alive after application exit.
+        ShutdownAudioResources();
         if (Instance == this)
             Instance = null!;
     }
