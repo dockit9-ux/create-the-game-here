@@ -148,7 +148,7 @@ public partial class OriginalActorVisual : Node3D
     /// also prevents a streamed-out actor from retaining 33+ imported resources
     /// through its cached mesh/player arrays.
     /// </summary>
-    public void ReleaseOriginalScene()
+    public void ReleaseOriginalScene(bool immediate = false)
     {
         ReleaseAnimationTargets();
 
@@ -158,11 +158,28 @@ public partial class OriginalActorVisual : Node3D
             !importedRoot.IsQueuedForDeletion())
         {
             if (importedRoot.GetParent() == this)
-                importedRoot.QueueFree();
+            {
+                if (immediate)
+                {
+                    // The caller explicitly owns this imported visual subtree and
+                    // has already stopped/cleared its AnimationMixer. Detach first,
+                    // then free only the topmost imported root: Godot recursively
+                    // destroys its Skeleton3D, BoneAttachment3D, skinned meshes and
+                    // AnimationPlayer as one hierarchy. No child is freed manually.
+                    RemoveChild(importedRoot);
+                    importedRoot.Free();
+                }
+                else
+                {
+                    importedRoot.QueueFree();
+                }
+            }
             else
+            {
                 GD.PushWarning(
                     $"[EOTR][ACTOR_RELEASE] Imported rig root '{importedRoot.Name}' " +
                     "was no longer parented to its owning OriginalActorVisual.");
+            }
         }
 
         _animationPlayer = null;
@@ -175,7 +192,16 @@ public partial class OriginalActorVisual : Node3D
 
     public override void _ExitTree()
     {
-        ReleaseOriginalScene();
+        // The parent scene owns this node and will free its entire subtree.
+        // Stop animation targets but do not synchronously free a child while the
+        // engine is already unwinding the parent's exit notifications.
+        ReleaseAnimationTargets();
+        _animationPlayer = null;
+        _importedRoot = null;
+        _meshes = [];
+        _clips.Clear();
+        CurrentClip = "";
+        SourceScenePath = "";
     }
 
     private static string CanonicalClipName(string source)
