@@ -5729,9 +5729,6 @@ public partial class TestRunner : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            var survivingRegionNodes = regionNodes
-                .Where(node => !GodotObject.IsInstanceIdValid(node.Id))
-                .ToArray();
             int remainingRegionNodes = regionNodes.Count(node =>
                 GodotObject.IsInstanceIdValid(node.Id));
             bool hostStillValid = GodotObject.IsInstanceIdValid(hostInstanceId);
