@@ -5689,6 +5689,10 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
             bool accepted = builder.IsReady && builder.PolygonCount > 0;
+            bool navigationSourceReferencesReleased = builder.HasReleasedSourceReferences;
+            Check(navigationSourceReferencesReleased,
+                $"regional_navigation_builder_releases_imported_source_references_{region.Id}");
+            accepted &= navigationSourceReferencesReleased;
             var regionNodes = FindDescendants<Node>(host)
                 .Select(node =>
                 {
