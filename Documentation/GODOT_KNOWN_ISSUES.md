@@ -1,6 +1,14 @@
 # Godot migration known issues
 
-Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
+Updated: 22 December 2026. Active branch: `feature/aaa-full-production-acceptance`. PR #6 remains an unmerged draft; `main` is untouched.
+
+## Latest verified no-APK integration run — 22 December 2026 (run #1635)
+
+- [Godot source-validation run #1635](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51154596810) passed with **368 gameplay/save assertions / 0 failures**, including C# compilation, full resource import, the additive 80-FBX region batch and the no-APK check.
+- The integrated Verdant Reach scene accepted the original hero, 194 environment meshes, six enemies, one boss, five NPCs, one merchant, 18 interactables, HUD and touch controls. Its teardown released all **624 captured nodes** with zero survivors.
+- The five authored region-navigation fixtures and imported FBX/collision fixtures also released all captured nodes. The physics fixtures were attached to the active SceneTree, allowed to register with Jolt, then detached and freed through the production deepest-first cleanup path.
+- The exact run has no ObjectDB leak summary, no RID allocation leak summary, no leaked-instance records and no resources-still-in-use summary. **31 orphan StringNames remain** from imported actor-rig/Skeleton3D/bone identifiers, so native shutdown is improved but not perfectly clean.
+- No Android APK was exported. This result does not verify final visual quality, complete story/audio, Realme X2 Pro installation, frame time, memory, heat, battery, touch or Android lifecycle.
 
 ## Toolchain and build acceptance
 
