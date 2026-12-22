@@ -5697,16 +5697,16 @@ public partial class TestRunner : Node
                 .Select(node =>
                 {
                     Node? parentNode = node.GetParent();
+                    Node? ownerNode = node.Owner;
                     return (
-                        Instance: node,
                         Id: node.GetInstanceId(),
                         Type: node.GetType().Name,
                         Name: node.Name.ToString(),
                         ParentId: parentNode?.GetInstanceId() ?? 0UL,
                         ParentName: parentNode?.Name.ToString() ?? "<none>",
                         Path: SafeNodePath(node),
-                        OwnerId: node.Owner?.GetInstanceId() ?? 0UL,
-                        OwnerName: node.Owner?.Name.ToString() ?? "<none>");
+                        OwnerId: ownerNode?.GetInstanceId() ?? 0UL,
+                        OwnerName: ownerNode?.Name.ToString() ?? "<none>");
                 })
                 .ToArray();
             Dictionary<string, int> regionNodeTypes = regionNodes
@@ -5734,16 +5734,10 @@ public partial class TestRunner : Node
                 $"builderValid={builderStillValid}; " +
                 $"types={string.Join(",", regionNodeTypes.Select(pair => pair.Key + ':' + pair.Value))}.");
             foreach (var survivor in survivingRegionNodes)
-            {
-                Node? currentParent = GodotObject.IsInstanceValid(survivor.Instance)
-                    ? survivor.Instance.GetParent()
-                    : null;
                 GD.PushWarning($"[EOTR][NAV_SCENE_TEARDOWN_SURVIVOR] region={region.Id}; " +
                     $"id={survivor.Id}; type={survivor.Type}; name={survivor.Name}; " +
-                    $"oldParent={survivor.ParentName}#{survivor.ParentId}; " +
-                    $"currentParent={currentParent?.Name.ToString() ?? "<none>"}; " +
-                    $"oldOwner={survivor.OwnerName}#{survivor.OwnerId}; path={survivor.Path}.");
-            }
+                    $"parent={survivor.ParentName}#{survivor.ParentId}; " +
+                    $"owner={survivor.OwnerName}#{survivor.OwnerId}; path={survivor.Path}.");
             Check(regionNodeSurvivors == 0,
                 $"authored_region_navigation_fixture_{region.Id}_releases_all_imported_nodes");
             accepted &= regionNodeSurvivors == 0;
