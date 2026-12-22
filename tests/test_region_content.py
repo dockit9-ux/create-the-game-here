@@ -466,7 +466,7 @@ class RegionContentTests(unittest.TestCase):
     def test_off_tree_player_scene_dependency_fixture_is_freed_without_scene_tree_queue(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         start = runner.index("private bool TestPlayerSceneDependencies()")
-        end = runner.index("private bool TestOriginalEnvironmentShaderImport", start)
+        end = runner.index("private async Task<bool> TestOriginalEnvironmentShaderImport", start)
         method = runner[start:end]
         self.assertIn("FindDescendants<Node>(instance)", method)
         self.assertIn("ulong[] instanceNodeIds", method)
