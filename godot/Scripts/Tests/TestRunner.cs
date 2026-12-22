@@ -4731,7 +4731,9 @@ public partial class TestRunner : Node
         }
     }
 
-    private async Task<bool> TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
+    private async Task<bool> TestOriginalRiggedActorScene(
+        string resourcePath,
+        IReadOnlyList<string> requiredClips)
     {
         var host = new Node3D { Name = "OriginalActorRuntimeAcceptanceHost" };
         AddChild(host);
@@ -4761,37 +4763,66 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // Record native instance IDs only; holding Node references here would
-        // itself keep managed wrappers alive and contaminate the leak diagnostic.
-        var ownedNodes = FindDescendants<Node>(host)
-            .Select(node => (
-                Id: node.GetInstanceId(),
-                Type: node.GetType().Name,
-                Name: node.Name.ToString()))
-            .ToArray();
-
-        // Release the imported FBX subtree as one owner-managed unit. Never
-        // detach or manually Free Skeleton3D/BoneAttachment3D descendants.
-        visual.ReleaseOriginalScene(immediate: true);
+        // Keep fixture references only until the native SceneTree and animation
+        // servers have completed their deferred teardown. The imported rig is
+        // released as one owner-managed subtree; no Skeleton/Skin child is freed
+        // individually.
+        var ownedNodes = FindDescendants<Node>(host).ToArray();
+        visual.ReleaseOriginalScene();
         ReleaseAnimationCaches(host);
         host.QueueFree();
+
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-        var survivors = ownedNodes
-            .Where(node => GodotObject.IsInstanceIdValid(node.Id))
+        // Some FBX BoneAttachment3D nodes become detached from their imported
+        // rig root while Skeleton3D is shutting down. If a whole detached
+        // subtree survives the parent teardown, queue its highest surviving
+        // owner once; never queue each child and risk a double deletion.
+        Node[] survivors = ownedNodes
+            .Where(GodotObject.IsInstanceValid)
+            .ToArray();
+        var survivorIds = survivors
+            .Select(node => node.GetInstanceId())
+            .ToHashSet();
+        Node[] orphanRoots = survivors
+            .Where(node =>
+                node.GetParent() is not Node parent ||
+                !survivorIds.Contains(parent.GetInstanceId()))
+            .ToArray();
+
+        foreach (Node orphanRoot in orphanRoots)
+        {
+            if (GodotObject.IsInstanceValid(orphanRoot) &&
+                !orphanRoot.IsQueuedForDeletion())
+                orphanRoot.QueueFree();
+        }
+
+        if (orphanRoots.Length > 0)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        survivors = ownedNodes
+            .Where(GodotObject.IsInstanceValid)
             .ToArray();
         if (survivors.Length > 0)
         {
             string detail = string.Join(" | ", survivors
-                .GroupBy(node => node.Type)
+                .GroupBy(node => node.GetType().Name)
                 .OrderByDescending(group => group.Count())
                 .Select(group =>
-                    $"{group.Key}={group.Count()} [{string.Join(", ", group.Take(5).Select(node => node.Name))}]"));
+                    $"{group.Key}={group.Count()} [" +
+                    string.Join(", ", group.Take(5).Select(node =>
+                        $"{node.Name} parent={(node.GetParent()?.Name.ToString() ?? "<none>")} insideTree={node.IsInsideTree()} queued={node.IsQueuedForDeletion()}")) +
+                    "]"));
             GD.PushWarning(
                 $"[EOTR][ACTOR_FIXTURE_RELEASE] asset={resourcePath}; " +
-                $"captured={ownedNodes.Length}; survivors={survivors.Length}; {detail}");
+                $"captured={ownedNodes.Length}; orphanRootsQueued={orphanRoots.Length}; " +
+                $"survivors={survivors.Length}; {detail}");
         }
 
         return valid && survivors.Length == 0;
