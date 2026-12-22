@@ -28,6 +28,9 @@ public partial class TestRunner : Node
         Check(await TestEmbeddedArabicFontAndBidi(),
             "embedded_noto_arabic_font_covers_arabic_latin_and_applies_rtl_ltr_text_direction");
 
+        Check(await TestCinematicMainMenuScene(),
+            "actual_main_menu_scene_loads_original_verdant_world_hero_cinematic_camera_mobile_lighting_motes_and_bilingual_controls");
+
         Check(await TestMainMenuControllerRuntime(),
             "unity_main_menu_builder_replacement_instantiates_all_save_settings_language_and_navigation_controls");
 
@@ -6283,6 +6286,112 @@ public partial class TestRunner : Node
         finally
         {
             quests.Restore(previous);
+        }
+    }
+
+    private async Task<bool> TestCinematicMainMenuScene()
+    {
+        PackedScene? packed = GD.Load<PackedScene>("res://scenes/main_menu.tscn");
+        if (packed is null)
+        {
+            GD.PushError("[EOTR][MENU_STAGE] Main menu PackedScene is missing.");
+            return false;
+        }
+
+        Node? instance = packed.Instantiate();
+        if (instance is not UI.MainMenuBackdrop backdrop)
+        {
+            instance?.Free();
+            GD.PushError("[EOTR][MENU_STAGE] Main menu root does not use the original cinematic backdrop.");
+            return false;
+        }
+
+        AddChild(backdrop);
+        try
+        {
+            // Let the scene and its original FBX actors enter the tree, bind the
+            // hero AnimationTree and complete the first menu-frame warm-up.
+            for (int frame = 0; frame < 4; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            Node3D? originalWorld = backdrop.GetNodeOrNull<Node3D>(
+                "OriginalVerdantReachMenuEnvironment");
+            Node3D? originalHero = backdrop.GetNodeOrNull<Node3D>(
+                "OriginalRiftAwakeningHero");
+            Camera3D? camera = FindDescendants<Camera3D>(backdrop).FirstOrDefault();
+            WorldEnvironment? environment =
+                FindDescendants<WorldEnvironment>(backdrop).FirstOrDefault();
+            GpuParticles3D? motes = backdrop.GetNodeOrNull<GpuParticles3D>(
+                "AetherForestMotes");
+            Actors.HeroAnimationDriver? heroDriver = backdrop.GetNodeOrNull<Actors.HeroAnimationDriver>(
+                "MenuHeroAnimationDriver");
+            Control? menuUi = backdrop.GetNodeOrNull<Control>("CanvasLayer/MenuUI");
+
+            MeshInstance3D[] worldMeshes = originalWorld is null
+                ? []
+                : FindDescendants<MeshInstance3D>(originalWorld)
+                    .Where(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0)
+                    .ToArray();
+            MeshInstance3D[] heroMeshes = originalHero is null
+                ? []
+                : FindDescendants<MeshInstance3D>(originalHero)
+                    .Where(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0)
+                    .ToArray();
+            bool heroIsOriginalRig = heroMeshes.Length > 0 &&
+                heroMeshes.Any(mesh => mesh.Skin is not null) &&
+                FindDescendants<Skeleton3D>(originalHero!).Any() &&
+                FindDescendants<AnimationPlayer>(originalHero!).Any();
+
+            string[] requiredButtons =
+            [
+                "continue", "new_game", "load", "save_slot",
+                "settings", "language", "credits", "exit"
+            ];
+            Dictionary<string, Button> buttons = menuUi is null
+                ? new(StringComparer.Ordinal)
+                : FindDescendants<Button>(menuUi)
+                    .ToDictionary(button => button.Name.ToString(), StringComparer.Ordinal);
+            bool controlsComplete = menuUi is not null &&
+                requiredButtons.All(buttons.ContainsKey) &&
+                FindDescendants<Label>(menuUi).Any(label => label.Name == "GameTitle") &&
+                FindDescendants<Label>(menuUi).Any(label => label.Name == "Subtitle");
+
+            int sourceOrbs = FindDescendants<MeshInstance3D>(backdrop)
+                .Count(mesh => mesh.Name.ToString().StartsWith(
+                    "AncientSourceOrb_", StringComparison.Ordinal));
+            bool filmicStageReady =
+                originalWorld is not null && worldMeshes.Length > 0 &&
+                originalHero is not null && heroIsOriginalRig &&
+                camera is not null && camera.Current &&
+                environment?.Environment is not null &&
+                environment.Environment.FogEnabled &&
+                environment.Environment.GlowEnabled &&
+                environment.Environment.TonemapMode == Godot.Environment.ToneMapper.Filmic &&
+                sourceOrbs == 5 &&
+                motes is not null && motes.Emitting && motes.Amount == 54;
+            bool heroAnimationBound = heroDriver is not null &&
+                heroDriver.AnimationStateCount >= 20 &&
+                !string.IsNullOrWhiteSpace(heroDriver.CurrentAnimationState);
+            bool assetsAvailable = UI.MainMenuBackdrop.HasCinematicMenuAssets();
+            bool menuMusicSelected = AudioManager.Instance.CurrentMusicState == "menu";
+
+            GD.Print($"[EOTR][MENU_STAGE] originalWorldMeshes={worldMeshes.Length}; " +
+                $"originalHeroMeshes={heroMeshes.Length}; heroRig={heroIsOriginalRig}; " +
+                $"animationStates={heroDriver?.AnimationStateCount ?? 0}; " +
+                $"cameraCurrent={camera?.Current ?? false}; sourceOrbs={sourceOrbs}; " +
+                $"motes={motes?.Amount ?? 0}; buttons={buttons.Count}; " +
+                $"music={AudioManager.Instance.CurrentMusicState}.");
+
+            return assetsAvailable && filmicStageReady && heroAnimationBound &&
+                controlsComplete && menuMusicSelected;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(backdrop) && backdrop.IsInsideTree())
+                backdrop.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }
 
