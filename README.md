@@ -24,17 +24,18 @@ The project owner later selected Godot instead of Unity because of Unity cloud-b
 
 ## Latest verified source checkpoint — 22 December 2026
 
-[Godot source-validation run #1635](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51154596810) completed successfully on commit `ea5e9ad0`:
+[Godot source-validation run #1641](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51157744026) completed successfully on commit `7cdfeaab`:
 
 - Godot 4.8 Mono / .NET 10 restore and C# compilation passed.
-- Original-source/migration validation, the 86 Unity runtime / 9 Editor / 7 Unity-test inventory audit, Python repository regressions, 80-FBX additive region validation, embedded Arabic-font integrity and full Godot resource import passed.
-- **368 Godot gameplay/save assertions passed; 0 failed.**
-- The integrated Verdant Reach gameplay scene loaded with 194 environment meshes, 12 hero meshes, the original skinned hero rig, six enemies, one boss, five NPCs, one merchant, 18 interactables, HUD, touch controls and boss music.
-- The integrated scene teardown released all **624 captured nodes**; the test recorded **0 survivors**. The five authored region navigation fixtures and imported FBX/collision fixtures also recorded zero surviving nodes after their release paths.
-- The exact run's process-exit log has no ObjectDB-leak summary, no leaked RID allocation summary, no leaked-instance records and no resources-still-in-use summary. Godot still reports **31 unclaimed StringNames** from imported actor rigs, Skeleton3D and bone names; shutdown is therefore improved but not perfectly clean.
+- Original-source/migration validation, the 86 Unity runtime / 9 Editor / 7 Unity-test inventory audit, repository regressions, the 80-FBX additive region validation, embedded Arabic-font integrity and full Godot resource import passed.
+- **369 Godot gameplay/save assertions passed; 0 failed.**
+- The integrated Verdant Reach scene loaded 194 environment meshes, 12 hero meshes and the original skinned hero rig, plus six enemies, one boss, five NPCs, one merchant, 18 interactables, HUD and touch controls.
+- The test exercised the actual in-scene interaction loop: Wildheart Ascension replaced the hero's visible FBX form; a spear attack reduced an imported enemy's health; an original NPC dialogue session opened and closed; and the merchant opened and closed the ShopService while restoring the unpaused game state.
+- The interaction-complete scene teardown released all **655 captured nodes**; the test recorded **0 survivors**.
+- The exact run's process-exit log has no ObjectDB-leak summary, leaked RID allocation summary, leaked-instance records or resources-still-in-use summary. Godot still reports **31 unclaimed StringNames** associated with imported actor rigs, Skeleton3D and bone names; shutdown is not perfectly clean.
 - The workflow's explicit no-Android-binary / no-APK assertion passed. No APK was exported.
 
-This is a source/import/headless integration result, **not** final visual acceptance, Android export, or device-performance acceptance. It does not establish that final sculpted models, PBR lighting, full five-region interiors, final cinematics, recorded audio/voice, complete campaign, physical Android Arabic shaping, touch, FPS, memory, thermals or battery are accepted on the Realme X2 Pro. The game is not release-ready.
+This is a headless source/import/integration result, **not** final visual acceptance, Android export, or device-performance acceptance. The interaction check proves one melee hit, one form switch and open/close of one NPC and one merchant session; it is not a full combat/boss/campaign playthrough. Final character art, PBR/lighting approval, complete five-region interiors and secrets, four finished cinematic sequences, recorded music/SFX/voice, full branching campaign, Android Arabic visual QA, Realme X2 Pro frame-time/FPS/CPU/GPU/memory/thermal/battery/touch/lifecycle tests remain open. The game is not release-ready.
 
 ## Production scope still open
 
@@ -44,7 +45,7 @@ The Mobile renderer is selected specifically for Android. Forward+-only features
 
 ## Release policy
 
-`Documentation/GODOT_RELEASE_ACCEPTANCE.json` contains 17 full-game release gates. They remain closed until each gate has traceable evidence. **Do not export or deliver a new APK merely because source tests pass.** No APK was exported by run #1635. Historical debug APKs are not final-game deliveries.
+`Documentation/GODOT_RELEASE_ACCEPTANCE.json` contains 17 full-game release gates. They remain closed until each gate has traceable evidence. **Do not export or deliver a new APK merely because source tests pass.** No APK was exported by run #1641. Historical debug APKs are not final-game deliveries.
 
 No paid services, subscriptions, asset purchases or billing-enabled workarounds are authorized. Preserve the phone-only workflow: the owner should not need to install Godot, Blender, Android Studio, SDKs or local build tools.
 
