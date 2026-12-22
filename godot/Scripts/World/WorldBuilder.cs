@@ -116,24 +116,29 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             allNavigationSurfacesDetached &= builder.PrepareForRelease();
         }
 
-        // FBX-imported LOD and terrain-collision descendants must enter the
-        // deletion queue while their parent hierarchy is still in the SceneTree.
-        // The leaf-first walk prevents native GeometryInstance/Jolt references
-        // from surviving an unload after their imported root has been removed.
-        if (_originalArtRoot is not null &&
-            GodotObject.IsInstanceValid(_originalArtRoot) &&
-            _originalArtRoot.IsInsideTree())
+        // The imported FBX art root owns every original LOD mesh and terrain
+        // collision node. NavigationServer and Jolt references have been
+        // detached above, so dispose the complete owned subtree exactly once.
+        // QueueFree on each nested FBX child before deleting its parents caused
+        // orphaned LOD0/1/2 meshes and terrain collision nodes in headless and
+        // rapid region-unload tests. Match OriginalActorVisual ownership:
+        // detach the topmost imported root, then synchronously free that root.
+        Node3D? importedRoot = _originalArtRoot;
+        _originalArtRoot = null;
+        if (importedRoot is not null &&
+            GodotObject.IsInstanceValid(importedRoot) &&
+            !importedRoot.IsQueuedForDeletion())
         {
-            // Imported FBX subscenes contain nested LOD meshes and terrain
-            // collision descendants. Queue every descendant leaf-to-root while
-            // all parents still exist in the SceneTree; queueing only the
-            // imported subscene root left renderer/Jolt child nodes alive in
-            // headless teardown and during fast region swaps.
-            foreach (Node importedNode in DescendantsDeepestFirst(_originalArtRoot))
+            if (importedRoot.GetParent() == this)
             {
-                if (GodotObject.IsInstanceValid(importedNode) &&
-                    !importedNode.IsQueuedForDeletion())
-                    importedNode.QueueFree();
+                RemoveChild(importedRoot);
+                importedRoot.Free();
+            }
+            else
+            {
+                GD.PushWarning(
+                    $"[EOTR][WORLD_RELEASE] Imported root '{importedRoot.Name}' " +
+                    "was no longer parented to its owning WorldBuilder.");
             }
         }
         return allNavigationSurfacesDetached;
@@ -1009,16 +1014,6 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         EnvironmentReady = false;
         SetProcess(false);
         GD.PushError("[EOTR][WORLD] Region composition failed: " + reason);
-    }
-
-    private static IEnumerable<Node> DescendantsDeepestFirst(Node root)
-    {
-        foreach (Node child in root.GetChildren().ToArray())
-        {
-            foreach (Node descendant in DescendantsDeepestFirst(child))
-                yield return descendant;
-            yield return child;
-        }
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
