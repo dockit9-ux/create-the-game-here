@@ -6515,22 +6515,54 @@ public partial class TestRunner : Node
 
             if (sceneReady && player is not null && activeWorld is not null)
             {
-                // Exercise the real form-switch path, not the metadata/profile helper.
-                const string testForm = "wildheart_ascension";
-                state.UnlockedForms.Add(testForm);
-                state.ActiveForm = testForm;
-                player.BeginTransformationSequence(testForm);
-                player.SkipTransformationCinematic();
-                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                Node3D? heroVisualRoot = player.GetNodeOrNull<Node3D>("Visual");
-                transformationCommitted = state.ActiveForm == testForm &&
-                    heroVisualRoot is not null &&
-                    Actors.PlayerCharacter.CountVisibleImportedForms(heroVisualRoot) == 1 &&
-                    FindDescendants<Skeleton3D>(player).Any();
-                GD.Print($"[EOTR][VERTICAL_SLICE_TRANSFORM] form={state.ActiveForm}; " +
-                    $"visibleForms={(heroVisualRoot is null ? 0 : Actors.PlayerCharacter.CountVisibleImportedForms(heroVisualRoot))}; " +
-                    $"accepted={transformationCommitted}.");
+                // Run all four production cinematic timelines to their natural
+                // completion. If one stalls, skip it only to restore the camera/input;
+                // that form still fails acceptance and cannot be counted as complete.
+                string[] transformationForms =
+                [
+                    "rift_awakening",
+                    "wildheart_ascension",
+                    "astral_ascendant",
+                    "rift_sovereign"
+                ];
+                transformationCommitted = true;
+                float originalCameraFov = gameplayCamera?.Fov ?? 0f;
+                foreach (string testForm in transformationForms)
+                {
+                    state.UnlockedForms.Add(testForm);
+                    state.ActiveForm = testForm;
+                    player.BeginTransformationSequence(testForm);
+                    Actors.TransformationCinematicDirector? director =
+                        FindDescendants<Actors.TransformationCinematicDirector>(player).FirstOrDefault();
+                    bool started = director?.IsRunning == true;
+                    for (int frame = 0; frame < 360 &&
+                         director is not null && director.IsRunning; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                    bool completedNaturally = started && director is not null && !director.IsRunning;
+                    if (!completedNaturally)
+                        player.SkipTransformationCinematic();
+
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    Node3D? heroVisualRoot = player.GetNodeOrNull<Node3D>("Visual");
+                    bool oneOriginalRigVisible = heroVisualRoot is not null &&
+                        Actors.PlayerCharacter.CountVisibleImportedForms(heroVisualRoot) == 1 &&
+                        FindDescendants<MeshInstance3D>(player).Any(mesh =>
+                            mesh.Visible && mesh.Skin is not null) &&
+                        FindDescendants<Skeleton3D>(player).Any();
+                    bool cameraRestored = gameplayCamera is not null &&
+                        Mathf.Abs(gameplayCamera.Fov - originalCameraFov) < .05f;
+                    bool formAccepted = completedNaturally &&
+                        state.ActiveForm == testForm &&
+                        oneOriginalRigVisible &&
+                        cameraRestored;
+                    transformationCommitted &= formAccepted;
+                    GD.Print($"[EOTR][VERTICAL_SLICE_TRANSFORM] form={testForm}; " +
+                        $"completedNaturally={completedNaturally}; " +
+                        $"oneOriginalRigVisible={oneOriginalRigVisible}; " +
+                        $"cameraRestored={cameraRestored}; accepted={formAccepted}.");
+                }
 
                 // Put a real imported enemy inside the selected melee weapon's hit
                 // envelope. CombatController must advance windup/active frames and
