@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Actors/PlayerCharacter.cs" id="1_player"]
 [ext_resource type="Script" path="res://Scripts/Systems/CombatController.cs" id="2_combat"]
@@ -11,14 +11,6 @@
 radius = 0.38
 height = 1.9
 
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
-radius = 0.36
-height = 1.85
-
-[sub_resource type="SphereMesh" id="SphereMesh_head"]
-radius = 0.28
-height = 0.56
-
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 1
 collision_mask = 5
@@ -29,14 +21,6 @@ position = Vector3(0, 0.95, 0)
 shape = SubResource("CapsuleShape3D_player")
 
 [node name="Visual" type="Node3D" parent="."]
-
-[node name="BodyMesh" type="MeshInstance3D" parent="Visual"]
-position = Vector3(0, 0.96, 0)
-mesh = SubResource("CapsuleMesh_player")
-
-[node name="Head" type="MeshInstance3D" parent="Visual"]
-position = Vector3(0, 2.05, 0)
-mesh = SubResource("SphereMesh_head")
 
 [node name="CameraPivot" type="Node3D" parent="."]
 position = Vector3(0, 1.52, 0)
