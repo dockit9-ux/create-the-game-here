@@ -628,9 +628,10 @@ public partial class GameplayHud : CanvasLayer
         }
         _interactionPrompt.Visible = !string.IsNullOrWhiteSpace(_interactionPrompt.Text);
 
-        IReadOnlyList<string> journal = QuestService.Instance.GetJournalLines(english);
-        _objective.Text = journal.Count > 0
-            ? string.Join("\n", journal.Take(2))
+        IReadOnlyList<string> campaignObjective =
+            CampaignChapterJournal.BuildHudObjectiveLines(QuestService.Instance, english);
+        _objective.Text = campaignObjective.Count > 0
+            ? string.Join("\n", campaignObjective)
             : LocaleService.Instance.Text("first_objective");
 
         if (string.IsNullOrEmpty(GameState.Instance.ActiveForm))
