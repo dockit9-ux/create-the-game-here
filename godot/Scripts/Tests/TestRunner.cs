@@ -6168,10 +6168,11 @@ public partial class TestRunner : Node
             quests.StoryChoices = new(StringComparer.Ordinal);
             IReadOnlyList<string> arabic = quests.GetJournalLines(english: false);
             IReadOnlyList<string> english = quests.GetJournalLines(english: true);
-            return arabic.Count == 1 &&
-                arabic[0] == "لا توجد مهام بعد. تحدث مع شخصيات العالم لقبول المهام." &&
-                english.Count == 1 &&
-                english[0] == "No quests yet. Speak to the people of the world to accept quests.";
+            return arabic.Contains("لا توجد مهام بعد. تحدث مع شخصيات العالم لقبول المهام.") &&
+                english.Contains("No quests yet. Speak to the people of the world to accept quests.") &&
+                arabic.FirstOrDefault()?.Contains("الحملة الرئيسية") == true &&
+                english.FirstOrDefault()?.Contains("MAIN CAMPAIGN") == true &&
+                CampaignChapterJournal.Chapters.Count == 5;
         }
         finally
         {
