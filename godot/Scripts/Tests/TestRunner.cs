@@ -4205,7 +4205,7 @@ public partial class TestRunner : Node
             modelHierarchyReleased = modelSurvivors == 0;
             GD.Print($"[EOTR][HERO_SCENE_TEARDOWN] asset={resourcePath}; " +
                 $"nodes={modelNodeIds.Length}; survivors={modelSurvivors}; " +
-                $"types={string.Join(',', modelNodeTypes.GroupBy(type => type).Select(group => group.Key + ':' + group.Count()))}.");
+                $"types={string.Join(",", modelNodeTypes.GroupBy(type => type).Select(group => group.Key + ':' + group.Count()))}.");
             if (!modelHierarchyReleased)
                 GD.PushError($"Hero scene '{resourcePath}' left {modelSurvivors} nodes alive after disposal.");
         }
@@ -5692,7 +5692,7 @@ public partial class TestRunner : Node
             int regionNodeSurvivors = regionNodeIds.Count(GodotObject.IsInstanceIdValid);
             GD.Print($"[EOTR][NAV_SCENE_TEARDOWN] region={region.Id}; " +
                 $"nodes={regionNodeIds.Length}; survivors={regionNodeSurvivors}; " +
-                $"types={string.Join(',', regionNodeTypes.Select(pair => pair.Key + ':' + pair.Value))}.");
+                $"types={string.Join(",", regionNodeTypes.Select(pair => pair.Key + ':' + pair.Value))}.");
             Check(regionNodeSurvivors == 0,
                 $"authored_region_navigation_fixture_{region.Id}_releases_all_imported_nodes");
             accepted &= regionNodeSurvivors == 0;
