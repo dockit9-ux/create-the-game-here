@@ -228,13 +228,38 @@ class RegionContentTests(unittest.TestCase):
         self.assertLess(validation.index('"procedural_art_blockouts_are_disabled_by_default"'), validation.index("disabledRiftBlockout.Free();"))
         self.assertLess(validation.index("disabledRiftBlockout.Free();"), validation.index("disabledWarriorBlockout.Free();"))
 
+    def test_world_unload_detaches_navigation_before_queueing_the_art_scene(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        loader = read("godot/Scripts/World/WorldRegionLoader.cs")
+        self.assertIn("public bool PrepareForUnload()", world_builder)
+        self.assertIn("builder.PrepareForRelease()", world_builder)
+        swap_start = loader.index("if (_activeRegionRoot is not null && GodotObject.IsInstanceValid(_activeRegionRoot))")
+        swap_end = loader.index("_activeRegionRoot = readyRegion", swap_start)
+        swap = loader[swap_start:swap_end]
+        self.assertLess(swap.index("PrepareRegionForRelease(_activeRegionRoot)"), swap.index("_activeRegionRoot.QueueFree()"))
+        self.assertIn("PrepareRegionForRelease(_candidateRegionRoot)", loader)
+        self.assertIn("PrepareRegionForRelease(_activeRegionRoot)", loader)
+
+    def test_region_release_detaches_the_navigation_surface_before_scene_tree_exit(self):
+        builder = read("godot/Scripts/World/RegionalNavigationBuilder.cs")
+        start = builder.index("public bool PrepareForRelease()")
+        end = builder.index("public bool HasReleasedSourceReferences", start)
+        release = builder[start:end]
+        self.assertLess(release.index("_navigationRegion.Enabled = false"), release.index("_navigationRegion.NavigationMesh = null"))
+        self.assertLess(release.index("_navigationRegion.NavigationMesh = null"), release.index("_geometryRoot = null"))
+        self.assertIn("public override void _ExitTree()", builder)
+        self.assertIn("PrepareForRelease();", builder)
+
     def test_navigation_builder_releases_imported_art_and_collision_source_references(self):
         builder = read("godot/Scripts/World/RegionalNavigationBuilder.cs")
-        self.assertIn("public override void _ExitTree()", builder)
+        self.assertIn("public bool PrepareForRelease()", builder)
+        self.assertIn("_navigationRegion.Enabled = false;", builder)
+        self.assertIn("_navigationRegion.NavigationMesh = null;", builder)
         self.assertIn("_geometryRoot = null;", builder)
         self.assertIn("_sourceGeometryData = null;", builder)
-        self.assertIn("_navigationRegion = null;", builder)
         self.assertIn("_navigationMesh = null;", builder)
+        self.assertIn("public override void _ExitTree()", builder)
+        self.assertIn("_navigationRegion = null;", builder)
         self.assertIn("public bool HasReleasedSourceReferences", builder)
         start = builder.index("NavigationServer3D.BakeFromSourceGeometryDataAsync(")
         end = builder.index("GD.Print(", start)
@@ -277,17 +302,13 @@ class RegionContentTests(unittest.TestCase):
         method = runner[start:end]
         self.assertIn("FindDescendants<Node>(host)", method)
         self.assertIn("var regionNodes = FindDescendants<Node>(host)", method)
-        self.assertIn("var survivingRegionNodes = regionNodes", method)
-        self.assertIn(".Where(node => GodotObject.IsInstanceIdValid(node.Id))", method)
+        self.assertIn("builder.PrepareForRelease()", method)
+        self.assertIn("host.QueueFree()", method)
+        self.assertLess(method.index("builder.PrepareForRelease()"), method.index("host.QueueFree()"))
+        self.assertIn("GodotObject.IsInstanceIdValid(node.Id)", method)
         self.assertIn("[EOTR][NAV_SCENE_TEARDOWN]", method)
-        self.assertIn("[EOTR][NAV_SCENE_TEARDOWN_SURVIVOR]", method)
-        self.assertIn("ParentName", method)
-        self.assertIn("OwnerName", method)
-        self.assertIn("Reference: node", method)
-        self.assertIn("survivor.Reference.Free()", method)
-        self.assertIn("OrderByDescending(node => node.Depth)", method)
         self.assertIn("remainingRegionNodes == 0", method)
-        self.assertIn("[EOTR][NAV_SCENE_TEARDOWN_RELEASE]", method)
+        self.assertNotIn("survivor.Reference.Free()", method)
         self.assertIn("authored_region_navigation_fixture_", method)
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", method)
 
