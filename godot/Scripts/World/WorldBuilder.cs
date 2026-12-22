@@ -116,10 +116,10 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             allNavigationSurfacesDetached &= builder.PrepareForRelease();
         }
 
-        // FBX-imported LOD and terrain-collision branches can retain native
-        // GeometryInstance/Jolt references after the region root is queued.
-        // Queue their top-level imported branches while they still have a live
-        // parent; never detach or synchronously Free an orphan after root exit.
+        // FBX-imported LOD and terrain-collision descendants must enter the
+        // deletion queue while their parent hierarchy is still in the SceneTree.
+        // The leaf-first walk prevents native GeometryInstance/Jolt references
+        // from surviving an unload after their imported root has been removed.
         if (_originalArtRoot is not null &&
             GodotObject.IsInstanceValid(_originalArtRoot) &&
             _originalArtRoot.IsInsideTree())
