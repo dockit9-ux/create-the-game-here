@@ -86,13 +86,16 @@ public partial class WorldService : Node
         if (DiscoveredRegions.Contains(id))
             return true;
 
-        IReadOnlyDictionary<string, string> choices =
-            QuestService.Instance is not null &&
+        QuestService? quests = QuestService.Instance is not null &&
             GodotObject.IsInstanceValid(QuestService.Instance)
-                ? QuestService.Instance.StoryChoices
-                : new Dictionary<string, string>(StringComparer.Ordinal);
+                ? QuestService.Instance
+                : null;
+        IReadOnlySet<string> completedQuests = quests?.CompletedQuests ??
+            new HashSet<string>(StringComparer.Ordinal);
+        IReadOnlyDictionary<string, string> choices = quests?.StoryChoices ??
+            new Dictionary<string, string>(StringComparer.Ordinal);
         return RegionGateCatalog.MeetsCampaignRequirement(
-            id, CompletedBosses, choices);
+            id, CompletedBosses, completedQuests, choices);
     }
 
     public bool UnlockRegion(string regionId)
