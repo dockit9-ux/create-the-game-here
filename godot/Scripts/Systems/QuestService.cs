@@ -275,7 +275,9 @@ public partial class QuestService : Node
                 " — " + (english ? "Completed" : "مكتملة"));
         }
 
-        if (lines.Count == 0 && StoryChoices.Count == 0)
+        bool hasQuestHistory = ActiveQuests.Count > 0 ||
+            CompletedQuests.Count > 0 || StoryChoices.Count > 0;
+        if (!hasQuestHistory)
             lines.Add(english
                 ? "No quests yet. Speak to the people of the world to accept quests."
                 : "لا توجد مهام بعد. تحدث مع شخصيات العالم لقبول المهام.");
