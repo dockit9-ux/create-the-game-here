@@ -89,6 +89,20 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("string.IsNullOrWhiteSpace(optionId)", quest_service)
         self.assertIn("choice.Id, optionId, out _, out NarrativeChoiceOption? option", quest_service)
 
+    def test_audio_manager_releases_native_generator_and_spatial_stream_references(self):
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        start = audio.index("public override void _ExitTree()")
+        end = audio.index("\n    }", start)
+        exit_method = audio[start:end]
+        self.assertIn("private static void ReleaseGeneratorPlayer(AudioStreamPlayer? player)", audio)
+        self.assertEqual(exit_method.count("ReleaseGeneratorPlayer("), 4)
+        self.assertIn("player.Stream = null;", exit_method)
+        self.assertIn("player.Stop();", exit_method)
+        self.assertIn("_spatialPlayers.Clear();", exit_method)
+        self.assertIn("_spatialCueStreams.Clear();", exit_method)
+        self.assertIn("player.Stream = null;", exit_method)
+        self.assertNotIn("StopGeneratorPlayer(", audio)
+
     def test_production_player_scene_contains_no_legacy_visual_blockouts(self):
         scene = read("godot/scenes/actors/player.tscn")
         self.assertIn('[node name="Visual" type="Node3D" parent="."]', scene)
