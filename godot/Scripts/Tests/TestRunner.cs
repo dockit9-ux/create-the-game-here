@@ -6307,6 +6307,8 @@ public partial class TestRunner : Node
         }
 
         AddChild(backdrop);
+        bool menuSceneAccepted = false;
+        ulong[] menuSceneNodeIds = [];
         try
         {
             // Let the scene and its original FBX actors enter the tree, bind the
@@ -6314,6 +6316,9 @@ public partial class TestRunner : Node
             for (int frame = 0; frame < 4; frame++)
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
+            menuSceneNodeIds = FindDescendants<Node>(backdrop)
+                .Select(node => node.GetInstanceId())
+                .ToArray();
             Node3D? originalWorld = backdrop.GetNodeOrNull<Node3D>(
                 "OriginalVerdantReachMenuEnvironment");
             Node3D? originalHero = backdrop.GetNodeOrNull<Node3D>(
@@ -6382,7 +6387,7 @@ public partial class TestRunner : Node
                 $"motes={motes?.Amount ?? 0}; buttons={buttons.Count}; " +
                 $"music={AudioManager.Instance.CurrentMusicState}.");
 
-            return assetsAvailable && filmicStageReady && heroAnimationBound &&
+            menuSceneAccepted = assetsAvailable && filmicStageReady && heroAnimationBound &&
                 controlsComplete && menuMusicSelected;
         }
         finally
@@ -6392,7 +6397,14 @@ public partial class TestRunner : Node
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            int remainingMenuNodes = menuSceneNodeIds.Count(GodotObject.IsInstanceIdValid);
+            GD.Print($"[EOTR][MENU_STAGE_TEARDOWN] nodes={menuSceneNodeIds.Length}; " +
+                $"remaining={remainingMenuNodes}.");
+            Check(remainingMenuNodes == 0,
+                "cinematic_main_menu_releases_original_world_hero_camera_and_ui_scene_nodes");
         }
+
+        return menuSceneAccepted;
     }
 
     private async Task<bool> TestMainMenuControllerRuntime()
