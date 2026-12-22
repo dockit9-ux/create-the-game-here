@@ -218,6 +218,30 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("composedDescendantsReleased", method)
         self.assertIn("linkedQuestActivated && parentReleased && composedDescendantsReleased", method)
 
+    def test_hero_fbx_import_disposes_the_entire_instantiated_scene_hierarchy(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        start = runner.index("private async Task<bool> TestHeroAssetImport(")
+        end = runner.index("private bool TestPlayerSceneDependencies()", start)
+        method = runner[start:end]
+        self.assertIn("FindDescendants<Node>(model)", method)
+        self.assertIn("ulong[] modelNodeIds", method)
+        self.assertIn("model.Free()", method)
+        self.assertIn("modelNodeIds.Count(GodotObject.IsInstanceIdValid)", method)
+        self.assertIn("[EOTR][HERO_SCENE_TEARDOWN]", method)
+        self.assertIn("modelAcceptancePassed && modelHierarchyReleased", method)
+
+    def test_region_navigation_fixtures_dispose_all_imported_art_nodes(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        start = runner.index("private async Task<bool> TestFiveAuthoredRegionNavigationBakes()")
+        end = runner.index("private bool TestPoolReuse()", start)
+        method = runner[start:end]
+        self.assertIn("FindDescendants<Node>(host)", method)
+        self.assertIn("ulong[] regionNodeIds", method)
+        self.assertIn("regionNodeIds.Count(GodotObject.IsInstanceIdValid)", method)
+        self.assertIn("[EOTR][NAV_SCENE_TEARDOWN]", method)
+        self.assertIn("authored_region_navigation_fixture_", method)
+        self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", method)
+
     def test_actor_exit_tree_clears_animation_targets_without_double_freeing_the_parented_rig(self):
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         exit_start = visual.index("public override void _ExitTree()")
