@@ -14,6 +14,7 @@ public partial class OriginalActorVisual : Node3D
     private AnimationPlayer? _animationPlayer;
     private Node3D? _importedRoot;
     private MeshInstance3D[] _meshes = [];
+    private bool _animationTargetsReleased;
 
     public string SourceScenePath { get; private set; } = "";
     public string CurrentClip { get; private set; } = "";
@@ -46,6 +47,7 @@ public partial class OriginalActorVisual : Node3D
             return false;
         }
 
+        _animationTargetsReleased = false;
         root.Name = "ImportedOriginalRig";
         root.Scale = Vector3.One * Math.Clamp(uniformScale, .05f, 5f);
         AddChild(root);
@@ -129,6 +131,16 @@ public partial class OriginalActorVisual : Node3D
     /// </summary>
     public void ReleaseAnimationTargets()
     {
+        // AnimationPlayer.ClearCaches mutates native Skeleton3D/BoneAttachment3D
+        // target registrations. Make teardown idempotent so ReleaseOriginalScene
+        // and the owning Node's _ExitTree can never clear the same FBX player twice.
+        if (_animationTargetsReleased)
+        {
+            CurrentClip = "";
+            return;
+        }
+
+        _animationTargetsReleased = true;
         if (_animationPlayer is not null &&
             GodotObject.IsInstanceValid(_animationPlayer))
         {
