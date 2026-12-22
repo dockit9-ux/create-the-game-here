@@ -145,17 +145,17 @@ public static class CampaignChapterJournal
             if (chapter.Number < ChapterData.Length)
             {
                 CampaignChapterDefinition next = ChapterData[chapter.Number];
-                bool nextOpen = world.DiscoveredRegions.Contains(next.RegionId) ||
-                    (bossDone && choiceDone &&
-                     RegionGateCatalog.MeetsLevelRequirement(next.RegionId, GameState.Instance.Level) &&
-                     world.HasOriginalEnvironment(next.RegionId));
+                // Reuse the authoritative world-entry contract so the journal
+                // cannot show a gate as ready while its main quest, boss, decision,
+                // level or original destination scene is still missing.
+                bool nextOpen = world.CanEnterRegion(next.RegionId);
                 lines.Add("  " + (english ? "Next region gate: " : "بوابة المنطقة التالية: ") +
                     (nextOpen
                         ? (english ? "ready" : "جاهزة")
                         : (english
-                            ? "requires this boss, this decision and level " +
+                            ? "requires the main quest, this boss, this decision and level " +
                                 GameCatalog.GetRegion(next.RegionId).UnlockLevel
-                            : "تتطلب هزيمة الزعيم وتسجيل القرار وبلوغ المستوى " +
+                            : "تتطلب المهمة الرئيسية وهزيمة الزعيم وتسجيل القرار وبلوغ المستوى " +
                                 GameCatalog.GetRegion(next.RegionId).UnlockLevel)));
             }
             else
