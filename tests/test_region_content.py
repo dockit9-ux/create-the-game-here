@@ -268,6 +268,31 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("public override void _ExitTree()", builder)
         self.assertIn("PrepareForRelease();", builder)
 
+    def test_navigation_release_disables_jolt_shapes_before_dropping_the_fbx_root(self):
+        builder = read("godot/Scripts/World/RegionalNavigationBuilder.cs")
+        start = builder.index("public bool PrepareForRelease()")
+        end = builder.index("public override void _ExitTree()", start)
+        release = builder[start:end]
+        self.assertIn("DisableImportedCollision(_geometryRoot)", release)
+        self.assertLess(release.index("DisableImportedCollision(_geometryRoot)"), release.index("_geometryRoot = null"))
+        self.assertIn("collisionShape.Disabled = true;", builder)
+        self.assertIn("staticBody.CollisionLayer = 0;", builder)
+        self.assertIn("staticBody.CollisionMask = 0;", builder)
+
+    def test_navigation_bake_test_disables_physics_and_waits_for_a_physics_tick_before_free(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        start = runner.index("private async Task<bool> TestNavigationMeshBakingAndPathfinding()")
+        end = runner.index("private async Task<bool> TestFiveAuthoredRegionNavigationBakes()", start)
+        method = runner[start:end]
+        self.assertIn("region.Enabled = false;", method)
+        self.assertIn("region.NavigationMesh = null;", method)
+        self.assertIn("shape.Disabled = true;", method)
+        self.assertIn("body.CollisionLayer = 0;", method)
+        self.assertIn("body.CollisionMask = 0;", method)
+        self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", method)
+        self.assertLess(method.index("shape.Disabled = true;"), method.index("region.QueueFree();"))
+        self.assertLess(method.index("body.CollisionLayer = 0;"), method.index("region.QueueFree();"))
+
     def test_navigation_builder_releases_imported_art_and_collision_source_references(self):
         builder = read("godot/Scripts/World/RegionalNavigationBuilder.cs")
         self.assertIn("public bool PrepareForRelease()", builder)
