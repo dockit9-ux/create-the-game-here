@@ -4781,12 +4781,15 @@ public partial class TestRunner : Node
                 Name: node.Name.ToString()))
             .ToArray();
 
-        // Release the original FBX AnimationPlayer exactly once. The adapter's
-        // _ExitTree is idempotent and will see that this cache is already cleared
-        // while the host frees the complete owned rig hierarchy.
-        visual.ReleaseAnimationTargets();
-        host.Free();
+        // Release the imported FBX root while the adapter is still alive.
+        // QueueFree on the root gives Skeleton3D/BoneAttachment3D their own exit
+        // notifications before the visual owner and test host are removed.
+        visual.ReleaseOriginalScene();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
+        host.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
