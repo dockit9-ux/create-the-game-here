@@ -103,6 +103,28 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("player.Stream = null;", exit_method)
         self.assertNotIn("StopGeneratorPlayer(", audio)
 
+    def test_cinematic_main_menu_scene_loads_original_world_and_hero_with_mobile_ui(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        start = runner.index("private async Task<bool> TestCinematicMainMenuScene()")
+        end = runner.index("private async Task<bool> TestMainMenuControllerRuntime()", start)
+        test = runner[start:end]
+        self.assertIn('GD.Load<PackedScene>("res://scenes/main_menu.tscn")', test)
+        self.assertIn("OriginalVerdantReachMenuEnvironment", test)
+        self.assertIn("OriginalRiftAwakeningHero", test)
+        self.assertIn("FindDescendants<Camera3D>(backdrop)", test)
+        self.assertIn("FindDescendants<WorldEnvironment>(backdrop)", test)
+        self.assertIn("AetherForestMotes", test)
+        self.assertIn("MenuHeroAnimationDriver", test)
+        self.assertIn("AncientSourceOrb_", test)
+        self.assertIn("heroMeshes.Any(mesh => mesh.Skin is not null)", test)
+        self.assertIn("requiredButtons.All(buttons.ContainsKey)", test)
+        self.assertIn("AudioManager.Instance.CurrentMusicState == \"menu\"", test)
+        self.assertIn("[EOTR][MENU_STAGE_TEARDOWN]", test)
+        self.assertIn("remainingMenuNodes == 0", test)
+        scene = read("godot/scenes/main_menu.tscn")
+        self.assertIn('path="res://Scripts/UI/MainMenuBackdrop.cs"', scene)
+        self.assertIn('path="res://Scripts/UI/MainMenuController.cs"', scene)
+
     def test_production_player_scene_contains_no_legacy_visual_blockouts(self):
         scene = read("godot/scenes/actors/player.tscn")
         self.assertIn('[node name="Visual" type="Node3D" parent="."]', scene)
