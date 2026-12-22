@@ -75,6 +75,15 @@ class RegionContentTests(unittest.TestCase):
                        "Mire Arena Shallow Pool", "Citadel Arena Rift Sigil"):
             self.assertIn(marker, builder)
 
+    def test_production_player_scene_contains_no_legacy_visual_blockouts(self):
+        scene = read("godot/scenes/actors/player.tscn")
+        self.assertIn('[node name="Visual" type="Node3D" parent="."]', scene)
+        self.assertIn('[node name="CollisionShape3D" type="CollisionShape3D" parent="."]', scene)
+        self.assertNotIn('[node name="BodyMesh" type="MeshInstance3D"', scene)
+        self.assertNotIn('[node name="Head" type="MeshInstance3D"', scene)
+        self.assertNotIn("CapsuleMesh_player", scene)
+        self.assertNotIn("SphereMesh_head", scene)
+
     def test_godot_map_location_creation_converts_unity_euler_degrees_to_radians(self):
         source = read("godot/Scripts/Core/GameCatalog.cs")
         self.assertIn("Mathf.DegToRad(safeEuler.X)", source)
