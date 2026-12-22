@@ -216,9 +216,17 @@ public partial class RegionalNavigationBuilder : Node3D
                 Mesh? collisionMesh = collision.Shape.GetDebugMesh();
                 if (collisionMesh is not null)
                 {
-                    _sourceGeometryData!.AddMesh(collisionMesh, nodeToRegion);
-                    _parsedCollisionShapeCount++;
-                    _parsedTriangleCount += collisionMesh.GetFaces().Length / 3;
+                    // Add collision faces directly to the numeric source snapshot.
+                    // Calling AddMesh routes through RenderingServer mesh extraction
+                    // during runtime navigation baking, which is unnecessary for a
+                    // primitive collision shape and produces a renderer readback warning.
+                    Vector3[] collisionFaces = collisionMesh.GetFaces();
+                    if (collisionFaces.Length >= 3)
+                    {
+                        _sourceGeometryData!.AddFaces(collisionFaces, nodeToRegion);
+                        _parsedCollisionShapeCount++;
+                        _parsedTriangleCount += collisionFaces.Length / 3;
+                    }
                 }
             }
         }
