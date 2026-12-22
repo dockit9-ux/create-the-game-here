@@ -165,7 +165,6 @@ if __name__ == "__main__":
         exit_start = visual.index("public override void _ExitTree()")
         exit_end = visual.index("private static string CanonicalClipName", exit_start)
         exit_method = visual[exit_start:exit_end]
-        self.assertIn("ReleaseAnimationTargets()", exit_method)
-        self.assertIn("_animationPlayer = null", exit_method)
-        self.assertNotIn("ReleaseOriginalScene(", exit_method)
+        self.assertIn("ReleaseOriginalScene()", exit_method)
+        self.assertNotIn("importedRoot.Free()", exit_method)
         self.assertNotIn("Free()", exit_method)
