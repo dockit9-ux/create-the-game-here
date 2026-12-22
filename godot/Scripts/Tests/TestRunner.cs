@@ -6509,6 +6509,98 @@ public partial class TestRunner : Node
                     ? AudioManager.Instance.CurrentMusicState == "boss"
                     : AudioManager.Instance.CurrentMusicState == "explore");
 
+            bool transformationCommitted = false;
+            bool meleeAttackLanded = false;
+            bool npcDialogueOpenedAndClosed = false;
+            bool merchantShopOpenedAndClosed = false;
+
+            if (sceneReady && player is not null && activeWorld is not null)
+            {
+                // Exercise the real form-switch path, not the metadata/profile helper.
+                const string testForm = "wildheart_ascension";
+                state.UnlockedForms.Add(testForm);
+                state.ActiveForm = testForm;
+                player.BeginTransformationSequence(testForm);
+                player.SkipTransformationCinematic();
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                Node3D? heroVisualRoot = player.GetNodeOrNull<Node3D>("Visual");
+                transformationCommitted = state.ActiveForm == testForm &&
+                    heroVisualRoot is not null &&
+                    Actors.PlayerCharacter.CountVisibleImportedForms(heroVisualRoot) == 1 &&
+                    FindDescendants<Skeleton3D>(player).Any();
+                GD.Print($"[EOTR][VERTICAL_SLICE_TRANSFORM] form={state.ActiveForm}; " +
+                    $"visibleForms={(heroVisualRoot is null ? 0 : Actors.PlayerCharacter.CountVisibleImportedForms(heroVisualRoot))}; " +
+                    $"accepted={transformationCommitted}.");
+
+                // Put a real imported enemy inside the selected melee weapon's hit
+                // envelope. CombatController must advance windup/active frames and
+                // reduce its health through the regular enemy damage contract.
+                CombatController? combat = FindDescendants<CombatController>(player).FirstOrDefault();
+                Actors.EnemyCharacter? combatTarget = FindDescendants<Actors.EnemyCharacter>(activeWorld)
+                    .FirstOrDefault(enemy => !enemy.IsBoss && enemy.IsAlive);
+                WeaponDefinition? meleeWeapon = GameCatalog.Weapons.Values
+                    .Where(weapon => weapon.Style != "bow" && weapon.AttackReach > 1f)
+                    .OrderByDescending(weapon => weapon.AttackReach)
+                    .FirstOrDefault();
+                if (combat is not null && combatTarget is not null && meleeWeapon is not null)
+                {
+                    state.EquippedWeapon = meleeWeapon.Id;
+                    combatTarget.SetTarget(null);
+                    float attackDistance = Mathf.Clamp(meleeWeapon.AttackReach * .62f, 1.15f, 2.0f);
+                    combatTarget.GlobalPosition =
+                        player.GlobalPosition - player.GlobalBasis.Z * attackDistance;
+                    combatTarget.Velocity = Vector3.Zero;
+                    player.LookAt(combatTarget.GlobalPosition, Vector3.Up);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    float healthBeforeAttack = combatTarget.Health;
+                    bool attackStarted = combat.StartAttack(heavy: false);
+                    for (int frame = 0; frame < 36 &&
+                         GodotObject.IsInstanceValid(combatTarget) &&
+                         combatTarget.Health >= healthBeforeAttack - .001f; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    meleeAttackLanded = attackStarted &&
+                        GodotObject.IsInstanceValid(combatTarget) &&
+                        combatTarget.Health < healthBeforeAttack - .001f;
+                }
+                GD.Print($"[EOTR][VERTICAL_SLICE_COMBAT] weapon={meleeWeapon?.Id ?? "none"}; " +
+                    $"attackLanded={meleeAttackLanded}.");
+
+                // Open the first real imported NPC dialogue session, prove its
+                // pause-safe presentation is active, then close and restore gameplay.
+                NpcDialogueController? dialogueNpc = FindDescendants<NpcDialogueController>(activeWorld)
+                    .FirstOrDefault(npc => npc.HasOriginalActorVisual && npc.CanInteract(player));
+                if (dialogueNpc is not null)
+                {
+                    bool opened = dialogueNpc.Interact(player);
+                    bool presented = opened && dialogueNpc.IsDialogueActive && GetTree().Paused;
+                    dialogueNpc.CloseDialogue();
+                    npcDialogueOpenedAndClosed = presented &&
+                        !dialogueNpc.IsDialogueActive && !GetTree().Paused;
+                }
+                GD.Print($"[EOTR][VERTICAL_SLICE_DIALOGUE] accepted={npcDialogueOpenedAndClosed}.");
+
+                // Exercise the real merchant -> ShopService path and verify pause
+                // restoration, rather than merely counting a populated shopkeeper.
+                ShopkeeperInteractable? merchant = FindDescendants<ShopkeeperInteractable>(activeWorld)
+                    .FirstOrDefault(shopkeeper => shopkeeper.HasOriginalActorVisual &&
+                        shopkeeper.HasCompleteShopAnimationLibrary);
+                if (merchant is not null)
+                {
+                    bool opened = merchant.Interact(player);
+                    bool presented = opened && ShopService.Instance.IsOpen && GetTree().Paused;
+                    ShopService.Instance.CloseShop();
+                    merchantShopOpenedAndClosed = presented &&
+                        !ShopService.Instance.IsOpen && !GetTree().Paused;
+                }
+                GD.Print($"[EOTR][VERTICAL_SLICE_SHOP] accepted={merchantShopOpenedAndClosed}.");
+            }
+
+            bool gameplayLoopAccepted = transformationCommitted &&
+                meleeAttackLanded && npcDialogueOpenedAndClosed &&
+                merchantShopOpenedAndClosed;
+            sceneReady &= gameplayLoopAccepted;
+
             if (gameplay is not null)
                 gameplayNodeAudit = FindDescendants<Node>(gameplay)
                     .Select(node =>
@@ -6532,7 +6624,10 @@ public partial class TestRunner : Node
                 $"heroRig={originalHeroReady}; enemies={enemyCount}; bosses={bossCount}; " +
                 $"npcs={npcCount}; shopkeepers={shopkeeperCount}; " +
                 $"interactables={interactableCount}; mobileControls={mobileControls is not null}; " +
-                $"music={AudioManager.Instance.CurrentMusicState}; accepted={sceneReady}.");
+                $"music={AudioManager.Instance.CurrentMusicState}; " +
+                $"transform={transformationCommitted}; meleeHit={meleeAttackLanded}; " +
+                $"dialogue={npcDialogueOpenedAndClosed}; shop={merchantShopOpenedAndClosed}; " +
+                $"accepted={sceneReady}.");
             sliceAccepted = sceneReady;
         }
         catch (Exception exception)
@@ -6579,6 +6674,9 @@ public partial class TestRunner : Node
             GetTree().Paused = pausedBefore;
         }
 
+        Check(transformationCommitted && meleeAttackLanded &&
+            npcDialogueOpenedAndClosed && merchantShopOpenedAndClosed,
+            "integrated_vertical_slice_completes_transform_melee_hit_npc_dialogue_and_merchant_shop_loops");
         Check(sceneReleased,
             "gameplay_vertical_slice_releases_player_hud_population_navigation_and_region_nodes");
         return sliceAccepted && sceneReleased;
