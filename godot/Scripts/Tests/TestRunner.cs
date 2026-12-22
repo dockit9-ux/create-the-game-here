@@ -4501,6 +4501,7 @@ public partial class TestRunner : Node
         // The new campaign gate must accept this transition only after the
         // Verdant boss and its main-story choice have both been recorded.
         world.CompletedBosses.Add("boss.verdant_guardian");
+        QuestService.Instance.CompletedQuests.Add("quest.verdant.roots_that_remember");
         QuestService.Instance.StoryChoices["choice.verdant.root_memory"] = "preserve_roots";
         string requestedRegion = "";
         Vector3 requestedPosition = Vector3.Zero;
@@ -4780,7 +4781,10 @@ public partial class TestRunner : Node
                 Name: node.Name.ToString()))
             .ToArray();
 
-        ReleaseAnimationCaches(host);
+        // Release the original FBX AnimationPlayer exactly once. The adapter's
+        // _ExitTree is idempotent and will see that this cache is already cleared
+        // while the host frees the complete owned rig hierarchy.
+        visual.ReleaseAnimationTargets();
         host.Free();
 
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -4905,17 +4909,25 @@ public partial class TestRunner : Node
 
     private static void ReleaseAnimationCaches(Node root)
     {
+        var actorAnimationPlayerIds = new HashSet<ulong>();
         foreach (Actors.OriginalActorVisual visual in
             FindDescendants<Actors.OriginalActorVisual>(root).ToArray())
         {
-            if (GodotObject.IsInstanceValid(visual))
-                visual.ReleaseAnimationTargets();
+            if (!GodotObject.IsInstanceValid(visual))
+                continue;
+
+            visual.ReleaseAnimationTargets();
+            if (visual.AnimationPlayer is AnimationPlayer player &&
+                GodotObject.IsInstanceValid(player))
+                actorAnimationPlayerIds.Add(player.GetInstanceId());
         }
 
         foreach (AnimationPlayer player in FindDescendants<AnimationPlayer>(root).ToArray())
         {
-            if (!GodotObject.IsInstanceValid(player))
+            if (!GodotObject.IsInstanceValid(player) ||
+                actorAnimationPlayerIds.Contains(player.GetInstanceId()))
                 continue;
+
             player.Stop();
             player.ClearQueue();
             player.ClearCaches();
