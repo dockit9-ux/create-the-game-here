@@ -1372,10 +1372,16 @@ public partial class AudioManager : Node
         ApplySavedVolumes();
     }
 
-    private static void StopGeneratorPlayer(AudioStreamPlayer? player)
+    private static void ReleaseGeneratorPlayer(AudioStreamPlayer? player)
     {
-        if (player is not null && GodotObject.IsInstanceValid(player))
-            player.Stop();
+        if (player is null || !GodotObject.IsInstanceValid(player))
+            return;
+
+        player.Stop();
+        // AudioStreamPlayer retains a native reference to its stream after Stop().
+        // Clearing it before the autoload exits releases both Generator and its
+        // Playback object instead of pinning eight native audio resources.
+        player.Stream = null;
     }
 
     public override void _ExitTree()
@@ -1393,10 +1399,10 @@ public partial class AudioManager : Node
         // Drop the four generator playbacks as well as their owning stream
         // references. Leaving these managed handles alive after the autoload exits
         // pins native AudioStreamGenerator/Playback instances until process shutdown.
-        StopGeneratorPlayer(_musicPlayer);
-        StopGeneratorPlayer(_ambiencePlayer);
-        StopGeneratorPlayer(_sfxPlayer);
-        StopGeneratorPlayer(_dialoguePlayer);
+        ReleaseGeneratorPlayer(_musicPlayer);
+        ReleaseGeneratorPlayer(_ambiencePlayer);
+        ReleaseGeneratorPlayer(_sfxPlayer);
+        ReleaseGeneratorPlayer(_dialoguePlayer);
 
         _musicPlayback = null;
         _ambiencePlayback = null;
@@ -1412,8 +1418,12 @@ public partial class AudioManager : Node
         _dialoguePlayer = null;
 
         foreach (AudioStreamPlayer3D player in _spatialPlayers)
-            if (GodotObject.IsInstanceValid(player))
-                player.Stop();
+        {
+            if (!GodotObject.IsInstanceValid(player))
+                continue;
+            player.Stop();
+            player.Stream = null;
+        }
         _spatialPlayers.Clear();
         _spatialCueStreams.Clear();
         _initialized = false;
