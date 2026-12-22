@@ -1001,16 +1001,18 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     /// deepest-first, detach each child from its live parent, and free it before
     /// freeing that parent. Call only after navigation and Jolt references detach.
     /// </summary>
-    public static bool ReleaseImportedArtHierarchy(Node3D importedRoot, Node expectedParent)
+    public static bool ReleaseImportedArtHierarchy(Node3D importedRoot, Node? expectedParent)
     {
         if (importedRoot is null || !GodotObject.IsInstanceValid(importedRoot))
             return true;
 
-        if (importedRoot.GetParent() != expectedParent)
+        Node? actualParent = importedRoot.GetParent();
+        if (expectedParent is not null && actualParent != expectedParent ||
+            expectedParent is null && actualParent is not null)
         {
             GD.PushWarning(
                 $"[EOTR][WORLD_RELEASE] Imported art root '{importedRoot.Name}' " +
-                "was no longer parented to its expected owner.");
+                "was not parented to its expected owner.");
             return false;
         }
 
@@ -1023,10 +1025,11 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         ReleaseImportedChildrenDeepestFirst(importedRoot);
         int remainingDescendants = descendantIds.Count(GodotObject.IsInstanceIdValid);
 
-        if (GodotObject.IsInstanceValid(importedRoot) &&
-            importedRoot.GetParent() == expectedParent)
+        if (GodotObject.IsInstanceValid(importedRoot))
         {
-            expectedParent.RemoveChild(importedRoot);
+            Node? currentParent = importedRoot.GetParent();
+            if (currentParent is not null)
+                currentParent.RemoveChild(importedRoot);
             if (!importedRoot.IsQueuedForDeletion())
                 importedRoot.Free();
         }
