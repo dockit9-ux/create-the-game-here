@@ -858,9 +858,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     Name = sourceShape.Name,
                     Shape = sourceShape.Shape,
                     Transform = GetTransformRelativeToRoot(sourceShape, sourceBody),
-                    Disabled = sourceShape.Disabled,
-                    OneWayCollision = sourceShape.OneWayCollision,
-                    OneWayCollisionMargin = sourceShape.OneWayCollisionMargin
+                    Disabled = sourceShape.Disabled
                 };
                 bodyCopy.AddChild(shapeCopy);
                 copiedShapes++;
