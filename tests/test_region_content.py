@@ -374,6 +374,18 @@ class RegionContentTests(unittest.TestCase):
         self.assertLess(swap.index("PrepareRegionForRelease(_activeRegionRoot)"), swap.index("_activeRegionRoot.QueueFree()"))
         self.assertIn("PrepareRegionForRelease(_candidateRegionRoot)", loader)
         self.assertIn("PrepareRegionForRelease(_activeRegionRoot)", loader)
+        loader_exit_start = loader.index("public override void _ExitTree()")
+        loader_exit_end = loader.index("public bool LoadCurrentRegion()", loader_exit_start)
+        loader_exit = loader[loader_exit_start:loader_exit_end]
+        self.assertIn("ownerIsExiting: true", loader_exit)
+        self.assertIn("PrepareForTreeExit()", loader)
+        tree_exit_start = world_builder.index("public bool PrepareForTreeExit()")
+        tree_exit_end = world_builder.index("private void OnCampaignStoryChoiceRecorded", tree_exit_start)
+        tree_exit = world_builder[tree_exit_start:tree_exit_end]
+        self.assertIn("builder.PrepareForRelease()", tree_exit)
+        self.assertIn("collision.CollisionLayer = 0;", tree_exit)
+        self.assertIn("collision.CollisionMask = 0;", tree_exit)
+        self.assertNotIn("ReleaseImportedArtHierarchy(", tree_exit)
 
     def test_region_release_detaches_the_navigation_surface_before_scene_tree_exit(self):
         builder = read("godot/Scripts/World/RegionalNavigationBuilder.cs")
