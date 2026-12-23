@@ -6683,6 +6683,10 @@ public partial class TestRunner : Node
                     int skeletonCount = FindDescendants<Skeleton3D>(player).Count();
                     bool oneOriginalRigVisible = visibleFormCount == 1 &&
                         visibleSkinnedMeshCount > 0 && skeletonCount > 0;
+                    string expectedExitClip =
+                        Actors.TransformationCinematicDirector.GetProfile(testForm).ExitClip;
+                    bool exitClipPlayed = player.LastTransformationExitClipPlayed &&
+                        player.LastTransformationExitClip == expectedExitClip;
                     bool cameraRestored = gameplayCamera is not null &&
                         Mathf.Abs(gameplayCamera.Fov - originalCameraFov) < .05f;
                     bool treeUnpausedAfter = !GetTree().Paused;
@@ -6690,15 +6694,17 @@ public partial class TestRunner : Node
                     bool formAccepted = completedNaturally &&
                         state.ActiveForm == testForm &&
                         oneOriginalRigVisible &&
+                        exitClipPlayed &&
                         cameraRestored &&
                         treeUnpausedBefore &&
                         treeUnpausedAfter &&
                         playerAliveAfter;
                     transformationCommitted &= formAccepted;
                     GD.Print($"[EOTR][VERTICAL_SLICE_TRANSFORM] form={testForm}; " +
-                        $"completedNaturally={completedNaturally}; " +
-                        $"visibleForms={visibleFormCount}; visibleSkinnedMeshes={visibleSkinnedMeshCount}; " +
-                        $"skeletons={skeletonCount}; cameraRestored={cameraRestored}; " +
+                        $"completedNaturally={completedNaturally}; exitClip={player.LastTransformationExitClip}; " +
+                        $"exitPlayed={exitClipPlayed}; visibleForms={visibleFormCount}; " +
+                        $"visibleSkinnedMeshes={visibleSkinnedMeshCount}; skeletons={skeletonCount}; " +
+                        $"cameraRestored={cameraRestored}; " +
                         $"treeUnpaused={treeUnpausedBefore}->{treeUnpausedAfter}; " +
                         $"playerHealth={state.Health:0.0}; timeScale={Engine.TimeScale:0.00}; " +
                         $"accepted={formAccepted}.");
