@@ -104,6 +104,39 @@ public partial class WorldRegionLoader : Node
     }
 
     /// <summary>
+    /// Explicitly releases the resident region before the gameplay scene leaves
+    /// the tree. GameplayController's last-child exit coordinator calls this while
+    /// the loader and its region are still live, so NavigationServer/Jolt references
+    /// are detached before the imported FBX root is synchronously destroyed.
+    /// </summary>
+    public bool PrepareForShutdown()
+    {
+        bool released = true;
+
+        if (_candidateRegionRoot is not null &&
+            GodotObject.IsInstanceValid(_candidateRegionRoot))
+        {
+            released &= PrepareRegionForRelease(_candidateRegionRoot);
+            _candidateRegionRoot.QueueFree();
+        }
+        _candidateRegionRoot = null;
+
+        if (_activeRegionRoot is not null &&
+            GodotObject.IsInstanceValid(_activeRegionRoot))
+            released &= PrepareRegionForRelease(_activeRegionRoot);
+        _activeRegionRoot = null;
+
+        _isLoading = false;
+        _initialLoad = false;
+        _pendingRegionId = "";
+        _pendingScenePath = "";
+        SetPlayerLoadingState(false);
+
+        GD.Print($"[EOTR][WORLD_SHUTDOWN] released={released}.");
+        return released;
+    }
+
+    /// <summary>
     /// Allows the gameplay bootstrap to start the initial load explicitly.
     /// Normally _Ready starts it after Configure has been called.
     /// </summary>
