@@ -89,8 +89,12 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn("RegionalEnvironmentChunkStreamer", self.builder)
         self.assertIn("ConfigureRegion(_region.Id)", self.builder)
         self.assertIn("RegionalFoliageStreamer", self.builder)
-        self.assertIn("ApplyLodRange(chunk, 0f, 42f)", self.plugin)
-        self.assertIn("ApplyLodRange(lod, ranges[index].begin, ranges[index].end)", self.plugin)
+        self.assertIn("ApplyLodRange(sourceChunk, 0f, 42f)", self.plugin)
+        self.assertIn("ApplyLodRange(lodSource, ranges[index].begin, ranges[index].end)", self.plugin)
+        self.assertIn("AppendFlattenedGeometry(sourceChunk, chunk", self.plugin)
+        self.assertIn("AppendFlattenedGeometry(lodSource, root", self.plugin)
+        self.assertNotIn("root.AddChild(lod)", self.plugin)
+        self.assertNotIn("root.AddChild(collisionRoot)", self.plugin)
 
     def test_streamer_uses_catalogued_4x4_chunk_scenes_and_hysteresis(self):
         self.assertIn("SpatialChunksPerAxis = 4", self.catalog)
