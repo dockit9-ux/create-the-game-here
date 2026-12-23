@@ -28,3 +28,14 @@ def test_transformation_entry_clips_are_held_by_the_cinematic_owner_not_the_anim
     assert "transformationLockSurvivesImportedClipEnd" in runner
     assert "fullEntryClipLength + .08f" in runner
     assert "transformationLockSurvivesImportedClipEnd &&" in runner
+
+    player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+    director = read("godot/Scripts/Actors/TransformationCinematicDirector.cs")
+    assert "profile.ExitClip" in player
+    assert "LastTransformationExitClipPlayed" in player
+    assert "LastTransformationExitClipPlayed" in runner
+    assert "beginExit: () =>" in player
+    assert "float exitDurationSeconds = .78f" in director
+    assert "The original imported exit animation begins while the camera returns" in director
+    assert "_timeline.TweenCallback(Callable.From(() => _onExit?.Invoke()))" in director
+    assert "_onExit = null;" in director
