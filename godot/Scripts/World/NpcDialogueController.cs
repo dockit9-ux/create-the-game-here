@@ -543,7 +543,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             Current = true
         };
         stage.AddChild(camera);
-        camera.LookAt(new Vector3(0f, 1.02f, 0f), Vector3.Up);
+        // The complete portrait hierarchy is assembled off-tree before its frame
+        // is attached to the dialogue panel. Use the explicit-position variant so
+        // the preview camera can orient safely before entering its SubViewport tree.
+        camera.LookAtFromPosition(
+            camera.Position,
+            new Vector3(0f, 1.02f, 0f),
+            Vector3.Up);
 
         stage.AddChild(new DirectionalLight3D
         {
