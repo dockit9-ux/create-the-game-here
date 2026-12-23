@@ -150,16 +150,20 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             allNavigationSurfacesDetached &= builder.PrepareForRelease();
         }
 
-        if (_originalArtRoot is not null &&
-            GodotObject.IsInstanceValid(_originalArtRoot))
+        Node3D? importedRoot = _originalArtRoot;
+        _originalArtRoot = null;
+        if (importedRoot is not null && GodotObject.IsInstanceValid(importedRoot))
         {
-            foreach (CollisionObject3D collision in FindDescendants<CollisionObject3D>(_originalArtRoot))
+            foreach (CollisionObject3D collision in FindDescendants<CollisionObject3D>(importedRoot))
             {
                 if (!GodotObject.IsInstanceValid(collision))
                     continue;
                 collision.CollisionLayer = 0;
                 collision.CollisionMask = 0;
             }
+
+            allNavigationSurfacesDetached &=
+                ReleaseImportedArtHierarchy(importedRoot, this);
         }
 
         return allNavigationSurfacesDetached;
@@ -229,7 +233,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
-        int normalizedArtLeaves = NormalizeImportedArtHierarchy(artRoot);
+        int validatedArtLeaves = ValidateImportedArtHierarchy(artRoot);
         int geometryCount = FindDescendants<GeometryInstance3D>(artRoot).Count();
         int collisionShapeCount = FindDescendants<CollisionShape3D>(artRoot)
             .Count(shape => shape.Shape is not null && !shape.Disabled);
@@ -257,7 +261,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
         GD.Print($"[EOTR][INTERIORS] {_region.Id}: {interiorCount} enterable interiors ready; " +
-            $"normalized imported leaves={normalizedArtLeaves}.");
+            $"validated imported leaves={validatedArtLeaves}.");
 
         // The region navigation builder registers the original art root beneath
         // its NavigationRegion only after both nodes have entered the SceneTree.
@@ -1051,82 +1055,28 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     /// importer-owned children through Node.Reparent can invalidate Godot's
     /// child-name table for certain nested FBX subscenes.
     /// </summary>
-    public static int NormalizeImportedArtHierarchy(Node3D importedRoot)
+    /// <summary>
+    /// Audits imported mesh and collision nodes without mutating the PackedScene
+    /// hierarchy, parent-name map, ownership or local transforms.
+    /// </summary>
+    public static int ValidateImportedArtHierarchy(Node3D importedRoot)
     {
         if (importedRoot is null || !GodotObject.IsInstanceValid(importedRoot))
             return 0;
         if (importedRoot.IsInsideTree())
             throw new InvalidOperationException(
-                "Imported art hierarchy must be normalized before entering the SceneTree.");
+                "Imported art hierarchy must be validated before entering the SceneTree.");
 
-        Node[] allImportedDescendants = FindDescendants<Node>(importedRoot)
-            .Skip(1)
-            .ToArray();
-        Node[] movableLeaves = allImportedDescendants
-            .Where(node => node.GetParent() != importedRoot &&
-                (node is MeshInstance3D || node is StaticBody3D))
-            .ToArray();
+        Node[] descendants = FindDescendants<Node>(importedRoot).Skip(1).ToArray();
+        int visualAndCollisionNodes = descendants.Count(node =>
+            node is MeshInstance3D || node is StaticBody3D);
+        int nestedVisualMeshes = descendants.Count(node =>
+            node is MeshInstance3D mesh && mesh.GetParent() != importedRoot);
 
-        // FBX subscenes own their imported meshes through wrappers such as
-        // LOD0_Original. Reparenting a node while it still points at that former
-        // PackedScene owner makes Godot 4.8 reject the new parent and corrupt its
-        // child-name lookup. Clear every imported Owner while the whole scene is
-        // still off-tree; ownership is reassigned to importedRoot after flattening.
-        foreach (Node descendant in allImportedDescendants)
-            descendant.Owner = null;
-
-        int reparented = 0;
-        foreach (Node leaf in movableLeaves)
-        {
-            if (!GodotObject.IsInstanceValid(leaf) ||
-                leaf.GetParent() is null ||
-                leaf is not Node3D spatial ||
-                !TryGetTransformRelativeToRoot(spatial, importedRoot, out Transform3D localTransform))
-                continue;
-
-            // Reparent while off-tree: no Jolt/navigation registrations or live
-            // SceneTree child-order callbacks can observe the intermediate hierarchy.
-            leaf.Reparent(importedRoot, keepGlobalTransform: false);
-            if (leaf.GetParent() != importedRoot)
-            {
-                GD.PushError($"[EOTR][ART_NORMALIZE] Godot rejected reparenting '{leaf.Name}' from its imported wrapper.");
-                continue;
-            }
-            spatial.Transform = localTransform;
-            reparented++;
-        }
-
-        // Normalize ownership for all imported descendants, including collision
-        // shapes under their now top-level StaticBody3D parents.
-        foreach (Node descendant in FindDescendants<Node>(importedRoot).Skip(1))
-            descendant.Owner = importedRoot;
-
-        int nestedVisuals = FindDescendants<MeshInstance3D>(importedRoot)
-            .Count(mesh => mesh.GetParent() != importedRoot);
-        if (nestedVisuals > 0)
-            GD.PushWarning($"[EOTR][ART_NORMALIZE] {importedRoot.Name} still has " +
-                $"{nestedVisuals} nested visual meshes after normalization.");
-
-        GD.Print($"[EOTR][ART_NORMALIZE] root={importedRoot.Name}; " +
-            $"reparented={reparented}; nestedVisuals={nestedVisuals}.");
-        return reparented;
-    }
-
-    private static bool TryGetTransformRelativeToRoot(
-        Node3D node,
-        Node3D root,
-        out Transform3D transform)
-    {
-        transform = Transform3D.Identity;
-        Node? current = node;
-        while (current is not null && current != root)
-        {
-            if (current is not Node3D spatial)
-                return false;
-            transform = spatial.Transform * transform;
-            current = current.GetParent();
-        }
-        return current == root;
+        GD.Print($"[EOTR][ART_VALIDATE] root={importedRoot.Name}; " +
+            $"visualAndCollisionNodes={visualAndCollisionNodes}; " +
+            $"nestedVisualMeshes={nestedVisualMeshes}; hierarchyPreserved=True.");
+        return visualAndCollisionNodes;
     }
 
     public static bool ReleaseImportedArtHierarchy(Node3D importedRoot, Node? expectedParent)
@@ -1144,24 +1094,54 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return false;
         }
 
-        ulong rootId = importedRoot.GetInstanceId();
-        ulong[] descendantIds = FindDescendants<Node>(importedRoot)
+        Node[] importedDescendants = FindDescendants<Node>(importedRoot)
             .Skip(1)
+            .ToArray();
+        ulong[] importedNodeIds = importedDescendants
             .Select(node => node.GetInstanceId())
             .ToArray();
+        string rootName = importedRoot.Name.ToString();
 
-        // Imported FBX scenes contain importer-owned nested branches. In Godot 4.8,
-        // synchronously detaching/freeing the root can leave direct MeshInstance and
-        // terrain-collision descendants orphaned, while removing individual children
-        // can corrupt the native child-name table. Queue the complete imported root
-        // as one parent-owned scene; Godot then destroys the whole imported hierarchy
-        // in its normal safe scene-tree deletion pass.
+        // Delete the complete imported root through Godot's deferred scene-tree
+        // pass. After that pass, clean only descendant nodes that actually became
+        // parentless orphan survivors. Never reparent or manually detach FBX nodes.
         if (!importedRoot.IsQueuedForDeletion())
             importedRoot.QueueFree();
 
+        SceneTree tree = importedRoot.GetTree();
+        SceneTreeTimer orphanSweep = tree.CreateTimer(.05);
+        orphanSweep.Timeout += () =>
+        {
+            int queuedOrphans = 0;
+            int survivingParentedNodes = 0;
+            foreach (Node importedNode in importedDescendants)
+            {
+                if (!GodotObject.IsInstanceValid(importedNode))
+                    continue;
+
+                if (importedNode.GetParent() is not null)
+                {
+                    survivingParentedNodes++;
+                    continue;
+                }
+
+                if (!importedNode.IsQueuedForDeletion())
+                {
+                    importedNode.QueueFree();
+                    if (importedNode.IsQueuedForDeletion())
+                        queuedOrphans++;
+                }
+            }
+
+            GD.Print($"[EOTR][WORLD_RELEASE_SWEEP] root={rootName}; " +
+                $"captured={importedNodeIds.Length}; queuedOrphans={queuedOrphans}; " +
+                $"stillParented={survivingParentedNodes}.");
+        };
+
         bool rootQueued = importedRoot.IsQueuedForDeletion();
-        GD.Print($"[EOTR][WORLD_RELEASE] descendants={descendantIds.Length}; " +
-            $"rootQueued={rootQueued}; parentOwned={importedRoot.GetParent() == expectedParent}.");
+        GD.Print($"[EOTR][WORLD_RELEASE] descendants={importedDescendants.Length}; " +
+            $"rootQueued={rootQueued}; parentOwned={importedRoot.GetParent() == expectedParent}; " +
+            "orphanSweepScheduled=True.");
         return rootQueued;
     }
 
