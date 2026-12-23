@@ -6974,6 +6974,9 @@ public partial class TestRunner : Node
                     $"opened={dialogueOpened}; presented={dialoguePresented}; " +
                     $"activeAfter={dialogueNpc?.IsDialogueActive ?? false}; " +
                     $"treePausedAfter={GetTree().Paused}; accepted={npcDialogueOpenedAndClosed}.");
+                // Let the previous dialogue CanvasLayer leave the tree before
+                // locating the next live NPC session's layer by its stable name.
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
                 // Complete Alen's chapter quest in the isolated in-memory session,
                 // then walk the real branching dialogue UI to its permanent choice.
