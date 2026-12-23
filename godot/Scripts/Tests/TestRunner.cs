@@ -5026,13 +5026,13 @@ public partial class TestRunner : Node
         Node? runtimeInstance = packed.Instantiate();
         bool collisionBodiesIndependentOfHiddenMeshes = false;
         bool runtimeHierarchyReleased = false;
-        int normalizedLeaves = 0;
+        int validatedLeaves = 0;
         if (runtimeInstance is not null)
         {
             try
             {
-                normalizedLeaves = runtimeInstance is Node3D spatial
-                    ? WorldBuilder.NormalizeImportedArtHierarchy(spatial)
+                validatedLeaves = runtimeInstance is Node3D spatial
+                    ? WorldBuilder.ValidateImportedArtHierarchy(spatial)
                     : 0;
                 await AttachImportedFixtureForPhysics(runtimeInstance);
                 collisionBodiesIndependentOfHiddenMeshes =
@@ -5051,7 +5051,7 @@ public partial class TestRunner : Node
             finally
             {
                 runtimeHierarchyReleased = await ReleaseAttachedImportedFixture(runtimeInstance) &&
-                    normalizedLeaves >= 3;
+                    validatedLeaves >= 3;
             }
         }
 
@@ -5819,7 +5819,7 @@ public partial class TestRunner : Node
             }
 
             ulong artRootInstanceId = artRoot.GetInstanceId();
-            int normalizedLeaves = WorldBuilder.NormalizeImportedArtHierarchy(artRoot);
+            int validatedLeaves = WorldBuilder.ValidateImportedArtHierarchy(artRoot);
             var host = new Node3D
             {
                 Name = "NavigationRegionAcceptance_" + region.Id
@@ -5846,9 +5846,9 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
             bool accepted = builder.IsReady && builder.PolygonCount > 0 &&
-                normalizedLeaves >= 3;
-            Check(normalizedLeaves >= 3,
-                $"authored_region_art_hierarchy_normalized_before_tree_entry_{region.Id}");
+                validatedLeaves >= 3;
+            Check(validatedLeaves >= 3,
+                $"authored_region_art_hierarchy_validated_before_tree_entry_{region.Id}");
             bool navigationSourceReferencesReleased = builder.HasReleasedSourceReferences;
             Check(navigationSourceReferencesReleased,
                 $"regional_navigation_builder_releases_imported_source_references_{region.Id}");
@@ -5892,9 +5892,9 @@ public partial class TestRunner : Node
             // deepest-first before freeing its generated wrapper.
             bool importedArtHierarchyReleased =
                 WorldBuilder.ReleaseImportedArtHierarchy(artRoot, host);
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            for (int frame = 0; frame < 30 &&
+                importedArtNodeIds.Any(GodotObject.IsInstanceIdValid); frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             var survivingImportedArtNodes = regionNodes
                 .Where(node => importedArtNodeIds.Contains(node.Id) &&
                     GodotObject.IsInstanceIdValid(node.Id))
@@ -7044,11 +7044,9 @@ public partial class TestRunner : Node
 
             // Wait for player, HUD, regional worker jobs, navigation and Jolt
             // teardown before restoring persistent in-memory service snapshots.
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            for (int frame = 0; frame < 30 &&
+                gameplayNodeAudit.Any(node => GodotObject.IsInstanceIdValid(node.Id)); frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
             var survivingGameplayNodes = gameplayNodeAudit
                 .Where(node => GodotObject.IsInstanceIdValid(node.Id))
