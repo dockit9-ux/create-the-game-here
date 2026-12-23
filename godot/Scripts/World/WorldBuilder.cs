@@ -130,6 +130,41 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         return allNavigationSurfacesDetached;
     }
 
+    /// <summary>
+    /// Called when the entire region owner is leaving the SceneTree. Detach
+    /// NavigationServer references and disable Jolt collision now, but leave
+    /// imported art parent-owned so Godot releases it with the region subtree.
+    /// Descendant RemoveChild/Free calls are unsafe from the parent's _ExitTree.
+    /// </summary>
+    public bool PrepareForTreeExit()
+    {
+        EnvironmentReady = false;
+        SetProcess(false);
+        SetPhysicsProcess(false);
+
+        bool allNavigationSurfacesDetached = true;
+        foreach (RegionalNavigationBuilder builder in FindDescendants<RegionalNavigationBuilder>(this))
+        {
+            if (!GodotObject.IsInstanceValid(builder))
+                continue;
+            allNavigationSurfacesDetached &= builder.PrepareForRelease();
+        }
+
+        if (_originalArtRoot is not null &&
+            GodotObject.IsInstanceValid(_originalArtRoot))
+        {
+            foreach (CollisionObject3D collision in FindDescendants<CollisionObject3D>(_originalArtRoot))
+            {
+                if (!GodotObject.IsInstanceValid(collision))
+                    continue;
+                collision.CollisionLayer = 0;
+                collision.CollisionMask = 0;
+            }
+        }
+
+        return allNavigationSurfacesDetached;
+    }
+
     private void OnCampaignStoryChoiceRecorded(string choiceId, string optionId)
     {
         CampaignChapterDefinition? chapter = CampaignChapterJournal.Chapters.FirstOrDefault(item =>
