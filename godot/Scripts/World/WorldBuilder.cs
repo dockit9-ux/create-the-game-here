@@ -1057,42 +1057,22 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             .Select(node => node.GetInstanceId())
             .ToArray();
 
-        ReleaseImportedChildrenDeepestFirst(importedRoot);
+        // The imported FBX scene is the single ownership boundary. Detach and
+        // synchronously free that root so Godot destroys all nested imported
+        // branches through its native parent-owned destructor. Do not manually
+        // RemoveChild/Free individual FBX children: some imported sub-scene nodes
+        // have importer-owned name-table entries that make per-child removal
+        // invalid and can leave the mesh/collision node orphaned.
+        if (importedRoot.GetParent() is Node parent)
+            parent.RemoveChild(importedRoot);
+        if (!importedRoot.IsQueuedForDeletion())
+            importedRoot.Free();
+
         int remainingDescendants = descendantIds.Count(GodotObject.IsInstanceIdValid);
-
-        if (GodotObject.IsInstanceValid(importedRoot))
-        {
-            Node? currentParent = importedRoot.GetParent();
-            if (currentParent is not null)
-                currentParent.RemoveChild(importedRoot);
-            if (!importedRoot.IsQueuedForDeletion())
-                importedRoot.Free();
-        }
-
         bool rootReleased = !GodotObject.IsInstanceIdValid(rootId);
         GD.Print($"[EOTR][WORLD_RELEASE] descendants={descendantIds.Length}; " +
             $"remaining={remainingDescendants}; rootReleased={rootReleased}.");
         return remainingDescendants == 0 && rootReleased;
-    }
-
-    private static void ReleaseImportedChildrenDeepestFirst(Node parent)
-    {
-        foreach (Node child in parent.GetChildren().ToArray())
-        {
-            if (!GodotObject.IsInstanceValid(child))
-                continue;
-
-            ReleaseImportedChildrenDeepestFirst(child);
-            if (!GodotObject.IsInstanceValid(child))
-                continue;
-
-            // RemoveChild makes the imported node leave SceneTree while preserving
-            // its children until they have already been synchronously destroyed.
-            if (child.GetParent() == parent)
-                parent.RemoveChild(child);
-            if (!child.IsQueuedForDeletion())
-                child.Free();
-        }
     }
 
     private void Fail(string reason)
