@@ -6627,7 +6627,7 @@ public partial class TestRunner : Node
                         : 0f;
                     meleeAttackLanded = attackStarted &&
                         GodotObject.IsInstanceValid(combatTarget) &&
-                        healthAfterAttack < healthBeforeAttack - .001f;
+                        combatTarget.Health < healthBeforeAttack - .001f;
                 }
                 GD.Print($"[EOTR][VERTICAL_SLICE_COMBAT] weapon={meleeWeapon?.Id ?? "none"}; " +
                     $"attackStarted={attackStarted}; distance={attackTargetDistance:0.00}; " +
