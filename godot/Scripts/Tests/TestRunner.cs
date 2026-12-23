@@ -7007,8 +7007,10 @@ public partial class TestRunner : Node
                 // campaign decision. Advance that real dialogue sequence rather
                 // than replaying the first-encounter quest promise node.
                 bool completionDialogueAdvanced = false;
+                // Godot sanitizes periods in Node.Name into underscores when
+                // assigning a Button name; match the actual runtime node identity.
                 const string preserveButtonName =
-                    "CampaignChoice_choice.verdant.root_memory_preserve_roots";
+                    "CampaignChoice_choice_verdant_root_memory_preserve_roots";
                 if (alenDialogueLayer is not null && alenDialogueOpened)
                 {
                     for (int frame = 0; frame < 24; frame++)
