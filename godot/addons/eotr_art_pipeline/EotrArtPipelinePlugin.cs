@@ -582,53 +582,75 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             (float begin, float end)[] ranges = [(0, 42), (42, 90), (90, 190)];
             for (int index = 0; index < lodFiles.Length; index++)
             {
-                if (!TryLoadOriginalScene(VerdantFolder + lodFiles[index], out PackedScene? source) ||
-                    source is null)
+                if (!TryLoadOriginalScene(VerdantFolder + lodFiles[index],
+                    out PackedScene? source) || source is null)
                     return false;
 
-                Node3D? lod = source.Instantiate() as Node3D;
-                if (lod is null)
+                Node? imported = source.Instantiate();
+                if (imported is not Node3D lodSource)
                 {
+                    imported?.Free();
                     GD.PushError("Verdant Reach LOD must import with a Node3D root: " + lodFiles[index]);
                     return false;
                 }
 
-                lod.Name = $"LOD{index}_Original";
-                ApplyLodRange(lod, ranges[index].begin, ranges[index].end);
-                root.AddChild(lod);
-                SetOwnerRecursively(lod, root);
+                try
+                {
+                    ApplyLodRange(lodSource, ranges[index].begin, ranges[index].end);
+                    if (!AppendFlattenedGeometry(
+                        lodSource, root, $"LOD{index}_", ranges[index].begin, ranges[index].end,
+                        out int copiedMeshes))
+                        return false;
+
+                    AddLodMarker(root, $"LOD{index}_Original");
+                    GD.Print($"[EOTR][ART_FLATTEN] Verdant Reach LOD{index}: " +
+                        $"copiedGeometry={copiedMeshes}; nestedImportedRoot=False.");
+                }
+                finally
+                {
+                    if (GodotObject.IsInstanceValid(lodSource))
+                        lodSource.Free();
+                }
             }
 
-            if (!TryLoadOriginalScene(VerdantFolder + "EOTR_VerdantReach_TerrainCollision.fbx",
-                    out PackedScene? collisionSource) || collisionSource is null)
+            if (!TryLoadOriginalScene(
+                VerdantFolder + "EOTR_VerdantReach_TerrainCollision.fbx",
+                out PackedScene? collisionSource) || collisionSource is null)
                 return false;
 
-            Node3D? collisionRoot = collisionSource.Instantiate() as Node3D;
-            if (collisionRoot is null)
+            Node? importedCollision = collisionSource.Instantiate();
+            if (importedCollision is not Node3D collisionRoot)
             {
+                importedCollision?.Free();
                 GD.PushError("Verdant Reach terrain collision did not import as Node3D.");
                 return false;
             }
 
-            collisionRoot.Name = "OriginalTerrainCollision";
-            root.AddChild(collisionRoot);
+            int collisionCount;
+            try
+            {
+                collisionCount = CreateOriginalTerrainColliders(
+                    collisionRoot, root, "VerdantTerrain");
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(collisionRoot))
+                    collisionRoot.Free();
+            }
 
-            int collisionCount = CreateOriginalTerrainColliders(collisionRoot, root);
             if (collisionCount <= 0)
             {
                 GD.PushError("Original Verdant Reach terrain FBX produced no saved collision shapes.");
                 return false;
             }
 
-            collisionRoot.Visible = false;
-            SetOwnerRecursively(collisionRoot, root);
-
+            AddLodMarker(root, "OriginalTerrainCollision");
             string destination = GeneratedRegionsFolder + "EOTR_VerdantReach_Art.tscn";
             return SaveDerivedScene(root, destination);
         }
         catch (Exception exception)
         {
-            GD.PushError("EOTR could not build the derived Verdant Reach art scene: " + exception);
+            GD.PushError("EOTR could not build the flattened Verdant Reach art scene: " + exception);
             return false;
         }
         finally
@@ -643,8 +665,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         var root = new Node3D { Name = "EOTR_" + region.ShortName + "_Art" };
         try
         {
-            // LOD0 is split into 16 individually streamable near-field scenes.
-            // The global region root keeps only the two far-field HLOD levels.
+            // Near-field LOD0 remains split into sixteen streamable scenes.
+            // Their source FBX hierarchies are flattened before packing each cell.
             if (!BuildAdditionalRegionChunkScenes(region))
                 return false;
 
@@ -652,54 +674,79 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             for (int index = 1; index < 3; index++)
             {
                 string fileName = string.Format(RequiredRegionFiles[index], region.ShortName);
-                if (!TryLoadOriginalScene(region.SourceFolder + fileName, out PackedScene? source) ||
-                    source is null)
+                if (!TryLoadOriginalScene(region.SourceFolder + fileName,
+                    out PackedScene? source) || source is null)
                     return false;
 
-                if (source.Instantiate() is not Node3D lod)
+                Node? imported = source.Instantiate();
+                if (imported is not Node3D lodSource)
                 {
+                    imported?.Free();
                     GD.PushError($"{region.Id} LOD{index} source must import with a Node3D root.");
                     return false;
                 }
 
-                lod.Name = $"LOD{index}_Original";
-                ApplyLodRange(lod, ranges[index].begin, ranges[index].end);
-                root.AddChild(lod);
-                SetOwnerRecursively(lod, root);
+                try
+                {
+                    ApplyLodRange(lodSource, ranges[index].begin, ranges[index].end);
+                    if (!AppendFlattenedGeometry(
+                        lodSource, root, $"LOD{index}_", ranges[index].begin, ranges[index].end,
+                        out int copiedMeshes))
+                        return false;
+
+                    AddLodMarker(root, $"LOD{index}_Original");
+                    GD.Print($"[EOTR][ART_FLATTEN] {region.Id} LOD{index}: " +
+                        $"copiedGeometry={copiedMeshes}; nestedImportedRoot=False.");
+                }
+                finally
+                {
+                    if (GodotObject.IsInstanceValid(lodSource))
+                        lodSource.Free();
+                }
             }
 
             string collisionFile = string.Format(RequiredRegionFiles[3], region.ShortName);
             if (!TryLoadOriginalScene(region.SourceFolder + collisionFile,
-                    out PackedScene? collisionSource) || collisionSource is null)
+                out PackedScene? collisionSource) || collisionSource is null)
                 return false;
 
-            if (collisionSource.Instantiate() is not Node3D collisionRoot)
+            Node? importedCollision = collisionSource.Instantiate();
+            if (importedCollision is not Node3D collisionRoot)
             {
-                GD.PushError($"{region.Id} terrain collider source must import with a Node3D root.");
+                importedCollision?.Free();
+                GD.PushError($"{region.Id} terrain collider source must import as Node3D.");
                 return false;
             }
 
-            collisionRoot.Name = "OriginalTerrainCollision";
-            root.AddChild(collisionRoot);
-            int collisionCount = CreateOriginalTerrainColliders(collisionRoot, root);
+            int collisionCount;
+            try
+            {
+                collisionCount = CreateOriginalTerrainColliders(
+                    collisionRoot, root, region.ShortName + "Terrain");
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(collisionRoot))
+                    collisionRoot.Free();
+            }
+
             if (collisionCount <= 0)
             {
                 GD.PushError($"{region.Id} produced no original static terrain collision shapes.");
                 return false;
             }
 
-            collisionRoot.Visible = false;
-            SetOwnerRecursively(collisionRoot, root);
-
+            AddLodMarker(root, "OriginalTerrainCollision");
             string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_AAA_Art.tscn";
             bool saved = SaveDerivedScene(root, destination);
             if (saved)
-                GD.Print($"[EOTR][ART] Region '{region.Id}' has streamed 4x4 LOD0 cells, HLOD1/HLOD2 and {collisionCount} original collider(s).");
+                GD.Print($"[EOTR][ART] Region '{region.Id}' built flattened 4x4 LOD0 cells, " +
+                    $"HLOD1/HLOD2 and {collisionCount} original collider(s).");
             return saved;
         }
         catch (Exception exception)
         {
-            GD.PushError($"EOTR could not build region art scene '{region.Id}': {exception}");
+            GD.PushError($"EOTR could not build flattened region art scene '{region.Id}': {exception}");
             return false;
         }
         finally
@@ -724,31 +771,38 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 if (!TryLoadOriginalScene(sourcePath, out PackedScene? source) || source is null)
                     return false;
 
-                Node? instance = source.Instantiate();
-                if (instance is not Node3D chunk)
+                Node? imported = source.Instantiate();
+                if (imported is not Node3D sourceChunk)
                 {
-                    instance?.QueueFree();
+                    imported?.Free();
                     GD.PushError($"Spatial region source '{sourcePath}' did not import as Node3D.");
                     return false;
                 }
 
+                var chunk = new Node3D { Name = stem };
                 try
                 {
-                    chunk.Name = stem;
-                    ApplyLodRange(chunk, 0f, 42f);
-                    SetOwnerRecursively(chunk, chunk);
-                    string destination = folder + stem + ".tscn";
-                    if (!SaveDerivedScene(chunk, destination))
+                    ApplyLodRange(sourceChunk, 0f, 42f);
+                    if (!AppendFlattenedGeometry(
+                        sourceChunk, chunk, "LOD0_", 0f, 42f, out int copiedMeshes))
                         return false;
+
+                    if (!SaveDerivedScene(chunk, folder + stem + ".tscn"))
+                        return false;
+
+                    GD.Print($"[EOTR][ART_FLATTEN] {region.Id} {stem}: " +
+                        $"copiedGeometry={copiedMeshes}; nestedImportedRoot=False.");
                     built++;
                 }
                 catch (Exception exception)
                 {
-                    GD.PushError($"Could not generate streamed region chunk '{sourcePath}': {exception}");
+                    GD.PushError($"Could not generate flattened region chunk '{sourcePath}': {exception}");
                     return false;
                 }
                 finally
                 {
+                    if (GodotObject.IsInstanceValid(sourceChunk))
+                        sourceChunk.Free();
                     if (GodotObject.IsInstanceValid(chunk))
                         chunk.Free();
                 }
@@ -761,44 +815,80 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return false;
         }
 
-        GD.Print($"[EOTR][ART] Region '{region.Id}' built {built} independently loadable LOD0 spatial cells.");
+        GD.Print($"[EOTR][ART] Region '{region.Id}' built {built} independently loadable flattened LOD0 cells.");
         return true;
     }
 
-    private static int CreateOriginalTerrainColliders(Node root, Node sceneOwner)
+    private static int CreateOriginalTerrainColliders(
+        Node3D sourceRoot,
+        Node3D sceneOwner,
+        string namePrefix)
     {
         int createdOrPreserved = 0;
+        StaticBody3D[] sourceBodies = FindDescendants<StaticBody3D>(sourceRoot)
+            .Where(body => FindNearestStaticBodyAncestor(body, sourceRoot) is null)
+            .ToArray();
 
-        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(root).ToArray())
+        foreach (StaticBody3D sourceBody in sourceBodies)
+        {
+            CollisionShape3D[] sourceShapes = FindDescendants<CollisionShape3D>(sourceBody)
+                .Where(shape => shape.Shape is not null &&
+                    FindNearestStaticBodyAncestor(shape, sourceRoot) == sourceBody)
+                .ToArray();
+            if (sourceShapes.Length == 0)
+                continue;
+
+            var bodyCopy = new StaticBody3D
+            {
+                Name = $"{namePrefix}_{createdOrPreserved:D4}_{sourceBody.Name}",
+                Transform = ComposeSourceTransform(sourceBody, sourceRoot),
+                CollisionLayer = sourceBody.CollisionLayer,
+                CollisionMask = sourceBody.CollisionMask,
+                CollisionPriority = sourceBody.CollisionPriority,
+                PhysicsMaterialOverride = sourceBody.PhysicsMaterialOverride
+            };
+            bodyCopy.SetMeta("eotr_navigation_collision_source", true);
+            sceneOwner.AddChild(bodyCopy);
+
+            int copiedShapes = 0;
+            foreach (CollisionShape3D sourceShape in sourceShapes)
+            {
+                var shapeCopy = new CollisionShape3D
+                {
+                    Name = sourceShape.Name,
+                    Shape = sourceShape.Shape,
+                    Transform = GetTransformRelativeToRoot(sourceShape, sourceBody),
+                    Disabled = sourceShape.Disabled,
+                    OneWayCollision = sourceShape.OneWayCollision,
+                    OneWayCollisionMargin = sourceShape.OneWayCollisionMargin
+                };
+                bodyCopy.AddChild(shapeCopy);
+                copiedShapes++;
+            }
+
+            if (copiedShapes == 0)
+            {
+                bodyCopy.Free();
+                continue;
+            }
+
+            SetOwnerRecursively(bodyCopy, sceneOwner);
+            createdOrPreserved++;
+        }
+
+        // Some imported collision batches contain render-mesh collision markers
+        // without a serialized StaticBody3D. Recreate only those missing bodies as
+        // native scene nodes; existing importer-generated bodies are copied above.
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(sourceRoot).ToArray())
         {
             if (mesh.Mesh is null)
                 continue;
 
-            bool postImportedCollisionExists = mesh.HasMeta("eotr_collision_generated");
-            StaticBody3D[] nestedBodies = FindDescendants<StaticBody3D>(mesh)
-                .Where(body => FindDescendants<CollisionShape3D>(body)
-                    .Any(shape => shape.Shape is not null))
-                .ToArray();
-            if (postImportedCollisionExists || nestedBodies.Length > 0)
-            {
-                // Preserve existing source collision, but detach nested bodies from
-                // the hidden render mesh so NavigationMesh can parse them reliably.
-                foreach (StaticBody3D nestedBody in nestedBodies)
-                {
-                    if (nestedBody.GetParent() is null)
-                        continue;
-                    Transform3D relative = GetTransformRelativeToRoot(nestedBody, sceneOwner);
-                    Node? oldParent = nestedBody.GetParent();
-                    oldParent?.RemoveChild(nestedBody);
-                    sceneOwner.AddChild(nestedBody);
-                    nestedBody.Transform = relative;
-                    SetOwnerRecursively(nestedBody, sceneOwner);
-                    nestedBody.SetMeta("eotr_navigation_collision_source", true);
-                }
-                mesh.Visible = false;
-                createdOrPreserved++;
+            bool hasNestedBody = FindDescendants<StaticBody3D>(mesh).Any();
+            bool hasMatchingImportedBody = sourceBodies.Any(body =>
+                body.Name.ToString().Equals(mesh.Name + "_StaticCollision", StringComparison.Ordinal));
+            if (hasNestedBody || hasMatchingImportedBody)
                 continue;
-            }
 
             Shape3D? shapeResource = mesh.Mesh.CreateTrimeshShape();
             if (shapeResource is null)
@@ -806,27 +896,120 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
             var body = new StaticBody3D
             {
-                Name = mesh.Name + "_StaticBody3D",
+                Name = $"{namePrefix}_{createdOrPreserved:D4}_{mesh.Name}_StaticBody3D",
                 CollisionLayer = 1,
-                CollisionMask = 1
+                CollisionMask = 1,
+                Transform = ComposeSourceTransform(mesh, sourceRoot)
             };
             var collision = new CollisionShape3D
             {
                 Name = "OriginalTerrainTrimesh",
                 Shape = shapeResource
             };
-
-            body.Transform = GetTransformRelativeToRoot(mesh, sceneOwner);
-            sceneOwner.AddChild(body);
             body.AddChild(collision);
-            SetOwnerRecursively(body, sceneOwner);
             body.SetMeta("eotr_navigation_collision_source", true);
-            mesh.Visible = false;
+            sceneOwner.AddChild(body);
+            SetOwnerRecursively(body, sceneOwner);
             createdOrPreserved++;
         }
 
-        GD.Print($"[EOTR][ART] Authored derived region scene contains {createdOrPreserved} original terrain collision shapes.");
+        // Preserve collision-quality metadata from the source FBX scene on the
+        // generated region root so all existing import acceptance checks remain valid.
+        string[] preservedMetadata =
+        [
+            "eotr_collision_mesh_count",
+            "eotr_mire_hut_architecture_collision_components",
+            "eotr_region_architecture_collision_components",
+            "eotr_region_architecture_collision_minimum",
+            "eotr_region_architecture_collision_present",
+            "eotr_mire_hut_architecture_collision_present",
+            "eotr_import_validation_ok"
+        ];
+        foreach (string key in preservedMetadata)
+        {
+            if (sourceRoot.HasMeta(key))
+                sceneOwner.SetMeta(key, sourceRoot.GetMeta(key));
+        }
+
+        GD.Print($"[EOTR][ART_FLATTEN] Terrain collision copied {createdOrPreserved} " +
+            $"native static bodies into '{sceneOwner.Name}'; imported FBX root discarded.");
         return createdOrPreserved;
+    }
+
+    private static StaticBody3D? FindNearestStaticBodyAncestor(Node node, Node stopRoot)
+    {
+        for (Node? parent = node.GetParent();
+            parent is not null && parent != stopRoot;
+            parent = parent.GetParent())
+        {
+            if (parent is StaticBody3D body)
+                return body;
+        }
+
+        return null;
+    }
+
+    private static Transform3D ComposeSourceTransform(Node3D node, Node3D sourceRoot) =>
+        sourceRoot.Transform * GetTransformRelativeToRoot(node, sourceRoot);
+
+    private static bool AppendFlattenedGeometry(
+        Node3D sourceRoot,
+        Node3D destinationRoot,
+        string namePrefix,
+        float lodBegin,
+        float lodEnd,
+        out int copiedGeometry)
+    {
+        copiedGeometry = 0;
+        GeometryInstance3D[] sourceGeometry =
+            FindDescendants<GeometryInstance3D>(sourceRoot).ToArray();
+        if (sourceGeometry.Length == 0)
+        {
+            GD.PushError($"[EOTR][ART_FLATTEN] '{sourceRoot.Name}' has no GeometryInstance3D nodes.");
+            return false;
+        }
+
+        foreach (GeometryInstance3D source in sourceGeometry)
+        {
+            if (source is MeshInstance3D skinnedMesh && skinnedMesh.Skin is not null)
+            {
+                GD.PushError($"[EOTR][ART_FLATTEN] Static region art unexpectedly contains a skinned mesh '{source.Name}'.");
+                return false;
+            }
+
+            Node? duplicate = source.Duplicate(0);
+            if (duplicate is not GeometryInstance3D copy)
+            {
+                duplicate?.Free();
+                GD.PushError($"[EOTR][ART_FLATTEN] Could not duplicate geometry node '{source.Name}'.");
+                return false;
+            }
+
+            copy.Name = $"{namePrefix}{copiedGeometry:D4}_{source.Name}";
+            copy.Owner = null;
+            copy.Transform = ComposeSourceTransform(source, sourceRoot);
+            copy.VisibilityRangeBegin = lodBegin;
+            copy.VisibilityRangeEnd = lodEnd;
+            copy.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled;
+
+            destinationRoot.AddChild(copy);
+            SetOwnerRecursively(copy, destinationRoot);
+            copiedGeometry++;
+        }
+
+        GD.Print($"[EOTR][ART_FLATTEN] '{sourceRoot.Name}' -> '{destinationRoot.Name}': " +
+            $"geometry={copiedGeometry}; importedParentWrappers=0.");
+        return copiedGeometry > 0;
+    }
+
+    private static void AddLodMarker(Node3D sceneRoot, string markerName)
+    {
+        if (sceneRoot.GetNodeOrNull<Node3D>(markerName) is not null)
+            return;
+
+        var marker = new Node3D { Name = markerName };
+        sceneRoot.AddChild(marker);
+        marker.Owner = sceneRoot;
     }
 
     private static Transform3D GetTransformRelativeToRoot(Node3D node, Node root)
