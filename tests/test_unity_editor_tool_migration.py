@@ -166,7 +166,14 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         self.assertTrue(license.is_file())
         self.assertIn("SIL OPEN FONT LICENSE Version 1.1", license.read_text(encoding="utf-8"))
         self.assertTrue(theme.is_file())
-        self.assertIn("default_font = ExtResource", theme.read_text(encoding="utf-8"))
+        bootstrap_theme = theme.read_text(encoding="utf-8")
+        self.assertIn("default_font_size = 18", bootstrap_theme)
+        self.assertNotIn("ext_resource", bootstrap_theme)
+        self.assertNotIn("NotoSansArabic-Variable.ttf", bootstrap_theme)
+        # The editor import plugin loads the licensed embedded font and applies
+        # it to the generated premium theme after the first filesystem scan.
+        self.assertIn('GD.Load<FontFile>("res://fonts/NotoSansArabic-Variable.ttf")', plugin)
+        self.assertIn("DefaultFont = arabicFont", plugin)
         self.assertIn("GD.Load<FontFile>(", plugin)
         self.assertIn('"res://fonts/NotoSansArabic-Variable.ttf"', plugin)
         self.assertIn("DefaultFont = arabicFont", plugin)
