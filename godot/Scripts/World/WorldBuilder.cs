@@ -229,7 +229,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
-        int normalizedArtLeaves = NormalizeImportedArtHierarchy(artRoot);
+        int normalizedArtLeaves = NormalizeImportedArtOwnership(artRoot);
         int geometryCount = FindDescendants<GeometryInstance3D>(artRoot).Count();
         int collisionShapeCount = FindDescendants<CollisionShape3D>(artRoot)
             .Count(shape => shape.Shape is not null && !shape.Disabled);
