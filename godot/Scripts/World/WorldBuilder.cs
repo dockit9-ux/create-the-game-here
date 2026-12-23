@@ -229,7 +229,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
-        int normalizedArtLeaves = NormalizeImportedArtOwnership(artRoot);
+        int normalizedArtLeaves = NormalizeImportedArtHierarchy(artRoot);
         int geometryCount = FindDescendants<GeometryInstance3D>(artRoot).Count();
         int collisionShapeCount = FindDescendants<CollisionShape3D>(artRoot)
             .Count(shape => shape.Shape is not null && !shape.Disabled);
@@ -1051,27 +1051,68 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     /// importer-owned children through Node.Reparent can invalidate Godot's
     /// child-name table for certain nested FBX subscenes.
     /// </summary>
-    public static int NormalizeImportedArtOwnership(Node3D importedRoot)
+    public static int NormalizeImportedArtHierarchy(Node3D importedRoot)
     {
         if (importedRoot is null || !GodotObject.IsInstanceValid(importedRoot))
             return 0;
         if (importedRoot.IsInsideTree())
             throw new InvalidOperationException(
-                "Imported art ownership must be prepared before entering the SceneTree.");
+                "Imported art hierarchy must be normalized before entering the SceneTree.");
 
-        Node[] descendants = FindDescendants<Node>(importedRoot).Skip(1).ToArray();
-        foreach (Node descendant in descendants)
+        Node[] movableLeaves = FindDescendants<Node>(importedRoot)
+            .Skip(1)
+            .Where(node => node.GetParent() != importedRoot &&
+                (node is MeshInstance3D || node is StaticBody3D))
+            .ToArray();
+
+        int reparented = 0;
+        foreach (Node leaf in movableLeaves)
+        {
+            if (!GodotObject.IsInstanceValid(leaf) ||
+                leaf.GetParent() is null ||
+                leaf is not Node3D spatial ||
+                !TryGetTransformRelativeToRoot(spatial, importedRoot, out Transform3D localTransform))
+                continue;
+
+            // Reparent while off-tree: no Jolt/navigation registrations or live
+            // SceneTree child-order callbacks can observe the intermediate hierarchy.
+            leaf.Reparent(importedRoot, keepGlobalTransform: false);
+            spatial.Transform = localTransform;
+            leaf.Owner = importedRoot;
+            reparented++;
+        }
+
+        // Normalize ownership for all imported descendants, including collision
+        // shapes under their now top-level StaticBody3D parents.
+        foreach (Node descendant in FindDescendants<Node>(importedRoot).Skip(1))
             descendant.Owner = importedRoot;
 
-        int ownedVisualAndCollisionNodes = descendants.Count(node =>
-            node is MeshInstance3D || node is StaticBody3D);
-        int nestedVisualMeshes = descendants.Count(node =>
-            node is MeshInstance3D mesh && mesh.GetParent() != importedRoot);
+        int nestedVisuals = FindDescendants<MeshInstance3D>(importedRoot)
+            .Count(mesh => mesh.GetParent() != importedRoot);
+        if (nestedVisuals > 0)
+            GD.PushWarning($"[EOTR][ART_NORMALIZE] {importedRoot.Name} still has " +
+                $"{nestedVisuals} nested visual meshes after normalization.");
 
-        GD.Print($"[EOTR][ART_OWNERSHIP] root={importedRoot.Name}; " +
-            $"ownedVisualAndCollisionNodes={ownedVisualAndCollisionNodes}; " +
-            $"nestedVisualMeshes={nestedVisualMeshes}; hierarchyPreserved=True.");
-        return ownedVisualAndCollisionNodes;
+        GD.Print($"[EOTR][ART_NORMALIZE] root={importedRoot.Name}; " +
+            $"reparented={reparented}; nestedVisuals={nestedVisuals}.");
+        return reparented;
+    }
+
+    private static bool TryGetTransformRelativeToRoot(
+        Node3D node,
+        Node3D root,
+        out Transform3D transform)
+    {
+        transform = Transform3D.Identity;
+        Node? current = node;
+        while (current is not null && current != root)
+        {
+            if (current is not Node3D spatial)
+                return false;
+            transform = spatial.Transform * transform;
+            current = current.GetParent();
+        }
+        return current == root;
     }
 
     public static bool ReleaseImportedArtHierarchy(Node3D importedRoot, Node? expectedParent)
