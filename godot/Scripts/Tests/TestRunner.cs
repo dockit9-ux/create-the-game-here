@@ -5013,11 +5013,12 @@ public partial class TestRunner : Node
         Node? runtimeInstance = packed.Instantiate();
         bool collisionBodiesIndependentOfHiddenMeshes = false;
         bool runtimeHierarchyReleased = false;
+        int normalizedLeaves = 0;
         if (runtimeInstance is not null)
         {
             try
             {
-                int normalizedLeaves = runtimeInstance is Node3D spatial
+                normalizedLeaves = runtimeInstance is Node3D spatial
                     ? WorldBuilder.NormalizeImportedArtHierarchy(spatial)
                     : 0;
                 await AttachImportedFixtureForPhysics(runtimeInstance);
