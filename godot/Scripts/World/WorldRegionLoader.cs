@@ -99,8 +99,8 @@ public partial class WorldRegionLoader : Node
     {
         if (WorldService.Instance is not null)
             WorldService.Instance.RegionTransitionRequested -= OnRegionTransitionRequested;
-        PrepareRegionForRelease(_candidateRegionRoot);
-        PrepareRegionForRelease(_activeRegionRoot);
+        PrepareRegionForRelease(_candidateRegionRoot, ownerIsExiting: true);
+        PrepareRegionForRelease(_activeRegionRoot, ownerIsExiting: true);
     }
 
     /// <summary>
@@ -394,14 +394,18 @@ public partial class WorldRegionLoader : Node
         GD.PushError(reason);
     }
 
-    private static bool PrepareRegionForRelease(Node3D? regionRoot)
+    private static bool PrepareRegionForRelease(
+        Node3D? regionRoot,
+        bool ownerIsExiting = false)
     {
         if (regionRoot is null || !GodotObject.IsInstanceValid(regionRoot))
             return true;
 
         bool allNavigationSurfacesDetached = true;
         if (regionRoot is WorldBuilder worldBuilder)
-            allNavigationSurfacesDetached = worldBuilder.PrepareForUnload();
+            allNavigationSurfacesDetached = ownerIsExiting
+                ? worldBuilder.PrepareForTreeExit()
+                : worldBuilder.PrepareForUnload();
         else
         {
             foreach (RegionalNavigationBuilder builder in Descendants(regionRoot)
