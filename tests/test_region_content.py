@@ -387,7 +387,14 @@ class RegionContentTests(unittest.TestCase):
         self.assertNotIn("parent.RemoveChild(child)", release_helper)
         self.assertNotIn("child.Free()", release_helper)
         self.assertNotIn("DescendantsDeepestFirst", world_builder)
-        self.assertNotIn("importedNode.QueueFree()", world_builder)
+        orphan_sweep_start = release_helper.index("orphanSweep.Timeout +=")
+        orphan_sweep_end = release_helper.index("bool rootQueued =", orphan_sweep_start)
+        orphan_sweep = release_helper[orphan_sweep_start:orphan_sweep_end]
+        self.assertIn("importedNode.GetParent() is not null", orphan_sweep)
+        self.assertIn("importedNode.QueueFree()", orphan_sweep)
+        self.assertLess(
+            orphan_sweep.index("importedNode.GetParent() is not null"),
+            orphan_sweep.index("importedNode.QueueFree()"))
         swap_start = loader.index("if (_activeRegionRoot is not null && GodotObject.IsInstanceValid(_activeRegionRoot))")
         swap_end = loader.index("_activeRegionRoot = readyRegion", swap_start)
         swap = loader[swap_start:swap_end]
