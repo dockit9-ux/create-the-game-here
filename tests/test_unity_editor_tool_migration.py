@@ -172,7 +172,8 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
         self.assertNotIn("NotoSansArabic-Variable.ttf", bootstrap_theme)
         # The editor import plugin loads the licensed embedded font and applies
         # it to the generated premium theme after the first filesystem scan.
-        self.assertIn('GD.Load<FontFile>("res://fonts/NotoSansArabic-Variable.ttf")', plugin)
+        self.assertIn('private const string ArabicFontPath = "res://fonts/NotoSansArabic-Variable.ttf"', plugin)
+        self.assertIn("GD.Load<FontFile>(ArabicFontPath)", plugin)
         self.assertIn("DefaultFont = arabicFont", plugin)
         self.assertIn("GD.Load<FontFile>(", plugin)
         self.assertIn('"res://fonts/NotoSansArabic-Variable.ttf"', plugin)
