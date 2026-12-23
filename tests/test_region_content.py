@@ -363,14 +363,13 @@ class RegionContentTests(unittest.TestCase):
         release = world_builder[world_builder.index("public bool PrepareForUnload()"):world_builder.index("private void OnCampaignStoryChoiceRecorded")]
         self.assertIn("Node3D? importedRoot = _originalArtRoot;", release)
         self.assertIn("ReleaseImportedArtHierarchy(importedRoot, this)", release)
-        normalize_start = world_builder.index("public static int NormalizeImportedArtHierarchy(")
+        normalize_start = world_builder.index("public static int NormalizeImportedArtOwnership(")
         normalize_end = world_builder.index("public static bool ReleaseImportedArtHierarchy(", normalize_start)
         normalize = world_builder[normalize_start:normalize_end]
         self.assertIn("node is MeshInstance3D || node is StaticBody3D", normalize)
-        self.assertIn("TryGetTransformRelativeToRoot", normalize)
-        self.assertIn("leaf.Reparent(importedRoot, keepGlobalTransform: false)", normalize)
-        self.assertIn("spatial.Transform = localTransform;", normalize)
         self.assertIn("descendant.Owner = importedRoot;", normalize)
+        self.assertNotIn("Reparent(", normalize)
+        self.assertNotIn("RemoveChild(", normalize)
         self.assertLess(release.index("builder.PrepareForRelease()"), release.index("ReleaseImportedArtHierarchy(importedRoot, this)"))
         start = world_builder.index("public static bool ReleaseImportedArtHierarchy(")
         end = world_builder.index("private void Fail(string reason)", start)
@@ -502,7 +501,7 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("FindDescendants<Node>(host)", method)
         self.assertIn("var regionNodes = FindDescendants<Node>(host)", method)
         self.assertIn("builder.PrepareForRelease()", method)
-        self.assertIn("WorldBuilder.NormalizeImportedArtHierarchy(artRoot)", method)
+        self.assertIn("WorldBuilder.NormalizeImportedArtOwnership(artRoot)", method)
         self.assertIn("ulong[] importedArtNodeIds = FindDescendants<Node>(artRoot)", method)
         self.assertIn("WorldBuilder.ReleaseImportedArtHierarchy(artRoot, host)", method)
         self.assertIn("importedArtHierarchyReleased && remainingImportedArtNodes == 0", method)
@@ -524,9 +523,9 @@ class RegionContentTests(unittest.TestCase):
         start = runner.index("private async Task<bool> TestGeneratedRegionArt(")
         end = runner.index("private static void ReleaseAnimationCaches(Node root)", start)
         method = runner[start:end]
-        self.assertIn("WorldBuilder.NormalizeImportedArtHierarchy(spatial)", method)
+        self.assertIn("WorldBuilder.NormalizeImportedArtOwnership(spatial)", method)
         self.assertLess(
-            method.index("WorldBuilder.NormalizeImportedArtHierarchy(spatial)"),
+            method.index("WorldBuilder.NormalizeImportedArtOwnership(spatial)"),
             method.index("AttachImportedFixtureForPhysics(runtimeInstance)"))
         self.assertIn("normalizedLeaves >= 3", method)
 
