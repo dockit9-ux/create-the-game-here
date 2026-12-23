@@ -37,6 +37,7 @@ public partial class TransformationCinematicDirector : Node
     private Label? _subtitleText;
     private TransformationSubtitleLine? _activeSubtitleLine;
     private Action? _onReveal;
+    private Action? _onExit;
     private Action? _onFinished;
     private bool _running;
     private bool _revealed;
@@ -104,7 +105,9 @@ public partial class TransformationCinematicDirector : Node
         Camera3D camera,
         string formId,
         Action revealForm,
-        Action finish)
+        Action finish,
+        Action? beginExit = null,
+        float exitDurationSeconds = .78f)
     {
         ArgumentNullException.ThrowIfNull(cameraPivot);
         ArgumentNullException.ThrowIfNull(camera);
@@ -120,7 +123,9 @@ public partial class TransformationCinematicDirector : Node
         _originalCameraRotation = cameraPivot.Rotation;
         _originalCameraFov = camera.Fov;
         _onReveal = revealForm;
+        _onExit = beginExit;
         _onFinished = finish;
+        float exitDuration = Mathf.Clamp(exitDurationSeconds, .35f, 1.8f);
         _running = true;
         _revealed = false;
         ActiveFormId = profile.FormId;
@@ -502,11 +507,16 @@ private void ClearSubtitleOverlay(bool stopTimeline = true)
         _timeline.TweenProperty(light, new NodePath("light_energy"), 0f, 1.04f);
 
         _timeline.Chain().TweenInterval(.38f);
+        // The original imported exit animation begins while the camera returns
+        // home. The owner keeps the action lock until this final beat completes.
+        _timeline.TweenCallback(Callable.From(() => _onExit?.Invoke()));
         _timeline.SetParallel(true)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.InOut);
-        _timeline.TweenProperty(_cameraPivot, new NodePath("rotation"), _originalCameraRotation, .78f);
-        _timeline.TweenProperty(_camera, new NodePath("fov"), _originalCameraFov, .78f);
+        _timeline.TweenProperty(
+            _cameraPivot, new NodePath("rotation"), _originalCameraRotation, exitDuration);
+        _timeline.TweenProperty(
+            _camera, new NodePath("fov"), _originalCameraFov, exitDuration);
         _timeline.Chain().TweenCallback(Callable.From(Complete));
     }
 
@@ -529,6 +539,7 @@ private void ClearSubtitleOverlay(bool stopTimeline = true)
         ClearEffect();
         _running = false;
         _onReveal = null;
+        _onExit = null;
         _onFinished = null;
         ActiveFormId = "";
         finish?.Invoke();
