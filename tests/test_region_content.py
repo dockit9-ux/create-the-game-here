@@ -143,7 +143,7 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("TryOfferPendingNarrativeChoice()", read("godot/Scripts/World/NpcDialogueController.cs"))
         self.assertIn("completed chapter quest", test)
         self.assertIn("completionDialogueAdvanced", test)
-        self.assertIn("CampaignChoice_choice.verdant.root_memory_preserve_roots", test)
+        self.assertIn("CampaignChoice_choice_verdant_root_memory_preserve_roots", test)
         self.assertIn("TryOfferPendingNarrativeChoice()", read("godot/Scripts/World/NpcDialogueController.cs"))
         self.assertIn("TryRecordStoryChoice", read("godot/Scripts/World/NpcDialogueController.cs"))
         self.assertIn("CampaignChoiceLandmark_verdant_reach", test)
