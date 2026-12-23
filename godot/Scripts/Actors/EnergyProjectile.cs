@@ -202,8 +202,28 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     private void Despawn()
     {
         if (_resolved) return;
+
+        // Physics signals run while the physics server is flushing callbacks.
+        // Do not reparent this Area3D from inside BodyEntered/AreaEntered: doing so
+        // can invalidate the scene-tree child table during the physics flush.
+        // Disable further contacts immediately, then release the node on the
+        // deferred main-thread queue after the signal callback has returned.
         _resolved = true;
-        if (RuntimeObjectPool.Instance is null || !RuntimeObjectPool.Instance.Return(this))
+        Monitoring = false;
+        Monitorable = false;
+        CollisionLayer = 0;
+        CollisionMask = 0;
+        SetPhysicsProcess(false);
+        Callable.From(ReturnToPoolDeferred).CallDeferred();
+    }
+
+    private void ReturnToPoolDeferred()
+    {
+        if (!GodotObject.IsInstanceValid(this))
+            return;
+
+        RuntimeObjectPool? pool = RuntimeObjectPool.Instance;
+        if (pool is null || !GodotObject.IsInstanceValid(pool) || !pool.Return(this))
             QueueFree();
     }
 }
