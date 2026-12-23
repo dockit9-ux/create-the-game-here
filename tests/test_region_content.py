@@ -363,16 +363,13 @@ class RegionContentTests(unittest.TestCase):
         release = world_builder[world_builder.index("public bool PrepareForUnload()"):world_builder.index("private void OnCampaignStoryChoiceRecorded")]
         self.assertIn("Node3D? importedRoot = _originalArtRoot;", release)
         self.assertIn("ReleaseImportedArtHierarchy(importedRoot, this)", release)
-        normalize_start = world_builder.index("public static int NormalizeImportedArtHierarchy(")
+        normalize_start = world_builder.index("public static int ValidateImportedArtHierarchy(")
         normalize_end = world_builder.index("public static bool ReleaseImportedArtHierarchy(", normalize_start)
         normalize = world_builder[normalize_start:normalize_end]
         self.assertIn("node is MeshInstance3D || node is StaticBody3D", normalize)
-        self.assertIn("descendant.Owner = null;", normalize)
-        self.assertIn("leaf.Reparent(importedRoot, keepGlobalTransform: false)", normalize)
-        self.assertIn("leaf.GetParent() != importedRoot", normalize)
-        self.assertIn("TryGetTransformRelativeToRoot", normalize)
-        self.assertIn("spatial.Transform = localTransform;", normalize)
-        self.assertIn("descendant.Owner = importedRoot;", normalize)
+        self.assertIn("hierarchyPreserved=True", normalize)
+        self.assertNotIn("Reparent(", normalize)
+        self.assertNotIn(".Owner =", normalize)
         self.assertNotIn("RemoveChild(", normalize)
         self.assertLess(release.index("builder.PrepareForRelease()"), release.index("ReleaseImportedArtHierarchy(importedRoot, this)"))
         start = world_builder.index("public static bool ReleaseImportedArtHierarchy(")
@@ -381,6 +378,9 @@ class RegionContentTests(unittest.TestCase):
         self.assertNotIn("ReleaseImportedChildrenDeepestFirst", release_helper)
         self.assertIn("importedRoot.QueueFree();", release_helper)
         self.assertIn("importedRoot.IsQueuedForDeletion()", release_helper)
+        self.assertIn("tree.CreateTimer(.05)", release_helper)
+        self.assertIn("importedNode.GetParent() is not null", release_helper)
+        self.assertNotIn("Reparent(", release_helper)
         self.assertNotIn("parent.RemoveChild(importedRoot)", release_helper)
         self.assertNotIn("importedRoot.Free()", release_helper)
         self.assertIn("FindDescendants<Node>(importedRoot)", release_helper)
@@ -415,7 +415,7 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("builder.PrepareForRelease()", tree_exit)
         self.assertIn("collision.CollisionLayer = 0;", tree_exit)
         self.assertIn("collision.CollisionMask = 0;", tree_exit)
-        self.assertNotIn("ReleaseImportedArtHierarchy(", tree_exit)
+        self.assertIn("ReleaseImportedArtHierarchy(importedRoot, this)", tree_exit)
 
     def test_region_release_detaches_the_navigation_surface_before_scene_tree_exit(self):
         builder = read("godot/Scripts/World/RegionalNavigationBuilder.cs")
@@ -505,7 +505,7 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("FindDescendants<Node>(host)", method)
         self.assertIn("var regionNodes = FindDescendants<Node>(host)", method)
         self.assertIn("builder.PrepareForRelease()", method)
-        self.assertIn("WorldBuilder.NormalizeImportedArtHierarchy(artRoot)", method)
+        self.assertIn("WorldBuilder.ValidateImportedArtHierarchy(artRoot)", method)
         self.assertIn("ulong[] importedArtNodeIds = FindDescendants<Node>(artRoot)", method)
         self.assertIn("WorldBuilder.ReleaseImportedArtHierarchy(artRoot, host)", method)
         self.assertIn("importedArtHierarchyReleased && remainingImportedArtNodes == 0", method)
@@ -527,11 +527,11 @@ class RegionContentTests(unittest.TestCase):
         start = runner.index("private async Task<bool> TestGeneratedRegionArt(")
         end = runner.index("private static void ReleaseAnimationCaches(Node root)", start)
         method = runner[start:end]
-        self.assertIn("WorldBuilder.NormalizeImportedArtHierarchy(spatial)", method)
+        self.assertIn("WorldBuilder.ValidateImportedArtHierarchy(spatial)", method)
         self.assertLess(
-            method.index("WorldBuilder.NormalizeImportedArtHierarchy(spatial)"),
+            method.index("WorldBuilder.ValidateImportedArtHierarchy(spatial)"),
             method.index("AttachImportedFixtureForPhysics(runtimeInstance)"))
-        self.assertIn("normalizedLeaves >= 3", method)
+        self.assertIn("validatedLeaves >= 3", method)
 
     def test_off_tree_player_scene_dependency_fixture_is_freed_without_scene_tree_queue(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
