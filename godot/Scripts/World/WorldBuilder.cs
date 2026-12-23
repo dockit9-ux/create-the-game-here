@@ -1120,46 +1120,58 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             .ToArray();
         string rootName = importedRoot.Name.ToString();
 
+        // Capture the SceneTree before QueueFree. During parent/scene shutdown,
+        // Godot may detach a queued child immediately; calling GetTree afterwards
+        // can dereference a null native SceneTree even though the node wrapper lives.
+        SceneTree? tree = importedRoot.IsInsideTree() ? importedRoot.GetTree() : null;
+        bool ownerCanRunDeferredSweep = expectedParent is null ||
+            (expectedParent.IsInsideTree() && !expectedParent.IsQueuedForDeletion());
+        bool canScheduleSweep = tree is not null &&
+            GodotObject.IsInstanceValid(tree) &&
+            ownerCanRunDeferredSweep;
+
         // Delete the complete imported root through Godot's deferred scene-tree
         // pass. After that pass, clean only descendant nodes that actually became
         // parentless orphan survivors. Never reparent or manually detach FBX nodes.
         if (!importedRoot.IsQueuedForDeletion())
             importedRoot.QueueFree();
 
-        SceneTree tree = importedRoot.GetTree();
-        SceneTreeTimer orphanSweep = tree.CreateTimer(.05);
-        orphanSweep.Timeout += () =>
+        if (canScheduleSweep && tree is not null)
         {
-            int queuedOrphans = 0;
-            int survivingParentedNodes = 0;
-            foreach (Node importedNode in importedDescendants)
+            SceneTreeTimer orphanSweep = tree.CreateTimer(.05);
+            orphanSweep.Timeout += () =>
             {
-                if (!GodotObject.IsInstanceValid(importedNode))
-                    continue;
-
-                if (importedNode.GetParent() is not null)
+                int queuedOrphans = 0;
+                int survivingParentedNodes = 0;
+                foreach (Node importedNode in importedDescendants)
                 {
-                    survivingParentedNodes++;
-                    continue;
+                    if (!GodotObject.IsInstanceValid(importedNode))
+                        continue;
+
+                    if (importedNode.GetParent() is not null)
+                    {
+                        survivingParentedNodes++;
+                        continue;
+                    }
+
+                    if (!importedNode.IsQueuedForDeletion())
+                    {
+                        importedNode.QueueFree();
+                        if (importedNode.IsQueuedForDeletion())
+                            queuedOrphans++;
+                    }
                 }
 
-                if (!importedNode.IsQueuedForDeletion())
-                {
-                    importedNode.QueueFree();
-                    if (importedNode.IsQueuedForDeletion())
-                        queuedOrphans++;
-                }
-            }
-
-            GD.Print($"[EOTR][WORLD_RELEASE_SWEEP] root={rootName}; " +
-                $"captured={importedNodeIds.Length}; queuedOrphans={queuedOrphans}; " +
-                $"stillParented={survivingParentedNodes}.");
-        };
+                GD.Print($"[EOTR][WORLD_RELEASE_SWEEP] root={rootName}; " +
+                    $"captured={importedNodeIds.Length}; queuedOrphans={queuedOrphans}; " +
+                    $"stillParented={survivingParentedNodes}.");
+            };
+        }
 
         bool rootQueued = importedRoot.IsQueuedForDeletion();
         GD.Print($"[EOTR][WORLD_RELEASE] descendants={importedDescendants.Length}; " +
             $"rootQueued={rootQueued}; parentOwned={importedRoot.GetParent() == expectedParent}; " +
-            "orphanSweepScheduled=True.");
+            $"orphanSweepScheduled={canScheduleSweep}.");
         return rootQueued;
     }
 
