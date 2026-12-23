@@ -239,11 +239,13 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             .Count(shape => shape.Shape is not null && !shape.Disabled);
         int staticBodyCount = FindDescendants<StaticBody3D>(artRoot).Count();
 
-        if (geometryCount < 4 || collisionShapeCount <= 0 || staticBodyCount <= 0)
+        if (validatedArtLeaves < 3 || geometryCount < 4 ||
+            collisionShapeCount <= 0 || staticBodyCount <= 0)
         {
             artRoot.QueueFree();
-            Fail($"Authored region '{_region.Id}' failed geometry/collision validation: " +
-                $"geometry={geometryCount}, staticBodies={staticBodyCount}, collisionShapes={collisionShapeCount}.");
+            Fail($"Authored region '{_region.Id}' failed flat-scene geometry/collision validation: " +
+                $"validated={validatedArtLeaves}, geometry={geometryCount}, " +
+                $"staticBodies={staticBodyCount}, collisionShapes={collisionShapeCount}.");
             return;
         }
 
@@ -1072,10 +1074,24 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             node is MeshInstance3D || node is StaticBody3D);
         int nestedVisualMeshes = descendants.Count(node =>
             node is MeshInstance3D mesh && mesh.GetParent() != importedRoot);
+        int nestedCollisionBodies = descendants.Count(node =>
+            node is StaticBody3D body && body.GetParent() != importedRoot);
+        int descendantsWithoutSceneOwner = descendants.Count(node =>
+            node.Owner != importedRoot);
 
+        bool flatOwnedScene = nestedVisualMeshes == 0 &&
+            nestedCollisionBodies == 0 &&
+            descendantsWithoutSceneOwner == 0;
         GD.Print($"[EOTR][ART_VALIDATE] root={importedRoot.Name}; " +
             $"visualAndCollisionNodes={visualAndCollisionNodes}; " +
-            $"nestedVisualMeshes={nestedVisualMeshes}; hierarchyPreserved=True.");
+            $"nestedVisualMeshes={nestedVisualMeshes}; " +
+            $"nestedCollisionBodies={nestedCollisionBodies}; " +
+            $"unownedDescendants={descendantsWithoutSceneOwner}; flatOwnedScene={flatOwnedScene}.");
+        if (!flatOwnedScene)
+        {
+            GD.PushError($"[EOTR][ART_VALIDATE] Region art '{importedRoot.Name}' still contains nested FBX ownership.");
+            return 0;
+        }
         return visualAndCollisionNodes;
     }
 
