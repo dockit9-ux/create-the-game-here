@@ -14,6 +14,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private const string MobileSettingsMenuItem = "EOTR/Project/Validate Android Input and Mobile Renderer";
     private const string PremiumThemeMenuItem = "EOTR/UI/Generate and Validate Premium Mobile Theme";
     private const string PremiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
+    private const string ArabicFontPath = "res://fonts/NotoSansArabic-Variable.ttf";
+    private static bool _arabicFontWaitLogged;
     private EotrScenePostImportPlugin? _postImport;
     private EditorFileSystem? _editorFileSystem;
     private bool _autoBuildPending;
@@ -150,6 +152,18 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     private static bool AllOriginalSourcesImported()
     {
+        // The first editor scan may finish before the font importer has registered
+        // the TTF loader. Do not call GD.Load<FontFile> until the resource is visible.
+        if (!ResourceLoader.Exists(ArabicFontPath, "FontFile"))
+        {
+            if (!_arabicFontWaitLogged)
+            {
+                GD.Print("[EOTR][UI] Waiting for the embedded Noto Sans Arabic font import.");
+                _arabicFontWaitLogged = true;
+            }
+            return false;
+        }
+
         foreach (var hero in Heroes)
         {
             if (!ResourceLoader.Exists(HeroFolder + hero.FileName, "PackedScene"))
@@ -243,8 +257,13 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     {
         EnsureFolder("res://ui/themes/");
 
-        FontFile? arabicFont = GD.Load<FontFile>(
-            "res://fonts/NotoSansArabic-Variable.ttf");
+        if (!ResourceLoader.Exists(ArabicFontPath, "FontFile"))
+        {
+            GD.PushWarning("[EOTR][UI] Premium theme generation postponed until the embedded Arabic font is imported.");
+            return;
+        }
+
+        FontFile? arabicFont = GD.Load<FontFile>(ArabicFontPath);
         if (arabicFont is null)
         {
             GD.PushError("[EOTR][UI] Embedded Noto Sans Arabic could not be loaded; " +
