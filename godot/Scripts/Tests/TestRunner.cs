@@ -6442,6 +6442,8 @@ public partial class TestRunner : Node
         WorldSnapshot worldBefore = world.Capture();
         QuestSnapshot questsBefore = quests.Capture();
         WorldObjectSnapshot persistentBefore = persistent.Capture();
+        InventorySnapshot inventoryBefore = InventoryService.Instance.Capture();
+        ProgressionSnapshot progressionBefore = ProgressionService.Instance.Capture();
         string musicBefore = AudioManager.Instance.CurrentMusicState;
         int maxFpsBefore = Engine.MaxFps;
         double timeScaleBefore = Engine.TimeScale;
@@ -7196,6 +7198,12 @@ public partial class TestRunner : Node
             quests.Restore(questsBefore);
             persistent.Restore(persistentBefore);
             state.Restore(stateBefore);
+            // The real campaign choice grants currency, XP and inventory items.
+            // Keep that reward inside this isolated vertical-slice fixture so
+            // later crafting/shop tests and the user's live in-memory profile
+            // always begin from the exact captured inventory/skill state.
+            InventoryService.Instance.Restore(inventoryBefore);
+            ProgressionService.Instance.Restore(progressionBefore);
             AudioManager.Instance.SetRegion(state.CurrentRegion);
             AudioManager.Instance.SetMusicState(musicBefore, .4f);
             Engine.MaxFps = maxFpsBefore;
