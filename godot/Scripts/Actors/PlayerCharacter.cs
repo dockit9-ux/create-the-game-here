@@ -48,6 +48,9 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     private bool _transformationLocked;
     private System.Action? _finishTransformation;
     private int _transformationSequence;
+
+    public string LastTransformationExitClip { get; private set; } = "";
+    public bool LastTransformationExitClipPlayed { get; private set; }
     private PlayerInteractor _playerInteractor = null!;
     private readonly Dictionary<string, float> _environmentalSlows = new(StringComparer.Ordinal);
 
@@ -709,6 +712,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             target = "rift_awakening";
 
         AudioManager.Instance.BeginTransformationCinematic(target, 6f);
+        LastTransformationExitClip = "";
+        LastTransformationExitClipPlayed = false;
 
         int sequence = ++_transformationSequence;
         _finishTransformation = () => FinishTransformationCinematic(sequence);
@@ -737,7 +742,21 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             {
                 if (sequence == _transformationSequence)
                     FinishTransformationCinematic(sequence);
-            });
+            },
+            beginExit: () =>
+            {
+                if (sequence != _transformationSequence ||
+                    !GodotObject.IsInstanceValid(this) || !IsInsideTree())
+                    return;
+
+                LastTransformationExitClip = profile.ExitClip;
+                LastTransformationExitClipPlayed =
+                    _animationDriver.PlayAction(profile.ExitClip, "Transform_End");
+                if (!LastTransformationExitClipPlayed)
+                    _animationDriver.PlayLocomotionClip("Idle");
+            },
+            exitDurationSeconds: _animationDriver.GetClipLength(
+                profile.ExitClip, fallbackSeconds: .78f));
     }
 
     public void SkipTransformationCinematic()
