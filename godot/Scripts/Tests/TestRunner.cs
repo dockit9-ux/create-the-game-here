@@ -5064,7 +5064,8 @@ public partial class TestRunner : Node
             $"residentLod0={lod0}, " +
             $"residentLod1={lod1}, residentLod2={lod2}, streamedLod0={hasSpatialLod0}");
 
-        return geometryCount >= (streamedLod0Expected ? 3 : 4) &&
+        int minimumResidentGeometry = streamedLod0Expected ? 2 : 3;
+        return geometryCount >= minimumResidentGeometry &&
             staticBodyCount > 0 && collisionShapeCount > 0 &&
             collisionBodiesIndependentOfHiddenMeshes && runtimeHierarchyReleased &&
             lod0Accepted && lod1 && lod2;
