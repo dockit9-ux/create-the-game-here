@@ -98,6 +98,44 @@ public partial class AudioManager : Node
         [1.00f, .24f, .38f, .12f, .72f, .34f, .88f, .16f]
     ];
 
+    // The lead voice is a separate two-bar regional phrase rather than a
+    // doubled arpeggio. Its note gates, register, harmonic colour and decay
+    // make each biome's score recognisable even when the adaptive state changes.
+    private static readonly int[][] RegionalLeadDegrees =
+    [
+        [12, 9, 7, 4, 2, 4, 7, 9],   // Verdant: a warm rising/falling woodland call.
+        [12, 10, 8, 7, 3, 5, 8, 10], // Ember: a tense descending Phrygian phrase.
+        [14, 12, 9, 7, 5, 7, 9, 12], // Frost: high suspended glacial intervals.
+        [10, 8, 7, 5, 3, 5, 7, 8],   // Mire: wavering low minor line.
+        [12, 10, 7, 6, 3, 6, 7, 10]  // Citadel: diminished, ritualistic movement.
+    ];
+
+    private static readonly float[][] RegionalLeadAccents =
+    [
+        [.88f, .18f, .55f, .35f, .72f, .22f, .62f, .12f],
+        [1.00f, .12f, .65f, .35f, .84f, .18f, .72f, .28f],
+        [.62f, .20f, .40f, .10f, .78f, .22f, .48f, .12f],
+        [.92f, .14f, .46f, .22f, .66f, .08f, .72f, .16f],
+        [1.00f, .24f, .42f, .12f, .80f, .32f, .90f, .18f]
+    ];
+
+    // Bit zero is the first beat in the two-bar phrase. Rests are authored
+    // regionally so the melody breathes differently in every environment.
+    private static readonly int[] RegionalLeadGateMasks =
+    [
+        0b01101101,
+        0b11011011,
+        0b10110101,
+        0b01110101,
+        0b11100101
+    ];
+
+    private static readonly int[] RegionalLeadRegisters = [12, 12, 19, 7, 12];
+    private static readonly float[] RegionalLeadDecay = [3.8f, 5.2f, 2.9f, 4.4f, 5.6f];
+    private static readonly float[] RegionalLeadSecondHarmonic = [.24f, .38f, .12f, .28f, .46f];
+    private static readonly float[] RegionalLeadThirdHarmonic = [.07f, .14f, .04f, .09f, .18f];
+    private static readonly float[] RegionalLeadStereoWidth = [.14f, .20f, .08f, .25f, .12f];
+
     private static readonly int[][] RegionalBassDegrees =
     [
         [0, 0, 7, 0],
@@ -839,6 +877,44 @@ public partial class AudioManager : Node
             left += arp * arpGain;
             right += arp * arpGain * .84;
 
+            // A dedicated plucked/bowed hybrid lead gives the exploration
+            // score a memorable two-bar melodic phrase. Regional timbre values
+            // are static tables, so audio mixing creates no managed allocations.
+            int leadStep = beat & 7;
+            bool leadNoteOn = (RegionalLeadGateMasks[regionIndex] & (1 << leadStep)) != 0;
+            if (leadNoteOn)
+            {
+                int leadOctaveShift = (bar & 1) == 0 ? 0 : -12;
+                int leadMidi = chordRoot +
+                    RegionalLeadDegrees[regionIndex][leadStep] +
+                    RegionalLeadRegisters[regionIndex] + leadOctaveShift;
+                float leadFrequency = MidiFrequency(leadMidi);
+                float leadPhase = (float)(time * Math.PI * 2.0 * leadFrequency);
+                float leadSecond = RegionalLeadSecondHarmonic[regionIndex];
+                float leadThird = RegionalLeadThirdHarmonic[regionIndex];
+                float leadWave =
+                    MathF.Sin(leadPhase) +
+                    MathF.Sin(leadPhase * 2.006f) * leadSecond +
+                    MathF.Sin(leadPhase * 3.013f) * leadThird;
+                float leadEnvelope = Mathf.Exp(
+                    -RegionalLeadDecay[regionIndex] * beatPhase);
+                float leadAccent = RegionalLeadAccents[regionIndex][leadStep];
+                float leadStateGain = _scoreState switch
+                {
+                    ScoreState.Menu => .007f,
+                    ScoreState.Opening => .014f,
+                    ScoreState.Dialogue => .006f,
+                    ScoreState.Combat => .026f,
+                    ScoreState.Boss => .030f,
+                    ScoreState.Transformation => .042f,
+                    _ => .018f
+                };
+                float leadSample = leadWave * leadEnvelope * leadAccent * leadStateGain;
+                float leadWidth = RegionalLeadStereoWidth[regionIndex];
+                left += leadSample * (1f - leadWidth);
+                right += leadSample * (1f + leadWidth);
+            }
+
             int bassBeat = beat & 3;
             float bassRegionalAccent = RegionalBassAccents[regionIndex][bassBeat];
             float bassFrequency = MidiFrequency(
@@ -851,13 +927,48 @@ public partial class AudioManager : Node
             left += bass * bassEnvelope * bassGain;
             right += bass * bassEnvelope * bassGain;
 
-            if (_scoreState is ScoreState.Combat or ScoreState.Boss &&
-                beatPhase < .16f && (beat & 1) == 0)
+            if (_scoreState is ScoreState.Combat or ScoreState.Boss)
             {
-                float drumEnvelope = 1f - beatPhase / .16f;
-                float drum = NextNoise() * drumEnvelope * (_scoreState == ScoreState.Boss ? .06f : .043f);
-                left += drum;
-                right += drum * .94f;
+                float combatIntensity = _scoreState == ScoreState.Boss ? 1f : .78f;
+                if (beatPhase < .24f)
+                {
+                    float transientPhase = beatPhase / .24f;
+                    if (bassBeat == 0)
+                    {
+                        // Low tuned kick: a short downward pitch bend with a
+                        // fast body decay, layered below the regional bass note.
+                        float kickEnvelope = MathF.Exp(-transientPhase * 8.2f);
+                        float kickFrequency = Mathf.Lerp(96f, 43f, transientPhase);
+                        float kickPhase = transientPhase * .24f * beatLength * kickFrequency;
+                        float kick = MathF.Sin(Mathf.Tau * kickPhase) *
+                            kickEnvelope * .105f * combatIntensity;
+                        left += kick;
+                        right += kick * .96f;
+                    }
+                    else if (bassBeat == 2)
+                    {
+                        // The backbeat combines a filtered tonal body with a
+                        // compact noise transient; it is not a second bass hit.
+                        float snareEnvelope = MathF.Exp(-transientPhase * 12f);
+                        float snarePhase = transientPhase * .24f * beatLength;
+                        float snareTone = MathF.Sin(Mathf.Tau * 188f * snarePhase) * .022f;
+                        float snareNoise = NextNoise() * .038f;
+                        float snare = (snareTone + snareNoise) * snareEnvelope * combatIntensity;
+                        left += snare;
+                        right += snare * .92f;
+                    }
+                }
+
+                // A quiet off-beat high-frequency tick gives combat a pulse
+                // without filling the mobile mix with constant broadband noise.
+                if (stepPhase < .045f && (step & 1) == 1)
+                {
+                    float hatEnvelope = 1f - stepPhase / .045f;
+                    float hat = NextNoise() * hatEnvelope *
+                        (_scoreState == ScoreState.Boss ? .010f : .007f);
+                    left += hat;
+                    right += hat * .82f;
+                }
             }
 
             float master = _musicGain;
@@ -1315,6 +1426,24 @@ public partial class AudioManager : Node
         int region = GetRegionIndex(regionId);
         return RegionalBassAccents[region][WrapIndex(beat, 4)];
     }
+
+    public static int GetRegionalLeadDegree(string regionId, int step)
+    {
+        int region = GetRegionIndex(regionId);
+        return RegionalLeadDegrees[region][WrapIndex(step, 8)];
+    }
+
+    public static float GetRegionalLeadAccent(string regionId, int step)
+    {
+        int region = GetRegionIndex(regionId);
+        return RegionalLeadAccents[region][WrapIndex(step, 8)];
+    }
+
+    public static int GetRegionalLeadGateMask(string regionId) =>
+        RegionalLeadGateMasks[GetRegionIndex(regionId)];
+
+    public static float GetRegionalLeadDecay(string regionId) =>
+        RegionalLeadDecay[GetRegionIndex(regionId)];
 
     public static bool IsSupportedMusicState(string state) =>
         state.ToLowerInvariant() is "menu" or "opening" or "cinematic" or
