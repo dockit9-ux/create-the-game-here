@@ -529,6 +529,43 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("authored_region_navigation_fixture_", method)
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", method)
 
+    def test_generated_region_scene_pipeline_flattens_fbx_meshes_and_collision_before_pack(self):
+        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        for method_name, end_marker in [
+            ("private bool BuildVerdantReachScene()", "private bool BuildAdditionalRegionScene("),
+            ("private bool BuildAdditionalRegionScene(RegionArtSpec region)", "private bool BuildAdditionalRegionChunkScenes("),
+            ("private bool BuildAdditionalRegionChunkScenes(RegionArtSpec region)", "private static int CreateOriginalTerrainColliders("),
+        ]:
+            start = plugin.index(method_name)
+            end = plugin.index(end_marker, start)
+            method = plugin[start:end]
+            self.assertIn("AppendFlattenedGeometry(", method)
+            self.assertNotIn("root.AddChild(lod)", method)
+            self.assertNotIn("root.AddChild(collisionRoot)", method)
+            self.assertNotIn("root.AddChild(lodSource)", method)
+
+        flatten_start = plugin.index("private static bool AppendFlattenedGeometry(")
+        flatten_end = plugin.index("private static void AddLodMarker(", flatten_start)
+        flatten = plugin[flatten_start:flatten_end]
+        self.assertIn("source.Duplicate(0)", flatten)
+        self.assertIn("ComposeSourceTransform(source, sourceRoot)", flatten)
+        self.assertIn("destinationRoot.AddChild(copy)", flatten)
+        self.assertIn("SetOwnerRecursively(copy, destinationRoot)", flatten)
+
+        collision_start = plugin.index("private static int CreateOriginalTerrainColliders(")
+        collision_end = plugin.index("private static StaticBody3D? FindNearestStaticBodyAncestor(", collision_start)
+        collision = plugin[collision_start:collision_end]
+        self.assertIn("sourceBody.CollisionLayer", collision)
+        self.assertIn("sourceBody.CollisionMask", collision)
+        self.assertIn("sourceShape.Shape", collision)
+        self.assertIn("ComposeSourceTransform(sourceBody, sourceRoot)", collision)
+        self.assertNotIn("RemoveChild(", collision)
+        self.assertNotIn("Reparent(", plugin)
+
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        self.assertIn("nestedVisualMeshes", world_builder)
+        self.assertIn("ValidateImportedArtHierarchy(artRoot)", world_builder)
+
     def test_generated_region_art_fixture_normalizes_nested_fbx_leaves_before_tree_entry(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         start = runner.index("private async Task<bool> TestGeneratedRegionArt(")
