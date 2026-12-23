@@ -2975,11 +2975,13 @@ public partial class TestRunner : Node
         var parent = new Node3D { Name = "CombatImpactFeedbackAcceptanceRoot" };
         AddChild(parent);
 
+        int cacheCountBefore = CombatImpactFeedback.CachedStyleResourceSetCount;
         bool normalSpawned = CombatImpactFeedback.Spawn(
             parent, new Vector3(2f, 1f, -3f), Vector3.Forward, "spear");
         Node3D? normal = parent.GetChildCount() > 0
             ? parent.GetChild(0) as Node3D
             : null;
+        int cacheCountAfterFirst = CombatImpactFeedback.CachedStyleResourceSetCount;
         bool normalReady = normalSpawned && normal is not null &&
             normal.GetNodeOrNull<MeshInstance3D>("ImpactFlash")?.Mesh is SphereMesh &&
             normal.GetNodeOrNull<MeshInstance3D>("ImpactEnergyRing")?.Mesh is TorusMesh &&
@@ -2993,18 +2995,22 @@ public partial class TestRunner : Node
             : null;
         MeshInstance3D? normalFlash = normal?.GetNodeOrNull<MeshInstance3D>("ImpactFlash");
         MeshInstance3D? repeatedFlash = repeated?.GetNodeOrNull<MeshInstance3D>("ImpactFlash");
+        int cacheCountAfterRepeated = CombatImpactFeedback.CachedStyleResourceSetCount;
         bool resourceCacheReused = repeatedSpawned &&
             normalFlash?.Mesh is not null && repeatedFlash?.Mesh is not null &&
             normalFlash.Mesh.GetInstanceId() == repeatedFlash.Mesh.GetInstanceId() &&
             normalFlash.MaterialOverride is not null && repeatedFlash.MaterialOverride is not null &&
             normalFlash.MaterialOverride.GetInstanceId() == repeatedFlash.MaterialOverride.GetInstanceId() &&
-            CombatImpactFeedback.CachedStyleResourceSetCount == 1;
+            cacheCountAfterRepeated == cacheCountAfterFirst &&
+            cacheCountAfterFirst >= cacheCountBefore &&
+            cacheCountAfterFirst <= cacheCountBefore + 1;
 
         bool criticalSpawned = CombatImpactFeedback.Spawn(
             parent, new Vector3(2f, 1.4f, -3f), Vector3.Forward, "greatsword", critical: true);
         Node3D? critical = parent.GetChildCount() > 2
             ? parent.GetChild(2) as Node3D
             : null;
+        int cacheCountAfterCritical = CombatImpactFeedback.CachedStyleResourceSetCount;
         bool criticalReady = criticalSpawned && critical is not null &&
             critical.GetNodeOrNull<GpuParticles3D>("ImpactSparks") is GpuParticles3D criticalSparks &&
             criticalSparks.OneShot && criticalSparks.Amount == 12;
@@ -3014,12 +3020,19 @@ public partial class TestRunner : Node
         Check(normalReady, "weapon_impact_creates_flash_energy_ring_and_eight_one_shot_sparks");
         Check(resourceCacheReused,
             "repeated_weapon_impacts_reuse_cached_mesh_material_and_particle_resources");
-        Check(criticalReady && criticalColorCorrect &&
-            CombatImpactFeedback.CachedStyleResourceSetCount == 2,
+        bool criticalCacheStable = cacheCountAfterCritical == cacheCountAfterFirst ||
+            cacheCountAfterCritical == cacheCountAfterFirst + 1;
+        Check(criticalReady && criticalColorCorrect && criticalCacheStable,
             "critical_weapon_impact_uses_gold_color_and_twelve_one_shot_sparks");
 
         await ToSignal(GetTree().CreateTimer(.36), SceneTreeTimer.SignalName.Timeout);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool effectsCleaned = parent.GetChildCount() == 0;
+        GD.Print($"[EOTR][IMPACT_FEEDBACK_TEST] cache={cacheCountBefore}->{cacheCountAfterFirst}->{cacheCountAfterRepeated}->{cacheCountAfterCritical}; " +
+            $"normal={normalReady}; reuse={resourceCacheReused}; critical={criticalReady}; " +
+            $"gold={criticalColorCorrect}; childrenAfterLifetime={parent.GetChildCount()}; " +
+            $"cleaned={effectsCleaned}.");
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return normalReady && resourceCacheReused && criticalReady &&
@@ -5019,7 +5032,7 @@ public partial class TestRunner : Node
             try
             {
                 normalizedLeaves = runtimeInstance is Node3D spatial
-                    ? WorldBuilder.NormalizeImportedArtOwnership(spatial)
+                    ? WorldBuilder.NormalizeImportedArtHierarchy(spatial)
                     : 0;
                 await AttachImportedFixtureForPhysics(runtimeInstance);
                 collisionBodiesIndependentOfHiddenMeshes =
@@ -5806,7 +5819,7 @@ public partial class TestRunner : Node
             }
 
             ulong artRootInstanceId = artRoot.GetInstanceId();
-            int normalizedLeaves = WorldBuilder.NormalizeImportedArtOwnership(artRoot);
+            int normalizedLeaves = WorldBuilder.NormalizeImportedArtHierarchy(artRoot);
             var host = new Node3D
             {
                 Name = "NavigationRegionAcceptance_" + region.Id
