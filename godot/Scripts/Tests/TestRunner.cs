@@ -6457,6 +6457,11 @@ public partial class TestRunner : Node
         bool bossThirdPhaseAccepted = false;
         bool bossTransitionVfxReleased = false;
         bool npcDialogueOpenedAndClosed = false;
+        bool campaignChoicePresented = false;
+        bool campaignChoiceRecorded = false;
+        bool campaignChoiceAftermathPresented = false;
+        bool campaignChoiceDialogueClosed = false;
+        bool campaignChoiceLandmarkApplied = false;
         bool merchantShopOpenedAndClosed = false;
 
         try
@@ -6970,6 +6975,116 @@ public partial class TestRunner : Node
                     $"activeAfter={dialogueNpc?.IsDialogueActive ?? false}; " +
                     $"treePausedAfter={GetTree().Paused}; accepted={npcDialogueOpenedAndClosed}.");
 
+                // Complete Alen's chapter quest in the isolated in-memory session,
+                // then walk the real branching dialogue UI to its permanent choice.
+                // Selecting the option must save the decision and rebuild the
+                // Verdant Reach landmark through the live world-choice event.
+                const string alenQuestId = "quest.verdant.roots_that_remember";
+                const string alenChoiceId = "choice.verdant.root_memory";
+                world.PersistentFlags.Remove("story.alen.rootbound_herbs");
+                quests.ActiveQuests.Remove(alenQuestId);
+                quests.CompletedQuests.Add(alenQuestId);
+                quests.StoryChoices.Remove(alenChoiceId);
+
+                NpcDialogueController? alen = FindDescendants<NpcDialogueController>(activeWorld)
+                    .FirstOrDefault(npc => npc.NpcId == "npc.verdant.alen" &&
+                        npc.HasOriginalActorVisual);
+                bool alenCanInteract = alen?.CanInteract(player) == true;
+                bool alenDialogueOpened = alen is not null && alen.Interact(player);
+                Node? alenDialogueLayer = alenDialogueOpened
+                    ? GetTree().Root.FindChild("NpcDialogueLayer", true, false)
+                    : null;
+                bool promiseSelected = false;
+
+                if (alenDialogueLayer is not null)
+                {
+                    Button? promiseButton = FindDescendants<Button>(alenDialogueLayer)
+                        .FirstOrDefault(button =>
+                            button.Name == "DialogueChoice_alen_promise" && button.Visible);
+                    if (promiseButton is not null)
+                    {
+                        promiseButton.EmitSignal(BaseButton.SignalName.Pressed);
+                        promiseSelected = true;
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    }
+                }
+
+                const string preserveButtonName =
+                    "CampaignChoice_choice.verdant.root_memory_preserve_roots";
+                if (alenDialogueLayer is not null && promiseSelected)
+                {
+                    for (int frame = 0; frame < 16; frame++)
+                    {
+                        Button? preserveButton = FindDescendants<Button>(alenDialogueLayer)
+                            .FirstOrDefault(button =>
+                                button.Name == preserveButtonName && button.Visible);
+                        if (preserveButton is not null)
+                        {
+                            campaignChoicePresented = true;
+                            preserveButton.EmitSignal(BaseButton.SignalName.Pressed);
+                            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                            break;
+                        }
+
+                        Button? continueButton = FindDescendants<Button>(alenDialogueLayer)
+                            .FirstOrDefault(button => button.Visible &&
+                                (button.Text is "التالي" or "Next" or "متابعة" or "Continue"));
+                        if (continueButton is null)
+                            break;
+
+                        continueButton.EmitSignal(BaseButton.SignalName.Pressed);
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    }
+                }
+
+                campaignChoiceRecorded = quests.StoryChoices.TryGetValue(
+                    alenChoiceId, out string? recordedAlenOption) &&
+                    recordedAlenOption == "preserve_roots";
+                NarrativeChoiceDefinition? alenChoice = NarrativeChoiceCatalog.Choices
+                    .FirstOrDefault(choice => choice.Id == alenChoiceId);
+                bool englishChoice = LocaleService.Instance.CurrentLocale == "en";
+                string expectedAlenAftermath = alenChoice is null
+                    ? ""
+                    : englishChoice
+                        ? alenChoice.First.AftermathEn
+                        : alenChoice.First.AftermathAr;
+                Label? alenDialogueLine = alenDialogueLayer is null
+                    ? null
+                    : FindDescendants<Label>(alenDialogueLayer)
+                        .FirstOrDefault(label => label.Name == "DialogueLine");
+                campaignChoiceAftermathPresented = campaignChoiceRecorded &&
+                    alenDialogueLine is not null &&
+                    alenDialogueLine.Text == expectedAlenAftermath;
+
+                if (alenDialogueLayer is not null && campaignChoiceRecorded)
+                {
+                    Button? closeChoiceButton = FindDescendants<Button>(alenDialogueLayer)
+                        .FirstOrDefault(button => button.Visible &&
+                            (button.Text is "إغلاق" or "Close"));
+                    if (closeChoiceButton is not null)
+                        closeChoiceButton.EmitSignal(BaseButton.SignalName.Pressed);
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                }
+
+                if (alen is not null && alen.IsDialogueActive)
+                    alen.CloseDialogue();
+                campaignChoiceDialogueClosed = alenDialogueOpened &&
+                    alen is not null && !alen.IsDialogueActive && !GetTree().Paused;
+
+                Node? alenLandmark = activeWorld.GetNodeOrNull<Node>(
+                    "CampaignChoiceLandmark_verdant_reach");
+                campaignChoiceLandmarkApplied = campaignChoiceRecorded &&
+                    alenLandmark is not null &&
+                    FindDescendants<MeshInstance3D>(alenLandmark).Count() >= 7 &&
+                    alenLandmark.GetNodeOrNull<MeshInstance3D>("EnergyRing") is not null;
+
+                GD.Print($"[EOTR][VERTICAL_SLICE_CAMPAIGN_CHOICE] npc={alen?.NpcId ?? "missing"}; " +
+                    $"canInteract={alenCanInteract}; opened={alenDialogueOpened}; " +
+                    $"promiseSelected={promiseSelected}; presented={campaignChoicePresented}; " +
+                    $"recorded={campaignChoiceRecorded}; aftermath={campaignChoiceAftermathPresented}; " +
+                    $"dialogueClosed={campaignChoiceDialogueClosed}; " +
+                    $"landmark={campaignChoiceLandmarkApplied}; paused={GetTree().Paused}.");
+
                 // Exercise the real merchant -> ShopService path and verify pause
                 // restoration, rather than merely counting a populated shopkeeper.
                 ShopkeeperInteractable? merchant = FindDescendants<ShopkeeperInteractable>(activeWorld)
@@ -6995,7 +7110,10 @@ public partial class TestRunner : Node
                 meleeAttackLanded && secondWeaponAttackLanded &&
                 earthbreakerDamagedBoss && bossSecondPhaseAccepted &&
                 bossThirdPhaseAccepted && bossTransitionVfxReleased &&
-                npcDialogueOpenedAndClosed && merchantShopOpenedAndClosed;
+                npcDialogueOpenedAndClosed && campaignChoicePresented &&
+                campaignChoiceRecorded && campaignChoiceAftermathPresented &&
+                campaignChoiceDialogueClosed && campaignChoiceLandmarkApplied &&
+                merchantShopOpenedAndClosed;
             sceneReady &= gameplayLoopAccepted;
 
             if (gameplay is not null)
@@ -7026,7 +7144,10 @@ public partial class TestRunner : Node
                 $"greatswordHit={secondWeaponAttackLanded}; earthbreaker={earthbreakerDamagedBoss}; " +
                 $"bossPhase2={bossSecondPhaseAccepted}; bossPhase3={bossThirdPhaseAccepted}; " +
                 $"bossFxReleased={bossTransitionVfxReleased}; " +
-                $"dialogue={npcDialogueOpenedAndClosed}; shop={merchantShopOpenedAndClosed}; " +
+                $"dialogue={npcDialogueOpenedAndClosed}; campaignChoice={campaignChoicePresented}/" +
+                $"{campaignChoiceRecorded}/{campaignChoiceAftermathPresented}/" +
+                $"{campaignChoiceDialogueClosed}; campaignLandmark={campaignChoiceLandmarkApplied}; " +
+                $"shop={merchantShopOpenedAndClosed}; " +
                 $"accepted={sceneReady}.");
             sliceAccepted = sceneReady;
         }
@@ -7079,6 +7200,10 @@ public partial class TestRunner : Node
         Check(secondWeaponAttackLanded && earthbreakerDamagedBoss &&
             bossSecondPhaseAccepted && bossThirdPhaseAccepted && bossTransitionVfxReleased,
             "integrated_vertical_slice_tests_greatsword_earthbreaker_and_two_boss_phase_transitions");
+        Check(campaignChoicePresented && campaignChoiceRecorded &&
+            campaignChoiceAftermathPresented && campaignChoiceDialogueClosed &&
+            campaignChoiceLandmarkApplied,
+            "integrated_campaign_choice_flows_through_alen_dialogue_and_updates_verdant_landmark");
         Check(sceneReleased,
             "gameplay_vertical_slice_releases_player_hud_population_navigation_and_region_nodes");
         return sliceAccepted && sceneReleased;
