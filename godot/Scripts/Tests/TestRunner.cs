@@ -6421,7 +6421,7 @@ public partial class TestRunner : Node
         WorldObjectSnapshot persistentBefore = persistent.Capture();
         string musicBefore = AudioManager.Instance.CurrentMusicState;
         int maxFpsBefore = Engine.MaxFps;
-        float timeScaleBefore = Engine.TimeScale;
+        double timeScaleBefore = Engine.TimeScale;
         bool pausedBefore = GetTree().Paused;
         EchoesOfTheRift.GameplayController? gameplay = null;
         (ulong Id, string Type, string Name, string Parent, ulong ParentId, string Owner, ulong OwnerId, string Path)[] gameplayNodeAudit = [];
