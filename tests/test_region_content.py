@@ -392,6 +392,12 @@ class RegionContentTests(unittest.TestCase):
         end = world_builder.index("private void Fail(string reason)", start)
         release_helper = world_builder[start:end]
         self.assertNotIn("ReleaseImportedChildrenDeepestFirst", release_helper)
+        self.assertIn("SceneTree? tree = importedRoot.IsInsideTree() ? importedRoot.GetTree() : null;", release_helper)
+        self.assertLess(
+            release_helper.index("SceneTree? tree = importedRoot.IsInsideTree()"),
+            release_helper.index("importedRoot.QueueFree();"))
+        self.assertIn("ownerCanRunDeferredSweep", release_helper)
+        self.assertIn("canScheduleSweep && tree is not null", release_helper)
         self.assertIn("importedRoot.QueueFree();", release_helper)
         self.assertIn("importedRoot.IsQueuedForDeletion()", release_helper)
         self.assertIn("tree.CreateTimer(.05)", release_helper)
