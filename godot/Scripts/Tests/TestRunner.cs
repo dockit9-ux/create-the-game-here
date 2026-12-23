@@ -6438,6 +6438,11 @@ public partial class TestRunner : Node
         bool sceneReleased = true;
         bool transformationCommitted = false;
         bool meleeAttackLanded = false;
+        bool secondWeaponAttackLanded = false;
+        bool earthbreakerDamagedBoss = false;
+        bool bossSecondPhaseAccepted = false;
+        bool bossThirdPhaseAccepted = false;
+        bool bossTransitionVfxReleased = false;
         bool npcDialogueOpenedAndClosed = false;
         bool merchantShopOpenedAndClosed = false;
 
@@ -6732,6 +6737,205 @@ public partial class TestRunner : Node
                     $"treePaused={GetTree().Paused}; timeScale={Engine.TimeScale:0.00}; " +
                     $"attackLanded={meleeAttackLanded}.");
 
+                // Prove a second, mechanically distinct weapon uses the production
+                // state machine. The greatsword must land its wider sweep against an
+                // original imported enemy after the previous spear recovery finishes.
+                bool secondWeaponAttackStarted = false;
+                bool secondWeaponTargetInWindow = false;
+                float secondWeaponHealthBefore = 0f;
+                float secondWeaponHealthAfter = 0f;
+                float secondWeaponDistance = -1f;
+                GameCatalog.Weapons.TryGetValue("weapon.greatsword", out WeaponDefinition? greatsword);
+                Actors.EnemyCharacter? secondWeaponTarget = FindDescendants<Actors.EnemyCharacter>(activeWorld)
+                    .Where(enemy => !enemy.IsBoss && enemy.IsAlive && enemy != combatTarget)
+                    .OrderByDescending(enemy => enemy.MaxHealth)
+                    .FirstOrDefault() ?? combatTarget;
+                if (combat is not null && greatsword is not null &&
+                    secondWeaponTarget is not null && GodotObject.IsInstanceValid(secondWeaponTarget) &&
+                    secondWeaponTarget.IsAlive)
+                {
+                    GetTree().Paused = false;
+                    Engine.TimeScale = 1f;
+                    for (int frame = 0; frame < 180 && !combat.IsAttackIdle; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                    state.EquippedWeapon = greatsword.Id;
+                    secondWeaponTarget.AddToGroup("enemies");
+                    secondWeaponTarget.SetTarget(null);
+                    secondWeaponTarget.SetProcess(false);
+                    secondWeaponTarget.SetPhysicsProcess(false);
+
+                    Vector3 greatswordForward = -player.GlobalBasis.Z;
+                    player.LookAt(player.GlobalPosition + greatswordForward, Vector3.Up);
+                    greatswordForward = -player.GlobalBasis.Z;
+                    secondWeaponTarget.GlobalPosition =
+                        player.GlobalPosition + greatswordForward * 1.05f;
+                    secondWeaponTarget.Velocity = Vector3.Zero;
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    secondWeaponTarget.GlobalPosition =
+                        player.GlobalPosition + greatswordForward * 1.05f;
+                    secondWeaponDistance = player.GlobalPosition.DistanceTo(
+                        secondWeaponTarget.GlobalPosition);
+                    secondWeaponTargetInWindow = CombatController.IsWithinAttackWindow(
+                        secondWeaponTarget.GlobalPosition,
+                        player.GlobalPosition,
+                        greatswordForward,
+                        greatsword.AttackReach,
+                        greatsword.AttackRadius,
+                        radialPulse: false,
+                        wideGreatswordSweep: true,
+                        spearThrust: false);
+                    secondWeaponHealthBefore = secondWeaponTarget.Health;
+                    secondWeaponAttackStarted = combat.StartAttack(heavy: false);
+                    for (int frame = 0; frame < 150 &&
+                         GodotObject.IsInstanceValid(secondWeaponTarget) &&
+                         secondWeaponTarget.Health >= secondWeaponHealthBefore - .001f; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    secondWeaponHealthAfter = GodotObject.IsInstanceValid(secondWeaponTarget)
+                        ? secondWeaponTarget.Health
+                        : 0f;
+                    secondWeaponAttackLanded = secondWeaponAttackStarted &&
+                        secondWeaponTargetInWindow &&
+                        GodotObject.IsInstanceValid(secondWeaponTarget) &&
+                        secondWeaponHealthAfter < secondWeaponHealthBefore - .001f;
+                }
+                GD.Print($"[EOTR][VERTICAL_SLICE_GREAT_SWORD] weapon={greatsword?.Id ?? "missing"}; " +
+                    $"target={secondWeaponTarget?.ArchetypeId ?? "missing"}; " +
+                    $"targetInWindow={secondWeaponTargetInWindow}; distance={secondWeaponDistance:0.00}; " +
+                    $"attackStarted={secondWeaponAttackStarted}; " +
+                    $"health={secondWeaponHealthBefore:0.0}->{secondWeaponHealthAfter:0.0}; " +
+                    $"accepted={secondWeaponAttackLanded}.");
+
+                // Exercise the production Earthbreaker area query against the
+                // original Verdant Guardian, then cross both authored health
+                // thresholds and verify their actual animated phase VFX roots.
+                Actors.BossCharacter? verdantGuardian = FindDescendants<Actors.BossCharacter>(activeWorld)
+                    .FirstOrDefault(boss => boss.BossId == "boss.verdant_guardian" &&
+                        boss.IsAlive && boss.CurrentPhase == 1);
+                bool earthbreakerCast = false;
+                bool guardianInShockwave = false;
+                float energyBeforeEarthbreaker = 0f;
+                float energyAfterEarthbreaker = 0f;
+                float guardianHealthBeforeEarthbreaker = 0f;
+                float guardianHealthAfterEarthbreaker = 0f;
+                float guardianShockwaveDistance = -1f;
+                float bossSecondHealthFraction = 0f;
+                float bossThirdHealthFraction = 0f;
+                bool secondPhaseVfxComplete = false;
+                bool thirdPhaseVfxComplete = false;
+                Node? secondTransitionRoot = null;
+                Node? finalTransitionRoot = null;
+
+                if (combat is not null && verdantGuardian is not null &&
+                    verdantGuardian.IsInsideTree() &&
+                    GameCatalog.Abilities.TryGetValue("earthbreaker", out AbilityDefinition? earthbreaker))
+                {
+                    GetTree().Paused = false;
+                    Engine.TimeScale = 1f;
+                    for (int frame = 0; frame < 180 && !combat.IsAttackIdle; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                    verdantGuardian.SetTarget(player);
+                    verdantGuardian.SetProcess(false);
+                    verdantGuardian.SetPhysicsProcess(false);
+                    state.Energy = state.MaxEnergy;
+
+                    Vector3 earthbreakerForward = -player.GlobalBasis.Z;
+                    player.LookAt(player.GlobalPosition + earthbreakerForward, Vector3.Up);
+                    earthbreakerForward = -player.GlobalBasis.Z;
+                    verdantGuardian.GlobalPosition =
+                        player.GlobalPosition + earthbreakerForward * 4.2f;
+                    verdantGuardian.Velocity = Vector3.Zero;
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    verdantGuardian.GlobalPosition =
+                        player.GlobalPosition + earthbreakerForward * 4.2f;
+
+                    Vector3 shockwaveCenter =
+                        player.GlobalPosition + earthbreakerForward * earthbreaker.ForwardOffset;
+                    shockwaveCenter.Y =
+                        player.GlobalPosition.Y + AbilityTuning.GroundShockwaveHeightOffset;
+                    guardianShockwaveDistance =
+                        verdantGuardian.GlobalPosition.DistanceTo(shockwaveCenter);
+                    guardianInShockwave = verdantGuardian.IsInGroup("enemies") &&
+                        guardianShockwaveDistance <= earthbreaker.Radius;
+                    energyBeforeEarthbreaker = state.Energy;
+                    guardianHealthBeforeEarthbreaker = verdantGuardian.Health;
+                    earthbreakerCast = combat.CastAbility("earthbreaker");
+                    energyAfterEarthbreaker = state.Energy;
+                    guardianHealthAfterEarthbreaker = verdantGuardian.Health;
+                    earthbreakerDamagedBoss = earthbreakerCast &&
+                        guardianInShockwave &&
+                        energyAfterEarthbreaker < energyBeforeEarthbreaker &&
+                        guardianHealthAfterEarthbreaker < guardianHealthBeforeEarthbreaker;
+
+                    float secondThreshold =
+                        verdantGuardian.Definition?.SecondPhaseThreshold ?? .68f;
+                    float secondTargetFraction = Math.Clamp(secondThreshold - .05f, .1f, .9f);
+                    float damageToSecondPhase = Math.Max(
+                        0f, verdantGuardian.Health -
+                        verdantGuardian.MaxHealth * secondTargetFraction) + .25f;
+                    verdantGuardian.TakeDamage(damageToSecondPhase, player.GlobalPosition);
+                    bossSecondHealthFraction = verdantGuardian.HealthFraction;
+                    secondTransitionRoot = GetTree().Root.FindChild(
+                        "BossSecondPhaseTransition", true, false);
+                    secondPhaseVfxComplete = secondTransitionRoot is not null &&
+                        FindDescendants<MeshInstance3D>(secondTransitionRoot)
+                            .Any(mesh => mesh.Name == "PhaseWavePrimaryRing" && mesh.Mesh is TorusMesh) &&
+                        FindDescendants<GpuParticles3D>(secondTransitionRoot)
+                            .Any(particles => particles.Name == "PhaseRiftSparkBurst");
+                    bossSecondPhaseAccepted = verdantGuardian.CurrentPhase == 2 &&
+                        !verdantGuardian.IsDefeated && verdantGuardian.Health > 0f &&
+                        secondPhaseVfxComplete;
+
+                    float finalThreshold =
+                        verdantGuardian.Definition?.FinalPhaseThreshold ?? .32f;
+                    float finalTargetFraction = Math.Clamp(finalThreshold - .04f, .05f, .85f);
+                    float damageToThirdPhase = Math.Max(
+                        0f, verdantGuardian.Health -
+                        verdantGuardian.MaxHealth * finalTargetFraction) + .25f;
+                    verdantGuardian.TakeDamage(damageToThirdPhase, player.GlobalPosition);
+                    bossThirdHealthFraction = verdantGuardian.HealthFraction;
+                    finalTransitionRoot = GetTree().Root.FindChild(
+                        "BossFinalPhaseTransition", true, false);
+                    thirdPhaseVfxComplete = finalTransitionRoot is not null &&
+                        FindDescendants<MeshInstance3D>(finalTransitionRoot)
+                            .Any(mesh => mesh.Name == "PhaseWavePrimaryRing" && mesh.Mesh is TorusMesh) &&
+                        FindDescendants<GpuParticles3D>(finalTransitionRoot)
+                            .Any(particles => particles.Name == "PhaseRiftSparkBurst");
+                    bossThirdPhaseAccepted = verdantGuardian.CurrentPhase == 3 &&
+                        !verdantGuardian.IsDefeated && verdantGuardian.Health > 0f &&
+                        thirdPhaseVfxComplete;
+                }
+
+                GD.Print($"[EOTR][VERTICAL_SLICE_EARTHBREAKER] ability=earthbreaker; " +
+                    $"cast={earthbreakerCast}; inGroup={verdantGuardian?.IsInGroup("enemies") ?? false}; " +
+                    $"inArea={guardianInShockwave}; distance={guardianShockwaveDistance:0.00}; " +
+                    $"energy={energyBeforeEarthbreaker:0.0}->{energyAfterEarthbreaker:0.0}; " +
+                    $"bossHealth={guardianHealthBeforeEarthbreaker:0.0}->{guardianHealthAfterEarthbreaker:0.0}; " +
+                    $"accepted={earthbreakerDamagedBoss}.");
+                GD.Print($"[EOTR][VERTICAL_SLICE_BOSS_PHASES] boss={verdantGuardian?.BossId ?? "missing"}; " +
+                    $"phase={verdantGuardian?.CurrentPhase ?? 0}; " +
+                    $"phase2Health={bossSecondHealthFraction:P1}; phase2Vfx={secondPhaseVfxComplete}; " +
+                    $"phase2Accepted={bossSecondPhaseAccepted}; " +
+                    $"phase3Health={bossThirdHealthFraction:P1}; phase3Vfx={thirdPhaseVfxComplete}; " +
+                    $"phase3Accepted={bossThirdPhaseAccepted}.");
+
+                // Both phase effects are short-lived and must release their
+                // temporary nodes before this smoke test exits its owning scene.
+                for (int frame = 0; frame < 120; frame++)
+                {
+                    bool secondAlive = secondTransitionRoot is not null &&
+                        GodotObject.IsInstanceValid(secondTransitionRoot);
+                    bool finalAlive = finalTransitionRoot is not null &&
+                        GodotObject.IsInstanceValid(finalTransitionRoot);
+                    if (!secondAlive && !finalAlive)
+                        break;
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                }
+                bossTransitionVfxReleased =
+                    (secondTransitionRoot is null || !GodotObject.IsInstanceValid(secondTransitionRoot)) &&
+                    (finalTransitionRoot is null || !GodotObject.IsInstanceValid(finalTransitionRoot));
+
                 // Open the first real imported NPC dialogue session, prove its
                 // pause-safe presentation is active, then close and restore gameplay.
                 NpcDialogueController? dialogueNpc = FindDescendants<NpcDialogueController>(activeWorld)
@@ -6775,8 +6979,10 @@ public partial class TestRunner : Node
             }
 
             bool gameplayLoopAccepted = transformationCommitted &&
-                meleeAttackLanded && npcDialogueOpenedAndClosed &&
-                merchantShopOpenedAndClosed;
+                meleeAttackLanded && secondWeaponAttackLanded &&
+                earthbreakerDamagedBoss && bossSecondPhaseAccepted &&
+                bossThirdPhaseAccepted && bossTransitionVfxReleased &&
+                npcDialogueOpenedAndClosed && merchantShopOpenedAndClosed;
             sceneReady &= gameplayLoopAccepted;
 
             if (gameplay is not null)
@@ -6803,7 +7009,10 @@ public partial class TestRunner : Node
                 $"npcs={npcCount}; shopkeepers={shopkeeperCount}; " +
                 $"interactables={interactableCount}; mobileControls={mobileControls is not null}; " +
                 $"music={AudioManager.Instance.CurrentMusicState}; " +
-                $"transform={transformationCommitted}; meleeHit={meleeAttackLanded}; " +
+                $"transform={transformationCommitted}; spearHit={meleeAttackLanded}; " +
+                $"greatswordHit={secondWeaponAttackLanded}; earthbreaker={earthbreakerDamagedBoss}; " +
+                $"bossPhase2={bossSecondPhaseAccepted}; bossPhase3={bossThirdPhaseAccepted}; " +
+                $"bossFxReleased={bossTransitionVfxReleased}; " +
                 $"dialogue={npcDialogueOpenedAndClosed}; shop={merchantShopOpenedAndClosed}; " +
                 $"accepted={sceneReady}.");
             sliceAccepted = sceneReady;
@@ -6856,6 +7065,9 @@ public partial class TestRunner : Node
         Check(transformationCommitted && meleeAttackLanded &&
             npcDialogueOpenedAndClosed && merchantShopOpenedAndClosed,
             "integrated_vertical_slice_completes_transform_melee_hit_npc_dialogue_and_merchant_shop_loops");
+        Check(secondWeaponAttackLanded && earthbreakerDamagedBoss &&
+            bossSecondPhaseAccepted && bossThirdPhaseAccepted && bossTransitionVfxReleased,
+            "integrated_vertical_slice_tests_greatsword_earthbreaker_and_two_boss_phase_transitions");
         Check(sceneReleased,
             "gameplay_vertical_slice_releases_player_hud_population_navigation_and_region_nodes");
         return sliceAccepted && sceneReleased;
