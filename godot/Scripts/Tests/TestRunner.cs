@@ -6998,26 +6998,16 @@ public partial class TestRunner : Node
                 Node? alenDialogueLayer = alenDialogueOpened
                     ? GetTree().Root.FindChild("NpcDialogueLayer", true, false)
                     : null;
-                bool promiseSelected = false;
-
-                if (alenDialogueLayer is not null)
-                {
-                    Button? promiseButton = FindDescendants<Button>(alenDialogueLayer)
-                        .FirstOrDefault(button =>
-                            button.Name == "DialogueChoice_alen_promise" && button.Visible);
-                    if (promiseButton is not null)
-                    {
-                        promiseButton.EmitSignal(BaseButton.SignalName.Pressed);
-                        promiseSelected = true;
-                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-                    }
-                }
-
+                // A completed chapter quest deliberately shows the NPC's
+                // authored completion dialogue before offering its permanent
+                // campaign decision. Advance that real dialogue sequence rather
+                // than replaying the first-encounter quest promise node.
+                bool completionDialogueAdvanced = false;
                 const string preserveButtonName =
                     "CampaignChoice_choice.verdant.root_memory_preserve_roots";
-                if (alenDialogueLayer is not null && promiseSelected)
+                if (alenDialogueLayer is not null && alenDialogueOpened)
                 {
-                    for (int frame = 0; frame < 16; frame++)
+                    for (int frame = 0; frame < 24; frame++)
                     {
                         Button? preserveButton = FindDescendants<Button>(alenDialogueLayer)
                             .FirstOrDefault(button =>
@@ -7037,6 +7027,7 @@ public partial class TestRunner : Node
                             break;
 
                         continueButton.EmitSignal(BaseButton.SignalName.Pressed);
+                        completionDialogueAdvanced = true;
                         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                     }
                 }
@@ -7084,7 +7075,7 @@ public partial class TestRunner : Node
 
                 GD.Print($"[EOTR][VERTICAL_SLICE_CAMPAIGN_CHOICE] npc={alen?.NpcId ?? "missing"}; " +
                     $"canInteract={alenCanInteract}; opened={alenDialogueOpened}; " +
-                    $"promiseSelected={promiseSelected}; presented={campaignChoicePresented}; " +
+                    $"completionDialogueAdvanced={completionDialogueAdvanced}; presented={campaignChoicePresented}; " +
                     $"recorded={campaignChoiceRecorded}; aftermath={campaignChoiceAftermathPresented}; " +
                     $"dialogueClosed={campaignChoiceDialogueClosed}; " +
                     $"landmark={campaignChoiceLandmarkApplied}; paused={GetTree().Paused}.");
