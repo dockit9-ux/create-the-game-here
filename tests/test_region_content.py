@@ -375,6 +375,8 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("node is MeshInstance3D || node is StaticBody3D", normalize)
         self.assertIn("nestedCollisionBodies", normalize)
         self.assertIn("hierarchyPreserved=True", normalize)
+        self.assertIn("minimumResidentGeometry = _region.Id == \"verdant_reach\" ? 3 : 2", world_builder)
+        self.assertIn("RegionSceneCatalog.HasSpatialChunks(_region.Id)", world_builder)
         self.assertNotIn("Reparent(", normalize)
         self.assertNotIn(".Owner =", normalize)
         self.assertNotIn(".Owner =", normalize)
@@ -584,6 +586,7 @@ class RegionContentTests(unittest.TestCase):
             method.index("WorldBuilder.ValidateImportedArtHierarchy(spatial)"),
             method.index("AttachImportedFixtureForPhysics(runtimeInstance)"))
         self.assertIn("validatedLeaves >= 3", method)
+        self.assertIn("minimumResidentGeometry = streamedLod0Expected ? 2 : 3", method)
 
     def test_off_tree_player_scene_dependency_fixture_is_freed_without_scene_tree_queue(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
