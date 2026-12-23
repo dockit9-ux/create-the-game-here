@@ -5017,6 +5017,9 @@ public partial class TestRunner : Node
         {
             try
             {
+                int normalizedLeaves = runtimeInstance is Node3D spatial
+                    ? WorldBuilder.NormalizeImportedArtHierarchy(spatial)
+                    : 0;
                 await AttachImportedFixtureForPhysics(runtimeInstance);
                 collisionBodiesIndependentOfHiddenMeshes =
                     FindDescendants<StaticBody3D>(runtimeInstance).All(body =>
@@ -5033,7 +5036,8 @@ public partial class TestRunner : Node
             }
             finally
             {
-                runtimeHierarchyReleased = await ReleaseAttachedImportedFixture(runtimeInstance);
+                runtimeHierarchyReleased = await ReleaseAttachedImportedFixture(runtimeInstance) &&
+                    normalizedLeaves >= 3;
             }
         }
 
@@ -5801,6 +5805,7 @@ public partial class TestRunner : Node
             }
 
             ulong artRootInstanceId = artRoot.GetInstanceId();
+            int normalizedLeaves = WorldBuilder.NormalizeImportedArtHierarchy(artRoot);
             var host = new Node3D
             {
                 Name = "NavigationRegionAcceptance_" + region.Id
@@ -5826,7 +5831,10 @@ public partial class TestRunner : Node
                 string.IsNullOrWhiteSpace(builder.Failure); frame++)
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
-            bool accepted = builder.IsReady && builder.PolygonCount > 0;
+            bool accepted = builder.IsReady && builder.PolygonCount > 0 &&
+                normalizedLeaves >= 3;
+            Check(normalizedLeaves >= 3,
+                $"authored_region_art_hierarchy_normalized_before_tree_entry_{region.Id}");
             bool navigationSourceReferencesReleased = builder.HasReleasedSourceReferences;
             Check(navigationSourceReferencesReleased,
                 $"regional_navigation_builder_releases_imported_source_references_{region.Id}");
