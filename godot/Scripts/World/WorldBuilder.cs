@@ -1057,22 +1057,19 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             .Select(node => node.GetInstanceId())
             .ToArray();
 
-        // The imported FBX scene is the single ownership boundary. Detach and
-        // synchronously free that root so Godot destroys all nested imported
-        // branches through its native parent-owned destructor. Do not manually
-        // RemoveChild/Free individual FBX children: some imported sub-scene nodes
-        // have importer-owned name-table entries that make per-child removal
-        // invalid and can leave the mesh/collision node orphaned.
-        if (importedRoot.GetParent() is Node parent)
-            parent.RemoveChild(importedRoot);
+        // Imported FBX scenes contain importer-owned nested branches. In Godot 4.8,
+        // synchronously detaching/freeing the root can leave direct MeshInstance and
+        // terrain-collision descendants orphaned, while removing individual children
+        // can corrupt the native child-name table. Queue the complete imported root
+        // as one parent-owned scene; Godot then destroys the whole imported hierarchy
+        // in its normal safe scene-tree deletion pass.
         if (!importedRoot.IsQueuedForDeletion())
-            importedRoot.Free();
+            importedRoot.QueueFree();
 
-        int remainingDescendants = descendantIds.Count(GodotObject.IsInstanceIdValid);
-        bool rootReleased = !GodotObject.IsInstanceIdValid(rootId);
+        bool rootQueued = importedRoot.IsQueuedForDeletion();
         GD.Print($"[EOTR][WORLD_RELEASE] descendants={descendantIds.Length}; " +
-            $"remaining={remainingDescendants}; rootReleased={rootReleased}.");
-        return remainingDescendants == 0 && rootReleased;
+            $"rootQueued={rootQueued}; parentOwned={importedRoot.GetParent() == expectedParent}.");
+        return rootQueued;
     }
 
     private void Fail(string reason)
