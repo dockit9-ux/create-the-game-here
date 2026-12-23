@@ -367,7 +367,9 @@ class RegionContentTests(unittest.TestCase):
         normalize_end = world_builder.index("public static bool ReleaseImportedArtHierarchy(", normalize_start)
         normalize = world_builder[normalize_start:normalize_end]
         self.assertIn("node is MeshInstance3D || node is StaticBody3D", normalize)
+        self.assertIn("descendant.Owner = null;", normalize)
         self.assertIn("leaf.Reparent(importedRoot, keepGlobalTransform: false)", normalize)
+        self.assertIn("leaf.GetParent() != importedRoot", normalize)
         self.assertIn("TryGetTransformRelativeToRoot", normalize)
         self.assertIn("spatial.Transform = localTransform;", normalize)
         self.assertIn("descendant.Owner = importedRoot;", normalize)
