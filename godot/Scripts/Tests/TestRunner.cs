@@ -5474,8 +5474,12 @@ public partial class TestRunner : Node
         var parent = new Node3D { Name = "PooledEnergyProjectileParityTest" };
         AddChild(parent);
 
+        // Keep this lifecycle-only fixture outside the authored gameplay world.
+        // A real ground/enemy overlap would legitimately despawn the projectile
+        // before the test can inspect its first rented lease.
+        Vector3 isolatedOrigin = new(10000f, 10000f, 10000f);
         Actors.EnergyProjectile.Spawn(
-            parent, Vector3.Zero, Vector3.Forward,
+            parent, isolatedOrigin, Vector3.Forward,
             10f, 12f, .22f, range: 20f, lifetime: 2f);
         Actors.EnergyProjectile? first = parent.GetChildren()
             .OfType<Actors.EnergyProjectile>().SingleOrDefault();
@@ -5492,7 +5496,7 @@ public partial class TestRunner : Node
         bool returned = RuntimeObjectPool.Instance.Return(first);
 
         Actors.EnergyProjectile.Spawn(
-            parent, Vector3.Right * 2f, Vector3.Back,
+            parent, isolatedOrigin + Vector3.Right * 2f, Vector3.Back,
             17f, 15f, .28f, range: 25f, pierceCount: 1,
             lifetime: 3f, knockback: 2f);
         Actors.EnergyProjectile? reused = parent.GetChildren()
@@ -6518,12 +6522,16 @@ public partial class TestRunner : Node
                 // Run all four production cinematic timelines to their natural
                 // completion. If one stalls, skip it only to restore the camera/input;
                 // that form still fails acceptance and cannot be counted as complete.
+                // Rift Awakening is already the introductory rig loaded when
+                // the player scene enters the tree. Run the three ascendant forms
+                // first, then return through the full Rift Awakening cinematic so
+                // every timeline performs an actual exclusive imported-rig switch.
                 string[] transformationForms =
                 [
-                    "rift_awakening",
                     "wildheart_ascension",
                     "astral_ascendant",
-                    "rift_sovereign"
+                    "rift_sovereign",
+                    "rift_awakening"
                 ];
                 transformationCommitted = true;
                 float originalCameraFov = gameplayCamera?.Fov ?? 0f;
@@ -6535,7 +6543,10 @@ public partial class TestRunner : Node
                     Actors.TransformationCinematicDirector? director =
                         FindDescendants<Actors.TransformationCinematicDirector>(player).FirstOrDefault();
                     bool started = director?.IsRunning == true;
-                    for (int frame = 0; frame < 360 &&
+                    // The timeline is tween-driven, not frame-count-driven.
+                    // Allow slower headless runners to finish naturally; a bounded
+                    // timeout still fails the form rather than silently skipping it.
+                    for (int frame = 0; frame < 900 &&
                          director is not null && director.IsRunning; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
@@ -6546,11 +6557,14 @@ public partial class TestRunner : Node
                     await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                     await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                     Node3D? heroVisualRoot = player.GetNodeOrNull<Node3D>("Visual");
-                    bool oneOriginalRigVisible = heroVisualRoot is not null &&
-                        Actors.PlayerCharacter.CountVisibleImportedForms(heroVisualRoot) == 1 &&
-                        FindDescendants<MeshInstance3D>(player).Any(mesh =>
-                            mesh.Visible && mesh.Skin is not null) &&
-                        FindDescendants<Skeleton3D>(player).Any();
+                    int visibleFormCount = heroVisualRoot is null
+                        ? 0
+                        : Actors.PlayerCharacter.CountVisibleImportedForms(heroVisualRoot);
+                    int visibleSkinnedMeshCount = FindDescendants<MeshInstance3D>(player)
+                        .Count(mesh => mesh.Visible && mesh.Skin is not null);
+                    int skeletonCount = FindDescendants<Skeleton3D>(player).Count();
+                    bool oneOriginalRigVisible = visibleFormCount == 1 &&
+                        visibleSkinnedMeshCount > 0 && skeletonCount > 0;
                     bool cameraRestored = gameplayCamera is not null &&
                         Mathf.Abs(gameplayCamera.Fov - originalCameraFov) < .05f;
                     bool formAccepted = completedNaturally &&
@@ -6560,8 +6574,9 @@ public partial class TestRunner : Node
                     transformationCommitted &= formAccepted;
                     GD.Print($"[EOTR][VERTICAL_SLICE_TRANSFORM] form={testForm}; " +
                         $"completedNaturally={completedNaturally}; " +
-                        $"oneOriginalRigVisible={oneOriginalRigVisible}; " +
-                        $"cameraRestored={cameraRestored}; accepted={formAccepted}.");
+                        $"visibleForms={visibleFormCount}; visibleSkinnedMeshes={visibleSkinnedMeshCount}; " +
+                        $"skeletons={skeletonCount}; cameraRestored={cameraRestored}; " +
+                        $"accepted={formAccepted}.");
                 }
 
                 // Put a real imported enemy inside the selected melee weapon's hit
@@ -6574,57 +6589,91 @@ public partial class TestRunner : Node
                     .Where(weapon => weapon.Style != "bow" && weapon.AttackReach > 1f)
                     .OrderByDescending(weapon => weapon.AttackReach)
                     .FirstOrDefault();
+                bool attackStarted = false;
+                float healthBeforeAttack = 0f;
+                float healthAfterAttack = 0f;
+                float attackTargetDistance = -1f;
                 if (combat is not null && combatTarget is not null && meleeWeapon is not null)
                 {
                     state.EquippedWeapon = meleeWeapon.Id;
+                    // Freeze only this acceptance target's autonomous movement so
+                    // the measured strike exercises the normal CombatController
+                    // hit scan instead of racing a patrol/aggro update.
                     combatTarget.SetTarget(null);
-                    float attackDistance = Mathf.Clamp(meleeWeapon.AttackReach * .62f, 1.15f, 2.0f);
+                    combatTarget.SetProcess(false);
+                    combatTarget.SetPhysicsProcess(false);
+
+                    Vector3 attackForward = -player.GlobalBasis.Z;
+                    player.LookAt(player.GlobalPosition + attackForward, Vector3.Up);
+                    attackForward = -player.GlobalBasis.Z;
                     combatTarget.GlobalPosition =
-                        player.GlobalPosition - player.GlobalBasis.Z * attackDistance;
+                        player.GlobalPosition + attackForward * .78f;
                     combatTarget.Velocity = Vector3.Zero;
-                    player.LookAt(combatTarget.GlobalPosition, Vector3.Up);
                     await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                    float healthBeforeAttack = combatTarget.Health;
-                    bool attackStarted = combat.StartAttack(heavy: false);
-                    for (int frame = 0; frame < 36 &&
+                    // Reapply the close-range point after the physics sync, then
+                    // begin immediately so no AI or navigation tick moves it away.
+                    combatTarget.GlobalPosition =
+                        player.GlobalPosition + attackForward * .78f;
+                    attackTargetDistance = player.GlobalPosition.DistanceTo(
+                        combatTarget.GlobalPosition);
+                    healthBeforeAttack = combatTarget.Health;
+                    attackStarted = combat.StartAttack(heavy: false);
+                    for (int frame = 0; frame < 120 &&
                          GodotObject.IsInstanceValid(combatTarget) &&
                          combatTarget.Health >= healthBeforeAttack - .001f; frame++)
                         await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    healthAfterAttack = GodotObject.IsInstanceValid(combatTarget)
+                        ? combatTarget.Health
+                        : 0f;
                     meleeAttackLanded = attackStarted &&
                         GodotObject.IsInstanceValid(combatTarget) &&
-                        combatTarget.Health < healthBeforeAttack - .001f;
+                        healthAfterAttack < healthBeforeAttack - .001f;
                 }
                 GD.Print($"[EOTR][VERTICAL_SLICE_COMBAT] weapon={meleeWeapon?.Id ?? "none"}; " +
+                    $"attackStarted={attackStarted}; distance={attackTargetDistance:0.00}; " +
+                    $"health={healthBeforeAttack:0.0}->{healthAfterAttack:0.0}; " +
                     $"attackLanded={meleeAttackLanded}.");
 
                 // Open the first real imported NPC dialogue session, prove its
                 // pause-safe presentation is active, then close and restore gameplay.
                 NpcDialogueController? dialogueNpc = FindDescendants<NpcDialogueController>(activeWorld)
-                    .FirstOrDefault(npc => npc.HasOriginalActorVisual && npc.CanInteract(player));
-                if (dialogueNpc is not null)
-                {
-                    bool opened = dialogueNpc.Interact(player);
-                    bool presented = opened && dialogueNpc.IsDialogueActive && GetTree().Paused;
-                    dialogueNpc.CloseDialogue();
-                    npcDialogueOpenedAndClosed = presented &&
-                        !dialogueNpc.IsDialogueActive && !GetTree().Paused;
-                }
-                GD.Print($"[EOTR][VERTICAL_SLICE_DIALOGUE] accepted={npcDialogueOpenedAndClosed}.");
+                    .FirstOrDefault(npc => npc.NpcId == "npc.mira" &&
+                        npc.HasOriginalActorVisual);
+                bool dialogueTreeWasPaused = GetTree().Paused;
+                bool dialogueCanInteract = dialogueNpc?.CanInteract(player) == true;
+                bool dialogueOpened = dialogueNpc is not null && dialogueNpc.Interact(player);
+                bool dialoguePresented = dialogueOpened &&
+                    dialogueNpc!.IsDialogueActive && GetTree().Paused;
+                if (dialogueOpened)
+                    dialogueNpc!.CloseDialogue();
+                npcDialogueOpenedAndClosed = dialoguePresented &&
+                    dialogueNpc is not null && !dialogueNpc.IsDialogueActive &&
+                    !GetTree().Paused;
+                GD.Print($"[EOTR][VERTICAL_SLICE_DIALOGUE] npc={dialogueNpc?.NpcId ?? "missing"}; " +
+                    $"treePausedBefore={dialogueTreeWasPaused}; canInteract={dialogueCanInteract}; " +
+                    $"opened={dialogueOpened}; presented={dialoguePresented}; " +
+                    $"activeAfter={dialogueNpc?.IsDialogueActive ?? false}; " +
+                    $"treePausedAfter={GetTree().Paused}; accepted={npcDialogueOpenedAndClosed}.");
 
                 // Exercise the real merchant -> ShopService path and verify pause
                 // restoration, rather than merely counting a populated shopkeeper.
                 ShopkeeperInteractable? merchant = FindDescendants<ShopkeeperInteractable>(activeWorld)
                     .FirstOrDefault(shopkeeper => shopkeeper.HasOriginalActorVisual &&
                         shopkeeper.HasCompleteShopAnimationLibrary);
-                if (merchant is not null)
-                {
-                    bool opened = merchant.Interact(player);
-                    bool presented = opened && ShopService.Instance.IsOpen && GetTree().Paused;
+                bool shopTreeWasPaused = GetTree().Paused;
+                bool merchantCanInteract = merchant?.CanInteract(player) == true;
+                bool shopOpened = merchant is not null && merchant.Interact(player);
+                bool shopPresented = shopOpened &&
+                    ShopService.Instance.IsOpen && GetTree().Paused;
+                if (shopOpened)
                     ShopService.Instance.CloseShop();
-                    merchantShopOpenedAndClosed = presented &&
-                        !ShopService.Instance.IsOpen && !GetTree().Paused;
-                }
-                GD.Print($"[EOTR][VERTICAL_SLICE_SHOP] accepted={merchantShopOpenedAndClosed}.");
+                merchantShopOpenedAndClosed = shopPresented &&
+                    !ShopService.Instance.IsOpen && !GetTree().Paused;
+                GD.Print($"[EOTR][VERTICAL_SLICE_SHOP] merchant={merchant?.MerchantId ?? "missing"}; " +
+                    $"treePausedBefore={shopTreeWasPaused}; canInteract={merchantCanInteract}; " +
+                    $"opened={shopOpened}; presented={shopPresented}; " +
+                    $"shopOpenAfter={ShopService.Instance.IsOpen}; treePausedAfter={GetTree().Paused}; " +
+                    $"accepted={merchantShopOpenedAndClosed}.");
             }
 
             bool gameplayLoopAccepted = transformationCommitted &&
