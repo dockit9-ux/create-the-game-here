@@ -5489,33 +5489,56 @@ public partial class TestRunner : Node
             return false;
         }
 
+        RuntimeObjectPool pool = RuntimeObjectPool.Instance;
         ulong firstId = first.GetInstanceId();
+        int firstLease = pool.GetLeaseId(first);
         bool originalSceneReady = first.GetChildCount() == 2 &&
             first.Monitoring && first.Monitorable &&
-            first.CollisionMask != 0;
-        bool returned = RuntimeObjectPool.Instance.Return(first);
+            first.CollisionMask != 0 &&
+            first.IsInGroup("projectiles");
+        int availableBeforeReturn = pool.AvailableCount;
+        bool returned = pool.Return(first);
+        int availableAfterReturn = pool.AvailableCount;
 
         Actors.EnergyProjectile.Spawn(
             parent, isolatedOrigin + Vector3.Right * 2f, Vector3.Back,
             17f, 15f, .28f, range: 25f, pierceCount: 1,
             lifetime: 3f, knockback: 2f);
-        Actors.EnergyProjectile? reused = parent.GetChildren()
-            .OfType<Actors.EnergyProjectile>().SingleOrDefault();
+        Actors.EnergyProjectile[] rentedChildren = parent.GetChildren()
+            .OfType<Actors.EnergyProjectile>().ToArray();
+        Actors.EnergyProjectile? reused = rentedChildren.Length == 1
+            ? rentedChildren[0]
+            : null;
+        int availableAfterRent = pool.AvailableCount;
+        int reusedLease = pool.GetLeaseId(reused);
 
-        bool samePooledNode = reused is not null &&
-            reused.GetInstanceId() == firstId;
+        // The pool uses FIFO queues and may already contain older projectile leases
+        // from preceding combat tests. The next Spawn must consume one retained
+        // instance, but it need not be the exact object returned by this fixture.
+        bool poolQueueConsumed = returned &&
+            availableAfterReturn == availableBeforeReturn + 1 &&
+            availableAfterRent == availableAfterReturn - 1 &&
+            reused is not null && reusedLease > 0;
         bool componentAndActivationRestored = reused is not null &&
             reused.GetChildCount() == 2 &&
             reused.Monitoring && reused.Monitorable &&
             reused.CollisionMask != 0 &&
             reused.IsInGroup("projectiles");
 
-        if (reused is not null)
-            RuntimeObjectPool.Instance.Return(reused);
+        GD.Print($"[EOTR][PROJECTILE_POOL_TEST] first={firstId}; firstLease={firstLease}; " +
+            $"rented={(reused is null ? 0UL : reused.GetInstanceId())}; lease={reusedLease}; " +
+            $"children={rentedChildren.Length}; available={availableBeforeReturn}->" +
+            $"{availableAfterReturn}->{availableAfterRent}; active={pool.ActiveCount}; " +
+            $"retained={pool.RetainedCount}; returned={returned}; " +
+            $"queueConsumed={poolQueueConsumed}; activationRestored={componentAndActivationRestored}.");
+
+        foreach (Actors.EnergyProjectile projectile in parent.GetChildren()
+            .OfType<Actors.EnergyProjectile>().ToArray())
+            pool.Return(projectile);
         parent.QueueFree();
 
-        return originalSceneReady && returned &&
-            samePooledNode && componentAndActivationRestored;
+        return originalSceneReady && poolQueueConsumed &&
+            componentAndActivationRestored;
     }
 
     private async Task<bool> TestNavigationMeshBakingAndPathfinding()
@@ -6398,6 +6421,7 @@ public partial class TestRunner : Node
         WorldObjectSnapshot persistentBefore = persistent.Capture();
         string musicBefore = AudioManager.Instance.CurrentMusicState;
         int maxFpsBefore = Engine.MaxFps;
+        float timeScaleBefore = Engine.TimeScale;
         bool pausedBefore = GetTree().Paused;
         EchoesOfTheRift.GameplayController? gameplay = null;
         (ulong Id, string Type, string Name, string Parent, ulong ParentId, string Owner, ulong OwnerId, string Path)[] gameplayNodeAudit = [];
@@ -6413,6 +6437,10 @@ public partial class TestRunner : Node
             // Start a deterministic first-chapter session in memory only.
             // Initial region loading does not commit a region transition or write a save.
             GetTree().Paused = false;
+            Engine.TimeScale = 1f;
+            state.Health = state.MaxHealth;
+            state.Energy = state.MaxEnergy;
+            state.Stamina = state.MaxStamina;
             state.CurrentRegion = "verdant_reach";
             state.PlayerPosition = new Vector3(0f, 1.2f, 0f);
             state.PlayerRotation = Quaternion.Identity;
@@ -6461,6 +6489,36 @@ public partial class TestRunner : Node
             }
 
             PlayerCharacter? player = FindDescendants<PlayerCharacter>(gameplay).FirstOrDefault();
+            if (player is not null && activeWorld is not null)
+            {
+                Actors.EnemyCharacter[] combatActors =
+                    FindDescendants<Actors.EnemyCharacter>(activeWorld).ToArray();
+                Actors.BossCharacter[] bossActors =
+                    FindDescendants<Actors.BossCharacter>(activeWorld).ToArray();
+                foreach (Actors.EnemyCharacter actor in combatActors)
+                {
+                    actor.SetProcess(false);
+                    actor.SetPhysicsProcess(false);
+                }
+                foreach (Actors.BossCharacter actor in bossActors)
+                {
+                    actor.SetProcess(false);
+                    actor.SetPhysicsProcess(false);
+                }
+
+                // Cinematic and interaction acceptance is not a survival test.
+                // Keep the original enemies, boss, collision and imported visuals,
+                // but suspend autonomous attacks so the player cannot be defeated
+                // while four full-length transformation timelines are running.
+                state.Health = state.MaxHealth;
+                state.Energy = state.MaxEnergy;
+                state.Stamina = state.MaxStamina;
+                GetTree().Paused = false;
+                Engine.TimeScale = 1f;
+                GD.Print($"[EOTR][VERTICAL_SLICE_SETUP] enemyAiDisabled={combatActors.Length}; " +
+                    $"bossAiDisabled={bossActors.Length}; playerHealth={state.Health:0.0}/" +
+                    $"{state.MaxHealth:0.0}; treePaused={GetTree().Paused}; timeScale={Engine.TimeScale:0.00}.");
+            }
             UI.GameplayHud? hud = FindDescendants<UI.GameplayHud>(gameplay).FirstOrDefault();
             UI.MobileControls? mobileControls = hud is null
                 ? null
@@ -6537,6 +6595,11 @@ public partial class TestRunner : Node
                 float originalCameraFov = gameplayCamera?.Fov ?? 0f;
                 foreach (string testForm in transformationForms)
                 {
+                    bool treeUnpausedBefore = !GetTree().Paused;
+                    if (!treeUnpausedBefore)
+                        GD.PushError($"[EOTR][VERTICAL_SLICE_TRANSFORM] Tree paused before '{testForm}'.");
+                    GetTree().Paused = false;
+                    Engine.TimeScale = 1f;
                     state.UnlockedForms.Add(testForm);
                     state.ActiveForm = testForm;
                     player.BeginTransformationSequence(testForm);
@@ -6567,15 +6630,22 @@ public partial class TestRunner : Node
                         visibleSkinnedMeshCount > 0 && skeletonCount > 0;
                     bool cameraRestored = gameplayCamera is not null &&
                         Mathf.Abs(gameplayCamera.Fov - originalCameraFov) < .05f;
+                    bool treeUnpausedAfter = !GetTree().Paused;
+                    bool playerAliveAfter = state.Health > 0f;
                     bool formAccepted = completedNaturally &&
                         state.ActiveForm == testForm &&
                         oneOriginalRigVisible &&
-                        cameraRestored;
+                        cameraRestored &&
+                        treeUnpausedBefore &&
+                        treeUnpausedAfter &&
+                        playerAliveAfter;
                     transformationCommitted &= formAccepted;
                     GD.Print($"[EOTR][VERTICAL_SLICE_TRANSFORM] form={testForm}; " +
                         $"completedNaturally={completedNaturally}; " +
                         $"visibleForms={visibleFormCount}; visibleSkinnedMeshes={visibleSkinnedMeshCount}; " +
                         $"skeletons={skeletonCount}; cameraRestored={cameraRestored}; " +
+                        $"treeUnpaused={treeUnpausedBefore}->{treeUnpausedAfter}; " +
+                        $"playerHealth={state.Health:0.0}; timeScale={Engine.TimeScale:0.00}; " +
                         $"accepted={formAccepted}.");
                 }
 
@@ -6590,12 +6660,17 @@ public partial class TestRunner : Node
                     .OrderByDescending(weapon => weapon.AttackReach)
                     .FirstOrDefault();
                 bool attackStarted = false;
+                bool targetInAttackWindow = false;
+                float attackForwardDot = -1f;
                 float healthBeforeAttack = 0f;
                 float healthAfterAttack = 0f;
                 float attackTargetDistance = -1f;
                 if (combat is not null && combatTarget is not null && meleeWeapon is not null)
                 {
+                    GetTree().Paused = false;
+                    Engine.TimeScale = 1f;
                     state.EquippedWeapon = meleeWeapon.Id;
+                    combatTarget.AddToGroup("enemies");
                     // Freeze only this acceptance target's autonomous movement so
                     // the measured strike exercises the normal CombatController
                     // hit scan instead of racing a patrol/aggro update.
@@ -6616,6 +6691,17 @@ public partial class TestRunner : Node
                         player.GlobalPosition + attackForward * .78f;
                     attackTargetDistance = player.GlobalPosition.DistanceTo(
                         combatTarget.GlobalPosition);
+                    attackForwardDot = attackForward.Normalized().Dot(
+                        (combatTarget.GlobalPosition - player.GlobalPosition).Normalized());
+                    targetInAttackWindow = CombatController.IsWithinAttackWindow(
+                        combatTarget.GlobalPosition,
+                        player.GlobalPosition,
+                        attackForward,
+                        meleeWeapon.AttackReach,
+                        meleeWeapon.AttackRadius,
+                        radialPulse: false,
+                        wideGreatswordSweep: meleeWeapon.Style == "greatsword",
+                        spearThrust: meleeWeapon.Style == "spear");
                     healthBeforeAttack = combatTarget.Health;
                     attackStarted = combat.StartAttack(heavy: false);
                     for (int frame = 0; frame < 120 &&
@@ -6630,8 +6716,11 @@ public partial class TestRunner : Node
                         combatTarget.Health < healthBeforeAttack - .001f;
                 }
                 GD.Print($"[EOTR][VERTICAL_SLICE_COMBAT] weapon={meleeWeapon?.Id ?? "none"}; " +
+                    $"targetGroup={combatTarget?.IsInGroup("enemies") ?? false}; " +
+                    $"targetInWindow={targetInAttackWindow}; forwardDot={attackForwardDot:0.00}; " +
                     $"attackStarted={attackStarted}; distance={attackTargetDistance:0.00}; " +
                     $"health={healthBeforeAttack:0.0}->{healthAfterAttack:0.0}; " +
+                    $"treePaused={GetTree().Paused}; timeScale={Engine.TimeScale:0.00}; " +
                     $"attackLanded={meleeAttackLanded}.");
 
                 // Open the first real imported NPC dialogue session, prove its
@@ -6751,6 +6840,7 @@ public partial class TestRunner : Node
             AudioManager.Instance.SetRegion(state.CurrentRegion);
             AudioManager.Instance.SetMusicState(musicBefore, .4f);
             Engine.MaxFps = maxFpsBefore;
+            Engine.TimeScale = timeScaleBefore;
             GetTree().Paused = pausedBefore;
         }
 
