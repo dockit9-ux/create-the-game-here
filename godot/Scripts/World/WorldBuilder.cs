@@ -239,13 +239,22 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             .Count(shape => shape.Shape is not null && !shape.Disabled);
         int staticBodyCount = FindDescendants<StaticBody3D>(artRoot).Count();
 
-        if (validatedArtLeaves < 3 || geometryCount < 4 ||
+        // Verdant Reach keeps all three authored LOD levels resident. The four
+        // expanded regions keep HLOD1/HLOD2 in this parent scene while their
+        // sixteen near-field LOD0 chunks stream independently around the player.
+        int minimumResidentGeometry = _region.Id == "verdant_reach" ? 3 : 2;
+        bool nearFieldLodReady = _region.Id == "verdant_reach" ||
+            RegionSceneCatalog.HasSpatialChunks(_region.Id);
+        if (validatedArtLeaves < 3 ||
+            geometryCount < minimumResidentGeometry ||
+            !nearFieldLodReady ||
             collisionShapeCount <= 0 || staticBodyCount <= 0)
         {
             artRoot.QueueFree();
             Fail($"Authored region '{_region.Id}' failed flat-scene geometry/collision validation: " +
-                $"validated={validatedArtLeaves}, geometry={geometryCount}, " +
-                $"staticBodies={staticBodyCount}, collisionShapes={collisionShapeCount}.");
+                $"validated={validatedArtLeaves}, geometry={geometryCount}/{minimumResidentGeometry}, " +
+                $"nearFieldLodReady={nearFieldLodReady}, staticBodies={staticBodyCount}, " +
+                $"collisionShapes={collisionShapeCount}.");
             return;
         }
 
