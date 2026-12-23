@@ -1059,11 +1059,21 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             throw new InvalidOperationException(
                 "Imported art hierarchy must be normalized before entering the SceneTree.");
 
-        Node[] movableLeaves = FindDescendants<Node>(importedRoot)
+        Node[] allImportedDescendants = FindDescendants<Node>(importedRoot)
             .Skip(1)
+            .ToArray();
+        Node[] movableLeaves = allImportedDescendants
             .Where(node => node.GetParent() != importedRoot &&
                 (node is MeshInstance3D || node is StaticBody3D))
             .ToArray();
+
+        // FBX subscenes own their imported meshes through wrappers such as
+        // LOD0_Original. Reparenting a node while it still points at that former
+        // PackedScene owner makes Godot 4.8 reject the new parent and corrupt its
+        // child-name lookup. Clear every imported Owner while the whole scene is
+        // still off-tree; ownership is reassigned to importedRoot after flattening.
+        foreach (Node descendant in allImportedDescendants)
+            descendant.Owner = null;
 
         int reparented = 0;
         foreach (Node leaf in movableLeaves)
@@ -1077,8 +1087,12 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             // Reparent while off-tree: no Jolt/navigation registrations or live
             // SceneTree child-order callbacks can observe the intermediate hierarchy.
             leaf.Reparent(importedRoot, keepGlobalTransform: false);
+            if (leaf.GetParent() != importedRoot)
+            {
+                GD.PushError($"[EOTR][ART_NORMALIZE] Godot rejected reparenting '{leaf.Name}' from its imported wrapper.");
+                continue;
+            }
             spatial.Transform = localTransform;
-            leaf.Owner = importedRoot;
             reparented++;
         }
 
