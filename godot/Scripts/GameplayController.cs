@@ -43,6 +43,18 @@ public partial class GameplayController : Node3D
         AddChild(hud);
         hud.Setup(player);
 
+        // Children leave the SceneTree in reverse insertion order. This final
+        // coordinator therefore receives TreeExiting before the HUD, loader,
+        // player and region; it can release navigation and original FBX art while
+        // their owning nodes are still valid and parented.
+        var exitCoordinator = new Node { Name = "WorldExitCoordinator" };
+        exitCoordinator.TreeExiting += () =>
+        {
+            if (GodotObject.IsInstanceValid(regionLoader))
+                regionLoader.PrepareForShutdown();
+        };
+        AddChild(exitCoordinator);
+
         GameState.Instance.PlayerDefeated += OnPlayerDefeated;
     }
 
