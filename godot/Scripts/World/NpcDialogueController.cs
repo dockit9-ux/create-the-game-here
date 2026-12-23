@@ -281,21 +281,27 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             return;
         }
 
-        if (_currentNpc is not null &&
-            NarrativeChoiceCatalog.TryGetPending(
+        if (TryOfferPendingNarrativeChoice())
+            return;
+
+        CloseDialogue();
+    }
+
+    private bool TryOfferPendingNarrativeChoice()
+    {
+        if (_currentNpc is null ||
+            !NarrativeChoiceCatalog.TryGetPending(
                 _currentNpc.Id,
                 QuestService.Instance.CompletedQuests,
                 QuestService.Instance.StoryChoices,
-                out NarrativeChoiceDefinition? pendingChoice) &&
-            pendingChoice is not null)
-        {
-            _pendingNarrativeChoice = pendingChoice;
-            _offeringNarrativeChoice = true;
-            RefreshDialogueInterface();
-            return;
-        }
+                out NarrativeChoiceDefinition? pendingChoice) ||
+            pendingChoice is null)
+            return false;
 
-        CloseDialogue();
+        _pendingNarrativeChoice = pendingChoice;
+        _offeringNarrativeChoice = true;
+        RefreshDialogueInterface();
+        return true;
     }
 
     private void AcceptQuest()
@@ -1009,6 +1015,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
                 RefreshDialogueInterface();
                 return;
             }
+
+            // Completed chapter quests still need their permanent decision.
+            // Graph-based NPC dialogue used to close here before the shared
+            // narrative-choice path could run.
+            if (TryOfferPendingNarrativeChoice())
+                return;
+
             CloseDialogue();
             return;
         }
