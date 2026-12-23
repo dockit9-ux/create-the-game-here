@@ -5019,7 +5019,7 @@ public partial class TestRunner : Node
             try
             {
                 normalizedLeaves = runtimeInstance is Node3D spatial
-                    ? WorldBuilder.NormalizeImportedArtHierarchy(spatial)
+                    ? WorldBuilder.NormalizeImportedArtOwnership(spatial)
                     : 0;
                 await AttachImportedFixtureForPhysics(runtimeInstance);
                 collisionBodiesIndependentOfHiddenMeshes =
@@ -5806,7 +5806,7 @@ public partial class TestRunner : Node
             }
 
             ulong artRootInstanceId = artRoot.GetInstanceId();
-            int normalizedLeaves = WorldBuilder.NormalizeImportedArtHierarchy(artRoot);
+            int normalizedLeaves = WorldBuilder.NormalizeImportedArtOwnership(artRoot);
             var host = new Node3D
             {
                 Name = "NavigationRegionAcceptance_" + region.Id
