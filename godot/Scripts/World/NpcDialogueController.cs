@@ -336,6 +336,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             Layer = 40,
             ProcessMode = ProcessModeEnum.Always
         };
+        // Give each live dialogue UI a stable speaker identity. More than one
+        // NPC may open/close a dialogue during a single frame in world streaming
+        // and headless acceptance, so finding the first CanvasLayer by name alone
+        // can accidentally bind the next speaker's test/UI automation to an
+        // already queued dialogue layer.
+        _uiLayer.SetMeta("eotr_dialogue_npc_id", _currentNpc?.Id ?? "");
         GetTree().Root.AddChild(_uiLayer);
 
         var dimmer = new ColorRect
