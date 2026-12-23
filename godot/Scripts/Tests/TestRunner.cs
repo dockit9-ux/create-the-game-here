@@ -6975,8 +6975,9 @@ public partial class TestRunner : Node
                     $"opened={dialogueOpened}; presented={dialoguePresented}; " +
                     $"activeAfter={dialogueNpc?.IsDialogueActive ?? false}; " +
                     $"treePausedAfter={GetTree().Paused}; accepted={npcDialogueOpenedAndClosed}.");
-                // Let the previous dialogue CanvasLayer leave the tree before
-                // locating the next live NPC session's layer by its stable name.
+                // Let the previous NPC dialogue CanvasLayer complete deferred
+                // deletion before opening the next real speaker session.
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
                 // Complete Alen's chapter quest in the isolated in-memory session,
@@ -6995,8 +6996,11 @@ public partial class TestRunner : Node
                         npc.HasOriginalActorVisual);
                 bool alenCanInteract = alen?.CanInteract(player) == true;
                 bool alenDialogueOpened = alen is not null && alen.Interact(player);
-                Node? alenDialogueLayer = alenDialogueOpened
-                    ? GetTree().Root.FindChild("NpcDialogueLayer", true, false)
+                CanvasLayer? alenDialogueLayer = alenDialogueOpened && alen is not null
+                    ? GetTree().Root.GetChildren().OfType<CanvasLayer>()
+                        .FirstOrDefault(layer =>
+                            layer.HasMeta("eotr_dialogue_npc_id") &&
+                            layer.GetMeta("eotr_dialogue_npc_id").AsString() == alen.NpcId)
                     : null;
                 // A completed chapter quest deliberately shows the NPC's
                 // authored completion dialogue before offering its permanent
@@ -7009,9 +7013,18 @@ public partial class TestRunner : Node
                 {
                     for (int frame = 0; frame < 24; frame++)
                     {
-                        Button? preserveButton = FindDescendants<Button>(alenDialogueLayer)
-                            .FirstOrDefault(button =>
-                                button.Name == preserveButtonName && button.Visible);
+                        Button[] visibleButtons = FindDescendants<Button>(alenDialogueLayer)
+                            .Where(button => button.Visible)
+                            .ToArray();
+                        Label? currentLine = FindDescendants<Label>(alenDialogueLayer)
+                            .FirstOrDefault(label => label.Name == "DialogueLine");
+                        GD.Print($"[EOTR][ALEN_DIALOGUE_STEP] frame={frame}; " +
+                            $"line='{currentLine?.Text ?? "<missing>"}'; " +
+                            $"visibleCharacters={currentLine?.VisibleCharacters ?? -1}; " +
+                            $"buttons={string.Join("|", visibleButtons.Select(button => button.Name + ":" + button.Text))}.");
+
+                        Button? preserveButton = visibleButtons.FirstOrDefault(button =>
+                            button.Name == preserveButtonName);
                         if (preserveButton is not null)
                         {
                             campaignChoicePresented = true;
@@ -7020,9 +7033,8 @@ public partial class TestRunner : Node
                             break;
                         }
 
-                        Button? continueButton = FindDescendants<Button>(alenDialogueLayer)
-                            .FirstOrDefault(button => button.Visible &&
-                                (button.Text is "التالي" or "Next" or "متابعة" or "Continue"));
+                        Button? continueButton = visibleButtons.FirstOrDefault(button =>
+                            button.Text is "التالي" or "Next" or "متابعة" or "Continue");
                         if (continueButton is null)
                             break;
 
