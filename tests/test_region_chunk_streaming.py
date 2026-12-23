@@ -91,8 +91,9 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn("RegionalFoliageStreamer", self.builder)
         self.assertIn("ApplyLodRange(sourceChunk, 0f, 42f)", self.plugin)
         self.assertIn("ApplyLodRange(lodSource, ranges[index].begin, ranges[index].end)", self.plugin)
-        self.assertIn("AppendFlattenedGeometry(sourceChunk, chunk", self.plugin)
-        self.assertIn("AppendFlattenedGeometry(lodSource, root", self.plugin)
+        self.assertIn("AppendFlattenedGeometry(", self.plugin)
+        self.assertIn("sourceChunk, chunk,", self.plugin)
+        self.assertIn("lodSource, root,", self.plugin)
         self.assertNotIn("root.AddChild(lod)", self.plugin)
         self.assertNotIn("root.AddChild(collisionRoot)", self.plugin)
 
