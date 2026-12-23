@@ -699,17 +699,37 @@ public partial class TestRunner : Node
             string.Join(",", Enumerable.Range(0, 8)
                 .Select(index => AudioManager.GetRegionalMotifDegree(region, index))))
             .ToArray();
+        string[] leadPhrases = musicRegionIds.Select(region =>
+            string.Join(",", Enumerable.Range(0, 8)
+                .Select(index => AudioManager.GetRegionalLeadDegree(region, index))))
+            .ToArray();
+        int[] leadGateMasks = musicRegionIds
+            .Select(AudioManager.GetRegionalLeadGateMask).ToArray();
+        float[] leadDecays = musicRegionIds
+            .Select(AudioManager.GetRegionalLeadDecay).ToArray();
+        bool regionalLeadLayerDistinct = leadPhrases.Distinct(StringComparer.Ordinal).Count() == 5 &&
+            leadGateMasks.Distinct().Count() == 5 &&
+            leadDecays.Distinct().Count() == 5 &&
+            musicRegionIds.All(region =>
+            {
+                int mask = AudioManager.GetRegionalLeadGateMask(region);
+                int activeNotes = Convert.ToString(mask, 2).Count(bit => bit == '1');
+                return activeNotes is >= 4 and <= 7 &&
+                    AudioManager.GetRegionalLeadAccent(region, 0) > .5f &&
+                    AudioManager.GetRegionalLeadDecay(region) is >= 2f and <= 6f;
+            });
         bool allRegionsHaveDistinctMusic =
             musicTempos.Distinct().Count() == 5 &&
             harmonicPaths.Distinct(StringComparer.Ordinal).Count() == 5 &&
             melodicContours.Distinct(StringComparer.Ordinal).Count() == 5 &&
+            regionalLeadLayerDistinct &&
             musicRegionIds.All(region =>
                 AudioManager.GetRegionalMotifAccent(region, 0) > .5f &&
                 AudioManager.GetRegionalBassAccent(region, 0) > .5f) &&
             AudioManager.GetRegionalChordRootOffset("verdant_reach", -1) ==
                 AudioManager.GetRegionalChordRootOffset("verdant_reach", 3);
         Check(allRegionsHaveDistinctMusic,
-            "five_world_regions_have_distinct_procedural_music_tempo_harmony_melody_and_bass_signatures");
+            "five_world_regions_have_distinct_procedural_music_tempo_harmony_melody_lead_gates_and_bass_signatures");
         Check(UI.OpeningCinematic.HasOriginalCinematicAssets(),
             "opening_cinematic_uses_original_imported_hero_and_verdant_reach_environment_assets");
         Check(UI.MainMenuBackdrop.HasCinematicMenuAssets(),
