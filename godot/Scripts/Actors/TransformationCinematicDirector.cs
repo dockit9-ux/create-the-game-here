@@ -39,6 +39,7 @@ public partial class TransformationCinematicDirector : Node
     private Action? _onReveal;
     private Action? _onExit;
     private Action? _onFinished;
+    private float _exitDuration = .78f;
     private bool _running;
     private bool _revealed;
 
@@ -125,7 +126,7 @@ public partial class TransformationCinematicDirector : Node
         _onReveal = revealForm;
         _onExit = beginExit;
         _onFinished = finish;
-        float exitDuration = Mathf.Clamp(exitDurationSeconds, .35f, 1.8f);
+        _exitDuration = Mathf.Clamp(exitDurationSeconds, .35f, 1.8f);
         _running = true;
         _revealed = false;
         ActiveFormId = profile.FormId;
@@ -514,9 +515,9 @@ private void ClearSubtitleOverlay(bool stopTimeline = true)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.InOut);
         _timeline.TweenProperty(
-            _cameraPivot, new NodePath("rotation"), _originalCameraRotation, exitDuration);
+            _cameraPivot, new NodePath("rotation"), _originalCameraRotation, _exitDuration);
         _timeline.TweenProperty(
-            _camera, new NodePath("fov"), _originalCameraFov, exitDuration);
+            _camera, new NodePath("fov"), _originalCameraFov, _exitDuration);
         _timeline.Chain().TweenCallback(Callable.From(Complete));
     }
 
