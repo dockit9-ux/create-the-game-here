@@ -6644,8 +6644,8 @@ public partial class TestRunner : Node
                 bool dialogueOpened = dialogueNpc is not null && dialogueNpc.Interact(player);
                 bool dialoguePresented = dialogueOpened &&
                     dialogueNpc!.IsDialogueActive && GetTree().Paused;
-                if (dialogueOpened)
-                    dialogueNpc!.CloseDialogue();
+                if (dialogueOpened && dialogueNpc is not null)
+                    dialogueNpc.CloseDialogue();
                 npcDialogueOpenedAndClosed = dialoguePresented &&
                     dialogueNpc is not null && !dialogueNpc.IsDialogueActive &&
                     !GetTree().Paused;
