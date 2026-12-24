@@ -4,7 +4,7 @@
 
 The Blender settlement export adds a dedicated packed `UV2_Lightmap` channel only to the near-field LOD0 mesh in each of the five regions. The original first UV map remains active for the tiled PBR albedo/normal/ORM materials. Distant LOD1/LOD2 deliberately omit UV2 because they are not baked; this keeps atlas size and mobile asset memory down. CI validates that every LOD0 UV2 channel covers the mesh loops and stays inside the 0–1 atlas.
 
-The Godot art pipeline then imports the settlement FBXs and builds a `LightmapGI` node into each region art scene. Only the close-range settlement LOD0 geometry is marked `GI_MODE_STATIC`; distant LODs stay outside the static bake. Each of the five furnished building interiors receives one static bake light and one box-projected, one-shot `ReflectionProbe`. A low subdivision of LightmapGI probes is enabled for dynamic actors. Each generated region also records a source/bake fingerprint derived from the LOD0 FBX hash, the authored room layout and the bake settings.
+The Godot art pipeline then imports the settlement FBXs and builds a `LightmapGI` node into each region art scene. Only the close-range settlement LOD0 geometry is marked `GI_MODE_STATIC`; distant LODs stay outside the static bake. Each of the five furnished building interiors receives one ceiling pendant, two wall-sconce static bake lights and one box-projected, one-shot `ReflectionProbe` (15 static light sources and five probes per region). A low subdivision of LightmapGI probes is enabled for dynamic actors. Each generated region also records a source/bake fingerprint derived from the LOD0 FBX hash, the authored room layout and the bake settings.
 
 ## Final editor bake still required
 
