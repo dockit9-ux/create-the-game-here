@@ -284,11 +284,11 @@ public partial class CampaignEndingCinematicStage : Control
             }
         }
 
-        StringName[] clips = animationPlayer.GetAnimationList();
+        string[] clips = animationPlayer.GetAnimationList();
         if (clips.Length > 0)
         {
             animationPlayer.Play(clips[0]);
-            return CanonicalClipName(clips[0].ToString());
+            return CanonicalClipName(clips[0]);
         }
         return "";
     }
