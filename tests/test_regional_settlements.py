@@ -83,6 +83,7 @@ def test_godot_editor_builds_settlement_lods_and_collision_into_each_playable_re
     plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
     for contract in (
         "VerdantSettlementPrefix",
+        "VerdantSettlementFolder = \"res://art/regions_aaa/verdant_reach/\"",
         "SettlementLodFiles",
         "AppendSettlementLods(",
         "AppendSettlementCollision(",
@@ -96,7 +97,7 @@ def test_godot_editor_builds_settlement_lods_and_collision_into_each_playable_re
     ):
         assert contract in plugin
 
-    assert "root, VerdantFolder, VerdantSettlementPrefix, \"verdant_reach\"" in plugin
+    assert "root, VerdantSettlementFolder, VerdantSettlementPrefix, \"verdant_reach\"" in plugin
     assert "root, region.SourceFolder, settlementPrefix, region.Id" in plugin
     assert "ResourceLoader.Exists(fileName, \"PackedScene\")" in plugin or \
         'ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene")' in plugin
