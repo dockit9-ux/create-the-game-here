@@ -22,6 +22,17 @@ public partial class TestRunner : Node
     {
         StartDetachedNodeAudit(GetTree());
 
+        bool heroPresentationProfilesValid =
+            HeroPresentationProfiles.Validate(out string heroPresentationIssues) &&
+            HeroAnimationDriver.ResolveWeaponTrailColor("single_sword", "rift_awakening") !=
+                HeroAnimationDriver.ResolveWeaponTrailColor("single_sword", "wildheart_ascension") &&
+            HeroPresentationProfiles.ResolveWeaponTrailColor("astral_ascendant", "spear") !=
+                HeroPresentationProfiles.ResolveWeaponTrailColor("rift_sovereign", "spear");
+        Check(heroPresentationProfilesValid,
+            "four_hero_forms_have_unique_biome_pbr_accents_and_form_matched_weapon_trails");
+        if (!heroPresentationProfilesValid)
+            GD.PushError("[EOTR][HERO_PROFILE] " + heroPresentationIssues);
+
         const string runeTestPuzzle = "rune.test_interior";
         var noActivatedRunes = new HashSet<string>(StringComparer.Ordinal);
         var firstRuneOnly = new HashSet<string>(StringComparer.Ordinal)
@@ -922,6 +933,24 @@ public partial class TestRunner : Node
             Math.Abs(foliageFadeOutside - 1f) < .001f &&
             Math.Abs(foliageFadeDisabled - 1f) < .001f,
             "camera_adjacent_foliage_fades_smoothly_without_disabling_distant_canopies");
+
+        WeatherSurfaceState clearSurface = WorldAtmosphere.ResolveWeatherSurfaceState("clear");
+        WeatherSurfaceState rainSurface = WorldAtmosphere.ResolveWeatherSurfaceState("rain");
+        WeatherSurfaceState snowSurface = WorldAtmosphere.ResolveWeatherSurfaceState("snow");
+        WeatherSurfaceState blizzardSurface = WorldAtmosphere.ResolveWeatherSurfaceState("blizzard");
+        WeatherSurfaceState ashSurface = WorldAtmosphere.ResolveWeatherSurfaceState("volcanic_ash");
+        WeatherSurfaceState stormSurface = WorldAtmosphere.ResolveWeatherSurfaceState("rift_storm");
+        WeatherSurfaceState rainTransition = WorldAtmosphere.SmoothWeatherSurfaceState(
+            clearSurface, rainSurface, .25f);
+        Check(rainSurface.Wetness > clearSurface.Wetness &&
+            rainSurface.WaterDisturbance > clearSurface.WaterDisturbance &&
+            snowSurface.SnowCoverage > .5f &&
+            blizzardSurface.SnowCoverage > snowSurface.SnowCoverage &&
+            ashSurface.AshCoverage > .8f &&
+            stormSurface.WaterDisturbance > rainSurface.WaterDisturbance &&
+            rainTransition.Wetness > clearSurface.Wetness &&
+            rainTransition.Wetness < rainSurface.Wetness,
+            "rain_snow_ash_and_rift_storm_drive_distinct_smoothed_mobile_surface_states");
 
         float clearCloud = WorldAtmosphere.GetTargetCloudCoverage("clear");
         float rainCloud = WorldAtmosphere.GetTargetCloudCoverage("rain");
@@ -5014,8 +5043,66 @@ public partial class TestRunner : Node
 
         SceneState state = packed.GetState();
         int nodeCount = state.GetNodeCount();
-        GD.Print($"[EOTR][DERIVED_HERO] {resourcePath}: packedNodes={nodeCount}");
-        return nodeCount >= 2;
+        string expectedSuffix = resourcePath.Contains("WildheartAscension", StringComparison.Ordinal)
+            ? "WildheartAscension"
+            : resourcePath.Contains("AstralAscendant", StringComparison.Ordinal)
+                ? "AstralAscendant"
+                : resourcePath.Contains("RiftSovereign", StringComparison.Ordinal)
+                    ? "RiftSovereign"
+                    : "RiftAwakening";
+        HeroPresentationProfile expected = HeroPresentationProfiles.Get(expectedSuffix);
+        Node3D? instance = packed.Instantiate<Node3D>();
+        if (instance is null)
+        {
+            GD.PushError("Source-derived hero scene could not instantiate: " + resourcePath);
+            return false;
+        }
+
+        try
+        {
+            int profiledSurfaces = 0;
+            bool allSurfacesMatch = true;
+            foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(instance))
+            {
+                if (mesh.Mesh is null)
+                    continue;
+                for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+                {
+                    if (mesh.GetSurfaceOverrideMaterial(surface) is not ShaderMaterial material)
+                        continue;
+
+                    profiledSurfaces++;
+                    string materialForm = material.HasMeta("eotr_hero_form_id")
+                        ? material.GetMeta("eotr_hero_form_id").AsString()
+                        : "";
+                    Color accent = material.GetShaderParameter("form_accent_color").AsColor();
+                    double accentStrength = material.GetShaderParameter("form_accent_strength").AsDouble();
+                    allSurfacesMatch &= materialForm == expected.FormId &&
+                        Math.Abs(accent.R - expected.PrimaryAccent.R) < .002 &&
+                        Math.Abs(accent.G - expected.PrimaryAccent.G) < .002 &&
+                        Math.Abs(accent.B - expected.PrimaryAccent.B) < .002 &&
+                        accentStrength > 0d;
+                }
+            }
+
+            bool rootProfileMatches =
+                instance.HasMeta("eotr_hero_form_id") &&
+                instance.GetMeta("eotr_hero_form_id").AsString() == expected.FormId &&
+                instance.HasMeta("eotr_hero_pbr_biome") &&
+                instance.GetMeta("eotr_hero_pbr_biome").AsString() == expected.TextureBiome &&
+                instance.GetMeta("eotr_hero_material_surface_count").AsInt32() == profiledSurfaces;
+            GD.Print($"[EOTR][DERIVED_HERO] {expected.FormId}: packedNodes={nodeCount}, " +
+                $"PBRProfiledSurfaces={profiledSurfaces}, biome={expected.TextureBiome}, " +
+                $"accent={expected.PrimaryAccent.ToHtml()}.");
+
+            return nodeCount >= 2 && profiledSurfaces > 0 &&
+                allSurfacesMatch && rootProfileMatches;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(instance) && instance.GetParent() is null)
+                instance.Free();
+        }
     }
 
     private async Task<bool> TestGeneratedRegionArt(
