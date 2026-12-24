@@ -21,7 +21,8 @@ public partial class AudioManager : Node
         Dialogue,
         Combat,
         Boss,
-        Transformation
+        Transformation,
+        Ending
     }
 
     private sealed class Voice
@@ -51,6 +52,7 @@ public partial class AudioManager : Node
         "transform_reveal_astral", "transform_reveal_sovereign",
         "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery",
         "dialogue_advance", "dialogue_reveal",
+        "ending_restoration", "ending_balance", "ending_containment",
         "weather_clear", "weather_rain", "weather_snow", "weather_blizzard",
         "weather_ash", "weather_rift_storm", "weather_eclipse", "weather_fog",
         "weather_toxic_mist", "weather_wind", "weather_heat_haze",
@@ -156,6 +158,25 @@ public partial class AudioManager : Node
 
     private static readonly int[] RegionalExploreTempo = [82, 96, 72, 68, 88];
 
+    // The permanent campaign choice resolves into one of three short, loop-safe
+    // epilogue motifs. These are independent from the five regional themes.
+    private static readonly int[][] EndingMotifDegrees =
+    [
+        [12, 16, 19, 23, 21, 19, 16, 14], // Restoration: open, ascending, luminous.
+        [12, 14, 19, 17, 14, 12, 9, 7],   // Balance: suspended and gently unresolved.
+        [12, 13, 16, 18, 16, 13, 9, 6]    // Containment: tense, descending, ritualistic.
+    ];
+    private static readonly float[][] EndingMotifAccents =
+    [
+        [.82f, .22f, .62f, .30f, .92f, .28f, .60f, .18f],
+        [.70f, .18f, .54f, .24f, .76f, .16f, .50f, .12f],
+        [1.00f, .26f, .72f, .32f, .90f, .36f, .62f, .20f]
+    ];
+    private static readonly int[] EndingTempo = [76, 82, 88];
+    private static readonly int[] EndingRootOffsets = [0, 2, -1];
+    private static readonly int[] EndingGateMasks =
+        [0b01111111, 0b01101101, 0b11011011];
+
     public static AudioManager Instance { get; private set; } = null!;
 
     private readonly Dictionary<string, float[]> _cueSamples = new(StringComparer.Ordinal);
@@ -182,6 +203,7 @@ public partial class AudioManager : Node
 
     private ScoreState _scoreState = ScoreState.Menu;
     private ScoreState _stateBeforeTransformation = ScoreState.Explore;
+    private CampaignEndingRoute _endingRoute = CampaignEndingRoute.Balance;
     private string _regionId = "verdant_reach";
     private string _weatherId = "clear";
     private double _musicClock;
@@ -225,6 +247,7 @@ public partial class AudioManager : Node
     public int SpatialVoicePoolSize => _spatialPlayers.Count;
     public int ActiveSpatialVoices => _spatialPlayers.Count(player => player.Playing);
     public string CurrentMusicState => _scoreState.ToString().ToLowerInvariant();
+    public CampaignEndingRoute CurrentEndingRoute => _endingRoute;
     public string CurrentRegionId => _regionId;
     public string CurrentWeatherId => _weatherId;
     public int ActiveSoundVoices => _voices.Count(voice => voice.Active);
@@ -638,6 +661,7 @@ public partial class AudioManager : Node
             "combat" => ScoreState.Combat,
             "boss" => ScoreState.Boss,
             "transformation" => ScoreState.Transformation,
+            "ending" => ScoreState.Ending,
             _ => ScoreState.Explore
         };
 
@@ -648,7 +672,12 @@ public partial class AudioManager : Node
         _musicFadeSeconds = Math.Clamp(fadeSeconds, .25f, 10f);
         _musicGainTarget = GameState.Instance.MusicVolume <= .0001f
             ? 0f
-            : (next == ScoreState.Dialogue ? .52f : .7f);
+            : next switch
+            {
+                ScoreState.Dialogue => .52f,
+                ScoreState.Ending => .82f,
+                _ => .7f
+            };
         // A new musical state begins at a phrase boundary to avoid an abrupt
         // mid-note restart while still responding quickly to combat escalation.
         if (next is ScoreState.Combat or ScoreState.Boss or ScoreState.Transformation)
@@ -717,6 +746,45 @@ public partial class AudioManager : Node
                 : _stateBeforeTransformation);
         _musicGainTarget = GameState.Instance.MusicVolume <= .0001f ? 0f : .7f;
     }
+
+    public void BeginCampaignEnding(CampaignEndingRoute route)
+    {
+        _endingRoute = route is CampaignEndingRoute.Restoration or
+            CampaignEndingRoute.Balance or CampaignEndingRoute.Containment
+            ? route
+            : CampaignEndingRoute.Balance;
+        _combatRemaining = 0;
+        _transformationRemaining = 0;
+        SetMusicState("ending", 3.2f);
+        PlayOneShot(ResolveEndingCueId(_endingRoute), .94f);
+    }
+
+    public void EndCampaignEnding()
+    {
+        if (_scoreState != ScoreState.Ending)
+            return;
+        SetMusicState("explore", 3.4f);
+    }
+
+    public static string ResolveEndingCueId(CampaignEndingRoute route) => route switch
+    {
+        CampaignEndingRoute.Restoration => "ending_restoration",
+        CampaignEndingRoute.Containment => "ending_containment",
+        _ => "ending_balance"
+    };
+
+    public static int GetEndingMusicTempo(CampaignEndingRoute route) =>
+        EndingTempo[GetEndingRouteIndex(route)];
+
+    public static int GetEndingMotifDegree(CampaignEndingRoute route, int step) =>
+        EndingMotifDegrees[GetEndingRouteIndex(route)][WrapIndex(step, 8)];
+
+    private static int GetEndingRouteIndex(CampaignEndingRoute route) => route switch
+    {
+        CampaignEndingRoute.Restoration => 0,
+        CampaignEndingRoute.Containment => 2,
+        _ => 1
+    };
 
     public void SetRegion(string regionId)
     {
@@ -815,6 +883,7 @@ public partial class AudioManager : Node
             ScoreState.Combat => 116f,
             ScoreState.Boss => 102f,
             ScoreState.Transformation => 88f,
+            ScoreState.Ending => EndingTempo[GetEndingRouteIndex(_endingRoute)],
             ScoreState.Explore => RegionalExploreTempo[regionIndex],
             _ => 78f
         };
@@ -822,6 +891,8 @@ public partial class AudioManager : Node
         int rootMidi = RegionRootMidi(_regionId);
         if (_scoreState == ScoreState.Boss)
             rootMidi -= 5;
+        else if (_scoreState == ScoreState.Ending)
+            rootMidi += EndingRootOffsets[GetEndingRouteIndex(_endingRoute)];
 
         for (int i = 0; i < frames; i++)
         {
@@ -844,6 +915,7 @@ public partial class AudioManager : Node
                 ScoreState.Combat => .043f,
                 ScoreState.Boss => .051f,
                 ScoreState.Transformation => .094f,
+                ScoreState.Ending => .088f,
                 _ => .056f
             } * padPulse;
 
@@ -869,6 +941,7 @@ public partial class AudioManager : Node
                 ScoreState.Combat => .028f,
                 ScoreState.Boss => .023f,
                 ScoreState.Transformation => .042f,
+                ScoreState.Ending => .035f,
                 _ => .024f
             } * arpEnvelope * arpRegionalAccent;
             float arpFrequency = MidiFrequency(arpNote);
@@ -907,6 +980,7 @@ public partial class AudioManager : Node
                     ScoreState.Combat => .026f,
                     ScoreState.Boss => .030f,
                     ScoreState.Transformation => .042f,
+                    ScoreState.Ending => .048f,
                     _ => .018f
                 };
                 float leadSample = leadWave * leadEnvelope * leadAccent * leadStateGain;
@@ -915,12 +989,52 @@ public partial class AudioManager : Node
                 right += leadSample * (1f + leadWidth);
             }
 
+            if (_scoreState == ScoreState.Ending)
+            {
+                int routeIndex = GetEndingRouteIndex(_endingRoute);
+                int endingStep = (beat + ((bar & 1) * 3)) & 7;
+                bool noteEnabled = (EndingGateMasks[routeIndex] & (1 << endingStep)) != 0;
+                if (noteEnabled)
+                {
+                    int endingMidi = chordRoot +
+                        EndingMotifDegrees[routeIndex][endingStep] + 12;
+                    float endingFrequency = MidiFrequency(endingMidi);
+                    float endingPhase = (float)(time * Math.PI * 2.0 * endingFrequency);
+                    float endingAccent = EndingMotifAccents[routeIndex][endingStep];
+                    float endingEnvelope = Mathf.Exp(-3.4f * beatPhase);
+                    float shimmer = MathF.Sin(endingPhase) +
+                        MathF.Sin(endingPhase * 2.013f) * .22f +
+                        MathF.Sin(endingPhase * 3.021f) * .07f;
+                    float endingGain = .048f * endingAccent * endingEnvelope;
+                    float routeWidth = routeIndex switch
+                    {
+                        0 => .20f,
+                        1 => .12f,
+                        _ => .24f
+                    };
+                    left += shimmer * endingGain * (1f - routeWidth);
+                    right += shimmer * endingGain * (1f + routeWidth);
+                }
+
+                // A low, slow route drone adds weight under the regional bass
+                // without creating a new stream, player or allocation.
+                float droneFrequency = MidiFrequency(rootMidi - 24);
+                float dronePulse = .66f + .34f * MathF.Sin(
+                    (float)time * (routeIndex == 2 ? .38f : .24f));
+                float drone = MathF.Sin((float)(time * Math.PI * 2.0 * droneFrequency));
+                float droneGain = routeIndex == 2 ? .046f : .032f;
+                left += drone * dronePulse * droneGain;
+                right += drone * dronePulse * droneGain;
+            }
+
             int bassBeat = beat & 3;
             float bassRegionalAccent = RegionalBassAccents[regionIndex][bassBeat];
             float bassFrequency = MidiFrequency(
                 chordRoot - 12 + RegionalBassDegrees[regionIndex][bassBeat]);
             float bassEnvelope = .72f + .28f * Mathf.Exp(-beatPhase * 4.5f);
-            float bassGain = (_scoreState is ScoreState.Combat or ScoreState.Boss ? .115f : .052f) *
+            float bassGain = (_scoreState is ScoreState.Combat or ScoreState.Boss
+                ? .115f
+                : _scoreState == ScoreState.Ending ? .072f : .052f) *
                 bassRegionalAccent;
             double bass = Math.Sin(2.0 * Math.PI * bassFrequency * time) +
                 .12 * Math.Sin(2.0 * Math.PI * bassFrequency * 2.0 * time);
@@ -1260,6 +1374,9 @@ public partial class AudioManager : Node
         _cueSamples["discovery"] = CreateSweep(.48f, 520f, 1460f, .42f, .025f, .84f);
         _cueSamples["dialogue_advance"] = CreateSweep(.075f, 620f, 420f, .14f, .006f, .22f);
         _cueSamples["dialogue_reveal"] = CreateSweep(.055f, 960f, 680f, .10f, .004f, .16f);
+        _cueSamples["ending_restoration"] = CreateSweep(1.48f, 188f, 1240f, .44f, .04f, .62f);
+        _cueSamples["ending_balance"] = CreateSweep(1.52f, 144f, 860f, .40f, .08f, .58f);
+        _cueSamples["ending_containment"] = CreateSweep(1.62f, 42f, 540f, .76f, .22f, .72f);
         _cueSamples["weather_clear"] = CreateSweep(.24f, 980f, 620f, .08f, .02f, .12f);
         _cueSamples["weather_rain"] = CreateSweep(.42f, 1120f, 360f, .06f, .28f, .20f);
         _cueSamples["weather_snow"] = CreateSweep(.38f, 720f, 440f, .04f, .14f, .14f);
@@ -1447,7 +1564,7 @@ public partial class AudioManager : Node
 
     public static bool IsSupportedMusicState(string state) =>
         state.ToLowerInvariant() is "menu" or "opening" or "cinematic" or
-            "explore" or "dialogue" or "combat" or "boss" or "transformation";
+            "explore" or "dialogue" or "combat" or "boss" or "transformation" or "ending";
 
     private void OnRegionChanged(string regionId)
     {
