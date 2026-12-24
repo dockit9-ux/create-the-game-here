@@ -415,6 +415,94 @@ public static class RegionalInteriorComposer
             };
             root.AddChild(relic);
         }
+
+        BuildRunePedestal(root, definition, chamber, centerZ, accent);
+    }
+
+    private static void BuildRunePedestal(
+        Node3D root,
+        RegionalInteriorDefinition definition,
+        int chamber,
+        float centerZ,
+        Color accent)
+    {
+        int runeCount = Math.Clamp(definition.ChamberCount, 2, 4);
+        string puzzleId = "rune." + definition.LocationId;
+        var pedestal = new WorldInteractable
+        {
+            Name = "RunePedestal_" + (chamber + 1),
+            Kind = WorldInteractable.InteractableKind.RunePedestal,
+            Position = new Vector3(-4.35f, 0f, centerZ + 1.1f),
+            CollisionLayer = WorldInteractionLayers.Interactable,
+            CollisionMask = 0
+        };
+        pedestal.ConfigureRunePedestal(puzzleId, chamber, runeCount);
+        pedestal.AddChild(new CollisionShape3D
+        {
+            Name = "RuneInteractionShape",
+            Position = Vector3.Up * 1.05f,
+            Shape = new CylinderShape3D { Radius = 1.05f, Height = 2.2f }
+        });
+
+        pedestal.AddChild(new MeshInstance3D
+        {
+            Name = "RunePedestalBase",
+            Mesh = new CylinderMesh
+            {
+                TopRadius = .72f,
+                BottomRadius = .92f,
+                Height = .48f,
+                RadialSegments = 10,
+                Rings = 2
+            },
+            MaterialOverride = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(.16f, .18f, .22f),
+                Metallic = .72f,
+                Roughness = .3f
+            },
+            Position = new Vector3(0f, .24f, 0f)
+        });
+
+        var runeMaterial = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoColor = accent.Lightened(.24f),
+            EmissionEnabled = true,
+            Emission = accent,
+            EmissionEnergyMultiplier = .72f,
+            Metallic = .24f,
+            Roughness = .26f
+        };
+        pedestal.AddChild(new MeshInstance3D
+        {
+            Name = "RuneGlow",
+            Mesh = new TorusMesh
+            {
+                InnerRadius = .42f,
+                OuterRadius = .52f,
+                Rings = 8,
+                RingSegments = 28
+            },
+            MaterialOverride = runeMaterial,
+            Position = new Vector3(0f, .78f, 0f)
+        });
+        pedestal.AddChild(new MeshInstance3D
+        {
+            Name = "RuneGlyph",
+            Mesh = new CylinderMesh
+            {
+                TopRadius = .035f,
+                BottomRadius = .25f,
+                Height = 1.05f,
+                RadialSegments = 5,
+                Rings = 3
+            },
+            MaterialOverride = runeMaterial,
+            Position = new Vector3(0f, 1.35f, 0f),
+            Rotation = new Vector3(0f, chamber * .61f, .12f)
+        });
+        root.AddChild(pedestal);
     }
 
     private static ShaderMaterial CreateSurfaceMaterial(
@@ -519,7 +607,9 @@ public static class RegionalInteriorComposer
             Position = new Vector3(4.1f, 0f, lastRoomZ - 2.1f),
             CollisionLayer = WorldInteractionLayers.Interactable,
             CollisionMask = 0,
-            CurrencyReward = 75 + definition.ChamberCount * 18
+            CurrencyReward = 75 + definition.ChamberCount * 18,
+            RequiredRunePuzzleId = "rune." + definition.LocationId,
+            RequiredRuneCount = Math.Clamp(definition.ChamberCount, 2, 4)
         };
         cache.ConfigureTreasureCache(
             "cache." + definition.LocationId,
