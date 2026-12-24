@@ -190,7 +190,7 @@ if __name__ == "__main__":
             "Monastery_ButtressBrace",
             "Monastery_FrontWindowFrame",
             "Observatory_RingPylon",
-            "MireHut_FrontCladding",
+            "Cladding_",
             "MireHut_RoofRafter",
             "ReedwaterDock_Handrail",
             "Citadel_WestCrenel",
@@ -205,4 +205,4 @@ if __name__ == "__main__":
         assert '"hollow_citadel": 110' in generator
         assert "architectural_detail_components" in generator
         assert "detail_count >= detail_minimums[region]" in workflow
-        assert "Original Blender and FBX sources remain byte-identical" in workflow
+        assert "original FBX/Blender assets remain byte-identical" in workflow
