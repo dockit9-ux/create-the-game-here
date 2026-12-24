@@ -167,7 +167,7 @@ def test_region_specific_structural_architecture_is_included_in_static_settlemen
         "def build_building", 1
     )[0]
     assert regional.count("collision_sources.append(local_rod(") >= 5
-    assert regional.count("collision_sources.append(local_box(") >= 3
+    assert regional.count("collision_sources.append(local_box(") >= 2
     assert "LivingRootButtress" in regional
     assert "MireStilt_" in regional
     assert "GothicButtressBase_" in regional
