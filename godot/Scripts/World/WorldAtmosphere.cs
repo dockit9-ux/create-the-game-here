@@ -397,39 +397,71 @@ public partial class WorldAtmosphere : Node
         }
     }
 
+    private static string ResolveWeatherMaterialFamily(ShaderMaterial material)
+    {
+        string shaderPath = material.Shader?.ResourcePath ?? "";
+        string resourceName = material.ResourceName ?? "";
+        string identity = shaderPath + " " + resourceName;
+
+        if (identity.Contains("eotr_water.gdshader", StringComparison.OrdinalIgnoreCase) ||
+            identity.Contains("EOTR_River_MobileWater", StringComparison.Ordinal))
+            return "water";
+        if (identity.Contains("eotr_biome_terrain_mobile.gdshader", StringComparison.OrdinalIgnoreCase) ||
+            identity.Contains("EOTR_BiomeTerrain_PBR_", StringComparison.Ordinal))
+            return "terrain";
+        if (identity.Contains("eotr_foliage_wind.gdshader", StringComparison.OrdinalIgnoreCase) ||
+            identity.Contains("EOTR_WindFoliage", StringComparison.Ordinal))
+            return "foliage";
+        if (identity.Contains("eotr_triplanar_pbr.gdshader", StringComparison.OrdinalIgnoreCase) ||
+            identity.Contains("EOTR_PBR_", StringComparison.Ordinal))
+            return "pbr";
+        return "";
+    }
+
     private void CacheWeatherMaterials(WorldBuilder builder)
     {
         _weatherMaterials.Clear();
         var seen = new HashSet<ulong>();
+        int terrainCount = 0;
+        int pbrCount = 0;
+        int foliageCount = 0;
+        int waterCount = 0;
 
-        void AddFamily(string group, string family)
+        // Persistent node groups are an optional diagnostic. Imported PackedScenes
+        // and streamed region chunks can lose editor-only group membership, so
+        // classify the actual ShaderMaterial resource instead of relying on groups.
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(builder))
         {
-            foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(builder))
+            if (mesh.Mesh is null)
+                continue;
+
+            for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
             {
-                if (!mesh.IsInGroup(group) || mesh.Mesh is null)
+                Material? source = mesh.GetSurfaceOverrideMaterial(surface) ??
+                    mesh.Mesh.SurfaceGetMaterial(surface);
+                if (source is not ShaderMaterial material ||
+                    !GodotObject.IsInstanceValid(material))
                     continue;
 
-                for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
-                {
-                    Material? source = mesh.GetSurfaceOverrideMaterial(surface) ??
-                        mesh.Mesh.SurfaceGetMaterial(surface);
-                    if (source is not ShaderMaterial material ||
-                        !GodotObject.IsInstanceValid(material))
-                        continue;
+                string family = ResolveWeatherMaterialFamily(material);
+                if (string.IsNullOrEmpty(family) || !seen.Add(material.GetInstanceId()))
+                    continue;
 
-                    if (seen.Add(material.GetInstanceId()))
-                        _weatherMaterials.Add((material, family));
+                _weatherMaterials.Add((material, family));
+                switch (family)
+                {
+                    case "terrain": terrainCount++; break;
+                    case "pbr": pbrCount++; break;
+                    case "foliage": foliageCount++; break;
+                    case "water": waterCount++; break;
                 }
             }
         }
 
-        AddFamily("world_terrain", "terrain");
-        AddFamily("world_pbr_surfaces", "pbr");
-        AddFamily("world_foliage", "foliage");
-        AddFamily("world_water", "water");
         _weatherMaterialsCached = true;
         GD.Print($"[EOTR][WEATHER_SURFACES] {builder.ActiveRegionId}: " +
-            $"{_weatherMaterials.Count} unique mobile materials bound to live weather.");
+            $"total={_weatherMaterials.Count}, terrain={terrainCount}, pbr={pbrCount}, " +
+            $"foliage={foliageCount}, water={waterCount} materials bound to live weather.");
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
