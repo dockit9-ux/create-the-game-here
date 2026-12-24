@@ -193,6 +193,21 @@ public static class RegionPopulationComposer
             created.Add(merchant);
             if (!merchant.HasOriginalActorVisual)
                 return Fail($"Shopkeeper '{spec.MerchantId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
+
+            // Keep the merchant's shop readable on mobile without dynamic shadows.
+            // The low-energy fill is local to the authored shop/workshop position;
+            // the interior's cached static light texture remains the primary fill.
+            var merchantInteriorFill = new OmniLight3D
+            {
+                Name = "ShopkeeperInteriorFillLight_" + spec.MerchantId.Replace('.', '_'),
+                Position = merchant.Position + new Vector3(0f, 2.65f, 0f),
+                LightColor = ResolveMerchantInteriorLightColor(region.Id),
+                LightEnergy = .32f,
+                OmniRange = 4.75f,
+                ShadowEnabled = false
+            };
+            regionRoot.AddChild(merchantInteriorFill);
+            created.Add(merchantInteriorFill);
             shopkeeperCount++;
         }
 
@@ -201,6 +216,16 @@ public static class RegionPopulationComposer
             $"{enemyCount} enemies, {bossCount} active boss, {npcCount} NPCs, {shopkeeperCount} shopkeepers.");
         return true;
     }
+
+    private static Color ResolveMerchantInteriorLightColor(string regionId) =>
+        GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "ember_scar" => new Color(1f, .48f, .24f),
+            "frostveil" => new Color(.58f, .79f, 1f),
+            "drowned_mire" => new Color(.48f, .92f, .78f),
+            "hollow_citadel" => new Color(.78f, .56f, 1f),
+            _ => new Color(1f, .78f, .48f)
+        };
 
     private static Vector3 ResolveNpcGroundPosition(Node3D regionRoot, Vector3 requested)
     {
