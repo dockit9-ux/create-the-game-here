@@ -199,6 +199,7 @@ def test_interiors_generate_real_cached_static_light_textures_and_verify_every_p
     assert "bakeStrengthCount == interiorPbrSurfaces.Length" in runner
     assert "everyInteriorHasBakedStaticLighting" in runner
     assert "procedurally synthesized static interior light" in composer
-    assert "NOT Godot LightmapGIData" in composer
+    assert "It is intentionally NOT represented as" in composer
+    assert "Godot LightmapGIData" in composer
 
 
