@@ -44,7 +44,7 @@ def test_every_settlement_interior_gets_a_static_bake_light_and_box_projected_re
     assert 'reflection.Set("box_projection", true)' in plugin
     assert 'reflection.UpdateMode = ReflectionProbe.UpdateModeEnum.Once' in plugin
     assert 'Name = "SettlementInteriorBakeLight_" + buildingId' in plugin
-    assert 'interiorLight.Set("light_bake_mode", 2)' in plugin
+    assert 'interiorLight.Set("light_bake_mode", 1)' in plugin
     assert "probeCount != 5 || staticLightCount != 5" in plugin
     builder = read("godot/Scripts/World/WorldBuilder.cs")
     assert "FindDescendants<ReflectionProbe>(this).Count()" in builder
