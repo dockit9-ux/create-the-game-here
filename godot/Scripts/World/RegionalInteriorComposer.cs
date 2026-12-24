@@ -265,7 +265,7 @@ public static class RegionalInteriorComposer
         string key = $"{GameCatalog.NormalizeRegionId(regionId)}|" +
             $"{bounds.X:F2}|{bounds.Y:F2}|{bounds.Z:F4}|{bounds.W:F4}";
         if (BakedInteriorLightMapCache.TryGetValue(key, out Texture2D? cached) &&
-            GodotObject.IsInstanceValid(cached))
+            cached is not null && GodotObject.IsInstanceValid(cached))
             return cached;
 
         const int resolution = 128;
@@ -488,8 +488,8 @@ public static class RegionalInteriorComposer
             Name = "InteriorAccentLight_" + chamber,
             Position = new Vector3(0f, 4.15f, centerZ),
             LightColor = accent,
-            LightEnergy = .9f,
-            OmniRange = 12.5f,
+            LightEnergy = .28f,
+            OmniRange = 9.5f,
             ShadowEnabled = false
         });
 
