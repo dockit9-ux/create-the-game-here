@@ -41,6 +41,7 @@ public partial class OpeningCinematic : Control
     private HeroAnimationDriver? _heroAnimationDriver;
     private Node3D? _riftLookTarget;
     private MeshInstance3D? _riftPortal;
+    private MeshInstance3D? _riftOuterRim;
     private ShaderMaterial? _riftPortalMaterial;
     private OmniLight3D? _riftPulseLight;
     private bool _riftRevealStarted;
@@ -403,6 +404,7 @@ public partial class OpeningCinematic : Control
         };
         ring.AddToGroup("opening_cinematic_fx");
         parent.AddChild(ring);
+        _riftOuterRim = ring;
     }
 
     private void BuildPresentationLayer()
@@ -527,14 +529,19 @@ public partial class OpeningCinematic : Control
         if (_riftPulseLight is not null && GodotObject.IsInstanceValid(_riftPulseLight))
             _riftPulseLight.LightEnergy = .12f;
 
-        foreach (MeshInstance3D rim in GetTree().GetNodesInGroup("opening_cinematic_fx")
-                     .OfType<MeshInstance3D>())
-            if (rim.Name == "CinematicRiftOuterRim")
-                rim.Visible = true;
+        if (_riftOuterRim is not null && GodotObject.IsInstanceValid(_riftOuterRim))
+            _riftOuterRim.Visible = true;
 
         _heroAnimationDriver.SetLookTarget(_riftLookTarget);
         if (!_heroAnimationDriver.PlayAction("Cinematic_RiftAwakening"))
         {
+            _riftRevealStarted = false;
+            if (_riftPortal is not null && GodotObject.IsInstanceValid(_riftPortal))
+                _riftPortal.Visible = false;
+            if (_riftOuterRim is not null && GodotObject.IsInstanceValid(_riftOuterRim))
+                _riftOuterRim.Visible = false;
+            if (_riftPulseLight is not null && GodotObject.IsInstanceValid(_riftPulseLight))
+                _riftPulseLight.LightEnergy = 0f;
             GD.PushWarning("[EOTR][CINEMATIC] Original hero rig has no Rift Awakening performance clip.");
             return;
         }
@@ -611,10 +618,8 @@ public partial class OpeningCinematic : Control
                 _riftPortal.Visible = false;
             if (_riftPulseLight is not null && GodotObject.IsInstanceValid(_riftPulseLight))
                 _riftPulseLight.LightEnergy = 0f;
-            foreach (MeshInstance3D rim in GetTree().GetNodesInGroup("opening_cinematic_fx")
-                         .OfType<MeshInstance3D>())
-                if (rim.Name == "CinematicRiftOuterRim")
-                    rim.Visible = false;
+            if (_riftOuterRim is not null && GodotObject.IsInstanceValid(_riftOuterRim))
+                _riftOuterRim.Visible = false;
         }
     }
 
