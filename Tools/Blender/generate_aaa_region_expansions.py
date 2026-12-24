@@ -558,7 +558,7 @@ def add_architectural_detail_pass(region_id, collection, materials, rng, props):
                         cy = center - 4.6 + crenel * 2.3
                         box(f"Citadel_{wall}Crenel_{section}_{crenel}",
                             (x, cy, wall_z + 4.1), (2.15, 1.08, 1.0),
-                            basalt if crenel % 2 else stone, .055)
+                            stone if crenel % 2 else shadow, .055)
                         box(f"Citadel_{wall}Machicolation_{section}_{crenel}",
                             (x + (-.95 if wall == "West" else .95), cy, wall_z + 2.85),
                             (.42, .45, .42), metal, .035)
@@ -596,7 +596,7 @@ def add_architectural_detail_pass(region_id, collection, materials, rng, props):
                 box(f"HollowKeep_FrontWindowFrame_{side}_{floor}",
                     (x, 1.82, z), (1.18, .23, 1.72), shadow, .04)
                 box(f"HollowKeep_FrontWindowGlass_{side}_{floor}",
-                    (x, 1.66, z), (.74, .06, 1.28), rune, .025)
+                    (x, 1.66, z), (.74, .06, 1.28), metal, .025)
                 box(f"HollowKeep_FrontWindowSill_{side}_{floor}",
                     (x, 1.52, z - .88), (1.42, .42, .18), metal, .035)
                 box(f"HollowKeep_ButtressPlate_{side}_{floor}",
