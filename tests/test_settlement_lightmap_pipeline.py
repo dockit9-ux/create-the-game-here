@@ -58,3 +58,10 @@ def test_runtime_lightmap_bake_is_not_claimed_until_editor_lightmap_data_exists(
     assert 'lightmap.SetMeta("eotr_lightmap_bake_status", "uv2-ready-not-baked")' in plugin
     assert "editorBakeRequired=True" in plugin
     assert "LightmapGIData" not in plugin or "light_data" not in plugin
+
+def test_godot_source_validation_waits_for_uv2_lightmap_assets_before_importing_region_scenes():
+    workflow = read(".github/workflows/godot-source-validation.yml")
+    assert 'lod0.get("uv2_layer") != "UV2_Lightmap"' in workflow
+    assert 'lod0.get("uv2_generated_from_uv0") is not True' in workflow
+    assert 'lod0.get("lightmap_static_candidate") is not True' in workflow
+    assert 'required.append(settlement_manifest_path)' in workflow
