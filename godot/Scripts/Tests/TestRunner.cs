@@ -4842,9 +4842,10 @@ public partial class TestRunner : Node
             string[] modelNodeTypes = FindDescendants<Node>(model)
                 .Select(node => node.GetType().Name)
                 .ToArray();
-            GD.Print($"[EOTR][HERO_BINDING_RELEASE] asset={resourcePath}; drivers={heroDrivers.Length}; " +
-                $"playerReleased={heroDrivers.All(driver => !GodotObject.IsInstanceValid(driver) || " +
-                $"!driver.HasOriginalAnimationRig)}.");
+            bool heroBindingsReleased = heroDrivers.All(driver =>
+                !GodotObject.IsInstanceValid(driver) || !driver.HasOriginalAnimationRig);
+            GD.Print($"[EOTR][HERO_BINDING_RELEASE] asset={resourcePath}; " +
+                $"drivers={heroDrivers.Length}; playerReleased={heroBindingsReleased}.");
             model.Free();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
