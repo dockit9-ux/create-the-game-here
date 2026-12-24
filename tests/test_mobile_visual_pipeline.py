@@ -1580,6 +1580,10 @@ def test_melee_ability_and_projectile_impacts_follow_the_active_hero_transformat
     assert "ResolveProjectileColor" in projectile
     assert "ResolveProjectileMaterial" in projectile
     assert "VisualMaterialCache" in projectile
+    assert "_visual.MaterialOverride = ResolveProjectileMaterial(" in projectile
+    assert "impactStyle: \"spear\", impactFormId: \"astral_ascendant\"" in runner
+    assert "impactStyle: \"greatsword\", impactFormId: \"wildheart_ascension\"" in runner
+    assert "reusedPaletteReassigned" in runner
     assert "source: _owner" in combat
     assert "telegraphAccent" in combat
     assert "formIdentity.SecondaryAccent" in combat
