@@ -11,7 +11,7 @@ uniform float emission_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 uniform vec3 emission_color : source_color = vec3(0.0);
 uniform sampler2D baked_lightmap_texture : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 baked_interior_world_origin = vec3(0.0);
-uniform vec4 baked_light_bounds = vec4(-7.0, -6.0, 1.0 / 14.0, 1.0 / 12.0);
+uniform vec4 baked_light_bounds = vec4(-7.0, -6.0, 0.0714286, 0.0833333);
 uniform float baked_light_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 uniform bool use_baked_lightmap = false;
 
