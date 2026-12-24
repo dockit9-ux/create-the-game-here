@@ -486,9 +486,10 @@ def add_regional_architecture(region_id, cfg, mats, collection, props,
                       .11,mats["metal"],.07,8,True)
         # A short side dock gives the merchant homes a distinct raised approach.
         dock_x = width*.5+1.18
-        local_box(props,collection,name+"_ReedwaterDockDeck",cx,cy,yaw,
-                  dock_x,0,ground+.16,2.65,2.05,.18,mats["wood"],.045,
-                  (0,0,.025),True)
+        collision_sources.append(local_box(
+            props,collection,name+"_ReedwaterDockDeck",cx,cy,yaw,
+            dock_x,0,ground+.16,2.65,2.05,.18,mats["wood"],.045,
+            (0,0,.025),True))
         for deck_side in (-1,1):
             for pile in range(3):
                 ly = -1.0+pile*1.0
