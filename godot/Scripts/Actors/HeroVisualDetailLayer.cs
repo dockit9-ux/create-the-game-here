@@ -109,7 +109,7 @@ public static class HeroVisualDetailLayer
         skeleton.SetMeta("eotr_aaa_cloth_layer", true);
         skeleton.SetMeta("eotr_aaa_cloth_piece_count", pieces);
         skeleton.SetMeta("eotr_aaa_cloth_form", form);
-        skeleton.SetMeta("eotr_aaa_armor_layer", armorPieceCount >= 10);
+        skeleton.SetMeta("eotr_aaa_armor_layer", armorPieceCount >= 16);
         skeleton.SetMeta("eotr_aaa_armor_piece_count", armorPieceCount);
         skeleton.SetMeta("eotr_aaa_armor_form", form);
         GD.Print($"[EOTR][HERO_PRESENTATION] {form}: cloth={pieces}; " +
