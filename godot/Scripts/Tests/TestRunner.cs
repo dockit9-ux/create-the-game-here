@@ -3973,7 +3973,8 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestHeroAssetImport(string resourcePath, string uniqueClip)
     {
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        PackedScene? packed = ResourceLoader.Load<PackedScene>(
+            resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
         if (packed is null)
         {
             GD.PushError("Original Blender hero FBX did not import as a PackedScene: " + resourcePath);
@@ -5657,15 +5658,17 @@ public partial class TestRunner : Node
                 instance.GetMeta("eotr_hero_pbr_biome").AsString() == expected.TextureBiome;
             bool rootCountMatches = !instance.HasMeta("eotr_hero_material_surface_count") ||
                 instance.GetMeta("eotr_hero_material_surface_count").AsInt32() == profiledSurfaces;
+            bool heroSceneNotCached = !ResourceLoader.HasCached(resourcePath);
             GD.Print($"[EOTR][DERIVED_HERO] {expected.FormId}: packedNodes={nodeCount}, " +
                 $"PBRProfiledSurfaces={profiledSurfaces}, accentMatched={accentMatchedSurfaces}, " +
                 $"biomeTextureMatched={biomeTextureMatchedSurfaces}, biome={expected.TextureBiome}, " +
-                $"accent={expected.PrimaryAccent.ToHtml()}.");
+                $"accent={expected.PrimaryAccent.ToHtml()}, deepCacheDisabled={heroSceneNotCached}.");
 
             return nodeCount >= 2 && profiledSurfaces > 0 &&
                 accentMatchedSurfaces == profiledSurfaces &&
                 biomeTextureMatchedSurfaces == profiledSurfaces &&
-                allSurfacesMatch && rootFormMatches && rootBiomeMatches && rootCountMatches;
+                allSurfacesMatch && rootFormMatches && rootBiomeMatches && rootCountMatches &&
+                heroSceneNotCached;
         }
         finally
         {
