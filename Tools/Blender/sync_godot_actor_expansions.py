@@ -174,7 +174,7 @@ def synchronize(root: Path, batch_dir: Path) -> dict[str, int]:
     output_manifest = {
         "project": "ECHOES OF THE RIFT",
         "pipeline": "Blender 5.2.5 -> facially rigged actors -> Godot 4.8 Android derivatives",
-        "source_batch_manifest": "godot/art/actor-batch-source/EOTR_Actor_Expansion_Manifest.json",
+        "source_batch_manifest": "godot/art/EOTR_Actor_Expansion_Source_Manifest.json",
         "source_region_master": source_manifest.get("source_region_master", ""),
         "unity_actor_sources_modified": False,
         "original_blender_master_modified": False,
