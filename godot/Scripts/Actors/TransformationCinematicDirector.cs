@@ -433,11 +433,24 @@ private void PlaySubtitleSequence(FormCinematicProfile profile)
         _subtitleTimeline.TweenCallback(Callable.From(() => ClearSubtitleOverlay(stopTimeline: false)));
     }
 
-private void SetSubtitleLine(TransformationSubtitleLine line)
+private void SetSubtitleLine(TransformationSubtitleLine line, string facialExpression)
     {
         _activeSubtitleLine = line;
         OnSubtitleLanguageChanged();
+        if (!string.IsNullOrEmpty(facialExpression))
+            _playFacialExpression?.Invoke(facialExpression);
     }
+
+    private static string ResolveSubtitleFacialExpression(string formId, int lineIndex) =>
+        (formId, lineIndex) switch
+        {
+            ("rift_awakening", 0) => "Facial_Surprise",
+            ("wildheart_ascension", 1) => "Facial_Surprise",
+            ("astral_ascendant", 0) => "Facial_Surprise",
+            ("rift_sovereign", 1) => "Facial_Anger",
+            ("rift_sovereign", 2) => "Facial_Anger",
+            _ => ""
+        };
 
 private void OnSubtitleLanguageChanged()
     {
