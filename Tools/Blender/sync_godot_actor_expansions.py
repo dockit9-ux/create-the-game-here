@@ -140,6 +140,35 @@ def synchronize(root: Path, batch_dir: Path) -> dict[str, int]:
 
     transfer_path = root / TRANSFER_PATH
     transfer = json.loads(transfer_path.read_text(encoding="utf-8"))
+
+    # The actor generator creates a separate editable Blender expansion copy.
+    # Mirror that exact generated authoring file into Godot's art/source folder
+    # so the three-scene transfer ledger remains byte-verifiable.
+    actor_source = root / "Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend"
+    godot_actor_source = root / "godot/art/source/EOTR_Actor_Expansion_Source.blend"
+    if not actor_source.is_file() or actor_source.stat().st_size < 1_000_000:
+        raise FileNotFoundError(f"Additive actor Blender source copy is missing: {actor_source}")
+    godot_actor_source.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(actor_source, godot_actor_source)
+    if sha256(godot_actor_source) != sha256(actor_source):
+        raise ValueError("Godot actor Blender source mirror is not byte-identical to its authoring copy.")
+
+    blender_sources = transfer["verified_binary_assets"]["blender_sources"]
+    actor_source_record = next(
+        (item for item in blender_sources["assets"]
+         if item.get("unity_source_path") == "Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend"),
+        None,
+    )
+    if actor_source_record is None:
+        raise ValueError("The actor Blender source copy is missing from the transfer ledger.")
+    actor_source_record["bytes"] = actor_source.stat().st_size
+    actor_source_record["git_blob_sha1"] = git_blob_sha1(actor_source)
+    blender_sources["byte_identical_count"] = sum(
+        1 for item in blender_sources["assets"]
+        if git_blob_sha1(root / item["unity_source_path"]) ==
+           git_blob_sha1(root / item["godot_path"])
+    )
+
     fbx = transfer["verified_binary_assets"]["fbx"]
     transfer_assets = fbx.get("assets", [])
     by_path = {item.get("godot_path"): item for item in transfer_assets}
@@ -169,6 +198,12 @@ def synchronize(root: Path, batch_dir: Path) -> dict[str, int]:
     )
     if fbx.get("godot_count") != len(transfer_assets):
         raise ValueError("Godot FBX transfer count does not match its ledger.")
+    fbx["transfer_policy"] = (
+        "Unity source FBX files are preserved byte-for-byte; 33 additive enemy, boss, "
+        "NPC and merchant models are independently regenerated with facial rigs and "
+        "expressions in Godot; hero forms and mobile terrain derivatives retain their "
+        "own separately verified Godot transfer modes."
+    )
     transfer["updated_at"] = datetime.now(timezone.utc).date().isoformat()
 
     output_manifest = {
