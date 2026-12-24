@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Actors;
 
 namespace EchoesOfTheRift.Editor;
 
@@ -68,8 +69,9 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
         if (profile.StartsWith("hero:", StringComparison.Ordinal))
         {
-            ApplyOriginalCharacterMaterials(scene);
-            ValidateHeroRig(scene, profile["hero:".Length..]);
+            string sourceForm = profile["hero:".Length..];
+            ApplyOriginalCharacterMaterials(scene, sourceForm);
+            ValidateHeroRig(scene, sourceForm);
         }
         else if (profile.StartsWith("environment_lod", StringComparison.Ordinal) ||
                  profile.StartsWith("region_lod", StringComparison.Ordinal) ||
@@ -331,8 +333,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             $"{Descendants<MeshInstance3D>(root).Count(mesh => mesh.Mesh is not null)} mesh.");
     }
 
-    private static void ApplyOriginalCharacterMaterials(Node root)
+    private static void ApplyOriginalCharacterMaterials(Node root, string? heroForm = null)
     {
+        HeroPresentationProfile? heroProfile = string.IsNullOrWhiteSpace(heroForm)
+            ? null
+            : HeroPresentationProfiles.Get(heroForm);
+        string textureBiome = heroProfile?.TextureBiome ?? "verdant_reach";
         Shader? characterShader = GD.Load<Shader>(
             "res://shaders/eotr_character_pbr_mobile.gdshader");
         if (characterShader is null)
@@ -382,6 +388,21 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 };
 
                 material.SetShaderParameter("base_color", standard.AlbedoColor);
+                material.SetShaderParameter("form_tint",
+                    heroProfile?.SurfaceTint ?? Colors.White);
+                material.SetShaderParameter("form_tint_strength",
+                    heroProfile is null ? 0f :
+                    isBody ? .012f : isEnergy ? .04f : heroProfile.ArmourTintStrength);
+                material.SetShaderParameter("form_accent_color",
+                    heroProfile?.PrimaryAccent ?? standard.AlbedoColor);
+                material.SetShaderParameter("form_accent_strength",
+                    heroProfile is null ? 0f :
+                    isEnergy ? heroProfile.EnergyAccentStrength :
+                    isArmour ? .105f : .025f);
+                material.SetShaderParameter("form_accent_emission",
+                    heroProfile is not null && isEnergy
+                        ? heroProfile.EnergyAccentEmission
+                        : 0f);
                 material.SetShaderParameter("surface_metallic",
                     Mathf.Clamp(standard.Metallic, 0f, 1f));
                 material.SetShaderParameter("surface_roughness",
@@ -418,7 +439,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 // derivative; no original Blender or Unity material source is rewritten.
                 string textureFamily = isBody ? "skin" : isEnergy ? "crystal" : "metal";
                 EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textureSet =
-                    EotrProceduralPbrTextureFactory.Get("verdant_reach", textureFamily, 512);
+                    EotrProceduralPbrTextureFactory.Get(textureBiome, textureFamily, 512);
                 Texture2D albedoTexture = standard.AlbedoTexture ?? textureSet.Albedo;
                 Texture2D ormTexture = standard.OrmTexture ?? textureSet.Orm;
                 Texture2D normalTexture = standard.NormalEnabled &&
@@ -432,8 +453,14 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 material.SetShaderParameter("use_albedo_texture", true);
                 material.SetShaderParameter("use_orm_texture", true);
                 material.SetShaderParameter("use_normal_texture", true);
-                material.SetMeta("eotr_pbr_texture_set", "hero/" + textureFamily + "/512");
+                material.SetMeta("eotr_pbr_texture_set",
+                    "hero/" + textureBiome + "/" + textureFamily + "/512");
                 material.SetMeta("eotr_orm_channel_layout", "R=AO;G=Roughness;B=Metallic");
+                if (heroProfile is not null)
+                {
+                    material.SetMeta("eotr_hero_form_id", heroProfile.FormId);
+                    material.SetMeta("eotr_hero_accent", heroProfile.PrimaryAccent.ToHtml());
+                }
 
                 mesh.SetSurfaceOverrideMaterial(surface, material);
                 if (isBody) bodySurfaces++;
@@ -446,6 +473,16 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         root.SetMeta("eotr_character_armour_surfaces", armourSurfaces);
         root.SetMeta("eotr_character_energy_surfaces", energySurfaces);
         root.SetMeta("eotr_character_material_surfaces_untouched", untouchedSurfaces);
+        if (heroProfile is not null)
+        {
+            root.SetMeta("eotr_hero_form_id", heroProfile.FormId);
+            root.SetMeta("eotr_hero_pbr_biome", heroProfile.TextureBiome);
+            root.SetMeta("eotr_hero_primary_accent", heroProfile.PrimaryAccent.ToHtml());
+            root.SetMeta("eotr_hero_secondary_accent", heroProfile.SecondaryAccent.ToHtml());
+            root.SetMeta("eotr_hero_material_profile_version", 1);
+            root.SetMeta("eotr_hero_material_surface_count",
+                bodySurfaces + armourSurfaces + energySurfaces);
+        }
 
         if (bodySurfaces + armourSurfaces + energySurfaces == 0)
             GD.PushWarning("[EOTR][CHARACTER_MATERIAL] No StandardMaterial3D source surfaces were converted.");
