@@ -782,9 +782,30 @@ public static class RegionalInteriorComposer
 
     private static ShaderMaterial darken(ShaderMaterial source)
     {
-        // Material resources are shared by this interior's architecture. Return
-        // a duplicate so the ceiling rib has an independent low-luminance tint.
+        // ShaderMaterial.Duplicate() does not reliably preserve every runtime
+        // shader-parameter override in all import/runtime paths. Explicitly copy
+        // the full interior material contract so carved ribs keep their static
+        // baked lightmap and all PBR texture bindings.
         var copy = source.Duplicate() as ShaderMaterial ?? source;
+        string[] parameters =
+        [
+            "albedo_texture",
+            "normal_texture",
+            "orm_texture",
+            "base_tint",
+            "uv_scale",
+            "normal_strength",
+            "emission_color",
+            "emission_strength",
+            "baked_lightmap_texture",
+            "baked_interior_world_origin",
+            "baked_light_bounds",
+            "baked_light_strength",
+            "use_baked_lightmap"
+        ];
+        foreach (string parameter in parameters)
+            copy.SetShaderParameter(parameter, source.GetShaderParameter(parameter));
+
         copy.SetShaderParameter("base_tint", new Color(.62f, .66f, .72f));
         return copy;
     }
