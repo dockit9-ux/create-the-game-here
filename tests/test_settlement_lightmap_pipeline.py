@@ -46,6 +46,11 @@ def test_every_settlement_interior_gets_a_static_bake_light_and_box_projected_re
     assert 'Name = "SettlementInteriorBakeLight_" + buildingId' in plugin
     assert 'interiorLight.Set("light_bake_mode", 2)' in plugin
     assert "probeCount != 5 || staticLightCount != 5" in plugin
+    builder = read("godot/Scripts/World/WorldBuilder.cs")
+    assert "FindDescendants<ReflectionProbe>(this).Count()" in builder
+    assert 'probe.IsInGroup("world_reflection_probe")' in builder
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "activeWorld.MobileReflectionProbeCount == 7" in runner
 
 
 def test_runtime_lightmap_bake_is_not_claimed_until_editor_lightmap_data_exists():
