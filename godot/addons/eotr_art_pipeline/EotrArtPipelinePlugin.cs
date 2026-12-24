@@ -1065,7 +1065,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     ShadowEnabled = true
                 };
                 // Static direct + indirect contribution is captured at bake time.
-                interiorLight.Set("light_bake_mode", 2);
+                interiorLight.Set("light_bake_mode", 1); // Light3D.BAKE_STATIC for LightmapGI.
                 interiorLight.SetMeta("eotr_settlement_static_bake_light", true);
                 sceneRoot.AddChild(interiorLight);
                 interiorLight.Owner = sceneRoot;
