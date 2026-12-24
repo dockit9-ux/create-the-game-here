@@ -28,6 +28,9 @@ uniform vec3 camera_world_position = vec3(100000.0, 0.0, 100000.0);
 uniform float camera_fade_radius : hint_range(0.0, 4.0, 0.05) = 1.3;
 uniform float camera_fade_softness : hint_range(0.05, 4.0, 0.05) = 0.9;
 uniform float camera_fade_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float weather_wetness : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float weather_snow_coverage : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float weather_ash_coverage : hint_range(0.0, 1.0, 0.01) = 0.0;
 
 varying float wind_luminance;
 varying vec4 foliage_instance_data;
@@ -77,10 +80,18 @@ void fragment() {
     vec4 orm = use_orm_texture
         ? texture(orm_texture, UV)
         : vec4(1.0, foliage_roughness, foliage_metallic, 1.0);
-    float wetness = clamp(foliage_instance_data.z, 0.0, 1.0);
+    float instance_wetness = clamp(foliage_instance_data.z, 0.0, 1.0);
+    float wetness = max(instance_wetness, clamp(weather_wetness, 0.0, 1.0));
     vec3 foliage_color = base_color.rgb * instance_tint;
     foliage_color = mix(vec3(dot(foliage_color, vec3(0.299, 0.587, 0.114))), foliage_color, instance_saturation);
-    ALBEDO = foliage_color * texel.rgb;
+    vec3 world_normal = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+    float top_surface = smoothstep(-0.12, 0.72, world_normal.y);
+    float snow_mask = clamp(weather_snow_coverage, 0.0, 1.0) * top_surface * .82;
+    float ash_mask = clamp(weather_ash_coverage, 0.0, 1.0) * .68;
+    vec3 weatheredFoliage = foliage_color * texel.rgb * (1.0 - wetness * .085);
+    weatheredFoliage = mix(weatheredFoliage, vec3(.76, .84, .93), snow_mask);
+    weatheredFoliage = mix(weatheredFoliage, vec3(.24, .225, .20), ash_mask);
+    ALBEDO = weatheredFoliage;
 
     // Fade camera-adjacent foliage when the SpringArm compresses near trees or
     // bushes. The radius/strength are updated by the active region at low Hz.
@@ -94,7 +105,10 @@ void fragment() {
     ALPHA = base_color.a * texel.a *
         mix(1.0, camera_fade, clamp(camera_fade_strength, 0.0, 1.0));
     METALLIC = clamp(orm.b, 0.0, 0.12);
-    ROUGHNESS = clamp(mix(orm.g, max(0.24, orm.g * 0.52), wetness), .35, 1.0);
+    float weatherRoughness = mix(orm.g, max(0.20, orm.g * 0.46), wetness);
+    weatherRoughness = mix(weatherRoughness, .92, snow_mask * .75);
+    weatherRoughness = mix(weatherRoughness, .94, ash_mask * .5);
+    ROUGHNESS = clamp(weatherRoughness, .30, 1.0);
     AO = clamp(orm.r, 0.55, 1.0);
     AO_LIGHT_AFFECT = 0.42;
     if (use_normal_texture) {
