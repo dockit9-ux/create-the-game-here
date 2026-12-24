@@ -27,9 +27,14 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
             self.assertNotIn(duplicate, self.layer)
         self.assertIn("original face, armour, ornaments, weapon and rig", self.layer)
 
-    def test_all_four_forms_have_unique_cloth_palettes_and_drape_profiles(self):
+    def test_all_four_forms_use_the_shared_identity_palette_and_keep_distinct_drape_profiles(self):
+        profiles = read("godot/Scripts/Actors/HeroPresentationProfiles.cs")
         for form in ("wildheart_ascension", "astral_ascendant", "rift_sovereign"):
-            self.assertIn(f'"{form}" => new(', self.layer)
+            self.assertIn(f'"{form}"', profiles)
+        self.assertIn("HeroPresentationProfiles.Get(form)", self.layer)
+        self.assertIn('"rift_sovereign" => new Color(.065f, .025f, .12f)', self.layer)
+        self.assertIn('"astral_ascendant" => new Color(.075f, .12f, .27f)', self.layer)
+        self.assertIn('"wildheart_ascension" => new Color(.12f, .24f, .075f)', self.layer)
         self.assertIn('"rift_sovereign" => 1.48f', self.layer)
         self.assertIn('"astral_ascendant" => 1.34f', self.layer)
         self.assertIn('"wildheart_ascension" => 1.18f', self.layer)
