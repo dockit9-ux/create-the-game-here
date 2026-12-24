@@ -335,7 +335,9 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('"skin" => (.91f, .72f, .015f, .035f)', factory)
         self.assertIn('"cloth" => (.85f, .88f, .01f, .075f)', factory)
         self.assertIn('"skin" or "cloth"', factory)
-        self.assertIn('EotrProceduralPbrTextureFactory.Get("verdant_reach", textureFamily, 512)', importer)
+        self.assertIn('string textureBiome = heroProfile?.TextureBiome ?? "verdant_reach";', importer)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(textureBiome, textureFamily, 512)', importer)
+        self.assertIn("HeroPresentationProfiles.Get(heroForm)", importer)
         self.assertIn('isBody ? "skin" : isEnergy ? "crystal" : "metal"', importer)
         for channel in ("albedo_texture", "orm_texture", "normal_texture"):
             self.assertIn(f'SetShaderParameter("{channel}"', importer)
