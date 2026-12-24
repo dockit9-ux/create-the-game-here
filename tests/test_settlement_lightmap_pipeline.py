@@ -64,4 +64,5 @@ def test_godot_source_validation_waits_for_uv2_lightmap_assets_before_importing_
     assert 'lod0.get("uv2_layer") != "UV2_Lightmap"' in workflow
     assert 'lod0.get("uv2_generated_from_uv0") is not True' in workflow
     assert 'lod0.get("lightmap_static_candidate") is not True' in workflow
-    assert 'required.append(settlement_manifest_path)' in workflow
+    assert "uv2_missing.append(" in workflow
+    assert "missing.extend(uv2_missing)" in workflow
