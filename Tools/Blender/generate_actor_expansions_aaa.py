@@ -370,6 +370,40 @@ def add_actor_artistic_finish(
                 [(0, 1, 2), (0, 2, 3)], cloth, "Hips"
             )
 
+        # Add a second fitted-metal pass so every combat rig carries more than
+        # a palette-only base shell: bevel rails, elbow caps, articulated shin
+        # guards, boot toe plates and lower breastplate fasteners.
+        for side, sign in (("L", -1), ("R", 1)):
+            arm_bone = "LeftLowerArm" if sign < 0 else "RightLowerArm"
+            leg_bone = "LeftLowerLeg" if sign < 0 else "RightLowerLeg"
+            shoulder_bone = "LeftShoulder" if sign < 0 else "RightShoulder"
+            cube(parts, collection, name + "_BracerRib_" + side,
+                 (sign * .58, -.118, 1.34 * height), (.10, .022, .035),
+                 trim, arm_bone, .012)
+            sphere(parts, collection, name + "_ElbowCap_" + side,
+                   (sign * .51, -.095, 1.48 * height), (.075, .024, .07),
+                   armour, arm_bone, 12, 8)
+            sphere(parts, collection, name + "_KneeEdgeRivet_" + side,
+                   (sign * .15, -.18, .64 * height), (.022, .012, .022),
+                   trim, leg_bone, 10, 8)
+            cylinder(parts, collection, name + "_ShinRail_" + side,
+                     (sign * .15, -.13, .39 * height),
+                     (sign * .15, -.13, .25 * height),
+                     .014, trim, leg_bone, .009, 8)
+            cube(parts, collection, name + "_BootToeGuard_" + side,
+                 (sign * .15, -.245, .12 * height), (.19, .035, .075),
+                 armour, "LeftFoot" if sign < 0 else "RightFoot", .018)
+            cylinder(parts, collection, name + "_ShoulderEdgeTrim_" + side,
+                     (sign * .29, -.16, 1.84 * height),
+                     (sign * .46, -.13, 1.77 * height),
+                     .017, trim, shoulder_bone, .010, 8)
+            sphere(parts, collection, name + "_LowerBreastplatePin_" + side,
+                   (sign * .16, -.275, 1.49 * height), (.018, .012, .018),
+                   energy, "Chest", 10, 8)
+            cube(parts, collection, name + "_BackSpinePlate_" + side,
+                 (sign * .08, .205, 1.63 * height), (.06, .025, .15),
+                 armour, "Chest", .016)
+
     # Civilian and merchant silhouettes use a tailored split coat, visible seam
     # piping, a stitched hem and individual tools/pouches rather than armour-only
     # colour swaps. The panels follow the torso bone and remain mobile-friendly.
@@ -403,6 +437,30 @@ def add_actor_artistic_finish(
         torus(parts, collection, name + "_ProfessionMedallion",
               (0, -.265, 1.69 * height), .075, .012, energy, "Chest",
               (math.pi / 2, 0, 0))
+
+        # The civilian coat receives a full tailored finish on both sides:
+        # hem piping, cuff fasteners, pocket flaps, shoulder cords and boot buckles.
+        for side, sign in (("L", -1), ("R", 1)):
+            arm_bone = "LeftLowerArm" if sign < 0 else "RightLowerArm"
+            foot_bone = "LeftFoot" if sign < 0 else "RightFoot"
+            shoulder_bone = "LeftShoulder" if sign < 0 else "RightShoulder"
+            cylinder(parts, collection, name + "_CoatHemPiping_" + side,
+                     (sign * .15, .266, .56 * height),
+                     (sign * .39, .27, .59 * height),
+                     .009, trim, "Chest", .006, 8)
+            sphere(parts, collection, name + "_CuffRivet_" + side,
+                   (sign * .64, -.145, 1.24 * height), (.018, .012, .018),
+                   energy, arm_bone, 10, 8)
+            cube(parts, collection, name + "_BootBuckle_" + side,
+                 (sign * .15, -.233, .19 * height), (.075, .022, .045),
+                 trim, foot_bone, .012)
+            cube(parts, collection, name + "_PocketFlap_" + side,
+                 (sign * .285, -.205, 1.075 * height), (.13, .024, .055),
+                 cloth, "Hips", .012)
+            cylinder(parts, collection, name + "_ShoulderCord_" + side,
+                     (sign * .24, .115, 1.88 * height),
+                     (sign * .38, .13, 1.74 * height),
+                     .012, trim, shoulder_bone, .008, 8)
 
         # Profession-specific props reinforce silhouettes and communicate role
         # at distance: herb bundles, scroll cases, a smith's hammer, a weaver's
@@ -453,6 +511,46 @@ def add_actor_artistic_finish(
             torus(parts, collection, name + "_LanternCage",
                   (.29, -.11, 1.51 * height), .105, .012, trim,
                   "RightHand", (math.pi / 2, 0, 0))
+        elif role == "hunter":
+            cube(parts, collection, name + "_HunterQuiver",
+                 (0, .255, 1.52 * height), (.17, .12, .38),
+                 dark, "Chest", .025)
+            for index in range(4):
+                cylinder(parts, collection, name + "_HunterArrow_" + str(index),
+                         (-.09 + index * .06, .27, 1.62 * height),
+                         (-.09 + index * .06, .27, 2.02 * height),
+                         .009, trim, "Chest", .006, 6)
+        elif role == "watcher":
+            cylinder(parts, collection, name + "_WatcherSpyglass",
+                     (.27, -.07, 1.46 * height), (.27, -.07, 1.70 * height),
+                     .035, trim, "RightHand", .026, 10)
+            torus(parts, collection, name + "_WatcherLensRim",
+                  (.27, -.07, 1.70 * height), .045, .009, energy, "RightHand")
+            cube(parts, collection, name + "_WatcherBadge",
+                 (0, -.255, 1.69 * height), (.13, .025, .16),
+                 trim, "Chest", .018)
+        elif role == "keeper":
+            torus(parts, collection, name + "_KeeperKeyRing",
+                  (-.22, -.13, 1.10 * height), .075, .012, trim, "Hips")
+            for index in range(3):
+                cylinder(parts, collection, name + "_KeeperKey_" + str(index),
+                         (-.22 + index * .03, -.14, 1.06 * height),
+                         (-.22 + index * .03, -.14, .96 * height),
+                         .009, energy, "Hips", .006, 6)
+        elif role == "trader":
+            cylinder(parts, collection, name + "_TradeScalePost",
+                     (-.28, -.06, 1.12 * height), (-.28, -.06, 1.52 * height),
+                     .018, trim, "RightHand", .012, 8)
+            cylinder(parts, collection, name + "_TradeScaleBeam",
+                     (-.43, -.06, 1.48 * height), (-.13, -.06, 1.48 * height),
+                     .016, energy, "RightHand", .010, 8)
+            for side, sign in (("L", -1), ("R", 1)):
+                torus(parts, collection, name + "_TradeScalePan_" + side,
+                      (-.28 + sign * .20, -.06, 1.36 * height),
+                      .055, .009, trim, "RightHand")
+            cube(parts, collection, name + "_TradeLedger",
+                 (-.24, .22, 1.35 * height), (.23, .06, .30),
+                 dark, "Chest", .025)
 
     # Every boss gets a distinct ornamental silhouette, not the same generic
     # halo with a different palette.
