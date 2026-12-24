@@ -38,6 +38,7 @@ public partial class HeroAnimationDriver : Node
     private string _upperLockedState = "";
     private int _upperBodyFilterTrackCount;
     private int _visualDetailPieceCount;
+    private int _visualArmorPieceCount;
     private readonly HashSet<string> _upperBodyMatchedBoneNames =
         new(StringComparer.OrdinalIgnoreCase);
     private static readonly string[] RequiredUpperBodyTrackBones =
@@ -168,6 +169,7 @@ public partial class HeroAnimationDriver : Node
     public bool IsUpperBodyActionActive => _upperActionLocked;
     public int UpperBodyFilterTrackCount => _upperBodyFilterTrackCount;
     public int VisualDetailPieceCount => _visualDetailPieceCount;
+    public int VisualArmorPieceCount => _visualArmorPieceCount;
     public bool HasHairSecondaryMotion =>
         _hairSpringSimulator is not null &&
         GodotObject.IsInstanceValid(_hairSpringSimulator) &&
@@ -359,8 +361,10 @@ public partial class HeroAnimationDriver : Node
             return;
         }
 
+        _visualArmorPieceCount = 0;
         _visualDetailPieceCount = HeroVisualDetailLayer.Apply(
-            boundSkeleton, originalModel.Name.ToString());
+            boundSkeleton, originalModel.Name.ToString(), originalModel,
+            out _visualArmorPieceCount);
         CacheFacialEyeRig();
         SetupFootPlacementIK(originalModel);
         SetupHandPlacementIK(originalModel);
