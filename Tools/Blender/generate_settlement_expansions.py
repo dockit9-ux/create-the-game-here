@@ -812,7 +812,7 @@ def main():
             "bytes":source_copy.stat().st_size,"sha256":sha256(source_copy)
         }
     }
-    manifest_path=output/"EOTR_Godot_Settlement_Manifest.json"
+    manifest_path=output.parent/"EOTR_Godot_Settlement_Manifest.json"
     manifest_path.write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     expected=5*4
     if len(all_records)!=expected or sum(item["building_count"] for item in region_records)!=25:
