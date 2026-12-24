@@ -1577,6 +1577,13 @@ def test_melee_ability_and_projectile_impacts_follow_the_active_hero_transformat
     assert 'SetMeta("eotr_impact_form_id"' in impact
     assert "formId: _owner.ActiveHeroFormId" in combat
     assert "impactFormId: _owner.ActiveHeroFormId" in combat
+    assert "ResolveProjectileColor" in projectile
+    assert "ResolveProjectileMaterial" in projectile
+    assert "VisualMaterialCache" in projectile
+    assert "source: _owner" in combat
+    assert "telegraphAccent" in combat
+    assert "formIdentity.SecondaryAccent" in combat
+    assert "player_projectile_materials_follow_form_identity_and_hostile_projectiles_keep_enemy_palette" in runner
     assert "public string ActiveHeroFormId" in read("godot/Scripts/Actors/PlayerCharacter.cs")
     assert "private string _impactFormId" in projectile
     assert "formId: _impactFormId" in projectile
