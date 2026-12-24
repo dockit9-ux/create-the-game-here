@@ -537,6 +537,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             bool meshHasWater = false;
             bool meshHasFoliage = false;
             bool meshHasLayeredTerrain = false;
+            bool meshHasPbr = false;
 
             // Godot's FBX import can combine many Blender objects into a single
             // MeshInstance3D with multiple material surfaces. Classify each imported
@@ -757,6 +758,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
                     mesh.SetSurfaceOverrideMaterial(surface, pbr);
                     pbrSurfaces++;
+                    meshHasPbr = true;
                     continue;
                 }
 
@@ -810,7 +812,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 mesh.AddToGroup("world_foliage", true);
             }
             if (meshHasWater)
+            {
                 mesh.SetMeta("eotr_animated_water", true);
+                mesh.AddToGroup("world_water", true);
+            }
+            if (meshHasPbr)
+                mesh.AddToGroup("world_pbr_surfaces", true);
             if (meshHasLayeredTerrain)
             {
                 mesh.SetMeta("eotr_dynamic_weather_surface", true);
