@@ -1,5 +1,7 @@
 using Godot;
 using System.Text.Json;
+using System.Security.Cryptography;
+using System.Text;
 using EchoesOfTheRift.Core;
 using GodotFileAccess = global::Godot.FileAccess;
 
@@ -988,6 +990,24 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             MeshInstance3D[] staticSettlementMeshes = FindDescendants<MeshInstance3D>(sceneRoot)
                 .Where(mesh => mesh.HasMeta("eotr_lightmap_static_candidate"))
                 .ToArray();
+            JsonElement assets = manifest.RootElement.GetProperty("assets");
+            JsonElement lod0Asset = assets.EnumerateArray().FirstOrDefault(item =>
+                string.Equals(item.GetProperty("region").GetString(), regionId, StringComparison.Ordinal) &&
+                string.Equals(item.GetProperty("type").GetString(), "settlement-environment", StringComparison.Ordinal) &&
+                string.Equals(item.GetProperty("lod").GetString(), "LOD0", StringComparison.Ordinal));
+            if (lod0Asset.ValueKind != JsonValueKind.Object ||
+                string.IsNullOrWhiteSpace(lod0Asset.GetProperty("sha256").GetString()))
+            {
+                GD.PushError("[EOTR][LIGHTMAP] No verified LOD0 source fingerprint for " + regionId);
+                return false;
+            }
+            string bakeFingerprintSource =
+                regionId + "|" +
+                lod0Asset.GetProperty("sha256").GetString() + "|" +
+                region.GetProperty("buildings").GetRawText() + "|" +
+                "bounces=2;quality=1;directional=false;texel=.85;max=4096;probes=1;denoiser=true;environment=3;lights=5;reflections=5";
+            string bakeFingerprint = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(bakeFingerprintSource)));
             if (staticSettlementMeshes.Length == 0 ||
                 staticSettlementMeshes.Any(mesh => mesh.Mesh is null || !HasValidLightmapUv2(mesh.Mesh)))
             {
@@ -1017,6 +1037,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             lightmap.SetMeta("eotr_lightmap_bake_status", "uv2-ready-not-baked");
             lightmap.SetMeta("eotr_lightmap_static_mesh_count", staticSettlementMeshes.Length);
             lightmap.SetMeta("eotr_lightmap_region_id", regionId);
+            lightmap.SetMeta("eotr_lightmap_bake_fingerprint", bakeFingerprint);
 
             JsonElement buildings = region.GetProperty("buildings");
             int probeCount = 0;
@@ -1411,8 +1432,68 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             ApplyLodRange(child, begin, end);
     }
 
+    private static void PreserveMatchingBakedLightmapData(Node3D newRoot, string path)
+    {
+        LightmapGI? newLightmap = FindDescendants<LightmapGI>(newRoot)
+            .FirstOrDefault(node => node.Name == "SettlementLightmapGI");
+        if (newLightmap is null || !ResourceLoader.Exists(path, "PackedScene"))
+            return;
+
+        Node? previousInstance = null;
+        try
+        {
+            PackedScene? previousScene = ResourceLoader.Load<PackedScene>(path);
+            previousInstance = previousScene?.Instantiate();
+            if (previousInstance is not Node3D previousRoot)
+                return;
+
+            LightmapGI? previousLightmap = FindDescendants<LightmapGI>(previousRoot)
+                .FirstOrDefault(node => node.Name == "SettlementLightmapGI");
+            if (previousLightmap is null || previousLightmap.LightData is null)
+                return;
+
+            string previousFingerprint = previousLightmap.HasMeta("eotr_lightmap_bake_fingerprint")
+                ? previousLightmap.GetMeta("eotr_lightmap_bake_fingerprint").AsString()
+                : "";
+            string newFingerprint = newLightmap.HasMeta("eotr_lightmap_bake_fingerprint")
+                ? newLightmap.GetMeta("eotr_lightmap_bake_fingerprint").AsString()
+                : "";
+
+            if (!string.IsNullOrWhiteSpace(previousFingerprint) &&
+                string.Equals(previousFingerprint, newFingerprint, StringComparison.Ordinal) &&
+                previousLightmap.LightData.GetUserCount() > 0)
+            {
+                // Keep the editor-generated resource; never fabricate LightmapGIData.
+                newLightmap.LightData = previousLightmap.LightData;
+                newLightmap.SetMeta("eotr_lightmap_bake_status", "baked-preserved");
+                GD.Print(
+                    $"[EOTR][LIGHTMAP] Preserved baked LightmapGIData for '{path}' " +
+                    $"with {previousLightmap.LightData.GetUserCount()} static users; source fingerprint unchanged.");
+            }
+            else
+            {
+                newLightmap.SetMeta("eotr_lightmap_bake_status", "bake-invalidated");
+                GD.PushWarning(
+                    $"[EOTR][LIGHTMAP] Existing baked data for '{path}' was not reused because " +
+                    "the LOD0 geometry, room layout or bake settings changed. Re-bake this region in the editor.");
+            }
+        }
+        catch (Exception exception)
+        {
+            newLightmap.SetMeta("eotr_lightmap_bake_status", "uv2-ready-not-baked");
+            GD.PushWarning(
+                $"[EOTR][LIGHTMAP] Could not inspect previous baked data for '{path}': {exception.Message}");
+        }
+        finally
+        {
+            if (previousInstance is not null && GodotObject.IsInstanceValid(previousInstance))
+                previousInstance.Free();
+        }
+    }
+
     private static bool SaveDerivedScene(Node3D root, string path)
     {
+        PreserveMatchingBakedLightmapData(root, path);
         var packed = new PackedScene();
         Error packError = packed.Pack(root);
         if (packError != Error.Ok)
