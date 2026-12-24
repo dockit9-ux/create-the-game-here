@@ -1320,9 +1320,29 @@ public partial class TestRunner : Node
                 spawnedShopkeepers.All(actor => actor.HasOriginalActorVisual);
             bool everyMerchantHasShopAnimations = spawnedShopkeepers.All(
                 actor => actor.HasCompleteShopAnimationLibrary);
+            OmniLight3D[] merchantInteriorFillLights = FindDescendants<OmniLight3D>(populationHost)
+                .Where(light => light.Name.ToString().StartsWith(
+                    "ShopkeeperInteriorFillLight_", StringComparison.Ordinal))
+                .ToArray();
+            bool everyMerchantHasShopInteriorFill =
+                merchantInteriorFillLights.Length == spawnedShopkeepers.Length &&
+                spawnedShopkeepers.All(merchant =>
+                {
+                    string expectedName = "ShopkeeperInteriorFillLight_" +
+                        merchant.MerchantId.Replace('.', '_');
+                    OmniLight3D? light = merchantInteriorFillLights.FirstOrDefault(
+                        item => item.Name.ToString() == expectedName);
+                    return light is not null && !light.ShadowEnabled &&
+                        Mathf.IsEqualApprox(light.LightEnergy, .32f) &&
+                        Mathf.IsEqualApprox(light.OmniRange, 4.75f) &&
+                        light.Position.DistanceTo(
+                            merchant.Position + new Vector3(0f, 2.65f, 0f)) < .01f;
+                });
 
-            Check(populationMatches && everyActorUsesOriginalRig && everyMerchantHasShopAnimations,
+            Check(populationMatches && everyActorUsesOriginalRig &&
+                everyMerchantHasShopAnimations && everyMerchantHasShopInteriorFill,
                 "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
+                (!everyMerchantHasShopInteriorFill ? "_merchant_interior_fill_missing" : "") +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
 
             // These production actors own CharacterBody3D/CollisionShape3D,
