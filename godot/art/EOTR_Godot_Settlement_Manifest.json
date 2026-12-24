@@ -482,9 +482,9 @@
         "EOTR_VerdantReach_Settlement_Wall",
         "EOTR_VerdantReach_Settlement_WindowGlass"
       ],
-      "bytes": 2945788,
-      "sha256": "4a56d62835bdf8e5f24d6512ba9a8d3ab0cdf424e5adf53933b16542bb5ac3c5",
-      "git_blob_sha1": "aca8f465f4c3c3bda318ecd96592cefb1ce75d6b"
+      "bytes": 2945964,
+      "sha256": "05adfb67ef98ff977e96f4ee4a0040fd7e8286e84cb3486f3fea849f15d89877",
+      "git_blob_sha1": "9ea14732e70093c3ed5fe50c0979760f8da79136"
     },
     {
       "name": "EOTR_VerdantReach_Settlement_Environment_LOD1",
@@ -505,9 +505,9 @@
         "EOTR_VerdantReach_Settlement_Wall",
         "EOTR_VerdantReach_Settlement_WindowGlass"
       ],
-      "bytes": 2765340,
-      "sha256": "fa229b035f3ada8ece8effe38d02ebf30df324daab4e3825b801ddbfdd676bcb",
-      "git_blob_sha1": "b5db63f208d72d870f724a99cb861334c5cb10b2"
+      "bytes": 2765372,
+      "sha256": "6df9c3e8d4d8ba178343697ca09adae90bd40b1c677dabc33e38e1f2f42c2d5b",
+      "git_blob_sha1": "11f167421508e09cb87686967e3381e685c4deef"
     },
     {
       "name": "EOTR_VerdantReach_Settlement_Environment_LOD2",
@@ -528,9 +528,9 @@
         "EOTR_VerdantReach_Settlement_Wall",
         "EOTR_VerdantReach_Settlement_WindowGlass"
       ],
-      "bytes": 1776508,
-      "sha256": "042ae609a25b50caf1618efb0e4380113ccfc08ffc819b9635d6d0858bfa3597",
-      "git_blob_sha1": "28b2c7e0b9b61725b9bd5ac8efea19d5f195445e"
+      "bytes": 1776524,
+      "sha256": "a96274c2722d49830d02b7cbd74d77f9297cfb3bf126a8da256561f6509f05f9",
+      "git_blob_sha1": "19274fc3642ddf27299846c82faddf33743c9772"
     },
     {
       "name": "EOTR_VerdantReach_Settlement_TerrainCollision",
@@ -540,8 +540,8 @@
       "vertices": 920,
       "triangles": 1480,
       "bytes": 283420,
-      "sha256": "8a157b07491342fcf555743fa37b9130095d4f5f773c00b7dd1098c22bcf5c27",
-      "git_blob_sha1": "004f3429a42a57b973cfd4f7b954108d3fd46d52"
+      "sha256": "efe61dd99c5c5ea10d826622e4dcb9e928a2ca64c678085502c7c88eca057c6f",
+      "git_blob_sha1": "50efa853efd3b7ca0c18aba926827ee85ab8cbde"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD0",
@@ -563,9 +563,9 @@
         "EOTR_EmberScar_Settlement_Wall",
         "EOTR_EmberScar_Settlement_WindowGlass"
       ],
-      "bytes": 2567996,
-      "sha256": "a0584a88b1f241d047cdce47f98f71c2f93ae3d473be91a354976276020c0a1f",
-      "git_blob_sha1": "0d7abf2534cd4f467e93c435c347e8d71b13db2c"
+      "bytes": 2567964,
+      "sha256": "acde08c60a66b58329e988e128e2b1cb6ea7691ce6a7186912fe233a7d608f93",
+      "git_blob_sha1": "83521e7eb4c10a595578a25b892c6deda3464888"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD1",
@@ -587,9 +587,9 @@
         "EOTR_EmberScar_Settlement_Wall",
         "EOTR_EmberScar_Settlement_WindowGlass"
       ],
-      "bytes": 2472220,
-      "sha256": "f94732c0c65721bf9423a70fc26cf76612af0a1c41c91b0608b23f8da9406e41",
-      "git_blob_sha1": "23086e5fb21c2e65db76eadfd603a04d8af960e8"
+      "bytes": 2472268,
+      "sha256": "7897c5141bea67fbd56328798d84b8ede2b823f6c0ddfed918f9a8851f190839",
+      "git_blob_sha1": "16c23b67d469ed17d034a6718676e678b25b7f31"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD2",
@@ -611,20 +611,20 @@
         "EOTR_EmberScar_Settlement_Wall",
         "EOTR_EmberScar_Settlement_WindowGlass"
       ],
-      "bytes": 1542028,
-      "sha256": "c624439f85f633165c591891be1ba122cc2eae1a227f8e4867cbbcb33d4be825",
-      "git_blob_sha1": "395e05b644fe1df1c9f0f7ba1f512e60c03c7831"
+      "bytes": 1542012,
+      "sha256": "aa12c215c4277f0fcb033168e2bd7de0c2741b913c018c726e38d810edbd5281",
+      "git_blob_sha1": "5bf786786273b13f6d901022edfcea8801d5b6aa"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_TerrainCollision",
       "path": "ember_scar/EOTR_EmberScar_AAA_Settlement_TerrainCollision.fbx",
       "type": "settlement-collider",
       "region": "ember_scar",
-      "vertices": 560,
-      "triangles": 840,
-      "bytes": 160924,
-      "sha256": "f296d5518e8847ec08378e796ec854044651f1b3892d0b0a7075054876f37ded",
-      "git_blob_sha1": "6260f8f15e06285785d9946557aecdb99c4fd445"
+      "vertices": 640,
+      "triangles": 960,
+      "bytes": 184300,
+      "sha256": "ae26b22d61c39bfd35ce3b77cb1aa7392d6162351eca687d470013f6dc3b2a00",
+      "git_blob_sha1": "c0a2a42c0c7017d012e42279bec57d67e2018752"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD0",
@@ -645,9 +645,9 @@
         "EOTR_Frostveil_Settlement_Wall",
         "EOTR_Frostveil_Settlement_WindowGlass"
       ],
-      "bytes": 4066556,
-      "sha256": "3755f76d18bd75db0af5ebab9aeb7635556a2e8d842a25664ff7779bf0d46438",
-      "git_blob_sha1": "05510229722675aa4ba707c1a1d975f4c1968d1c"
+      "bytes": 4067004,
+      "sha256": "bc93cfac1f2015f7d5545580c4304685d4fdd1e34c34741780930b35be1a6466",
+      "git_blob_sha1": "aeb630e6d09aa84bc3296a1958de340f174654fe"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD1",
@@ -668,9 +668,9 @@
         "EOTR_Frostveil_Settlement_Wall",
         "EOTR_Frostveil_Settlement_WindowGlass"
       ],
-      "bytes": 4139324,
-      "sha256": "4c6cca4b04ba4c09e4023132947abb12f1aa133f40b73e4170f539e9e78535b2",
-      "git_blob_sha1": "06ce9dcebbb852fda856f2434e29ec83ef942e82"
+      "bytes": 4139484,
+      "sha256": "9c72dfd4e7c1d41ed9e20c5b3ca2d7555faafab6e33b91a64412edf71d2861ef",
+      "git_blob_sha1": "3b445a742ae28f70b1449624f451d9d085c3beb4"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD2",
@@ -691,20 +691,20 @@
         "EOTR_Frostveil_Settlement_Wall",
         "EOTR_Frostveil_Settlement_WindowGlass"
       ],
-      "bytes": 3178668,
-      "sha256": "b286b618277403e570d820c2da18b303008581bed512703d84ec3c8f62b18f76",
-      "git_blob_sha1": "ef5462cff247e4e80f44d55b0ee85a7e8608f6a8"
+      "bytes": 3178588,
+      "sha256": "c671d95f9f0c4556a764800f482dc462702c3de85cf0baf5823530337561ff35",
+      "git_blob_sha1": "68538a97214d209b1a4fbc40a52b877b24c14579"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_TerrainCollision",
       "path": "frostveil/EOTR_Frostveil_AAA_Settlement_TerrainCollision.fbx",
       "type": "settlement-collider",
       "region": "frostveil",
-      "vertices": 560,
-      "triangles": 840,
-      "bytes": 160508,
-      "sha256": "84175e52ad1b71c42a6df9129ac3cade446a63f79547e98abd99b3964e8fdeae",
-      "git_blob_sha1": "711081f0bd7f1b07b06100806f66dbdde5a137bd"
+      "vertices": 840,
+      "triangles": 1320,
+      "bytes": 254396,
+      "sha256": "b89de65854ff7b4cfb8b3a9b6b3fece93d28358786119f690aef36be6618e79e",
+      "git_blob_sha1": "986aa0115e905de677499424d1e0e5fbc73b69bc"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD0",
@@ -725,9 +725,9 @@
         "EOTR_DrownedMire_Settlement_Wall",
         "EOTR_DrownedMire_Settlement_WindowGlass"
       ],
-      "bytes": 3064988,
-      "sha256": "1f89b8fbd9377c605e7f4eacd72829a0f6167521c87ed938afc229f548d74991",
-      "git_blob_sha1": "e10d2ed85a5893ac69b5f96cab4a43a294c1ad00"
+      "bytes": 3064892,
+      "sha256": "f42cb642d6719fea2bfacfa874b3435422747c90f3f98c4b1c301157c10db3a2",
+      "git_blob_sha1": "76c8206e2dae909c95d4ddeb604d88d769ed640d"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD1",
@@ -748,9 +748,9 @@
         "EOTR_DrownedMire_Settlement_Wall",
         "EOTR_DrownedMire_Settlement_WindowGlass"
       ],
-      "bytes": 2893564,
-      "sha256": "b88314f5699d7551b7cacdeff6d3dd4cc53ffd962b7f00e9f34e200ee0924acc",
-      "git_blob_sha1": "c27409a0ac250b91495c66616e074d451a4c7335"
+      "bytes": 2893500,
+      "sha256": "0d1f8d5d70061cc1b218efe01a6a9977d1f84dc8e321d0ebfddbc4ea44a84ecb",
+      "git_blob_sha1": "b133ca5b67fc79e45914e6c270b17ec95df33700"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD2",
@@ -771,20 +771,20 @@
         "EOTR_DrownedMire_Settlement_Wall",
         "EOTR_DrownedMire_Settlement_WindowGlass"
       ],
-      "bytes": 1911964,
-      "sha256": "a9313478bb2e54e2d7e660644a072988109865ef07f08d2b3722c1a1f59d50e3",
-      "git_blob_sha1": "59b8388548352d6200fc786be2e20d635c4b86d9"
+      "bytes": 1911820,
+      "sha256": "3737bab015bc4b14125875a188b76981b4e49e8a2dbb8ccda675e3f9237de625",
+      "git_blob_sha1": "8d9a5b71192e9dd54361b9eaf41414b52b4dea31"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_TerrainCollision",
       "path": "drowned_mire/EOTR_DrownedMire_AAA_Settlement_TerrainCollision.fbx",
       "type": "settlement-collider",
       "region": "drowned_mire",
-      "vertices": 1300,
-      "triangles": 2120,
-      "bytes": 369068,
-      "sha256": "18ea5f5e83418d2a65b91278c78abddad97686e46ad514f09ba947f6572527ce",
-      "git_blob_sha1": "fd59656756b21986aed1bb2076d7c47dc33a6779"
+      "vertices": 1340,
+      "triangles": 2180,
+      "bytes": 381836,
+      "sha256": "b2fe262d9407bcb0dd429ae561f4fd309079935906e3cec5790c49bafac9d809",
+      "git_blob_sha1": "f19405cb2c1753d0a77d25b5ee8be52675975766"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD0",
@@ -806,9 +806,9 @@
         "EOTR_HollowCitadel_Settlement_Wall",
         "EOTR_HollowCitadel_Settlement_WindowGlass"
       ],
-      "bytes": 2726604,
-      "sha256": "9d7c11b04e2ad0f0fcf9e12d3dfa4a75f16b5b74ed7a96abf3d3859601d91988",
-      "git_blob_sha1": "b53248cbb14bc91ea74947d894f054af89fd5da7"
+      "bytes": 2726540,
+      "sha256": "bad9e1d6c1fa5ae90a55e1d2571209560d1f919a7b3cf11338d9ec3eb2ab974b",
+      "git_blob_sha1": "5e9eb64bdad89c68d02298d7fd6a89223df4adff"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD1",
@@ -830,9 +830,9 @@
         "EOTR_HollowCitadel_Settlement_Wall",
         "EOTR_HollowCitadel_Settlement_WindowGlass"
       ],
-      "bytes": 2637996,
-      "sha256": "4450e63af8b24b429973aa8571a996d283d6e2b9635f57fe90c5047095f46803",
-      "git_blob_sha1": "7cbc8f6d1cb07d79338e0e411b9a75230b2a92fb"
+      "bytes": 2638028,
+      "sha256": "e7d795fb4c72312806a80b740fd831e8f8a911186e911da2109f8c01a28c6d71",
+      "git_blob_sha1": "1748ff2cbdb013465e59223e98cfb1e3efd1d3af"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD2",
@@ -854,25 +854,25 @@
         "EOTR_HollowCitadel_Settlement_Wall",
         "EOTR_HollowCitadel_Settlement_WindowGlass"
       ],
-      "bytes": 1749180,
-      "sha256": "7a87c136576c850c5883a61d21f989154d0cef1e86d083dd2bac1aad5bc6f35f",
-      "git_blob_sha1": "01c8ab23302047a32e8e48a272cde0073e72ad72"
+      "bytes": 1749196,
+      "sha256": "0b548c83eb1ec2fa77737d92111617a9d5f35ea696fc21da95c43dfbdfda24d7",
+      "git_blob_sha1": "b1d9efdd19954e3220ce93a8afbfeb75cde78e04"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_TerrainCollision",
       "path": "hollow_citadel/EOTR_HollowCitadel_AAA_Settlement_TerrainCollision.fbx",
       "type": "settlement-collider",
       "region": "hollow_citadel",
-      "vertices": 560,
-      "triangles": 840,
-      "bytes": 160060,
-      "sha256": "fc9d7519b210b3cee86c2238e8ec0a97f3b11dc73b7e0450b15f93bc5ee87a95",
-      "git_blob_sha1": "fe2a37f647ef708686fe99ae3c23ff05f2513c62"
+      "vertices": 1000,
+      "triangles": 1560,
+      "bytes": 300956,
+      "sha256": "fe4a6b17919f21e327a55e108dfb432ca8a188f45e68c71c8bdc7107d5452482",
+      "git_blob_sha1": "e8c1ed0cd5f90db3fb19244805d3e5fb52f0e37b"
     }
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Regional_Settlement_Expansion_Source.blend",
-    "bytes": 20330376,
-    "sha256": "340390274c9bf1e0ae4edd7eac4a10a539d763e60e6a08105ce7ea09c3693557"
+    "bytes": 20379037,
+    "sha256": "77d475aae85b6ba1de3d491a77d6b31bc2e480f6b8455a301040b819e5a49fe6"
   }
 }
