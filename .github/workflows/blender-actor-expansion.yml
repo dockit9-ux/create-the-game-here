@@ -176,6 +176,7 @@ jobs:
             godot/art/merchants \
             godot/art/EOTR_Godot_Actor_Expansion_Manifest.json \
             godot/art/EOTR_Actor_Expansion_Source_Manifest.json \
+            godot/art/source/EOTR_Actor_Expansion_Source.blend \
             godot/metadata/GODOT_ASSET_TRANSFER.json \
             Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend
           if git diff --cached --quiet; then
