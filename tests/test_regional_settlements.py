@@ -130,6 +130,25 @@ def test_generated_settlement_batch_has_verified_hashes_and_five_furnished_regio
         assert path.is_file()
         assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"]
         assert path.stat().st_size == item["bytes"]
+        assert item["bytes"] <= 5_000_000
+        if item["type"] == "settlement-environment" and item["lod"] == "LOD0":
+            assert item["vertices"] <= 32_000
+            assert item["triangles"] <= 60_000
+        if item["type"] == "settlement-collider":
+            assert item["vertices"] <= 2_000
+            assert item["triangles"] <= 4_000
+
+    for region in {item["region"] for item in manifest["assets"]}:
+        lods = {
+            item["lod"]: item
+            for item in manifest["assets"]
+            if item["region"] == region and item["type"] == "settlement-environment"
+        }
+        assert set(lods) == {"LOD0", "LOD1", "LOD2"}
+        for field in ("vertices", "triangles"):
+            assert lods["LOD0"][field] > lods["LOD1"][field] > lods["LOD2"][field]
+            assert lods["LOD1"][field] <= lods["LOD0"][field] * .75
+            assert lods["LOD2"][field] <= lods["LOD1"][field] * .70
 
 
 def test_settlement_source_copy_is_separate_from_the_preserved_aaa_region_master_when_present():
