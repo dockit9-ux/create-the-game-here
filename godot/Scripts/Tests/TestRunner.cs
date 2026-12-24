@@ -4754,7 +4754,7 @@ public partial class TestRunner : Node
                 bool hasWindDrivenVisualDetailLayer =
                     animationDriver.VisualDetailPieceCount >= 5;
                 bool hasLayeredPbrArmour =
-                    animationDriver.VisualArmorPieceCount >= 10;
+                    animationDriver.VisualArmorPieceCount >= 16;
 
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
