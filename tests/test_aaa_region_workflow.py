@@ -24,5 +24,20 @@ class ActiveAaaBlenderPipelineTests(unittest.TestCase):
         self.assertIn("TerrainCollision", generator)
 
 
+    def test_hollow_citadel_retains_an_animated_mobile_rift_portal_even_when_fbx_joining_loses_names(self):
+        importer = (ROOT / "godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs").read_text(encoding="utf-8")
+        generator = (ROOT / "Tools/Blender/generate_aaa_region_expansions.py").read_text(encoding="utf-8")
+        self.assertIn('portal_surface.name = "Citadel_RiftGate_PortalSurface"', generator)
+        self.assertIn('"EOTR_HollowCitadel_RiftPortal"', generator)
+        self.assertIn('identity.Contains("RiftPortal"', importer)
+        self.assertIn('identity.Contains("PortalSurface"', importer)
+        self.assertIn('portalExpected && riftPortalSurfaces == 0', importer)
+        self.assertIn('Name = "Citadel_RiftGate_PortalSurface"', importer)
+        self.assertIn('Mesh = new PlaneMesh { Size = new Vector2(15.05f, 15.05f) }', importer)
+        self.assertIn('ResourceName = "EOTR_HollowCitadel_RiftPortal_Mobile_Fallback"', importer)
+        self.assertIn('portalSurface.AddToGroup("world_rift_portal", true)', importer)
+        self.assertIn('root.SetMeta("eotr_rift_portal_surface_count", riftPortalSurfaces)', importer)
+        self.assertIn('portalExpected && riftPortalSurfaces == 0', importer)
+
 if __name__ == "__main__":
     unittest.main()
