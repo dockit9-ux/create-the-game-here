@@ -11,6 +11,8 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     private static PackedScene? _packedScene;
     private static SphereMesh? _sharedMesh;
     private static StandardMaterial3D? _sharedMaterial;
+    private static readonly Dictionary<string, StandardMaterial3D> VisualMaterialCache =
+        new(StringComparer.OrdinalIgnoreCase);
 
     private Vector3 _direction;
     private Vector3 _velocity;
@@ -31,19 +33,63 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     private MeshInstance3D _visual = null!;
     private CollisionShape3D _collision = null!;
 
+    public static Color ResolveProjectileColor(
+        string weaponStyle, string formId = "", bool hostile = false)
+    {
+        if (hostile || string.IsNullOrWhiteSpace(formId))
+            return new Color(.05f, .45f, 1f, .82f);
+
+        Color accent = HeroPresentationProfiles.ResolveWeaponTrailColor(formId, weaponStyle);
+        return new Color(accent.R, accent.G, accent.B, .84f);
+    }
+
+    private static StandardMaterial3D ResolveProjectileMaterial(
+        string weaponStyle, string formId, bool hostile)
+    {
+        if (hostile || string.IsNullOrWhiteSpace(formId))
+        {
+            return _sharedMaterial ??= new StandardMaterial3D
+            {
+                AlbedoColor = new Color(.05f, .45f, 1f, .82f),
+                EmissionEnabled = true,
+                Emission = new Color(.03f, .26f, 1f),
+                EmissionEnergyMultiplier = 2.4f,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha
+            };
+        }
+
+        string canonicalForm = HeroPresentationProfiles.ResolveFormId(formId);
+        string style = string.IsNullOrWhiteSpace(weaponStyle)
+            ? "single_sword"
+            : weaponStyle.Trim().ToLowerInvariant();
+        string cacheKey = canonicalForm + "|" + style;
+        if (VisualMaterialCache.TryGetValue(cacheKey, out StandardMaterial3D? cached))
+            return cached;
+
+        Color color = ResolveProjectileColor(style, canonicalForm);
+        var material = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoColor = color,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            EmissionEnabled = true,
+            Emission = new Color(color.R, color.G, color.B, 1f),
+            EmissionEnergyMultiplier = 2.65f,
+            Roughness = .34f
+        };
+        VisualMaterialCache.Add(cacheKey, material);
+        return material;
+    }
+
+    public static int CachedVisualMaterialCount => VisualMaterialCache.Count;
+
     public override void _Ready()
     {
         AddToGroup("projectiles");
         _visual = new MeshInstance3D
         {
             Mesh = _sharedMesh ??= new SphereMesh { Radius = .5f, Height = 1f },
-            MaterialOverride = _sharedMaterial ??= new StandardMaterial3D
-            {
-                AlbedoColor = new Color(.05f,.45f,1,.8f),
-                EmissionEnabled = true,
-                Emission = new Color(.03f,.26f,1),
-                EmissionEnergyMultiplier = 2.4f
-            }
+            MaterialOverride = ResolveProjectileMaterial("", "", hostile: true)
         };
         AddChild(_visual);
 
@@ -102,6 +148,8 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         _impactFormId = string.IsNullOrWhiteSpace(impactFormId)
             ? ""
             : HeroPresentationProfiles.ResolveFormId(impactFormId);
+        _visual.MaterialOverride = ResolveProjectileMaterial(
+            _impactStyle, _impactFormId, _hostile);
         _resolved = false;
         _hitTargets.Clear();
 
@@ -156,6 +204,7 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         _hitTargets.Clear();
         _source = null;
         _impactFormId = "";
+        _impactStyle = "energy_weapon";
         _gravity = 0;
         _remainingLifetime = 0;
         _knockback = 0;
