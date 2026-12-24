@@ -469,8 +469,8 @@
       "type": "settlement-environment",
       "region": "verdant_reach",
       "lod": "LOD0",
-      "vertices": 12102,
-      "triangles": 22200,
+      "vertices": 15872,
+      "triangles": 29276,
       "materials": [
         "EOTR_VerdantReach_Settlement_CutStone",
         "EOTR_VerdantReach_Settlement_ForgedMetal",
@@ -482,9 +482,9 @@
         "EOTR_VerdantReach_Settlement_Wall",
         "EOTR_VerdantReach_Settlement_WindowGlass"
       ],
-      "bytes": 2177580,
-      "sha256": "1d045166eeef8fb888ee60b1d7a2a5fb959a04dac85b9b999232b6dd1a908de8",
-      "git_blob_sha1": "b410dbd4e3561de59fe8908c323e3c29254a7b05"
+      "bytes": 2945788,
+      "sha256": "4a56d62835bdf8e5f24d6512ba9a8d3ab0cdf424e5adf53933b16542bb5ac3c5",
+      "git_blob_sha1": "aca8f465f4c3c3bda318ecd96592cefb1ce75d6b"
     },
     {
       "name": "EOTR_VerdantReach_Settlement_Environment_LOD1",
@@ -492,8 +492,8 @@
       "type": "settlement-environment",
       "region": "verdant_reach",
       "lod": "LOD1",
-      "vertices": 7440,
-      "triangles": 12874,
+      "vertices": 9724,
+      "triangles": 16978,
       "materials": [
         "EOTR_VerdantReach_Settlement_CutStone",
         "EOTR_VerdantReach_Settlement_ForgedMetal",
@@ -505,9 +505,9 @@
         "EOTR_VerdantReach_Settlement_Wall",
         "EOTR_VerdantReach_Settlement_WindowGlass"
       ],
-      "bytes": 2116860,
-      "sha256": "91b2d6757278b69cd6e35d22fb8adfdda3763a786bc0e9864bcdb55b3b92d142",
-      "git_blob_sha1": "b88dd680d7c2da52b7e816c6790fe581ea04d584"
+      "bytes": 2765340,
+      "sha256": "fa229b035f3ada8ece8effe38d02ebf30df324daab4e3825b801ddbfdd676bcb",
+      "git_blob_sha1": "b5db63f208d72d870f724a99cb861334c5cb10b2"
     },
     {
       "name": "EOTR_VerdantReach_Settlement_Environment_LOD2",
@@ -515,8 +515,8 @@
       "type": "settlement-environment",
       "region": "verdant_reach",
       "lod": "LOD2",
-      "vertices": 4110,
-      "triangles": 6020,
+      "vertices": 5332,
+      "triangles": 7982,
       "materials": [
         "EOTR_VerdantReach_Settlement_CutStone",
         "EOTR_VerdantReach_Settlement_ForgedMetal",
@@ -528,20 +528,20 @@
         "EOTR_VerdantReach_Settlement_Wall",
         "EOTR_VerdantReach_Settlement_WindowGlass"
       ],
-      "bytes": 1393196,
-      "sha256": "6da6d9487517624ad822c81513bed04b9db962db6226eba26d917bb3a3e2970d",
-      "git_blob_sha1": "3cc539e6aa8ba5d25c4b191b57d57d33c9dc3ee9"
+      "bytes": 1776508,
+      "sha256": "042ae609a25b50caf1618efb0e4380113ccfc08ffc819b9635d6d0858bfa3597",
+      "git_blob_sha1": "28b2c7e0b9b61725b9bd5ac8efea19d5f195445e"
     },
     {
       "name": "EOTR_VerdantReach_Settlement_TerrainCollision",
       "path": "verdant_reach/EOTR_VerdantReach_Settlement_TerrainCollision.fbx",
       "type": "settlement-collider",
       "region": "verdant_reach",
-      "vertices": 560,
-      "triangles": 840,
-      "bytes": 160828,
-      "sha256": "de2f5fbfe2250003e4b059b571cf6c8bb64da499365e5ad36815604535e9f2d0",
-      "git_blob_sha1": "f72d0df6ea54a26024e90d379b7a6b2b63eb04ba"
+      "vertices": 920,
+      "triangles": 1480,
+      "bytes": 283420,
+      "sha256": "8a157b07491342fcf555743fa37b9130095d4f5f773c00b7dd1098c22bcf5c27",
+      "git_blob_sha1": "004f3429a42a57b973cfd4f7b954108d3fd46d52"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD0",
@@ -549,8 +549,8 @@
       "type": "settlement-environment",
       "region": "ember_scar",
       "lod": "LOD0",
-      "vertices": 12102,
-      "triangles": 22200,
+      "vertices": 13902,
+      "triangles": 25336,
       "materials": [
         "EOTR_EmberScar_Settlement_CutStone",
         "EOTR_EmberScar_Settlement_ForgedMetal",
@@ -558,13 +558,14 @@
         "EOTR_EmberScar_Settlement_LanternGlass",
         "EOTR_EmberScar_Settlement_Paving",
         "EOTR_EmberScar_Settlement_Roof",
+        "EOTR_EmberScar_Settlement_ShadowStone",
         "EOTR_EmberScar_Settlement_Timber",
         "EOTR_EmberScar_Settlement_Wall",
         "EOTR_EmberScar_Settlement_WindowGlass"
       ],
-      "bytes": 2173740,
-      "sha256": "c0e42fbd235c1a6d87a237323cc7f516e1d0c066e6f89e3e6441f563c12a2dad",
-      "git_blob_sha1": "8cafd8b3e3bb11b2c6378e1d8f78130f10318873"
+      "bytes": 2567996,
+      "sha256": "a0584a88b1f241d047cdce47f98f71c2f93ae3d473be91a354976276020c0a1f",
+      "git_blob_sha1": "0d7abf2534cd4f467e93c435c347e8d71b13db2c"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD1",
@@ -572,8 +573,8 @@
       "type": "settlement-environment",
       "region": "ember_scar",
       "lod": "LOD1",
-      "vertices": 7440,
-      "triangles": 12874,
+      "vertices": 8581,
+      "triangles": 14692,
       "materials": [
         "EOTR_EmberScar_Settlement_CutStone",
         "EOTR_EmberScar_Settlement_ForgedMetal",
@@ -581,13 +582,14 @@
         "EOTR_EmberScar_Settlement_LanternGlass",
         "EOTR_EmberScar_Settlement_Paving",
         "EOTR_EmberScar_Settlement_Roof",
+        "EOTR_EmberScar_Settlement_ShadowStone",
         "EOTR_EmberScar_Settlement_Timber",
         "EOTR_EmberScar_Settlement_Wall",
         "EOTR_EmberScar_Settlement_WindowGlass"
       ],
-      "bytes": 2084156,
-      "sha256": "50bec6585fa1f726eb96767fdf0408bd9a26500444dbeb60caf9aaab8e4d62c4",
-      "git_blob_sha1": "124a17ca5783ad357573b4e7cd637b6caf836ab9"
+      "bytes": 2472220,
+      "sha256": "f94732c0c65721bf9423a70fc26cf76612af0a1c41c91b0608b23f8da9406e41",
+      "git_blob_sha1": "23086e5fb21c2e65db76eadfd603a04d8af960e8"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD2",
@@ -595,8 +597,8 @@
       "type": "settlement-environment",
       "region": "ember_scar",
       "lod": "LOD2",
-      "vertices": 4110,
-      "triangles": 6012,
+      "vertices": 4781,
+      "triangles": 6766,
       "materials": [
         "EOTR_EmberScar_Settlement_CutStone",
         "EOTR_EmberScar_Settlement_ForgedMetal",
@@ -604,13 +606,14 @@
         "EOTR_EmberScar_Settlement_LanternGlass",
         "EOTR_EmberScar_Settlement_Paving",
         "EOTR_EmberScar_Settlement_Roof",
+        "EOTR_EmberScar_Settlement_ShadowStone",
         "EOTR_EmberScar_Settlement_Timber",
         "EOTR_EmberScar_Settlement_Wall",
         "EOTR_EmberScar_Settlement_WindowGlass"
       ],
-      "bytes": 1386812,
-      "sha256": "3492435c2f80bf35d3a66da345458d50122ceb03bf7edfd7a7469b55857aa598",
-      "git_blob_sha1": "44ab7144554eb5bdc35bf49bf814861c806260b9"
+      "bytes": 1542028,
+      "sha256": "c624439f85f633165c591891be1ba122cc2eae1a227f8e4867cbbcb33d4be825",
+      "git_blob_sha1": "395e05b644fe1df1c9f0f7ba1f512e60c03c7831"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_TerrainCollision",
@@ -619,9 +622,9 @@
       "region": "ember_scar",
       "vertices": 560,
       "triangles": 840,
-      "bytes": 160892,
-      "sha256": "3d8425d8e09345629eeb4a5bb6bfd3eba7bc2c233b2676e1adac5e99a19f9907",
-      "git_blob_sha1": "9fd0eefc3f848f336520a57f9c18510e581fe518"
+      "bytes": 160924,
+      "sha256": "f296d5518e8847ec08378e796ec854044651f1b3892d0b0a7075054876f37ded",
+      "git_blob_sha1": "6260f8f15e06285785d9946557aecdb99c4fd445"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD0",
@@ -629,8 +632,8 @@
       "type": "settlement-environment",
       "region": "frostveil",
       "lod": "LOD0",
-      "vertices": 12102,
-      "triangles": 22200,
+      "vertices": 25602,
+      "triangles": 48796,
       "materials": [
         "EOTR_Frostveil_Settlement_CutStone",
         "EOTR_Frostveil_Settlement_ForgedMetal",
@@ -642,9 +645,9 @@
         "EOTR_Frostveil_Settlement_Wall",
         "EOTR_Frostveil_Settlement_WindowGlass"
       ],
-      "bytes": 2167804,
-      "sha256": "1abd2f85646e1fa5b0d800de6c10d7c689d48209c54543fe6ba89ea70d78ad4c",
-      "git_blob_sha1": "09a9f7d8a4177d7d1d3921e345b41b944728e19f"
+      "bytes": 4066556,
+      "sha256": "3755f76d18bd75db0af5ebab9aeb7635556a2e8d842a25664ff7779bf0d46438",
+      "git_blob_sha1": "05510229722675aa4ba707c1a1d975f4c1968d1c"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD1",
@@ -652,8 +655,8 @@
       "type": "settlement-environment",
       "region": "frostveil",
       "lod": "LOD1",
-      "vertices": 7440,
-      "triangles": 12874,
+      "vertices": 15354,
+      "triangles": 28300,
       "materials": [
         "EOTR_Frostveil_Settlement_CutStone",
         "EOTR_Frostveil_Settlement_ForgedMetal",
@@ -665,9 +668,9 @@
         "EOTR_Frostveil_Settlement_Wall",
         "EOTR_Frostveil_Settlement_WindowGlass"
       ],
-      "bytes": 2118604,
-      "sha256": "efaecb3f3b7c43413aa8aa8ca0b6a3c1819335162986b7f3b827c9873944ce48",
-      "git_blob_sha1": "082f664cf7f0d72fc65aaf4d09d0a000c0caebd1"
+      "bytes": 4139324,
+      "sha256": "4c6cca4b04ba4c09e4023132947abb12f1aa133f40b73e4170f539e9e78535b2",
+      "git_blob_sha1": "06ce9dcebbb852fda856f2434e29ec83ef942e82"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD2",
@@ -675,8 +678,8 @@
       "type": "settlement-environment",
       "region": "frostveil",
       "lod": "LOD2",
-      "vertices": 4110,
-      "triangles": 6022,
+      "vertices": 8035,
+      "triangles": 13592,
       "materials": [
         "EOTR_Frostveil_Settlement_CutStone",
         "EOTR_Frostveil_Settlement_ForgedMetal",
@@ -688,9 +691,9 @@
         "EOTR_Frostveil_Settlement_Wall",
         "EOTR_Frostveil_Settlement_WindowGlass"
       ],
-      "bytes": 1387868,
-      "sha256": "e9ea73f057dbdf5e053cd6633e02d138902dd4eed972cb2daec695a91db659e1",
-      "git_blob_sha1": "08457e758c1b820b47d81eab98c743496c2efb83"
+      "bytes": 3178668,
+      "sha256": "b286b618277403e570d820c2da18b303008581bed512703d84ec3c8f62b18f76",
+      "git_blob_sha1": "ef5462cff247e4e80f44d55b0ee85a7e8608f6a8"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_TerrainCollision",
@@ -700,8 +703,8 @@
       "vertices": 560,
       "triangles": 840,
       "bytes": 160508,
-      "sha256": "6b8c1a43a0c6b9a0e6536ad640a620c194b1f30eca4de53b0cddafd9effc19cf",
-      "git_blob_sha1": "ade68e8f77f154cca85ab9f13fea5f75ab394848"
+      "sha256": "84175e52ad1b71c42a6df9129ac3cade446a63f79547e98abd99b3964e8fdeae",
+      "git_blob_sha1": "711081f0bd7f1b07b06100806f66dbdde5a137bd"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD0",
@@ -709,8 +712,8 @@
       "type": "settlement-environment",
       "region": "drowned_mire",
       "lod": "LOD0",
-      "vertices": 12102,
-      "triangles": 22200,
+      "vertices": 15802,
+      "triangles": 28976,
       "materials": [
         "EOTR_DrownedMire_Settlement_CutStone",
         "EOTR_DrownedMire_Settlement_ForgedMetal",
@@ -722,9 +725,9 @@
         "EOTR_DrownedMire_Settlement_Wall",
         "EOTR_DrownedMire_Settlement_WindowGlass"
       ],
-      "bytes": 2195676,
-      "sha256": "bd109e74f55ea98bb7fbfab27a80120e8e0630ad6eef5d4b24fe507a53e3d487",
-      "git_blob_sha1": "ce68fd0f7b63a1438ebaf6c3990074c0f40b474d"
+      "bytes": 3064988,
+      "sha256": "1f89b8fbd9377c605e7f4eacd72829a0f6167521c87ed938afc229f548d74991",
+      "git_blob_sha1": "e10d2ed85a5893ac69b5f96cab4a43a294c1ad00"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD1",
@@ -732,8 +735,8 @@
       "type": "settlement-environment",
       "region": "drowned_mire",
       "lod": "LOD1",
-      "vertices": 7440,
-      "triangles": 12870,
+      "vertices": 9717,
+      "triangles": 16800,
       "materials": [
         "EOTR_DrownedMire_Settlement_CutStone",
         "EOTR_DrownedMire_Settlement_ForgedMetal",
@@ -745,9 +748,9 @@
         "EOTR_DrownedMire_Settlement_Wall",
         "EOTR_DrownedMire_Settlement_WindowGlass"
       ],
-      "bytes": 2115036,
-      "sha256": "ea786a86ad251467f687ab7128eef81bb325f11cf96719e46c32ba4a9ffd61db",
-      "git_blob_sha1": "ac5476030cbc557d5756ef4c5f4e978c67f6b2c7"
+      "bytes": 2893564,
+      "sha256": "b88314f5699d7551b7cacdeff6d3dd4cc53ffd962b7f00e9f34e200ee0924acc",
+      "git_blob_sha1": "c27409a0ac250b91495c66616e074d451a4c7335"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD2",
@@ -755,8 +758,8 @@
       "type": "settlement-environment",
       "region": "drowned_mire",
       "lod": "LOD2",
-      "vertices": 4110,
-      "triangles": 6006,
+      "vertices": 5370,
+      "triangles": 7940,
       "materials": [
         "EOTR_DrownedMire_Settlement_CutStone",
         "EOTR_DrownedMire_Settlement_ForgedMetal",
@@ -768,20 +771,20 @@
         "EOTR_DrownedMire_Settlement_Wall",
         "EOTR_DrownedMire_Settlement_WindowGlass"
       ],
-      "bytes": 1399100,
-      "sha256": "012649b7f578b8cf055745d8f3b8c1c5ae8e79dd7fbc3a324dfe6bc4d97bc4d6",
-      "git_blob_sha1": "cbe885b772fb0ab5bc29a8be36968832c6d83924"
+      "bytes": 1911964,
+      "sha256": "a9313478bb2e54e2d7e660644a072988109865ef07f08d2b3722c1a1f59d50e3",
+      "git_blob_sha1": "59b8388548352d6200fc786be2e20d635c4b86d9"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_TerrainCollision",
       "path": "drowned_mire/EOTR_DrownedMire_AAA_Settlement_TerrainCollision.fbx",
       "type": "settlement-collider",
       "region": "drowned_mire",
-      "vertices": 560,
-      "triangles": 840,
-      "bytes": 162796,
-      "sha256": "e5824b4e901710d8d2660ac24d37466169b415d0c254b82a9a16f54413fe87f2",
-      "git_blob_sha1": "21432db05db057656d04da5857da01a0f09f3397"
+      "vertices": 1300,
+      "triangles": 2120,
+      "bytes": 369068,
+      "sha256": "18ea5f5e83418d2a65b91278c78abddad97686e46ad514f09ba947f6572527ce",
+      "git_blob_sha1": "fd59656756b21986aed1bb2076d7c47dc33a6779"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD0",
@@ -789,8 +792,8 @@
       "type": "settlement-environment",
       "region": "hollow_citadel",
       "lod": "LOD0",
-      "vertices": 12102,
-      "triangles": 22200,
+      "vertices": 14852,
+      "triangles": 27256,
       "materials": [
         "EOTR_HollowCitadel_Settlement_CutStone",
         "EOTR_HollowCitadel_Settlement_ForgedMetal",
@@ -798,13 +801,14 @@
         "EOTR_HollowCitadel_Settlement_LanternGlass",
         "EOTR_HollowCitadel_Settlement_Paving",
         "EOTR_HollowCitadel_Settlement_Roof",
+        "EOTR_HollowCitadel_Settlement_ShadowStone",
         "EOTR_HollowCitadel_Settlement_Timber",
         "EOTR_HollowCitadel_Settlement_Wall",
         "EOTR_HollowCitadel_Settlement_WindowGlass"
       ],
-      "bytes": 2157820,
-      "sha256": "a32a578d1ceff6e704fdbc076a90181cf0c1b7652829e367769bfde72db4b0e0",
-      "git_blob_sha1": "dd1dcbf598813c1ef1c08f7ea355f7f776217919"
+      "bytes": 2726604,
+      "sha256": "9d7c11b04e2ad0f0fcf9e12d3dfa4a75f16b5b74ed7a96abf3d3859601d91988",
+      "git_blob_sha1": "b53248cbb14bc91ea74947d894f054af89fd5da7"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD1",
@@ -812,8 +816,8 @@
       "type": "settlement-environment",
       "region": "hollow_citadel",
       "lod": "LOD1",
-      "vertices": 7440,
-      "triangles": 12868,
+      "vertices": 9128,
+      "triangles": 15800,
       "materials": [
         "EOTR_HollowCitadel_Settlement_CutStone",
         "EOTR_HollowCitadel_Settlement_ForgedMetal",
@@ -821,13 +825,14 @@
         "EOTR_HollowCitadel_Settlement_LanternGlass",
         "EOTR_HollowCitadel_Settlement_Paving",
         "EOTR_HollowCitadel_Settlement_Roof",
+        "EOTR_HollowCitadel_Settlement_ShadowStone",
         "EOTR_HollowCitadel_Settlement_Timber",
         "EOTR_HollowCitadel_Settlement_Wall",
         "EOTR_HollowCitadel_Settlement_WindowGlass"
       ],
-      "bytes": 2093932,
-      "sha256": "b0c003119b20b90db2efdff4c6605c873c3c28a450336b6f0e004afafdb6dedb",
-      "git_blob_sha1": "b744f0bc8905394ebd0fb3acb249dcd89122cd55"
+      "bytes": 2637996,
+      "sha256": "4450e63af8b24b429973aa8571a996d283d6e2b9635f57fe90c5047095f46803",
+      "git_blob_sha1": "7cbc8f6d1cb07d79338e0e411b9a75230b2a92fb"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD2",
@@ -835,8 +840,8 @@
       "type": "settlement-environment",
       "region": "hollow_citadel",
       "lod": "LOD2",
-      "vertices": 4110,
-      "triangles": 5996,
+      "vertices": 5039,
+      "triangles": 7410,
       "materials": [
         "EOTR_HollowCitadel_Settlement_CutStone",
         "EOTR_HollowCitadel_Settlement_ForgedMetal",
@@ -844,13 +849,14 @@
         "EOTR_HollowCitadel_Settlement_LanternGlass",
         "EOTR_HollowCitadel_Settlement_Paving",
         "EOTR_HollowCitadel_Settlement_Roof",
+        "EOTR_HollowCitadel_Settlement_ShadowStone",
         "EOTR_HollowCitadel_Settlement_Timber",
         "EOTR_HollowCitadel_Settlement_Wall",
         "EOTR_HollowCitadel_Settlement_WindowGlass"
       ],
-      "bytes": 1368668,
-      "sha256": "d630e178eae196f8279eb2bd3f8c9db9b306a4dd769ad736c79661b4e18409ec",
-      "git_blob_sha1": "c9cb3d906849d466674ce266dac1e6df4e514f9f"
+      "bytes": 1749180,
+      "sha256": "7a87c136576c850c5883a61d21f989154d0cef1e86d083dd2bac1aad5bc6f35f",
+      "git_blob_sha1": "01c8ab23302047a32e8e48a272cde0073e72ad72"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_TerrainCollision",
@@ -860,13 +866,13 @@
       "vertices": 560,
       "triangles": 840,
       "bytes": 160060,
-      "sha256": "13db344e5a117013753051a5e8e1bd02bbddc167339fdc69534055ecfb9c8517",
-      "git_blob_sha1": "946ff0e7100b478865aa327944dc5693ea2747ee"
+      "sha256": "fc9d7519b210b3cee86c2238e8ec0a97f3b11dc73b7e0450b15f93bc5ee87a95",
+      "git_blob_sha1": "fe2a37f647ef708686fe99ae3c23ff05f2513c62"
     }
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Regional_Settlement_Expansion_Source.blend",
-    "bytes": 18603657,
-    "sha256": "8ca1ded18a173db6dbd3875db7bf2fbece1e421ccaa169c82ea9ee055d6ed304"
+    "bytes": 20330376,
+    "sha256": "340390274c9bf1e0ae4edd7eac4a10a539d763e60e6a08105ce7ea09c3693557"
   }
 }
