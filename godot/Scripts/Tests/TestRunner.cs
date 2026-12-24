@@ -5695,7 +5695,8 @@ public partial class TestRunner : Node
         Vector3 isolatedOrigin = new(10000f, 10000f, 10000f);
         Actors.EnergyProjectile.Spawn(
             parent, isolatedOrigin, Vector3.Forward,
-            10f, 12f, .22f, range: 20f, lifetime: 2f);
+            10f, 12f, .22f, range: 20f, lifetime: 2f,
+            impactStyle: "spear", impactFormId: "astral_ascendant");
         Actors.EnergyProjectile? first = parent.GetChildren()
             .OfType<Actors.EnergyProjectile>().SingleOrDefault();
         if (first is null)
@@ -5707,6 +5708,12 @@ public partial class TestRunner : Node
         RuntimeObjectPool pool = RuntimeObjectPool.Instance;
         ulong firstId = first.GetInstanceId();
         int firstLease = pool.GetLeaseId(first);
+        StandardMaterial3D? firstProjectileMaterial =
+            first.GetChildOrNull<MeshInstance3D>(0)?.MaterialOverride as StandardMaterial3D;
+        Color firstExpectedColor = EnergyProjectile.ResolveProjectileColor(
+            "spear", "astral_ascendant");
+        bool firstPaletteApplied = firstProjectileMaterial is not null &&
+            firstProjectileMaterial.AlbedoColor.IsEqualApprox(firstExpectedColor);
         bool originalSceneReady = first.GetChildCount() == 2 &&
             first.Monitoring && first.Monitorable &&
             first.CollisionMask != 0 &&
@@ -5718,7 +5725,8 @@ public partial class TestRunner : Node
         Actors.EnergyProjectile.Spawn(
             parent, isolatedOrigin + Vector3.Right * 2f, Vector3.Back,
             17f, 15f, .28f, range: 25f, pierceCount: 1,
-            lifetime: 3f, knockback: 2f);
+            lifetime: 3f, knockback: 2f,
+            impactStyle: "greatsword", impactFormId: "wildheart_ascension");
         Actors.EnergyProjectile[] rentedChildren = parent.GetChildren()
             .OfType<Actors.EnergyProjectile>().ToArray();
         Actors.EnergyProjectile? reused = rentedChildren.Length == 1
@@ -5734,6 +5742,13 @@ public partial class TestRunner : Node
             availableAfterReturn == availableBeforeReturn + 1 &&
             availableAfterRent == availableAfterReturn - 1 &&
             reused is not null && reusedLease > 0;
+        StandardMaterial3D? reusedProjectileMaterial =
+            reused?.GetChildOrNull<MeshInstance3D>(0)?.MaterialOverride as StandardMaterial3D;
+        Color reusedExpectedColor = EnergyProjectile.ResolveProjectileColor(
+            "greatsword", "wildheart_ascension");
+        bool reusedPaletteReassigned = reusedProjectileMaterial is not null &&
+            reusedProjectileMaterial.AlbedoColor.IsEqualApprox(reusedExpectedColor) &&
+            !reusedProjectileMaterial.AlbedoColor.IsEqualApprox(firstExpectedColor);
         bool componentAndActivationRestored = reused is not null &&
             reused.GetChildCount() == 2 &&
             reused.Monitoring && reused.Monitorable &&
@@ -5745,7 +5760,8 @@ public partial class TestRunner : Node
             $"children={rentedChildren.Length}; available={availableBeforeReturn}->" +
             $"{availableAfterReturn}->{availableAfterRent}; active={pool.ActiveCount}; " +
             $"retained={pool.RetainedCount}; returned={returned}; " +
-            $"queueConsumed={poolQueueConsumed}; activationRestored={componentAndActivationRestored}.");
+            $"queueConsumed={poolQueueConsumed}; activationRestored={componentAndActivationRestored}; " +
+            $"firstPalette={firstPaletteApplied}; reusedPalette={reusedPaletteReassigned}.");
 
         foreach (Actors.EnergyProjectile projectile in parent.GetChildren()
             .OfType<Actors.EnergyProjectile>().ToArray())
@@ -5753,7 +5769,8 @@ public partial class TestRunner : Node
         parent.QueueFree();
 
         return originalSceneReady && poolQueueConsumed &&
-            componentAndActivationRestored;
+            componentAndActivationRestored && firstPaletteApplied &&
+            reusedPaletteReassigned;
     }
 
     private async Task<bool> TestNavigationMeshBakingAndPathfinding()
