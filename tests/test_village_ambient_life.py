@@ -73,5 +73,17 @@ class VillageAmbientLifeTests(unittest.TestCase):
         ):
             self.assertIn(building, settlements)
 
+        population_composer = read("godot/Scripts/World/RegionPopulationComposer.cs")
+        assert "ShopkeeperInteriorFillLight_" in population_composer
+        assert "Position = merchant.Position + new Vector3(0f, 2.65f, 0f)" in population_composer
+        assert "LightEnergy = .32f" in population_composer
+        assert "OmniRange = 4.75f" in population_composer
+        assert "ShadowEnabled = false" in population_composer
+        assert "ResolveMerchantInteriorLightColor(region.Id)" in population_composer
+        assert '"ember_scar" => new Color(1f, .48f, .24f)' in population_composer
+        assert '"frostveil" => new Color(.58f, .79f, 1f)' in population_composer
+        assert '"drowned_mire" => new Color(.48f, .92f, .78f)' in population_composer
+        assert '"hollow_citadel" => new Color(.78f, .56f, 1f)' in population_composer
+
 if __name__ == "__main__":
     unittest.main()
