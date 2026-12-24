@@ -141,7 +141,7 @@ public static class HeroVisualDetailLayer
         HeroPresentationProfile identity,
         string form)
     {
-        var material = (ShaderMaterial)imported.Duplicate(true);
+        var material = (ShaderMaterial)imported.Duplicate();
         material.ResourceName = $"EOTR_{form}_LayeredArmour_PBR";
         material.SetShaderParameter("base_color", GetArmourBaseColor(form));
         material.SetShaderParameter("surface_metallic", .78f);
@@ -149,7 +149,6 @@ public static class HeroVisualDetailLayer
         material.SetShaderParameter("detail_scale", 10.5f);
         material.SetShaderParameter("detail_strength", .17f);
         material.SetShaderParameter("normal_strength", .48f);
-        material.SetShaderParameter("detail_normal_strength", .24f);
         material.SetShaderParameter("form_tint", identity.SurfaceTint);
         material.SetShaderParameter("form_tint_strength", .052f);
         material.SetShaderParameter("form_accent_color", identity.PrimaryAccent);
