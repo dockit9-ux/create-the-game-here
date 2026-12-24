@@ -1607,3 +1607,18 @@ def test_enemy_damage_numbers_reuse_the_attacking_hero_form_palette_with_critica
     assert "identity.PrimaryAccent.Lightened(.18f)" in enemy
     assert "damage_numbers_follow_the_active_hero_palette_while_critical_numbers_stay_gold" in runner
     assert "public string ActiveHeroFormId" in player
+
+
+
+def test_npc_dialogue_portrait_panel_and_speaker_name_follow_current_region_palette():
+    dialogue = read("godot/Scripts/World/NpcDialogueController.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "ResolveDialogueRegionAccent(string regionId)" in dialogue
+    assert "RegionalLightingCatalog.Get(regionId).TwilightSunColor" in dialogue
+    assert 'SetMeta("eotr_dialogue_region_id", dialogueRegionId)' in dialogue
+    assert 'SetMeta("eotr_dialogue_region_accent", regionAccent.ToHtml())' in dialogue
+    assert "regionAccent.R, regionAccent.G, regionAccent.B, .95f" in dialogue
+    assert '"font_color", regionAccent.Lightened(.18f)' in dialogue
+    assert "portraitAccent.R, portraitAccent.G, portraitAccent.B, .88f" in dialogue
+    assert "npc_dialogue_panel_portrait_and_speaker_accents_follow_all_five_regions" in runner
