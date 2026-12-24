@@ -239,6 +239,15 @@ def add_architectural_detail_pass(region_id, collection, materials, rng, props):
     continue to describe only the walkable architecture and terrain.
     """
     stone, shadow, energy, metal, accent, _ground = materials
+    if region_id == "frostveil":
+        snow, _ice, deep_ice, crystal, true_metal, _ground = materials
+        stone, shadow, metal, accent = snow, deep_ice, true_metal, crystal
+    elif region_id == "drowned_mire":
+        peat, wood, water, _moss, amber, _ground = materials
+        stone, shadow, energy, metal, accent = peat, wood, water, wood, amber
+    elif region_id == "hollow_citadel":
+        _basalt, citadel_stone, deep_shadow, rune, true_metal, _ground = materials
+        stone, shadow, metal, accent = citadel_stone, deep_shadow, true_metal, rune
     prefix = "EOTR_VisualDetail_" + region_id + "_"
     initial_count = len(props)
 
