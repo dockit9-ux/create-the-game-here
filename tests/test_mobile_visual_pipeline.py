@@ -1706,7 +1706,8 @@ def test_hero_forms_gain_articulated_layered_armour_from_the_original_imported_m
     assert "Node3D originalModel" in detail
     assert "FindImportedCharacterMaterial(originalModel, \"Armour\")" in detail
     assert "CreateLayeredArmourMaterial(importedArmour, identity, form)" in detail
-    assert "Duplicate(true)" in detail
+    assert "imported.Duplicate()" in detail
+    assert "detail_normal_strength" not in detail
     assert "eotr_aaa_armor_layer" in detail
     assert "eotr_aaa_armor_piece_count" in detail
     assert "eotr_aaa_armor_form" in detail
