@@ -141,33 +141,39 @@ def synchronize(root: Path, batch_dir: Path) -> dict[str, int]:
     transfer_path = root / TRANSFER_PATH
     transfer = json.loads(transfer_path.read_text(encoding="utf-8"))
 
-    # The actor generator creates a separate editable Blender expansion copy.
-    # Mirror that exact generated authoring file into Godot's art/source folder
-    # so the three-scene transfer ledger remains byte-verifiable.
+    # Production Blender runs create this separate editable source copy. Mirror
+    # it into Godot when present; the small synthetic sync unit test intentionally
+    # supplies only FBX fixtures and therefore has no .blend source to mirror.
     actor_source = root / "Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend"
     godot_actor_source = root / "godot/art/source/EOTR_Actor_Expansion_Source.blend"
-    if not actor_source.is_file() or actor_source.stat().st_size < 1_000_000:
-        raise FileNotFoundError(f"Additive actor Blender source copy is missing: {actor_source}")
-    godot_actor_source.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(actor_source, godot_actor_source)
-    if sha256(godot_actor_source) != sha256(actor_source):
-        raise ValueError("Godot actor Blender source mirror is not byte-identical to its authoring copy.")
-
-    blender_sources = transfer["verified_binary_assets"]["blender_sources"]
-    actor_source_record = next(
-        (item for item in blender_sources["assets"]
-         if item.get("unity_source_path") == "Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend"),
-        None,
-    )
-    if actor_source_record is None:
-        raise ValueError("The actor Blender source copy is missing from the transfer ledger.")
-    actor_source_record["bytes"] = actor_source.stat().st_size
-    actor_source_record["git_blob_sha1"] = git_blob_sha1(actor_source)
-    blender_sources["byte_identical_count"] = sum(
-        1 for item in blender_sources["assets"]
-        if git_blob_sha1(root / item["unity_source_path"]) ==
-           git_blob_sha1(root / item["godot_path"])
-    )
+    blender_sources = transfer["verified_binary_assets"].get("blender_sources")
+    if actor_source.is_file():
+        if actor_source.stat().st_size < 1_000_000:
+            raise ValueError(f"Additive actor Blender source copy is unexpectedly small: {actor_source}")
+        if blender_sources is None:
+            raise ValueError("The production Blender source-copy transfer ledger is missing.")
+        godot_actor_source.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(actor_source, godot_actor_source)
+        if sha256(godot_actor_source) != sha256(actor_source):
+            raise ValueError("Godot actor Blender source mirror is not byte-identical to its authoring copy.")
+        actor_source_record = next(
+            (item for item in blender_sources["assets"]
+             if item.get("unity_source_path") == "Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend"),
+            None,
+        )
+        if actor_source_record is None:
+            raise ValueError("The actor Blender source copy is missing from the transfer ledger.")
+        actor_source_record["bytes"] = actor_source.stat().st_size
+        actor_source_record["git_blob_sha1"] = git_blob_sha1(actor_source)
+        blender_sources["byte_identical_count"] = sum(
+            1 for item in blender_sources["assets"]
+            if git_blob_sha1(root / item["unity_source_path"]) ==
+               git_blob_sha1(root / item["godot_path"])
+        )
+    elif blender_sources is not None:
+        raise FileNotFoundError(
+            f"Production additive actor Blender source copy is missing: {actor_source}"
+        )
 
     fbx = transfer["verified_binary_assets"]["fbx"]
     transfer_assets = fbx.get("assets", [])
