@@ -332,6 +332,255 @@ def make_gable_roof(name, cx, cy, yaw, ground, width, depth, wall_height,
             materials["wall"], collection, True))
 
 
+
+
+def add_regional_architecture(region_id, cfg, mats, collection, props,
+                              collision_sources, name, cx, cy, yaw,
+                              ground, width, depth, wall_h, kind, seed):
+    """Build a recognisable biome-specific architectural silhouette."""
+    rng = random.Random(seed)
+    front_y = -depth * .5 - .16
+    rear_y = depth * .5 + .16
+    roof_z = ground + .18 + wall_h
+    corner_x = width * .5 + .16
+    corner_y = depth * .5 + .16
+
+    if region_id == "verdant_reach":
+        # Ancient root buttresses wrap the walls and rise into a living canopy.
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                collision_sources.append(local_rod(
+                    props, collection, name+f"_LivingRootButtress_{sx}_{sy}",
+                    cx, cy, yaw,
+                    (sx*corner_x, sy*corner_y, ground-.05),
+                    (sx*(corner_x-.50), sy*(corner_y-.28), roof_z+1.08),
+                    .20, mats["wood"], .075, 9, True))
+                local_rod(
+                    props, collection, name+f"_RootBranch_{sx}_{sy}",
+                    cx, cy, yaw,
+                    (sx*(corner_x-.50), sy*(corner_y-.28), roof_z+.72),
+                    (sx*.12, sy*(depth*.34), roof_z+1.52),
+                    .105, mats["accent"], .035, 8, False)
+                leaf = ico(
+                    name+f"_CanopyLeaf_{sx}_{sy}",
+                    local_point(cx,cy,yaw,sx*(corner_x-.52),sy*(corner_y-.20),roof_z+1.12),
+                    (.56,.22,.72), mats["glow"], collection, 2, False)
+                leaf.rotation_euler = (.24*sx, .42*sy, yaw + sx*.30)
+            # Interwoven green arches form a sheltered, organic porch silhouette.
+            local_rod(
+                props, collection, name+f"_RootArch_{sx}_Lower",
+                cx, cy, yaw,
+                (sx*1.42,front_y,roof_z+.40),
+                (sx*.78,front_y-.12,roof_z+1.32),
+                .095,mats["wood"],.045,8,False)
+            local_rod(
+                props, collection, name+f"_RootArch_{sx}_Upper",
+                cx, cy, yaw,
+                (sx*.78,front_y-.12,roof_z+1.32),
+                (sx*.10,front_y,roof_z+1.72),
+                .09,mats["accent"],.035,8,False)
+        for leaf_index in range(5):
+            lx = -1.25 + leaf_index*.62
+            leaf = ico(
+                name+f"_FrontCanopyLeaf_{leaf_index}",
+                local_point(cx,cy,yaw,lx,front_y-.24,roof_z+1.56+rng.uniform(-.12,.12)),
+                (.34,.14,.60),mats["glow"],collection,2,False)
+            leaf.rotation_euler = (.16,0,yaw + (leaf_index-2)*.18)
+        local_box(props,collection,name+"_CarvedRootSign",cx,cy,yaw,
+                  0,front_y-.36,roof_z+2.05,1.72,.12,.34,
+                  mats["wood"],.055,(0,0,.03),False)
+
+    elif region_id == "ember_scar":
+        # Paired basalt chimneys, iron ties and heat vents distinguish the forge towns.
+        for side in (-1,1):
+            chimney_x = side*(width*.34)
+            chimney_y = rear_y-.18
+            chimney_height = 2.9 + (.55 if kind in {"hall","workshop"} else 0)
+            local_box(props,collection,name+f"_BasaltChimney_{side}",
+                      cx,cy,yaw,chimney_x,chimney_y,roof_z+chimney_height*.44,
+                      .76,.82,chimney_height,mats["shadow"],.055,
+                      (0,0,side*.045),True)
+            local_box(props,collection,name+f"_ChimneyCap_{side}",
+                      cx,cy,yaw,chimney_x,chimney_y,roof_z+chimney_height+.08,
+                      1.02,1.08,.24,mats["metal"],.035,collision=True)
+            for band in range(3):
+                local_box(props,collection,name+f"_ChimneyIronBand_{side}_{band}",
+                          cx,cy,yaw,chimney_x,chimney_y,
+                          roof_z+.72+band*.78,.84,.90,.10,
+                          mats["accent"],.018,collision=False)
+            for vent in (-1,1):
+                local_box(props,collection,name+f"_ChimneyVent_{side}_{vent}",
+                          cx,cy,yaw,chimney_x+vent*.18,chimney_y-.426,
+                          roof_z+chimney_height-.62,.12,.045,.46,
+                          mats["glow"],.012,collision=False)
+        # Diagonal hammered-metal ties run across the facade like forge braces.
+        for side in (-1,1):
+            local_rod(props,collection,name+f"_ForgedFacadeBrace_{side}",
+                      cx,cy,yaw,
+                      (side*(width*.42),front_y-.22,ground+1.0),
+                      (side*(width*.12),front_y-.22,roof_z-.25),
+                      .075,mats["metal"],.045,8,False)
+            local_box(props,collection,name+f"_HotIronKeystone_{side}",
+                      cx,cy,yaw,side*.24,front_y-.28,ground+2.47,
+                      .32,.12,.32,mats["glow"],.025,collision=False)
+        for vent in range(4):
+            local_box(props,collection,name+f"_ForgeVentGrille_{vent}",
+                      cx,cy,yaw,-.72+vent*.48,front_y-.235,roof_z-.62,
+                      .16,.07,.34,mats["metal"],.018,
+                      (0,0,(vent-1.5)*.035),False)
+
+    elif region_id == "frostveil":
+        # Ice buttresses and narrow spires turn the steep roofline into a frozen crown.
+        for sx in (-1,1):
+            for sy in (-1,1):
+                local_rod(props,collection,name+f"_FrostPinnacle_{sx}_{sy}",
+                          cx,cy,yaw,
+                          (sx*corner_x,sy*corner_y,roof_z-.1),
+                          (sx*(corner_x+.12),sy*(corner_y+.10),roof_z+2.5),
+                          .16,mats["stone"],.012,7,True)
+                for ring_index in range(3):
+                    torus(name+f"_FrostPinnacleRing_{sx}_{sy}_{ring_index}",
+                          local_point(cx,cy,yaw,sx*(corner_x+.12),sy*(corner_y+.10),
+                                      roof_z+.64+ring_index*.52),
+                          .22-ring_index*.025,.035,mats["metal"],collection,
+                          (math.pi*.5,0,yaw),False)
+        # Layered snow cornices sit just under the roof eaves.
+        for side in (-1,1):
+            local_box(props,collection,name+f"_SnowCornice_{side}",
+                      cx,cy,yaw,side*(width*.28),0,roof_z+.04,
+                      .42,depth+1.08,.24,mats["glass"],.06,
+                      (0,0,side*.015),False)
+            for icicle in range(5):
+                lx = side*(width*.5+.1)
+                ly = -depth*.40 + icicle*(depth*.20)
+                local_rod(props,collection,name+f"_Icicle_{side}_{icicle}",
+                          cx,cy,yaw,
+                          (lx,ly,roof_z-.10),
+                          (lx+side*.04,ly,roof_z-.48-rng.uniform(0,.28)),
+                          .075,mats["glass"],.006,6,False)
+        for index in range(3):
+            local_rod(props,collection,name+f"_FrostWindowMullion_{index}",
+                      cx,cy,yaw,
+                      (-.30+index*.30,front_y-.30,ground+1.7),
+                      (0,front_y-.30,ground+2.7),
+                      .035,mats["accent"],.018,6,False)
+
+    elif region_id == "drowned_mire":
+        # Raised timber piles, elevated walks and reed awnings create a wetland stilt town.
+        waterline = ground - 1.12
+        for sx in (-1,1):
+            for sy in (-1,1):
+                collision_sources.append(local_rod(
+                    props,collection,name+f"_MireStilt_{sx}_{sy}",
+                    cx,cy,yaw,
+                    (sx*(width*.36),sy*(depth*.34),waterline),
+                    (sx*(width*.36),sy*(depth*.34),ground+.18),
+                    .16,mats["wood"],.10,8,True))
+        for side in (-1,1):
+            local_rod(props,collection,name+f"_UnderfloorPier_{side}",
+                      cx,cy,yaw,
+                      (side*(width*.44),-depth*.42,ground-.42),
+                      (side*(width*.44),depth*.42,ground-.42),
+                      .11,mats["metal"],.07,8,True)
+        # A short side dock gives the merchant homes a distinct raised approach.
+        dock_x = width*.5+1.18
+        local_box(props,collection,name+"_ReedwaterDockDeck",cx,cy,yaw,
+                  dock_x,0,ground+.16,2.65,2.05,.18,mats["wood"],.045,
+                  (0,0,.025),True)
+        for deck_side in (-1,1):
+            for pile in range(3):
+                ly = -1.0+pile*1.0
+                collision_sources.append(local_rod(
+                    props,collection,name+f"_DockPile_{deck_side}_{pile}",
+                    cx,cy,yaw,
+                    (dock_x+deck_side*1.05,ly,waterline-.12),
+                    (dock_x+deck_side*1.05,ly,ground+.18),
+                    .10,mats["wood"],.07,7,True))
+        # Reed bundles and woven thatch bands replace a generic plain eave.
+        for side in (-1,1):
+            local_box(props,collection,name+f"_ThatchEave_{side}",
+                      cx,cy,yaw,side*(width*.28),0,roof_z+.02,
+                      .68,depth+1.02,.24,mats["wood"],.07,
+                      (0,0,side*.05),False)
+            for reed in range(7):
+                lx = side*(width*.5+.20)
+                ly = -depth*.44 + reed*(depth*.145)
+                height = 1.05+rng.uniform(-.16,.24)
+                local_rod(props,collection,name+f"_ReedBundle_{side}_{reed}",
+                          cx,cy,yaw,
+                          (lx,ly,ground+.12),
+                          (lx+side*.18,ly+rng.uniform(-.10,.10),ground+height),
+                          .055,mats["accent"],.008,6,False)
+        local_box(props,collection,name+"_TideMarkBoard",cx,cy,yaw,
+                  0,front_y-.27,ground+2.65,1.85,.12,.36,
+                  mats["wood"],.035,(0,0,0),False)
+        torus(name+"_TideMarkRing",local_point(cx,cy,yaw,0,front_y-.36,ground+2.68),
+              .35,.06,mats["glow"],collection,(math.pi*.5,0,yaw),False)
+
+    elif region_id == "hollow_citadel":
+        # Gothic buttresses, pointed arches and metal tracery produce a citadel profile.
+        for sx in (-1,1):
+            for sy in (-1,1):
+                local_box(props,collection,name+f"_GothicButtressBase_{sx}_{sy}",
+                          cx,cy,yaw,sx*(width*.5+.16),sy*(depth*.5+.12),ground+.88,
+                          .72,.70,1.76,mats["shadow"],.055,
+                          (0,0,sx*sy*.035),True)
+                local_rod(props,collection,name+f"_GothicButtressSpire_{sx}_{sy}",
+                          cx,cy,yaw,
+                          (sx*(width*.5+.16),sy*(depth*.5+.12),ground+1.45),
+                          (sx*(width*.5+.30),sy*(depth*.5+.26),roof_z+2.2),
+                          .18,mats["stone"],.012,7,True)
+        # Two-piece pointed doorway archivolt and a carved keystone.
+        local_rod(props,collection,name+"_PointedArch_Left",
+                  cx,cy,yaw,(-.78,front_y-.28,ground+2.0),
+                  (0,front_y-.34,ground+3.28),.11,mats["accent"],.045,9,False)
+        local_rod(props,collection,name+"_PointedArch_Right",
+                  cx,cy,yaw,(0,front_y-.34,ground+3.28),
+                  (.78,front_y-.28,ground+2.0),.11,mats["accent"],.045,9,False)
+        ico(name+"_ArchKeystone",
+            local_point(cx,cy,yaw,0,front_y-.38,ground+3.25),
+            (.20,.11,.25),mats["glow"],collection,2,False)
+        # Narrow iron tracery and high shield-like facade ribs.
+        for side in (-1,1):
+            local_rod(props,collection,name+f"_GothicFacadeRib_{side}",
+                      cx,cy,yaw,
+                      (side*(width*.31),front_y-.20,ground+.65),
+                      (side*(width*.31),front_y-.20,roof_z+1.18),
+                      .065,mats["metal"],.024,8,False)
+            local_box(props,collection,name+f"_CitadelShield_{side}",
+                      cx,cy,yaw,side*(width*.31),front_y-.29,ground+2.78,
+                      .48,.10,.68,mats["accent"],.035,
+                      (0,0,side*.08),False)
+        for finial in (-1,0,1):
+            top_x = finial*(width*.30)
+            local_rod(props,collection,name+f"_RoofFinial_{finial}",
+                      cx,cy,yaw,
+                      (top_x,0,roof_z+1.28),
+                      (top_x,0,roof_z+2.22),
+                      .09,mats["metal"],.008,7,False)
+            ico(name+f"_FinialGem_{finial}",
+                local_point(cx,cy,yaw,top_x,0,roof_z+2.28),
+                (.13,.13,.20),mats["glow"],collection,2,False)
+
+    # All merchant buildings receive a large, role-readable hanging sign.
+    if kind in {"shop","workshop"}:
+        sign_y = front_y - .72
+        sign_z = ground + wall_h + .52
+        local_rod(props,collection,name+"_ShopSignArm_Left",
+                  cx,cy,yaw,(-1.15,front_y-.06,sign_z+.38),
+                  (-1.15,sign_y,sign_z+.08),.045,mats["metal"],.028,7,False)
+        local_rod(props,collection,name+"_ShopSignArm_Right",
+                  cx,cy,yaw,(1.15,front_y-.06,sign_z+.38),
+                  (1.15,sign_y,sign_z+.08),.045,mats["metal"],.028,7,False)
+        local_box(props,collection,name+"_MerchantSign",
+                  cx,cy,yaw,0,sign_y,sign_z,2.05,.18,.92,
+                  mats["wood"],.055,(0,0,.02),False)
+        for emblem in (-1,1):
+            torus(name+f"_MerchantSignEmblem_{emblem}",
+                  local_point(cx,cy,yaw,emblem*.56,sign_y-.11,sign_z),
+                  .19,.035,mats["accent"],collection,(math.pi*.5,0,yaw),False)
+
+
 def build_building(region_id, cfg, mats, collection, props, collision_sources,
                   name, cx, cy, kind, yaw, seed):
     rng = random.Random(seed)
@@ -425,8 +674,20 @@ def build_building(region_id, cfg, mats, collection, props, collision_sources,
               .065,.018,mats["metal"],collection,(math.pi*.5,0,yaw),False)
 
     # A detailed pitched roof with exposed rafters, eaves and regional roof palette.
+    roof_peak_by_region = {
+        "verdant_reach": 1.48,
+        "ember_scar": 1.62,
+        "frostveil": 2.30,
+        "drowned_mire": 1.16,
+        "hollow_citadel": 1.92,
+    }
+    roof_peak = roof_peak_by_region[region_id] * (1.08 if kind=="hall" else 1.0)
     make_gable_roof(name,cx,cy,yaw,zbase,width,depth,wall_h,
-                    1.65 if kind=="hall" else 1.38,mats,collection,props)
+                    roof_peak,mats,collection,props)
+    add_regional_architecture(
+        region_id,cfg,mats,collection,props,collision_sources,
+        name,cx,cy,yaw,ground,width,depth,wall_h,kind,seed+911)
+
     # Porch and steps align the front door with the central village paths.
     collision_sources.append(local_box(
         props,collection,name+"_PorchDeck",cx,cy,yaw,0,-depth*.5-.72,zbase+.14,
