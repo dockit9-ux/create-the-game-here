@@ -5,6 +5,7 @@ Godot import, .NET compilation and C# runtime tests remain the real technical ac
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
