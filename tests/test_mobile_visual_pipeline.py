@@ -1582,3 +1582,17 @@ def test_melee_ability_and_projectile_impacts_follow_the_active_hero_transformat
     assert "formId: _impactFormId" in projectile
     assert "weapon_impact_flash_ring_and_sparks_use_the_active_transformation_palette" in runner
     assert 'formId: "astral_ascendant"' in runner
+
+
+
+def test_enemy_damage_numbers_reuse_the_attacking_hero_form_palette_with_critical_gold_preserved():
+    enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+    player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "ResolveDamageNumberColor(bool critical, string formId = \"\")" in enemy
+    assert "damage.Source is PlayerCharacter attacker ? attacker.ActiveHeroFormId : \"\"" in enemy
+    assert "HeroPresentationProfiles.Get(formId)" in enemy
+    assert "identity.PrimaryAccent.Lightened(.18f)" in enemy
+    assert "damage_numbers_follow_the_active_hero_palette_while_critical_numbers_stay_gold" in runner
+    assert "public string ActiveHeroFormId" in player
