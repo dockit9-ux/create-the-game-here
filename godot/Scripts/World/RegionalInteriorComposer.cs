@@ -479,7 +479,8 @@ public static class RegionalInteriorComposer
                 RingSegments = 32
             },
             MaterialOverride = trimMaterial,
-            Position = new Vector3(0f, .035f, centerZ - 1.6f)
+            Position = new Vector3(0f, .035f, centerZ - 1.6f),
+            Rotation = new Vector3(Mathf.Pi * .5f, 0f, 0f)
         };
         root.AddChild(floorSigil);
 
@@ -528,7 +529,252 @@ public static class RegionalInteriorComposer
             root.AddChild(relic);
         }
 
+        BuildWallRelief(root, chamber, centerZ, crystalMaterial, trimMaterial);
+        BuildWallSconce(root, chamber, -1, centerZ, crystalMaterial, trimMaterial, accent);
+        BuildWallSconce(root, chamber, 1, centerZ, crystalMaterial, trimMaterial, accent);
+        BuildCeilingPendant(root, chamber, centerZ, crystalMaterial, trimMaterial, accent);
+        BuildFloorCompass(root, chamber, centerZ, trimMaterial, accent);
         BuildRunePedestal(root, definition, chamber, centerZ, accent);
+    }
+
+    private static void BuildWallRelief(
+        Node3D root,
+        int chamber,
+        float centerZ,
+        ShaderMaterial crystalMaterial,
+        ShaderMaterial trimMaterial)
+    {
+        ShaderMaterial recessMaterial = darken(trimMaterial);
+        foreach (int side in new[] { -1, 1 })
+        {
+            root.AddChild(new MeshInstance3D
+            {
+                Name = $"WallRelief_Backplate_{chamber}_{side}",
+                Mesh = new BoxMesh { Size = new Vector3(.18f, 2.35f, 1.48f) },
+                MaterialOverride = recessMaterial,
+                Position = new Vector3(side * 6.17f, 3.0f, centerZ)
+            });
+
+            foreach (int edge in new[] { -1, 1 })
+            {
+                root.AddChild(new MeshInstance3D
+                {
+                    Name = $"WallRelief_VerticalFrame_{chamber}_{side}_{edge}",
+                    Mesh = new BoxMesh { Size = new Vector3(.14f, 2.58f, .095f) },
+                    MaterialOverride = trimMaterial,
+                    Position = new Vector3(side * 6.04f, 3.0f, centerZ + edge * .70f)
+                });
+            }
+
+            foreach (int edge in new[] { -1, 1 })
+            {
+                root.AddChild(new MeshInstance3D
+                {
+                    Name = $"WallRelief_HorizontalFrame_{chamber}_{side}_{edge}",
+                    Mesh = new BoxMesh { Size = new Vector3(.14f, .095f, 1.48f) },
+                    MaterialOverride = trimMaterial,
+                    Position = new Vector3(side * 6.04f, 3.0f + edge * 1.24f, centerZ)
+                });
+            }
+
+            root.AddChild(new MeshInstance3D
+            {
+                Name = $"WallRelief_EmblemRing_{chamber}_{side}",
+                Mesh = new TorusMesh
+                {
+                    InnerRadius = .34f,
+                    OuterRadius = .41f,
+                    Rings = 6,
+                    RingSegments = 24
+                },
+                MaterialOverride = trimMaterial,
+                Position = new Vector3(side * 5.94f, 3.12f, centerZ),
+                Rotation = new Vector3(0f, Mathf.Pi * .5f, 0f)
+            });
+
+            root.AddChild(new MeshInstance3D
+            {
+                Name = $"WallRelief_CrystalSeal_{chamber}_{side}",
+                Mesh = new CylinderMesh
+                {
+                    TopRadius = .035f,
+                    BottomRadius = .24f,
+                    Height = .105f,
+                    RadialSegments = 7,
+                    Rings = 2
+                },
+                MaterialOverride = crystalMaterial,
+                Position = new Vector3(side * 5.91f, 3.12f, centerZ),
+                Rotation = new Vector3(0f, 0f, Mathf.Pi * .5f)
+            });
+        }
+    }
+
+    private static void BuildWallSconce(
+        Node3D root,
+        int chamber,
+        int side,
+        float centerZ,
+        ShaderMaterial crystalMaterial,
+        ShaderMaterial trimMaterial,
+        Color accent)
+    {
+        float sconceZ = centerZ + side * 2.9f;
+        root.AddChild(new MeshInstance3D
+        {
+            Name = $"WallSconce_Bracket_{chamber}_{side}",
+            Mesh = new BoxMesh { Size = new Vector3(.38f, .16f, .42f) },
+            MaterialOverride = trimMaterial,
+            Position = new Vector3(side * 6.02f, 4.18f, sconceZ)
+        });
+        root.AddChild(new MeshInstance3D
+        {
+            Name = $"WallSconce_Crystal_{chamber}_{side}",
+            Mesh = new CylinderMesh
+            {
+                TopRadius = .025f,
+                BottomRadius = .17f,
+                Height = .66f,
+                RadialSegments = 6,
+                Rings = 3
+            },
+            MaterialOverride = crystalMaterial,
+            Position = new Vector3(side * 5.82f, 4.52f, sconceZ),
+            Rotation = new Vector3(0f, 0f, side * .10f)
+        });
+        root.AddChild(new OmniLight3D
+        {
+            Name = $"WallSconce_Light_{chamber}_{side}",
+            Position = new Vector3(side * 5.52f, 4.45f, sconceZ),
+            LightColor = accent.Lightened(.24f),
+            LightEnergy = .16f,
+            OmniRange = 5.2f,
+            ShadowEnabled = false
+        });
+    }
+
+    private static void BuildCeilingPendant(
+        Node3D root,
+        int chamber,
+        float centerZ,
+        ShaderMaterial crystalMaterial,
+        ShaderMaterial trimMaterial,
+        Color accent)
+    {
+        float pendantZ = centerZ + 1.45f;
+        root.AddChild(new MeshInstance3D
+        {
+            Name = "CeilingPendant_Chain_" + chamber,
+            Mesh = new CylinderMesh
+            {
+                TopRadius = .025f,
+                BottomRadius = .025f,
+                Height = .86f,
+                RadialSegments = 8,
+                Rings = 1
+            },
+            MaterialOverride = trimMaterial,
+            Position = new Vector3(0f, 5.74f, pendantZ)
+        });
+        root.AddChild(new MeshInstance3D
+        {
+            Name = "CeilingPendant_Ring_" + chamber,
+            Mesh = new TorusMesh
+            {
+                InnerRadius = .28f,
+                OuterRadius = .34f,
+                Rings = 6,
+                RingSegments = 24
+            },
+            MaterialOverride = trimMaterial,
+            Position = new Vector3(0f, 5.25f, pendantZ),
+            Rotation = new Vector3(Mathf.Pi * .5f, 0f, 0f)
+        });
+        root.AddChild(new MeshInstance3D
+        {
+            Name = "CeilingPendant_Crystal_" + chamber,
+            Mesh = new CylinderMesh
+            {
+                TopRadius = .018f,
+                BottomRadius = .22f,
+                Height = .78f,
+                RadialSegments = 7,
+                Rings = 3
+            },
+            MaterialOverride = crystalMaterial,
+            Position = new Vector3(0f, 4.76f, pendantZ)
+        });
+        root.AddChild(new OmniLight3D
+        {
+            Name = "CeilingPendant_Light_" + chamber,
+            Position = new Vector3(0f, 4.32f, pendantZ),
+            LightColor = accent.Lightened(.34f),
+            LightEnergy = .18f,
+            OmniRange = 6.2f,
+            ShadowEnabled = false
+        });
+    }
+
+    private static void BuildFloorCompass(
+        Node3D root,
+        int chamber,
+        float centerZ,
+        ShaderMaterial trimMaterial,
+        Color accent)
+    {
+        float compassZ = centerZ + 1.55f;
+        root.AddChild(new MeshInstance3D
+        {
+            Name = "FloorCompass_Ring_" + chamber,
+            Mesh = new TorusMesh
+            {
+                InnerRadius = 1.12f,
+                OuterRadius = 1.18f,
+                Rings = 6,
+                RingSegments = 32
+            },
+            MaterialOverride = trimMaterial,
+            Position = new Vector3(0f, .046f, compassZ),
+            Rotation = new Vector3(Mathf.Pi * .5f, 0f, 0f)
+        });
+        root.AddChild(new MeshInstance3D
+        {
+            Name = "FloorCompass_EastWest_" + chamber,
+            Mesh = new BoxMesh { Size = new Vector3(2.75f, .035f, .045f) },
+            MaterialOverride = trimMaterial,
+            Position = new Vector3(0f, .045f, compassZ)
+        });
+        root.AddChild(new MeshInstance3D
+        {
+            Name = "FloorCompass_NorthSouth_" + chamber,
+            Mesh = new BoxMesh { Size = new Vector3(.045f, .035f, 2.75f) },
+            MaterialOverride = trimMaterial,
+            Position = new Vector3(0f, .045f, compassZ)
+        });
+
+        for (int cardinal = 0; cardinal < 4; cardinal++)
+        {
+            float angle = cardinal * Mathf.Pi * .5f;
+            var marker = new MeshInstance3D
+            {
+                Name = $"FloorCompass_Marker_{chamber}_{cardinal}",
+                Mesh = new CylinderMesh
+                {
+                    TopRadius = .035f,
+                    BottomRadius = .13f,
+                    Height = .07f,
+                    RadialSegments = 6,
+                    Rings = 1
+                },
+                MaterialOverride = trimMaterial,
+                Position = new Vector3(
+                    Mathf.Cos(angle) * 1.42f, .075f,
+                    compassZ + Mathf.Sin(angle) * 1.42f)
+            };
+            root.AddChild(marker);
+        }
+
+        root.SetMeta("eotr_floor_compass_accent", accent);
     }
 
     private static void BuildRunePedestal(
