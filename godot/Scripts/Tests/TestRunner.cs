@@ -7205,7 +7205,7 @@ public partial class TestRunner : Node
                 activeWorld is not null && activeWorld.EnvironmentReady &&
                 player is not null && originalHeroReady &&
                 gameplayCamera is not null && gameplayCamera.Current &&
-                worldMeshes.Length > 0 && activeWorld.MobileReflectionProbeCount >= 2 &&
+                worldMeshes.Length > 0 && activeWorld.MobileReflectionProbeCount == 7 &&
                 enemyCount >= 4 && bossCount >= 1 && npcCount >= 1 &&
                 shopkeeperCount >= 1 && interactableCount >= 10 &&
                 hud is not null && mobileControls is not null &&
