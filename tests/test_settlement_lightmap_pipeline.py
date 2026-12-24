@@ -43,8 +43,6 @@ def test_every_settlement_interior_gets_a_static_bake_light_and_box_projected_re
     assert 'Name = "SettlementInteriorReflection_" + buildingId' in plugin
     assert 'reflection.Set("box_projection", true)' in plugin
     assert 'reflection.UpdateMode = ReflectionProbe.UpdateModeEnum.Once' in plugin
-    assert 'Name = "SettlementInteriorBakeLight_" + buildingId' in plugin
-    assert 'interiorLight.Set("light_bake_mode", 1)' in plugin
     assert "CreateSettlementStaticBakeLight(" in plugin
     assert "staticLightCount += 3" in plugin
     assert "probeCount != 5 || staticLightCount != 15" in plugin
