@@ -206,3 +206,23 @@ if __name__ == "__main__":
         assert "architectural_detail_components" in generator
         assert "detail_count >= detail_minimums[region]" in workflow
         assert "original FBX/Blender assets remain byte-identical" in workflow
+
+    def test_twelve_enterable_interiors_receive_cached_static_baked_lightmaps_on_real_pbr_surfaces(self):
+        composer = read("godot/Scripts/World/RegionalInteriorComposer.cs")
+        shader = read("godot/shaders/eotr_interior_surface_mobile.gdshader")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        assert "BakedInteriorLightMapCache" in composer
+        assert "GetBakedInteriorLightMap(" in composer
+        assert "ImageTexture.CreateFromImage(image)" in composer
+        assert 'SetShaderParameter("baked_lightmap_texture", bakedLightMap)' in composer
+        assert 'SetShaderParameter("baked_interior_world_origin", interiorWorldOrigin)' in composer
+        assert 'SetShaderParameter("baked_light_bounds", bakedLightBounds)' in composer
+        assert 'SetShaderParameter("use_baked_lightmap", true)' in composer
+        assert "MODEL_MATRIX * vec4(VERTEX, 1.0)" in shader
+        assert "interior_world_position - baked_interior_world_origin" in shader
+        assert "baked_lightmap_texture" in shader
+        assert "baked_light_strength" in shader
+        assert "everyInteriorHasBakedStaticLighting" in runner
+        assert "CachedBakedInteriorLightMapCount >= 5" in runner
+        assert "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_ordered_rune_puzzles_sealed_relic_caches_return_portals_and_baked_static_lightmaps" in runner
