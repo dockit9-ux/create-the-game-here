@@ -305,11 +305,6 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     collection = isolated_collection("EOTR_" + name)
     base, accent, metal = palette
     body, armour, dark, energy, trim, cloth = make_material_set(name, base, accent, metal)
-    parts = []
-    rig = art.create_armature("EOTR_" + name)
-    add_actor_facial_rig(rig, height)
-    move_to_collection(rig, collection)
-
     # Anatomical silhouette shares the original 20-bone rig but uses unique sculptural proportions.
     width = 0.24
     height = 1.0
@@ -323,6 +318,11 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     if style in ("burrow", "predator"):
         height = .82
         chest_scale = .86
+
+    parts = []
+    rig = art.create_armature("EOTR_" + name)
+    add_actor_facial_rig(rig, height)
+    move_to_collection(rig, collection)
 
     sphere(parts, collection, name+"_Pelvis", (0,0,.99), (.23*chest_scale,.17,.17), body, "Hips")
     sphere(parts, collection, name+"_Abdomen", (0,0,1.31*height), (.25*chest_scale,.18,.27*height), body, "Spine")
