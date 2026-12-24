@@ -57,6 +57,28 @@ class ActorFacialExpansionPipelineTests(unittest.TestCase):
             self.assertIn(feature, self.generator)
         self.assertIn("Style-specific hair/crest treatment", self.generator)
 
+    def test_final_artistic_finish_adds_tailored_costumes_and_five_bespoke_boss_silhouettes(self):
+        for feature in (
+            "def add_actor_artistic_finish(",
+            "_Tailcoat_Left", "_Tailcoat_Right", "_RaisedCollar",
+            "_LayeredBelt_Upper", "_HipPouch_", "_LamellarRib_",
+            "_CombatTasset_", "_ProfessionMedallion",
+            "_VerdantAntlerBase_", "_FurnaceVent_", "_GlacierCrownShard_",
+            "_OracleMaskHorn_", "_VoidCrownSpire_", "_VoidMantleWing_",
+            "eotr_artistic_detail_count", "eotr_artistic_finish_version",
+        ):
+            self.assertIn(feature, self.generator)
+        self.assertIn("add_actor_artistic_finish(", self.generator)
+        self.assertIn('"artistic_detail_count":int(mesh.get("eotr_artistic_detail_count",0))', self.generator)
+        self.assertIn('"artistic_finish_version":int(mesh.get("eotr_artistic_finish_version",0))', self.generator)
+        self.assertIn('minimum_details = {"enemy": 35, "boss": 48, "npc": 30, "merchant": 30}', self.generator)
+
+    def test_godot_actor_mirror_rejects_derivatives_without_final_artistic_detail_acceptance(self):
+        sync = self.sync_source
+        self.assertIn("MINIMUM_ARTISTIC_DETAIL_COUNTS", sync)
+        self.assertIn("finish_version < 2", sync)
+        self.assertIn("detail_count < minimum_details", sync)
+
     def test_facial_blink_anger_and_surprise_export_real_pose_tracks(self):
         for clip in ('"Facial_Blink"', '"Facial_Anger"', '"Facial_Surprise"'):
             self.assertIn("art.add_action(rig, " + clip, self.generator)
@@ -120,6 +142,10 @@ class ActorFacialExpansionPipelineTests(unittest.TestCase):
                         "path": f"{family_dirs[family]}/{name}",
                         "vertices": 1200,
                         "triangles": 1800,
+                        "artistic_detail_count": {
+                            "enemy": 40, "boss": 55, "npc": 36, "merchant": 36
+                        }[family],
+                        "artistic_finish_version": 2,
                         "bones": 27,
                         "deforming_bones": 26,
                         "clips": [
@@ -185,6 +211,18 @@ class ActorFacialExpansionPipelineTests(unittest.TestCase):
             ))
             self.assertTrue(all(item["godot_git_blob_sha1"] for item in items))
             self.assertTrue(all(item["git_blob_sha1"] == "original-source-hash" for item in items))
+
+            actor_records[0]["artistic_detail_count"] = 0
+            (batch / "EOTR_Actor_Expansion_Manifest.json").write_text(
+                json.dumps({
+                    "project": "ECHOES OF THE RIFT",
+                    "source_region_master": "original-source.blend",
+                    "actors": actor_records,
+                }),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "final costume/signature detail acceptance failed"):
+                self.sync_module.synchronize(root, batch)
 
 
 if __name__ == "__main__":
