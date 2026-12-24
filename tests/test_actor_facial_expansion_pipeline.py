@@ -72,6 +72,9 @@ class ActorFacialExpansionPipelineTests(unittest.TestCase):
         self.assertIn('"artistic_detail_count":int(mesh.get("eotr_artistic_detail_count",0))', self.generator)
         self.assertIn('"artistic_finish_version":int(mesh.get("eotr_artistic_finish_version",0))', self.generator)
         self.assertIn('minimum_details = {"enemy": 35, "boss": 48, "npc": 30, "merchant": 30}', self.generator)
+        self.assertIn("role = style.lower()", self.generator)
+        for role in ("herbalist", "cartographer", "blacksmith", "potter", "weaver", "ferryman", "lantern"):
+            self.assertIn(role, self.generator)
 
     def test_godot_actor_mirror_rejects_derivatives_without_final_artistic_detail_acceptance(self):
         sync = self.sync_source
