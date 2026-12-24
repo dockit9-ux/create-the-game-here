@@ -36,6 +36,8 @@ public partial class CampaignEndingCinematicStage : Control
     public string HeroFormId { get; private set; } = "rift_awakening";
     public string HeroAssetPath { get; private set; } = "";
     public string BossAssetPath => BossAsset;
+    public string HeroPerformanceClip { get; private set; } = "";
+    public string BossPerformanceClip { get; private set; } = "";
     public bool IsStageReady { get; private set; }
     public bool HasOriginalHeroRig => _hero is not null && GodotObject.IsInstanceValid(_hero);
     public bool HasOriginalBossRig => _boss is not null && GodotObject.IsInstanceValid(_boss);
@@ -64,6 +66,13 @@ public partial class CampaignEndingCinematicStage : Control
         CampaignEndingRoute.Restoration => new Color(.28f, .92f, .57f),
         CampaignEndingRoute.Containment => new Color(.72f, .34f, 1f),
         _ => new Color(.34f, .68f, 1f)
+    };
+
+    public static string GetHeroEndingPerformanceClip(CampaignEndingRoute route) => route switch
+    {
+        CampaignEndingRoute.Restoration => "Victory",
+        CampaignEndingRoute.Containment => "Cast",
+        _ => "Victory"
     };
 
     public static bool HasOriginalAssets(string formId) =>
@@ -210,12 +219,19 @@ public partial class CampaignEndingCinematicStage : Control
             new Vector3(-2.05f, 0f, .25f),
             new Vector3(.94f, .94f, .94f),
             idleClip: "Idle");
+        AnimationPlayer? heroAnimation =
+            _hero is null ? null : FindDescendants<AnimationPlayer>(_hero).FirstOrDefault();
+        HeroPerformanceClip = PlayBestClip(
+            heroAnimation, GetHeroEndingPerformanceClip(Route));
 
         _boss = AddOriginalModel(
             _worldRoot, BossAsset, "EndingRiftSovereign",
             new Vector3(2.05f, 0f, -.8f),
             new Vector3(.86f, .86f, .86f),
             idleClip: "Idle");
+        AnimationPlayer? bossAnimation =
+            _boss is null ? null : FindDescendants<AnimationPlayer>(_boss).FirstOrDefault();
+        BossPerformanceClip = PlayBestClip(bossAnimation, "Defeat");
     }
 
     private static Node3D? AddOriginalModel(
@@ -252,11 +268,11 @@ public partial class CampaignEndingCinematicStage : Control
         return root;
     }
 
-    private static void PlayBestClip(AnimationPlayer? animationPlayer, string preferredClip)
+    private static string PlayBestClip(AnimationPlayer? animationPlayer, string preferredClip)
     {
         if (animationPlayer is null ||
             !GodotObject.IsInstanceValid(animationPlayer))
-            return;
+            return "";
 
         foreach (StringName animationName in animationPlayer.GetAnimationList())
         {
@@ -264,13 +280,17 @@ public partial class CampaignEndingCinematicStage : Control
             if (string.Equals(canonical, preferredClip, StringComparison.OrdinalIgnoreCase))
             {
                 animationPlayer.Play(animationName);
-                return;
+                return canonical;
             }
         }
 
-        var clips = animationPlayer.GetAnimationList();
+        StringName[] clips = animationPlayer.GetAnimationList();
         if (clips.Length > 0)
+        {
             animationPlayer.Play(clips[0]);
+            return CanonicalClipName(clips[0].ToString());
+        }
+        return "";
     }
 
     private void BuildEpilogueArchitecture()
@@ -427,6 +447,127 @@ public partial class CampaignEndingCinematicStage : Control
             }
         };
         _worldRoot.AddChild(_motes);
+        BuildRouteLandmarks();
+    }
+
+    private void BuildRouteLandmarks()
+    {
+        if (_worldRoot is null)
+            return;
+
+        StandardMaterial3D stone = new()
+        {
+            AlbedoColor = new Color(.075f, .09f, .14f),
+            Metallic = .48f,
+            Roughness = .46f
+        };
+        StandardMaterial3D metal = CreateEnergyMaterial(
+            _accent.Lightened(.16f), Route == CampaignEndingRoute.Containment ? 1.4f : .92f, .72f);
+        StandardMaterial3D inlay = CreateEnergyMaterial(_accent, 2.0f, .8f);
+        Vector3[] positions =
+        [
+            new(-4.25f, .18f, -3.25f),
+            new(-3.35f, .18f, -7.05f),
+            new(3.35f, .18f, -7.05f),
+            new(4.25f, .18f, -3.25f)
+        ];
+
+        for (int index = 0; index < positions.Length; index++)
+        {
+            Vector3 position = positions[index];
+            var plinth = new MeshInstance3D
+            {
+                Name = $"EpilogueRoutePillar_{index}",
+                Mesh = new CylinderMesh
+                {
+                    TopRadius = .28f,
+                    BottomRadius = .48f,
+                    Height = 1.55f,
+                    RadialSegments = 8,
+                    Rings = 2
+                },
+                MaterialOverride = stone,
+                Position = position + Vector3.Up * .72f,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            _worldRoot.AddChild(plinth);
+
+            if (Route == CampaignEndingRoute.Restoration)
+            {
+                var leaf = new MeshInstance3D
+                {
+                    Name = $"EpilogueRestorationLeaf_{index}",
+                    Mesh = new SphereMesh
+                    {
+                        Radius = .48f,
+                        Height = .96f,
+                        RadialSegments = 8,
+                        Rings = 5
+                    },
+                    MaterialOverride = inlay,
+                    Position = position + new Vector3(0f, 1.72f, 0f),
+                    Scale = new Vector3(.30f, .78f, .14f),
+                    Rotation = new Vector3(.12f, 0f, index * .38f),
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+                };
+                _worldRoot.AddChild(leaf);
+            }
+            else if (Route == CampaignEndingRoute.Containment)
+            {
+                var seal = new MeshInstance3D
+                {
+                    Name = $"EpilogueContainmentSeal_{index}",
+                    Mesh = new TorusMesh
+                    {
+                        InnerRadius = .34f,
+                        OuterRadius = .40f,
+                        Rings = 6,
+                        RingSegments = 22
+                    },
+                    MaterialOverride = inlay,
+                    Position = position + Vector3.Up * 1.82f,
+                    Rotation = new Vector3(Mathf.Pi * .5f, index * .45f, 0f),
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+                };
+                _worldRoot.AddChild(seal);
+            }
+            else
+            {
+                var balanceOrb = new MeshInstance3D
+                {
+                    Name = $"EpilogueBalanceOrb_{index}",
+                    Mesh = new SphereMesh
+                    {
+                        Radius = .34f,
+                        Height = .68f,
+                        RadialSegments = 10,
+                        Rings = 6
+                    },
+                    MaterialOverride = inlay,
+                    Position = position + Vector3.Up * 1.78f,
+                    Scale = new Vector3(.72f, 1f, .72f),
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+                };
+                _worldRoot.AddChild(balanceOrb);
+            }
+
+            var capRing = new MeshInstance3D
+            {
+                Name = $"EpilogueRoutePillarRing_{index}",
+                Mesh = new TorusMesh
+                {
+                    InnerRadius = .29f,
+                    OuterRadius = .34f,
+                    Rings = 6,
+                    RingSegments = 20
+                },
+                MaterialOverride = metal,
+                Position = position + Vector3.Up * 1.42f,
+                Rotation = new Vector3(Mathf.Pi * .5f, 0f, 0f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            _worldRoot.AddChild(capRing);
+        }
     }
 
     private static StandardMaterial3D CreateEnergyMaterial(
@@ -455,10 +596,20 @@ public partial class CampaignEndingCinematicStage : Control
             return;
 
         float t = (float)_elapsed;
+        float reveal = Mathf.Clamp(t / 8.5f, 0f, 1f);
+        float easedReveal = reveal * reveal * (3f - 2f * reveal);
+        if (_camera is not null && GodotObject.IsInstanceValid(_camera))
+        {
+            _camera.Position = new Vector3(
+                0f,
+                Mathf.Lerp(3.45f, 3.12f, easedReveal),
+                Mathf.Lerp(13.4f, 11.65f, easedReveal));
+            _camera.LookAt(new Vector3(0f, 1.6f, Mathf.Lerp(-1.25f, -1.65f, easedReveal)));
+        }
         _cameraRig.Rotation = new Vector3(
             0f,
-            Mathf.Sin(t * .14f) * .065f,
-            Mathf.Sin(t * .21f) * .012f);
+            Mathf.Sin(t * .14f) * .045f,
+            Mathf.Sin(t * .21f) * .008f);
 
         if (_riftRing is not null && GodotObject.IsInstanceValid(_riftRing))
             _riftRing.Rotation = new Vector3(Mathf.Pi * .5f, t * .12f, 0f);
