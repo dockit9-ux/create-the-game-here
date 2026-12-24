@@ -1,0 +1,140 @@
+import hashlib
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def test_all_five_regions_receive_five_distinct_authored_settlement_buildings():
+    source = read("Tools/Blender/generate_settlement_expansions.py")
+    for region_id in (
+        "verdant_reach", "ember_scar", "frostveil",
+        "drowned_mire", "hollow_citadel",
+    ):
+        assert f'"{region_id}": {{' in source
+    assert source.count('("WillowHearth"') == 1
+    assert source.count('("AshenHall"') == 1
+    assert source.count('("FrostholmHall"') == 1
+    assert source.count('("ReedwaterMarket"') == 1
+    assert source.count('("LastVigilHall"') == 1
+    assert '"building_count":len(names)' in source
+    assert '"interior_count":len(names)' in source
+    assert 'if len(all_records)!=expected' in source
+    assert 'sum(item["building_count"] for item in region_records)!=25' in source
+
+
+def test_settlement_models_have_walkable_open_doorways_windows_roofs_and_furnished_interiors():
+    source = read("Tools/Blender/generate_settlement_expansions.py")
+    for feature in (
+        "FrontWall_L", "FrontWall_R", "DoorLintel", "OpenDoor",
+        "DoorJamb_", "WindowPane_", "WindowMullion_", "FrontGable_",
+        "RearGable_", "RoofPlane_", "PorchDeck", "PorchStep_",
+        "InteriorFloor", "InteriorRug", "ShopCounter", "ShopShelf_",
+        "WorkBench", "AnvilHorn", "BedFrame", "BedCover", "CouncilTable",
+        "Altar", "RelicCore", "CeilingBeam_", "InteriorLantern",
+        "SconceGlass_", "VillageWell", "VillageBench_", "MarketCanopy_",
+        "VillageNoticeBoard",
+    ):
+        assert feature in source
+    assert '"door":"open-and-walkable"' in source
+    assert "furnished_interior" in source
+    assert "collision_sources.append(local_box(" in source
+
+
+def test_settlement_materials_and_landmarks_are_distinct_per_biome_and_mobile_lod_ready():
+    source = read("Tools/Blender/generate_settlement_expansions.py")
+    for material in ('"wall"', '"stone"', '"shadow"', '"wood"', '"roof"',
+                     '"metal"', '"accent"', '"glow"', '"glass"', '"floor"'):
+        assert material in source
+    for region_specific in (
+        "Rootwell", "AshfallBeacon", "FrostholmBeacon",
+        "ReedwaterLantern", "LastVigilOathstone",
+    ):
+        assert region_specific in source
+    assert 'lod_ratios=(("LOD0",1.0),("LOD1",.58),("LOD2",.28))' in source
+    assert '"settlement-collider"' in source
+    assert "Settlement_TerrainCollision" in source
+
+
+def test_settlement_generation_uses_the_existing_aaa_master_without_mutating_original_blender_or_unity_sources():
+    source = read("Tools/Blender/generate_settlement_expansions.py")
+    workflow = read(".github/workflows/blender-settlement-expansion.yml")
+    assert 'source.name!="EOTR_AAA_Region_Expansion_Source.blend"' in source
+    assert '"source_master_modified":False' in source
+    assert '"unity_sources_modified":False' in source
+    for master in (
+        "EOTR_AAA_Region_Expansion_Source.blend",
+        "EOTR_Art_Source.blend",
+        "EOTR_Region_Expansion_Source.blend",
+        "EOTR_Actor_Expansion_Source.blend",
+    ):
+        assert master in workflow
+    assert "sha256sum --check" in workflow
+    assert "git rebase" in workflow
+    assert "git push --force" not in workflow
+    assert "Assets/EchoesOfTheRift/Art/Generated/Actors" in workflow
+
+
+def test_godot_editor_builds_settlement_lods_and_collision_into_each_playable_region_scene():
+    plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+    for contract in (
+        "VerdantSettlementPrefix",
+        "SettlementLodFiles",
+        "AppendSettlementLods(",
+        "AppendSettlementCollision(",
+        "SettlementLOD0_",
+        "SettlementLOD1_",
+        "SettlementLOD2_",
+        "OriginalSettlementCollision",
+        "CreateOriginalTerrainColliders(",
+        "BuildVerdantReachScene()",
+        "BuildAdditionalRegionScene(RegionArtSpec region)",
+    ):
+        assert contract in plugin
+
+    assert "root, VerdantFolder, VerdantSettlementPrefix, \"verdant_reach\"" in plugin
+    assert "root, region.SourceFolder, settlementPrefix, region.Id" in plugin
+    assert "ResourceLoader.Exists(fileName, \"PackedScene\")" in plugin or \
+        'ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene")' in plugin
+    assert "SettlementLodFiles.Select(fileName" in plugin
+
+
+def test_godot_import_gate_waits_for_all_twenty_settlement_derivatives_before_packing_region_scenes():
+    workflow = read(".github/workflows/godot-source-validation.yml")
+    assert "EOTR_VerdantReach_Settlement_Environment_LOD" in workflow
+    assert "EOTR_EmberScar_AAA_Settlement_Environment_LOD" in workflow
+    assert "EOTR_Frostveil_AAA_Settlement_Environment_LOD" in workflow
+    assert "EOTR_DrownedMire_AAA_Settlement_Environment_LOD" in workflow
+    assert "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD" in workflow
+    assert "Settlement_TerrainCollision.fbx" in workflow
+    assert "EOTR_Godot_Settlement_Manifest.json" in workflow
+
+
+def test_generated_settlement_batch_has_verified_hashes_and_five_furnished_regions_when_present():
+    manifest_path = ROOT / "godot/art/EOTR_Godot_Settlement_Manifest.json"
+    if not manifest_path.is_file():
+        return
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert len(manifest["regions"]) == 5
+    assert sum(item["building_count"] for item in manifest["regions"]) == 25
+    assert sum(item["interior_count"] for item in manifest["regions"]) == 25
+    assert len(manifest["assets"]) == 20
+    for item in manifest["assets"]:
+        path = ROOT / "godot/art/regions_aaa" / item["path"]
+        assert path.is_file()
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"]
+        assert path.stat().st_size == item["bytes"]
+
+
+def test_settlement_source_copy_is_separate_from_the_preserved_aaa_region_master_when_present():
+    source_copy = ROOT / "Tools/Blender/Generated/Source/EOTR_Regional_Settlement_Expansion_Source.blend"
+    if not source_copy.is_file():
+        return
+    original = ROOT / "Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend"
+    assert original.is_file()
+    assert source_copy.read_bytes() != original.read_bytes()
+    assert source_copy.stat().st_size > 2_000_000
