@@ -1274,6 +1274,14 @@ public partial class TestRunner : Node
             World.RegionPopulationCatalog.TotalShopkeeperSpawns == 5,
             "all_five_regions_have_catalogued_enemy_boss_and_npc_population");
 
+        bool merchantRoutineCatalogValid = World.MerchantRoutineCatalog.Validate(
+            out string[] merchantRoutineIssues);
+        Check(merchantRoutineCatalogValid &&
+            World.MerchantRoutineCatalog.All.Count == 5 &&
+            World.RegionPopulationCatalog.AllMerchantIds.Count == 5,
+            "all_five_regional_merchants_have_valid_dawn_work_evening_and_night_routines" +
+            (merchantRoutineIssues.Length > 0 ? "_issues_" + string.Join("_", merchantRoutineIssues) : ""));
+
         foreach (RegionDefinition region in GameCatalog.Regions)
         {
             bool populationAvailable = World.RegionPopulationCatalog.HasCompleteOriginalPopulation(
@@ -1301,6 +1309,9 @@ public partial class TestRunner : Node
             World.ShopkeeperInteractable[] spawnedShopkeepers =
                 FindDescendants<World.ShopkeeperInteractable>(populationHost).ToArray();
 
+            World.AmbientMerchantRoutineBehaviour[] merchantRoutines =
+                FindDescendants<World.AmbientMerchantRoutineBehaviour>(populationHost).ToArray();
+
             BossDefinition? expectedBoss = World.RegionPopulationCatalog.BossFor(region.Id);
             int expectedBossCount = expectedBoss is not null &&
                 !WorldService.Instance.CompletedBosses.Contains(expectedBoss.Id) ? 1 : 0;
@@ -1320,6 +1331,18 @@ public partial class TestRunner : Node
                 spawnedShopkeepers.All(actor => actor.HasOriginalActorVisual);
             bool everyMerchantHasShopAnimations = spawnedShopkeepers.All(
                 actor => actor.HasCompleteShopAnimationLibrary);
+            bool everyMerchantHasDailyRoutine =
+                merchantRoutines.Length == spawnedShopkeepers.Length &&
+                spawnedShopkeepers.All(merchant =>
+                {
+                    World.AmbientMerchantRoutineBehaviour? routine =
+                        FindDescendants<World.AmbientMerchantRoutineBehaviour>(merchant).FirstOrDefault();
+                    return routine is not null &&
+                        routine.MerchantId == merchant.MerchantId &&
+                        routine.HasFourPeriodRoutes &&
+                        routine.HasNavigationAgent &&
+                        routine.UsesDynamicAvoidance;
+                });
             OmniLight3D[] merchantInteriorFillLights = FindDescendants<OmniLight3D>(populationHost)
                 .Where(light => light.Name.ToString().StartsWith(
                     "ShopkeeperInteriorFillLight_", StringComparison.Ordinal))
@@ -1340,9 +1363,11 @@ public partial class TestRunner : Node
                 });
 
             Check(populationMatches && everyActorUsesOriginalRig &&
-                everyMerchantHasShopAnimations && everyMerchantHasShopInteriorFill,
+                everyMerchantHasShopAnimations && everyMerchantHasShopInteriorFill &&
+                everyMerchantHasDailyRoutine,
                 "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
                 (!everyMerchantHasShopInteriorFill ? "_merchant_interior_fill_missing" : "") +
+                (!everyMerchantHasDailyRoutine ? "_merchant_daily_routine_missing" : "") +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
 
             // These production actors own CharacterBody3D/CollisionShape3D,
