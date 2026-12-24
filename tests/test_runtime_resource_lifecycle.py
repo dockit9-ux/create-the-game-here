@@ -123,3 +123,28 @@ def test_hero_import_fixture_explicitly_releases_animation_binding_before_freein
     assert "driver.ReleaseBoundHeroResources();" in hero_test
     assert hero_test.index("driver.ReleaseBoundHeroResources();") < hero_test.index("model.Free();")
     assert "[EOTR][HERO_BINDING_RELEASE]" in hero_test
+
+def test_original_actor_visual_streams_enemy_npc_and_boss_fbx_without_deep_resource_caching():
+    actor = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+    loader = actor.split("public bool LoadOriginalScene(string path", 1)[1].split(
+        "public void SetAlwaysProcess", 1
+    )[0]
+    assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in loader
+    assert "ResourceLoader.Load<PackedScene>(path);" not in loader
+    release = actor.split("public void ReleaseOriginalScene", 1)[1].split(
+        "public override void _ExitTree", 1
+    )[0]
+    assert "_animationPlayer = null;" in release
+    assert "_importedRoot = null;" in release
+    assert "_meshes = [];" in release
+    assert "_clips.Clear();" in release
+
+
+def test_all_33_actor_facial_rig_acceptance_loads_avoid_persisting_imported_fbx_resources():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    sweep = runner.split("private static bool TestProductionActorFacialRigs()", 1)[1].split(
+        "private static bool TestRegionalSettlementScenes", 1
+    )[0]
+    assert "scenes.Count != 33" in sweep
+    assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in sweep
+    assert "ResourceLoader.Load<PackedScene>(path);" not in sweep
