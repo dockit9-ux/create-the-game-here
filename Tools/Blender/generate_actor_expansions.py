@@ -168,9 +168,69 @@ def pose_idle(rig):
         (25, {"Spine": (1,0,0), "Chest": (-1,0,0), "LeftUpperArm": (0,0,-2), "RightUpperArm": (0,0,2)})], cyclic=True)
 
 
+
+def add_actor_facial_rig(rig, height):
+    """Add independently animated face controls to every generated actor rig."""
+    art.activate(rig)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bones = rig.data.edit_bones
+    head = bones.get("Head")
+    if head is None:
+        bpy.ops.object.mode_set(mode="OBJECT")
+        raise RuntimeError("Actor rig is missing its Head bone.")
+
+    face_bones = {
+        "Jaw": ((0, -.095, 2.025 * height), (0, -.16, 2.105 * height)),
+        "Eye_L": ((-.073, -.145, 2.17 * height), (-.073, -.19, 2.18 * height)),
+        "Eye_R": ((.073, -.145, 2.17 * height), (.073, -.19, 2.18 * height)),
+        "Brow_L": ((-.105, -.13, 2.22 * height), (-.105, -.18, 2.25 * height)),
+        "Brow_R": ((.105, -.13, 2.22 * height), (.105, -.18, 2.25 * height)),
+        "Eyelid_L": ((-.073, -.14, 2.19 * height), (-.073, -.185, 2.205 * height)),
+        "Eyelid_R": ((.073, -.14, 2.19 * height), (.073, -.185, 2.205 * height)),
+    }
+    for name, (head_point, tail_point) in face_bones.items():
+        existing = bones.get(name)
+        if existing is not None:
+            bones.remove(existing)
+        bone = bones.new(name)
+        bone.head = head_point
+        bone.tail = tail_point
+        bone.parent = head
+        bone.use_deform = True
+        bone.use_connect = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def create_actor_facial_actions(rig):
+    """Export real facial bone tracks rather than clip-name-only placeholders."""
+    art.add_action(rig, "Facial_Blink", [
+        (1, {"Eyelid_L": (0, 0, 0), "Eyelid_R": (0, 0, 0)}),
+        (2, {"Eyelid_L": (0, 0, -72), "Eyelid_R": (0, 0, 72)}),
+        (4, {"Eyelid_L": (0, 0, 0), "Eyelid_R": (0, 0, 0)})
+    ])
+    art.add_action(rig, "Facial_Anger", [
+        (1, {"Brow_L": (0, 0, 0), "Brow_R": (0, 0, 0)}),
+        (5, {"Brow_L": (0, 0, -18), "Brow_R": (0, 0, 18),
+             "Jaw": (0, 0, 3)}),
+        (10, {"Brow_L": (0, 0, 0), "Brow_R": (0, 0, 0),
+              "Jaw": (0, 0, 0)})
+    ])
+    art.add_action(rig, "Facial_Surprise", [
+        (1, {"Brow_L": (0, 0, 0), "Brow_R": (0, 0, 0),
+             "Jaw": (0, 0, 0)}),
+        (5, {"Brow_L": (0, 0, 16), "Brow_R": (0, 0, -16),
+             "Jaw": (0, 0, -22),
+             "Eyelid_L": (0, 0, 8), "Eyelid_R": (0, 0, -8)}),
+        (11, {"Brow_L": (0, 0, 0), "Brow_R": (0, 0, 0),
+              "Jaw": (0, 0, 0),
+              "Eyelid_L": (0, 0, 0), "Eyelid_R": (0, 0, 0)})
+    ])
+
+
 def create_actor_actions(rig, family, flying=False):
     neutral = {}
     pose_idle(rig)
+    create_actor_facial_actions(rig)
     art.add_action(rig, "Walk", [
         (1, {"LeftUpperArm":(0,0,-20),"RightUpperArm":(0,0,20),"LeftUpperLeg":(0,0,23),"RightUpperLeg":(0,0,-23)}),
         (7, neutral),
@@ -186,9 +246,9 @@ def create_actor_actions(rig, family, flying=False):
 
     if family in ("npc", "merchant"):
         art.add_action(rig, "Talk", [
-            (1, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0)}),
-            (8, {"Spine":(-2,0,0),"RightUpperArm":(-36,0,-24),"RightLowerArm":(-32,0,6)}),
-            (16, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0)})], cyclic=True)
+            (1, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0),"Jaw":(0,0,0)}),
+            (8, {"Spine":(-2,0,0),"RightUpperArm":(-36,0,-24),"RightLowerArm":(-32,0,6),"Jaw":(0,0,-9)}),
+            (16, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0),"Jaw":(0,0,0)})], cyclic=True)
         art.add_action(rig, "Work", [
             (1, {"Spine":(18,0,0),"RightUpperArm":(-36,0,-18),"LeftUpperArm":(-25,0,18)}),
             (8, {"Spine":(9,0,0),"RightUpperArm":(-62,0,-6),"LeftUpperArm":(-42,0,12)}),
@@ -247,6 +307,7 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     body, armour, dark, energy, trim, cloth = make_material_set(name, base, accent, metal)
     parts = []
     rig = art.create_armature("EOTR_" + name)
+    add_actor_facial_rig(rig, height)
     move_to_collection(rig, collection)
 
     # Anatomical silhouette shares the original 20-bone rig but uses unique sculptural proportions.
@@ -272,10 +333,112 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     torus(parts, collection, name+"_HeartRing", (0,-.28,1.64*height), .115, .013, trim, "Chest", (math.pi/2,0,0))
     cylinder(parts, collection, name+"_Neck", (0,0,1.83*height), (0,0,2.04*height), .09, body, "Neck", .075, 10)
     sphere(parts, collection, name+"_Head", (0,0,2.17*height), (.19,.17,.23*height), body, "Head", 24, 16)
-    sphere(parts, collection, name+"_Jaw", (0,-.07,2.05*height), (.16,.12,.075), armour, "Head")
-    sphere(parts, collection, name+"_Eye_L", (-.073,-.156,2.18*height), (.032,.022,.021), energy, "Head", 12, 8)
-    sphere(parts, collection, name+"_Eye_R", (.073,-.156,2.18*height), (.032,.022,.021), energy, "Head", 12, 8)
-    cube(parts, collection, name+"_Brow", (0,-.166,2.23*height), (.29,.035,.043), dark, "Head", .012)
+    sphere(parts, collection, name+"_JawGuard", (0,-.07,2.05*height), (.16,.12,.075), armour, "Jaw")
+
+    # Production face: articulated sclera/iris/pupil layers, brow plates, nose,
+    # mouth and cheek structure. The face follows dedicated bones for gaze,
+    # blink, expression and dialogue gestures after Godot FBX import.
+    eye_ivory = material(name + "_EyeIvory", (.78, .84, .78, 1), .02, .24)
+    eye_glint = material(name + "_EyeGlint", (.98, .98, .92, 1), .08, .16,
+                         (.62, .78, .92, 1), .22)
+    mouth_dark = material(name + "_MouthCavity", (.018, .012, .019, 1), .02, .72)
+    lip_trim = material(name + "_LipTrim",
+                        (min(1, base[0] * 1.24 + .08),
+                         min(1, base[1] * 1.18 + .06),
+                         min(1, base[2] * 1.16 + .05), 1), .04, .58)
+    sphere(parts, collection, name+"_Jaw", (0,-.075,2.055*height),
+           (.145,.105,.075), body, "Jaw", 20, 12)
+    ico(parts, collection, name+"_NoseBridge", (0,-.165,2.125*height),
+        (.035,.035,.075), body, "Head", 1)
+    sphere(parts, collection, name+"_NoseTip", (0,-.195,2.105*height),
+           (.047,.031,.034), trim, "Head", 16, 10)
+    sphere(parts, collection, name+"_MouthCavity", (0,-.166,2.055*height),
+           (.061,.018,.022), mouth_dark, "Jaw", 16, 8)
+    sphere(parts, collection, name+"_UpperLip", (0,-.181,2.066*height),
+           (.061,.012,.010), lip_trim, "Head", 16, 8)
+    sphere(parts, collection, name+"_LowerLip", (0,-.181,2.039*height),
+           (.057,.012,.009), lip_trim, "Jaw", 16, 8)
+    for side, sign in (("L",-1),("R",1)):
+        eye_x = sign * .073
+        sphere(parts, collection, name+"_EyeSocket_"+side,
+               (eye_x,-.164,2.18*height), (.054,.026,.044),
+               dark, "Head", 16, 10)
+        sphere(parts, collection, name+"_EyeSclera_"+side,
+               (eye_x,-.179,2.18*height), (.041,.022,.031),
+               eye_ivory, "Eye_"+side, 18, 12)
+        sphere(parts, collection, name+"_EyeIris_"+side,
+               (eye_x,-.198,2.18*height), (.021,.011,.022),
+               energy, "Eye_"+side, 16, 10)
+        sphere(parts, collection, name+"_EyePupil_"+side,
+               (eye_x,-.207,2.18*height), (.009,.006,.014),
+               dark, "Eye_"+side, 12, 8)
+        sphere(parts, collection, name+"_EyeCatchlight_"+side,
+               (eye_x-.006,-.213,2.19*height), (.005,.003,.006),
+               eye_glint, "Eye_"+side, 8, 6)
+        sphere(parts, collection, name+"_UpperEyelid_"+side,
+               (eye_x,-.184,2.207*height), (.049,.015,.013),
+               body, "Eyelid_"+side, 16, 8)
+        cylinder(parts, collection, name+"_BrowRidge_"+side,
+                 (eye_x-sign*.052,-.168,2.235*height),
+                 (eye_x+sign*.052,-.168,2.245*height),
+                 .023, trim, "Brow_"+side, .014, 8)
+        ico(parts, collection, name+"_CheekPlate_"+side,
+            (sign*.132,-.151,2.095*height), (.054,.025,.057),
+            armour, "Head", 1)
+        sphere(parts, collection, name+"_TempleInlay_"+side,
+               (sign*.158,-.115,2.205*height), (.018,.018,.045),
+               energy, "Head", 12, 8)
+
+    # Fine armour construction: bevelled chest seams, fasteners, layered
+    # shoulder shells and bracer/knee rivets. Every part is weighted to its
+    # controlling bone and uses the actor's own metal/trim palette.
+    for side, sign in (("L",-1),("R",1)):
+        sphere(parts, collection, name+"_ChestRivet_"+side,
+               (sign*.205,-.258,1.79*height), (.024,.014,.024),
+               trim, "Chest", 12, 8)
+        cube(parts, collection, name+"_ChestSeam_"+side,
+             (sign*.255,-.252,1.64*height), (.018,.016,.245*height),
+             trim, "Chest", .008)
+        sphere(parts, collection, name+"_ShoulderFastener_"+side,
+               (sign*.405,-.145,1.82*height), (.035,.022,.035),
+               energy, "LeftShoulder" if sign<0 else "RightShoulder", 12, 8)
+        sphere(parts, collection, name+"_BracerRivet_"+side,
+               (sign*.625,-.105,1.36*height), (.022,.016,.022),
+               trim, "LeftLowerArm" if sign<0 else "RightLowerArm", 12, 8)
+        sphere(parts, collection, name+"_KneeFastener_"+side,
+               (sign*.15,-.174,.585*height), (.027,.017,.027),
+               trim, "LeftLowerLeg" if sign<0 else "RightLowerLeg", 12, 8)
+        cube(parts, collection, name+"_GreaveInlay_"+side,
+             (sign*.15,-.112,.355*height), (.018,.018,.16*height),
+             energy, "LeftLowerLeg" if sign<0 else "RightLowerLeg", .008)
+
+    cube(parts, collection, name+"_BeltBuckle",
+         (0,-.174,1.075*height), (.13,.035,.105),
+         trim, "Hips", .018)
+    ico(parts, collection, name+"_BuckleCore",
+        (0,-.198,1.075*height), (.035,.012,.035),
+        energy, "Hips", 1)
+
+    # Style-specific hair/crest treatment gives residents readable silhouettes.
+    if family in ("npc", "merchant"):
+        if style in ("scholar","scribe","keeper","watcher"):
+            for side, sign in (("L",-1),("R",1)):
+                sphere(parts, collection, name+"_SideLock_"+side,
+                       (sign*.16,.005,2.20*height), (.075,.125,.20*height),
+                       dark, "Head", 16, 10)
+            torus(parts, collection, name+"_Circlet",
+                  (0,-.005,2.30*height), .18, .012, trim, "Head")
+        elif style in ("hunter","ferryman","blacksmith","potter"):
+            for braid in (-1,1):
+                cylinder(parts, collection, name+"_BraidedLock_"+str(braid),
+                         (braid*.13,.06,2.29*height),
+                         (braid*.18,.12,1.88*height),
+                         .038, dark, "Head", .023, 8)
+        else:
+            ico(parts, collection, name+"_HairCrest",
+                (0,-.055,2.35*height), (.19,.13,.085),
+                trim, "Head", 2)
+
 
     # Layered shoulder/arm segments, forearm guards and hand/claw silhouettes.
     for side, sign in (("Left",-1),("Right",1)):
@@ -419,6 +582,15 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
     selected=[rig,mesh]+[obj for obj in bpy.context.scene.objects if obj.type=="EMPTY" and obj.parent==rig]
     art.export_fbx(path,selected,include_animation=True)
     clips=sorted({strip.name for track in rig.animation_data.nla_tracks for strip in track.strips})
+    required_face_bones={"Jaw","Eye_L","Eye_R","Brow_L","Brow_R","Eyelid_L","Eyelid_R"}
+    actual_face_bones=set(rig.data.bones.keys())
+    required_face_clips={"Facial_Blink","Facial_Anger","Facial_Surprise"}
+    if not required_face_bones.issubset(actual_face_bones):
+        raise RuntimeError(f"Actor facial rig is incomplete: {actor_id}: {sorted(required_face_bones-actual_face_bones)}")
+    if not required_face_clips.issubset(set(clips)):
+        raise RuntimeError(f"Actor facial animation set is incomplete: {actor_id}: {sorted(required_face_clips-set(clips))}")
+    if family in ("npc","merchant") and "Talk" not in clips:
+        raise RuntimeError(f"Actor dialogue animation is missing: {actor_id}")
     record={
         "id":actor_id,"name":name,"display":display,"family":family,
         "path":str(path.relative_to(output_dir)),
@@ -426,9 +598,11 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
         "triangles":sum(len(poly.vertices)-2 for poly in mesh.data.polygons),
         "bones":len(rig.data.bones),
         "deforming_bones":sum(1 for bone in rig.data.bones if bone.use_deform),
-        "clips":clips,"style":style,"sha256":sha256(path)
+        "clips":clips,"facial_bones":sorted(required_face_bones),
+        "facial_clips":sorted(required_face_clips),
+        "style":style,"sha256":sha256(path)
     }
-    if record["vertices"]<700 or record["triangles"]<1000 or record["bones"]<20:
+    if record["vertices"]<900 or record["triangles"]<1400 or record["bones"]<27:
         raise RuntimeError(f"Actor asset failed production geometry/rig minimums: {record}")
     records.append(record)
     print(f"EOTR_ACTOR_BUILT {family}:{actor_id} vertices={record['vertices']} clips={len(clips)}")
