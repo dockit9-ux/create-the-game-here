@@ -1,0 +1,195 @@
+name: Godot Additive Regional Settlements and Furnished Interiors
+
+on:
+  push:
+    branches:
+      - feature/aaa-full-production-acceptance
+    paths:
+      - "Tools/Blender/generate_settlement_expansions.py"
+      - ".github/workflows/blender-settlement-expansion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eotr-godot-regional-settlements
+  cancel-in-progress: false
+
+jobs:
+  regenerate-settlements:
+    name: Build five furnished regional settlements from preserved Blender art
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the latest production source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Record immutable Blender and Unity source hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend
+          test -s Tools/Blender/Generated/Source/EOTR_Art_Source.blend
+          test -s Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
+          {
+            sha256sum \
+              Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
+              Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+              Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+              Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend
+            find Assets/EchoesOfTheRift/Art/Generated/Actors \
+              -type f -name '*.fbx' -print0 | sort -z | xargs -0 sha256sum
+          } > "$RUNNER_TEMP/eotr-protected-sources.sha256"
+          test "$(grep -c 'EOTR_Enemy_' "$RUNNER_TEMP/eotr-protected-sources.sha256")" -eq 10
+          test "$(grep -c 'EOTR_Boss_' "$RUNNER_TEMP/eotr-protected-sources.sha256")" -eq 5
+
+      - name: Cache official Blender 5.2.5 LTS archive
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/eotr-blender/blender-5.2.5-linux-x64.tar.xz
+          key: eotr-blender-5.2.5-linux-x64-settlement-archive
+
+      - name: Download and verify official Blender 5.2.5 LTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="5.2.5"
+          ARCHIVE="blender-${VERSION}-linux-x64.tar.xz"
+          WORK="$RUNNER_TEMP/eotr-blender"
+          mkdir -p "$WORK"
+
+          if [ ! -s "$WORK/$ARCHIVE" ]; then
+            DOWNLOADED=false
+            for BASE in \
+              "https://mirror.blender.org/release/Blender5.2" \
+              "https://download.blender.org/release/Blender5.2"; do
+              rm -f "$WORK/$ARCHIVE"
+              if curl --fail --location --retry 3 --retry-delay 2 \
+                  "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"; then
+                DOWNLOADED=true
+                break
+              fi
+            done
+            test "$DOWNLOADED" = "true"
+          fi
+
+          CHECKSUM_DOWNLOADED=false
+          for BASE in \
+            "https://mirror.blender.org/release/Blender5.2" \
+            "https://download.blender.org/release/Blender5.2"; do
+            rm -f "$WORK/blender-${VERSION}.sha256"
+            if curl --fail --location --retry 3 --retry-delay 2 \
+                "$BASE/blender-${VERSION}.sha256" -o "$WORK/blender-${VERSION}.sha256"; then
+              CHECKSUM_DOWNLOADED=true
+              break
+            fi
+          done
+          test "$CHECKSUM_DOWNLOADED" = "true"
+          grep -F "$ARCHIVE" "$WORK/blender-${VERSION}.sha256" \
+            | head -n 1 > "$WORK/selected.sha256"
+          test -s "$WORK/selected.sha256"
+          (cd "$WORK" && sha256sum --check selected.sha256)
+
+          tar -xf "$WORK/$ARCHIVE" -C "$WORK"
+          BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
+          test -x "$BLENDER_BIN"
+          "$BLENDER_BIN" --version | head -n 1 | grep -F "Blender $VERSION"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+
+      - name: Syntax-check the additive settlement generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/generate_settlement_expansions.py
+
+      - name: Generate original five-region settlements, furnished rooms, LODs and static collision
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
+            --python-exit-code 1 \
+            --python Tools/Blender/generate_settlement_expansions.py -- \
+            --output-dir godot/art/regions_aaa \
+            --source-dir Tools/Blender/Generated/Source
+          test -s godot/art/EOTR_Godot_Settlement_Manifest.json
+          test -s Tools/Blender/Generated/Source/EOTR_Regional_Settlement_Expansion_Source.blend
+
+      - name: Validate all 25 buildings, 15 visual LODs and five static colliders
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("godot/art/regions_aaa")
+          manifest_path = root / "EOTR_Godot_Settlement_Manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert len(manifest["regions"]) == 5, len(manifest["regions"])
+          assert sum(region["building_count"] for region in manifest["regions"]) == 25
+          assert sum(region["interior_count"] for region in manifest["regions"]) == 25
+          assert len(manifest["assets"]) == 20, len(manifest["assets"])
+          expected = {
+              "verdant_reach": "EOTR_VerdantReach_Settlement",
+              "ember_scar": "EOTR_EmberScar_AAA_Settlement",
+              "frostveil": "EOTR_Frostveil_AAA_Settlement",
+              "drowned_mire": "EOTR_DrownedMire_AAA_Settlement",
+              "hollow_citadel": "EOTR_HollowCitadel_AAA_Settlement",
+          }
+          for region_id, prefix in expected.items():
+              folder = root / region_id
+              for lod in range(3):
+                  filename = f"{prefix}_Environment_LOD{lod}.fbx"
+                  path = folder / filename
+                  assert path.is_file() and path.stat().st_size > 4096, path
+              collider = folder / f"{prefix}_TerrainCollision.fbx"
+              assert collider.is_file() and collider.stat().st_size > 4096, collider
+
+          for item in manifest["assets"]:
+              path = root / item["path"]
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], item["path"]
+              assert path.stat().st_size == item["bytes"], item["path"]
+          print("PASS: five furnished settlements, 25 open-door interiors, 15 visual LODs and five collision FBXs.")
+          PY
+
+      - name: Prove original Blender masters and Unity FBXs remain byte-identical
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check "$RUNNER_TEMP/eotr-protected-sources.sha256"
+          git diff --exit-code -- \
+            Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
+            Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend \
+            Assets/EchoesOfTheRift/Art/Generated/Actors
+
+      - name: Commit only additive settlement derivatives and their separate source copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            godot/art/regions_aaa/verdant_reach/EOTR_VerdantReach_Settlement_*.fbx \
+            godot/art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_Settlement_*.fbx \
+            godot/art/regions_aaa/frostveil/EOTR_Frostveil_AAA_Settlement_*.fbx \
+            godot/art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_Settlement_*.fbx \
+            godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_Settlement_*.fbx \
+            godot/art/regions_aaa/EOTR_Godot_Settlement_Manifest.json \
+            Tools/Blender/Generated/Source/EOTR_Regional_Settlement_Expansion_Source.blend
+
+          if git diff --cached --quiet; then
+            echo "Additive settlement derivatives are already current."
+            exit 0
+          fi
+          git commit -m "art: add five original furnished settlements with interiors and collision"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
