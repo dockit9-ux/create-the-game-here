@@ -7736,13 +7736,31 @@ public partial class TestRunner : Node
                     .FirstOrDefault(shopkeeper => shopkeeper.HasOriginalActorVisual &&
                         shopkeeper.HasCompleteShopAnimationLibrary);
                 bool shopTreeWasPaused = GetTree().Paused;
+                World.AmbientMerchantRoutineBehaviour? merchantRoutine = merchant is null
+                    ? null
+                    : FindDescendants<World.AmbientMerchantRoutineBehaviour>(merchant).FirstOrDefault();
+                bool merchantRoutineReady = merchantRoutine is not null &&
+                    merchantRoutine.HasFourPeriodRoutes &&
+                    merchantRoutine.HasNavigationAgent &&
+                    merchantRoutine.UsesDynamicAvoidance;
                 bool merchantCanInteract = merchant?.CanInteract(player) == true;
                 bool shopOpened = merchant is not null && merchant.Interact(player);
                 bool shopPresented = shopOpened &&
                     ShopService.Instance.IsOpen && GetTree().Paused;
+                bool merchantRoutinePausesWhileTrading = shopOpened &&
+                    merchant is not null && merchant.IsAmbientRoutinePaused &&
+                    merchantRoutine is not null && !merchantRoutine.IsMoving;
                 if (shopOpened)
                     ShopService.Instance.CloseShop();
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                bool merchantRoutineResumesAfterTrading = merchant is not null &&
+                    GodotObject.IsInstanceValid(merchant) &&
+                    merchantRoutine is not null && GodotObject.IsInstanceValid(merchantRoutine) &&
+                    !merchant.IsAmbientRoutinePaused && !ShopService.Instance.IsOpen &&
+                    merchantRoutine.HasNavigationAgent;
                 merchantShopOpenedAndClosed = shopPresented &&
+                    merchantRoutineReady && merchantRoutinePausesWhileTrading &&
+                    merchantRoutineResumesAfterTrading &&
                     !ShopService.Instance.IsOpen && !GetTree().Paused;
                 GD.Print($"[EOTR][VERTICAL_SLICE_SHOP] merchant={merchant?.MerchantId ?? "missing"}; " +
                     $"treePausedBefore={shopTreeWasPaused}; canInteract={merchantCanInteract}; " +
