@@ -282,6 +282,7 @@ public partial class CombatController : Node
                     gravity: CombatTuning.BowProjectileGravity,
                     lifetime: CombatTuning.BowProjectileLifetimeSeconds,
                     knockback: CombatTuning.BowProjectileKnockback,
+                    source: _owner,
                     impactStyle: CurrentWeapon.Style,
                     impactFormId: _owner.ActiveHeroFormId);
             }
@@ -512,7 +513,9 @@ public partial class CombatController : Node
                     Math.Max(1f, ability.ProjectileSpeed * Math.Max(.1f, ability.EffectLifetime)),
                     pierceCount: ability.Behavior == "PiercingProjectile" ? ability.PierceCount : 0,
                     knockback: ability.Knockback,
-                    source: _owner);
+                    source: _owner,
+                    impactStyle: CurrentWeapon.Style,
+                    impactFormId: _owner.ActiveHeroFormId);
                 return true;
             }
 
@@ -545,6 +548,9 @@ public partial class CombatController : Node
     private void BeginDelayedAbilityImpact(
         AbilityDefinition ability, Vector3 center, float damageMultiplier, Vector3 forward)
     {
+        HeroPresentationProfile formIdentity =
+            HeroPresentationProfiles.Get(_owner.ActiveHeroFormId);
+        Color telegraphAccent = formIdentity.PrimaryAccent;
         var warning = new MeshInstance3D
         {
             Name = "AbilityImpactTelegraph_" + ability.Id,
@@ -557,10 +563,11 @@ public partial class CombatController : Node
             },
             MaterialOverride = new StandardMaterial3D
             {
-                AlbedoColor = new Color(.68f, .18f, .94f, .66f),
+                AlbedoColor = new Color(
+                    telegraphAccent.R, telegraphAccent.G, telegraphAccent.B, .66f),
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 EmissionEnabled = true,
-                Emission = new Color(.42f, .08f, .78f),
+                Emission = formIdentity.SecondaryAccent,
                 EmissionEnergyMultiplier = .6f,
                 Roughness = .85f
             }
