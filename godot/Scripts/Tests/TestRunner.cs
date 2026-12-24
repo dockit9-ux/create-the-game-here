@@ -3117,6 +3117,18 @@ public partial class TestRunner : Node
         Check(formImpactMatches,
             "weapon_impact_flash_ring_and_sparks_use_the_active_transformation_palette");
 
+        Color astralProjectile = EnergyProjectile.ResolveProjectileColor(
+            "spear", "astral_ascendant");
+        Color sovereignProjectile = EnergyProjectile.ResolveProjectileColor(
+            "spear", "rift_sovereign");
+        Color hostileProjectile = EnergyProjectile.ResolveProjectileColor(
+            "spear", "astral_ascendant", hostile: true);
+        bool projectilePaletteMatches =
+            !astralProjectile.IsEqualApprox(sovereignProjectile) &&
+            hostileProjectile.IsEqualApprox(new Color(.05f, .45f, 1f, .82f));
+        Check(projectilePaletteMatches,
+            "player_projectile_materials_follow_form_identity_and_hostile_projectiles_keep_enemy_palette");
+
         Color astralDamageNumber =
             EnemyCharacter.ResolveDamageNumberColor(false, "astral_ascendant");
         Color sovereignDamageNumber =
@@ -3146,7 +3158,8 @@ public partial class TestRunner : Node
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return normalReady && resourceCacheReused && criticalReady &&
-            criticalColorCorrect && formImpactMatches && effectsCleaned;
+            criticalColorCorrect && formImpactMatches &&
+            projectilePaletteMatches && effectsCleaned;
     }
 
     private static HashSet<string> GetSkinBoundBoneNames(
