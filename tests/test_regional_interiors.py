@@ -176,3 +176,29 @@ def test_every_chamber_gets_biome_colored_architecture_reliefs_sconces_pendants_
     assert "pillarShadowNorthWest" in composer
     assert "pillarShadowSouthEast" in composer
 
+
+def test_interiors_generate_real_cached_static_light_textures_and_verify_every_pbr_surface_without_claiming_lightmapgi_uv2_bakes():
+    composer = read("godot/Scripts/World/RegionalInteriorComposer.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "private static readonly Dictionary<string, Texture2D> BakedInteriorLightMapCache" in composer
+    assert "const int resolution = 128" in composer
+    assert "Image.CreateEmpty(" in composer
+    assert "ImageTexture.CreateFromImage(image)" in composer
+    assert "cornerOcclusion" in composer
+    assert "pillarOcclusion" in composer
+    assert "ceilingKey" in composer
+    assert "pendantKey" in composer
+    assert "westSconce" in composer
+    assert "eastSconce" in composer
+    assert 'material.SetShaderParameter("baked_lightmap_texture", bakedLightMap)' in composer
+    assert 'material.SetShaderParameter("use_baked_lightmap", true)' in composer
+    assert "OmniLight3D" in composer
+    assert "ShadowEnabled = false" in composer
+    assert "eotr_baked_lightmap_material_count" in composer
+    assert "bakeTextureCount == interiorPbrSurfaces.Length" in runner
+    assert "bakeStrengthCount == interiorPbrSurfaces.Length" in runner
+    assert "everyInteriorHasBakedStaticLighting" in runner
+    assert "procedurally synthesized static interior light" in composer
+    assert "NOT Godot LightmapGIData" in composer
+
+
