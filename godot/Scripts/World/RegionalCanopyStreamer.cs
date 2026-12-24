@@ -690,7 +690,7 @@ public partial class RegionalCanopyStreamer : Node3D
         };
     }
 
-    private static Mesh BuildBroadleafCanopyMesh()
+    private static ArrayMesh BuildBroadleafCanopyMesh()
     {
         var vertices = new List<Vector3>(360);
         var normals = new List<Vector3>(360);
