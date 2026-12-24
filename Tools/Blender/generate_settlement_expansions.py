@@ -428,12 +428,14 @@ def build_building(region_id, cfg, mats, collection, props, collision_sources,
     make_gable_roof(name,cx,cy,yaw,zbase,width,depth,wall_h,
                     1.65 if kind=="hall" else 1.38,mats,collection,props)
     # Porch and steps align the front door with the central village paths.
-    local_box(props,collection,name+"_PorchDeck",cx,cy,yaw,0,-depth*.5-.72,zbase+.14,
-              2.5,1.35,.20,mats["wood"],.035)
+    collision_sources.append(local_box(
+        props,collection,name+"_PorchDeck",cx,cy,yaw,0,-depth*.5-.72,zbase+.14,
+        2.5,1.35,.20,mats["wood"],.035,collision=True))
     for step in range(3):
-        local_box(props,collection,name+f"_PorchStep_{step}",cx,cy,yaw,0,
-                  -depth*.5-1.48+step*.30,zbase-.12+step*.14,
-                  2.15,.54,.22,mats["stone"],.025)
+        collision_sources.append(local_box(
+            props,collection,name+f"_PorchStep_{step}",cx,cy,yaw,0,
+            -depth*.5-1.48+step*.30,zbase-.12+step*.14,
+            2.15,.54,.22,mats["stone"],.025,collision=True))
     for side in (-1,1):
         local_rod(props,collection,name+f"_PorchPost_{side}",cx,cy,yaw,
                   (side*1.10,-depth*.5-.66,zbase+.22),
