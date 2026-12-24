@@ -1076,28 +1076,30 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 reflection.Owner = sceneRoot;
                 probeCount++;
 
-                var interiorLight = new OmniLight3D
-                {
-                    Name = "SettlementInteriorBakeLight_" + buildingId,
-                    Position = roomCenter + Vector3.Up * (wallHeight * .08f),
-                    LightColor = GetSettlementInteriorLightColor(regionId),
-                    LightEnergy = .82f,
-                    OmniRange = Math.Max(5.5f, Math.Max(width, depth) * .9f),
-                    ShadowEnabled = true
-                };
-                // Static direct + indirect contribution is captured at bake time.
-                interiorLight.Set("light_bake_mode", 1); // Light3D.BAKE_STATIC for LightmapGI.
-                interiorLight.SetMeta("eotr_settlement_static_bake_light", true);
-                sceneRoot.AddChild(interiorLight);
-                interiorLight.Owner = sceneRoot;
-                staticLightCount++;
+                // Layer three static fixtures per room: a warm ceiling pendant
+                // gives the room its key light, while paired low-energy sconces
+                // fill the side walls without creating a single harsh light pool.
+                // All sources are captured by LightmapGI and cost no dynamic light pass.
+                CreateSettlementStaticBakeLight(
+                    sceneRoot, regionId, buildingId, "Pendant",
+                    roomCenter + Vector3.Up * (wallHeight * .22f),
+                    .58f, Math.Max(5.5f, Math.Max(width, depth) * .9f));
+                CreateSettlementStaticBakeLight(
+                    sceneRoot, regionId, buildingId, "SconceLeft",
+                    roomCenter + new Vector3(-width * .34f, wallHeight * .08f, -depth * .10f),
+                    .22f, Math.Max(3.5f, width * .68f));
+                CreateSettlementStaticBakeLight(
+                    sceneRoot, regionId, buildingId, "SconceRight",
+                    roomCenter + new Vector3(width * .34f, wallHeight * .08f, -depth * .10f),
+                    .22f, Math.Max(3.5f, width * .68f));
+                staticLightCount += 3;
             }
 
-            if (probeCount != 5 || staticLightCount != 5)
+            if (probeCount != 5 || staticLightCount != 15)
             {
                 GD.PushError(
-                    $"[EOTR][LIGHTMAP] {regionId} requires five interior probes and five baked light sources; " +
-                    $"probes={probeCount}; lights={staticLightCount}.");
+                    $"[EOTR][LIGHTMAP] {regionId} requires five interior probes and fifteen baked light sources; " +
+                    $"probes={probeCount}; staticLights={staticLightCount}.");
                 return false;
             }
 
@@ -1112,6 +1114,32 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             GD.PushError("[EOTR][LIGHTMAP] Could not configure settlement lightmap rig: " + exception);
             return false;
         }
+    }
+
+    private static void CreateSettlementStaticBakeLight(
+        Node3D sceneRoot,
+        string regionId,
+        string buildingId,
+        string fixture,
+        Vector3 position,
+        float energy,
+        float range)
+    {
+        var light = new OmniLight3D
+        {
+            Name = "SettlementInteriorBakeLight_" + buildingId + "_" + fixture,
+            Position = position,
+            LightColor = GetSettlementInteriorLightColor(regionId),
+            LightEnergy = energy,
+            OmniRange = range,
+            ShadowEnabled = true
+        };
+        light.Set("light_bake_mode", 1); // Light3D.BAKE_STATIC for LightmapGI.
+        light.SetMeta("eotr_settlement_static_bake_light", true);
+        light.SetMeta("eotr_settlement_building_id", buildingId);
+        light.SetMeta("eotr_settlement_fixture", fixture);
+        sceneRoot.AddChild(light);
+        light.Owner = sceneRoot;
     }
 
     private static Color GetSettlementAmbientColor(string regionId) =>
