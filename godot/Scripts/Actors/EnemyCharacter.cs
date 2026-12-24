@@ -956,6 +956,17 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
 
     public bool IsAlive => !_dead && Health > 0;
 
+    public static Color ResolveDamageNumberColor(bool critical, string formId = "")
+    {
+        if (critical)
+            return new Color(1f, .78f, .20f, 1f);
+        if (string.IsNullOrWhiteSpace(formId))
+            return new Color(.92f, .97f, 1f, 1f);
+
+        HeroPresentationProfile identity = HeroPresentationProfiles.Get(formId);
+        return identity.PrimaryAccent.Lightened(.18f);
+    }
+
     public void ReceiveDamage(DamageInfo damage)
     {
         if (!IsAlive || damage.Amount <= 0) return;
@@ -985,9 +996,9 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
             PixelSize = .009f,
             OutlineSize = 10,
             OutlineModulate = new Color(.008f, .015f, .035f, .96f),
-            Modulate = damage.IsCritical
-                ? new Color(1f, .78f, .20f, 1f)
-                : new Color(.92f, .97f, 1f, 1f)
+            Modulate = ResolveDamageNumberColor(
+                damage.IsCritical,
+                damage.Source is PlayerCharacter attacker ? attacker.ActiveHeroFormId : "")
         };
 
         presentationRoot.AddChild(number);
