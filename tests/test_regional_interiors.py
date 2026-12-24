@@ -61,6 +61,19 @@ def test_interior_composer_creates_walkable_chambers_collision_ribs_crystals_lig
     assert "CarvedCeilingRib_" in composer
     assert "RiftCrystal_" in composer
     assert "InteriorAccentLight_" in composer
+    assert "BuildWallRelief(root, chamber, centerZ, crystalMaterial, trimMaterial)" in composer
+    assert "BuildWallSconce(root, chamber, -1, centerZ, crystalMaterial, trimMaterial, accent)" in composer
+    assert "BuildWallSconce(root, chamber, 1, centerZ, crystalMaterial, trimMaterial, accent)" in composer
+    assert "BuildCeilingPendant(root, chamber, centerZ, crystalMaterial, trimMaterial, accent)" in composer
+    assert "BuildFloorCompass(root, chamber, centerZ, trimMaterial, accent)" in composer
+    assert "WallRelief_Backplate_" in composer
+    assert "WallRelief_EmblemRing_" in composer
+    assert "WallSconce_Crystal_" in composer
+    assert "CeilingPendant_Crystal_" in composer
+    assert "FloorCompass_Ring_" in composer
+    assert 'Name = "FloorCompass_EastWest_"' in composer
+    assert 'Name = "FloorCompass_NorthSouth_"' in composer
+    assert 'Rotation = new Vector3(Mathf.Pi * .5f, 0f, 0f)' in composer
     assert "InteriorReturnPortal" in composer
     assert "InteriorRelicCache" in composer
     assert "EotrProceduralPbrTextureFactory.Get(definition.RegionId, \"stone\", 256)" in composer
@@ -141,3 +154,20 @@ def test_godot_runtime_suite_checks_contiguous_rune_progress_and_every_interior_
     assert "HasValidInteriorRunePuzzle(interior)" in runner
     assert "cache.RequiredRunePuzzleId == puzzleId" in runner
     assert "cache.RequiredRuneCount == runeCount" in runner
+
+def test_every_chamber_gets_biome_colored_architecture_reliefs_sconces_pendants_and_floor_wayfinding():
+    composer = read("godot/Scripts/World/RegionalInteriorComposer.cs")
+    decoration = composer.split("private static void BuildChamberDecoration", 1)[1].split(
+        "private static void BuildWallRelief", 1
+    )[0]
+    for detail in (
+        "BuildWallRelief(", "BuildWallSconce(", "BuildCeilingPendant(",
+        "BuildFloorCompass(", "BuildRunePedestal("
+    ):
+        assert detail in decoration
+    assert "definition.RegionId" in composer
+    assert "LightEnergy = .16f" in composer
+    assert "OmniRange = 5.2f" in composer
+    assert "ShadowEnabled = false" in composer
+    assert "eotr_floor_compass_accent" in composer
+
