@@ -104,6 +104,7 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
     def test_runtime_hero_acceptance_requires_all_sixteen_layered_armour_groups(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("animationDriver.VisualArmorPieceCount >= 16", runner)
+        self.assertIn('eotr_aaa_armor_layer", armorPieceCount >= 16', self.layer)
 
 if __name__ == "__main__":
     unittest.main()
