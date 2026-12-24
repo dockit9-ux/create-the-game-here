@@ -3316,7 +3316,10 @@ public partial class TestRunner : Node
         var failures = new List<string>();
         foreach ((string id, string path) in scenes)
         {
-            PackedScene? packed = ResourceLoader.Load<PackedScene>(path);
+            // This acceptance sweep visits all 33 authored actor FBXs. Do not
+            // populate the process-wide deep cache while validating streamed assets.
+            PackedScene? packed = ResourceLoader.Load<PackedScene>(
+                path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
             Node? root = packed?.Instantiate();
             if (root is null)
             {
