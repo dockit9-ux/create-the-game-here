@@ -348,6 +348,12 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
           grep -q "GODOT_TESTS_PASSED=" "$RUNNER_TEMP/godot-tests.log"
           grep -q "GODOT_TESTS_FAILED=0" "$RUNNER_TEMP/godot-tests.log"
+          if grep -Eq "SHADER ERROR:|ERROR: Shader compilation failed\\." "$RUNNER_TEMP/godot-tests.log"; then
+            echo "::error::A runtime shader failed to compile; gameplay test count alone cannot accept this build."
+            grep -n -A8 -B4 -E "SHADER ERROR:|ERROR: Shader compilation failed\\." "$RUNNER_TEMP/godot-tests.log" | head -n 120
+            exit 1
+          fi
+          echo "All runtime materials and shaders compiled without shader errors."
 
       - name: Report pending additive AAA art import
         if: steps.region-art.outputs.ready != 'true'
