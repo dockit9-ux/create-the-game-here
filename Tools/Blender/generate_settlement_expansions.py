@@ -76,7 +76,7 @@ SETTLEMENTS = {
         "buildings": [
             ("LastVigilHall", -12,-11,"hall"), ("Quartermaster", 12,-11,"shop"),
             ("ArmourerRefuge", -13,-2,"workshop"), ("CaretakerHome", 13,-2,"home"),
-            ("QuietChapel", 0,-18,"shrine")
+            ("QuietChapel", 0,-25,"shrine")
         ],
         "landmark": "LastVigilOathstone",
     },
@@ -263,15 +263,19 @@ def local_point(cx, cy, yaw, lx, ly, z):
 def local_box(props, collection, name, cx, cy, yaw, lx, ly, z, sx, sy, sz,
               material, bevel=.035, rotation=(0,0,0), collision=True):
     world = local_point(cx, cy, yaw, lx, ly, z)
-    return cube(name, world, (sx,sy,sz), material, collection, bevel,
-                (rotation[0], rotation[1], rotation[2] + yaw), collision)
+    obj = cube(name, world, (sx,sy,sz), material, collection, bevel,
+               (rotation[0], rotation[1], rotation[2] + yaw), collision)
+    props.append(obj)
+    return obj
 
 
 def local_rod(props, collection, name, cx, cy, yaw, a, b, radius,
               material, top=None, vertices=8, collision=True):
     wa = local_point(cx, cy, yaw, a[0], a[1], a[2])
     wb = local_point(cx, cy, yaw, b[0], b[1], b[2])
-    return rod(name, wa, wb, radius, material, collection, top, vertices, collision)
+    obj = rod(name, wa, wb, radius, material, collection, top, vertices, collision)
+    props.append(obj)
+    return obj
 
 
 def make_gable_roof(name, cx, cy, yaw, ground, width, depth, wall_height,
@@ -720,8 +724,19 @@ def main():
         collision["eotr_asset_role"]="Merged static collision for walkable settlement architecture"
         collision["eotr_settlement_buildings"]=len(names)
 
+        # Export every visual object in the settlement collection, including
+        # plaza props and landmarks that are intentionally not structural collision.
+        visible_objects=[
+            obj for obj in list(collection.objects)
+            if obj.type=="MESH" and obj != collision and obj not in collision_duplicates
+        ]
+        if len(visible_objects) < 180:
+            raise RuntimeError(
+                f"{region_id} settlement detail pass produced too few visible meshes: "
+                f"{len(visible_objects)}/180."
+            )
         visible=join_objects(
-            collection,props,
+            collection,visible_objects,
             "EOTR_"+cfg["short"]+"_Settlement_Environment_LOD0")
         region_dir=output/region_id
         region_dir.mkdir(parents=True,exist_ok=True)
