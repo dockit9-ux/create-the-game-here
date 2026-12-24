@@ -176,3 +176,33 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_all_four_expanded_regions_have_source_authored_architectural_facade_detail_passes(self):
+        generator = self.generator
+        workflow = read(".github/workflows/blender-region-expansion.yml")
+
+        assert "def add_architectural_detail_pass(region_id, collection, materials, rng, props):" in generator
+        for region in ("ember_scar", "frostveil", "drowned_mire", "hollow_citadel"):
+            assert f'add_architectural_detail_pass("{region}", collection, materials, rng, props)' in generator
+        for detail_family in (
+            "Ashwatch_ColumnFlute",
+            "Mine_EntranceJamb",
+            "Monastery_ButtressBrace",
+            "Monastery_FrontWindowFrame",
+            "Observatory_RingPylon",
+            "MireHut_FrontCladding",
+            "MireHut_RoofRafter",
+            "ReedwaterDock_Handrail",
+            "Citadel_WestCrenel",
+            "Citadel_TowerCrownRib",
+            "HollowKeep_FrontWindowFrame",
+            "Ossuary_ColumnCapital",
+        ):
+            assert detail_family in generator
+        assert '"ember_scar": 70' in generator
+        assert '"frostveil": 70' in generator
+        assert '"drowned_mire": 140' in generator
+        assert '"hollow_citadel": 110' in generator
+        assert "architectural_detail_components" in generator
+        assert "detail_count >= detail_minimums[region]" in workflow
+        assert "Original Blender and FBX sources remain byte-identical" in workflow
