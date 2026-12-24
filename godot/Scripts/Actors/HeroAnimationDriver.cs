@@ -351,8 +351,10 @@ public partial class HeroAnimationDriver : Node
         ArgumentNullException.ThrowIfNull(originalModel);
         _activeHeroFormId = HeroPresentationProfiles.ResolveFormId(originalModel.Name.ToString());
 
-        ReleaseAnimationTree();
-        ReleaseHandIkModifierCallbacks();
+        // A form switch may replace an imported FBX while this driver survives.
+        // Release the old AnimationPlayer and all rig-bound references before binding
+        // the new form so stale animation libraries cannot outlive the previous rig.
+        ReleaseBoundHeroResources();
         _upperActionLocked = false;
         _upperLockedState = "";
         _upperBodyFilterTrackCount = 0;
