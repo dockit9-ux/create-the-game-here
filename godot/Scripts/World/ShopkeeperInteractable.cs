@@ -28,9 +28,9 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
         (ShopService.Instance is not null && GodotObject.IsInstanceValid(ShopService.Instance) && ShopService.Instance.IsOpen) ||
         (CraftingService.Instance is not null && GodotObject.IsInstanceValid(CraftingService.Instance) && CraftingService.Instance.IsOpen);
     public bool HasCompleteShopAnimationLibrary => _visual is not null &&
-        _visual.HasClip("Idle") && _visual.HasClip("Talk") &&
-        _visual.HasClip("Trade") && _visual.HasClip("Present_Goods") &&
-        _visual.HasClip("Restock");
+        _visual.HasClip("Idle") && _visual.HasClip("Walk") &&
+        _visual.HasClip("Talk") && _visual.HasClip("Trade") &&
+        _visual.HasClip("Present_Goods") && _visual.HasClip("Restock");
 
     public override void _Ready()
     {
