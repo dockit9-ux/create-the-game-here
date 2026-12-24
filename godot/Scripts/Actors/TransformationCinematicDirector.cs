@@ -48,30 +48,32 @@ public partial class TransformationCinematicDirector : Node
 
     public static FormCinematicProfile GetProfile(string formId)
     {
-        return formId switch
+        HeroPresentationProfile identity = HeroPresentationProfiles.Get(formId);
+        string canonicalForm = identity.FormId;
+        return canonicalForm switch
         {
             "wildheart_ascension" => new(
-                formId,
-                new Color(1f, .27f, .055f, 1f),
-                new Color(1f, .73f, .16f, 1f),
+                canonicalForm,
+                identity.PrimaryAccent,
+                identity.SecondaryAccent,
                 -1.48f, 56f, 9.4f, 3.4f, 64, .82f,
                 "Cinematic_Transform_WildheartAscension", "Finisher_Wildheart", "Transform_End"),
             "astral_ascendant" => new(
-                formId,
-                new Color(.22f, .58f, 1f, 1f),
-                new Color(.76f, .42f, 1f, 1f),
+                canonicalForm,
+                identity.PrimaryAccent,
+                identity.SecondaryAccent,
                 1.92f, 51f, 10.2f, 3.8f, 72, .94f,
                 "Cinematic_Transform_AstralAscendant", "Technique_CelestialSpear", "Transform_End"),
             "rift_sovereign" => new(
-                formId,
-                new Color(.82f, .12f, 1f, 1f),
-                new Color(.18f, .88f, 1f, 1f),
+                canonicalForm,
+                identity.PrimaryAccent,
+                identity.SecondaryAccent,
                 2.55f, 47f, 12.5f, 4.8f, 88, 1.08f,
                 "Cinematic_Transform_RiftSovereign", "Ultimate_VoidImpact", "Transform_End"),
             _ => new(
-                "rift_awakening",
-                new Color(.035f, .88f, .88f, 1f),
-                new Color(.18f, .48f, 1f, 1f),
+                canonicalForm,
+                identity.PrimaryAccent,
+                identity.SecondaryAccent,
                 1.18f, 59f, 8.1f, 2.8f, 52, .72f,
                 "Cinematic_Transform_RiftAwakening", "Technique_RiftBlast", "Transform_End")
         };
