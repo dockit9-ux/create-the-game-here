@@ -184,4 +184,4 @@ def test_settlement_blender_workflow_enforces_android_lod_and_collision_geometry
     assert 'visual["LOD1"][metric] <= visual["LOD0"][metric] * .75' in workflow
     assert 'visual["LOD2"][metric] <= visual["LOD1"][metric] * .70' in workflow
 
-\n
+
