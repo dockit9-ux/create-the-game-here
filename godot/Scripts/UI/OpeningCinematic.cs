@@ -192,7 +192,8 @@ public partial class OpeningCinematic : Control
             return null;
         }
 
-        PackedScene? packed = GD.Load<PackedScene>(path);
+        PackedScene? packed = ResourceLoader.Load<PackedScene>(
+            path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
         if (packed is null)
         {
             GD.PushError("[EOTR][CINEMATIC] Original scene could not be loaded: " + path);
