@@ -282,7 +282,8 @@ public partial class CombatController : Node
                     gravity: CombatTuning.BowProjectileGravity,
                     lifetime: CombatTuning.BowProjectileLifetimeSeconds,
                     knockback: CombatTuning.BowProjectileKnockback,
-                    impactStyle: CurrentWeapon.Style);
+                    impactStyle: CurrentWeapon.Style,
+                    impactFormId: GameState.Instance.ActiveForm);
             }
             return;
         }
@@ -306,7 +307,8 @@ public partial class CombatController : Node
             CombatImpactFeedback.Spawn(
                 _owner.GetTree().CurrentScene,
                 enemy.GlobalPosition + Vector3.Up * .9f,
-                impactDirection, CurrentWeapon.Style, _attackIsCritical);
+                impactDirection, CurrentWeapon.Style, _attackIsCritical,
+                formId: GameState.Instance.ActiveForm);
             if (_attackIsCritical)
                 CriticalStrikeLanded?.Invoke();
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
@@ -324,7 +326,8 @@ public partial class CombatController : Node
             CombatImpactFeedback.Spawn(
                 _owner.GetTree().CurrentScene,
                 destructible.GlobalPosition + Vector3.Up * .55f,
-                impactDirection, CurrentWeapon.Style, _attackIsCritical);
+                impactDirection, CurrentWeapon.Style, _attackIsCritical,
+                formId: GameState.Instance.ActiveForm);
         }
     }
 
@@ -613,7 +616,16 @@ public partial class CombatController : Node
             if (fromCenter.LengthSquared() > radius * radius)
                 continue;
 
-            enemy.ReceiveDamage(new DamageInfo(damage, enemy.GlobalPosition, (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
+            Vector3 impactDirection = fromPlayer.LengthSquared() > .001f
+                ? fromPlayer.Normalized()
+                : forward;
+            enemy.ReceiveDamage(new DamageInfo(
+                damage, enemy.GlobalPosition, impactDirection, _owner));
+            CombatImpactFeedback.Spawn(
+                _owner.GetTree().CurrentScene,
+                enemy.GlobalPosition + Vector3.Up * .9f,
+                impactDirection, CurrentWeapon.Style,
+                formId: GameState.Instance.ActiveForm);
             Vector3 knockback = enemy.GlobalPosition - _owner.GlobalPosition;
             if (knockback.LengthSquared() < .001f)
                 knockback = forward;
@@ -631,7 +643,18 @@ public partial class CombatController : Node
                 continue;
 
             if (destructible.GlobalPosition.DistanceSquaredTo(center) <= radius * radius)
-                destructible.ReceiveDamage(new DamageInfo(damage, destructible.GlobalPosition, (destructible.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
+            {
+                Vector3 impactDirection = fromPlayer.LengthSquared() > .001f
+                    ? fromPlayer.Normalized()
+                    : forward;
+                destructible.ReceiveDamage(new DamageInfo(
+                    damage, destructible.GlobalPosition, impactDirection, _owner));
+                CombatImpactFeedback.Spawn(
+                    _owner.GetTree().CurrentScene,
+                    destructible.GlobalPosition + Vector3.Up * .55f,
+                    impactDirection, CurrentWeapon.Style,
+                    formId: GameState.Instance.ActiveForm);
+            }
         }
     }
 
