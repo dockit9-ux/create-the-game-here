@@ -3240,6 +3240,8 @@ public partial class TestRunner : Node
         AddChild(parent);
 
         bool everyInteriorComposed = true;
+        bool everyInteriorHasBakedStaticLighting = true;
+        int bakedInteriorSurfaceCount = 0;
         int interiorCount = 0;
         bool everyRegionComposed = true;
         int composedCount = 0;
@@ -3292,9 +3294,26 @@ public partial class TestRunner : Node
             if (interiorRoot is null)
             {
                 allInteriorChamberPathsReachable = false;
+                everyInteriorHasBakedStaticLighting = false;
                 interiorPathReports.Add(definition.LocationId + ": missing root");
                 continue;
             }
+
+            MeshInstance3D[] interiorPbrSurfaces = FindDescendants<MeshInstance3D>(interiorRoot)
+                .Where(mesh => mesh.MaterialOverride is ShaderMaterial material &&
+                    material.Shader?.ResourcePath == "res://shaders/eotr_interior_surface_mobile.gdshader")
+                .ToArray();
+            bool interiorStaticBakeReady =
+                interiorPbrSurfaces.Length >= definition.ChamberCount * 12 &&
+                interiorPbrSurfaces.All(mesh =>
+                {
+                    var material = (ShaderMaterial)mesh.MaterialOverride!;
+                    return material.GetShaderParameter("use_baked_lightmap").As<bool>() &&
+                        material.GetShaderParameter("baked_lightmap_texture").As<Texture2D>() is not null &&
+                        material.GetShaderParameter("baked_light_strength").As<float>() >= .5f;
+                });
+            everyInteriorHasBakedStaticLighting &= interiorStaticBakeReady;
+            bakedInteriorSurfaceCount += interiorPbrSurfaces.Length;
 
             Rid interiorMap = interiorRoot.GetWorld3D().NavigationMap;
             Vector3 requestedStart = interiorRoot.ToGlobal(
@@ -3345,9 +3364,15 @@ public partial class TestRunner : Node
         int interiorActivityCount = activities.Count(activity =>
             activity.GetParent() is Node parentNode &&
             parentNode.IsInGroup("regional_interiors"));
+        bool bakedLightmapCacheReady =
+            RegionalInteriorComposer.CachedBakedInteriorLightMapCount >= 5;
+        GD.Print($"[EOTR][INTERIOR_BAKED_LIGHT] ready={everyInteriorHasBakedStaticLighting}; " +
+            $"surfaces={bakedInteriorSurfaceCount}; textures=" +
+            $"{RegionalInteriorComposer.CachedBakedInteriorLightMapCount}.");
         Check(everyInteriorComposed && eachInteriorHasPlayableContent &&
-            interiorNavigationReady && interiorActivityCount == interiorCount,
-            "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_ordered_rune_puzzles_sealed_relic_caches_return_portals_and_inside_encounters");
+            interiorNavigationReady && interiorActivityCount == interiorCount &&
+            everyInteriorHasBakedStaticLighting && bakedLightmapCacheReady,
+            "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_ordered_rune_puzzles_sealed_relic_caches_return_portals_and_baked_static_lightmaps");
         bool interactionSitesReady = everyRegionComposed &&
             composedCount == RegionalActivityCatalog.Total &&
             activities.Length == RegionalActivityCatalog.Total &&
