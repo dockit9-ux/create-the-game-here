@@ -300,6 +300,239 @@ def create_actor_actions(rig, family, flying=False):
         art.add_action(rig, "Boss_RiftProjectile", [(1,{"Chest":(-12,0,0),"LeftUpperArm":(-30,0,-45),"RightUpperArm":(-30,0,45)}),(10,{"Chest":(8,0,0),"LeftUpperArm":(-65,0,-15),"RightUpperArm":(-65,0,15)}),(18,neutral)])
 
 
+def add_actor_artistic_finish(
+    parts, collection, name, family, archetype, style, height, chest_scale,
+    armour, dark, energy, trim, cloth
+):
+    """Add a second hand-authored finish pass to clothes, armour and signature silhouettes."""
+    start = len(parts)
+
+    # Shared couture pass: raised collar, crossing leather harness, layered belt,
+    # engraved bracer rails and boot piping. Each piece is skinned to the body
+    # region that actually carries it rather than left as a static decoration.
+    torus(parts, collection, name + "_RaisedCollar", (0, -.015, 1.93 * height),
+          .125, .018, trim, "Chest")
+    cylinder(parts, collection, name + "_HarnessStrap_L",
+             (-.245 * chest_scale, -.225, 1.86 * height),
+             (.245 * chest_scale, -.225, 1.19 * height),
+             .026, dark, "Chest", .018, 10)
+    cylinder(parts, collection, name + "_HarnessEdge_L",
+             (-.245 * chest_scale, -.249, 1.86 * height),
+             (.245 * chest_scale, -.249, 1.19 * height),
+             .008, trim, "Chest", .006, 8)
+    cube(parts, collection, name + "_LayeredBelt_Upper",
+         (0, -.185, 1.075 * height), (.49, .045, .095), dark, "Hips", .024)
+    cube(parts, collection, name + "_LayeredBelt_Lower",
+         (0, -.204, 1.015 * height), (.43, .035, .052), trim, "Hips", .016)
+    for side, sign in (("L", -1), ("R", 1)):
+        sphere(parts, collection, name + "_BeltRivet_" + side,
+               (sign * .19, -.232, 1.075 * height), (.021, .012, .021),
+               energy, "Hips", 10, 8)
+        cube(parts, collection, name + "_HipPouch_" + side,
+             (sign * .285, -.11, 1.04 * height), (.115, .13, .14),
+             dark, "Hips", .028)
+        cube(parts, collection, name + "_PouchFlap_" + side,
+             (sign * .285, -.183, 1.09 * height), (.12, .025, .055),
+             cloth, "Hips", .014)
+        cylinder(parts, collection, name + "_WristCuff_" + side,
+                 (sign * .625 * chest_scale, -.01, 1.29 * height),
+                 (sign * .655 * chest_scale, -.01, 1.22 * height),
+                 .092, trim, "LeftLowerArm" if sign < 0 else "RightLowerArm",
+                 .061, 12)
+        cylinder(parts, collection, name + "_BootTopRail_" + side,
+                 (sign * .15, -.02, .27 * height),
+                 (sign * .15, -.02, .34 * height),
+                 .096, trim, "LeftLowerLeg" if sign < 0 else "RightLowerLeg",
+                 .064, 12)
+
+    # Combat rigs receive layered lamellar ribs and articulated fastening rows.
+    if family in ("enemy", "boss"):
+        for side, sign in (("L", -1), ("R", 1)):
+            for index in range(3):
+                z = (1.55 + index * .105) * height
+                cube(parts, collection, name + "_LamellarRib_" + side + "_" + str(index),
+                     (sign * (.205 + index * .012), -.257, z),
+                     (.095, .026, .047), armour,
+                     "Chest", .014)
+                sphere(parts, collection, name + "_LamellarPin_" + side + "_" + str(index),
+                       (sign * (.205 + index * .012), -.275, z),
+                       (.012, .009, .012), trim, "Chest", 8, 6)
+        # A split skirt guards the thighs without hiding the legs or their joints.
+        for side, sign in (("L", -1), ("R", 1)):
+            create_membrane(
+                parts, collection, name + "_CombatTasset_" + side,
+                [
+                    (sign * .08, -.17, 1.01 * height),
+                    (sign * .29, -.16, 1.02 * height),
+                    (sign * .34, -.18, .68 * height),
+                    (sign * .13, -.19, .62 * height),
+                ],
+                [(0, 1, 2), (0, 2, 3)], cloth, "Hips"
+            )
+
+    # Civilian and merchant silhouettes use a tailored split coat, visible seam
+    # piping, a stitched hem and individual tools/pouches rather than armour-only
+    # colour swaps. The panels follow the torso bone and remain mobile-friendly.
+    if family in ("npc", "merchant"):
+        create_membrane(
+            parts, collection, name + "_Tailcoat_Left",
+            [
+                (-.18, .16, 1.82 * height), (-.015, .19, 1.78 * height),
+                (-.16, .25, .48 * height), (-.42, .27, .60 * height),
+            ],
+            [(0, 1, 2), (0, 2, 3)], cloth, "Chest"
+        )
+        create_membrane(
+            parts, collection, name + "_Tailcoat_Right",
+            [
+                (.015, .19, 1.78 * height), (.18, .16, 1.82 * height),
+                (.42, .27, .60 * height), (.16, .25, .48 * height),
+            ],
+            [(0, 1, 2), (0, 2, 3)], cloth, "Chest"
+        )
+        for side, sign in (("L", -1), ("R", 1)):
+            cylinder(parts, collection, name + "_CoatSeam_" + side,
+                     (sign * .18, .115, 1.76 * height),
+                     (sign * .29, .245, .58 * height),
+                     .009, trim, "Chest", .006, 8)
+            sphere(parts, collection, name + "_CoatButton_" + side,
+                   (sign * .075, -.244, (1.52 - (0 if side == "L" else .16)) * height),
+                   (.022, .012, .022), trim, "Chest", 10, 8)
+        cube(parts, collection, name + "_TailoredShoulderMantle",
+             (0, .04, 1.84 * height), (.62, .25, .105), dark, "Chest", .035)
+        torus(parts, collection, name + "_ProfessionMedallion",
+              (0, -.265, 1.69 * height), .075, .012, energy, "Chest",
+              (math.pi / 2, 0, 0))
+
+        # Profession-specific props reinforce silhouettes and communicate role
+        # at distance: herb bundles, scroll cases, a smith's hammer, a weaver's
+        # spindle, a ferryman's rope or a lantern keeper's lamp.
+        key = archetype.lower()
+        if "herbalist" in key:
+            for index in range(5):
+                x = -.28 + index * .07
+                sphere(parts, collection, name + "_HerbBundle_" + str(index),
+                       (x, .205, 1.12 * height + (index % 2) * .06),
+                       (.035, .035, .09), energy if index % 2 == 0 else cloth,
+                       "Hips", 10, 8)
+        elif "scribe" in key or "cartographer" in key or "scholar" in key:
+            cube(parts, collection, name + "_ArchiveSatchel",
+                 (0, .245, 1.42 * height), (.28, .16, .37),
+                 dark, "Chest", .035)
+            for index in range(3):
+                cube(parts, collection, name + "_ScrollCase_" + str(index),
+                     (-.07 + index * .07, .335, 1.45 * height),
+                     (.035, .035, .30), trim, "Chest", .012)
+        elif "blacksmith" in key or "potter" in key:
+            cylinder(parts, collection, name + "_CraftHammerHandle",
+                     (.29, -.08, 1.14 * height), (.29, -.08, 1.43 * height),
+                     .025, dark, "RightHand", .018, 8)
+            cube(parts, collection, name + "_CraftHammerHead",
+                 (.29, -.08, 1.45 * height), (.16, .10, .075),
+                 trim, "RightHand", .025)
+        elif "weaver" in key:
+            cylinder(parts, collection, name + "_WeaverSpindle",
+                     (.31, .10, .95 * height), (.31, .10, 1.37 * height),
+                     .027, trim, "RightHand", .018, 8)
+            for index in range(4):
+                torus(parts, collection, name + "_SpindleThread_" + str(index),
+                      (.31, .10, .98 * height + index * .085),
+                      .045, .009, energy, "RightHand")
+        elif "ferryman" in key:
+            torus(parts, collection, name + "_RopeCoil",
+                  (-.31, .19, 1.16 * height), .12, .018, trim, "Hips")
+            torus(parts, collection, name + "_RopeCoilInner",
+                  (-.31, .19, 1.16 * height), .075, .012, dark, "Hips")
+        elif "lantern" in key:
+            cube(parts, collection, name + "_LanternHousing",
+                 (.29, -.11, 1.51 * height), (.13, .12, .18),
+                 dark, "RightHand", .025)
+            sphere(parts, collection, name + "_LanternCore",
+                   (.29, -.18, 1.51 * height), (.055, .018, .075),
+                   energy, "RightHand", 12, 8)
+            torus(parts, collection, name + "_LanternCage",
+                  (.29, -.11, 1.51 * height), .105, .012, trim,
+                  "RightHand", (math.pi / 2, 0, 0))
+
+    # Every boss gets a distinct ornamental silhouette, not the same generic
+    # halo with a different palette.
+    if family == "boss":
+        key = archetype.lower()
+        if "verdant_guardian" in key:
+            for sign in (-1, 1):
+                cylinder(parts, collection, name + "_VerdantAntlerBase_" + str(sign),
+                         (sign * .10, .02, 2.27), (sign * .17, .06, 2.63),
+                         .075, trim, "Head", .008, 9)
+                cylinder(parts, collection, name + "_VerdantAntlerBranch_" + str(sign),
+                         (sign * .17, .06, 2.52), (sign * .33, .08, 2.74),
+                         .042, energy, "Head", .006, 8)
+                for index in range(3):
+                    ico(parts, collection, name + "_VerdantShoulderLeaf_" + str(sign) + "_" + str(index),
+                        (sign * (.40 + index * .07), .04, 1.86 + index * .075),
+                        (.095, .035, .13), energy, "LeftShoulder" if sign < 0 else "RightShoulder", 1)
+            torus(parts, collection, name + "_VerdantRootCrown",
+                  (0, .03, 2.31), .28, .024, trim, "Head")
+        elif "ember_tyrant" in key:
+            for index in range(5):
+                z = 1.43 + index * .105
+                cylinder(parts, collection, name + "_FurnaceVent_" + str(index),
+                         (-.23, -.28, z), (.23, -.28, z),
+                         .018, energy, "Chest", .012, 8)
+            for sign in (-1, 1):
+                for index in range(3):
+                    cylinder(parts, collection, name + "_MagmaSpine_" + str(sign) + "_" + str(index),
+                             (sign * (.30 + index * .04), .13, 1.79 + index * .10),
+                             (sign * (.48 + index * .07), .17, 2.05 + index * .12),
+                             .052 - index * .008, trim if index == 0 else energy, "Chest", .006, 8)
+            torus(parts, collection, name + "_InfernalChestRim",
+                  (0, -.285, 1.64), .32, .025, energy, "Chest", (math.pi / 2, 0, 0))
+        elif "frost_warden" in key:
+            for sign in (-1, 1):
+                for index in range(4):
+                    ico(parts, collection, name + "_GlacierCrownShard_" + str(sign) + "_" + str(index),
+                        (sign * (.12 + index * .065), .02, 2.33 + index * .075),
+                        (.055, .05, .16), energy if index % 2 == 0 else trim, "Head", 2)
+                    ico(parts, collection, name + "_GlacierShoulderShard_" + str(sign) + "_" + str(index),
+                        (sign * (.39 + index * .065), .10, 1.82 + index * .07),
+                        (.07, .06, .14), energy, "LeftShoulder" if sign < 0 else "RightShoulder", 2)
+            torus(parts, collection, name + "_GlacialNeckCirclet",
+                  (0, .02, 1.96), .19, .022, trim, "Chest")
+        elif "mire_oracle" in key:
+            for sign in (-1, 1):
+                cylinder(parts, collection, name + "_OracleMaskHorn_" + str(sign),
+                         (sign * .14, -.18, 2.17), (sign * .30, -.19, 2.47),
+                         .055, trim, "Head", .008, 8)
+                for index in range(4):
+                    sphere(parts, collection, name + "_OracleMaskScale_" + str(sign) + "_" + str(index),
+                           (sign * (.13 + index * .035), -.208, 2.13 - index * .045),
+                           (.045, .018, .035), armour, "Head", 10, 8)
+            for index in range(3):
+                torus(parts, collection, name + "_MireTalisman_" + str(index),
+                      (0, .22, 1.38 + index * .15), .19 - index * .025,
+                      .012, energy, "Chest", (math.pi / 2, 0, 0))
+        elif "rift_sovereign" in key:
+            for sign in (-1, 1):
+                for index in range(4):
+                    cylinder(parts, collection, name + "_VoidCrownSpire_" + str(sign) + "_" + str(index),
+                             (sign * (.08 + index * .07), .02, 2.28),
+                             (sign * (.15 + index * .12), .04, 2.65 + index * .04),
+                             .043, energy if index % 2 == 0 else trim, "Head", .004, 8)
+                create_membrane(
+                    parts, collection, name + "_VoidMantleWing_" + str(sign),
+                    [
+                        (sign * .28, .20, 1.78), (sign * .92, .23, 2.36),
+                        (sign * 1.38, .27, 1.92), (sign * .72, .25, 1.48),
+                    ],
+                    [(0, 1, 2), (0, 2, 3)], cloth, "Chest"
+                )
+            torus(parts, collection, name + "_SovereignHaloOuter",
+                  (0, .25, 2.20), .68, .025, energy, "Chest", (math.pi / 2, 0, 0))
+            torus(parts, collection, name + "_SovereignHaloInner",
+                  (0, .25, 2.20), .51, .016, trim, "Chest", (math.pi / 2, 0, 0))
+
+    return len(parts) - start
+
+
 def create_actor_collection_actor(name, family, archetype, palette, style, seed):
     rng = random.Random(seed)
     collection = isolated_collection("EOTR_" + name)
@@ -561,7 +794,12 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     else:
         cube(parts,collection,name+"_HandTool",(.72,-.04,1.38),(.12,.08,.34),trim,"RightHand",.025)
 
+    artisan_detail_count = add_actor_artistic_finish(
+        parts, collection, name, family, archetype, style, height, chest_scale,
+        armour, dark, energy, trim, cloth
+    )
     mesh=art.join_skinned_parts(parts,rig,"EOTR_"+name+"_SkinnedMesh")
+    mesh["eotr_artistic_detail_count"] = artisan_detail_count
     art.add_socket(rig,"WeaponSocket_R","RightHand")
     art.add_socket(rig,"BackSocket","Chest")
     create_actor_actions(rig,family)
@@ -569,6 +807,7 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     rig["eotr_actor_id"]=archetype
     rig["eotr_unique_style"]=style
     mesh["eotr_weighted_skin"]=True
+    mesh["eotr_artistic_finish_version"]=2
     return rig,mesh,collection
 
 
@@ -596,6 +835,8 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
         "path":str(path.relative_to(output_dir)),
         "vertices":len(mesh.data.vertices),
         "triangles":sum(len(poly.vertices)-2 for poly in mesh.data.polygons),
+        "artistic_detail_count":int(mesh.get("eotr_artistic_detail_count",0)),
+        "artistic_finish_version":int(mesh.get("eotr_artistic_finish_version",0)),
         "bones":len(rig.data.bones),
         "deforming_bones":sum(1 for bone in rig.data.bones if bone.use_deform),
         "clips":clips,"facial_bones":sorted(required_face_bones),
