@@ -641,12 +641,29 @@ def build_landmark(region_id, cfg, mats, collection, props, seed):
 
 
 def join_objects(collection, objects, name):
-    visible=[obj for obj in objects if obj and obj.type=="MESH" and
-             obj.name in bpy.context.view_layer.objects]
+    bpy.context.view_layer.update()
+    # The join input can contain freshly copied collision meshes. A newly linked
+    # object may exist in the active scene and its owning collection before Blender
+    # refreshes the view-layer object index. Test datablock + scene membership here;
+    # filtering against view_layer.objects could silently remove every valid copy.
+    visible=[
+        obj for obj in objects
+        if obj is not None and obj.type=="MESH" and
+        bpy.data.objects.get(obj.name) is obj and
+        obj.name in bpy.context.scene.objects
+    ]
     if not visible:
-        raise RuntimeError("No settlement geometry was authored for "+name)
+        collection_meshes = [
+            obj.name for obj in collection.objects if obj.type == "MESH"
+        ]
+        raise RuntimeError(
+            f"No settlement geometry was authored for {name}; "
+            f"passed={len(objects)}; collection_meshes={len(collection_meshes)}."
+        )
     bpy.ops.object.select_all(action="DESELECT")
     for obj in visible:
+        if obj.name not in bpy.context.view_layer.objects:
+            bpy.context.view_layer.update()
         obj.select_set(True)
     bpy.context.view_layer.objects.active=visible[0]
     bpy.ops.object.join()
