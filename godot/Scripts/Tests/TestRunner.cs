@@ -5058,16 +5058,36 @@ public partial class TestRunner : Node
                     particles.Name == "CampaignEpilogueMotes" && particles.Amount == 36) &&
                 FindDescendants<OmniLight3D>(stage).Any(light =>
                     light.Name == "CampaignRouteCoreLight" && !light.ShadowEnabled);
+            MeshInstance3D[] endingMeshes = FindDescendants<MeshInstance3D>(stage).ToArray();
+            AnimationPlayer? heroEndingAnimation = FindDescendants<AnimationPlayer>(stage)
+                .FirstOrDefault(player => player.GetParent()?.Name.ToString() == "Visual_wildheart_ascension");
+            AnimationPlayer? bossEndingAnimation = FindDescendants<AnimationPlayer>(stage)
+                .FirstOrDefault(player => player.GetParent()?.Name.ToString() == "Visual_boss_rift_sovereign");
+            bool originalRigPerformances = stage.HeroPerformanceClip == "Victory" &&
+                stage.BossPerformanceClip == "Defeat" &&
+                heroEndingAnimation is { IsPlaying: true } &&
+                bossEndingAnimation is { IsPlaying: true };
+            bool routeLandmarksReady = Enumerable.Range(0, 4).All(index =>
+                    endingMeshes.Any(mesh => mesh.Name == $"EpilogueRoutePillar_{index}") &&
+                    endingMeshes.Any(mesh => mesh.Name == $"EpilogueRestorationLeaf_{index}") &&
+                    endingMeshes.Any(mesh => mesh.Name == $"EpilogueRoutePillarRing_{index}")) &&
+                UI.CampaignEndingCinematicStage.GetHeroEndingPerformanceClip(
+                    CampaignEndingRoute.Containment) == "Cast" &&
+                UI.CampaignEndingCinematicStage.GetHeroEndingPerformanceClip(
+                    CampaignEndingRoute.Balance) == "Victory";
 
             bool accepted = stageStructureReady && allOriginalModelsLoaded &&
-                routesHaveDistinctEnergy && originalStagePresentation;
+                routesHaveDistinctEnergy && originalStagePresentation &&
+                originalRigPerformances && routeLandmarksReady;
             Check(accepted,
                 "campaign_epilogue_loads_original_selected_hero_sovereign_and_hollow_citadel_with_three_distinct_mobile_route_stages");
             if (!accepted)
                 GD.PushError(
                     $"[EOTR][ENDING_STAGE_TEST] structure={stageStructureReady}; " +
                     $"originalModels={allOriginalModelsLoaded}; routes={routesHaveDistinctEnergy}; " +
-                    $"presentation={originalStagePresentation}; hero={stage.HeroAssetPath}; " +
+                    $"presentation={originalStagePresentation}; performances={originalRigPerformances}; " +
+                    $"routeLandmarks={routeLandmarksReady}; heroClip={stage.HeroPerformanceClip}; " +
+                    $"bossClip={stage.BossPerformanceClip}; hero={stage.HeroAssetPath}; " +
                     $"route={stage.Route}; particles={stage.ParticleBudget}.");
             return accepted;
         }
