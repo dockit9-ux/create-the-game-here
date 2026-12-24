@@ -45,7 +45,11 @@ def test_every_settlement_interior_gets_a_static_bake_light_and_box_projected_re
     assert 'reflection.UpdateMode = ReflectionProbe.UpdateModeEnum.Once' in plugin
     assert 'Name = "SettlementInteriorBakeLight_" + buildingId' in plugin
     assert 'interiorLight.Set("light_bake_mode", 1)' in plugin
-    assert "probeCount != 5 || staticLightCount != 5" in plugin
+    assert "CreateSettlementStaticBakeLight(" in plugin
+    assert "staticLightCount += 3" in plugin
+    assert "probeCount != 5 || staticLightCount != 15" in plugin
+    assert 'Name = "SettlementInteriorBakeLight_" + buildingId + "_" + fixture' in plugin
+    assert 'light.Set("light_bake_mode", 1)' in plugin
     builder = read("godot/Scripts/World/WorldBuilder.cs")
     assert "FindDescendants<ReflectionProbe>(this).Count()" in builder
     assert 'probe.IsInGroup("world_reflection_probe")' in builder
@@ -55,7 +59,8 @@ def test_every_settlement_interior_gets_a_static_bake_light_and_box_projected_re
     assert 'mesh.Get("gi_mode").AsInt32() != 1' in runner
     assert "Mesh.ArrayType.TexUV2" in runner
     assert 'light.Get("light_bake_mode").AsInt32() != 1' in runner
-    assert 'bakeStatus is not ("uv2-ready-not-baked" or "baked-preserved")' in runner
+    assert "interiorBakeLights.Length != 15" in runner
+    assert 'bakeStatus is not ("uv2-ready-not-baked" or "baked-preserved" or "bake-invalidated")' in runner
 
 
 def test_runtime_lightmap_bake_is_not_claimed_until_editor_lightmap_data_exists():
