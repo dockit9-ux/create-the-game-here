@@ -760,7 +760,9 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
                     _animationDriver.PlayLocomotionClip("Idle");
             },
             exitDurationSeconds: _animationDriver.GetClipLength(
-                profile.ExitClip, fallbackSeconds: .78f));
+                profile.ExitClip, fallbackSeconds: .78f),
+            playFacialExpression: expression =>
+                _animationDriver.ApplyCinematicFacialExpression(expression));
     }
 
     public void SkipTransformationCinematic()
@@ -771,6 +773,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         string targetForm = GameCatalog.NormalizeFormId(GameState.Instance.ActiveForm);
         ApplyFormVisual(string.IsNullOrEmpty(targetForm) ? "rift_awakening" : targetForm);
         _animationDriver.ReleaseActionLock();
+        _animationDriver.ClearCinematicFacialExpression();
 
         if (_transformationDirector is not null && _transformationDirector.IsRunning)
             _transformationDirector.Skip();
@@ -784,6 +787,7 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
         _transformationSequence++;
         _transformationLocked = false;
         _finishTransformation = null;
+        _animationDriver.ClearCinematicFacialExpression();
         _animationDriver.ReleaseActionLock();
         _animationDriver.PlayLocomotionClip("Idle");
         _cameraPivot.Position = new Vector3(0, 1.52f, 0);
