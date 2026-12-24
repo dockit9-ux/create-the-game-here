@@ -3429,11 +3429,14 @@ public partial class TestRunner : Node
                 bool collisionReady =
                     root.GetNodeOrNull<Node3D>("OriginalSettlementCollision") is not null &&
                     settlementBodies > 0;
-                if (!allLodsPresent || !collisionReady)
+                bool lightmapReady = TestRegionalSettlementLightmapRig(
+                    root, region.Id, out string lightmapFailure);
+                if (!allLodsPresent || !collisionReady || !lightmapReady)
                 {
                     GD.PushError(
                         $"[EOTR][TEST][SETTLEMENT] {region.Id}: " +
                         $"lods={allLodsPresent}; bodies={settlementBodies}; " +
+                        $"lightmapReady={lightmapReady}; lightmapFailure={lightmapFailure}; " +
                         $"collisionMarker={root.GetNodeOrNull<Node3D>("OriginalSettlementCollision") is not null}.");
                     return false;
                 }
@@ -3447,6 +3450,95 @@ public partial class TestRunner : Node
         }
 
         return acceptedRegions == GameCatalog.Regions.Count && acceptedRegions == 5;
+    }
+
+    private static bool TestRegionalSettlementLightmapRig(
+        Node3D root,
+        string regionId,
+        out string failure)
+    {
+        failure = "";
+        LightmapGI? lightmap = FindDescendants<LightmapGI>(root)
+            .SingleOrDefault(node => node.Name == "SettlementLightmapGI");
+        if (lightmap is null)
+        {
+            failure = "missing SettlementLightmapGI node";
+            return false;
+        }
+
+        string bakeStatus = lightmap.HasMeta("eotr_lightmap_bake_status")
+            ? lightmap.GetMeta("eotr_lightmap_bake_status").AsString()
+            : "";
+        if (bakeStatus is not ("uv2-ready-not-baked" or "baked-preserved"))
+        {
+            failure = "invalid bake status: " + bakeStatus;
+            return false;
+        }
+
+        MeshInstance3D[] staticCandidates = FindDescendants<MeshInstance3D>(root)
+            .Where(mesh => mesh.HasMeta("eotr_lightmap_static_candidate"))
+            .ToArray();
+        if (staticCandidates.Length == 0)
+        {
+            failure = "no imported static settlement meshes";
+            return false;
+        }
+
+        int validUv2SurfaceCount = 0;
+        foreach (MeshInstance3D mesh in staticCandidates)
+        {
+            if (mesh.Mesh is null || mesh.Get("gi_mode").AsInt32() != 1)
+            {
+                failure = "static LOD0 mesh is missing or not GI_MODE_STATIC: " + mesh.Name;
+                return false;
+            }
+
+            for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+            {
+                Godot.Collections.Array arrays = mesh.Mesh.SurfaceGetArrays(surface);
+                if (arrays.Count <= (int)Mesh.ArrayType.TexUV2)
+                {
+                    failure = "imported static mesh has no UV2 surface array: " + mesh.Name;
+                    return false;
+                }
+
+                Vector2[] uv2 = arrays[(int)Mesh.ArrayType.TexUV2].AsVector2Array();
+                if (uv2.Length == 0 || uv2.Any(value =>
+                    !float.IsFinite(value.X) || !float.IsFinite(value.Y) ||
+                    value.X < -.001f || value.X > 1.001f ||
+                    value.Y < -.001f || value.Y > 1.001f))
+                {
+                    failure = "imported static mesh has invalid UV2 coordinates: " + mesh.Name;
+                    return false;
+                }
+
+                validUv2SurfaceCount++;
+            }
+        }
+
+        ReflectionProbe[] interiorProbes = FindDescendants<ReflectionProbe>(root)
+            .Where(probe => probe.Name.ToString().StartsWith(
+                "SettlementInteriorReflection_", StringComparison.Ordinal))
+            .ToArray();
+        OmniLight3D[] interiorBakeLights = FindDescendants<OmniLight3D>(root)
+            .Where(light => light.Name.ToString().StartsWith(
+                "SettlementInteriorBakeLight_", StringComparison.Ordinal))
+            .ToArray();
+
+        if (interiorProbes.Length != 5 || interiorBakeLights.Length != 5 ||
+            interiorBakeLights.Any(light => light.Get("light_bake_mode").AsInt32() != 1))
+        {
+            failure = $"expected five box-reflection probes and five BAKE_STATIC lights; " +
+                $"probes={interiorProbes.Length}; lights={interiorBakeLights.Length}.";
+            return false;
+        }
+
+        GD.Print(
+            $"[EOTR][LIGHTMAP_ACCEPTANCE] {regionId}: " +
+            $"staticMeshes={staticCandidates.Length}; uv2Surfaces={validUv2SurfaceCount}; " +
+            $"interiorProbes={interiorProbes.Length}; staticBakeLights={interiorBakeLights.Length}; " +
+            $"bakeStatus={bakeStatus}; editorBakeStillRequired={bakeStatus == "uv2-ready-not-baked"}.");
+        return true;
     }
 
     private async Task<bool> TestRegionalWorldActivityComposition()
