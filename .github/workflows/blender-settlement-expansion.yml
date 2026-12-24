@@ -129,7 +129,7 @@ jobs:
           from pathlib import Path
 
           root = Path("godot/art/regions_aaa")
-          manifest_path = root / "EOTR_Godot_Settlement_Manifest.json"
+          manifest_path = Path("godot/art/EOTR_Godot_Settlement_Manifest.json")
           manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
           assert len(manifest["regions"]) == 5, len(manifest["regions"])
           assert sum(region["building_count"] for region in manifest["regions"]) == 25
