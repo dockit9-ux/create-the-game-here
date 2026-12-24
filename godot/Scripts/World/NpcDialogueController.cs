@@ -15,6 +15,17 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
 {
     private static NpcDialogueController? ActiveSession;
 
+    public static Color ResolveDialogueRegionAccent(string regionId) =>
+        RegionalLightingCatalog.Get(regionId).TwilightSunColor.Lightened(.14f);
+
+    private static string ResolveCurrentDialogueRegionId()
+    {
+        if (WorldService.Instance is not null &&
+            GodotObject.IsInstanceValid(WorldService.Instance))
+            return WorldService.Instance.CurrentRegion.Id;
+        return GameState.Instance.CurrentRegion;
+    }
+
     [Export] public string NpcId { get; set; } = "npc.mira";
 
     private CanvasLayer? _uiLayer;
@@ -341,7 +352,11 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         // and headless acceptance, so finding the first CanvasLayer by name alone
         // can accidentally bind the next speaker's test/UI automation to an
         // already queued dialogue layer.
+        string dialogueRegionId = ResolveCurrentDialogueRegionId();
+        Color regionAccent = ResolveDialogueRegionAccent(dialogueRegionId);
         _uiLayer.SetMeta("eotr_dialogue_npc_id", _currentNpc?.Id ?? "");
+        _uiLayer.SetMeta("eotr_dialogue_region_id", dialogueRegionId);
+        _uiLayer.SetMeta("eotr_dialogue_region_accent", regionAccent.ToHtml());
         GetTree().Root.AddChild(_uiLayer);
 
         var dimmer = new ColorRect
@@ -368,7 +383,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         var panelStyle = new StyleBoxFlat
         {
             BgColor = new Color(.025f, .045f, .085f, .98f),
-            BorderColor = new Color(.33f, .58f, .78f, .95f)
+            BorderColor = new Color(
+                regionAccent.R, regionAccent.G, regionAccent.B, .95f)
         };
         panelStyle.SetBorderWidthAll(2);
         panelStyle.SetCornerRadiusAll(14);
@@ -424,7 +440,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         _speakerLabel.AddThemeFontSizeOverride("font_size", 24);
-        _speakerLabel.AddThemeColorOverride("font_color", new Color(.80f, .91f, 1f));
+        _speakerLabel.AddThemeColorOverride(
+            "font_color", regionAccent.Lightened(.18f));
         dialogueColumn.AddChild(_speakerLabel);
 
         var separator = new HSeparator();
@@ -482,10 +499,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
+        Color portraitAccent = ResolveDialogueRegionAccent(
+            ResolveCurrentDialogueRegionId());
         var frameStyle = new StyleBoxFlat
         {
             BgColor = new Color(.012f, .028f, .055f, .98f),
-            BorderColor = new Color(.27f, .62f, .82f, .88f)
+            BorderColor = new Color(
+                portraitAccent.R, portraitAccent.G, portraitAccent.B, .88f)
         };
         frameStyle.SetBorderWidthAll(2);
         frameStyle.SetCornerRadiusAll(10);
