@@ -448,7 +448,13 @@ public partial class TestRunner : Node
         Check(audioManager is not null &&
             audioManager.HasProceduralAudio &&
             audioManager.ProceduralAudioReady &&
-            audioManager.AvailableCueCount == 42 &&
+            audioManager.AvailableCueCount == 45 &&
+            audioManager.HasCue("ending_restoration") &&
+            audioManager.HasCue("ending_balance") &&
+            audioManager.HasCue("ending_containment") &&
+            AudioManager.IsSupportedCue("ending_restoration") &&
+            AudioManager.IsSupportedCue("ending_balance") &&
+            AudioManager.IsSupportedCue("ending_containment") &&
             audioManager.HasCue("transform_rift_awakening") &&
             audioManager.HasCue("transform_wildheart") &&
             audioManager.HasCue("transform_astral") &&
