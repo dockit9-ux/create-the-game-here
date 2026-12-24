@@ -1102,6 +1102,72 @@ def join_objects(collection, objects, name):
     return combined
 
 
+def generate_lightmap_uv2(obj, region_id):
+    """Generate a packed secondary UV set for static LightmapGI baking."""
+    if obj is None or obj.type != "MESH" or obj.data is None:
+        raise RuntimeError(f"{region_id} cannot generate lightmap UV2 for a non-mesh object.")
+    mesh = obj.data
+    if not mesh.uv_layers:
+        raise RuntimeError(f"{region_id} lost its authored material UV0 before lightmap unwrap.")
+
+    # Keep source UV0 as both the material and render UV layer. Rebuild only
+    # the secondary channel so repeated deterministic exports cannot stack UVs.
+    for layer in list(mesh.uv_layers):
+        if layer.name == "UV2_Lightmap":
+            mesh.uv_layers.remove(layer)
+    original_active_index = min(mesh.uv_layers.active_index, len(mesh.uv_layers) - 1)
+    original_render_index = min(mesh.uv_layers.active_render_index, len(mesh.uv_layers) - 1)
+
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    if obj.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    result = bpy.ops.uv.lightmap_pack(
+        PREF_CONTEXT="SEL_FACES",
+        PREF_PACK_IN_ONE=True,
+        PREF_NEW_UVLAYER=True,
+        PREF_BOX_DIV=24,
+        PREF_MARGIN_DIV=.06)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    if "FINISHED" not in result or len(mesh.uv_layers) < 2:
+        raise RuntimeError(f"{region_id} Blender lightmap unwrap did not create a secondary UV layer.")
+
+    lightmap_uv = mesh.uv_layers[-1]
+    lightmap_uv.name = "UV2_Lightmap"
+    uv_values = [tuple(item.uv) for item in lightmap_uv.data]
+    if len(uv_values) != len(mesh.loops) or not uv_values:
+        raise RuntimeError(f"{region_id} lightmap UV2 does not cover every mesh loop.")
+    if any(
+        not math.isfinite(u) or not math.isfinite(v) or
+        u < -.0001 or u > 1.0001 or v < -.0001 or v > 1.0001
+        for u, v in uv_values
+    ):
+        raise RuntimeError(f"{region_id} lightmap UV2 contains coordinates outside the 0-1 atlas.")
+
+    mesh.uv_layers.active_index = original_active_index
+    mesh.uv_layers.active_render_index = original_render_index
+    obj["eotr_lightmap_uv2"] = True
+    obj["eotr_lightmap_uv2_name"] = "UV2_Lightmap"
+    obj["eotr_lightmap_uv2_loop_count"] = len(uv_values)
+    print(
+        f"EOTR_LIGHTMAP_UV2 {region_id}: uv0={mesh.uv_layers[0].name}; "
+        f"uv2={lightmap_uv.name}; loops={len(uv_values)}; "
+        f"islands_packed=True; material_uv0_preserved=True")
+    return {
+        "uv2_layer": "UV2_Lightmap",
+        "uv2_loop_count": len(uv_values),
+        "uv2_bounds": [min(value[0] for value in uv_values),
+                       min(value[1] for value in uv_values),
+                       max(value[0] for value in uv_values),
+                       max(value[1] for value in uv_values)]
+    }
+
+
 def export_fbx(filepath: Path, obj):
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
@@ -1198,6 +1264,7 @@ def main():
         visible=join_objects(
             collection,visible_objects,
             "EOTR_"+cfg["short"]+"_Settlement_Environment_LOD0")
+        lightmap_uv2 = generate_lightmap_uv2(visible, region_id)
         region_dir=output/region_id
         region_dir.mkdir(parents=True,exist_ok=True)
         prefix=("EOTR_VerdantReach_Settlement" if region_id=="verdant_reach"
@@ -1226,6 +1293,10 @@ def main():
                 "vertices":len(lod_obj.data.vertices),
                 "triangles":sum(len(poly.vertices)-2 for poly in lod_obj.data.polygons),
                 "materials":sorted({mat.name for mat in lod_obj.data.materials if mat}),
+                "uv2_layer":lightmap_uv2["uv2_layer"],
+                "uv2_loop_count":len(lod_obj.data.loops),
+                "uv2_bounds":lightmap_uv2["uv2_bounds"],
+                "uv2_generated_from_uv0":True,
                 "bytes":filepath.stat().st_size,"sha256":sha256(filepath),
                 "git_blob_sha1":git_blob_sha1(filepath)
             })
