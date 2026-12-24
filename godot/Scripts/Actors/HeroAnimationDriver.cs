@@ -265,6 +265,22 @@ public partial class HeroAnimationDriver : Node
             player.Stop();
             player.ClearQueue();
             player.ClearCaches();
+
+            // The AnimationPlayer owns imported AnimationLibrary resources.
+            // ClearCaches() only releases animated-node bindings; removing each
+            // library also drops its Animation resources after the AnimationTree
+            // graph has been detached above.
+            int releasedLibraries = 0;
+            foreach (StringName libraryName in player.GetAnimationLibraryList())
+            {
+                if (!player.HasAnimationLibrary(libraryName))
+                    continue;
+                player.RemoveAnimationLibrary(libraryName);
+                releasedLibraries++;
+            }
+            GD.Print(
+                $"[EOTR][HERO_ANIMATION_LIBRARIES_RELEASED] form={_activeHeroFormId}; " +
+                $"libraries={releasedLibraries}; remaining={player.GetAnimationLibraryList().Count}.");
         }
 
         _playback = null;
