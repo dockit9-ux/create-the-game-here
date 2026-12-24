@@ -1466,3 +1466,88 @@ def test_hand_ik_poles_use_cached_bind_pose_bend_not_the_modified_elbow():
     assert "_handIkElbowAxisFractions.TryGetValue" in update
     assert "GetBoneGlobalPose(elbowIndex)" not in update
     assert "feeds the solver's own" in update
+
+
+
+def test_four_hero_forms_share_distinct_biome_pbr_palettes_across_import_cloth_cinematics_and_combat():
+    profiles = read("godot/Scripts/Actors/HeroPresentationProfiles.cs")
+    importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+    shader = read("godot/shaders/eotr_character_pbr_mobile.gdshader")
+    cloth = read("godot/Scripts/Actors/HeroVisualDetailLayer.cs")
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    cinematic = read("godot/Scripts/Actors/TransformationCinematicDirector.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    for form in (
+        "rift_awakening", "wildheart_ascension",
+        "astral_ascendant", "rift_sovereign",
+    ):
+        assert f'"{form}"' in profiles
+    for biome in ("verdant_reach", "ember_scar", "frostveil", "hollow_citadel"):
+        assert f'"{biome}"' in profiles
+
+    assert "HeroPresentationProfiles.Get(formId)" in profiles
+    assert "ResolveWeaponTrailColor(string? formId, string? weaponStyle)" in profiles
+    assert "ApplyOriginalCharacterMaterials(scene, sourceForm)" in importer
+    assert "Get(textureBiome, textureFamily, 512)" in importer
+    assert 'SetShaderParameter("form_tint"' in importer
+    assert 'SetShaderParameter("form_accent_color"' in importer
+    assert 'SetMeta("eotr_hero_form_id"' in importer
+    assert "uniform vec4 form_tint" in shader
+    assert "uniform vec4 form_accent_color" in shader
+    assert "HeroPresentationProfiles.Get(form)" in cloth
+    assert "HeroPresentationProfiles.ResolveWeaponTrailColor(formId, weaponStyle)" in profiles
+    assert "ResolveWeaponTrailColor(style, _activeHeroFormId)" in driver
+    assert "HeroPresentationProfiles.Get(formId)" in cinematic
+    assert "identity.PrimaryAccent" in cinematic
+    assert "identity.SecondaryAccent" in cinematic
+    assert "rootProfileMatches" in runner
+    assert "allSurfacesMatch" in runner
+
+
+def test_live_weather_drives_mobile_terrain_pbr_foliage_and_water_materials_without_global_forward_plus_effects():
+    atmosphere = read("godot/Scripts/World/WorldAtmosphere.cs")
+    importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+    triplanar = read("godot/shaders/eotr_triplanar_pbr.gdshader")
+    terrain = read("godot/shaders/eotr_biome_terrain_mobile.gdshader")
+    foliage = read("godot/shaders/eotr_foliage_wind.gdshader")
+    water = read("godot/shaders/eotr_water.gdshader")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    for group in ("world_terrain", "world_pbr_surfaces", "world_foliage", "world_water"):
+        assert f'AddFamily("{group}"' in atmosphere
+    for material_group in ("world_water", "world_pbr_surfaces"):
+        assert f'AddToGroup("{material_group}"' in importer
+    assert "builder.EnvironmentReady" in atmosphere
+    assert "!IsActiveRegion" in atmosphere
+    assert "_weatherMaterialsCached" in atmosphere
+    assert "_weatherMaterials" in atmosphere
+    assert "_weatherMaterialUpdateRemaining = .14d" in atmosphere
+    assert "_weatherMaterialRescanRemaining = 1.25d" in atmosphere
+    assert "SmoothWeatherSurfaceState" in atmosphere
+    assert "ResolveWeatherSurfaceState" in atmosphere
+
+    for shader in (triplanar, terrain, foliage):
+        for parameter in ("weather_wetness", "weather_snow_coverage", "weather_ash_coverage"):
+            assert parameter in shader
+    assert "weather_disturbance" in water
+    assert "disturbance * 0.62" in water
+    assert "stormFoam" in water
+
+    assert "rain_snow_ash_and_rift_storm_drive_distinct_smoothed_mobile_surface_states" in runner
+    assert "all_five_authored_region_scenes_bake_and_register_queryable_navigation_surfaces" in runner
+
+
+def test_four_imported_hero_scenes_must_expose_their_actual_form_material_profile():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+
+    assert "private bool TestGeneratedHeroScene(string resourcePath)" in runner
+    assert "packed.Instantiate<Node3D>()" in runner
+    assert "eotr_hero_form_id" in runner
+    assert "eotr_hero_pbr_biome" in runner
+    assert "eotr_hero_material_surface_count" in runner
+    assert "form_accent_color" in runner
+    assert "profiledSurfaces > 0" in runner
+    assert "allSurfacesMatch && rootProfileMatches" in runner
+    assert "eotr_hero_material_profile_version" in importer
