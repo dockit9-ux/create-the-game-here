@@ -34,6 +34,14 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private const string VerdantFolder = "res://art/verdant_reach/";
     private const string GeneratedCharactersFolder = "res://scenes/generated/characters/";
     private const string GeneratedRegionsFolder = "res://scenes/generated/regions/";
+    private const string VerdantSettlementPrefix = "EOTR_VerdantReach_Settlement";
+
+    private static readonly string[] SettlementLodFiles =
+    [
+        "{0}_Environment_LOD0.fbx",
+        "{0}_Environment_LOD1.fbx",
+        "{0}_Environment_LOD2.fbx"
+    ];
 
     private sealed record RegionArtSpec(string Id, string ShortName, string SourceFolder);
 
@@ -182,6 +190,14 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene")))
             return false;
 
+        if (!SettlementLodFiles.Select(fileName =>
+                string.Format(fileName, VerdantSettlementPrefix))
+            .Append(VerdantSettlementPrefix + "_TerrainCollision.fbx")
+            .All(fileName =>
+                GodotFileAccess.FileExists(VerdantFolder + fileName) &&
+                ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene")))
+            return false;
+
         // All five worlds are now release-required: each must contain its
         // original LOD0/1/2 and terrain collision batch before any derived art
         // scenes are generated. Missing source files never silently skip a region.
@@ -189,6 +205,11 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         {
             string[] required = RequiredRegionFiles
                 .Select(pattern => string.Format(pattern, region.ShortName))
+                .ToArray();
+            string settlementPrefix = $"EOTR_{region.ShortName}_AAA_Settlement";
+            string[] requiredSettlements = SettlementLodFiles
+                .Select(pattern => string.Format(pattern, settlementPrefix))
+                .Append(settlementPrefix + "_TerrainCollision.fbx")
                 .ToArray();
 
             string[] requiredChunks = (
@@ -199,6 +220,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (!required.All(fileName =>
                 GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
                 ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")) ||
+                !requiredSettlements.All(fileName =>
+                    GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
+                    ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")) ||
                 !requiredChunks.All(fileName =>
                     GodotFileAccess.FileExists(region.SourceFolder + fileName) &&
                     ResourceLoader.Exists(region.SourceFolder + fileName, "PackedScene")))
@@ -632,6 +656,10 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 }
             }
 
+            if (!AppendSettlementLods(
+                root, VerdantFolder, VerdantSettlementPrefix, "verdant_reach"))
+                return false;
+
             if (!TryLoadOriginalScene(
                 VerdantFolder + "EOTR_VerdantReach_TerrainCollision.fbx",
                 out PackedScene? collisionSource) || collisionSource is null)
@@ -664,6 +692,12 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             }
 
             AddLodMarker(root, "OriginalTerrainCollision");
+            if (!AppendSettlementCollision(
+                root, VerdantFolder,
+                VerdantSettlementPrefix + "_TerrainCollision.fbx",
+                "verdant_reach"))
+                return false;
+
             string destination = GeneratedRegionsFolder + "EOTR_VerdantReach_Art.tscn";
             return SaveDerivedScene(root, destination);
         }
@@ -724,6 +758,11 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 }
             }
 
+            string settlementPrefix = $"EOTR_{region.ShortName}_AAA_Settlement";
+            if (!AppendSettlementLods(
+                root, region.SourceFolder, settlementPrefix, region.Id))
+                return false;
+
             string collisionFile = string.Format(RequiredRegionFiles[3], region.ShortName);
             if (!TryLoadOriginalScene(region.SourceFolder + collisionFile,
                 out PackedScene? collisionSource) || collisionSource is null)
@@ -756,6 +795,11 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             }
 
             AddLodMarker(root, "OriginalTerrainCollision");
+            if (!AppendSettlementCollision(
+                root, region.SourceFolder,
+                settlementPrefix + "_TerrainCollision.fbx", region.Id))
+                return false;
+
             string destination = GeneratedRegionsFolder + "EOTR_" + region.ShortName + "_AAA_Art.tscn";
             bool saved = SaveDerivedScene(root, destination);
             if (saved)
@@ -836,6 +880,97 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
         GD.Print($"[EOTR][ART] Region '{region.Id}' built {built} independently loadable flattened LOD0 cells.");
         return true;
+    }
+
+    private bool AppendSettlementLods(
+        Node3D destinationRoot,
+        string sourceFolder,
+        string settlementPrefix,
+        string regionId)
+    {
+        (float begin, float end)[] ranges = [(0f, 42f), (42f, 90f), (90f, 190f)];
+        for (int index = 0; index < SettlementLodFiles.Length; index++)
+        {
+            string fileName = string.Format(SettlementLodFiles[index], settlementPrefix);
+            if (!TryLoadOriginalScene(sourceFolder + fileName, out PackedScene? source) ||
+                source is null)
+                return false;
+
+            Node? imported = source.Instantiate();
+            if (imported is not Node3D settlementLod)
+            {
+                imported?.Free();
+                GD.PushError(
+                    $"Settlement '{regionId}' LOD{index} must import with a Node3D root.");
+                return false;
+            }
+
+            try
+            {
+                ApplyLodRange(settlementLod, ranges[index].Item1, ranges[index].Item2);
+                if (!AppendFlattenedGeometry(
+                    settlementLod, destinationRoot,
+                    $"SettlementLOD{index}_",
+                    ranges[index].Item1, ranges[index].Item2,
+                    out int copiedMeshes))
+                    return false;
+
+                AddLodMarker(destinationRoot, $"SettlementLOD{index}_Original");
+                GD.Print(
+                    $"[EOTR][SETTLEMENT] {regionId} LOD{index}: " +
+                    $"copiedGeometry={copiedMeshes}; no nested imported roots.");
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(settlementLod))
+                    settlementLod.Free();
+            }
+        }
+
+        return true;
+    }
+
+    private bool AppendSettlementCollision(
+        Node3D destinationRoot,
+        string sourceFolder,
+        string fileName,
+        string regionId)
+    {
+        if (!TryLoadOriginalScene(
+            sourceFolder + fileName, out PackedScene? source) || source is null)
+            return false;
+
+        Node? imported = source.Instantiate();
+        if (imported is not Node3D collisionRoot)
+        {
+            imported?.Free();
+            GD.PushError(
+                $"Settlement '{regionId}' static collider must import with a Node3D root.");
+            return false;
+        }
+
+        try
+        {
+            int collisionCount = CreateOriginalTerrainColliders(
+                collisionRoot, destinationRoot,
+                "Settlement_" + regionId.Replace('.', '_'));
+            if (collisionCount <= 0)
+            {
+                GD.PushError(
+                    $"Settlement '{regionId}' did not produce any owned static collision shapes.");
+                return false;
+            }
+
+            AddLodMarker(destinationRoot, "OriginalSettlementCollision");
+            GD.Print(
+                $"[EOTR][SETTLEMENT] {regionId}: {collisionCount} static settlement collision shapes.");
+            return true;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(collisionRoot))
+                collisionRoot.Free();
+        }
     }
 
     private static int CreateOriginalTerrainColliders(
