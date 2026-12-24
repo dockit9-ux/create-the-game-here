@@ -5590,7 +5590,8 @@ public partial class TestRunner : Node
 
     private bool TestGeneratedHeroScene(string resourcePath)
     {
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        PackedScene? packed = ResourceLoader.Load<PackedScene>(
+            resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
         if (packed is null)
         {
             GD.PushError("Source-derived hero scene could not be loaded: " + resourcePath);
