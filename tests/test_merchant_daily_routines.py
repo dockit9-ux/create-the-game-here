@@ -55,6 +55,7 @@ def test_merchant_ambient_animation_never_overrides_trading_crafting_or_pause_st
     assert "ShopService.Instance.IsOpen" in merchant
     assert "CraftingService.Instance.IsOpen" in merchant
     assert "SetAmbientRoutineAnimation(string requestedClip)" in merchant
+    assert '_visual.HasClip("Walk")' in merchant
     assert "if (IsAmbientRoutinePaused" in merchant
     assert "if (_merchant.IsAmbientRoutinePaused)" in routine
     assert "_merchant.SetAmbientRoutineAnimation(clip)" in routine
