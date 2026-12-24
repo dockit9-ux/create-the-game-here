@@ -170,4 +170,9 @@ def test_every_chamber_gets_biome_colored_architecture_reliefs_sconces_pendants_
     assert "OmniRange = 5.2f" in composer
     assert "ShadowEnabled = false" in composer
     assert "eotr_floor_compass_accent" in composer
+    assert "float pendantKey = .24f" in composer
+    assert "float pillarOcclusion = Mathf.Clamp(" in composer
+    assert "sconceZ = centerZ - side * 2.1f" in composer
+    assert "pillarShadowNorthWest" in composer
+    assert "pillarShadowSouthEast" in composer
 
