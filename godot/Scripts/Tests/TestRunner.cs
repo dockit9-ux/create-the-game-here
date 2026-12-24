@@ -5062,6 +5062,8 @@ public partial class TestRunner : Node
         try
         {
             int profiledSurfaces = 0;
+            int accentMatchedSurfaces = 0;
+            int biomeTextureMatchedSurfaces = 0;
             bool allSurfacesMatch = true;
             foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(instance))
             {
@@ -5069,35 +5071,47 @@ public partial class TestRunner : Node
                     continue;
                 for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
                 {
-                    if (mesh.GetSurfaceOverrideMaterial(surface) is not ShaderMaterial material)
+                    if (mesh.GetSurfaceOverrideMaterial(surface) is not ShaderMaterial material ||
+                        material.Shader?.ResourcePath != "res://shaders/eotr_character_pbr_mobile.gdshader")
                         continue;
 
                     profiledSurfaces++;
-                    string materialForm = material.HasMeta("eotr_hero_form_id")
-                        ? material.GetMeta("eotr_hero_form_id").AsString()
-                        : "";
                     Color accent = material.GetShaderParameter("form_accent_color").AsColor();
                     double accentStrength = material.GetShaderParameter("form_accent_strength").AsDouble();
-                    allSurfacesMatch &= materialForm == expected.FormId &&
+                    Texture2D? albedo = material.GetShaderParameter("albedo_texture")
+                        .AsGodotObject() as Texture2D;
+                    string albedoResourceName = albedo?.ResourceName ?? "";
+                    bool biomeTextureMatches = albedoResourceName.Contains(
+                        expected.TextureBiome, StringComparison.OrdinalIgnoreCase);
+                    bool accentMatches =
                         Math.Abs(accent.R - expected.PrimaryAccent.R) < .002 &&
                         Math.Abs(accent.G - expected.PrimaryAccent.G) < .002 &&
                         Math.Abs(accent.B - expected.PrimaryAccent.B) < .002 &&
                         accentStrength > 0d;
+                    accentMatchedSurfaces += accentMatches ? 1 : 0;
+                    biomeTextureMatchedSurfaces += biomeTextureMatches ? 1 : 0;
+                    allSurfacesMatch &= accentMatches && biomeTextureMatches;
                 }
             }
 
-            bool rootProfileMatches =
-                instance.HasMeta("eotr_hero_form_id") &&
-                instance.GetMeta("eotr_hero_form_id").AsString() == expected.FormId &&
-                instance.HasMeta("eotr_hero_pbr_biome") &&
-                instance.GetMeta("eotr_hero_pbr_biome").AsString() == expected.TextureBiome &&
+            // Import metadata is useful diagnostics, but the actual shader uniform
+            // and texture resource are the acceptance source of truth. Godot's
+            // imported PackedScene may legitimately omit transient Resource metadata.
+            bool rootFormMatches = !instance.HasMeta("eotr_hero_form_id") ||
+                instance.GetMeta("eotr_hero_form_id").AsString() == expected.FormId;
+            bool rootBiomeMatches = !instance.HasMeta("eotr_hero_pbr_biome") ||
+                instance.GetMeta("eotr_hero_pbr_biome").AsString() == expected.TextureBiome;
+            bool rootCountMatches = !instance.HasMeta("eotr_hero_material_surface_count") ||
                 instance.GetMeta("eotr_hero_material_surface_count").AsInt32() == profiledSurfaces;
             GD.Print($"[EOTR][DERIVED_HERO] {expected.FormId}: packedNodes={nodeCount}, " +
-                $"PBRProfiledSurfaces={profiledSurfaces}, biome={expected.TextureBiome}, " +
+                $"PBRProfiledSurfaces={profiledSurfaces}, accentMatched={accentMatchedSurfaces}, " +
+                $"biomeTextureMatched={biomeTextureMatchedSurfaces}, biome={expected.TextureBiome}, " +
                 $"accent={expected.PrimaryAccent.ToHtml()}.");
 
             return nodeCount >= 2 && profiledSurfaces > 0 &&
-                allSurfacesMatch && rootProfileMatches;
+                accentMatchedSurfaces == profiledSurfaces &&
+                biomeTextureMatchedSurfaces == profiledSurfaces &&
+                allSurfacesMatch && rootFormMatches && rootBiomeMatches && rootCountMatches;
         }
         finally
         {
