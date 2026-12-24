@@ -101,3 +101,24 @@ def test_campaign_ending_layout_uses_compact_mobile_dimensions_when_viewport_hei
     assert "compact ? 8 : 16" in ending
     assert "compact ? 16 : 28" in ending
     assert "compact ? 12 : 14" in ending
+
+def test_epilogue_selects_a_three_route_original_score_and_restores_previous_music_state():
+    audio = read("godot/Scripts/Systems/AudioManager.cs")
+    stage = read("godot/Scripts/UI/CampaignEndingCinematicStage.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert '"ending_restoration", "ending_balance", "ending_containment"' in audio
+    assert "EndingMotifDegrees" in audio
+    assert "EndingMotifAccents" in audio
+    assert "EndingGateMasks" in audio
+    assert "EndingTempo = [76, 82, 88]" in audio
+    assert "public void BeginCampaignEnding(CampaignEndingRoute route)" in audio
+    assert "public void EndCampaignEnding()" in audio
+    assert "ResolveEndingCueId" in audio
+    assert "ScoreState.Ending => EndingTempo[GetEndingRouteIndex(_endingRoute)]" in audio
+    assert "BeginCampaignEnding(Route)" in stage
+    assert "audio.EndCampaignEnding()" in stage
+    assert "_stateBeforeEnding" in audio
+    assert "endingScoreReady" in runner
+    assert 'endingAudio.CurrentMusicState == "ending"' in runner
+    assert 'AudioManager.GetEndingMusicTempo(CampaignEndingRoute.Restoration) == 76' in runner
+
