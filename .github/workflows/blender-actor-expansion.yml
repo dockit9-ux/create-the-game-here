@@ -142,7 +142,11 @@ jobs:
           }, manifest["counts"]
           required_bones = set(manifest["required_facial_bones"])
           required_clips = set(manifest["required_facial_clips"])
+          minimum_details = {"enemy": 35, "boss": 48, "npc": 30, "merchant": 30}
           for actor in manifest["actors"]:
+              minimum = minimum_details[actor["family"]]
+              assert actor["artistic_detail_count"] >= minimum, actor
+              assert actor["artistic_finish_version"] >= 2, actor
               path = root / actor["godot_path"]
               assert path.is_file() and path.stat().st_size > 4096, path
               assert hashlib.sha256(path.read_bytes()).hexdigest() == actor["godot_sha256"]
