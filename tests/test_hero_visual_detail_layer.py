@@ -16,16 +16,23 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
         cls.shader = read("godot/shaders/eotr_hero_cloth_wind.gdshader")
         cls.weather = read("godot/Scripts/World/RegionalWeatherFx.cs")
 
-    def test_detail_layer_attaches_only_to_original_chest_and_hips_bones(self):
+    def test_detail_layer_attaches_cloth_and_armour_to_the_preserved_humanoid_bones(self):
         self.assertIn("new BoneAttachment3D", self.layer)
         self.assertIn('CreateAttachment(skeleton, "Chest"', self.layer)
         self.assertIn('CreateAttachment(skeleton, "Hips"', self.layer)
+        self.assertIn('"Neck", "NeckGuard", 0', self.layer)
+        self.assertIn('"LeftUpperArm", "Bicep_L", -1', self.layer)
+        self.assertIn('"RightUpperArm", "Bicep_R", 1', self.layer)
+        self.assertIn('"LeftHand", "Gauntlet_L", -1', self.layer)
+        self.assertIn('"RightHand", "Gauntlet_R", 1', self.layer)
 
     def test_layer_does_not_duplicate_existing_blender_face_and_armour(self):
         for duplicate in ("AAA_EyeSclera_", "AAA_EyeIris_", "AAA_OuterPauldron_",
                           "AAA_ForearmShell_", "AAA_ShinShell_", "AAA_ChestSigil"):
             self.assertNotIn(duplicate, self.layer)
-        self.assertIn("original face, armour, ornaments, weapon and rig", self.layer)
+        self.assertIn("imported", self.layer)
+        self.assertIn("original armour", self.layer)
+        self.assertIn("skeleton", self.layer)
 
     def test_all_four_forms_use_the_shared_identity_palette_and_keep_distinct_drape_profiles(self):
         profiles = read("godot/Scripts/Actors/HeroPresentationProfiles.cs")
@@ -75,6 +82,28 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
         self.assertIn("Skeleton3D", self.layer)
         self.assertIn("BoneAttachment3D", self.layer)
 
+
+
+    def test_final_hero_finish_contains_dorsal_plates_hand_gauntlets_gorget_and_limb_rivets(self):
+        for feature in (
+            'case "NeckGuard":',
+            'case "Bicep_L":',
+            'case "Bicep_R":',
+            'case "Gauntlet_L":',
+            'case "Gauntlet_R":',
+            "dorsal spine finish",
+            "LowerBreastplatePin_",
+            "ShinRail_",
+            "BootToeGuard_",
+            "CoatHemPiping_",
+        ):
+            self.assertIn(feature, self.layer)
+        self.assertIn("CreateLayeredArmourMaterial(importedArmour, identity, form)", self.layer)
+        self.assertIn("MaterialOverride = material", self.layer)
+
+    def test_runtime_hero_acceptance_requires_all_sixteen_layered_armour_groups(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("animationDriver.VisualArmorPieceCount >= 16", runner)
 
 if __name__ == "__main__":
     unittest.main()
