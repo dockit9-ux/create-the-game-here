@@ -109,3 +109,26 @@ def test_interior_acceptance_requires_a_connected_path_from_entry_to_the_relic_c
     assert "chamberPath.Length >= 2" in runner
     assert "all_twelve_cave_and_dungeon_navigation_paths_connect_entry_to_the_final_relic_chamber" in runner
     assert "pathPoints={chamberPath.Length}; connected={connected}" in runner
+
+
+
+def test_every_cave_dungeon_and_secret_has_an_ordered_rune_puzzle_that_unlocks_its_relic_cache():
+    composer = read("godot/Scripts/World/RegionalInteriorComposer.cs")
+    interactable = read("godot/Scripts/World/WorldInteractable.cs")
+    persistent = read("godot/Scripts/Systems/WorldPersistentState.cs")
+
+    assert "BuildRunePedestal(root, definition, chamber, centerZ, accent)" in composer
+    assert "ConfigureRunePedestal(puzzleId, chamber, runeCount)" in composer
+    assert 'string puzzleId = "rune." + definition.LocationId' in composer
+    assert 'RequiredRunePuzzleId = "rune." + definition.LocationId' in composer
+    assert "RequiredRuneCount = Math.Clamp(definition.ChamberCount, 2, 4)" in composer
+    assert "InteractableKind.RunePedestal" in interactable
+    assert "ActivateRunePedestal()" in interactable
+    assert "GetRuneSequenceProgress" in interactable
+    assert "AreRequiredRunesCompleted()" in interactable
+    assert 'QuestSignalBus.Publish("world.rune_sequence_completed", 1)' in interactable
+    assert 'WorldPersistentState.Instance.MarkMechanismActivated(Identifier)' in interactable
+    assert "ActivatedMechanismIds" in persistent
+    assert "OpenedCacheIds" in persistent
+    assert "هذا الرمز خامل" in interactable
+    assert "Activate ancient rune" in interactable
