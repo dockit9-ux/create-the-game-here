@@ -754,22 +754,17 @@ public partial class RegionalCanopyStreamer : Node3D
 
     public static bool ValidateLayeredBroadleafCanopyMesh()
     {
+        // ArrayMesh is RefCounted in Godot; release the managed reference on
+        // return instead of calling Node.Free() on a shared resource.
         ArrayMesh mesh = BuildBroadleafCanopyMesh();
-        try
-        {
-            if (mesh.GetSurfaceCount() != 1)
-                return false;
+        if (mesh.GetSurfaceCount() != 1)
+            return false;
 
-            Godot.Collections.Array arrays = mesh.SurfaceGetArrays(0);
-            Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-            Vector2[] uv = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
-            return vertices.Length >= 180 && vertices.Length % 3 == 0 &&
-                uv.Length == vertices.Length;
-        }
-        finally
-        {
-            mesh.Free();
-        }
+        Godot.Collections.Array arrays = mesh.SurfaceGetArrays(0);
+        Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        Vector2[] uv = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+        return vertices.Length >= 180 && vertices.Length % 3 == 0 &&
+            uv.Length == vertices.Length;
     }
 
     private static void AddBranchInstances(
