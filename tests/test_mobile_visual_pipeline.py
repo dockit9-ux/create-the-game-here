@@ -1696,3 +1696,49 @@ def test_broadleaf_canopies_use_layered_leaf_cards_and_tapered_branches_instead_
     assert "_broadleafMesh = new SphereMesh" not in canopy
     assert "ValidateLayeredBroadleafCanopyMesh()" in canopy
     assert "ValidateLayeredBroadleafCanopyMesh()" in runner
+
+def test_hero_forms_gain_articulated_layered_armour_from_the_original_imported_mobile_pbr_materials():
+    detail = read("godot/Scripts/Actors/HeroVisualDetailLayer.cs")
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    shader = read("godot/shaders/eotr_character_pbr_mobile.gdshader")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "Node3D originalModel" in detail
+    assert "FindImportedCharacterMaterial(originalModel, \"Armour\")" in detail
+    assert "CreateLayeredArmourMaterial(importedArmour, identity, form)" in detail
+    assert "Duplicate(true)" in detail
+    assert "eotr_aaa_armor_layer" in detail
+    assert "eotr_aaa_armor_piece_count" in detail
+    assert "eotr_aaa_armor_form" in detail
+    for piece in ("Chest", "Hips", "Shoulder_L", "Shoulder_R",
+                  "Forearm_L", "Forearm_R", "Thigh_L", "Thigh_R",
+                  "Greave_L", "Greave_R", "Crest"):
+        assert f'"{piece}"' in detail
+    assert "vertex_tint_strength" in shader
+    assert "vertex_emission_strength" in shader
+    assert "COLOR.rgb" in shader and "COLOR.a" in shader
+    assert "VisualArmorPieceCount" in driver
+    assert "everyFormHasItsOwnLayeredPbrArmour" in runner
+    assert "hasLayeredPbrArmour" in runner
+    assert "hero_armor_detail" in runner
+
+
+def test_hero_armor_detail_meshes_follow_the_original_skeleton_for_combat_and_cinematics():
+    detail = read("godot/Scripts/Actors/HeroVisualDetailLayer.cs")
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    cinematic = read("godot/Scripts/Actors/TransformationCinematicDirector.cs")
+    opening = read("godot/Scripts/UI/OpeningCinematic.cs")
+    dialogue = read("godot/Scripts/World/NpcDialogueController.cs")
+
+    assert 'CreateAttachment(skeleton, "Chest"' in detail
+    assert 'CreateAttachment(skeleton, "Hips"' in detail
+    assert '("LeftLowerArm", "Forearm_L", -1)' in detail
+    assert '("RightLowerArm", "Forearm_R", 1)' in detail
+    assert '("LeftLowerLeg", "Greave_L", -1)' in detail
+    assert '("RightLowerLeg", "Greave_R", 1)' in detail
+    assert "boundSkeleton, originalModel.Name.ToString(), originalModel" in driver
+    assert "HeroAnimationDriver" in cinematic
+    assert "HeroAnimationDriver" in opening
+    # Dialogue keeps the original player actor in the scene; the same skeleton-bound
+    # visual layer remains present while the separate original NPC portrait is shown.
+    assert "HasOriginalActorVisual" in dialogue
