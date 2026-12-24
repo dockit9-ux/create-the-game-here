@@ -20,6 +20,12 @@ import bpy
 from mathutils import Vector
 
 PINNED_BLENDER = (5, 2, 5)
+ARCHITECTURAL_DETAIL_MINIMUMS = {
+    "ember_scar": 70,
+    "frostveil": 70,
+    "drowned_mire": 140,
+    "hollow_citadel": 110,
+}
 REGIONS = (
     ("ember_scar", "EmberScar", "The Ashen Crucible",
      (0.18, 0.035, 0.012, 1), (0.95, 0.18, 0.025, 1),
@@ -1672,6 +1678,16 @@ def main():
         collection=make_collection("EOTR_NewRegion_"+short_name)
         materials=region_materials(short_name,base,accent,shadow,glow,metal)
         terrain,props,actual_spawn=build_functions[region_id](collection,materials,rng)
+        # Count authored detail objects before join_region_meshes consumes their
+        # individual Blender object names into the final region environment mesh.
+        architectural_detail_count = sum(
+            1 for obj in props
+            if obj.name.startswith("EOTR_VisualDetail_" + region_id + "_"))
+        detail_minimum = ARCHITECTURAL_DETAIL_MINIMUMS[region_id]
+        if architectural_detail_count < detail_minimum:
+            raise RuntimeError(
+                f"{region_id} authored architectural detail is incomplete: "
+                f"{architectural_detail_count}/{detail_minimum} meshes.")
         asset_prefix=f"EOTR_{short_name}_AAA"
         # Collision FBX remains one additive asset per region. Drowned Mire's
         # collider also carries simplified static hut, dock and boardwalk geometry.
@@ -1867,19 +1883,6 @@ def main():
             "collision_scope":collision_scope_by_region[region_id],
             "sha256":sha256(collision_path)
         })
-        architectural_detail_count = sum(
-            1 for obj in collection.objects
-            if obj.name.startswith("EOTR_VisualDetail_" + region_id + "_"))
-        detail_minimums = {
-            "ember_scar": 70,
-            "frostveil": 70,
-            "drowned_mire": 140,
-            "hollow_citadel": 110,
-        }
-        if architectural_detail_count < detail_minimums[region_id]:
-            raise RuntimeError(
-                f"{region_id} authored architectural detail is incomplete: "
-                f"{architectural_detail_count}/{detail_minimums[region_id]} meshes.")
         source_assets.append({
             "region_id":region_id,"display_name":display_name,
             "collection":collection.name,
