@@ -586,6 +586,163 @@ def add_regional_architecture(region_id, cfg, mats, collection, props,
                   .19,.035,mats["accent"],collection,(math.pi*.5,0,yaw),False)
 
 
+def mark_settlement_life_detail(obj, role):
+    obj["eotr_settlement_life_detail"] = True
+    obj["eotr_settlement_life_role"] = role
+    return obj
+
+
+def add_interior_life_details(region_id, mats, collection, props, name,
+                              cx, cy, yaw, ground, width, depth, kind, floor_z):
+    """Append small, readable profession/home details without changing collision."""
+    def detail_box(label, lx, ly, z, sx, sy, sz, material, role, bevel=.018):
+        obj = local_box(
+            props, collection, name + label, cx, cy, yaw,
+            lx, ly, z, sx, sy, sz, material, bevel, (0, 0, 0), False)
+        return mark_settlement_life_detail(obj, role)
+
+    def detail_rod(label, a, b, radius, material, role, top=None, vertices=7):
+        obj = local_rod(
+            props, collection, name + label, cx, cy, yaw,
+            a, b, radius, material, top, vertices, False)
+        return mark_settlement_life_detail(obj, role)
+
+    # Two planters and paired stems frame every doorway without blocking the path.
+    for side in (-1, 1):
+        planter_x = side * (width * .5 + .46)
+        planter_y = -depth * .5 - .76
+        detail_box(
+            f"_LifePlanter_{side}", planter_x, planter_y, ground + .30,
+            .62, .54, .48, mats["stone"], "frontage_planter", .045)
+        if region_id == "frostveil":
+            stem_material = mats["glass"]
+        elif region_id == "ember_scar":
+            stem_material = mats["glow"]
+        else:
+            stem_material = mats["accent"]
+        detail_rod(
+            f"_LifeStem_{side}_A",
+            (planter_x - .12, planter_y, ground + .50),
+            (planter_x - .18, planter_y + .02, ground + 1.05),
+            .075, stem_material, "frontage_flora", .012, 6)
+        detail_rod(
+            f"_LifeStem_{side}_B",
+            (planter_x + .10, planter_y, ground + .50),
+            (planter_x + .18, planter_y - .03, ground + .88),
+            .060, stem_material, "frontage_flora", .010, 6)
+
+    if kind == "shop":
+        # Individually placed stock makes the counter readable at player height.
+        counter_y = -depth * .16
+        stock_materials = (mats["accent"], mats["glow"], mats["wood"])
+        for index in range(3):
+            detail_box(
+                f"_LifeStockCrate_{index}", -.78 + index * .78, counter_y,
+                floor_z + 1.25, .38, .30, .16,
+                stock_materials[index], "shop_stock", .025)
+        for index, lx in enumerate((-.48, .48)):
+            detail_rod(
+                f"_LifeStockBottle_{index}",
+                (lx, counter_y + .08, floor_z + 1.30),
+                (lx, counter_y + .08, floor_z + 1.62),
+                .085, mats["glass"], "shop_stock", .045, 8)
+
+    elif kind == "workshop":
+        # Hammer, tongs and ore blanks are placed on the existing work bench.
+        work_y = -depth * .1
+        for index, lx in enumerate((-.75, 0.0, .72)):
+            detail_rod(
+                f"_LifeToolHandle_{index}",
+                (lx, work_y, floor_z + 1.18),
+                (lx + .12, work_y + .10, floor_z + 1.52),
+                .045, mats["wood"], "workshop_tools", .018, 6)
+            detail_box(
+                f"_LifeToolHead_{index}", lx + .12, work_y + .10,
+                floor_z + 1.53, .20, .12, .11,
+                mats["metal"], "workshop_tools", .015)
+        for index, lx in enumerate((-.55, .55)):
+            detail_box(
+                f"_LifeOreBlank_{index}", lx, depth * .16, floor_z + .18,
+                .34, .25, .13, mats["accent"], "workshop_tools", .025)
+
+    elif kind == "home":
+        # A lived-in bedside keepsake, folded cloth and a simple candle.
+        detail_box(
+            "_LifeBedPillow", -1.35, depth * .23, floor_z + .78,
+            .58, .52, .14, mats["glass"], "home_lived_in", .055)
+        detail_box(
+            "_LifeKeepsakeBox", 1.28, -.15, floor_z + .62,
+            .46, .38, .28, mats["accent"], "home_lived_in", .035)
+        detail_rod(
+            "_LifeBedsideCandle",
+            (1.28, -.15, floor_z + .78),
+            (1.28, -.15, floor_z + 1.02),
+            .075, mats["glow"], "home_lived_in", .055, 8)
+
+    elif kind == "shrine":
+        # Votive candles and offerings sit on the already-authored altar.
+        for index, lx in enumerate((-.58, 0.0, .58)):
+            detail_rod(
+                f"_LifeVotive_{index}",
+                (lx, depth * .23, floor_z + 1.02),
+                (lx, depth * .23, floor_z + 1.34 + (index % 2) * .08),
+                .055, mats["glow"], "shrine_offerings", .035, 8)
+        for index, lx in enumerate((-.78, .78)):
+            detail_box(
+                f"_LifeOffering_{index}", lx, depth * .23,
+                floor_z + .99, .30, .28, .16,
+                mats["accent"], "shrine_offerings", .04)
+
+    else:
+        # Scrolls and closed books make the hall's council table feel used.
+        table_y = .24
+        for index, lx in enumerate((-.72, 0.0, .72)):
+            detail_box(
+                f"_LifeArchiveBook_{index}", lx, table_y,
+                floor_z + .83 + index * .025, .42, .30, .12,
+                mats["accent"] if index == 1 else mats["wood"],
+                "hall_archives", .018)
+        for index, lx in enumerate((-.48, .48)):
+            detail_rod(
+                f"_LifeArchiveScroll_{index}",
+                (lx, table_y + .24, floor_z + .82),
+                (lx, table_y + .24, floor_z + 1.05),
+                .055, mats["glass"], "hall_archives", .045, 7)
+
+
+def add_plaza_life_details(region_id, cfg, mats, collection, props, seed):
+    """Give both market stalls region-authored stock instead of empty counters."""
+    rng = random.Random(seed)
+    stock_role = {
+        "verdant_reach": "foraged_produce",
+        "ember_scar": "ore_supply",
+        "frostveil": "ice_crystal_stock",
+        "drowned_mire": "fish_and_reeds",
+        "hollow_citadel": "archive_supplies",
+    }[region_id]
+    for stall in range(2):
+        sx, sy = -8.2 + stall * 16.4, -1.5
+        ground = terrain_height(region_id, sx, sy)
+        # Three visible bundles sit above the existing timber counter.
+        for item in range(3):
+            px = sx - .68 + item * .68
+            obj = cube(
+                f"EOTR_{cfg['short']}_MarketStock_{stall}_{item}",
+                (px, sy - .10, ground + 1.48),
+                (.42, .34, .20), mats["accent"] if item == 1 else mats["wood"],
+                collection, .025, (0, 0, rng.uniform(-.08, .08)), False)
+            props.append(mark_settlement_life_detail(obj, stock_role))
+        # Low-poly goods add a clear silhouette without a heavy mesh budget.
+        for item in range(3):
+            px = sx - .62 + item * .62
+            obj = ico(
+                f"EOTR_{cfg['short']}_MarketGoods_{stall}_{item}",
+                (px, sy - .34, ground + 1.66 + (item % 2) * .08),
+                (.18, .16, .14), mats["glow"] if item == 1 else mats["accent"],
+                collection, 1, False)
+            props.append(mark_settlement_life_detail(obj, stock_role))
+
+
 def build_building(region_id, cfg, mats, collection, props, collision_sources,
                   name, cx, cy, kind, yaw, seed):
     rng = random.Random(seed)
@@ -787,6 +944,10 @@ def build_building(region_id, cfg, mats, collection, props, collision_sources,
         local_box(props,collection,name+f"_FacadeTile_{shield}",cx,cy,yaw,
                   -width*.18+shield*width*.18,front_y-.19,zbase+2.75,
                   .34,.07,.46,mats["accent"],.025,collision=False)
+
+    add_interior_life_details(
+        region_id, mats, collection, props, name,
+        cx, cy, yaw, ground, width, depth, kind, floor_z)
 
     return ground, (width,depth,wall_h)
 
@@ -1064,10 +1225,18 @@ def main():
             "bytes":collision_path.stat().st_size,"sha256":sha256(collision_path),
             "git_blob_sha1":git_blob_sha1(collision_path)
         })
+        life_details = [
+            obj for obj in props
+            if obj.get("eotr_settlement_life_detail", False)
+        ]
+        if len(life_details) < 40:
+            raise RuntimeError(
+                f"{region_id} settlement has only {len(life_details)} lived-in detail props; expected at least 40."
+            )
         region_records.append({
             "region_id":region_id,"display_name":cfg["short"],
             "collection":collection.name,"building_count":len(names),
-            "interior_count":len(names),"buildings":names,
+            "interior_count":len(names),"life_detail_count":len(life_details),"buildings":names,
             "plaza":"open central village square with paving, well, benches, stalls and five lanterns",
             "landmark":cfg["landmark"]
         })
