@@ -53,5 +53,25 @@ class VillageAmbientLifeTests(unittest.TestCase):
         self.assertIn("!string.IsNullOrWhiteSpace(currentNpc.QuestIdToOffer)", source)
 
 
+    def test_regional_merchants_live_inside_their_new_furnished_shop_or_workshop_interiors(self):
+        population = read("godot/Scripts/World/RegionPopulationCatalog.cs")
+        for expected in (
+            'new("merchant.verdant.lina", "herbalist", "لينا العشّابة", "Lina, Herbalist", new(0f, .45f, 14f))',
+            'new("merchant.ember.tarek", "blacksmith", "طارق حدّاد الرماد", "Tarek, Ashfall Blacksmith", new(12f, .55f, 9f))',
+            'new("merchant.frost.edda", "trader", "إدّا تاجرة الصقيع", "Edda, Frostholm Trader", new(0f, .45f, 14f))',
+            'new("merchant.mire.nour", "herbalist", "نور عشّابة المستنقع", "Nour, Mire Herbalist", new(24f, .3f, -4f))',
+            'new("merchant.citadel.khal", "blacksmith", "خال حدّاد الحراسة", "Khal, Last Vigil Blacksmith", new(-13f, .6f, 2f))',
+        ):
+            self.assertIn(expected, population)
+        settlements = read("Tools/Blender/generate_settlement_expansions.py")
+        for building in (
+            '"HerbalistHouse", 0,-14,"shop"',
+            '"ForgeWorkshop", 12,-9,"workshop"',
+            '"ProvisionerLodge", 0,-14,"shop"',
+            '"MireHerbalist", 24,4,"home"',
+            '"ArmourerRefuge", -13,-2,"workshop"',
+        ):
+            self.assertIn(building, settlements)
+
 if __name__ == "__main__":
     unittest.main()
