@@ -92,7 +92,7 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
             'case "Gauntlet_L":',
             'case "Gauntlet_R":',
             "dorsal spine finish",
-            "LowerBreastplatePin_",
+            "Eight fasteners and a three-piece dorsal spine finish",
             "ShinRail_",
             "BootToeGuard_",
             "CoatHemPiping_",
