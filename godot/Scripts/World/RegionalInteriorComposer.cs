@@ -18,6 +18,10 @@ public static class RegionalInteriorComposer
     private const string InteriorShaderPath = "res://shaders/eotr_interior_surface_mobile.gdshader";
 
     private static Shader? _surfaceShader;
+    private static readonly Dictionary<string, Texture2D> BakedInteriorLightMapCache =
+        new(StringComparer.Ordinal);
+
+    public static int CachedBakedInteriorLightMapCount => BakedInteriorLightMapCache.Count;
 
     private static readonly Color[] RegionAccents =
     [
@@ -119,7 +123,11 @@ public static class RegionalInteriorComposer
     }
 
     /// <summary>Clear only the process-local shader handle after all owning scenes are gone.</summary>
-    public static void ClearRuntimeShaderCache() => _surfaceShader = null;
+    public static void ClearRuntimeShaderCache()
+    {
+        _surfaceShader = null;
+        BakedInteriorLightMapCache.Clear();
+    }
 
     public static Node3D? FindInterior(Node3D regionRoot, string locationId)
     {
@@ -147,15 +155,7 @@ public static class RegionalInteriorComposer
         EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet crystalTextures =
             EotrProceduralPbrTextureFactory.Get(definition.RegionId, "crystal", 256);
         Color accent = ResolveAccent(definition.RegionId);
-
-        ShaderMaterial stone = CreateSurfaceMaterial(
-            stoneTextures, new Color(.73f, .76f, .78f), 2.6f);
-        ShaderMaterial darkStone = CreateSurfaceMaterial(
-            stoneTextures, new Color(.36f, .40f, .43f), 3.4f);
-        ShaderMaterial crystal = CreateSurfaceMaterial(
-            crystalTextures, accent.Lightened(.52f), 1.9f);
-        ShaderMaterial trim = CreateSurfaceMaterial(
-            stoneTextures, accent.Darkened(.24f), 1.8f, accent, .22f);
+        Vector3 interiorWorldOrigin = root.GlobalPosition;
 
         var architectureCollision = new StaticBody3D
         {
@@ -165,9 +165,29 @@ public static class RegionalInteriorComposer
         };
         root.AddChild(architectureCollision);
 
+        // Every fixed chamber gets a small, region-tinted static illumination map.
+        // The maps are generated once, cached by room bounds, and sampled in the
+        // mobile surface shader using interior-local world coordinates.
         for (int chamber = 0; chamber < definition.ChamberCount; chamber++)
         {
             float centerZ = -chamber * 17f;
+            Vector4 chamberBounds = new(-7f, centerZ - 6f, 1f / 14f, 1f / 12f);
+            Texture2D bakedMap = GetBakedInteriorLightMap(
+                definition.RegionId, centerZ, chamberBounds, accent);
+            ShaderMaterial stone = CreateSurfaceMaterial(
+                stoneTextures, new Color(.73f, .76f, .78f), 2.6f,
+                bakedMap, interiorWorldOrigin, chamberBounds, .78f);
+            ShaderMaterial darkStone = CreateSurfaceMaterial(
+                stoneTextures, new Color(.36f, .40f, .43f), 3.4f,
+                bakedMap, interiorWorldOrigin, chamberBounds, .86f);
+            ShaderMaterial crystal = CreateSurfaceMaterial(
+                crystalTextures, accent.Lightened(.52f), 1.9f,
+                bakedMap, interiorWorldOrigin, chamberBounds, .54f);
+            ShaderMaterial trim = CreateSurfaceMaterial(
+                stoneTextures, accent.Darkened(.24f), 1.8f,
+                bakedMap, interiorWorldOrigin, chamberBounds, .82f,
+                accent, .12f);
+
             BuildChamberShell(
                 root, architectureCollision, definition, chamber, centerZ,
                 stone, darkStone);
@@ -178,18 +198,28 @@ public static class RegionalInteriorComposer
         for (int corridor = 0; corridor < definition.ChamberCount - 1; corridor++)
         {
             float centerZ = -corridor * 17f - 8.5f;
+            Vector4 corridorBounds = new(-2.4f, centerZ - 2.5f, 1f / 4.8f, 1f / 5f);
+            Texture2D bakedMap = GetBakedInteriorLightMap(
+                definition.RegionId, centerZ, corridorBounds, accent);
+            ShaderMaterial passageStone = CreateSurfaceMaterial(
+                stoneTextures, new Color(.70f, .73f, .76f), 2.8f,
+                bakedMap, interiorWorldOrigin, corridorBounds, .80f);
+            ShaderMaterial passageDark = CreateSurfaceMaterial(
+                stoneTextures, new Color(.33f, .37f, .41f), 3.5f,
+                bakedMap, interiorWorldOrigin, corridorBounds, .88f);
+
             AddArchitectureBox(
                 root, architectureCollision,
                 "PassageFloor_" + corridor,
                 new Vector3(0f, -.32f, centerZ),
                 new Vector3(4.8f, .64f, 5f),
-                stone);
+                passageStone);
             AddArchitectureBox(
                 root, architectureCollision,
                 "PassageCeiling_" + corridor,
                 new Vector3(0f, 6.25f, centerZ),
                 new Vector3(4.8f, .5f, 5f),
-                darkStone);
+                passageDark);
             foreach (int side in new[] { -1, 1 })
             {
                 AddArchitectureBox(
@@ -197,14 +227,96 @@ public static class RegionalInteriorComposer
                     $"PassageWall_{corridor}_{side}",
                     new Vector3(side * 2.35f, 2.95f, centerZ),
                     new Vector3(.62f, 5.9f, 5f),
-                    darkStone);
+                    passageDark);
             }
         }
 
         if (architectureCollision.GetChildCount() < 20)
             return false;
 
+        int bakedMaterials = FindDescendants<MeshInstance3D>(root)
+            .Select(mesh => mesh.MaterialOverride)
+            .OfType<ShaderMaterial>()
+            .Count(material =>
+                material.Shader?.ResourcePath == InteriorShaderPath &&
+                material.GetShaderParameter("use_baked_lightmap").As<bool>() &&
+                material.GetShaderParameter("baked_lightmap_texture").As<Texture2D>() is not null);
+        if (bakedMaterials < definition.ChamberCount * 12)
+        {
+            GD.PushError(
+                $"[EOTR][INTERIOR_BAKE] {definition.Id}: only {bakedMaterials} surfaces use static interior lightmaps.");
+            return false;
+        }
+
+        root.SetMeta("eotr_baked_lightmap_material_count", bakedMaterials);
+        root.SetMeta("eotr_baked_lightmap_region", definition.RegionId);
+        GD.Print(
+            $"[EOTR][INTERIOR_BAKE] {definition.Id}: bakedTextures={CachedBakedInteriorLightMapCount}; " +
+            $"staticPbrSurfaces={bakedMaterials}; accent={accent.ToHtml()}.");
         return true;
+    }
+
+    private static Texture2D GetBakedInteriorLightMap(
+        string regionId,
+        float centerZ,
+        Vector4 bounds,
+        Color accent)
+    {
+        string key = $"{GameCatalog.NormalizeRegionId(regionId)}|" +
+            $"{bounds.X:F2}|{bounds.Y:F2}|{bounds.Z:F4}|{bounds.W:F4}";
+        if (BakedInteriorLightMapCache.TryGetValue(key, out Texture2D? cached) &&
+            GodotObject.IsInstanceValid(cached))
+            return cached;
+
+        const int resolution = 128;
+        Image image = Image.CreateEmpty(
+            resolution, resolution, false, Image.Format.Rgba8);
+        float minX = bounds.X;
+        float minZ = bounds.Y;
+        float width = 1f / bounds.Z;
+        float depth = 1f / bounds.W;
+        float maxX = minX + width;
+        float maxZ = minZ + depth;
+
+        for (int y = 0; y < resolution; y++)
+        {
+            float localZ = minZ + ((y + .5f) / resolution) * depth;
+            for (int x = 0; x < resolution; x++)
+            {
+                float localX = minX + ((x + .5f) / resolution) * width;
+                float edgeX = MathF.Min(localX - minX, maxX - localX);
+                float edgeZ = MathF.Min(localZ - minZ, maxZ - localZ);
+                float cornerOcclusion = Mathf.Clamp(
+                    MathF.Min(edgeX, edgeZ) / 1.9f, .40f, 1f);
+
+                float ceilingKey = .34f * MathF.Exp(
+                    -((localX * localX) + (localZ - centerZ) * (localZ - centerZ)) / 42f);
+                float westSconce = .30f * MathF.Exp(
+                    -((localX + 5.0f) * (localX + 5.0f) +
+                      (localZ - centerZ - 2.1f) * (localZ - centerZ - 2.1f)) / 10.5f);
+                float eastSconce = .30f * MathF.Exp(
+                    -((localX - 5.0f) * (localX - 5.0f) +
+                      (localZ - centerZ + 2.1f) * (localZ - centerZ + 2.1f)) / 10.5f);
+                float floorSigil = .16f * MathF.Exp(
+                    -((localX * localX) +
+                      (localZ - centerZ + 1.6f) * (localZ - centerZ + 1.6f)) / 6.5f);
+
+                float luminance = (.48f + ceilingKey + westSconce + eastSconce + floorSigil) *
+                    cornerOcclusion;
+                float accentBounce = (westSconce + eastSconce + floorSigil) * .26f;
+                Color baked = new(
+                    Mathf.Clamp(luminance + accent.R * accentBounce, .22f, 1.24f),
+                    Mathf.Clamp(luminance + accent.G * accentBounce, .22f, 1.24f),
+                    Mathf.Clamp(luminance + accent.B * accentBounce, .22f, 1.24f),
+                    1f);
+                image.SetPixel(x, y, baked);
+            }
+        }
+
+        var texture = ImageTexture.CreateFromImage(image);
+        texture.ResourceName = $"EOTR_{GameCatalog.NormalizeRegionId(regionId)}_Interior_BakedLightMap_{key.GetHashCode():X8}";
+        BakedInteriorLightMapCache[key] = texture;
+        return texture;
     }
 
     private static void BuildChamberShell(
@@ -509,13 +621,17 @@ public static class RegionalInteriorComposer
         EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textures,
         Color tint,
         float uvScale,
+        Texture2D bakedLightMap,
+        Vector3 interiorWorldOrigin,
+        Vector4 bakedLightBounds,
+        float bakedStrength,
         Color? emission = null,
         float emissionStrength = 0f)
     {
         var material = new ShaderMaterial
         {
             Shader = _surfaceShader,
-            ResourceName = $"EOTR_Interior_{textures.Biome}_{textures.Family}_PBR"
+            ResourceName = $"EOTR_Interior_{textures.Biome}_{textures.Family}_PBR_StaticBake"
         };
         material.SetShaderParameter("albedo_texture", textures.Albedo);
         material.SetShaderParameter("normal_texture", textures.Normal);
@@ -525,6 +641,11 @@ public static class RegionalInteriorComposer
         material.SetShaderParameter("normal_strength", .72f);
         material.SetShaderParameter("emission_color", emission ?? Colors.Black);
         material.SetShaderParameter("emission_strength", emissionStrength);
+        material.SetShaderParameter("baked_lightmap_texture", bakedLightMap);
+        material.SetShaderParameter("baked_interior_world_origin", interiorWorldOrigin);
+        material.SetShaderParameter("baked_light_bounds", bakedLightBounds);
+        material.SetShaderParameter("baked_light_strength", bakedStrength);
+        material.SetShaderParameter("use_baked_lightmap", true);
         return material;
     }
 
