@@ -51,13 +51,22 @@ def test_every_settlement_interior_gets_a_static_bake_light_and_box_projected_re
     assert 'probe.IsInGroup("world_reflection_probe")' in builder
     runner = read("godot/Scripts/Tests/TestRunner.cs")
     assert "activeWorld.MobileReflectionProbeCount == 7" in runner
+    assert "TestRegionalSettlementLightmapRig(" in runner
+    assert 'mesh.Get("gi_mode").AsInt32() != 1' in runner
+    assert "Mesh.ArrayType.TexUV2" in runner
+    assert 'light.Get("light_bake_mode").AsInt32() != 1' in runner
+    assert 'bakeStatus is not ("uv2-ready-not-baked" or "baked-preserved")' in runner
 
 
 def test_runtime_lightmap_bake_is_not_claimed_until_editor_lightmap_data_exists():
     plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
     assert 'lightmap.SetMeta("eotr_lightmap_bake_status", "uv2-ready-not-baked")' in plugin
     assert "editorBakeRequired=True" in plugin
-    assert "LightmapGIData" not in plugin or "light_data" not in plugin
+    assert "PreserveMatchingBakedLightmapData(root, path)" in plugin
+    assert "eotr_lightmap_bake_fingerprint" in plugin
+    assert "GetUserCount() > 0" in plugin
+    assert 'SetMeta("eotr_lightmap_bake_status", "baked-preserved")' in plugin
+    assert 'SetMeta("eotr_lightmap_bake_status", "bake-invalidated")' in plugin
 
 def test_godot_source_validation_waits_for_uv2_lightmap_assets_before_importing_region_scenes():
     workflow = read(".github/workflows/godot-source-validation.yml")
