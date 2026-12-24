@@ -203,4 +203,31 @@ def test_settlement_blender_workflow_enforces_android_lod_and_collision_geometry
     assert 'visual["LOD1"][metric] <= visual["LOD0"][metric] * .75' in workflow
     assert 'visual["LOD2"][metric] <= visual["LOD1"][metric] * .70' in workflow
 
+def test_furnished_interiors_and_market_frontages_receive_region_specific_lived_in_details():
+    source = read("Tools/Blender/generate_settlement_expansions.py")
+    for feature in (
+        "def add_interior_life_details(",
+        "def add_plaza_life_details(",
+        "eotr_settlement_life_detail",
+        "frontage_planter",
+        "shop_stock",
+        "workshop_tools",
+        "home_lived_in",
+        "shrine_offerings",
+        "hall_archives",
+        "foraged_produce",
+        "ore_supply",
+        "ice_crystal_stock",
+        "fish_and_reeds",
+        "archive_supplies",
+        '"life_detail_count":len(life_details)',
+        "if len(life_details) < 40",
+    ):
+        assert feature in source
 
+    manifest_path = ROOT / "godot/art/EOTR_Godot_Settlement_Manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for region in manifest["regions"]:
+            if "life_detail_count" in region:
+                assert region["life_detail_count"] >= 40, region
