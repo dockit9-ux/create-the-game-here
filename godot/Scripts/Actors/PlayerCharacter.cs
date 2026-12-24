@@ -965,7 +965,8 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
             return;
         }
 
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        PackedScene? packed = ResourceLoader.Load<PackedScene>(
+            resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
         Node3D? model = packed?.Instantiate<Node3D>();
         if (model is null)
         {
