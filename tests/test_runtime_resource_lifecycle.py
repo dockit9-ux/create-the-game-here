@@ -81,3 +81,33 @@ def test_every_hero_fbx_loader_uses_ignore_deep_cache_mode_across_gameplay_menu_
     assert 'resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in player
     assert 'resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in ending
     assert "bool heroSceneNotCached = !ResourceLoader.HasCached(resourcePath)" in runner
+
+def test_hero_animation_driver_releases_all_rig_bound_refs_before_exit_and_form_rebind():
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    exit_body = driver.split("public override void _ExitTree()", 1)[1].split(
+        "/// <summary>", 1
+    )[0]
+    release = driver.split("public void ReleaseBoundHeroResources()", 1)[1].split(
+        "private void ReleaseAnimationTree()", 1
+    )[0]
+    bind = driver.split("public void BindOriginalHero(Node3D originalModel)", 1)[1].split(
+        "private bool BuildAnimationTree", 1
+    )[0]
+    assert "ReleaseBoundHeroResources();" in exit_body
+    assert "ReleaseBoundHeroResources();" in bind
+    for contract in (
+        "player.Stop();",
+        "player.ClearQueue();",
+        "player.ClearCaches();",
+        "_animationPlayer = null;",
+        "_boundSkeleton = null;",
+        "_hairSpringSimulator = null;",
+        "_footIkChains.Clear();",
+        "_handIkModifiers.Clear();",
+        "_handIkTargets.Clear();",
+        "_handIkPoles.Clear();",
+        "_weaponVisuals.Clear();",
+        "_weaponTrailAttachments.Clear();",
+        "_weaponTrails.Clear();",
+    ):
+        assert contract in release
