@@ -1516,14 +1516,23 @@ def test_live_weather_drives_mobile_terrain_pbr_foliage_and_water_materials_with
     water = read("godot/shaders/eotr_water.gdshader")
     runner = read("godot/Scripts/Tests/TestRunner.cs")
 
-    for group in ("world_terrain", "world_pbr_surfaces", "world_foliage", "world_water"):
-        assert f'AddFamily("{group}"' in atmosphere
+    for shader in (
+        "eotr_biome_terrain_mobile.gdshader",
+        "eotr_triplanar_pbr.gdshader",
+        "eotr_foliage_wind.gdshader",
+        "eotr_water.gdshader",
+    ):
+        assert shader in atmosphere
+    assert "ResolveWeatherMaterialFamily" in atmosphere
+    assert "GetSurfaceOverrideMaterial(surface)" in atmosphere
     for material_group in ("world_water", "world_pbr_surfaces"):
         assert f'AddToGroup("{material_group}"' in importer
     assert "builder.EnvironmentReady" in atmosphere
     assert "!IsActiveRegion" in atmosphere
     assert "_weatherMaterialsCached" in atmosphere
     assert "_weatherMaterials" in atmosphere
+    assert "Persistent node groups are an optional diagnostic" in atmosphere
+    assert "classify the actual ShaderMaterial resource" in atmosphere
     assert "_weatherMaterialUpdateRemaining = .14d" in atmosphere
     assert "_weatherMaterialRescanRemaining = 1.25d" in atmosphere
     assert "SmoothWeatherSurfaceState" in atmosphere
