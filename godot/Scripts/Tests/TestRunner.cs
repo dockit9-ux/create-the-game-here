@@ -7754,7 +7754,12 @@ public partial class TestRunner : Node
                     merchantRoutine is not null && !merchantRoutine.IsMoving;
                 if (shopOpened)
                     ShopService.Instance.CloseShop();
-                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                // ProcessFrame is emitted immediately before node _Process.
+                // Wait until ShopkeeperInteractable has observed the closed
+                // ShopService and cleared its short-lived _talking state.
+                for (int frame = 0; frame < 4 && merchant is not null &&
+                    GodotObject.IsInstanceValid(merchant) && merchant.IsAmbientRoutinePaused; frame++)
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 bool merchantRoutineResumesAfterTrading = merchant is not null &&
                     GodotObject.IsInstanceValid(merchant) &&
                     merchantRoutine is not null && GodotObject.IsInstanceValid(merchantRoutine) &&
@@ -7766,6 +7771,11 @@ public partial class TestRunner : Node
                     !ShopService.Instance.IsOpen && !GetTree().Paused;
                 GD.Print($"[EOTR][VERTICAL_SLICE_SHOP] merchant={merchant?.MerchantId ?? "missing"}; " +
                     $"treePausedBefore={shopTreeWasPaused}; canInteract={merchantCanInteract}; " +
+                    $"routineReady={merchantRoutineReady}; routinePausedWhileTrading={merchantRoutinePausesWhileTrading}; " +
+                    $"routineResumedAfterTrading={merchantRoutineResumesAfterTrading}; " +
+                    $"routineHasNavigation={merchantRoutine?.HasNavigationAgent ?? false}; " +
+                    $"routineAvoidance={merchantRoutine?.UsesDynamicAvoidance ?? false}; " +
+                    $"merchantPausedAfter={merchant?.IsAmbientRoutinePaused ?? true}; " +
                     $"opened={shopOpened}; presented={shopPresented}; " +
                     $"shopOpenAfter={ShopService.Instance.IsOpen}; treePausedAfter={GetTree().Paused}; " +
                     $"accepted={merchantShopOpenedAndClosed}.");
