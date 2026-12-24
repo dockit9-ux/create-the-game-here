@@ -1562,3 +1562,22 @@ def test_four_imported_hero_scenes_must_expose_their_actual_form_material_profil
     assert "profiledSurfaces > 0" in runner
     assert "allSurfacesMatch && rootProfileMatches" in runner
     assert "eotr_hero_material_profile_version" in importer
+
+
+
+def test_melee_ability_and_projectile_impacts_follow_the_active_hero_transformation_palette():
+    impact = read("godot/Scripts/Systems/CombatImpactFeedback.cs")
+    combat = read("godot/Scripts/Systems/CombatController.cs")
+    projectile = read("godot/Scripts/Actors/EnergyProjectile.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "HeroPresentationProfiles.ResolveWeaponTrailColor(identity.FormId, weaponStyle)" in impact
+    assert "identity.PrimaryAccent" in impact
+    assert "formKey" in impact
+    assert 'SetMeta("eotr_impact_form_id"' in impact
+    assert "formId: GameState.Instance.ActiveForm" in combat
+    assert "impactFormId: GameState.Instance.ActiveForm" in combat
+    assert "private string _impactFormId" in projectile
+    assert "formId: _impactFormId" in projectile
+    assert "weapon_impact_flash_ring_and_sparks_use_the_active_transformation_palette" in runner
+    assert 'formId: "astral_ascendant"' in runner
