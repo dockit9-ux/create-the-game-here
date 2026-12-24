@@ -825,16 +825,55 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             }
         }
 
+        bool terrainCollisionAsset =
+            importedRootName.Contains("TerrainCollision", StringComparison.OrdinalIgnoreCase);
+        bool portalExpected =
+            importedRootName.Contains("HollowCitadel", StringComparison.OrdinalIgnoreCase) &&
+            !terrainCollisionAsset;
+
+        // FBX joining can merge the named Blender portal plane into a combined
+        // MeshInstance3D and discard the source node/material name. Preserve the
+        // original Rift Gate landmark by rebuilding only its mobile membrane when
+        // the imported mesh surfaces no longer expose a recognizable portal name.
+        if (validateBiomeCoverage && portalExpected && riftPortalSurfaces == 0)
+        {
+            var portal = new ShaderMaterial
+            {
+                Shader = riftPortalShader,
+                ResourceName = "EOTR_HollowCitadel_RiftPortal_Mobile_Fallback"
+            };
+            portal.SetShaderParameter("portal_color", new Color(.19f, .035f, .62f, 1f));
+            portal.SetShaderParameter("core_color", new Color(.68f, .42f, 1f, 1f));
+            portal.SetShaderParameter("rim_color", new Color(.31f, .055f, 1f, 1f));
+            portal.SetShaderParameter("portal_intensity", 2.7f);
+            portal.SetShaderParameter("vortex_speed", .31f);
+            portal.SetShaderParameter("swirl_scale", 7.8f);
+            portal.SetShaderParameter("distortion_strength", .075f);
+
+            var portalSurface = new MeshInstance3D
+            {
+                Name = "Citadel_RiftGate_PortalSurface",
+                Mesh = new PlaneMesh { Size = new Vector2(15.05f, 15.05f) },
+                MaterialOverride = portal,
+                Position = new Vector3(0f, 9.0f, 3.25f),
+                Rotation = new Vector3(Mathf.Pi * .5f, 0f, 0f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            portalSurface.SetMeta("eotr_animated_rift_portal", true);
+            portalSurface.AddToGroup("world_rift_portal", true);
+            root.AddChild(portalSurface);
+            riftPortalSurfaces++;
+            GD.PushWarning(
+                "[EOTR][IMPORT] Hollow Citadel Rift Portal source identity was flattened by FBX; " +
+                "the original portal landmark was rebuilt as an explicit mobile shader surface.");
+        }
+
         root.SetMeta("eotr_water_shader_surface_count", waterSurfaces);
         root.SetMeta("eotr_wind_foliage_surface_count", foliageSurfaces);
         root.SetMeta("eotr_triplanar_pbr_surface_count", pbrSurfaces);
         root.SetMeta("eotr_rift_portal_surface_count", riftPortalSurfaces);
         root.SetMeta("eotr_procedural_pbr_texture_set_count", proceduralPbrSets);
         root.SetMeta("eotr_layered_terrain_surface_count", layeredTerrainSurfaces);
-        bool terrainCollisionAsset = importedRootName.Contains("TerrainCollision", StringComparison.OrdinalIgnoreCase);
-        bool portalExpected =
-            importedRootName.Contains("HollowCitadel", StringComparison.OrdinalIgnoreCase) &&
-            !terrainCollisionAsset;
         bool waterExpected =
             importedRootName.Contains("VerdantReach", StringComparison.OrdinalIgnoreCase) ||
             importedRootName.Contains("DrownedMire", StringComparison.OrdinalIgnoreCase);
