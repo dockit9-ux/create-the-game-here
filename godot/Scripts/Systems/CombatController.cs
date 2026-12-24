@@ -283,7 +283,7 @@ public partial class CombatController : Node
                     lifetime: CombatTuning.BowProjectileLifetimeSeconds,
                     knockback: CombatTuning.BowProjectileKnockback,
                     impactStyle: CurrentWeapon.Style,
-                    impactFormId: GameState.Instance.ActiveForm);
+                    impactFormId: _owner.ActiveHeroFormId);
             }
             return;
         }
@@ -308,7 +308,7 @@ public partial class CombatController : Node
                 _owner.GetTree().CurrentScene,
                 enemy.GlobalPosition + Vector3.Up * .9f,
                 impactDirection, CurrentWeapon.Style, _attackIsCritical,
-                formId: GameState.Instance.ActiveForm);
+                formId: _owner.ActiveHeroFormId);
             if (_attackIsCritical)
                 CriticalStrikeLanded?.Invoke();
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
@@ -327,7 +327,7 @@ public partial class CombatController : Node
                 _owner.GetTree().CurrentScene,
                 destructible.GlobalPosition + Vector3.Up * .55f,
                 impactDirection, CurrentWeapon.Style, _attackIsCritical,
-                formId: GameState.Instance.ActiveForm);
+                formId: _owner.ActiveHeroFormId);
         }
     }
 
@@ -625,7 +625,7 @@ public partial class CombatController : Node
                 _owner.GetTree().CurrentScene,
                 enemy.GlobalPosition + Vector3.Up * .9f,
                 impactDirection, CurrentWeapon.Style,
-                formId: GameState.Instance.ActiveForm);
+                formId: _owner.ActiveHeroFormId);
             Vector3 knockback = enemy.GlobalPosition - _owner.GlobalPosition;
             if (knockback.LengthSquared() < .001f)
                 knockback = forward;
@@ -653,7 +653,7 @@ public partial class CombatController : Node
                     _owner.GetTree().CurrentScene,
                     destructible.GlobalPosition + Vector3.Up * .55f,
                     impactDirection, CurrentWeapon.Style,
-                    formId: GameState.Instance.ActiveForm);
+                    formId: _owner.ActiveHeroFormId);
             }
         }
     }
