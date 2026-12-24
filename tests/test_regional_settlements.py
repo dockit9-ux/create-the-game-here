@@ -234,3 +234,23 @@ def test_furnished_interiors_and_market_frontages_receive_region_specific_lived_
         for region in manifest["regions"]:
             if "life_detail_count" in region:
                 assert region["life_detail_count"] >= 40, region
+
+def test_each_region_settlement_lod_has_a_distinct_packed_uv2_lightmap_atlas_and_keeps_material_uv0():
+    source = read("Tools/Blender/generate_settlement_expansions.py")
+    for feature in (
+        "def generate_lightmap_uv2(",
+        'PREF_NEW_UVLAYER=True',
+        'PREF_BOX_DIV=24',
+        'PREF_MARGIN_DIV=.06',
+        '"UV2_Lightmap"',
+        '"eotr_lightmap_uv2"',
+        '"uv2_generated_from_uv0":True',
+        "mesh.uv_layers.active_render_index = original_render_index",
+        "material_uv0_preserved=True",
+    ):
+        assert feature in source
+
+    workflow = read(".github/workflows/blender-settlement-expansion.yml")
+    assert 'assert item.get("uv2_layer") == "UV2_Lightmap"' in workflow
+    assert 'assert item.get("uv2_loop_count", 0) > 0' in workflow
+    assert 'assert item.get("uv2_generated_from_uv0") is True' in workflow
