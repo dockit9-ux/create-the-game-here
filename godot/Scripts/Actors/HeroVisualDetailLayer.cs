@@ -241,6 +241,12 @@ public static class HeroVisualDetailLayer
                     new Vector3(.075f, .12f, .045f), .018f, trim);
                 AddChamferedPlate(surface, new Vector3(.245f, .09f, -.22f),
                     new Vector3(.075f, .12f, .045f), .018f, trim);
+                AddDiamondGem(surface, new Vector3(0f, .105f, -.352f),
+                    .105f, .142f, .026f, accent);
+                AddDiamondGem(surface, new Vector3(-.28f, .195f, -.252f),
+                    .035f, .042f, .014f, trim);
+                AddDiamondGem(surface, new Vector3(.28f, .195f, -.252f),
+                    .035f, .042f, .014f, trim);
                 break;
 
             case "Hips":
@@ -254,6 +260,8 @@ public static class HeroVisualDetailLayer
                     new Vector3(.12f, .065f, .032f), .018f, accent);
                 AddChamferedPlate(surface, new Vector3(0f, .13f, -.19f),
                     new Vector3(.31f, .018f, .018f), .006f, trim);
+                AddDiamondGem(surface, new Vector3(0f, .19f, -.219f),
+                    .085f, .105f, .018f, accent);
                 break;
 
             case "Shoulder_L":
@@ -276,6 +284,8 @@ public static class HeroVisualDetailLayer
                 else
                     AddChamferedPlate(surface, new Vector3(side * .12f, .08f, -.06f),
                         new Vector3(.045f, .11f, .03f), .012f, accent);
+                AddDiamondGem(surface, new Vector3(side * .035f, .025f, -.142f),
+                    .075f, .095f, .024f, accent);
                 break;
 
             case "Forearm_L":
@@ -288,6 +298,12 @@ public static class HeroVisualDetailLayer
                     new Vector3(.15f, .043f, .035f), .013f, trim);
                 AddChamferedPlate(surface, new Vector3(0f, -.02f, -.097f),
                     new Vector3(.027f, .21f, .02f), .008f, accent);
+                AddDiamondGem(surface, new Vector3(0f, -.02f, -.124f),
+                    .075f, .105f, .018f, accent);
+                AddDiamondGem(surface, new Vector3(-.055f, .145f, -.09f),
+                    .028f, .035f, .012f, trim);
+                AddDiamondGem(surface, new Vector3(.055f, -.185f, -.09f),
+                    .028f, .035f, .012f, trim);
                 break;
 
             case "Thigh_L":
@@ -296,6 +312,8 @@ public static class HeroVisualDetailLayer
                     new Vector3(.18f, .29f, .048f), .03f, forged);
                 AddChamferedPlate(surface, new Vector3(0f, -.01f, -.086f),
                     new Vector3(.027f, .20f, .018f), .008f, accent);
+                AddDiamondGem(surface, new Vector3(0f, .045f, -.11f),
+                    .075f, .10f, .018f, accent);
                 break;
 
             case "Greave_L":
@@ -306,6 +324,8 @@ public static class HeroVisualDetailLayer
                     new Vector3(.035f, .22f, .02f), .01f, accent);
                 AddChamferedPlate(surface, new Vector3(0f, .12f, -.08f),
                     new Vector3(.18f, .036f, .025f), .012f, trim);
+                AddDiamondGem(surface, new Vector3(0f, .02f, -.126f),
+                    .075f, .10f, .022f, accent);
                 break;
 
             case "Crest":
@@ -323,6 +343,8 @@ public static class HeroVisualDetailLayer
                 else
                     AddChamferedPlate(surface, new Vector3(0f, .235f, -.09f),
                         new Vector3(.18f, .035f, .026f), .01f, accent);
+                AddDiamondGem(surface, new Vector3(0f, .105f, -.16f),
+                    .105f, .135f, .026f, accent);
                 break;
         }
 
@@ -366,6 +388,34 @@ public static class HeroVisualDetailLayer
             AddArmorTriangle(surface, backCenter, back[index], back[next], tint);
             AddArmorQuad(surface, front[index], front[next], back[next], back[index], tint);
         }
+    }
+
+    private static void AddDiamondGem(
+        SurfaceTool surface,
+        Vector3 center,
+        float width,
+        float height,
+        float depth,
+        Color tint)
+    {
+        float halfWidth = Math.Max(.008f, width * .5f);
+        float halfHeight = Math.Max(.008f, height * .5f);
+        float halfDepth = Math.Max(.004f, depth * .5f);
+        Vector3 front = center + new Vector3(0f, 0f, -halfDepth);
+        Vector3 back = center + new Vector3(0f, 0f, halfDepth);
+        Vector3 left = center + new Vector3(-halfWidth, 0f, 0f);
+        Vector3 top = center + new Vector3(0f, halfHeight, 0f);
+        Vector3 right = center + new Vector3(halfWidth, 0f, 0f);
+        Vector3 bottom = center + new Vector3(0f, -halfHeight, 0f);
+
+        AddArmorTriangle(surface, front, left, top, tint);
+        AddArmorTriangle(surface, front, top, right, tint);
+        AddArmorTriangle(surface, front, right, bottom, tint);
+        AddArmorTriangle(surface, front, bottom, left, tint);
+        AddArmorTriangle(surface, back, top, left, tint);
+        AddArmorTriangle(surface, back, right, top, tint);
+        AddArmorTriangle(surface, back, bottom, right, tint);
+        AddArmorTriangle(surface, back, left, bottom, tint);
     }
 
     private static void AddArmorQuad(
