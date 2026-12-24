@@ -158,17 +158,25 @@ jobs:
               path = root / item["path"]
               assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], item["path"]
               assert path.stat().st_size == item["bytes"], item["path"]
-              assert item["bytes"] <= 5_000_000, (item["path"], item["bytes"])
               if item["type"] == "settlement-environment" and item["lod"] == "LOD0":
+                  # Frostveil's high-density close-range village gets a controlled
+                  # 6.5 MB ceiling; distant LODs and all colliders stay at 5 MB.
+                  assert item["bytes"] <= 6_500_000, (item["path"], item["bytes"])
                   assert item["vertices"] <= 32_000, (item["path"], item["vertices"])
                   assert item["triangles"] <= 60_000, (item["path"], item["triangles"])
-              if item["type"] == "settlement-environment":
                   assert item.get("uv2_layer") == "UV2_Lightmap", (item["path"], item.get("uv2_layer"))
                   assert item.get("uv2_loop_count", 0) > 0, (item["path"], item.get("uv2_loop_count"))
                   assert item.get("uv2_generated_from_uv0") is True, item["path"]
+                  assert item.get("lightmap_static_candidate") is True, item["path"]
                   bounds = item.get("uv2_bounds", [])
                   assert len(bounds) == 4 and bounds[0] >= -.0001 and bounds[1] >= -.0001
                   assert bounds[2] <= 1.0001 and bounds[3] <= 1.0001, (item["path"], bounds)
+              else:
+                  assert item["bytes"] <= 5_000_000, (item["path"], item["bytes"])
+                  if item["type"] == "settlement-environment":
+                      assert item.get("uv2_layer") == "", (item["path"], item.get("uv2_layer"))
+                      assert item.get("uv2_loop_count") == 0, item["path"]
+                      assert item.get("lightmap_static_candidate") is False, item["path"]
               if item["type"] == "settlement-collider":
                   assert item["vertices"] <= 2_000, (item["path"], item["vertices"])
                   assert item["triangles"] <= 4_000, (item["path"], item["triangles"])
