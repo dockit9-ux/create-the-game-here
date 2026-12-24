@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: eotr-godot-actor-art
+  group: eotr-godot-actor-art-safe-sync-v2
   cancel-in-progress: false
 
 jobs:
