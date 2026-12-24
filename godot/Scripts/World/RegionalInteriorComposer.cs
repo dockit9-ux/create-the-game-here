@@ -234,7 +234,7 @@ public static class RegionalInteriorComposer
         if (architectureCollision.GetChildCount() < 20)
             return false;
 
-        int bakedMaterials = FindDescendants<MeshInstance3D>(root)
+        int bakedMaterials = root.GetChildren().OfType<MeshInstance3D>()
             .Select(mesh => mesh.MaterialOverride)
             .OfType<ShaderMaterial>()
             .Count(material =>
