@@ -1655,3 +1655,31 @@ def test_new_game_opening_cinematic_has_a_timed_mobile_rift_tear_and_runtime_acc
     assert "new_game_opening_cinematic_loads_original_hero_and_world_with_an_animated_rift_reveal_stage" in runner
     for parameter in ("vortex_speed", "swirl_scale", "distortion_strength"):
         assert parameter in shader
+
+def test_regional_understory_visual_layer_and_opening_cinematic_rift_stage_are_wired_and_runtime_checked():
+    foliage = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
+    opening = read("godot/Scripts/UI/OpeningCinematic.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    portal_shader = read("godot/shaders/eotr_rift_portal.gdshader")
+
+    assert "BuildUnderstoryDetailMesh(_regionId)" in foliage
+    assert "BiomeUnderstoryDetails" in foliage
+    assert "GetUnderstoryDetailBudget" in foliage
+    assert "Understory = understory.ToArray()" in foliage
+    assert "UnderstoryCount = result.Understory.Length" in foliage
+    assert "new Color(.52f, .78f, .88f)" in foliage
+    assert "new Color(.18f, .47f, .22f)" in foliage
+    assert "new Color(.36f, .20f, .52f)" in foliage
+    assert "new Color(.52f, .27f, .085f)" in foliage
+    assert "ActiveUnderstoryInstanceCount" in runner
+    assert "GetUnderstoryDetailBudget(region, \"medium\", 0) > 0" in runner
+
+    assert "AddCinematicRift(worldRoot)" in opening
+    assert "CinematicRiftPortal" in opening
+    assert "CinematicRiftOuterRim" in opening
+    assert "CinematicRiftPulseLight" in opening
+    assert "UpdateRiftRevealPresentation" in opening
+    assert 'SetShaderParameter("portal_intensity", intensity)' in opening
+    assert "new_game_opening_cinematic_loads_original_hero_and_world_with_an_animated_rift_reveal_stage" in runner
+    assert "portalMaterial?.Shader?.ResourcePath" in runner
+    assert "float energy = 0.22 + spiral * 0.46" in portal_shader
