@@ -190,6 +190,15 @@ jobs:
             exit 0
           fi
           git commit -m "art: add five original furnished settlements with interiors and collision"
-          git fetch origin "$GITHUB_REF_NAME"
-          git rebase "origin/$GITHUB_REF_NAME"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          PUSHED=false
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              PUSHED=true
+              break
+            fi
+            echo "The branch advanced during push attempt $attempt; rebasing this additive art commit again."
+            sleep 2
+          done
+          test "$PUSHED" = "true"
