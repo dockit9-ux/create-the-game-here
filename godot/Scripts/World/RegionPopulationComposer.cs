@@ -194,6 +194,19 @@ public static class RegionPopulationComposer
             if (!merchant.HasOriginalActorVisual)
                 return Fail($"Shopkeeper '{spec.MerchantId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
 
+            if (!MerchantRoutineCatalog.TryGet(spec.MerchantId, out MerchantRoutineProfile? merchantRoutineProfile) ||
+                merchantRoutineProfile is null ||
+                !string.Equals(merchantRoutineProfile.RoleId, spec.RoleId, StringComparison.Ordinal))
+                return Fail($"Missing authored four-period merchant routine for '{spec.MerchantId}'.",
+                    created, out summary, out failure);
+
+            var merchantRoutine = new AmbientMerchantRoutineBehaviour
+            {
+                Name = "MerchantRoutine_" + spec.MerchantId.Replace('.', '_')
+            };
+            merchantRoutine.Configure(merchantRoutineProfile);
+            merchant.AddChild(merchantRoutine);
+
             // Keep the merchant's shop readable on mobile without dynamic shadows.
             // The low-energy fill is local to the authored shop/workshop position;
             // the interior's cached static light texture remains the primary fill.
