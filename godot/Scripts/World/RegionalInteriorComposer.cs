@@ -289,8 +289,11 @@ public static class RegionalInteriorComposer
                 float cornerOcclusion = Mathf.Clamp(
                     MathF.Min(edgeX, edgeZ) / 1.9f, .40f, 1f);
 
-                float ceilingKey = .34f * MathF.Exp(
+                float ceilingKey = .30f * MathF.Exp(
                     -((localX * localX) + (localZ - centerZ) * (localZ - centerZ)) / 42f);
+                float pendantKey = .24f * MathF.Exp(
+                    -((localX * localX) +
+                      (localZ - centerZ - 1.45f) * (localZ - centerZ - 1.45f)) / 12f);
                 float westSconce = .30f * MathF.Exp(
                     -((localX + 5.0f) * (localX + 5.0f) +
                       (localZ - centerZ - 2.1f) * (localZ - centerZ - 2.1f)) / 10.5f);
@@ -301,9 +304,27 @@ public static class RegionalInteriorComposer
                     -((localX * localX) +
                       (localZ - centerZ + 1.6f) * (localZ - centerZ + 1.6f)) / 6.5f);
 
-                float luminance = (.48f + ceilingKey + westSconce + eastSconce + floorSigil) *
-                    cornerOcclusion;
-                float accentBounce = (westSconce + eastSconce + floorSigil) * .26f;
+                float pillarShadowNorthWest = MathF.Exp(
+                    -((localX + 5.9f) * (localX + 5.9f) +
+                      (localZ - centerZ - 4.7f) * (localZ - centerZ - 4.7f)) / 1.5f);
+                float pillarShadowNorthEast = MathF.Exp(
+                    -((localX - 5.9f) * (localX - 5.9f) +
+                      (localZ - centerZ - 4.7f) * (localZ - centerZ - 4.7f)) / 1.5f);
+                float pillarShadowSouthWest = MathF.Exp(
+                    -((localX + 5.9f) * (localX + 5.9f) +
+                      (localZ - centerZ + 4.7f) * (localZ - centerZ + 4.7f)) / 1.5f);
+                float pillarShadowSouthEast = MathF.Exp(
+                    -((localX - 5.9f) * (localX - 5.9f) +
+                      (localZ - centerZ + 4.7f) * (localZ - centerZ + 4.7f)) / 1.5f);
+                float pillarOcclusion = Mathf.Clamp(
+                    1f - .12f * (pillarShadowNorthWest + pillarShadowNorthEast +
+                        pillarShadowSouthWest + pillarShadowSouthEast), .60f, 1f);
+
+                float luminance = (.46f + ceilingKey + pendantKey +
+                    westSconce + eastSconce + floorSigil) *
+                    cornerOcclusion * pillarOcclusion;
+                float accentBounce = (westSconce + eastSconce +
+                    pendantKey + floorSigil) * .24f;
                 Color baked = new(
                     Mathf.Clamp(luminance + accent.R * accentBounce, .22f, 1.24f),
                     Mathf.Clamp(luminance + accent.G * accentBounce, .22f, 1.24f),
@@ -619,7 +640,8 @@ public static class RegionalInteriorComposer
         ShaderMaterial trimMaterial,
         Color accent)
     {
-        float sconceZ = centerZ + side * 2.9f;
+        // Mirror the two static-bake light lobes: left/+Z and right/-Z.
+        float sconceZ = centerZ - side * 2.1f;
         root.AddChild(new MeshInstance3D
         {
             Name = $"WallSconce_Bracket_{chamber}_{side}",
