@@ -981,6 +981,12 @@ public partial class TestRunner : Node
         float rainSun = RegionalLightingCatalog.GetWeatherSunVisibility("rain");
         float stormSun = RegionalLightingCatalog.GetWeatherSunVisibility("rift_storm");
         float eclipseSun = RegionalLightingCatalog.GetWeatherSunVisibility("eclipse");
+        Color[] dialogueRegionAccents = RegionalLightingCatalog.All
+            .Select(profile => NpcDialogueController.ResolveDialogueRegionAccent(profile.RegionId))
+            .ToArray();
+        bool dialogueRegionAccentsUnique = dialogueRegionAccents.Distinct().Count() == 5;
+        Check(dialogueRegionAccentsUnique,
+            "npc_dialogue_panel_portrait_and_speaker_accents_follow_all_five_regions");
         Check(lightingCatalogValid && clearSun > rainSun && rainSun > stormSun &&
             stormSun > eclipseSun && eclipseSun >= .1f &&
             WorldAtmosphere.SmoothWeatherParameter(clearSun, stormSun, .25f) < clearSun,
