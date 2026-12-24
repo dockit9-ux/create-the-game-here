@@ -256,7 +256,8 @@ public partial class CampaignEndingCinematicStage : Control
             return null;
         }
 
-        PackedScene? packed = ResourceLoader.Load<PackedScene>(resourcePath);
+        PackedScene? packed = ResourceLoader.Load<PackedScene>(
+            resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
         Node? instance = packed?.Instantiate();
         if (instance is not Node3D root)
         {
