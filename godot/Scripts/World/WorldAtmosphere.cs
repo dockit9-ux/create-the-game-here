@@ -257,22 +257,28 @@ public partial class WorldAtmosphere : Node
         };
 
     /// <summary>Maps a live weather profile to bounded per-surface visual response.</summary>
-    public static WeatherSurfaceState ResolveWeatherSurfaceState(string weatherId) =>
-        NormalizeWeatherId(weatherId) switch
+    public static WeatherSurfaceState ResolveWeatherSurfaceState(
+        string weatherId, string regionId = "")
+    {
+        string region = GameCatalog.NormalizeRegionId(regionId);
+        bool frostRegion = region == "frostveil";
+        bool emberRegion = region == "ember_scar";
+        return NormalizeWeatherId(weatherId) switch
         {
             "clear" => new(.02f, 0f, 0f, .015f),
             "wind" => new(.055f, 0f, 0f, .18f),
             "heat_haze" => new(.07f, 0f, 0f, .12f),
             "rain" => new(.94f, 0f, 0f, .62f),
-            "snow" => new(.26f, .62f, 0f, .24f),
-            "blizzard" => new(.42f, .94f, 0f, .86f),
+            "snow" => new(.26f, frostRegion ? .62f : .06f, 0f, .24f),
+            "blizzard" => new(.42f, frostRegion ? .94f : .12f, 0f, .86f),
             "fog" => new(.26f, 0f, 0f, .08f),
             "toxic_mist" => new(.38f, 0f, .12f, .12f),
-            "volcanic_ash" => new(.08f, 0f, .86f, .32f),
+            "volcanic_ash" => new(.08f, 0f, emberRegion ? .86f : .14f, .32f),
             "rift_storm" => new(.78f, .08f, .10f, 1f),
             "eclipse" => new(.10f, 0f, 0f, .06f),
             _ => new(.04f, 0f, 0f, .04f)
         };
+    }
 
     public static WeatherSurfaceState SmoothWeatherSurfaceState(
         WeatherSurfaceState current,
@@ -321,7 +327,8 @@ public partial class WorldAtmosphere : Node
         _targetCloudCoverage = GetTargetCloudCoverage(normalized);
         _targetWeatherFog = GetTargetWeatherFogMultiplier(normalized);
         _targetSunVisibility = RegionalLightingCatalog.GetWeatherSunVisibility(normalized);
-        _targetSurfaceState = ResolveWeatherSurfaceState(normalized);
+        _targetSurfaceState = ResolveWeatherSurfaceState(
+            normalized, WorldService.Instance.CurrentRegion.Id);
 
         if (snap || !_weatherProfileInitialized)
         {
