@@ -1265,6 +1265,8 @@ public partial class TestRunner : Node
             World.RegionPopulationCatalog.AllMerchantIds.Count == 5 &&
             World.RegionPopulationCatalog.AllMerchantIds.All(World.ActorSceneCatalog.HasMerchant),
             "all_33_original_rigged_actor_scenes_including_five_merchants_are_imported_and_registered");
+        Check(TestProductionActorFacialRigs(),
+            "all_33_imported_actor_skeletons_have_seven_face_bones_and_three_expression_clips");
         Check(GameCatalog.Enemies.Count == 10 && GameCatalog.Bosses.Count == 5 &&
             GameCatalog.NpcById.Count == 13 &&
             World.RegionPopulationCatalog.TotalEnemySpawns == 38 &&
@@ -3241,6 +3243,85 @@ public partial class TestRunner : Node
 
         HashSet<string> boundNames = GetSkinBoundBoneNames(mesh, skeleton);
         return requiredHands.All(boundNames.Contains);
+    }
+
+    private static bool TestProductionActorFacialRigs()
+    {
+        var scenes = new List<(string Id, string Path)>();
+        scenes.AddRange(GameCatalog.Enemies.Keys.Select(id =>
+            ("enemy:" + id, World.ActorSceneCatalog.EnemyScenePath(id))));
+        scenes.AddRange(GameCatalog.Bosses.Select(boss =>
+            ("boss:" + boss.Id, World.ActorSceneCatalog.BossScenePath(boss.Id))));
+        scenes.AddRange(GameCatalog.NpcById.Keys.Select(id =>
+            ("npc:" + id, World.ActorSceneCatalog.NpcScenePath(id))));
+        scenes.AddRange(World.RegionPopulationCatalog.AllMerchantIds.Select(id =>
+            ("merchant:" + id, World.ActorSceneCatalog.MerchantScenePath(id))));
+
+        string[] requiredBones =
+        [
+            "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R", "Eyelid_L", "Eyelid_R"
+        ];
+        string[] requiredExpressions =
+        [
+            "Facial_Blink", "Facial_Anger", "Facial_Surprise"
+        ];
+        if (scenes.Count != 33)
+            return false;
+
+        var failures = new List<string>();
+        foreach ((string id, string path) in scenes)
+        {
+            PackedScene? packed = ResourceLoader.Load<PackedScene>(path);
+            Node? root = packed?.Instantiate();
+            if (root is null)
+            {
+                failures.Add(id + ":scene");
+                continue;
+            }
+
+            try
+            {
+                Skeleton3D? skeleton =
+                    FindDescendants<Skeleton3D>(root).FirstOrDefault();
+                AnimationPlayer? animationPlayer =
+                    FindDescendants<AnimationPlayer>(root).FirstOrDefault();
+                if (skeleton is null || animationPlayer is null)
+                {
+                    failures.Add(id + ":skeleton_or_animation_player");
+                    continue;
+                }
+
+                HashSet<string> bones = Enumerable.Range(0, skeleton.GetBoneCount())
+                    .Select(index => skeleton.GetBoneName(index).ToString())
+                    .ToHashSet(StringComparer.Ordinal);
+                HashSet<string> clips = animationPlayer.GetAnimationList()
+                    .Select(CanonicalClipName)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                string[] missingBones = requiredBones
+                    .Where(name => !bones.Contains(name)).ToArray();
+                string[] missingClips = requiredExpressions
+                    .Where(name => !clips.Contains(name)).ToArray();
+                if (missingBones.Length > 0 || missingClips.Length > 0)
+                {
+                    failures.Add(
+                        id + ":bones=[" + string.Join(",", missingBones) +
+                        "];clips=[" + string.Join(",", missingClips) + "]");
+                }
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(root))
+                    root.Free();
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            GD.PushError("[EOTR][ACTOR_FACE_TEST] " + string.Join(" | ", failures.Take(12)));
+            return false;
+        }
+        return true;
     }
 
     private static bool TestRegionalSettlementScenes()
