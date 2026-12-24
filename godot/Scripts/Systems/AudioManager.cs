@@ -203,6 +203,7 @@ public partial class AudioManager : Node
 
     private ScoreState _scoreState = ScoreState.Menu;
     private ScoreState _stateBeforeTransformation = ScoreState.Explore;
+    private ScoreState _stateBeforeEnding = ScoreState.Explore;
     private CampaignEndingRoute _endingRoute = CampaignEndingRoute.Balance;
     private string _regionId = "verdant_reach";
     private string _weatherId = "clear";
@@ -749,6 +750,8 @@ public partial class AudioManager : Node
 
     public void BeginCampaignEnding(CampaignEndingRoute route)
     {
+        if (_scoreState != ScoreState.Ending)
+            _stateBeforeEnding = _scoreState;
         _endingRoute = route is CampaignEndingRoute.Restoration or
             CampaignEndingRoute.Balance or CampaignEndingRoute.Containment
             ? route
@@ -763,7 +766,11 @@ public partial class AudioManager : Node
     {
         if (_scoreState != ScoreState.Ending)
             return;
-        SetMusicState("explore", 3.4f);
+
+        string previousState = _stateBeforeEnding == ScoreState.Ending
+            ? "explore"
+            : _stateBeforeEnding.ToString().ToLowerInvariant();
+        SetMusicState(previousState, 3.4f);
     }
 
     public static string ResolveEndingCueId(CampaignEndingRoute route) => route switch
