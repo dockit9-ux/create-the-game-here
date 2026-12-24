@@ -23,7 +23,7 @@ public partial class TestRunner : Node
         StartDetachedNodeAudit(GetTree());
 
         bool heroPresentationProfilesValid =
-            HeroPresentationProfiles.Validate(out string heroPresentationIssues) &&
+            HeroPresentationProfiles.Validate(out string[] heroPresentationIssues) &&
             HeroAnimationDriver.ResolveWeaponTrailColor("single_sword", "rift_awakening") !=
                 HeroAnimationDriver.ResolveWeaponTrailColor("single_sword", "wildheart_ascension") &&
             HeroPresentationProfiles.ResolveWeaponTrailColor("astral_ascendant", "spear") !=
@@ -31,7 +31,7 @@ public partial class TestRunner : Node
         Check(heroPresentationProfilesValid,
             "four_hero_forms_have_unique_biome_pbr_accents_and_form_matched_weapon_trails");
         if (!heroPresentationProfilesValid)
-            GD.PushError("[EOTR][HERO_PROFILE] " + heroPresentationIssues);
+            GD.PushError("[EOTR][HERO_PROFILE] " + string.Join("; ", heroPresentationIssues));
 
         const string runeTestPuzzle = "rune.test_interior";
         var noActivatedRunes = new HashSet<string>(StringComparer.Ordinal);
