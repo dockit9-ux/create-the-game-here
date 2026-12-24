@@ -570,7 +570,7 @@ def add_architectural_detail_pass(region_id, collection, materials, rng, props):
                         cx = center - 4.6 + crenel * 2.3
                         box(f"Citadel_{wall}Crenel_{section}_{crenel}",
                             (cx, y, wall_z + 4.1), (1.08, 2.15, 1.0),
-                            basalt if crenel % 2 else stone, .055)
+                            stone if crenel % 2 else shadow, .055)
                         box(f"Citadel_{wall}Machicolation_{section}_{crenel}",
                             (cx, y + (-.95 if wall == "South" else .95), wall_z + 2.85),
                             (.45, .42, .42), metal, .035)
