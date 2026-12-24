@@ -45,7 +45,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     private RegionalNavigationBuilder? _navigationBuilder;
 
     public bool EnvironmentReady { get; private set; }
-    public int MobileReflectionProbeCount => GetChildren().OfType<ReflectionProbe>().Count();
+    public int MobileReflectionProbeCount => FindDescendants<ReflectionProbe>(this).Count();
     public int DrownedMireOcclusionQuadCount { get; private set; }
     public int RegionalLandmarkOcclusionQuadCount { get; private set; }
     public string EnvironmentLoadFailure { get; private set; } = "";
@@ -470,7 +470,11 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     private void CreateMobileReflectionProbes()
     {
-        if (MobileReflectionProbeCount > 0)
+        // Interior box probes are owned by the generated region art scene.
+        // Add the two outdoor captures only when they are not already present
+        // as direct WorldBuilder children.
+        if (GetChildren().OfType<ReflectionProbe>().Any(probe =>
+            probe.IsInGroup("world_reflection_probe")))
             return;
 
         // Two static captures keep the active region well below Mobile's limit
