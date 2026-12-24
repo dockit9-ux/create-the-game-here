@@ -182,7 +182,7 @@ jobs:
             godot/art/regions_aaa/frostveil/EOTR_Frostveil_AAA_Settlement_*.fbx \
             godot/art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_Settlement_*.fbx \
             godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_Settlement_*.fbx \
-            godot/art/regions_aaa/EOTR_Godot_Settlement_Manifest.json \
+            godot/art/EOTR_Godot_Settlement_Manifest.json \
             Tools/Blender/Generated/Source/EOTR_Regional_Settlement_Expansion_Source.blend
 
           if git diff --cached --quiet; then
