@@ -843,8 +843,15 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
         "facial_clips":sorted(required_face_clips),
         "style":style,"sha256":sha256(path)
     }
-    if record["vertices"]<900 or record["triangles"]<1400 or record["bones"]<27:
-        raise RuntimeError(f"Actor asset failed production geometry/rig minimums: {record}")
+    minimum_details = {"enemy": 35, "boss": 48, "npc": 30, "merchant": 30}[family]
+    rig["eotr_artistic_detail_count"] = record["artistic_detail_count"]
+    rig["eotr_artistic_finish_version"] = record["artistic_finish_version"]
+    if (record["vertices"] < 900 or record["triangles"] < 1400 or
+            record["bones"] < 27 or record["artistic_finish_version"] < 2 or
+            record["artistic_detail_count"] < minimum_details):
+        raise RuntimeError(
+            f"Actor asset failed final artistic geometry/rig/detail minimums: "
+            f"minimumDetails={minimum_details}; {record}")
     records.append(record)
     print(f"EOTR_ACTOR_BUILT {family}:{actor_id} vertices={record['vertices']} clips={len(clips)}")
     return rig,mesh,collection
