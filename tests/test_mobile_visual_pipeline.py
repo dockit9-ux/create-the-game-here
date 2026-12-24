@@ -1683,3 +1683,16 @@ def test_regional_understory_visual_layer_and_opening_cinematic_rift_stage_are_w
     assert "new_game_opening_cinematic_loads_original_hero_and_world_with_an_animated_rift_reveal_stage" in runner
     assert "portalMaterial?.Shader?.ResourcePath" in runner
     assert "float energy = 0.22 + spiral * 0.46" in portal_shader
+
+def test_broadleaf_canopies_use_layered_leaf_cards_and_tapered_branches_instead_of_sphere_blobs():
+    canopy = read("godot/Scripts/World/RegionalCanopyStreamer.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "BuildBroadleafCanopyMesh()" in canopy
+    assert "EOTR_Instanced_Broadleaf_LeafCluster" in canopy
+    assert "AddCanopyTriangle" in canopy
+    assert "TopRadius = .035f" in canopy
+    assert "BottomRadius = .105f" in canopy
+    assert "_broadleafMesh = new SphereMesh" not in canopy
+    assert "ValidateLayeredBroadleafCanopyMesh()" in canopy
+    assert "ValidateLayeredBroadleafCanopyMesh()" in runner
