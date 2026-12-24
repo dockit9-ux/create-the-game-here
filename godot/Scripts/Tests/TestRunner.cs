@@ -5065,6 +5065,13 @@ public partial class TestRunner : Node
             bool originalRigPerformances = stage.HeroPerformanceClip == "Victory" &&
                 stage.BossPerformanceClip == "Defeat" &&
                 activeEndingAnimations.Length >= 2;
+            bool endingScoreReady = AudioManager.Instance is { } endingAudio &&
+                GodotObject.IsInstanceValid(endingAudio) &&
+                endingAudio.CurrentMusicState == "ending" &&
+                endingAudio.CurrentEndingRoute == CampaignEndingRoute.Restoration &&
+                endingAudio.HasCue("ending_restoration") &&
+                AudioManager.GetEndingMusicTempo(CampaignEndingRoute.Restoration) == 76 &&
+                AudioManager.GetEndingMotifDegree(CampaignEndingRoute.Restoration, 0) == 12;
             bool routeLandmarksReady = Enumerable.Range(0, 4).All(index =>
                     endingMeshes.Any(mesh => mesh.Name == $"EpilogueRoutePillar_{index}") &&
                     endingMeshes.Any(mesh => mesh.Name == $"EpilogueRestorationLeaf_{index}") &&
@@ -5076,7 +5083,7 @@ public partial class TestRunner : Node
 
             bool accepted = stageStructureReady && allOriginalModelsLoaded &&
                 routesHaveDistinctEnergy && originalStagePresentation &&
-                originalRigPerformances && routeLandmarksReady;
+                originalRigPerformances && endingScoreReady && routeLandmarksReady;
             Check(accepted,
                 "campaign_epilogue_loads_original_selected_hero_sovereign_and_hollow_citadel_with_three_distinct_mobile_route_stages");
             if (!accepted)
@@ -5084,7 +5091,7 @@ public partial class TestRunner : Node
                     $"[EOTR][ENDING_STAGE_TEST] structure={stageStructureReady}; " +
                     $"originalModels={allOriginalModelsLoaded}; routes={routesHaveDistinctEnergy}; " +
                     $"presentation={originalStagePresentation}; performances={originalRigPerformances}; " +
-                    $"routeLandmarks={routeLandmarksReady}; heroClip={stage.HeroPerformanceClip}; " +
+                    $"endingScore={endingScoreReady}; routeLandmarks={routeLandmarksReady}; heroClip={stage.HeroPerformanceClip}; " +
                     $"bossClip={stage.BossPerformanceClip}; hero={stage.HeroAssetPath}; " +
                     $"route={stage.Route}; particles={stage.ParticleBudget}.");
             return accepted;
