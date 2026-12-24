@@ -396,10 +396,11 @@ def add_regional_architecture(region_id, cfg, mats, collection, props,
             chimney_x = side*(width*.34)
             chimney_y = rear_y-.18
             chimney_height = 2.9 + (.55 if kind in {"hall","workshop"} else 0)
-            local_box(props,collection,name+f"_BasaltChimney_{side}",
-                      cx,cy,yaw,chimney_x,chimney_y,roof_z+chimney_height*.44,
-                      .76,.82,chimney_height,mats["shadow"],.055,
-                      (0,0,side*.045),True)
+            collision_sources.append(local_box(
+                props,collection,name+f"_BasaltChimney_{side}",
+                cx,cy,yaw,chimney_x,chimney_y,roof_z+chimney_height*.44,
+                .76,.82,chimney_height,mats["shadow"],.055,
+                (0,0,side*.045),True))
             local_box(props,collection,name+f"_ChimneyCap_{side}",
                       cx,cy,yaw,chimney_x,chimney_y,roof_z+chimney_height+.08,
                       1.02,1.08,.24,mats["metal"],.035,collision=True)
@@ -433,11 +434,12 @@ def add_regional_architecture(region_id, cfg, mats, collection, props,
         # Ice buttresses and narrow spires turn the steep roofline into a frozen crown.
         for sx in (-1,1):
             for sy in (-1,1):
-                local_rod(props,collection,name+f"_FrostPinnacle_{sx}_{sy}",
-                          cx,cy,yaw,
-                          (sx*corner_x,sy*corner_y,roof_z-.1),
-                          (sx*(corner_x+.12),sy*(corner_y+.10),roof_z+2.5),
-                          .16,mats["stone"],.012,7,True)
+                collision_sources.append(local_rod(
+                    props,collection,name+f"_FrostPinnacle_{sx}_{sy}",
+                    cx,cy,yaw,
+                    (sx*corner_x,sy*corner_y,roof_z-.1),
+                    (sx*(corner_x+.12),sy*(corner_y+.10),roof_z+2.5),
+                    .16,mats["stone"],.012,7,True))
                 for ring_index in range(3):
                     torus(name+f"_FrostPinnacleRing_{sx}_{sy}_{ring_index}",
                           local_point(cx,cy,yaw,sx*(corner_x+.12),sy*(corner_y+.10),
@@ -521,15 +523,17 @@ def add_regional_architecture(region_id, cfg, mats, collection, props,
         # Gothic buttresses, pointed arches and metal tracery produce a citadel profile.
         for sx in (-1,1):
             for sy in (-1,1):
-                local_box(props,collection,name+f"_GothicButtressBase_{sx}_{sy}",
-                          cx,cy,yaw,sx*(width*.5+.16),sy*(depth*.5+.12),ground+.88,
-                          .72,.70,1.76,mats["shadow"],.055,
-                          (0,0,sx*sy*.035),True)
-                local_rod(props,collection,name+f"_GothicButtressSpire_{sx}_{sy}",
-                          cx,cy,yaw,
-                          (sx*(width*.5+.16),sy*(depth*.5+.12),ground+1.45),
-                          (sx*(width*.5+.30),sy*(depth*.5+.26),roof_z+2.2),
-                          .18,mats["stone"],.012,7,True)
+                collision_sources.append(local_box(
+                    props,collection,name+f"_GothicButtressBase_{sx}_{sy}",
+                    cx,cy,yaw,sx*(width*.5+.16),sy*(depth*.5+.12),ground+.88,
+                    .72,.70,1.76,mats["shadow"],.055,
+                    (0,0,sx*sy*.035),True))
+                collision_sources.append(local_rod(
+                    props,collection,name+f"_GothicButtressSpire_{sx}_{sy}",
+                    cx,cy,yaw,
+                    (sx*(width*.5+.16),sy*(depth*.5+.12),ground+1.45),
+                    (sx*(width*.5+.30),sy*(depth*.5+.26),roof_z+2.2),
+                    .18,mats["stone"],.012,7,True))
         # Two-piece pointed doorway archivolt and a carved keystone.
         local_rod(props,collection,name+"_PointedArch_Left",
                   cx,cy,yaw,(-.78,front_y-.28,ground+2.0),
