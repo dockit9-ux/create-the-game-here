@@ -60,6 +60,10 @@ public partial class PlayerCharacter : CharacterBody3D, IDamageable
     public event Action<string>? InteractionPromptChanged;
     public event Action? Interacted;
     public string CurrentInteractionPrompt => _playerInteractor?.CurrentPrompt ?? "";
+    public string ActiveHeroFormId =>
+        GodotObject.IsInstanceValid(_animationDriver)
+            ? _animationDriver.ActiveHeroFormId
+            : "rift_awakening";
 
     public override void _Ready()
     {
