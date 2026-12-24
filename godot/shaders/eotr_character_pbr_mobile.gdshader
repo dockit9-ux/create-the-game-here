@@ -21,6 +21,10 @@ uniform float emission_strength : hint_range(0.0, 10.0, 0.05) = 0.0;
 uniform float emission_pulse : hint_range(0.0, 1.0, 0.01) = 0.0;
 uniform float pulse_speed : hint_range(0.1, 8.0, 0.05) = 1.7;
 uniform float instance_phase = 0.0;
+// Optional per-vertex colour channels are reserved for added articulated armour
+// detail meshes. Existing imported FBX surfaces keep their original appearance.
+uniform float vertex_tint_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float vertex_emission_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_texture : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -60,7 +64,10 @@ void fragment() {
     float grain = (micro - 0.5) * detail_strength;
     vec3 authored_tint = mix(
         vec3(1.0), form_tint.rgb, clamp(form_tint_strength, 0.0, 0.2));
-    ALBEDO = base_color.rgb * authored_tint * albedo_texel.rgb * (0.96 + grain);
+    vec3 vertex_tint = mix(
+        vec3(1.0), COLOR.rgb, clamp(vertex_tint_strength, 0.0, 1.0));
+    ALBEDO = base_color.rgb * authored_tint * albedo_texel.rgb *
+        (0.96 + grain) * vertex_tint;
 
     METALLIC = clamp(orm.b, 0.0, 1.0);
     ROUGHNESS = clamp(orm.g + grain * 0.16, 0.05, 1.0);
@@ -87,5 +94,6 @@ void fragment() {
     ALBEDO = mix(ALBEDO, form_accent_color.rgb, accent_mask * 0.24);
     EMISSION = emission_color.rgb *
         (emission_strength * pulse + energy_edge * emission_pulse * 0.16) +
-        form_accent_color.rgb * (energy_edge * form_accent_emission);
+        form_accent_color.rgb * (energy_edge * form_accent_emission) +
+        COLOR.rgb * (clamp(COLOR.a, 0.0, 1.0) * vertex_emission_strength);
 }
