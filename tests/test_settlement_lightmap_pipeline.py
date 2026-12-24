@@ -1,0 +1,55 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def test_blender_settlement_meshes_generate_a_secondary_uv2_atlas_without_replacing_material_uv0():
+    source = read("Tools/Blender/generate_settlement_expansions.py")
+    workflow = read(".github/workflows/blender-settlement-expansion.yml")
+    assert "def generate_lightmap_uv2(obj, region_id):" in source
+    assert 'PREF_NEW_UVLAYER=True' in source
+    assert 'PREF_PACK_IN_ONE=True' in source
+    assert 'PREF_BOX_DIV=24' in source
+    assert '"UV2_Lightmap"' in source
+    assert 'mesh.uv_layers.active_render_index = original_render_index' in source
+    assert '"eotr_lightmap_uv2": True' in source
+    assert '"uv2_generated_from_uv0":True' in source
+    assert 'assert item.get("uv2_layer") == "UV2_Lightmap"' in workflow
+    assert 'assert item.get("uv2_loop_count", 0) > 0' in workflow
+    assert 'assert item.get("uv2_generated_from_uv0") is True' in workflow
+
+
+def test_godot_bakes_only_nearfield_settlement_lod0_and_keeps_far_lods_out_of_static_lightmaps():
+    plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+    assert "giMode: index == 0 ? 1 : 0" in plugin
+    assert 'copy.Set("gi_mode", giMode)' in plugin
+    assert "HasValidLightmapUv2(staticMesh.Mesh)" in plugin
+    assert 'arrays[(int)Mesh.ArrayType.TexUV2].AsVector2Array()' in plugin
+    assert 'Name = "SettlementLightmapGI"' in plugin
+    assert 'lightmap.Set("bounces", 2)' in plugin
+    assert 'lightmap.Set("max_texture_size", 4096)' in plugin
+    assert 'lightmap.Set("environment_mode", 3)' in plugin
+    assert 'lightmap.Set("generate_probes_subdiv", 1)' in plugin
+
+
+def test_every_settlement_interior_gets_a_static_bake_light_and_box_projected_reflection_probe():
+    plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+    assert "CreateSettlementLightmapRig(root, \"verdant_reach\")" in plugin
+    assert "CreateSettlementLightmapRig(root, region.Id)" in plugin
+    assert 'Name = "SettlementInteriorReflection_" + buildingId' in plugin
+    assert 'reflection.Set("box_projection", true)' in plugin
+    assert 'reflection.UpdateMode = ReflectionProbe.UpdateModeEnum.Once' in plugin
+    assert 'Name = "SettlementInteriorBakeLight_" + buildingId' in plugin
+    assert 'interiorLight.Set("light_bake_mode", 2)' in plugin
+    assert "probeCount != 5 || staticLightCount != 5" in plugin
+
+
+def test_runtime_lightmap_bake_is_not_claimed_until_editor_lightmap_data_exists():
+    plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+    assert 'lightmap.SetMeta("eotr_lightmap_bake_status", "uv2-ready-not-baked")' in plugin
+    assert "editorBakeRequired=True" in plugin
+    assert "LightmapGIData" not in plugin or "light_data" not in plugin
