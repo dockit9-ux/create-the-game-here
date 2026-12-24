@@ -24,6 +24,7 @@ public partial class EnergyProjectile : Area3D, IPooledObject
     private int _piercesRemaining;
     private bool _hostile;
     private string _impactStyle = "energy_weapon";
+    private string _impactFormId = "";
     private bool _resolved;
     private readonly HashSet<ulong> _hitTargets = new();
 
@@ -61,7 +62,7 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         float speed, float radius, float range = 24f, int pierceCount = 0,
         bool hostile = false, float gravity = 0, float lifetime = 0,
         float knockback = 0, Node3D? source = null,
-        string impactStyle = "energy_weapon")
+        string impactStyle = "energy_weapon", string impactFormId = "")
     {
         if (parent is null || !GodotObject.IsInstanceValid(parent)) return;
 
@@ -79,12 +80,12 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         }
 
         projectile.Configure(direction, damage, speed, radius, range, pierceCount,
-            hostile, gravity, lifetime, knockback, source, impactStyle);
+            hostile, gravity, lifetime, knockback, source, impactStyle, impactFormId);
     }
 
     private void Configure(Vector3 direction, float damage, float speed, float radius,
         float range, int pierceCount, bool hostile, float gravity, float lifetime,
-        float knockback, Node3D? source, string impactStyle)
+        float knockback, Node3D? source, string impactStyle, string impactFormId)
     {
         _direction = direction.LengthSquared() > .0001f ? direction.Normalized() : -GlobalBasis.Z;
         _damage = Math.Max(0, damage);
@@ -98,6 +99,9 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         _piercesRemaining = Math.Max(0, pierceCount);
         _hostile = hostile;
         _impactStyle = string.IsNullOrWhiteSpace(impactStyle) ? "energy_weapon" : impactStyle.Trim();
+        _impactFormId = string.IsNullOrWhiteSpace(impactFormId)
+            ? ""
+            : HeroPresentationProfiles.ResolveFormId(impactFormId);
         _resolved = false;
         _hitTargets.Clear();
 
@@ -151,6 +155,7 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         _resolved = true;
         _hitTargets.Clear();
         _source = null;
+        _impactFormId = "";
         _gravity = 0;
         _remainingLifetime = 0;
         _knockback = 0;
@@ -172,7 +177,8 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         {
             enemy.ReceiveDamage(new DamageInfo(_damage, GlobalPosition, _direction, _source));
             CombatImpactFeedback.Spawn(
-                GetTree().CurrentScene, GlobalPosition, _direction, _impactStyle);
+                GetTree().CurrentScene, GlobalPosition, _direction, _impactStyle,
+                formId: _impactFormId);
             if (_knockback > 0 && _direction.LengthSquared() > .001f)
                 enemy.ApplyKnockback(_direction, _knockback);
             if (_piercesRemaining > 0)
@@ -186,7 +192,8 @@ public partial class EnergyProjectile : Area3D, IPooledObject
         {
             destructible.ReceiveDamage(new DamageInfo(_damage, GlobalPosition, _direction, _source));
             CombatImpactFeedback.Spawn(
-                GetTree().CurrentScene, GlobalPosition, _direction, _impactStyle);
+                GetTree().CurrentScene, GlobalPosition, _direction, _impactStyle,
+                formId: _impactFormId);
             Despawn();
         }
         else if (body is StaticBody3D)
