@@ -140,3 +140,35 @@ def test_settlement_source_copy_is_separate_from_the_preserved_aaa_region_master
     assert original.is_file()
     assert source_copy.read_bytes() != original.read_bytes()
     assert source_copy.stat().st_size > 2_000_000
+
+def test_each_settlement_uses_a_distinct_regional_architecture_profile_and_silhouette():
+    source = read("Tools/Blender/generate_settlement_expansions.py")
+    profiles = (
+        "LivingRootButtress", "RootArch_", "FrontCanopyLeaf_",
+        "BasaltChimney_", "ChimneyIronBand_", "ForgeVentGrille_",
+        "FrostPinnacle_", "SnowCornice_", "Icicle_",
+        "MireStilt_", "ReedwaterDockDeck", "ReedBundle_",
+        "GothicButtressBase_", "PointedArch_Left", "PointedArch_Right",
+        "RoofFinial_", "MerchantSign",
+    )
+    for feature in profiles:
+        assert feature in source
+    assert '"verdant_reach": 1.48' in source
+    assert '"ember_scar": 1.62' in source
+    assert '"frostveil": 2.30' in source
+    assert '"drowned_mire": 1.16' in source
+    assert '"hollow_citadel": 1.92' in source
+    assert "add_regional_architecture(" in source
+
+
+def test_region_specific_structural_architecture_is_included_in_static_settlement_collision():
+    source = read("Tools/Blender/generate_settlement_expansions.py")
+    regional = source.split("def add_regional_architecture", 1)[1].split(
+        "def build_building", 1
+    )[0]
+    assert regional.count("collision_sources.append(local_rod(") >= 5
+    assert "LivingRootButtress" in regional
+    assert "MireStilt_" in regional
+    assert "GothicButtressBase_" in regional
+    assert "FrostPinnacle_" in regional
+
