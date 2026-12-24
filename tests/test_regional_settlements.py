@@ -117,6 +117,7 @@ def test_godot_import_gate_waits_for_all_twenty_settlement_derivatives_before_pa
 
 
 def test_generated_settlement_batch_has_verified_hashes_and_five_furnished_regions_when_present():
+    assert "life_details = [" not in source
     manifest_path = ROOT / "godot/art/EOTR_Godot_Settlement_Manifest.json"
     if not manifest_path.is_file():
         return
@@ -220,8 +221,10 @@ def test_furnished_interiors_and_market_frontages_receive_region_specific_lived_
         "ice_crystal_stock",
         "fish_and_reeds",
         "archive_supplies",
-        '"life_detail_count":len(life_details)',
-        "if len(life_details) < 40",
+        '"life_detail_count":life_detail_count',
+        "if life_detail_count < 40",
+        "add_plaza_life_details(region_id,cfg,mats,collection,props,args.seed+region_index*3000)",
+        "life_detail_count = sum(",
     ):
         assert feature in source
 
