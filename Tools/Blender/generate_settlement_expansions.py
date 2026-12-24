@@ -1152,7 +1152,21 @@ def main():
                 "furnished_interior":True
             })
         add_plaza(region_id,cfg,mats,collection,props,args.seed+region_index*1000)
+        add_plaza_life_details(region_id,cfg,mats,collection,props,args.seed+region_index*3000)
         build_landmark(region_id,cfg,mats,collection,props,args.seed+region_index*2000)
+
+        # Capture the custom-property count while the original Blender objects
+        # are still alive. Joining the visual and collision meshes removes those
+        # source Object datablocks, so counting afterwards would dereference
+        # invalid StructRNA handles.
+        life_detail_count = sum(
+            1 for obj in props
+            if obj.get("eotr_settlement_life_detail", False)
+        )
+        if life_detail_count < 40:
+            raise RuntimeError(
+                f"{region_id} settlement has only {life_detail_count} lived-in detail props; expected at least 40."
+            )
 
         # Merge walkable structures into one static collider; decorative furniture,
         # glass, banners and lanterns remain render-only.
@@ -1225,18 +1239,10 @@ def main():
             "bytes":collision_path.stat().st_size,"sha256":sha256(collision_path),
             "git_blob_sha1":git_blob_sha1(collision_path)
         })
-        life_details = [
-            obj for obj in props
-            if obj.get("eotr_settlement_life_detail", False)
-        ]
-        if len(life_details) < 40:
-            raise RuntimeError(
-                f"{region_id} settlement has only {len(life_details)} lived-in detail props; expected at least 40."
-            )
         region_records.append({
             "region_id":region_id,"display_name":cfg["short"],
             "collection":collection.name,"building_count":len(names),
-            "interior_count":len(names),"life_detail_count":len(life_details),"buildings":names,
+            "interior_count":len(names),"life_detail_count":life_detail_count,"buildings":names,
             "plaza":"open central village square with paving, well, benches, stalls and five lanterns",
             "landmark":cfg["landmark"]
         })
