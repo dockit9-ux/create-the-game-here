@@ -46,6 +46,7 @@ def test_every_settlement_interior_gets_a_static_bake_light_and_box_projected_re
     assert "CreateSettlementStaticBakeLight(" in plugin
     assert "staticLightCount += 3" in plugin
     assert "probeCount != 5 || staticLightCount != 15" in plugin
+    assert "environment=3;lights=15;reflections=5" in plugin
     assert 'Name = "SettlementInteriorBakeLight_" + buildingId + "_" + fixture' in plugin
     assert 'light.Set("light_bake_mode", 1)' in plugin
     builder = read("godot/Scripts/World/WorldBuilder.cs")
