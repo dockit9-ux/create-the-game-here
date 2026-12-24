@@ -155,7 +155,27 @@ jobs:
               path = root / item["path"]
               assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], item["path"]
               assert path.stat().st_size == item["bytes"], item["path"]
-          print("PASS: five furnished settlements, 25 open-door interiors, 15 visual LODs and five collision FBXs.")
+              assert item["bytes"] <= 5_000_000, (item["path"], item["bytes"])
+              if item["type"] == "settlement-environment" and item["lod"] == "LOD0":
+                  assert item["vertices"] <= 32_000, (item["path"], item["vertices"])
+                  assert item["triangles"] <= 60_000, (item["path"], item["triangles"])
+              if item["type"] == "settlement-collider":
+                  assert item["vertices"] <= 2_000, (item["path"], item["vertices"])
+                  assert item["triangles"] <= 4_000, (item["path"], item["triangles"])
+
+          for region_id in expected:
+              visual = {
+                  item["lod"]: item for item in manifest["assets"]
+                  if item["region"] == region_id and item["type"] == "settlement-environment"
+              }
+              assert set(visual) == {"LOD0", "LOD1", "LOD2"}, (region_id, visual.keys())
+              for metric in ("vertices", "triangles"):
+                  assert visual["LOD0"][metric] > visual["LOD1"][metric] > visual["LOD2"][metric], (
+                      region_id, metric, [visual[lod][metric] for lod in ("LOD0", "LOD1", "LOD2")]
+                  )
+                  assert visual["LOD1"][metric] <= visual["LOD0"][metric] * .75, (region_id, metric)
+                  assert visual["LOD2"][metric] <= visual["LOD1"][metric] * .70, (region_id, metric)
+          print("PASS: five furnished settlements, 25 open-door interiors, 15 mobile-budget visual LODs and five static collision FBXs.")
           PY
 
       - name: Prove original Blender masters and Unity FBXs remain byte-identical
