@@ -22,6 +22,9 @@ EXPECTED_COUNTS = {
     "npc": 13,
     "merchant": 5,
 }
+MINIMUM_ARTISTIC_DETAIL_COUNTS = {
+    "enemy": 35, "boss": 48, "npc": 30, "merchant": 30,
+}
 FAMILY_DIRECTORIES = {
     "enemy": "enemies",
     "boss": "bosses",
@@ -101,6 +104,14 @@ def synchronize(root: Path, batch_dir: Path) -> dict[str, int]:
             )
         if family in {"npc", "merchant"} and "Talk" not in clips:
             raise ValueError(f"{actor.get('id')}: dialogue Talk animation is missing.")
+        detail_count = int(actor.get("artistic_detail_count", 0))
+        finish_version = int(actor.get("artistic_finish_version", 0))
+        minimum_details = MINIMUM_ARTISTIC_DETAIL_COUNTS[family]
+        if detail_count < minimum_details or finish_version < 2:
+            raise ValueError(
+                f"{actor.get('id')}: final costume/signature detail acceptance failed; "
+                f"details={detail_count}/{minimum_details}; finishVersion={finish_version}."
+            )
 
         batch_relative = Path(str(actor.get("path", "")))
         if batch_relative.is_absolute() or ".." in batch_relative.parts:
