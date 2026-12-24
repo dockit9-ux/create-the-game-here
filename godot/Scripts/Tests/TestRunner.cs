@@ -7747,6 +7747,8 @@ public partial class TestRunner : Node
                 bool shopOpened = merchant is not null && merchant.Interact(player);
                 bool shopPresented = shopOpened &&
                     ShopService.Instance.IsOpen && GetTree().Paused;
+                if (shopOpened)
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 bool merchantRoutinePausesWhileTrading = shopOpened &&
                     merchant is not null && merchant.IsAmbientRoutinePaused &&
                     merchantRoutine is not null && !merchantRoutine.IsMoving;
