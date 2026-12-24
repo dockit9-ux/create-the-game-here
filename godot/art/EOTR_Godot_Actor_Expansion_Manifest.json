@@ -73,12 +73,12 @@
         "Facial_Surprise"
       ],
       "style": "slender",
-      "sha256": "2823a63029f595ff9bba0c64f3a1d27588a5c5c21c8b8ad084b88b851e286f40",
+      "sha256": "814b0f53d0e261c16ebf878a8843717b0ffd658f765dd634f597ca61b9ba889b",
       "source_batch_path": "Enemies/EOTR_Enemy_riftling.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_riftling.fbx",
-      "godot_bytes": 3946252,
-      "godot_sha256": "2823a63029f595ff9bba0c64f3a1d27588a5c5c21c8b8ad084b88b851e286f40",
-      "godot_git_blob_sha1": "8b2ee43c64c5955b479e737c07a590f87abdbfe4"
+      "godot_bytes": 3946044,
+      "godot_sha256": "814b0f53d0e261c16ebf878a8843717b0ffd658f765dd634f597ca61b9ba889b",
+      "godot_git_blob_sha1": "d89dd433c2b81ebb028bcb3242ad80124194efac"
     },
     {
       "id": "stalker",
@@ -126,12 +126,12 @@
         "Facial_Surprise"
       ],
       "style": "predator",
-      "sha256": "8dffe2a9f0235cd8e58f3a292d6b650d4e2e03a84954f4490433f08e378ff0aa",
+      "sha256": "2a8702ef9e2ec70367d4e0567ce61571b78000c89cd21ba511877819c375ba52",
       "source_batch_path": "Enemies/EOTR_Enemy_stalker.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_stalker.fbx",
-      "godot_bytes": 3950684,
-      "godot_sha256": "8dffe2a9f0235cd8e58f3a292d6b650d4e2e03a84954f4490433f08e378ff0aa",
-      "godot_git_blob_sha1": "28f0c60d346194b4718cf4f7cba29f25d85d2062"
+      "godot_bytes": 3949916,
+      "godot_sha256": "2a8702ef9e2ec70367d4e0567ce61571b78000c89cd21ba511877819c375ba52",
+      "godot_git_blob_sha1": "1929afb5d1c8ae8482c2b9190aabf76f9c0ff79a"
     },
     {
       "id": "brute",
@@ -179,12 +179,12 @@
         "Facial_Surprise"
       ],
       "style": "heavy",
-      "sha256": "37458b8f9bbd4f4da5efaf6a76280938d1d0362906d7a94f4239871f5dfcb1b4",
+      "sha256": "2ff9e734bb344bdaff51f2c6e8f4e6a65a986fd6c46c7f04709599b657803fd0",
       "source_batch_path": "Enemies/EOTR_Enemy_brute.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_brute.fbx",
-      "godot_bytes": 3945820,
-      "godot_sha256": "37458b8f9bbd4f4da5efaf6a76280938d1d0362906d7a94f4239871f5dfcb1b4",
-      "godot_git_blob_sha1": "d90f9d9485939890f06c2b69e3daf07d96daae53"
+      "godot_bytes": 3945932,
+      "godot_sha256": "2ff9e734bb344bdaff51f2c6e8f4e6a65a986fd6c46c7f04709599b657803fd0",
+      "godot_git_blob_sha1": "8477c67f3089207dc5e4ff61833f23e6d268f615"
     },
     {
       "id": "ranger",
@@ -232,12 +232,12 @@
         "Facial_Surprise"
       ],
       "style": "ranged",
-      "sha256": "948e0a3b6f1a2b7b56e64696bfb0be19693f92cb293d6b8933093ac08b7b63dd",
+      "sha256": "e4fd8589a830e54fc93c9085b58de77912ff6217358c4b5ff2fe0d11bb2bee22",
       "source_batch_path": "Enemies/EOTR_Enemy_ranger.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_ranger.fbx",
-      "godot_bytes": 3948428,
-      "godot_sha256": "948e0a3b6f1a2b7b56e64696bfb0be19693f92cb293d6b8933093ac08b7b63dd",
-      "godot_git_blob_sha1": "6382391c484bbceedcf690c161c662ed222c4a2f"
+      "godot_bytes": 3948876,
+      "godot_sha256": "e4fd8589a830e54fc93c9085b58de77912ff6217358c4b5ff2fe0d11bb2bee22",
+      "godot_git_blob_sha1": "304dfcd579506c7cc30f62856911da1cc93506f6"
     },
     {
       "id": "wraith",
@@ -285,12 +285,12 @@
         "Facial_Surprise"
       ],
       "style": "spectral",
-      "sha256": "56da2abb91a53341972a45861ee236720f971701aa4edddedbad194a2cd648dd",
+      "sha256": "cdd07fccd019dd5b43102acc27d0a0d821f77a7ff9240e6bed23c8ee0c191858",
       "source_batch_path": "Enemies/EOTR_Enemy_wraith.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_wraith.fbx",
-      "godot_bytes": 3948076,
-      "godot_sha256": "56da2abb91a53341972a45861ee236720f971701aa4edddedbad194a2cd648dd",
-      "godot_git_blob_sha1": "9e3651ea3f35f505bd4b9ff1aa7781c2aa9e3d31"
+      "godot_bytes": 3947916,
+      "godot_sha256": "cdd07fccd019dd5b43102acc27d0a0d821f77a7ff9240e6bed23c8ee0c191858",
+      "godot_git_blob_sha1": "8bf4312456752f374efcd4dc86c3412b704292f8"
     },
     {
       "id": "arcanist",
@@ -338,12 +338,12 @@
         "Facial_Surprise"
       ],
       "style": "caster",
-      "sha256": "733fa459c7d71db424f16aa4df2156f9bd72931ec160201fd325722e8ef79e4e",
+      "sha256": "496d975ef64915529af3b33b03812b34df47750c8f167ac237f49534cb434ffc",
       "source_batch_path": "Enemies/EOTR_Enemy_arcanist.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_arcanist.fbx",
-      "godot_bytes": 3958812,
-      "godot_sha256": "733fa459c7d71db424f16aa4df2156f9bd72931ec160201fd325722e8ef79e4e",
-      "godot_git_blob_sha1": "4d747aa273933427b4b32ed21fe28e624473b4b5"
+      "godot_bytes": 3958588,
+      "godot_sha256": "496d975ef64915529af3b33b03812b34df47750c8f167ac237f49534cb434ffc",
+      "godot_git_blob_sha1": "23ca0f083f1bd6ee4306f7388b0e29d4a26db5f4"
     },
     {
       "id": "skyrake",
@@ -391,12 +391,12 @@
         "Facial_Surprise"
       ],
       "style": "winged",
-      "sha256": "67911e7e50832aafddf0ddd35b15fe28e685aa44daf7340f14b4f5599bf020ab",
+      "sha256": "7971056e7c7d86d3ce86c90b14db829f1d317997be500e333a11651ed12068b6",
       "source_batch_path": "Enemies/EOTR_Enemy_skyrake.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_skyrake.fbx",
-      "godot_bytes": 3948636,
-      "godot_sha256": "67911e7e50832aafddf0ddd35b15fe28e685aa44daf7340f14b4f5599bf020ab",
-      "godot_git_blob_sha1": "81439336115700dfcc688a0373f68f1fca65589c"
+      "godot_bytes": 3949244,
+      "godot_sha256": "7971056e7c7d86d3ce86c90b14db829f1d317997be500e333a11651ed12068b6",
+      "godot_git_blob_sha1": "ddcd46f430c73518b13c90cec34a33fd41b67848"
     },
     {
       "id": "lurker",
@@ -444,12 +444,12 @@
         "Facial_Surprise"
       ],
       "style": "burrow",
-      "sha256": "ff71029b815b3fac2936dd54814b73d51bbbbecbe5c67fcc7a9ce1e4a21b6363",
+      "sha256": "a53953e33c3e90ae9c710c5a2cd46ad4629fe938d99d718b87cf3ee0111ad45b",
       "source_batch_path": "Enemies/EOTR_Enemy_lurker.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_lurker.fbx",
-      "godot_bytes": 3947836,
-      "godot_sha256": "ff71029b815b3fac2936dd54814b73d51bbbbecbe5c67fcc7a9ce1e4a21b6363",
-      "godot_git_blob_sha1": "f880bc0662be74c55e9d0d9d9419acb95a43db1e"
+      "godot_bytes": 3947612,
+      "godot_sha256": "a53953e33c3e90ae9c710c5a2cd46ad4629fe938d99d718b87cf3ee0111ad45b",
+      "godot_git_blob_sha1": "c0a379ab35e68e3c2819034b7c9970dfbc1daea1"
     },
     {
       "id": "elite_guard",
@@ -497,12 +497,12 @@
         "Facial_Surprise"
       ],
       "style": "armoured",
-      "sha256": "c7c5f72726242a44d42e5843058e6863823492543bf719130140ee58f44d0d4c",
+      "sha256": "9b531652bcf3272b567661a6cc5febbc4ad3bdbbbd68e62e477645a7feabe01d",
       "source_batch_path": "Enemies/EOTR_Enemy_elite_guard.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_elite_guard.fbx",
-      "godot_bytes": 3947244,
-      "godot_sha256": "c7c5f72726242a44d42e5843058e6863823492543bf719130140ee58f44d0d4c",
-      "godot_git_blob_sha1": "a98b64d0f34fbb00625618a29f7a8e9380ee02ec"
+      "godot_bytes": 3946636,
+      "godot_sha256": "9b531652bcf3272b567661a6cc5febbc4ad3bdbbbd68e62e477645a7feabe01d",
+      "godot_git_blob_sha1": "aa40e82c9fa0330a759e7cd263377436b2fb460d"
     },
     {
       "id": "rift_hunter",
@@ -550,12 +550,12 @@
         "Facial_Surprise"
       ],
       "style": "corrupted",
-      "sha256": "d3c72bafa5791e53b732d0742b9d5577902454f31fe9f00d2cafc7fe1a8bce61",
+      "sha256": "778d16978cc4935726280799ace9e2f0d3140fa091ce3ace55044b8f38704584",
       "source_batch_path": "Enemies/EOTR_Enemy_rift_hunter.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_rift_hunter.fbx",
-      "godot_bytes": 3945820,
-      "godot_sha256": "d3c72bafa5791e53b732d0742b9d5577902454f31fe9f00d2cafc7fe1a8bce61",
-      "godot_git_blob_sha1": "c67a8dd515b5cabce26aed31bd659210a4864de7"
+      "godot_bytes": 3945132,
+      "godot_sha256": "778d16978cc4935726280799ace9e2f0d3140fa091ce3ace55044b8f38704584",
+      "godot_git_blob_sha1": "06c962fbf12ced3f82b6d65fbd2ba0e4143be61f"
     },
     {
       "id": "boss.verdant_guardian",
@@ -606,12 +606,12 @@
         "Facial_Surprise"
       ],
       "style": "colossus",
-      "sha256": "9ac19a735fcc2eb9ba35cd403ff4db180eac17bac188bc3f14709411a1a0cf99",
+      "sha256": "fb20b725535481985a36f83df520e4f8da746a717be9a7a6c09fed0c95ffc17d",
       "source_batch_path": "Bosses/EOTR_Boss_boss_verdant_guardian.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_verdant_guardian.fbx",
-      "godot_bytes": 4541164,
-      "godot_sha256": "9ac19a735fcc2eb9ba35cd403ff4db180eac17bac188bc3f14709411a1a0cf99",
-      "godot_git_blob_sha1": "15152ecbfc83d96ca125f9897c98f454197a3df1"
+      "godot_bytes": 4540812,
+      "godot_sha256": "fb20b725535481985a36f83df520e4f8da746a717be9a7a6c09fed0c95ffc17d",
+      "godot_git_blob_sha1": "85b990a69bdbd69efecb4f84d0b4e70daf9f731c"
     },
     {
       "id": "boss.ember_tyrant",
@@ -662,12 +662,12 @@
         "Facial_Surprise"
       ],
       "style": "infernal",
-      "sha256": "97f6378c78b38f177283ce661d5bf9764106eb53accc71465a0fa27ad170c1c5",
+      "sha256": "a6230f6829e260fcf2210c3efbd8cb4df165a483049616fda7f0c7630697cb79",
       "source_batch_path": "Bosses/EOTR_Boss_boss_ember_tyrant.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_ember_tyrant.fbx",
-      "godot_bytes": 4541676,
-      "godot_sha256": "97f6378c78b38f177283ce661d5bf9764106eb53accc71465a0fa27ad170c1c5",
-      "godot_git_blob_sha1": "e4baaa7d0dff28c6061e0cdeaf447df63a11fca2"
+      "godot_bytes": 4541980,
+      "godot_sha256": "a6230f6829e260fcf2210c3efbd8cb4df165a483049616fda7f0c7630697cb79",
+      "godot_git_blob_sha1": "4735fa952a67319e14fc9a582a45867b56136bb2"
     },
     {
       "id": "boss.frost_warden",
@@ -718,12 +718,12 @@
         "Facial_Surprise"
       ],
       "style": "glacial",
-      "sha256": "445e95c019708cde9373bedcca23de56f916343985c899b8e83c442c12acaa08",
+      "sha256": "353731b7dc08e614ca9aa986e3cebc9f298c6a63a37cd6300ebfe51a432e37b2",
       "source_batch_path": "Bosses/EOTR_Boss_boss_frost_warden.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_frost_warden.fbx",
-      "godot_bytes": 4540940,
-      "godot_sha256": "445e95c019708cde9373bedcca23de56f916343985c899b8e83c442c12acaa08",
-      "godot_git_blob_sha1": "26c414e223a39298ecb1aa3e1c4c5ebde3421b30"
+      "godot_bytes": 4541068,
+      "godot_sha256": "353731b7dc08e614ca9aa986e3cebc9f298c6a63a37cd6300ebfe51a432e37b2",
+      "godot_git_blob_sha1": "64a4c407c68b662dccea0df05306810a9f90c495"
     },
     {
       "id": "boss.mire_oracle",
@@ -774,12 +774,12 @@
         "Facial_Surprise"
       ],
       "style": "oracle",
-      "sha256": "1fb92802101352ffb7e62e49abbfc66ed9ce8ffa7ad2f949330757a042cb97a6",
+      "sha256": "0943d89e5b80e5e12007ac48586c0b4ecf31352f560a94943e40608b4f5e432e",
       "source_batch_path": "Bosses/EOTR_Boss_boss_mire_oracle.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_mire_oracle.fbx",
-      "godot_bytes": 4558140,
-      "godot_sha256": "1fb92802101352ffb7e62e49abbfc66ed9ce8ffa7ad2f949330757a042cb97a6",
-      "godot_git_blob_sha1": "c710d6b1d700790814068af5bead9db65f602e34"
+      "godot_bytes": 4558588,
+      "godot_sha256": "0943d89e5b80e5e12007ac48586c0b4ecf31352f560a94943e40608b4f5e432e",
+      "godot_git_blob_sha1": "8f6e215cc7962e184e109f77ecfa74ba034158eb"
     },
     {
       "id": "boss.rift_sovereign",
@@ -830,12 +830,12 @@
         "Facial_Surprise"
       ],
       "style": "sovereign",
-      "sha256": "c910c050b14165dc519254b3cb852e7c8906aed7ae657634c946ac136cd41fba",
+      "sha256": "43882840d1049b2ff827ab6cd408c4a21e09f94e1873053223d33a8f56b0a485",
       "source_batch_path": "Bosses/EOTR_Boss_boss_rift_sovereign.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_rift_sovereign.fbx",
-      "godot_bytes": 4539916,
-      "godot_sha256": "c910c050b14165dc519254b3cb852e7c8906aed7ae657634c946ac136cd41fba",
-      "godot_git_blob_sha1": "304bc021d00f62be6cdc66dfe93f0e9892800e09"
+      "godot_bytes": 4540348,
+      "godot_sha256": "43882840d1049b2ff827ab6cd408c4a21e09f94e1873053223d33a8f56b0a485",
+      "godot_git_blob_sha1": "ed3d19fb1ca4c232fc7f68785fd51ee675d7586b"
     },
     {
       "id": "npc.mira",
@@ -875,12 +875,12 @@
         "Facial_Surprise"
       ],
       "style": "keeper",
-      "sha256": "6fb35faa2bb1e16b2ae9f9f198a462b4fe159e7b5014340e7f3e26d2467ad78c",
+      "sha256": "0c1963a3b8f62402d3d2f5c86f3490860c77617e08c6f68e0f6ca564378e35d0",
       "source_batch_path": "NPCs/EOTR_Npc_npc_mira.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_mira.fbx",
-      "godot_bytes": 2565516,
-      "godot_sha256": "6fb35faa2bb1e16b2ae9f9f198a462b4fe159e7b5014340e7f3e26d2467ad78c",
-      "godot_git_blob_sha1": "a0c81080441a71fb4b43a324792805b8a0ec555c"
+      "godot_bytes": 2565404,
+      "godot_sha256": "0c1963a3b8f62402d3d2f5c86f3490860c77617e08c6f68e0f6ca564378e35d0",
+      "godot_git_blob_sha1": "2f55febe073aedb006e382d74c9b30d96c82518c"
     },
     {
       "id": "npc.rami",
@@ -920,12 +920,12 @@
         "Facial_Surprise"
       ],
       "style": "hunter",
-      "sha256": "e74f80f4503ac2ee207c9abaf3a9e1f7490e5be79e480e2ec150a701b704351c",
+      "sha256": "477c0e5123656635cf13dcaefff831488f997e7fb09af44be8938252276a10f1",
       "source_batch_path": "NPCs/EOTR_Npc_npc_rami.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_rami.fbx",
-      "godot_bytes": 2537756,
-      "godot_sha256": "e74f80f4503ac2ee207c9abaf3a9e1f7490e5be79e480e2ec150a701b704351c",
-      "godot_git_blob_sha1": "14bad03205160a3f065ec7ef77f2eef765bedd6e"
+      "godot_bytes": 2537724,
+      "godot_sha256": "477c0e5123656635cf13dcaefff831488f997e7fb09af44be8938252276a10f1",
+      "godot_git_blob_sha1": "295d7667b4ae3cd74591c71809aa1ce8d752ba2c"
     },
     {
       "id": "npc.sahar",
@@ -965,12 +965,12 @@
         "Facial_Surprise"
       ],
       "style": "scholar",
-      "sha256": "a5bdf9433e36fafd6700b0243536d917b97b996df378562b6403f3be246f1b38",
+      "sha256": "31ac0e1fdb82ddb846a9e6b7d0e9e28925d70f07b05ca624e09a65e511feb041",
       "source_batch_path": "NPCs/EOTR_Npc_npc_sahar.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_sahar.fbx",
-      "godot_bytes": 2570668,
-      "godot_sha256": "a5bdf9433e36fafd6700b0243536d917b97b996df378562b6403f3be246f1b38",
-      "godot_git_blob_sha1": "2d1882aec18f0f10b3a212d139953ae9074a9b08"
+      "godot_bytes": 2570716,
+      "godot_sha256": "31ac0e1fdb82ddb846a9e6b7d0e9e28925d70f07b05ca624e09a65e511feb041",
+      "godot_git_blob_sha1": "9e53147f8c51e5479ced287f9d87f71a5b678360"
     },
     {
       "id": "npc.nabil",
@@ -1010,12 +1010,12 @@
         "Facial_Surprise"
       ],
       "style": "cartographer",
-      "sha256": "a3f14600377a2a288869e76a585b72a5e544cc854b4d9f31185dd883dffb8e50",
+      "sha256": "94d97906890cabffec1f305664a3421857bf0a72b3669ce94078f351577e5bce",
       "source_batch_path": "NPCs/EOTR_Npc_npc_nabil.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_nabil.fbx",
-      "godot_bytes": 2539084,
-      "godot_sha256": "a3f14600377a2a288869e76a585b72a5e544cc854b4d9f31185dd883dffb8e50",
-      "godot_git_blob_sha1": "bb5523e2a4ed60ba50858d2a4a42a6cbdc91cfcf"
+      "godot_bytes": 2538844,
+      "godot_sha256": "94d97906890cabffec1f305664a3421857bf0a72b3669ce94078f351577e5bce",
+      "godot_git_blob_sha1": "11cb5e5c1a8b412d297fb1a8ab8bc07f013ccd78"
     },
     {
       "id": "npc.ember.marek",
@@ -1055,12 +1055,12 @@
         "Facial_Surprise"
       ],
       "style": "blacksmith",
-      "sha256": "0d3833d6001b8ddf76e50cc82d3b278125c9116ff616f6b9bfa22a044112cecc",
+      "sha256": "6a8bdf8271a7f6b23c7b501fa3ddffeba6412f01816c45bd8cad5dbf1ef28bbe",
       "source_batch_path": "NPCs/EOTR_Npc_npc_ember_marek.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_ember_marek.fbx",
-      "godot_bytes": 2549820,
-      "godot_sha256": "0d3833d6001b8ddf76e50cc82d3b278125c9116ff616f6b9bfa22a044112cecc",
-      "godot_git_blob_sha1": "08fffa522f2fe7c4fb753a1d7c9feda80718f392"
+      "godot_bytes": 2550444,
+      "godot_sha256": "6a8bdf8271a7f6b23c7b501fa3ddffeba6412f01816c45bd8cad5dbf1ef28bbe",
+      "godot_git_blob_sha1": "70fb7db1d119c5aaa8540d263534a7f7ccd60bdb"
     },
     {
       "id": "npc.frost.eira",
@@ -1100,12 +1100,12 @@
         "Facial_Surprise"
       ],
       "style": "watcher",
-      "sha256": "deceaa0e16d91d1dfc9d2ccf0f8a424d1ef0f473111e4dac986f7d13cd002404",
+      "sha256": "1088bb2308b236865943945b8ec8e78517632d91785c19010650e604cf52cf65",
       "source_batch_path": "NPCs/EOTR_Npc_npc_frost_eira.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_frost_eira.fbx",
-      "godot_bytes": 2566748,
-      "godot_sha256": "deceaa0e16d91d1dfc9d2ccf0f8a424d1ef0f473111e4dac986f7d13cd002404",
-      "godot_git_blob_sha1": "f00796d2d80085f0bb2293eebd21ec64f20747e3"
+      "godot_bytes": 2566700,
+      "godot_sha256": "1088bb2308b236865943945b8ec8e78517632d91785c19010650e604cf52cf65",
+      "godot_git_blob_sha1": "2ca6c969d3c8b24bffa8e7e1979b83a9375462fa"
     },
     {
       "id": "npc.mire.salim",
@@ -1145,12 +1145,12 @@
         "Facial_Surprise"
       ],
       "style": "ferryman",
-      "sha256": "4eeb26f21ea6b9a627fb8e013ce6c078584ad78cb3f1ee6ef1831f19743619c2",
+      "sha256": "8c05d21214c83bef325fdd14f65be3e2649120c99c07e87563c45f309a340ba7",
       "source_batch_path": "NPCs/EOTR_Npc_npc_mire_salim.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_mire_salim.fbx",
-      "godot_bytes": 2542380,
-      "godot_sha256": "4eeb26f21ea6b9a627fb8e013ce6c078584ad78cb3f1ee6ef1831f19743619c2",
-      "godot_git_blob_sha1": "c8561c45ed790cc7919b092c83e344e6f329b3e3"
+      "godot_bytes": 2542524,
+      "godot_sha256": "8c05d21214c83bef325fdd14f65be3e2649120c99c07e87563c45f309a340ba7",
+      "godot_git_blob_sha1": "be7fc24516281639ed20ffac9f154e2d4a79aac0"
     },
     {
       "id": "npc.citadel.veyra",
@@ -1190,12 +1190,12 @@
         "Facial_Surprise"
       ],
       "style": "keeper",
-      "sha256": "f6435a8bd7036e72187deccf3c1a6100f772fa851dcdee44edb246e5271e176a",
+      "sha256": "09c14129cb580b75a377f81ceb77d6205e38b3b3edb58bc44e1590dfddc8d3a0",
       "source_batch_path": "NPCs/EOTR_Npc_npc_citadel_veyra.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_citadel_veyra.fbx",
-      "godot_bytes": 2565852,
-      "godot_sha256": "f6435a8bd7036e72187deccf3c1a6100f772fa851dcdee44edb246e5271e176a",
-      "godot_git_blob_sha1": "56ab0b6626e7e68c25fc0865f6be07a41315bc90"
+      "godot_bytes": 2565452,
+      "godot_sha256": "09c14129cb580b75a377f81ceb77d6205e38b3b3edb58bc44e1590dfddc8d3a0",
+      "godot_git_blob_sha1": "620c9a42cc97d5eb07db5aae9ea2d40281f368fa"
     },
     {
       "id": "npc.verdant.alen",
@@ -1235,12 +1235,12 @@
         "Facial_Surprise"
       ],
       "style": "herbalist",
-      "sha256": "d2afdd8e60eb538c461f0d0391e91d926537bbb5452a90e391ab788130c0f9f3",
+      "sha256": "88a3528c9204928a28c78a310ca41c90ebeda99d4baec9733713d806a49f1c06",
       "source_batch_path": "NPCs/EOTR_Npc_npc_verdant_alen.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_verdant_alen.fbx",
-      "godot_bytes": 2546684,
-      "godot_sha256": "d2afdd8e60eb538c461f0d0391e91d926537bbb5452a90e391ab788130c0f9f3",
-      "godot_git_blob_sha1": "dd6105175e77f79fbc4aabf027619dbddbcbf078"
+      "godot_bytes": 2546812,
+      "godot_sha256": "88a3528c9204928a28c78a310ca41c90ebeda99d4baec9733713d806a49f1c06",
+      "godot_git_blob_sha1": "786f2cd0f751f27965d65c5739f0a33357d19ffb"
     },
     {
       "id": "npc.ember.baran",
@@ -1280,12 +1280,12 @@
         "Facial_Surprise"
       ],
       "style": "potter",
-      "sha256": "241028db09e63961742611fada01b4ffca3c782ff566aa041291a82414e42dbc",
+      "sha256": "d68a3cb310eef3b3ec24bded13b7532342d12dba01a9d703611845fec2b5d693",
       "source_batch_path": "NPCs/EOTR_Npc_npc_ember_baran.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_ember_baran.fbx",
-      "godot_bytes": 2549644,
-      "godot_sha256": "241028db09e63961742611fada01b4ffca3c782ff566aa041291a82414e42dbc",
-      "godot_git_blob_sha1": "33aa710a2909cebdec82b253b19342ffe169dd5d"
+      "godot_bytes": 2549500,
+      "godot_sha256": "d68a3cb310eef3b3ec24bded13b7532342d12dba01a9d703611845fec2b5d693",
+      "godot_git_blob_sha1": "06e9d54f52e59163befdee4e0a966e8d33468dda"
     },
     {
       "id": "npc.frost.helia",
@@ -1325,12 +1325,12 @@
         "Facial_Surprise"
       ],
       "style": "weaver",
-      "sha256": "be33e36307f4d5249e8b46b30cf53600e5bff20d1bdcb43fb8d4765a5d560acc",
+      "sha256": "b92a7f40e1a7e323412069c1353ebc8bab2624fd0e560243367895b2f0526843",
       "source_batch_path": "NPCs/EOTR_Npc_npc_frost_helia.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_frost_helia.fbx",
-      "godot_bytes": 2546748,
-      "godot_sha256": "be33e36307f4d5249e8b46b30cf53600e5bff20d1bdcb43fb8d4765a5d560acc",
-      "godot_git_blob_sha1": "b1aee38ca3c362d0f7f99e410bcbdf5f185995a3"
+      "godot_bytes": 2546828,
+      "godot_sha256": "b92a7f40e1a7e323412069c1353ebc8bab2624fd0e560243367895b2f0526843",
+      "godot_git_blob_sha1": "694c04ad58d68d932e0c60354d778749d6233d71"
     },
     {
       "id": "npc.mire.sada",
@@ -1370,12 +1370,12 @@
         "Facial_Surprise"
       ],
       "style": "lantern",
-      "sha256": "d7a44054ec9a0c05e7cae483b0d302978830644ccde8bb2723273d62996d9551",
+      "sha256": "2467ed5e8b4c4b733ce024dcd861f8486a7c53feeff3464ef3695e391f515288",
       "source_batch_path": "NPCs/EOTR_Npc_npc_mire_sada.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_mire_sada.fbx",
-      "godot_bytes": 2547564,
-      "godot_sha256": "d7a44054ec9a0c05e7cae483b0d302978830644ccde8bb2723273d62996d9551",
-      "godot_git_blob_sha1": "cdbaba1a511fe45e403dead84b4eb77a20b6285e"
+      "godot_bytes": 2546956,
+      "godot_sha256": "2467ed5e8b4c4b733ce024dcd861f8486a7c53feeff3464ef3695e391f515288",
+      "godot_git_blob_sha1": "7d74a4549270bbbff6264d0a58d4b63eb5634680"
     },
     {
       "id": "npc.citadel.orin",
@@ -1415,12 +1415,12 @@
         "Facial_Surprise"
       ],
       "style": "scribe",
-      "sha256": "34803fe2032cb2227958b009a350371c9bd96ec488897a3ce52b0670ed345b0b",
+      "sha256": "b7006e170f7878d334d1f0a2d0e203060f0e2f85d2b62c427fb113a8d89cf3eb",
       "source_batch_path": "NPCs/EOTR_Npc_npc_citadel_orin.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_citadel_orin.fbx",
-      "godot_bytes": 2580988,
-      "godot_sha256": "34803fe2032cb2227958b009a350371c9bd96ec488897a3ce52b0670ed345b0b",
-      "godot_git_blob_sha1": "cca0fe28ddd46c06bade817b070ef54d446dcfef"
+      "godot_bytes": 2580604,
+      "godot_sha256": "b7006e170f7878d334d1f0a2d0e203060f0e2f85d2b62c427fb113a8d89cf3eb",
+      "godot_git_blob_sha1": "83ddff33e32ca4f8865af2224646f22921ebf6b2"
     },
     {
       "id": "merchant.verdant.lina",
@@ -1463,12 +1463,12 @@
         "Facial_Surprise"
       ],
       "style": "herbalist",
-      "sha256": "0fb42a862f1b53903f73da285a2e7889275a9fea2e1b773f81b3ca0219818a7a",
+      "sha256": "d12d3abcd6547f2d89b5a71aab250e15747a27793984a5bb6d5174d65f132f5a",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
-      "godot_bytes": 3114604,
-      "godot_sha256": "0fb42a862f1b53903f73da285a2e7889275a9fea2e1b773f81b3ca0219818a7a",
-      "godot_git_blob_sha1": "d487dc40c098ec9db0961375b8ff8e83493e885a"
+      "godot_bytes": 3114348,
+      "godot_sha256": "d12d3abcd6547f2d89b5a71aab250e15747a27793984a5bb6d5174d65f132f5a",
+      "godot_git_blob_sha1": "d892240cb9df40f7910d019e5fb56d8f8d1f5e1f"
     },
     {
       "id": "merchant.ember.tarek",
@@ -1511,12 +1511,12 @@
         "Facial_Surprise"
       ],
       "style": "blacksmith",
-      "sha256": "987c5c74475caa6a60d07f062dcefb86d35e4669b0f37b52d3f64f8224f7f90c",
+      "sha256": "1c497e7446690f6d1988e9195705bec89293ff79a27174fc92c86f381c321d32",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
-      "godot_bytes": 3116940,
-      "godot_sha256": "987c5c74475caa6a60d07f062dcefb86d35e4669b0f37b52d3f64f8224f7f90c",
-      "godot_git_blob_sha1": "60232b1714130bc20365c6b26b0782fbb6bb8162"
+      "godot_bytes": 3117772,
+      "godot_sha256": "1c497e7446690f6d1988e9195705bec89293ff79a27174fc92c86f381c321d32",
+      "godot_git_blob_sha1": "f33c0d11dac7e006962b485d70e1d90d151058fd"
     },
     {
       "id": "merchant.frost.edda",
@@ -1559,12 +1559,12 @@
         "Facial_Surprise"
       ],
       "style": "trader",
-      "sha256": "adbd7842daa80a4f2cfce04aa3e115d3050a7fa2a1f02f78da1453b5382dcaf0",
+      "sha256": "c25ffb8736456ce767112ddcf36d1de0ea00052125a0bfb33a81dba21208559d",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_frost_edda.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_frost_edda.fbx",
-      "godot_bytes": 3103292,
-      "godot_sha256": "adbd7842daa80a4f2cfce04aa3e115d3050a7fa2a1f02f78da1453b5382dcaf0",
-      "godot_git_blob_sha1": "ed4284a1a605ed02f32245518fb2275b466d36f1"
+      "godot_bytes": 3103836,
+      "godot_sha256": "c25ffb8736456ce767112ddcf36d1de0ea00052125a0bfb33a81dba21208559d",
+      "godot_git_blob_sha1": "4fcbf15a3bf594521cb90151240ba630381eb068"
     },
     {
       "id": "merchant.mire.nour",
@@ -1607,12 +1607,12 @@
         "Facial_Surprise"
       ],
       "style": "herbalist",
-      "sha256": "84832103393fa8f7b2a4212803001b9a1113633c4e2a97a212dc0dd887a25f85",
+      "sha256": "d326c24ff5f1988b89ec370a3ae68f4066d3534d5a430c90832a130821670800",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_mire_nour.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_mire_nour.fbx",
-      "godot_bytes": 3114956,
-      "godot_sha256": "84832103393fa8f7b2a4212803001b9a1113633c4e2a97a212dc0dd887a25f85",
-      "godot_git_blob_sha1": "3393e76ef88d4a06c9d6dbbcc8068d5583ddf44b"
+      "godot_bytes": 3114860,
+      "godot_sha256": "d326c24ff5f1988b89ec370a3ae68f4066d3534d5a430c90832a130821670800",
+      "godot_git_blob_sha1": "7862676c04f0d9b1a3ca57eb0a75d999de0a7374"
     },
     {
       "id": "merchant.citadel.khal",
@@ -1655,12 +1655,12 @@
         "Facial_Surprise"
       ],
       "style": "blacksmith",
-      "sha256": "fde572943bbb5a068e727be456de8b050278967ed15e77cb76bd80c0f5f815e7",
+      "sha256": "b695c44d0860d159115663831b173d3713ab079f4d349f1a38febce79422c882",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
-      "godot_bytes": 3118188,
-      "godot_sha256": "fde572943bbb5a068e727be456de8b050278967ed15e77cb76bd80c0f5f815e7",
-      "godot_git_blob_sha1": "dc13f7d28396946a5d4f815cf5288b1de9cb3b7e"
+      "godot_bytes": 3118156,
+      "godot_sha256": "b695c44d0860d159115663831b173d3713ab079f4d349f1a38febce79422c882",
+      "godot_git_blob_sha1": "8d6719b13244365c25d7cfe7b8addc9f69b2d237"
     }
   ]
 }

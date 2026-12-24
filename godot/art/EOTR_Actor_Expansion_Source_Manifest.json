@@ -58,7 +58,7 @@
         "Facial_Surprise"
       ],
       "style": "slender",
-      "sha256": "2823a63029f595ff9bba0c64f3a1d27588a5c5c21c8b8ad084b88b851e286f40",
+      "sha256": "814b0f53d0e261c16ebf878a8843717b0ffd658f765dd634f597ca61b9ba889b",
       "source_batch_path": "Enemies/EOTR_Enemy_riftling.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_riftling.fbx"
     },
@@ -108,7 +108,7 @@
         "Facial_Surprise"
       ],
       "style": "predator",
-      "sha256": "8dffe2a9f0235cd8e58f3a292d6b650d4e2e03a84954f4490433f08e378ff0aa",
+      "sha256": "2a8702ef9e2ec70367d4e0567ce61571b78000c89cd21ba511877819c375ba52",
       "source_batch_path": "Enemies/EOTR_Enemy_stalker.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_stalker.fbx"
     },
@@ -158,7 +158,7 @@
         "Facial_Surprise"
       ],
       "style": "heavy",
-      "sha256": "37458b8f9bbd4f4da5efaf6a76280938d1d0362906d7a94f4239871f5dfcb1b4",
+      "sha256": "2ff9e734bb344bdaff51f2c6e8f4e6a65a986fd6c46c7f04709599b657803fd0",
       "source_batch_path": "Enemies/EOTR_Enemy_brute.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_brute.fbx"
     },
@@ -208,7 +208,7 @@
         "Facial_Surprise"
       ],
       "style": "ranged",
-      "sha256": "948e0a3b6f1a2b7b56e64696bfb0be19693f92cb293d6b8933093ac08b7b63dd",
+      "sha256": "e4fd8589a830e54fc93c9085b58de77912ff6217358c4b5ff2fe0d11bb2bee22",
       "source_batch_path": "Enemies/EOTR_Enemy_ranger.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_ranger.fbx"
     },
@@ -258,7 +258,7 @@
         "Facial_Surprise"
       ],
       "style": "spectral",
-      "sha256": "56da2abb91a53341972a45861ee236720f971701aa4edddedbad194a2cd648dd",
+      "sha256": "cdd07fccd019dd5b43102acc27d0a0d821f77a7ff9240e6bed23c8ee0c191858",
       "source_batch_path": "Enemies/EOTR_Enemy_wraith.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_wraith.fbx"
     },
@@ -308,7 +308,7 @@
         "Facial_Surprise"
       ],
       "style": "caster",
-      "sha256": "733fa459c7d71db424f16aa4df2156f9bd72931ec160201fd325722e8ef79e4e",
+      "sha256": "496d975ef64915529af3b33b03812b34df47750c8f167ac237f49534cb434ffc",
       "source_batch_path": "Enemies/EOTR_Enemy_arcanist.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_arcanist.fbx"
     },
@@ -358,7 +358,7 @@
         "Facial_Surprise"
       ],
       "style": "winged",
-      "sha256": "67911e7e50832aafddf0ddd35b15fe28e685aa44daf7340f14b4f5599bf020ab",
+      "sha256": "7971056e7c7d86d3ce86c90b14db829f1d317997be500e333a11651ed12068b6",
       "source_batch_path": "Enemies/EOTR_Enemy_skyrake.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_skyrake.fbx"
     },
@@ -408,7 +408,7 @@
         "Facial_Surprise"
       ],
       "style": "burrow",
-      "sha256": "ff71029b815b3fac2936dd54814b73d51bbbbecbe5c67fcc7a9ce1e4a21b6363",
+      "sha256": "a53953e33c3e90ae9c710c5a2cd46ad4629fe938d99d718b87cf3ee0111ad45b",
       "source_batch_path": "Enemies/EOTR_Enemy_lurker.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_lurker.fbx"
     },
@@ -458,7 +458,7 @@
         "Facial_Surprise"
       ],
       "style": "armoured",
-      "sha256": "c7c5f72726242a44d42e5843058e6863823492543bf719130140ee58f44d0d4c",
+      "sha256": "9b531652bcf3272b567661a6cc5febbc4ad3bdbbbd68e62e477645a7feabe01d",
       "source_batch_path": "Enemies/EOTR_Enemy_elite_guard.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_elite_guard.fbx"
     },
@@ -508,7 +508,7 @@
         "Facial_Surprise"
       ],
       "style": "corrupted",
-      "sha256": "d3c72bafa5791e53b732d0742b9d5577902454f31fe9f00d2cafc7fe1a8bce61",
+      "sha256": "778d16978cc4935726280799ace9e2f0d3140fa091ce3ace55044b8f38704584",
       "source_batch_path": "Enemies/EOTR_Enemy_rift_hunter.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_rift_hunter.fbx"
     },
@@ -561,7 +561,7 @@
         "Facial_Surprise"
       ],
       "style": "colossus",
-      "sha256": "9ac19a735fcc2eb9ba35cd403ff4db180eac17bac188bc3f14709411a1a0cf99",
+      "sha256": "fb20b725535481985a36f83df520e4f8da746a717be9a7a6c09fed0c95ffc17d",
       "source_batch_path": "Bosses/EOTR_Boss_boss_verdant_guardian.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_verdant_guardian.fbx"
     },
@@ -614,7 +614,7 @@
         "Facial_Surprise"
       ],
       "style": "infernal",
-      "sha256": "97f6378c78b38f177283ce661d5bf9764106eb53accc71465a0fa27ad170c1c5",
+      "sha256": "a6230f6829e260fcf2210c3efbd8cb4df165a483049616fda7f0c7630697cb79",
       "source_batch_path": "Bosses/EOTR_Boss_boss_ember_tyrant.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_ember_tyrant.fbx"
     },
@@ -667,7 +667,7 @@
         "Facial_Surprise"
       ],
       "style": "glacial",
-      "sha256": "445e95c019708cde9373bedcca23de56f916343985c899b8e83c442c12acaa08",
+      "sha256": "353731b7dc08e614ca9aa986e3cebc9f298c6a63a37cd6300ebfe51a432e37b2",
       "source_batch_path": "Bosses/EOTR_Boss_boss_frost_warden.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_frost_warden.fbx"
     },
@@ -720,7 +720,7 @@
         "Facial_Surprise"
       ],
       "style": "oracle",
-      "sha256": "1fb92802101352ffb7e62e49abbfc66ed9ce8ffa7ad2f949330757a042cb97a6",
+      "sha256": "0943d89e5b80e5e12007ac48586c0b4ecf31352f560a94943e40608b4f5e432e",
       "source_batch_path": "Bosses/EOTR_Boss_boss_mire_oracle.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_mire_oracle.fbx"
     },
@@ -773,7 +773,7 @@
         "Facial_Surprise"
       ],
       "style": "sovereign",
-      "sha256": "c910c050b14165dc519254b3cb852e7c8906aed7ae657634c946ac136cd41fba",
+      "sha256": "43882840d1049b2ff827ab6cd408c4a21e09f94e1873053223d33a8f56b0a485",
       "source_batch_path": "Bosses/EOTR_Boss_boss_rift_sovereign.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_rift_sovereign.fbx"
     },
@@ -815,7 +815,7 @@
         "Facial_Surprise"
       ],
       "style": "keeper",
-      "sha256": "6fb35faa2bb1e16b2ae9f9f198a462b4fe159e7b5014340e7f3e26d2467ad78c",
+      "sha256": "0c1963a3b8f62402d3d2f5c86f3490860c77617e08c6f68e0f6ca564378e35d0",
       "source_batch_path": "NPCs/EOTR_Npc_npc_mira.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_mira.fbx"
     },
@@ -857,7 +857,7 @@
         "Facial_Surprise"
       ],
       "style": "hunter",
-      "sha256": "e74f80f4503ac2ee207c9abaf3a9e1f7490e5be79e480e2ec150a701b704351c",
+      "sha256": "477c0e5123656635cf13dcaefff831488f997e7fb09af44be8938252276a10f1",
       "source_batch_path": "NPCs/EOTR_Npc_npc_rami.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_rami.fbx"
     },
@@ -899,7 +899,7 @@
         "Facial_Surprise"
       ],
       "style": "scholar",
-      "sha256": "a5bdf9433e36fafd6700b0243536d917b97b996df378562b6403f3be246f1b38",
+      "sha256": "31ac0e1fdb82ddb846a9e6b7d0e9e28925d70f07b05ca624e09a65e511feb041",
       "source_batch_path": "NPCs/EOTR_Npc_npc_sahar.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_sahar.fbx"
     },
@@ -941,7 +941,7 @@
         "Facial_Surprise"
       ],
       "style": "cartographer",
-      "sha256": "a3f14600377a2a288869e76a585b72a5e544cc854b4d9f31185dd883dffb8e50",
+      "sha256": "94d97906890cabffec1f305664a3421857bf0a72b3669ce94078f351577e5bce",
       "source_batch_path": "NPCs/EOTR_Npc_npc_nabil.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_nabil.fbx"
     },
@@ -983,7 +983,7 @@
         "Facial_Surprise"
       ],
       "style": "blacksmith",
-      "sha256": "0d3833d6001b8ddf76e50cc82d3b278125c9116ff616f6b9bfa22a044112cecc",
+      "sha256": "6a8bdf8271a7f6b23c7b501fa3ddffeba6412f01816c45bd8cad5dbf1ef28bbe",
       "source_batch_path": "NPCs/EOTR_Npc_npc_ember_marek.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_ember_marek.fbx"
     },
@@ -1025,7 +1025,7 @@
         "Facial_Surprise"
       ],
       "style": "watcher",
-      "sha256": "deceaa0e16d91d1dfc9d2ccf0f8a424d1ef0f473111e4dac986f7d13cd002404",
+      "sha256": "1088bb2308b236865943945b8ec8e78517632d91785c19010650e604cf52cf65",
       "source_batch_path": "NPCs/EOTR_Npc_npc_frost_eira.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_frost_eira.fbx"
     },
@@ -1067,7 +1067,7 @@
         "Facial_Surprise"
       ],
       "style": "ferryman",
-      "sha256": "4eeb26f21ea6b9a627fb8e013ce6c078584ad78cb3f1ee6ef1831f19743619c2",
+      "sha256": "8c05d21214c83bef325fdd14f65be3e2649120c99c07e87563c45f309a340ba7",
       "source_batch_path": "NPCs/EOTR_Npc_npc_mire_salim.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_mire_salim.fbx"
     },
@@ -1109,7 +1109,7 @@
         "Facial_Surprise"
       ],
       "style": "keeper",
-      "sha256": "f6435a8bd7036e72187deccf3c1a6100f772fa851dcdee44edb246e5271e176a",
+      "sha256": "09c14129cb580b75a377f81ceb77d6205e38b3b3edb58bc44e1590dfddc8d3a0",
       "source_batch_path": "NPCs/EOTR_Npc_npc_citadel_veyra.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_citadel_veyra.fbx"
     },
@@ -1151,7 +1151,7 @@
         "Facial_Surprise"
       ],
       "style": "herbalist",
-      "sha256": "d2afdd8e60eb538c461f0d0391e91d926537bbb5452a90e391ab788130c0f9f3",
+      "sha256": "88a3528c9204928a28c78a310ca41c90ebeda99d4baec9733713d806a49f1c06",
       "source_batch_path": "NPCs/EOTR_Npc_npc_verdant_alen.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_verdant_alen.fbx"
     },
@@ -1193,7 +1193,7 @@
         "Facial_Surprise"
       ],
       "style": "potter",
-      "sha256": "241028db09e63961742611fada01b4ffca3c782ff566aa041291a82414e42dbc",
+      "sha256": "d68a3cb310eef3b3ec24bded13b7532342d12dba01a9d703611845fec2b5d693",
       "source_batch_path": "NPCs/EOTR_Npc_npc_ember_baran.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_ember_baran.fbx"
     },
@@ -1235,7 +1235,7 @@
         "Facial_Surprise"
       ],
       "style": "weaver",
-      "sha256": "be33e36307f4d5249e8b46b30cf53600e5bff20d1bdcb43fb8d4765a5d560acc",
+      "sha256": "b92a7f40e1a7e323412069c1353ebc8bab2624fd0e560243367895b2f0526843",
       "source_batch_path": "NPCs/EOTR_Npc_npc_frost_helia.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_frost_helia.fbx"
     },
@@ -1277,7 +1277,7 @@
         "Facial_Surprise"
       ],
       "style": "lantern",
-      "sha256": "d7a44054ec9a0c05e7cae483b0d302978830644ccde8bb2723273d62996d9551",
+      "sha256": "2467ed5e8b4c4b733ce024dcd861f8486a7c53feeff3464ef3695e391f515288",
       "source_batch_path": "NPCs/EOTR_Npc_npc_mire_sada.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_mire_sada.fbx"
     },
@@ -1319,7 +1319,7 @@
         "Facial_Surprise"
       ],
       "style": "scribe",
-      "sha256": "34803fe2032cb2227958b009a350371c9bd96ec488897a3ce52b0670ed345b0b",
+      "sha256": "b7006e170f7878d334d1f0a2d0e203060f0e2f85d2b62c427fb113a8d89cf3eb",
       "source_batch_path": "NPCs/EOTR_Npc_npc_citadel_orin.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_citadel_orin.fbx"
     },
@@ -1364,7 +1364,7 @@
         "Facial_Surprise"
       ],
       "style": "herbalist",
-      "sha256": "0fb42a862f1b53903f73da285a2e7889275a9fea2e1b773f81b3ca0219818a7a",
+      "sha256": "d12d3abcd6547f2d89b5a71aab250e15747a27793984a5bb6d5174d65f132f5a",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_verdant_lina.fbx"
     },
@@ -1409,7 +1409,7 @@
         "Facial_Surprise"
       ],
       "style": "blacksmith",
-      "sha256": "987c5c74475caa6a60d07f062dcefb86d35e4669b0f37b52d3f64f8224f7f90c",
+      "sha256": "1c497e7446690f6d1988e9195705bec89293ff79a27174fc92c86f381c321d32",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_ember_tarek.fbx"
     },
@@ -1454,7 +1454,7 @@
         "Facial_Surprise"
       ],
       "style": "trader",
-      "sha256": "adbd7842daa80a4f2cfce04aa3e115d3050a7fa2a1f02f78da1453b5382dcaf0",
+      "sha256": "c25ffb8736456ce767112ddcf36d1de0ea00052125a0bfb33a81dba21208559d",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_frost_edda.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_frost_edda.fbx"
     },
@@ -1499,7 +1499,7 @@
         "Facial_Surprise"
       ],
       "style": "herbalist",
-      "sha256": "84832103393fa8f7b2a4212803001b9a1113633c4e2a97a212dc0dd887a25f85",
+      "sha256": "d326c24ff5f1988b89ec370a3ae68f4066d3534d5a430c90832a130821670800",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_mire_nour.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_mire_nour.fbx"
     },
@@ -1544,14 +1544,14 @@
         "Facial_Surprise"
       ],
       "style": "blacksmith",
-      "sha256": "fde572943bbb5a068e727be456de8b050278967ed15e77cb76bd80c0f5f815e7",
+      "sha256": "b695c44d0860d159115663831b173d3713ab079f4d349f1a38febce79422c882",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_citadel_khal.fbx"
     }
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend",
-    "size_bytes": 14683257,
-    "sha256": "ee385f2bf4f8470407207de3950709599ee13f1247fd0f17975c0da143d72915"
+    "size_bytes": 14705806,
+    "sha256": "58a1dd027bcdcf2e911e95c87b030ad7e5bcfa96cad28c704c83844ee1cedd8b"
   }
 }
