@@ -1,6 +1,7 @@
 using Godot;
 using EchoesOfTheRift.Actors;
 using EchoesOfTheRift.Core;
+using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.UI;
 
@@ -109,10 +110,17 @@ public partial class CampaignEndingCinematicStage : Control
             _riftRing is not null && _groundSigil is not null &&
             _motes is { Amount: 36 };
         if (!IsStageReady)
+        {
             GD.PushError(
                 $"[EOTR][ENDING_STAGE] Original 3D epilogue stage failed: " +
                 $"hero={HeroAssetPath}; heroLoaded={HasOriginalHeroRig}; bossLoaded={HasOriginalBossRig}; " +
                 $"route={Route}.");
+        }
+        else if (AudioManager.Instance is { } audio &&
+            GodotObject.IsInstanceValid(audio))
+        {
+            audio.BeginCampaignEnding(Route);
+        }
     }
 
     private void BuildViewportStage()
@@ -621,6 +629,11 @@ public partial class CampaignEndingCinematicStage : Control
 
     public override void _ExitTree()
     {
+        if (AudioManager.Instance is { } audio &&
+            GodotObject.IsInstanceValid(audio) &&
+            audio.CurrentMusicState == "ending")
+            audio.EndCampaignEnding();
+
         if (_motes is not null && GodotObject.IsInstanceValid(_motes))
             _motes.Emitting = false;
 
