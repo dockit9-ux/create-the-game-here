@@ -4825,12 +4825,26 @@ public partial class TestRunner : Node
         }
         finally
         {
+            // Release each driver while its imported AnimationPlayer and Skeleton3D
+            // are still inside the live SceneTree. Node exit notifications then run
+            // as a safe, idempotent fallback when the owning FBX root is freed.
+            Actors.HeroAnimationDriver[] heroDrivers =
+                FindDescendants<Actors.HeroAnimationDriver>(model).ToArray();
+            foreach (Actors.HeroAnimationDriver driver in heroDrivers)
+            {
+                if (GodotObject.IsInstanceValid(driver))
+                    driver.ReleaseBoundHeroResources();
+            }
+
             ulong[] modelNodeIds = FindDescendants<Node>(model)
                 .Select(node => node.GetInstanceId())
                 .ToArray();
             string[] modelNodeTypes = FindDescendants<Node>(model)
                 .Select(node => node.GetType().Name)
                 .ToArray();
+            GD.Print($"[EOTR][HERO_BINDING_RELEASE] asset={resourcePath}; drivers={heroDrivers.Length}; " +
+                $"playerReleased={heroDrivers.All(driver => !GodotObject.IsInstanceValid(driver) || " +
+                $"!driver.HasOriginalAnimationRig)}.");
             model.Free();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
