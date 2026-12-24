@@ -1178,7 +1178,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("float weatherLayer = _weatherId switch", audio)
         self.assertIn("FillAmbienceBuffer", audio)
         self.assertIn('SetBusVolume("Ambience"', audio)
-        self.assertIn("audioManager.AvailableCueCount == 42", runner)
+        self.assertIn("audioManager.AvailableCueCount == 45", runner)
         for cue in (
             "transform_rift_awakening", "transform_wildheart",
             "transform_astral", "transform_sovereign",
@@ -1746,3 +1746,14 @@ def test_hero_armor_detail_meshes_follow_the_original_skeleton_for_combat_and_ci
     # Dialogue keeps the original player actor in the scene; the same skeleton-bound
     # visual layer remains present while the separate original NPC portrait is shown.
     assert "HasOriginalActorVisual" in dialogue
+
+    def test_campaign_ending_audio_has_three_original_route_scores_and_cues(self):
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for cue in ("ending_restoration", "ending_balance", "ending_containment"):
+            self.assertIn(f'HasCue("{cue}")', runner)
+            self.assertIn(f'IsSupportedCue("{cue}")', runner)
+            self.assertIn(f'_cueSamples["{cue}"]', audio)
+        self.assertIn("EndingTempo = [76, 82, 88]", audio)
+        self.assertIn("ScoreState.Ending => EndingTempo[GetEndingRouteIndex(_endingRoute)]", audio)
+
