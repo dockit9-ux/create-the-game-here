@@ -618,7 +618,7 @@ def build_landmark(region_id, cfg, mats, collection, props, seed):
     x,y = positions[region_id]
     z = terrain_height(region_id,x,y)
     base = z+.18
-    ring(f"EOTR_{cfg['short']}_{cfg['landmark']}_BaseRing",
+    torus(f"EOTR_{cfg['short']}_{cfg['landmark']}_BaseRing",
          (x,y,base+.25),1.45,.12,mats["metal"],collection)
     for index in range(8):
         angle=index*math.tau/8
