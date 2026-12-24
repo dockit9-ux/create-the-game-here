@@ -1279,6 +1279,11 @@ def main():
                 lod_obj.data=visible.data.copy()
                 collection.objects.link(lod_obj)
                 lod_obj.name=f"{prefix}_Environment_{lod_name}"
+                # Only near-field LOD0 is a static LightmapGI candidate. Far
+                # LOD1/2 remain mobile PBR geometry and do not carry a wasted UV2.
+                for uv_layer in list(lod_obj.data.uv_layers):
+                    if uv_layer.name == "UV2_Lightmap":
+                        lod_obj.data.uv_layers.remove(uv_layer)
                 modifier=lod_obj.modifiers.new("Settlement mobile LOD reduction","DECIMATE")
                 modifier.ratio=ratio
                 bpy.ops.object.select_all(action="DESELECT")
@@ -1293,13 +1298,18 @@ def main():
                 "vertices":len(lod_obj.data.vertices),
                 "triangles":sum(len(poly.vertices)-2 for poly in lod_obj.data.polygons),
                 "materials":sorted({mat.name for mat in lod_obj.data.materials if mat}),
-                "uv2_layer":lightmap_uv2["uv2_layer"],
-                "uv2_loop_count":len(lod_obj.data.loops),
-                "uv2_bounds":lightmap_uv2["uv2_bounds"],
-                "uv2_generated_from_uv0":True,
+                "uv2_layer":lightmap_uv2["uv2_layer"] if lod_name=="LOD0" else "",
+                "uv2_loop_count":len(lod_obj.data.loops) if lod_name=="LOD0" else 0,
+                "uv2_bounds":lightmap_uv2["uv2_bounds"] if lod_name=="LOD0" else [],
+                "uv2_generated_from_uv0":lod_name=="LOD0",
+                "lightmap_static_candidate":lod_name=="LOD0",
                 "bytes":filepath.stat().st_size,"sha256":sha256(filepath),
                 "git_blob_sha1":git_blob_sha1(filepath)
             })
+            print(
+                f"EOTR_SETTLEMENT_ASSET {region_id}/{lod_name}: "
+                f"bytes={filepath.stat().st_size}; "
+                f"uv2={'UV2_Lightmap' if lod_name=='LOD0' else 'not-needed-for-far-lod'}")
         collision_path=region_dir/f"{prefix}_TerrainCollision.fbx"
         export_fbx(collision_path,collision)
         all_records.append({
