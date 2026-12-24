@@ -65,6 +65,8 @@ class ActorFacialExpansionPipelineTests(unittest.TestCase):
             "_CombatTasset_", "_ProfessionMedallion",
             "_VerdantAntlerBase_", "_FurnaceVent_", "_GlacierCrownShard_",
             "_OracleMaskHorn_", "_VoidCrownSpire_", "_VoidMantleWing_",
+            "_BackSpinePlate_", "_BootToeGuard_", "_CoatHemPiping_",
+            "_HunterQuiver", "_WatcherSpyglass", "_KeeperKeyRing", "_TradeScalePost",
             "eotr_artistic_detail_count", "eotr_artistic_finish_version",
         ):
             self.assertIn(feature, self.generator)
