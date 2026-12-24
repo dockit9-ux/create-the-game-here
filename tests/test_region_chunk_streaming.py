@@ -205,6 +205,10 @@ if __name__ == "__main__":
         assert '"hollow_citadel": 110' in generator
         assert "stone if crenel % 2 else shadow" in generator
         assert "basalt if crenel % 2 else stone" not in generator
+        assert 'if region_id == "frostveil":' in generator
+        assert "stone, shadow, metal, accent = snow, deep_ice, true_metal, crystal" in generator
+        assert "stone, shadow, metal, accent = citadel_stone, deep_shadow, true_metal, rune" in generator
+        assert "stone, shadow, energy, metal, accent = peat, wood, water, wood, amber" in generator
         assert "architectural_detail_components" in generator
         assert "detail_count >= detail_minimums[region]" in workflow
         assert "original FBX/Blender assets remain byte-identical" in workflow
