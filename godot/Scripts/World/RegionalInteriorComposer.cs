@@ -256,6 +256,11 @@ public static class RegionalInteriorComposer
         return true;
     }
 
+    // This is a deterministic, procedurally synthesized static interior light
+    // field stored as a real 128x128 Texture2D and sampled by the mobile PBR
+    // shader. It provides a lightweight baked-style approximation with authored
+    // light lobes and static occlusion. It is intentionally NOT represented as
+    // Godot LightmapGIData and does not claim an editor LightmapGI/UV2 bake.
     private static Texture2D GetBakedInteriorLightMap(
         string regionId,
         float centerZ,
