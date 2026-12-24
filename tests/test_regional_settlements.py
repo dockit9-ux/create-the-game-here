@@ -105,12 +105,13 @@ def test_godot_editor_builds_settlement_lods_and_collision_into_each_playable_re
 
 def test_godot_import_gate_waits_for_all_twenty_settlement_derivatives_before_packing_region_scenes():
     workflow = read(".github/workflows/godot-source-validation.yml")
-    assert "EOTR_VerdantReach_Settlement_Environment_LOD" in workflow
-    assert "EOTR_EmberScar_AAA_Settlement_Environment_LOD" in workflow
-    assert "EOTR_Frostveil_AAA_Settlement_Environment_LOD" in workflow
-    assert "EOTR_DrownedMire_AAA_Settlement_Environment_LOD" in workflow
-    assert "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD" in workflow
-    assert "Settlement_TerrainCollision.fbx" in workflow
+    assert "EOTR_VerdantReach_Settlement" in workflow
+    assert "EOTR_EmberScar_AAA_Settlement" in workflow
+    assert "EOTR_Frostveil_AAA_Settlement" in workflow
+    assert "EOTR_DrownedMire_AAA_Settlement" in workflow
+    assert "EOTR_HollowCitadel_AAA_Settlement" in workflow
+    assert 'f"{prefix}_Environment_LOD{lod}.fbx"' in workflow
+    assert 'f"{prefix}_TerrainCollision.fbx"' in workflow
     assert "EOTR_Godot_Settlement_Manifest.json" in workflow
 
 
