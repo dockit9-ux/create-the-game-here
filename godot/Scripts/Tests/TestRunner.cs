@@ -3093,7 +3093,29 @@ public partial class TestRunner : Node
 
         Color criticalColor = CombatImpactFeedback.ResolveImpactColor("spear", critical: true);
         bool criticalColorCorrect = criticalColor.IsEqualApprox(new Color(1f, .72f, .20f, 1f));
+
+        bool astralSpawned = CombatImpactFeedback.Spawn(
+            parent, new Vector3(2.4f, 1.2f, -3f), Vector3.Forward,
+            "spear", formId: "astral_ascendant");
+        Node3D? astral = parent.GetChildCount() > 3
+            ? parent.GetChild(parent.GetChildCount() - 1) as Node3D
+            : null;
+        StandardMaterial3D? astralFlashMaterial =
+            astral?.GetNodeOrNull<MeshInstance3D>("ImpactFlash")?.MaterialOverride as StandardMaterial3D;
+        Color astralImpact = CombatImpactFeedback.ResolveImpactColor(
+            "spear", critical: false, formId: "astral_ascendant");
+        Color sovereignImpact = CombatImpactFeedback.ResolveImpactColor(
+            "spear", critical: false, formId: "rift_sovereign");
+        bool formImpactMatches = astralSpawned && astral is not null &&
+            astral.HasMeta("eotr_impact_form_id") &&
+            astral.GetMeta("eotr_impact_form_id").AsString() == "astral_ascendant" &&
+            astralFlashMaterial is not null &&
+            astralFlashMaterial.AlbedoColor.IsEqualApprox(astralImpact) &&
+            !astralImpact.IsEqualApprox(sovereignImpact);
+
         Check(normalReady, "weapon_impact_creates_flash_energy_ring_and_eight_one_shot_sparks");
+        Check(formImpactMatches,
+            "weapon_impact_flash_ring_and_sparks_use_the_active_transformation_palette");
         Check(resourceCacheReused,
             "repeated_weapon_impacts_reuse_cached_mesh_material_and_particle_resources");
         bool criticalCacheStable = cacheCountAfterCritical == cacheCountAfterFirst ||
@@ -3107,12 +3129,12 @@ public partial class TestRunner : Node
         bool effectsCleaned = parent.GetChildCount() == 0;
         GD.Print($"[EOTR][IMPACT_FEEDBACK_TEST] cache={cacheCountBefore}->{cacheCountAfterFirst}->{cacheCountAfterRepeated}->{cacheCountAfterCritical}; " +
             $"normal={normalReady}; reuse={resourceCacheReused}; critical={criticalReady}; " +
-            $"gold={criticalColorCorrect}; childrenAfterLifetime={parent.GetChildCount()}; " +
-            $"cleaned={effectsCleaned}.");
+            $"gold={criticalColorCorrect}; formPalette={formImpactMatches}; " +
+            $"childrenAfterLifetime={parent.GetChildCount()}; cleaned={effectsCleaned}.");
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return normalReady && resourceCacheReused && criticalReady &&
-            criticalColorCorrect && effectsCleaned;
+            criticalColorCorrect && formImpactMatches && effectsCleaned;
     }
 
     private static HashSet<string> GetSkinBoundBoneNames(
