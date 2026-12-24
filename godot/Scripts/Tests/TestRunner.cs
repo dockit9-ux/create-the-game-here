@@ -3116,6 +3116,18 @@ public partial class TestRunner : Node
         Check(normalReady, "weapon_impact_creates_flash_energy_ring_and_eight_one_shot_sparks");
         Check(formImpactMatches,
             "weapon_impact_flash_ring_and_sparks_use_the_active_transformation_palette");
+
+        Color astralDamageNumber =
+            EnemyCharacter.ResolveDamageNumberColor(false, "astral_ascendant");
+        Color sovereignDamageNumber =
+            EnemyCharacter.ResolveDamageNumberColor(false, "rift_sovereign");
+        Color criticalDamageNumber =
+            EnemyCharacter.ResolveDamageNumberColor(true, "astral_ascendant");
+        bool damageNumbersFollowForm =
+            !astralDamageNumber.IsEqualApprox(sovereignDamageNumber) &&
+            criticalDamageNumber.IsEqualApprox(new Color(1f, .78f, .20f, 1f));
+        Check(damageNumbersFollowForm,
+            "damage_numbers_follow_the_active_hero_palette_while_critical_numbers_stay_gold");
         Check(resourceCacheReused,
             "repeated_weapon_impacts_reuse_cached_mesh_material_and_particle_resources");
         bool criticalCacheStable = cacheCountAfterCritical == cacheCountAfterFirst ||
