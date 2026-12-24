@@ -32,6 +32,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     private const string HeroFolder = "res://art/characters/";
     private const string VerdantFolder = "res://art/verdant_reach/";
+    private const string VerdantSettlementFolder = "res://art/regions_aaa/verdant_reach/";
     private const string GeneratedCharactersFolder = "res://scenes/generated/characters/";
     private const string GeneratedRegionsFolder = "res://scenes/generated/regions/";
     private const string VerdantSettlementPrefix = "EOTR_VerdantReach_Settlement";
@@ -194,8 +195,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 string.Format(fileName, VerdantSettlementPrefix))
             .Append(VerdantSettlementPrefix + "_TerrainCollision.fbx")
             .All(fileName =>
-                GodotFileAccess.FileExists(VerdantFolder + fileName) &&
-                ResourceLoader.Exists(VerdantFolder + fileName, "PackedScene")))
+                GodotFileAccess.FileExists(VerdantSettlementFolder + fileName) &&
+                ResourceLoader.Exists(VerdantSettlementFolder + fileName, "PackedScene")))
             return false;
 
         // All five worlds are now release-required: each must contain its
@@ -657,7 +658,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             }
 
             if (!AppendSettlementLods(
-                root, VerdantFolder, VerdantSettlementPrefix, "verdant_reach"))
+                root, VerdantSettlementFolder, VerdantSettlementPrefix, "verdant_reach"))
                 return false;
 
             if (!TryLoadOriginalScene(
@@ -693,7 +694,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
             AddLodMarker(root, "OriginalTerrainCollision");
             if (!AppendSettlementCollision(
-                root, VerdantFolder,
+                root, VerdantSettlementFolder,
                 VerdantSettlementPrefix + "_TerrainCollision.fbx",
                 "verdant_reach"))
                 return false;
