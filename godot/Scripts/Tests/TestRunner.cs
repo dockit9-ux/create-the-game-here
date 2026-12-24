@@ -22,6 +22,32 @@ public partial class TestRunner : Node
     {
         StartDetachedNodeAudit(GetTree());
 
+        const string runeTestPuzzle = "rune.test_interior";
+        var noActivatedRunes = new HashSet<string>(StringComparer.Ordinal);
+        var firstRuneOnly = new HashSet<string>(StringComparer.Ordinal)
+        {
+            $"{runeTestPuzzle}.step.0"
+        };
+        var outOfOrderRunes = new HashSet<string>(StringComparer.Ordinal)
+        {
+            $"{runeTestPuzzle}.step.0",
+            $"{runeTestPuzzle}.step.2"
+        };
+        var completedRunes = new HashSet<string>(StringComparer.Ordinal)
+        {
+            $"{runeTestPuzzle}.step.0",
+            $"{runeTestPuzzle}.step.1",
+            $"{runeTestPuzzle}.step.2"
+        };
+        bool runeSequenceLogicValid =
+            WorldInteractable.GetRuneSequenceProgress(noActivatedRunes, runeTestPuzzle, 3) == 0 &&
+            WorldInteractable.GetRuneSequenceProgress(firstRuneOnly, runeTestPuzzle, 3) == 1 &&
+            WorldInteractable.GetRuneSequenceProgress(outOfOrderRunes, runeTestPuzzle, 3) == 1 &&
+            WorldInteractable.GetRuneSequenceProgress(completedRunes, runeTestPuzzle, 3) == 3 &&
+            WorldInteractable.GetRuneSequenceProgress(completedRunes, runeTestPuzzle, 0) == 0;
+        Check(runeSequenceLogicValid,
+            "interior_rune_sequence_progress_requires_contiguous_order_and_never_counts_later_steps_early");
+
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
@@ -3205,13 +3231,14 @@ public partial class TestRunner : Node
                 interior.GetNodeOrNull<WorldInteractable>("InteriorReturnPortal") is not null &&
                 interior.GetNodeOrNull<WorldInteractable>("InteriorRelicCache") is not null &&
                 interior.GetNodeOrNull<Node3D>("InteriorRelicCache/InteriorCacheChestVisual") is not null &&
+                HasValidInteriorRunePuzzle(interior) &&
                 FindDescendants<CollisionShape3D>(interior).Count() >= 20);
         int interiorActivityCount = activities.Count(activity =>
             activity.GetParent() is Node parentNode &&
             parentNode.IsInGroup("regional_interiors"));
         Check(everyInteriorComposed && eachInteriorHasPlayableContent &&
             interiorNavigationReady && interiorActivityCount == interiorCount,
-            "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_with_return_portals_relic_caches_and_inside_encounters");
+            "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_ordered_rune_puzzles_sealed_relic_caches_return_portals_and_inside_encounters");
         bool interactionSitesReady = everyRegionComposed &&
             composedCount == RegionalActivityCatalog.Total &&
             activities.Length == RegionalActivityCatalog.Total &&
@@ -7707,6 +7734,32 @@ public partial class TestRunner : Node
         foreach (var survivor in survivors)
             GD.PushWarning($"[EOTR][DETACHED_NODE_SURVIVOR] id={survivor.Key}; {survivor.Value}");
         _detachedNodeAudit.Clear();
+    }
+
+    private static bool HasValidInteriorRunePuzzle(Node3D interior)
+    {
+        WorldInteractable[] runes = FindDescendants<WorldInteractable>(interior)
+            .Where(item => item.Kind == WorldInteractable.InteractableKind.RunePedestal)
+            .OrderBy(item => item.RuneSequenceIndex)
+            .ToArray();
+        WorldInteractable? cache = interior.GetNodeOrNull<WorldInteractable>("InteriorRelicCache");
+        if (cache is null || runes.Length < 2)
+            return false;
+
+        string puzzleId = runes[0].RunePuzzleId;
+        int runeCount = runes.Length;
+        return !string.IsNullOrWhiteSpace(puzzleId) &&
+            runes[0].RuneSequenceLength == runeCount &&
+            runes.Select((rune, index) =>
+                rune.IsInsideTree() &&
+                rune.RunePuzzleId == puzzleId &&
+                rune.RuneSequenceLength == runeCount &&
+                rune.RuneSequenceIndex == index &&
+                rune.Identifier == $"{puzzleId}.step.{index}" &&
+                rune.GetNodeOrNull<CollisionShape3D>("RuneInteractionShape")?.Shape is CylinderShape3D)
+                .All(valid => valid) &&
+            cache.RequiredRunePuzzleId == puzzleId &&
+            cache.RequiredRuneCount == runeCount;
     }
 
     private static string SafeNodePath(Node? node)    {
