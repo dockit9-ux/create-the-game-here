@@ -3286,6 +3286,8 @@ public partial class TestRunner : Node
             "all_twelve_enterable_interiors_bake_and_register_queryable_recast_floor_corridor_navigation");
 
         bool allInteriorChamberPathsReachable = interiorNavigationReady;
+        bool everyInteriorHasArchitecturalDetails = true;
+        var interiorArchitectureReports = new List<string>();
         var interiorPathReports = new List<string>();
         foreach (RegionalInteriorDefinition definition in RegionalInteriorCatalog.All)
         {
@@ -3295,8 +3297,54 @@ public partial class TestRunner : Node
             {
                 allInteriorChamberPathsReachable = false;
                 everyInteriorHasBakedStaticLighting = false;
+                everyInteriorHasArchitecturalDetails = false;
+                interiorArchitectureReports.Add(definition.LocationId + ": missing root");
                 interiorPathReports.Add(definition.LocationId + ": missing root");
                 continue;
+            }
+
+            MeshInstance3D[] roomMeshes = FindDescendants<MeshInstance3D>(interiorRoot).ToArray();
+            HashSet<string> roomMeshNames = roomMeshes
+                .Select(mesh => mesh.Name.ToString())
+                .ToHashSet(StringComparer.Ordinal);
+            bool roomHasDetailedArchitecture = Enumerable.Range(0, definition.ChamberCount)
+                .All(chamber =>
+                {
+                    string[] requiredMeshes =
+                    [
+                        $"WallRelief_Backplate_{chamber}_-1",
+                        $"WallRelief_Backplate_{chamber}_1",
+                        $"WallSconce_Crystal_{chamber}_-1",
+                        $"WallSconce_Crystal_{chamber}_1",
+                        $"CeilingPendant_Crystal_{chamber}",
+                        $"FloorCompass_Ring_{chamber}",
+                        $"FloorCompass_NorthSouth_{chamber}"
+                    ];
+                    return requiredMeshes.All(name => roomMeshNames.Contains(name)) &&
+                        requiredMeshes.All(name => roomMeshes.Any(mesh =>
+                            mesh.Name.ToString() == name &&
+                            mesh.MaterialOverride is ShaderMaterial material &&
+                            material.Shader?.ResourcePath ==
+                                "res://shaders/eotr_interior_surface_mobile.gdshader"));
+                });
+            everyInteriorHasArchitecturalDetails &= roomHasDetailedArchitecture;
+            if (!roomHasDetailedArchitecture)
+            {
+                string[] missingMeshes = Enumerable.Range(0, definition.ChamberCount)
+                    .SelectMany(chamber => new[]
+                    {
+                        $"WallRelief_Backplate_{chamber}_-1",
+                        $"WallRelief_Backplate_{chamber}_1",
+                        $"WallSconce_Crystal_{chamber}_-1",
+                        $"WallSconce_Crystal_{chamber}_1",
+                        $"CeilingPendant_Crystal_{chamber}",
+                        $"FloorCompass_Ring_{chamber}",
+                        $"FloorCompass_NorthSouth_{chamber}"
+                    })
+                    .Where(name => !roomMeshNames.Contains(name))
+                    .ToArray();
+                interiorArchitectureReports.Add(
+                    $"{definition.LocationId}: missing={string.Join(",", missingMeshes)}");
             }
 
             MeshInstance3D[] interiorPbrSurfaces = FindDescendants<MeshInstance3D>(interiorRoot)
@@ -3361,6 +3409,11 @@ public partial class TestRunner : Node
 
         Check(allInteriorChamberPathsReachable,
             "all_twelve_cave_and_dungeon_navigation_paths_connect_entry_to_the_final_relic_chamber");
+        Check(everyInteriorHasArchitecturalDetails,
+            "all_twelve_interiors_have_pbr_wall_reliefs_crystal_sconces_ceiling_pendants_and_floor_compasses");
+        if (!everyInteriorHasArchitecturalDetails)
+            GD.PushError("[EOTR][TEST][INTERIOR_ART] " +
+                string.Join(" | ", interiorArchitectureReports));
         if (!allInteriorChamberPathsReachable)
             GD.PushError("[EOTR][TEST][INTERIOR_PATH] " +
                 string.Join(" | ", interiorPathReports));
