@@ -135,6 +135,9 @@ jobs:
           assert sum(region["building_count"] for region in manifest["regions"]) == 25
           assert sum(region["interior_count"] for region in manifest["regions"]) == 25
           assert len(manifest["assets"]) == 20, len(manifest["assets"])
+          for region in manifest["regions"]:
+              detail_count = int(region.get("life_detail_count", 0))
+              assert detail_count >= 40, (region["region_id"], "lived-in props", detail_count)
           expected = {
               "verdant_reach": "EOTR_VerdantReach_Settlement",
               "ember_scar": "EOTR_EmberScar_AAA_Settlement",
