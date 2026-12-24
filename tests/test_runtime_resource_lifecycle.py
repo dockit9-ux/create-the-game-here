@@ -111,3 +111,12 @@ def test_hero_animation_driver_releases_all_rig_bound_refs_before_exit_and_form_
         "_weaponTrails.Clear();",
     ):
         assert contract in release
+
+def test_hero_import_fixture_explicitly_releases_animation_binding_before_freeing_fbx_root():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    hero_test = runner.split("private async Task<bool> TestHeroAssetImport", 1)[1].split(
+        "private bool TestPlayerSceneDependencies", 1
+    )[0]
+    assert "driver.ReleaseBoundHeroResources();" in hero_test
+    assert hero_test.index("driver.ReleaseBoundHeroResources();") < hero_test.index("model.Free();")
+    assert "[EOTR][HERO_BINDING_RELEASE]" in hero_test
