@@ -936,9 +936,10 @@ public partial class TestRunner : Node
 
         WeatherSurfaceState clearSurface = WorldAtmosphere.ResolveWeatherSurfaceState("clear");
         WeatherSurfaceState rainSurface = WorldAtmosphere.ResolveWeatherSurfaceState("rain");
-        WeatherSurfaceState snowSurface = WorldAtmosphere.ResolveWeatherSurfaceState("snow");
-        WeatherSurfaceState blizzardSurface = WorldAtmosphere.ResolveWeatherSurfaceState("blizzard");
-        WeatherSurfaceState ashSurface = WorldAtmosphere.ResolveWeatherSurfaceState("volcanic_ash");
+        WeatherSurfaceState snowSurface = WorldAtmosphere.ResolveWeatherSurfaceState("snow", "frostveil");
+        WeatherSurfaceState blizzardSurface = WorldAtmosphere.ResolveWeatherSurfaceState("blizzard", "frostveil");
+        WeatherSurfaceState emberAsh = WorldAtmosphere.ResolveWeatherSurfaceState("volcanic_ash", "ember_scar");
+        WeatherSurfaceState verdantAsh = WorldAtmosphere.ResolveWeatherSurfaceState("volcanic_ash", "verdant_reach");
         WeatherSurfaceState stormSurface = WorldAtmosphere.ResolveWeatherSurfaceState("rift_storm");
         WeatherSurfaceState rainTransition = WorldAtmosphere.SmoothWeatherSurfaceState(
             clearSurface, rainSurface, .25f);
@@ -946,7 +947,7 @@ public partial class TestRunner : Node
             rainSurface.WaterDisturbance > clearSurface.WaterDisturbance &&
             snowSurface.SnowCoverage > .5f &&
             blizzardSurface.SnowCoverage > snowSurface.SnowCoverage &&
-            ashSurface.AshCoverage > .8f &&
+            emberAsh.AshCoverage > .8f && verdantAsh.AshCoverage < emberAsh.AshCoverage &&
             stormSurface.WaterDisturbance > rainSurface.WaterDisturbance &&
             rainTransition.Wetness > clearSurface.Wetness &&
             rainTransition.Wetness < rainSurface.Wetness,
