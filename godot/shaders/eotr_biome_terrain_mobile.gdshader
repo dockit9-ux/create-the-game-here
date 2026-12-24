@@ -30,6 +30,9 @@ uniform float cover_strength : hint_range(0.0, 1.0, 0.01) = 0.34;
 uniform float cover_noise_scale : hint_range(0.01, 1.0, 0.01) = 0.13;
 uniform float surface_wetness : hint_range(0.0, 1.0, 0.01) = 0.08;
 uniform float snow_coverage : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float weather_wetness : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float weather_snow_coverage : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float weather_ash_coverage : hint_range(0.0, 1.0, 0.01) = 0.0;
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy : hint_range(0.0, 4.0, 0.05) = 0.0;
 
@@ -72,7 +75,8 @@ void fragment() {
 
     float cover_weight = (1.0 - rock_weight) *
         clamp((breakup - 0.38) * 2.1, 0.0, 1.0) * cover_strength;
-    float snow_mask = snow_coverage * (1.0 - rock_weight) *
+    float snowAmount = max(snow_coverage, weather_snow_coverage);
+    float snow_mask = clamp(snowAmount, 0.0, 1.0) * (1.0 - rock_weight) *
         smoothstep(0.24, 0.72, breakup);
     cover_weight = max(cover_weight, snow_mask);
 
@@ -117,16 +121,22 @@ void fragment() {
         rock_normal * rock_weight +
         cover_normal * cover_weight);
 
-    float wetness = clamp(surface_wetness, 0.0, 1.0) *
+    float wetness = clamp(max(surface_wetness, weather_wetness), 0.0, 1.0) *
         (0.72 + 0.28 * micro_noise);
-    ALBEDO = blended_albedo *
+    float ash_mask = clamp(weather_ash_coverage, 0.0, 1.0) *
+        (0.76 + macro_noise * 0.24);
+    vec3 weatheredAlbedo = blended_albedo *
         (1.0 - wetness * 0.13) *
         (0.94 + (macro_noise - 0.5) * detail_strength);
+    weatheredAlbedo = mix(weatheredAlbedo, vec3(.72, .79, .88), snow_mask * .84);
+    weatheredAlbedo = mix(weatheredAlbedo, vec3(.22, .205, .19), ash_mask * .82);
+    ALBEDO = weatheredAlbedo;
     METALLIC = clamp(mix(surface_metallic, blended_orm.b, 0.82), 0.0, 1.0);
     float material_roughness = mix(surface_roughness, blended_orm.g, 0.82);
-    ROUGHNESS = clamp(
-        mix(material_roughness, min(material_roughness, 0.24), wetness),
-        0.055, 1.0);
+    float weatherRoughness = mix(material_roughness, min(material_roughness, 0.20), wetness);
+    weatherRoughness = mix(weatherRoughness, 0.91, snow_mask * .78);
+    weatherRoughness = mix(weatherRoughness, 0.95, ash_mask * .46);
+    ROUGHNESS = clamp(weatherRoughness, 0.055, 1.0);
     AO = clamp(blended_orm.r * (0.96 - (1.0 - macro_noise) * 0.08), 0.5, 1.0);
     AO_LIGHT_AFFECT = 0.62;
     NORMAL_MAP = blended_normal * 0.5 + 0.5;
