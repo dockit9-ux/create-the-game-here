@@ -131,10 +131,17 @@ def test_generated_settlement_batch_has_verified_hashes_and_five_furnished_regio
         assert path.is_file()
         assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"]
         assert path.stat().st_size == item["bytes"]
-        assert item["bytes"] <= 5_000_000
         if item["type"] == "settlement-environment" and item["lod"] == "LOD0":
+            assert item["bytes"] <= 6_500_000
             assert item["vertices"] <= 32_000
             assert item["triangles"] <= 60_000
+            assert item["uv2_layer"] == "UV2_Lightmap"
+            assert item["lightmap_static_candidate"] is True
+        else:
+            assert item["bytes"] <= 5_000_000
+            if item["type"] == "settlement-environment":
+                assert item["uv2_layer"] == ""
+                assert item["lightmap_static_candidate"] is False
         if item["type"] == "settlement-collider":
             assert item["vertices"] <= 2_000
             assert item["triangles"] <= 4_000
@@ -195,6 +202,7 @@ def test_region_specific_structural_architecture_is_included_in_static_settlemen
 
 def test_settlement_blender_workflow_enforces_android_lod_and_collision_geometry_budgets():
     workflow = read(".github/workflows/blender-settlement-expansion.yml")
+    assert 'item["bytes"] <= 6_500_000' in workflow
     assert 'item["bytes"] <= 5_000_000' in workflow
     assert 'item["vertices"] <= 32_000' in workflow
     assert 'item["triangles"] <= 60_000' in workflow
@@ -252,5 +260,6 @@ def test_each_region_settlement_lod_has_a_distinct_packed_uv2_lightmap_atlas_and
 
     workflow = read(".github/workflows/blender-settlement-expansion.yml")
     assert 'assert item.get("uv2_layer") == "UV2_Lightmap"' in workflow
+    assert 'assert item.get("uv2_layer") == ""' in workflow
     assert 'assert item.get("uv2_loop_count", 0) > 0' in workflow
     assert 'assert item.get("uv2_generated_from_uv0") is True' in workflow
