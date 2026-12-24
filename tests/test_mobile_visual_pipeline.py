@@ -1715,6 +1715,9 @@ def test_hero_forms_gain_articulated_layered_armour_from_the_original_imported_m
                   "Forearm_L", "Forearm_R", "Thigh_L", "Thigh_R",
                   "Greave_L", "Greave_R", "Crest"):
         assert f'"{piece}"' in detail
+    assert "AddDiamondGem(surface" in detail
+    assert "private static void AddDiamondGem(" in detail
+    assert "SurfaceTool" in detail
     assert "vertex_tint_strength" in shader
     assert "vertex_emission_strength" in shader
     assert "COLOR.rgb" in shader and "COLOR.a" in shader
