@@ -1251,6 +1251,9 @@ public partial class TestRunner : Node
         Check(allSixtyFourChunkScenesImported,
             "all_sixty_four_additive_lod0_region_chunk_scenes_import_as_streamable_packed_scenes");
 
+        Check(TestRegionalSettlementScenes(),
+            "all_five_playable_region_scenes_contain_three_settlement_lods_and_native_static_building_collision");
+
         Check(World.ActorSceneCatalog.AllProductionActorsAvailable() &&
             World.ActorSceneCatalog.GetMissingProductionActors().Length == 0 &&
             World.RegionPopulationCatalog.AllMerchantIds.Count == 5 &&
@@ -3232,6 +3235,86 @@ public partial class TestRunner : Node
 
         HashSet<string> boundNames = GetSkinBoundBoneNames(mesh, skeleton);
         return requiredHands.All(boundNames.Contains);
+    }
+
+    private static bool TestRegionalSettlementScenes()
+    {
+        int acceptedRegions = 0;
+        foreach (RegionDefinition region in GameCatalog.Regions)
+        {
+            if (!World.RegionSceneCatalog.TryGetArtScenePath(
+                    region.Id, out string artScenePath))
+                return false;
+
+            PackedScene? packed = ResourceLoader.Load<PackedScene>(artScenePath);
+            Node? instance = packed?.Instantiate();
+            if (instance is not Node3D root)
+            {
+                instance?.Free();
+                return false;
+            }
+
+            try
+            {
+                MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(root)
+                    .Where(mesh => mesh.Mesh is not null)
+                    .ToArray();
+                bool allLodsPresent = Enumerable.Range(0, 3).All(lod =>
+                {
+                    string markerName = $"SettlementLOD{lod}_Original";
+                    string meshPrefix = $"SettlementLOD{lod}_";
+                    MeshInstance3D[] lodMeshes = meshes
+                        .Where(mesh => mesh.Name.ToString().StartsWith(
+                            meshPrefix, StringComparison.Ordinal))
+                        .ToArray();
+                    Node3D? marker = root.GetNodeOrNull<Node3D>(markerName);
+                    float expectedBegin = lod switch
+                    {
+                        0 => 0f,
+                        1 => 42f,
+                        _ => 90f
+                    };
+                    float expectedEnd = lod switch
+                    {
+                        0 => 42f,
+                        1 => 90f,
+                        _ => 190f
+                    };
+                    return marker is not null && lodMeshes.Length > 0 &&
+                        lodMeshes.All(mesh =>
+                            Mathf.IsEqualApprox(mesh.VisibilityRangeBegin, expectedBegin) &&
+                            Mathf.IsEqualApprox(mesh.VisibilityRangeEnd, expectedEnd));
+                });
+
+                string collisionPrefix =
+                    "Settlement_" + region.Id.Replace('.', '_') + "_";
+                int settlementBodies = FindDescendants<StaticBody3D>(root)
+                    .Count(body =>
+                        body.Name.ToString().StartsWith(
+                            collisionPrefix, StringComparison.Ordinal) &&
+                        FindDescendants<CollisionShape3D>(body)
+                            .Any(shape => shape.Shape is not null && !shape.Disabled));
+                bool collisionReady =
+                    root.GetNodeOrNull<Node3D>("OriginalSettlementCollision") is not null &&
+                    settlementBodies > 0;
+                if (!allLodsPresent || !collisionReady)
+                {
+                    GD.PushError(
+                        $"[EOTR][TEST][SETTLEMENT] {region.Id}: " +
+                        $"lods={allLodsPresent}; bodies={settlementBodies}; " +
+                        $"collisionMarker={root.GetNodeOrNull<Node3D>("OriginalSettlementCollision") is not null}.");
+                    return false;
+                }
+                acceptedRegions++;
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(root))
+                    root.Free();
+            }
+        }
+
+        return acceptedRegions == GameCatalog.Regions.Count && acceptedRegions == 5;
     }
 
     private async Task<bool> TestRegionalWorldActivityComposition()
