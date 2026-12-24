@@ -33,8 +33,10 @@
       "display": "Riftling",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_riftling.fbx",
-      "vertices": 8902,
-      "triangles": 17456,
+      "vertices": 10366,
+      "triangles": 20268,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -73,12 +75,12 @@
         "Facial_Surprise"
       ],
       "style": "slender",
-      "sha256": "814b0f53d0e261c16ebf878a8843717b0ffd658f765dd634f597ca61b9ba889b",
+      "sha256": "a934f202f53263ad17688735466b95bcb345d6cee06198088512cdc21e274f5b",
       "source_batch_path": "Enemies/EOTR_Enemy_riftling.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_riftling.fbx",
-      "godot_bytes": 3946044,
-      "godot_sha256": "814b0f53d0e261c16ebf878a8843717b0ffd658f765dd634f597ca61b9ba889b",
-      "godot_git_blob_sha1": "d89dd433c2b81ebb028bcb3242ad80124194efac"
+      "godot_bytes": 4001852,
+      "godot_sha256": "a934f202f53263ad17688735466b95bcb345d6cee06198088512cdc21e274f5b",
+      "godot_git_blob_sha1": "69cd29ad829ee94602079d44cd9e897df3357bbd"
     },
     {
       "id": "stalker",
@@ -86,8 +88,10 @@
       "display": "Stalker",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_stalker.fbx",
-      "vertices": 9070,
-      "triangles": 17780,
+      "vertices": 10534,
+      "triangles": 20592,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -126,12 +130,12 @@
         "Facial_Surprise"
       ],
       "style": "predator",
-      "sha256": "2a8702ef9e2ec70367d4e0567ce61571b78000c89cd21ba511877819c375ba52",
+      "sha256": "14c0970ed370c377fd00729f28ed9d18efb11629ee91e1bc74b545f7d30f780a",
       "source_batch_path": "Enemies/EOTR_Enemy_stalker.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_stalker.fbx",
-      "godot_bytes": 3949916,
-      "godot_sha256": "2a8702ef9e2ec70367d4e0567ce61571b78000c89cd21ba511877819c375ba52",
-      "godot_git_blob_sha1": "1929afb5d1c8ae8482c2b9190aabf76f9c0ff79a"
+      "godot_bytes": 4004668,
+      "godot_sha256": "14c0970ed370c377fd00729f28ed9d18efb11629ee91e1bc74b545f7d30f780a",
+      "godot_git_blob_sha1": "503388f519e6d909a56b948b1e5fa4dc692326d5"
     },
     {
       "id": "brute",
@@ -139,8 +143,10 @@
       "display": "Brute",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_brute.fbx",
-      "vertices": 8982,
-      "triangles": 17616,
+      "vertices": 10446,
+      "triangles": 20428,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -179,12 +185,12 @@
         "Facial_Surprise"
       ],
       "style": "heavy",
-      "sha256": "2ff9e734bb344bdaff51f2c6e8f4e6a65a986fd6c46c7f04709599b657803fd0",
+      "sha256": "deb33200d2e24bb3172105756601f661a34ed738e12c106a257bb5c8db2cf673",
       "source_batch_path": "Enemies/EOTR_Enemy_brute.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_brute.fbx",
-      "godot_bytes": 3945932,
-      "godot_sha256": "2ff9e734bb344bdaff51f2c6e8f4e6a65a986fd6c46c7f04709599b657803fd0",
-      "godot_git_blob_sha1": "8477c67f3089207dc5e4ff61833f23e6d268f615"
+      "godot_bytes": 4002700,
+      "godot_sha256": "deb33200d2e24bb3172105756601f661a34ed738e12c106a257bb5c8db2cf673",
+      "godot_git_blob_sha1": "48b48246715c672e43133ca88b9117983e3a21cd"
     },
     {
       "id": "ranger",
@@ -192,8 +198,10 @@
       "display": "Ranger",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_ranger.fbx",
-      "vertices": 8966,
-      "triangles": 17576,
+      "vertices": 10430,
+      "triangles": 20388,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -232,12 +240,12 @@
         "Facial_Surprise"
       ],
       "style": "ranged",
-      "sha256": "e4fd8589a830e54fc93c9085b58de77912ff6217358c4b5ff2fe0d11bb2bee22",
+      "sha256": "2dc90fac2578c0c00cc4e5fbf52f79e6d33ad4d7ce90988977c6a9d3cc60a867",
       "source_batch_path": "Enemies/EOTR_Enemy_ranger.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_ranger.fbx",
-      "godot_bytes": 3948876,
-      "godot_sha256": "e4fd8589a830e54fc93c9085b58de77912ff6217358c4b5ff2fe0d11bb2bee22",
-      "godot_git_blob_sha1": "304dfcd579506c7cc30f62856911da1cc93506f6"
+      "godot_bytes": 4004124,
+      "godot_sha256": "2dc90fac2578c0c00cc4e5fbf52f79e6d33ad4d7ce90988977c6a9d3cc60a867",
+      "godot_git_blob_sha1": "a5616e9aa01535f3ab3658e3815cd21c5ead4d10"
     },
     {
       "id": "wraith",
@@ -245,8 +253,10 @@
       "display": "Wraith",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_wraith.fbx",
-      "vertices": 8938,
-      "triangles": 17508,
+      "vertices": 10402,
+      "triangles": 20320,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -285,12 +295,12 @@
         "Facial_Surprise"
       ],
       "style": "spectral",
-      "sha256": "cdd07fccd019dd5b43102acc27d0a0d821f77a7ff9240e6bed23c8ee0c191858",
+      "sha256": "4e8cb33c3b6e5d307547ff4269adaf82d58a74dd6b5117367ee381b415447569",
       "source_batch_path": "Enemies/EOTR_Enemy_wraith.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_wraith.fbx",
-      "godot_bytes": 3947916,
-      "godot_sha256": "cdd07fccd019dd5b43102acc27d0a0d821f77a7ff9240e6bed23c8ee0c191858",
-      "godot_git_blob_sha1": "8bf4312456752f374efcd4dc86c3412b704292f8"
+      "godot_bytes": 4002300,
+      "godot_sha256": "4e8cb33c3b6e5d307547ff4269adaf82d58a74dd6b5117367ee381b415447569",
+      "godot_git_blob_sha1": "6e34d6d74db50f09f47c504f27d3f80862be0058"
     },
     {
       "id": "arcanist",
@@ -298,8 +308,10 @@
       "display": "Arcanist",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_arcanist.fbx",
-      "vertices": 9188,
-      "triangles": 18028,
+      "vertices": 10652,
+      "triangles": 20840,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -338,12 +350,12 @@
         "Facial_Surprise"
       ],
       "style": "caster",
-      "sha256": "496d975ef64915529af3b33b03812b34df47750c8f167ac237f49534cb434ffc",
+      "sha256": "73da9f310586a4c5449bcd9dd734acbd15b8b3863584925e1d3a6d4d34df1e60",
       "source_batch_path": "Enemies/EOTR_Enemy_arcanist.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_arcanist.fbx",
-      "godot_bytes": 3958588,
-      "godot_sha256": "496d975ef64915529af3b33b03812b34df47750c8f167ac237f49534cb434ffc",
-      "godot_git_blob_sha1": "23ca0f083f1bd6ee4306f7388b0e29d4a26db5f4"
+      "godot_bytes": 4014812,
+      "godot_sha256": "73da9f310586a4c5449bcd9dd734acbd15b8b3863584925e1d3a6d4d34df1e60",
+      "godot_git_blob_sha1": "a19d7e925e509c6d11109fa6ead4f79cb308286a"
     },
     {
       "id": "skyrake",
@@ -351,8 +363,10 @@
       "display": "Skyrake",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_skyrake.fbx",
-      "vertices": 8938,
-      "triangles": 17508,
+      "vertices": 10402,
+      "triangles": 20320,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -391,12 +405,12 @@
         "Facial_Surprise"
       ],
       "style": "winged",
-      "sha256": "7971056e7c7d86d3ce86c90b14db829f1d317997be500e333a11651ed12068b6",
+      "sha256": "b19316df543a7b9a32548948b66550cd920afb589d944fdcb40dcb8be7ee77d7",
       "source_batch_path": "Enemies/EOTR_Enemy_skyrake.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_skyrake.fbx",
-      "godot_bytes": 3949244,
-      "godot_sha256": "7971056e7c7d86d3ce86c90b14db829f1d317997be500e333a11651ed12068b6",
-      "godot_git_blob_sha1": "ddcd46f430c73518b13c90cec34a33fd41b67848"
+      "godot_bytes": 4003484,
+      "godot_sha256": "b19316df543a7b9a32548948b66550cd920afb589d944fdcb40dcb8be7ee77d7",
+      "godot_git_blob_sha1": "ecd9c6a4feba3ac3e0e33ab2a8983c517e59b9e6"
     },
     {
       "id": "lurker",
@@ -404,8 +418,10 @@
       "display": "Lurker",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_lurker.fbx",
-      "vertices": 9038,
-      "triangles": 17724,
+      "vertices": 10502,
+      "triangles": 20536,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -444,12 +460,12 @@
         "Facial_Surprise"
       ],
       "style": "burrow",
-      "sha256": "a53953e33c3e90ae9c710c5a2cd46ad4629fe938d99d718b87cf3ee0111ad45b",
+      "sha256": "02d211e032f78fe7e3945c7f7f803f496ee9439362811d6f716fbc60ccef9dad",
       "source_batch_path": "Enemies/EOTR_Enemy_lurker.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_lurker.fbx",
-      "godot_bytes": 3947612,
-      "godot_sha256": "a53953e33c3e90ae9c710c5a2cd46ad4629fe938d99d718b87cf3ee0111ad45b",
-      "godot_git_blob_sha1": "c0a379ab35e68e3c2819034b7c9970dfbc1daea1"
+      "godot_bytes": 4002876,
+      "godot_sha256": "02d211e032f78fe7e3945c7f7f803f496ee9439362811d6f716fbc60ccef9dad",
+      "godot_git_blob_sha1": "5182efdf6d95ef45cdb93d8f7ae59f40359b6cc8"
     },
     {
       "id": "elite_guard",
@@ -457,8 +473,10 @@
       "display": "EliteGuard",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_elite_guard.fbx",
-      "vertices": 8982,
-      "triangles": 17616,
+      "vertices": 10446,
+      "triangles": 20428,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -497,12 +515,12 @@
         "Facial_Surprise"
       ],
       "style": "armoured",
-      "sha256": "9b531652bcf3272b567661a6cc5febbc4ad3bdbbbd68e62e477645a7feabe01d",
+      "sha256": "4bbb0725b38446ead8ab3251733b16b1eadd7bdd3d8bbf3a2756d8a80db7b2aa",
       "source_batch_path": "Enemies/EOTR_Enemy_elite_guard.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_elite_guard.fbx",
-      "godot_bytes": 3946636,
-      "godot_sha256": "9b531652bcf3272b567661a6cc5febbc4ad3bdbbbd68e62e477645a7feabe01d",
-      "godot_git_blob_sha1": "aa40e82c9fa0330a759e7cd263377436b2fb460d"
+      "godot_bytes": 4002876,
+      "godot_sha256": "4bbb0725b38446ead8ab3251733b16b1eadd7bdd3d8bbf3a2756d8a80db7b2aa",
+      "godot_git_blob_sha1": "c8d1599b62ba96d896d1a46c18d34ae583da1145"
     },
     {
       "id": "rift_hunter",
@@ -510,8 +528,10 @@
       "display": "RiftHunter",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_rift_hunter.fbx",
-      "vertices": 8902,
-      "triangles": 17456,
+      "vertices": 10366,
+      "triangles": 20268,
+      "artistic_detail_count": 29,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -550,12 +570,12 @@
         "Facial_Surprise"
       ],
       "style": "corrupted",
-      "sha256": "778d16978cc4935726280799ace9e2f0d3140fa091ce3ace55044b8f38704584",
+      "sha256": "13f9e7332932924d90128fa8d211ca5d50ca2da7f8d21ac9f35b0cb8c3dc2e0a",
       "source_batch_path": "Enemies/EOTR_Enemy_rift_hunter.fbx",
       "godot_path": "godot/art/enemies/EOTR_Enemy_rift_hunter.fbx",
-      "godot_bytes": 3945132,
-      "godot_sha256": "778d16978cc4935726280799ace9e2f0d3140fa091ce3ace55044b8f38704584",
-      "godot_git_blob_sha1": "06c962fbf12ced3f82b6d65fbd2ba0e4143be61f"
+      "godot_bytes": 4001420,
+      "godot_sha256": "13f9e7332932924d90128fa8d211ca5d50ca2da7f8d21ac9f35b0cb8c3dc2e0a",
+      "godot_git_blob_sha1": "b1ed9a24b98934d7e1069d203cc9ef33b65733a5"
     },
     {
       "id": "boss.verdant_guardian",
@@ -563,8 +583,10 @@
       "display": "VerdantGuardian",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_verdant_guardian.fbx",
-      "vertices": 9618,
-      "triangles": 18852,
+      "vertices": 11478,
+      "triangles": 22416,
+      "artistic_detail_count": 40,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -606,12 +628,12 @@
         "Facial_Surprise"
       ],
       "style": "colossus",
-      "sha256": "fb20b725535481985a36f83df520e4f8da746a717be9a7a6c09fed0c95ffc17d",
+      "sha256": "dd50f6c586616c935804a5f22291ef6b52007ce4a2f250da4688b935df1d52ea",
       "source_batch_path": "Bosses/EOTR_Boss_boss_verdant_guardian.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_verdant_guardian.fbx",
-      "godot_bytes": 4540812,
-      "godot_sha256": "fb20b725535481985a36f83df520e4f8da746a717be9a7a6c09fed0c95ffc17d",
-      "godot_git_blob_sha1": "85b990a69bdbd69efecb4f84d0b4e70daf9f731c"
+      "godot_bytes": 4613836,
+      "godot_sha256": "dd50f6c586616c935804a5f22291ef6b52007ce4a2f250da4688b935df1d52ea",
+      "godot_git_blob_sha1": "061d199935d528df282bc68b00c13b3882cb8385"
     },
     {
       "id": "boss.ember_tyrant",
@@ -619,8 +641,10 @@
       "display": "EmberTyrant",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_ember_tyrant.fbx",
-      "vertices": 9618,
-      "triangles": 18852,
+      "vertices": 11514,
+      "triangles": 22484,
+      "artistic_detail_count": 41,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -662,12 +686,12 @@
         "Facial_Surprise"
       ],
       "style": "infernal",
-      "sha256": "a6230f6829e260fcf2210c3efbd8cb4df165a483049616fda7f0c7630697cb79",
+      "sha256": "3869e8bc7c0bfcf68cda7bcce54b10b7a1ea9c591743aa52647a09adedf999a4",
       "source_batch_path": "Bosses/EOTR_Boss_boss_ember_tyrant.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_ember_tyrant.fbx",
-      "godot_bytes": 4541980,
-      "godot_sha256": "a6230f6829e260fcf2210c3efbd8cb4df165a483049616fda7f0c7630697cb79",
-      "godot_git_blob_sha1": "4735fa952a67319e14fc9a582a45867b56136bb2"
+      "godot_bytes": 4613628,
+      "godot_sha256": "3869e8bc7c0bfcf68cda7bcce54b10b7a1ea9c591743aa52647a09adedf999a4",
+      "godot_git_blob_sha1": "a1018041967c52ece59c0673399aa593d3a513d6"
     },
     {
       "id": "boss.frost_warden",
@@ -675,8 +699,10 @@
       "display": "FrostWarden",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_frost_warden.fbx",
-      "vertices": 9586,
-      "triangles": 18796,
+      "vertices": 11978,
+      "triangles": 23400,
+      "artistic_detail_count": 46,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -718,12 +744,12 @@
         "Facial_Surprise"
       ],
       "style": "glacial",
-      "sha256": "353731b7dc08e614ca9aa986e3cebc9f298c6a63a37cd6300ebfe51a432e37b2",
+      "sha256": "a37c0a1f915e698bd6b69e8ae2cb1c5393a5a077717879965c84e52d6a833cc1",
       "source_batch_path": "Bosses/EOTR_Boss_boss_frost_warden.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_frost_warden.fbx",
-      "godot_bytes": 4541068,
-      "godot_sha256": "353731b7dc08e614ca9aa986e3cebc9f298c6a63a37cd6300ebfe51a432e37b2",
-      "godot_git_blob_sha1": "64a4c407c68b662dccea0df05306810a9f90c495"
+      "godot_bytes": 4642188,
+      "godot_sha256": "a37c0a1f915e698bd6b69e8ae2cb1c5393a5a077717879965c84e52d6a833cc1",
+      "godot_git_blob_sha1": "3c526572c8c1f928fa5e67a1e7a7f701bd344d18"
     },
     {
       "id": "boss.mire_oracle",
@@ -731,8 +757,10 @@
       "display": "MireOracle",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_mire_oracle.fbx",
-      "vertices": 9960,
-      "triangles": 19532,
+      "vertices": 12800,
+      "triangles": 25056,
+      "artistic_detail_count": 42,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -774,12 +802,12 @@
         "Facial_Surprise"
       ],
       "style": "oracle",
-      "sha256": "0943d89e5b80e5e12007ac48586c0b4ecf31352f560a94943e40608b4f5e432e",
+      "sha256": "1a3d1e447ba1df53cdf5111d3db7526ca2087894c5407b0ecc1511518d353614",
       "source_batch_path": "Bosses/EOTR_Boss_boss_mire_oracle.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_mire_oracle.fbx",
-      "godot_bytes": 4558588,
-      "godot_sha256": "0943d89e5b80e5e12007ac48586c0b4ecf31352f560a94943e40608b4f5e432e",
-      "godot_git_blob_sha1": "8f6e215cc7962e184e109f77ecfa74ba034158eb"
+      "godot_bytes": 4669212,
+      "godot_sha256": "1a3d1e447ba1df53cdf5111d3db7526ca2087894c5407b0ecc1511518d353614",
+      "godot_git_blob_sha1": "0e3b25c473933baa5e93289904c898c80d0a081f"
     },
     {
       "id": "boss.rift_sovereign",
@@ -787,8 +815,10 @@
       "display": "RiftSovereignBoss",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_rift_sovereign.fbx",
-      "vertices": 9574,
-      "triangles": 18744,
+      "vertices": 11686,
+      "triangles": 22808,
+      "artistic_detail_count": 41,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -830,12 +860,12 @@
         "Facial_Surprise"
       ],
       "style": "sovereign",
-      "sha256": "43882840d1049b2ff827ab6cd408c4a21e09f94e1873053223d33a8f56b0a485",
+      "sha256": "15d11609cf54ad5d6c9774230ecc8b7f335d495c3b7d7dc6bf7df547acb7e1e4",
       "source_batch_path": "Bosses/EOTR_Boss_boss_rift_sovereign.fbx",
       "godot_path": "godot/art/bosses/EOTR_Boss_boss_rift_sovereign.fbx",
-      "godot_bytes": 4540348,
-      "godot_sha256": "43882840d1049b2ff827ab6cd408c4a21e09f94e1873053223d33a8f56b0a485",
-      "godot_git_blob_sha1": "ed3d19fb1ca4c232fc7f68785fd51ee675d7586b"
+      "godot_bytes": 4620972,
+      "godot_sha256": "15d11609cf54ad5d6c9774230ecc8b7f335d495c3b7d7dc6bf7df547acb7e1e4",
+      "godot_git_blob_sha1": "4a965bf50bd67d13c1c61ee3e740968da5f74ef4"
     },
     {
       "id": "npc.mira",
@@ -843,8 +873,10 @@
       "display": "Mira",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_mira.fbx",
-      "vertices": 9948,
-      "triangles": 19552,
+      "vertices": 11312,
+      "triangles": 22192,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -875,12 +907,12 @@
         "Facial_Surprise"
       ],
       "style": "keeper",
-      "sha256": "0c1963a3b8f62402d3d2f5c86f3490860c77617e08c6f68e0f6ca564378e35d0",
+      "sha256": "856cb7807158cfeb8a4392e5976b783fc46f86419ae6674b2ba023b7be24dd44",
       "source_batch_path": "NPCs/EOTR_Npc_npc_mira.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_mira.fbx",
-      "godot_bytes": 2565404,
-      "godot_sha256": "0c1963a3b8f62402d3d2f5c86f3490860c77617e08c6f68e0f6ca564378e35d0",
-      "godot_git_blob_sha1": "2f55febe073aedb006e382d74c9b30d96c82518c"
+      "godot_bytes": 2620268,
+      "godot_sha256": "856cb7807158cfeb8a4392e5976b783fc46f86419ae6674b2ba023b7be24dd44",
+      "godot_git_blob_sha1": "3c0c7b4488e1d02d31dc5f9c1063985e3320b846"
     },
     {
       "id": "npc.rami",
@@ -888,8 +920,10 @@
       "display": "Rami",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_rami.fbx",
-      "vertices": 9268,
-      "triangles": 18176,
+      "vertices": 10632,
+      "triangles": 20816,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -920,12 +954,12 @@
         "Facial_Surprise"
       ],
       "style": "hunter",
-      "sha256": "477c0e5123656635cf13dcaefff831488f997e7fb09af44be8938252276a10f1",
+      "sha256": "5bed63f196c55d1a6c5838bcb94365ec86215530fcaffd44446ca9a5d5439b3c",
       "source_batch_path": "NPCs/EOTR_Npc_npc_rami.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_rami.fbx",
-      "godot_bytes": 2537724,
-      "godot_sha256": "477c0e5123656635cf13dcaefff831488f997e7fb09af44be8938252276a10f1",
-      "godot_git_blob_sha1": "295d7667b4ae3cd74591c71809aa1ce8d752ba2c"
+      "godot_bytes": 2592140,
+      "godot_sha256": "5bed63f196c55d1a6c5838bcb94365ec86215530fcaffd44446ca9a5d5439b3c",
+      "godot_git_blob_sha1": "3b5feb890196dbde1b78d94266ce8d805e3fbb14"
     },
     {
       "id": "npc.sahar",
@@ -933,8 +967,10 @@
       "display": "Sahar",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_sahar.fbx",
-      "vertices": 10012,
-      "triangles": 19668,
+      "vertices": 11376,
+      "triangles": 22308,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -965,12 +1001,12 @@
         "Facial_Surprise"
       ],
       "style": "scholar",
-      "sha256": "31ac0e1fdb82ddb846a9e6b7d0e9e28925d70f07b05ca624e09a65e511feb041",
+      "sha256": "38ff3735e76080d41da7f7c50db2287d5eec04ddaebdf9e1a8727cc89674df29",
       "source_batch_path": "NPCs/EOTR_Npc_npc_sahar.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_sahar.fbx",
-      "godot_bytes": 2570716,
-      "godot_sha256": "31ac0e1fdb82ddb846a9e6b7d0e9e28925d70f07b05ca624e09a65e511feb041",
-      "godot_git_blob_sha1": "9e53147f8c51e5479ced287f9d87f71a5b678360"
+      "godot_bytes": 2624828,
+      "godot_sha256": "38ff3735e76080d41da7f7c50db2287d5eec04ddaebdf9e1a8727cc89674df29",
+      "godot_git_blob_sha1": "af0dc83eb4876f0c3995137940183004d7f21b42"
     },
     {
       "id": "npc.nabil",
@@ -978,8 +1014,10 @@
       "display": "Nabil",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_nabil.fbx",
-      "vertices": 9278,
-      "triangles": 18200,
+      "vertices": 10642,
+      "triangles": 20840,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1010,12 +1048,12 @@
         "Facial_Surprise"
       ],
       "style": "cartographer",
-      "sha256": "94d97906890cabffec1f305664a3421857bf0a72b3669ce94078f351577e5bce",
+      "sha256": "ace34f4695072365f5d2ecd8748b4dc3cb12601a5a0c8e72c1ebac79eeb8e35d",
       "source_batch_path": "NPCs/EOTR_Npc_npc_nabil.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_nabil.fbx",
-      "godot_bytes": 2538844,
-      "godot_sha256": "94d97906890cabffec1f305664a3421857bf0a72b3669ce94078f351577e5bce",
-      "godot_git_blob_sha1": "11cb5e5c1a8b412d297fb1a8ab8bc07f013ccd78"
+      "godot_bytes": 2594540,
+      "godot_sha256": "ace34f4695072365f5d2ecd8748b4dc3cb12601a5a0c8e72c1ebac79eeb8e35d",
+      "godot_git_blob_sha1": "4b1e4890c307642312eb08db4dd9ddee134c927d"
     },
     {
       "id": "npc.ember.marek",
@@ -1023,8 +1061,10 @@
       "display": "Marek",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_ember_marek.fbx",
-      "vertices": 9546,
-      "triangles": 18728,
+      "vertices": 10910,
+      "triangles": 21368,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1055,12 +1095,12 @@
         "Facial_Surprise"
       ],
       "style": "blacksmith",
-      "sha256": "6a8bdf8271a7f6b23c7b501fa3ddffeba6412f01816c45bd8cad5dbf1ef28bbe",
+      "sha256": "fbfe56631f6706a7efa05aa4d04a47599c7d1fcc9f814ed8c490002708035c01",
       "source_batch_path": "NPCs/EOTR_Npc_npc_ember_marek.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_ember_marek.fbx",
-      "godot_bytes": 2550444,
-      "godot_sha256": "6a8bdf8271a7f6b23c7b501fa3ddffeba6412f01816c45bd8cad5dbf1ef28bbe",
-      "godot_git_blob_sha1": "70fb7db1d119c5aaa8540d263534a7f7ccd60bdb"
+      "godot_bytes": 2603180,
+      "godot_sha256": "fbfe56631f6706a7efa05aa4d04a47599c7d1fcc9f814ed8c490002708035c01",
+      "godot_git_blob_sha1": "f46a20865544e4605d20337432721465676300df"
     },
     {
       "id": "npc.frost.eira",
@@ -1068,8 +1108,10 @@
       "display": "Eira",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_frost_eira.fbx",
-      "vertices": 9950,
-      "triangles": 19552,
+      "vertices": 11314,
+      "triangles": 22192,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1100,12 +1142,12 @@
         "Facial_Surprise"
       ],
       "style": "watcher",
-      "sha256": "1088bb2308b236865943945b8ec8e78517632d91785c19010650e604cf52cf65",
+      "sha256": "62fca7a76a1641ea3960a42b9c827fc2fe73e00164eb44213edb601e67e96fd6",
       "source_batch_path": "NPCs/EOTR_Npc_npc_frost_eira.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_frost_eira.fbx",
-      "godot_bytes": 2566700,
-      "godot_sha256": "1088bb2308b236865943945b8ec8e78517632d91785c19010650e604cf52cf65",
-      "godot_git_blob_sha1": "2ca6c969d3c8b24bffa8e7e1979b83a9375462fa"
+      "godot_bytes": 2621916,
+      "godot_sha256": "62fca7a76a1641ea3960a42b9c827fc2fe73e00164eb44213edb601e67e96fd6",
+      "godot_git_blob_sha1": "56aa29f583869bc4ba7d3b9548a6187e5bcda1e4"
     },
     {
       "id": "npc.mire.salim",
@@ -1113,8 +1155,10 @@
       "display": "Salim",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_mire_salim.fbx",
-      "vertices": 9346,
-      "triangles": 18332,
+      "vertices": 10710,
+      "triangles": 20972,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1145,12 +1189,12 @@
         "Facial_Surprise"
       ],
       "style": "ferryman",
-      "sha256": "8c05d21214c83bef325fdd14f65be3e2649120c99c07e87563c45f309a340ba7",
+      "sha256": "8d062c3de537025f7b8e7aa6780a0764cc1073ea28c32c4b861070949ff77461",
       "source_batch_path": "NPCs/EOTR_Npc_npc_mire_salim.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_mire_salim.fbx",
-      "godot_bytes": 2542524,
-      "godot_sha256": "8c05d21214c83bef325fdd14f65be3e2649120c99c07e87563c45f309a340ba7",
-      "godot_git_blob_sha1": "be7fc24516281639ed20ffac9f154e2d4a79aac0"
+      "godot_bytes": 2596652,
+      "godot_sha256": "8d062c3de537025f7b8e7aa6780a0764cc1073ea28c32c4b861070949ff77461",
+      "godot_git_blob_sha1": "73554aab7e252438cb5f94a812ca9ccceda89b7f"
     },
     {
       "id": "npc.citadel.veyra",
@@ -1158,8 +1202,10 @@
       "display": "Veyra",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_citadel_veyra.fbx",
-      "vertices": 9948,
-      "triangles": 19552,
+      "vertices": 11312,
+      "triangles": 22192,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1190,12 +1236,12 @@
         "Facial_Surprise"
       ],
       "style": "keeper",
-      "sha256": "09c14129cb580b75a377f81ceb77d6205e38b3b3edb58bc44e1590dfddc8d3a0",
+      "sha256": "7619c1ab1a67fab379c7eb258d43ab0f44921b062c1fffa9ab3b7d1a76132760",
       "source_batch_path": "NPCs/EOTR_Npc_npc_citadel_veyra.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_citadel_veyra.fbx",
-      "godot_bytes": 2565452,
-      "godot_sha256": "09c14129cb580b75a377f81ceb77d6205e38b3b3edb58bc44e1590dfddc8d3a0",
-      "godot_git_blob_sha1": "620c9a42cc97d5eb07db5aae9ea2d40281f368fa"
+      "godot_bytes": 2621068,
+      "godot_sha256": "7619c1ab1a67fab379c7eb258d43ab0f44921b062c1fffa9ab3b7d1a76132760",
+      "godot_git_blob_sha1": "7466120ef60369f037f795593b172b1501364571"
     },
     {
       "id": "npc.verdant.alen",
@@ -1203,8 +1249,10 @@
       "display": "Alen",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_verdant_alen.fbx",
-      "vertices": 9442,
-      "triangles": 18544,
+      "vertices": 10806,
+      "triangles": 21184,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1235,12 +1283,12 @@
         "Facial_Surprise"
       ],
       "style": "herbalist",
-      "sha256": "88a3528c9204928a28c78a310ca41c90ebeda99d4baec9733713d806a49f1c06",
+      "sha256": "0d4bf423b3b7b3d7361b13269afc89a948336cfdf8cb8f8048f2f1a816024a3a",
       "source_batch_path": "NPCs/EOTR_Npc_npc_verdant_alen.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_verdant_alen.fbx",
-      "godot_bytes": 2546812,
-      "godot_sha256": "88a3528c9204928a28c78a310ca41c90ebeda99d4baec9733713d806a49f1c06",
-      "godot_git_blob_sha1": "786f2cd0f751f27965d65c5739f0a33357d19ffb"
+      "godot_bytes": 2600716,
+      "godot_sha256": "0d4bf423b3b7b3d7361b13269afc89a948336cfdf8cb8f8048f2f1a816024a3a",
+      "godot_git_blob_sha1": "9d349c125c0f7824f102ff88bebeb178fef6154a"
     },
     {
       "id": "npc.ember.baran",
@@ -1248,8 +1296,10 @@
       "display": "Baran",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_ember_baran.fbx",
-      "vertices": 9546,
-      "triangles": 18728,
+      "vertices": 10910,
+      "triangles": 21368,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1280,12 +1330,12 @@
         "Facial_Surprise"
       ],
       "style": "potter",
-      "sha256": "d68a3cb310eef3b3ec24bded13b7532342d12dba01a9d703611845fec2b5d693",
+      "sha256": "2da388a6ed05a64be7b9804c2d9e324a207fd3d2dfb115902a7d008686a55202",
       "source_batch_path": "NPCs/EOTR_Npc_npc_ember_baran.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_ember_baran.fbx",
-      "godot_bytes": 2549500,
-      "godot_sha256": "d68a3cb310eef3b3ec24bded13b7532342d12dba01a9d703611845fec2b5d693",
-      "godot_git_blob_sha1": "06e9d54f52e59163befdee4e0a966e8d33468dda"
+      "godot_bytes": 2604076,
+      "godot_sha256": "2da388a6ed05a64be7b9804c2d9e324a207fd3d2dfb115902a7d008686a55202",
+      "godot_git_blob_sha1": "611c39c059a6d72d9cec13d8dd033e031be17351"
     },
     {
       "id": "npc.frost.helia",
@@ -1293,8 +1343,10 @@
       "display": "Helia",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_frost_helia.fbx",
-      "vertices": 9442,
-      "triangles": 18544,
+      "vertices": 10806,
+      "triangles": 21184,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1325,12 +1377,12 @@
         "Facial_Surprise"
       ],
       "style": "weaver",
-      "sha256": "b92a7f40e1a7e323412069c1353ebc8bab2624fd0e560243367895b2f0526843",
+      "sha256": "ced61092c0c291a9b66ec37c9af78c0aff5c4920c68788e41640ad9206275760",
       "source_batch_path": "NPCs/EOTR_Npc_npc_frost_helia.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_frost_helia.fbx",
-      "godot_bytes": 2546828,
-      "godot_sha256": "b92a7f40e1a7e323412069c1353ebc8bab2624fd0e560243367895b2f0526843",
-      "godot_git_blob_sha1": "694c04ad58d68d932e0c60354d778749d6233d71"
+      "godot_bytes": 2600588,
+      "godot_sha256": "ced61092c0c291a9b66ec37c9af78c0aff5c4920c68788e41640ad9206275760",
+      "godot_git_blob_sha1": "e4cf96b70bc785a3cc609d3ffbc6b1ccea9480d2"
     },
     {
       "id": "npc.mire.sada",
@@ -1338,8 +1390,10 @@
       "display": "Sada",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_mire_sada.fbx",
-      "vertices": 9444,
-      "triangles": 18544,
+      "vertices": 10808,
+      "triangles": 21184,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1370,12 +1424,12 @@
         "Facial_Surprise"
       ],
       "style": "lantern",
-      "sha256": "2467ed5e8b4c4b733ce024dcd861f8486a7c53feeff3464ef3695e391f515288",
+      "sha256": "b0e091325561d6b1606d19c87798f05a14d8a78f2450347957aa334b1140dce8",
       "source_batch_path": "NPCs/EOTR_Npc_npc_mire_sada.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_mire_sada.fbx",
-      "godot_bytes": 2546956,
-      "godot_sha256": "2467ed5e8b4c4b733ce024dcd861f8486a7c53feeff3464ef3695e391f515288",
-      "godot_git_blob_sha1": "7d74a4549270bbbff6264d0a58d4b63eb5634680"
+      "godot_bytes": 2601820,
+      "godot_sha256": "b0e091325561d6b1606d19c87798f05a14d8a78f2450347957aa334b1140dce8",
+      "godot_git_blob_sha1": "e758d3800684a405e1a0697c3f22cb2486181746"
     },
     {
       "id": "npc.citadel.orin",
@@ -1383,8 +1437,10 @@
       "display": "Orin",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_citadel_orin.fbx",
-      "vertices": 10268,
-      "triangles": 20180,
+      "vertices": 11632,
+      "triangles": 22820,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1415,12 +1471,12 @@
         "Facial_Surprise"
       ],
       "style": "scribe",
-      "sha256": "b7006e170f7878d334d1f0a2d0e203060f0e2f85d2b62c427fb113a8d89cf3eb",
+      "sha256": "aa76cd517a67c6d35de551c5cd5bacbc594cbf5e3b20dc16949f846e56061855",
       "source_batch_path": "NPCs/EOTR_Npc_npc_citadel_orin.fbx",
       "godot_path": "godot/art/npcs/EOTR_Npc_npc_citadel_orin.fbx",
-      "godot_bytes": 2580604,
-      "godot_sha256": "b7006e170f7878d334d1f0a2d0e203060f0e2f85d2b62c427fb113a8d89cf3eb",
-      "godot_git_blob_sha1": "83ddff33e32ca4f8865af2224646f22921ebf6b2"
+      "godot_bytes": 2635388,
+      "godot_sha256": "aa76cd517a67c6d35de551c5cd5bacbc594cbf5e3b20dc16949f846e56061855",
+      "godot_git_blob_sha1": "f513dd9cdf02a8c3b24df18336da5d06658d3016"
     },
     {
       "id": "merchant.verdant.lina",
@@ -1428,8 +1484,10 @@
       "display": "Lina",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
-      "vertices": 9442,
-      "triangles": 18544,
+      "vertices": 10806,
+      "triangles": 21184,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1463,12 +1521,12 @@
         "Facial_Surprise"
       ],
       "style": "herbalist",
-      "sha256": "d12d3abcd6547f2d89b5a71aab250e15747a27793984a5bb6d5174d65f132f5a",
+      "sha256": "4d4206b756fc81db25994e988c235648385b4ce8a6f17d986006851aafd57684",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
-      "godot_bytes": 3114348,
-      "godot_sha256": "d12d3abcd6547f2d89b5a71aab250e15747a27793984a5bb6d5174d65f132f5a",
-      "godot_git_blob_sha1": "d892240cb9df40f7910d019e5fb56d8f8d1f5e1f"
+      "godot_bytes": 3168796,
+      "godot_sha256": "4d4206b756fc81db25994e988c235648385b4ce8a6f17d986006851aafd57684",
+      "godot_git_blob_sha1": "1c41395811ed5600a7e947b510834b4f07b861a0"
     },
     {
       "id": "merchant.ember.tarek",
@@ -1476,8 +1534,10 @@
       "display": "Tarek",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
-      "vertices": 9546,
-      "triangles": 18728,
+      "vertices": 10910,
+      "triangles": 21368,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1511,12 +1571,12 @@
         "Facial_Surprise"
       ],
       "style": "blacksmith",
-      "sha256": "1c497e7446690f6d1988e9195705bec89293ff79a27174fc92c86f381c321d32",
+      "sha256": "d77a0d3e2c7c5412717c34f4bc4ee4e198a0356fb98a2d09b5b14bd6aea694b6",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
-      "godot_bytes": 3117772,
-      "godot_sha256": "1c497e7446690f6d1988e9195705bec89293ff79a27174fc92c86f381c321d32",
-      "godot_git_blob_sha1": "f33c0d11dac7e006962b485d70e1d90d151058fd"
+      "godot_bytes": 3171276,
+      "godot_sha256": "d77a0d3e2c7c5412717c34f4bc4ee4e198a0356fb98a2d09b5b14bd6aea694b6",
+      "godot_git_blob_sha1": "a5c129afd14173f1233cebe85d155ae48cb903bd"
     },
     {
       "id": "merchant.frost.edda",
@@ -1524,8 +1584,10 @@
       "display": "Edda",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_frost_edda.fbx",
-      "vertices": 9186,
-      "triangles": 18032,
+      "vertices": 10550,
+      "triangles": 20672,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1559,12 +1621,12 @@
         "Facial_Surprise"
       ],
       "style": "trader",
-      "sha256": "c25ffb8736456ce767112ddcf36d1de0ea00052125a0bfb33a81dba21208559d",
+      "sha256": "62e2a3bd3517d358fed2acc9ca6db526bf20f6545da3eef2ffd0ec2da8be4167",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_frost_edda.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_frost_edda.fbx",
-      "godot_bytes": 3103836,
-      "godot_sha256": "c25ffb8736456ce767112ddcf36d1de0ea00052125a0bfb33a81dba21208559d",
-      "godot_git_blob_sha1": "4fcbf15a3bf594521cb90151240ba630381eb068"
+      "godot_bytes": 3158124,
+      "godot_sha256": "62e2a3bd3517d358fed2acc9ca6db526bf20f6545da3eef2ffd0ec2da8be4167",
+      "godot_git_blob_sha1": "03e2bde3c242af135c377447454a6f39d6643ec3"
     },
     {
       "id": "merchant.mire.nour",
@@ -1572,8 +1634,10 @@
       "display": "Nour",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_mire_nour.fbx",
-      "vertices": 9442,
-      "triangles": 18544,
+      "vertices": 10806,
+      "triangles": 21184,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1607,12 +1671,12 @@
         "Facial_Surprise"
       ],
       "style": "herbalist",
-      "sha256": "d326c24ff5f1988b89ec370a3ae68f4066d3534d5a430c90832a130821670800",
+      "sha256": "d712f433bc1b6751a986e177d15ad2b200999eebbce781f36a94734cf9146999",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_mire_nour.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_mire_nour.fbx",
-      "godot_bytes": 3114860,
-      "godot_sha256": "d326c24ff5f1988b89ec370a3ae68f4066d3534d5a430c90832a130821670800",
-      "godot_git_blob_sha1": "7862676c04f0d9b1a3ca57eb0a75d999de0a7374"
+      "godot_bytes": 3168556,
+      "godot_sha256": "d712f433bc1b6751a986e177d15ad2b200999eebbce781f36a94734cf9146999",
+      "godot_git_blob_sha1": "4e7cd42361a5976e19de60a25b45984d3051a93e"
     },
     {
       "id": "merchant.citadel.khal",
@@ -1620,8 +1684,10 @@
       "display": "Khal",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
-      "vertices": 9546,
-      "triangles": 18728,
+      "vertices": 10910,
+      "triangles": 21368,
+      "artistic_detail_count": 23,
+      "artistic_finish_version": 2,
       "bones": 27,
       "deforming_bones": 26,
       "clips": [
@@ -1655,12 +1721,12 @@
         "Facial_Surprise"
       ],
       "style": "blacksmith",
-      "sha256": "b695c44d0860d159115663831b173d3713ab079f4d349f1a38febce79422c882",
+      "sha256": "557a4d3320016473b3cdb5d1c37e09957304b995f93939aebf9aa6fb87418ad1",
       "source_batch_path": "Merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
       "godot_path": "godot/art/merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
-      "godot_bytes": 3118156,
-      "godot_sha256": "b695c44d0860d159115663831b173d3713ab079f4d349f1a38febce79422c882",
-      "godot_git_blob_sha1": "8d6719b13244365c25d7cfe7b8addc9f69b2d237"
+      "godot_bytes": 3171612,
+      "godot_sha256": "557a4d3320016473b3cdb5d1c37e09957304b995f93939aebf9aa6fb87418ad1",
+      "godot_git_blob_sha1": "b5bc04080c483e3232dfe26af263287107e154b2"
     }
   ]
 }
