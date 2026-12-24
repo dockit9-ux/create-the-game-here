@@ -167,3 +167,13 @@ class HeroDialoguePresentationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_cinematic_facial_overlay_runs_during_full_body_transform_and_restores_brow_jaw_pose(self):
+        self.assertIn("ApplyCinematicFacialExpression", self.driver)
+        self.assertIn("UpdateCinematicFacialExpression", self.driver)
+        self.assertIn("CinematicFacialExpressionDuration", self.driver)
+        self.assertIn("_facialExpressionRestRotations", self.driver)
+        self.assertIn("ActiveCinematicFacialExpression", self.driver)
+        self.assertIn("ClearCinematicFacialExpression", self.driver)
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("transformation_facial_cues_overlay_the_full_body_cinematic_and_restore_brow_jaw_pose", runner)
