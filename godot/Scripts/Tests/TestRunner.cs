@@ -4203,6 +4203,46 @@ public partial class TestRunner : Node
                 Check(manualBlinkMovesBothEyelids && manualBlinkReturnsToRest,
                     "hero_manual_cinematic_blink_moves_both_original_eyelids_and_restores_pose");
 
+                bool cinematicFacialExpressionOverlaysLockedBodyAnimation = false;
+                bool cinematicFacialExpressionRestoresPose = false;
+                if (hasCinematicAwakeningClip && hasFacialRig && heroSkeleton is not null)
+                {
+                    int leftBrowBone = heroSkeleton.FindBone("Brow_L");
+                    int rightBrowBone = heroSkeleton.FindBone("Brow_R");
+                    int jawBone = heroSkeleton.FindBone("Jaw");
+                    if (leftBrowBone >= 0 && rightBrowBone >= 0 && jawBone >= 0)
+                    {
+                        Quaternion leftBrowRest = heroSkeleton.GetBonePoseRotation(leftBrowBone);
+                        Quaternion rightBrowRest = heroSkeleton.GetBonePoseRotation(rightBrowBone);
+                        Quaternion jawRest = heroSkeleton.GetBonePoseRotation(jawBone);
+                        bool bodyCinematicStarted =
+                            animationDriver.PlayAction("Cinematic_RiftAwakening");
+                        bool facialOverlayStarted =
+                            animationDriver.ApplyCinematicFacialExpression("Facial_Surprise");
+                        for (int frame = 0; frame < 5; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        cinematicFacialExpressionOverlaysLockedBodyAnimation =
+                            bodyCinematicStarted && facialOverlayStarted &&
+                            animationDriver.IsActionLocked &&
+                            animationDriver.CurrentAnimationState == "Cinematic_RiftAwakening" &&
+                            animationDriver.ActiveCinematicFacialExpression == "Facial_Surprise" &&
+                            leftBrowRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftBrowBone)) > .005f &&
+                            rightBrowRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightBrowBone)) > .005f &&
+                            jawRest.AngleTo(heroSkeleton.GetBonePoseRotation(jawBone)) > .005f;
+                        animationDriver.ClearCinematicFacialExpression();
+                        animationDriver.ReleaseActionLock();
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        cinematicFacialExpressionRestoresPose =
+                            leftBrowRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftBrowBone)) < .06f &&
+                            rightBrowRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightBrowBone)) < .06f &&
+                            jawRest.AngleTo(heroSkeleton.GetBonePoseRotation(jawBone)) < .06f;
+                    }
+                }
+                Check(cinematicFacialExpressionOverlaysLockedBodyAnimation &&
+                    cinematicFacialExpressionRestoresPose,
+                    "transformation_facial_cues_overlay_the_full_body_cinematic_and_restore_brow_jaw_pose");
+
                 bool handIkTargetsDriveBothArms = false;
                 bool handIkMotionProbeDrivesBothArms = false;
                 bool handIkClearsWithoutResidualInfluence = false;
