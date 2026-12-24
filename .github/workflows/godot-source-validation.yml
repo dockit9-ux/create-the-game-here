@@ -162,6 +162,26 @@ jobs:
               "drowned_mire": "EOTR_DrownedMire_AAA_Settlement",
               "hollow_citadel": "EOTR_HollowCitadel_AAA_Settlement",
           }
+          settlement_manifest_path = Path("godot/art/EOTR_Godot_Settlement_Manifest.json")
+          settlement_manifest = None
+          if settlement_manifest_path.is_file():
+              import json
+              settlement_manifest = json.loads(settlement_manifest_path.read_text(encoding="utf-8"))
+              manifest_assets = settlement_manifest.get("assets", [])
+              for region_id in settlements:
+                  lod0 = next((item for item in manifest_assets
+                      if item.get("region") == region_id and
+                      item.get("type") == "settlement-environment" and
+                      item.get("lod") == "LOD0"), None)
+                  if not lod0 or lod0.get("uv2_layer") != "UV2_Lightmap" or \
+                          lod0.get("uv2_loop_count", 0) <= 0 or \
+                          lod0.get("uv2_generated_from_uv0") is not True or \
+                          lod0.get("lightmap_static_candidate") is not True:
+                      required.append(settlement_manifest_path)
+                      print(f"Settlement {region_id} is waiting for its verified static LightmapGI UV2 LOD0 export.")
+                      break
+          else:
+              print("Settlement FBX manifest is missing; UV2-backed LightmapGI region import remains gated.")
           for region_id, prefix in settlements.items():
               root = Path("godot/art/regions_aaa") / region_id
               required.extend(
