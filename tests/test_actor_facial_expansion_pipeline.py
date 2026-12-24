@@ -55,7 +55,7 @@ class ActorFacialExpansionPipelineTests(unittest.TestCase):
             "BeltBuckle", "BuckleCore",
         ):
             self.assertIn(feature, self.generator)
-        self.assertIn("style-specific hair/crest treatment", self.generator)
+        self.assertIn("Style-specific hair/crest treatment", self.generator)
 
     def test_facial_blink_anger_and_surprise_export_real_pose_tracks(self):
         for clip in ('"Facial_Blink"', '"Facial_Anger"', '"Facial_Surprise"'):
@@ -82,7 +82,6 @@ class ActorFacialExpansionPipelineTests(unittest.TestCase):
     def test_sync_updates_only_godot_derivatives_and_preserves_unity_source_provenance(self):
         self.assertIn('"godot/art"', self.sync_source)
         self.assertIn('"regenerated_godot_derivative"', self.sync_source)
-        self.assertIn('item["bytes"]', self.sync_source) if 'item["bytes"]' in self.sync_source else None
         self.assertIn("Keep the Unity source byte count and blob hash", self.sync_source)
         self.assertNotIn("Assets/EchoesOfTheRift/Art/Generated/Actors", self.sync_source)
 
