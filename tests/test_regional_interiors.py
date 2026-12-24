@@ -132,3 +132,12 @@ def test_every_cave_dungeon_and_secret_has_an_ordered_rune_puzzle_that_unlocks_i
     assert "OpenedCacheIds" in persistent
     assert "هذا الرمز خامل" in interactable
     assert "Activate ancient rune" in interactable
+
+
+
+def test_godot_runtime_suite_checks_contiguous_rune_progress_and_every_interior_cache_gate():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "interior_rune_sequence_progress_requires_contiguous_order_and_never_counts_later_steps_early" in runner
+    assert "HasValidInteriorRunePuzzle(interior)" in runner
+    assert "cache.RequiredRunePuzzleId == puzzleId" in runner
+    assert "cache.RequiredRuneCount == runeCount" in runner
