@@ -1,4 +1,5 @@
 using Godot;
+using System.Text.Json;
 using GodotFileAccess = global::Godot.FileAccess;
 
 namespace EchoesOfTheRift.Editor;
@@ -660,6 +661,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (!AppendSettlementLods(
                 root, VerdantSettlementFolder, VerdantSettlementPrefix, "verdant_reach"))
                 return false;
+            if (!CreateSettlementLightmapRig(root, "verdant_reach"))
+                return false;
 
             if (!TryLoadOriginalScene(
                 VerdantFolder + "EOTR_VerdantReach_TerrainCollision.fbx",
@@ -762,6 +765,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             string settlementPrefix = $"EOTR_{region.ShortName}_AAA_Settlement";
             if (!AppendSettlementLods(
                 root, region.SourceFolder, settlementPrefix, region.Id))
+                return false;
+            if (!CreateSettlementLightmapRig(root, region.Id))
                 return false;
 
             string collisionFile = string.Format(RequiredRegionFiles[3], region.ShortName);
@@ -913,7 +918,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                     settlementLod, destinationRoot,
                     $"SettlementLOD{index}_",
                     ranges[index].Item1, ranges[index].Item2,
-                    out int copiedMeshes))
+                    out int copiedMeshes,
+                    giMode: index == 0 ? 1 : 0))
                     return false;
 
                 AddLodMarker(destinationRoot, $"SettlementLOD{index}_Original");
@@ -930,6 +936,181 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
         return true;
     }
+
+    private static bool HasValidLightmapUv2(Mesh mesh)
+    {
+        if (mesh.GetSurfaceCount() <= 0)
+            return false;
+
+        for (int surface = 0; surface < mesh.GetSurfaceCount(); surface++)
+        {
+            Godot.Collections.Array arrays = mesh.SurfaceGetArrays(surface);
+            if (arrays.Count <= (int)Mesh.ArrayType.TexUV2)
+                return false;
+
+            Vector2[] uv2 = arrays[(int)Mesh.ArrayType.TexUV2].AsVector2Array();
+            if (uv2.Length == 0 || uv2.Any(value =>
+                !float.IsFinite(value.X) || !float.IsFinite(value.Y) ||
+                value.X < -.001f || value.X > 1.001f ||
+                value.Y < -.001f || value.Y > 1.001f))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool CreateSettlementLightmapRig(Node3D sceneRoot, string regionId)
+    {
+        const string manifestPath = "res://art/EOTR_Godot_Settlement_Manifest.json";
+        string manifestText = GodotFileAccess.GetFileAsString(manifestPath);
+        if (string.IsNullOrWhiteSpace(manifestText))
+        {
+            GD.PushError("[EOTR][LIGHTMAP] Settlement manifest is missing: " + manifestPath);
+            return false;
+        }
+
+        try
+        {
+            using JsonDocument manifest = JsonDocument.Parse(manifestText);
+            JsonElement regions = manifest.RootElement.GetProperty("regions");
+            JsonElement region = regions.EnumerateArray().FirstOrDefault(item =>
+                string.Equals(
+                    item.GetProperty("region_id").GetString(),
+                    regionId,
+                    StringComparison.Ordinal));
+            if (region.ValueKind != JsonValueKind.Object)
+            {
+                GD.PushError("[EOTR][LIGHTMAP] No authored settlement anchors for " + regionId);
+                return false;
+            }
+
+            MeshInstance3D[] staticSettlementMeshes = FindDescendants<MeshInstance3D>(sceneRoot)
+                .Where(mesh => mesh.HasMeta("eotr_lightmap_static_candidate"))
+                .ToArray();
+            if (staticSettlementMeshes.Length == 0 ||
+                staticSettlementMeshes.Any(mesh => mesh.Mesh is null || !HasValidLightmapUv2(mesh.Mesh)))
+            {
+                GD.PushError(
+                    $"[EOTR][LIGHTMAP] {regionId} has no static settlement mesh with valid UV2.");
+                return false;
+            }
+
+            var lightmap = new LightmapGI
+            {
+                Name = "SettlementLightmapGI"
+            };
+            // The bake is authored once in the editor. Runtime uses only the
+            // serialized LightmapGIData and low-cost probe interpolation.
+            lightmap.Set("bounces", 2);
+            lightmap.Set("quality", 1);
+            lightmap.Set("directional", false);
+            lightmap.Set("texel_scale", .85f);
+            lightmap.Set("max_texture_size", 4096);
+            lightmap.Set("generate_probes_subdiv", 1);
+            lightmap.Set("use_denoiser", true);
+            lightmap.Set("environment_mode", 3);
+            lightmap.Set("environment_custom_color", GetSettlementAmbientColor(regionId));
+            lightmap.Set("environment_custom_energy", .62f);
+            sceneRoot.AddChild(lightmap);
+            lightmap.Owner = sceneRoot;
+            lightmap.SetMeta("eotr_lightmap_bake_status", "uv2-ready-not-baked");
+            lightmap.SetMeta("eotr_lightmap_static_mesh_count", staticSettlementMeshes.Length);
+            lightmap.SetMeta("eotr_lightmap_region_id", regionId);
+
+            JsonElement buildings = region.GetProperty("buildings");
+            int probeCount = 0;
+            int staticLightCount = 0;
+            foreach (JsonElement building in buildings.EnumerateArray())
+            {
+                string buildingId = building.GetProperty("id").GetString() ?? "";
+                JsonElement position = building.GetProperty("position");
+                JsonElement dimensions = building.GetProperty("dimensions");
+                float x = position[0].GetSingle();
+                float sourceY = position[1].GetSingle();
+                float floorY = position[2].GetSingle();
+                float width = dimensions[0].GetSingle();
+                float depth = dimensions[1].GetSingle();
+                float wallHeight = dimensions[2].GetSingle();
+
+                // Blender exports Z-up to Godot Y-up with source Y becoming -Z.
+                Vector3 roomCenter = new(x, floorY + wallHeight * .53f, -sourceY);
+                var reflection = new ReflectionProbe
+                {
+                    Name = "SettlementInteriorReflection_" + buildingId,
+                    Position = roomCenter,
+                    Size = new Vector3(
+                        Math.Max(2.8f, width - 1.1f),
+                        Math.Max(3.4f, wallHeight + .55f),
+                        Math.Max(2.8f, depth - 1.1f)),
+                    Intensity = .78f,
+                    MaxDistance = Math.Max(width, depth) * 1.8f,
+                    UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
+                    EnableShadows = false
+                };
+                reflection.Set("box_projection", true);
+                reflection.AddToGroup("world_reflection_probe");
+                reflection.SetMeta("eotr_settlement_building_id", buildingId);
+                sceneRoot.AddChild(reflection);
+                reflection.Owner = sceneRoot;
+                probeCount++;
+
+                var interiorLight = new OmniLight3D
+                {
+                    Name = "SettlementInteriorBakeLight_" + buildingId,
+                    Position = roomCenter + Vector3.Up * (wallHeight * .08f),
+                    LightColor = GetSettlementInteriorLightColor(regionId),
+                    LightEnergy = .82f,
+                    OmniRange = Math.Max(5.5f, Math.Max(width, depth) * .9f),
+                    ShadowEnabled = true
+                };
+                // Static direct + indirect contribution is captured at bake time.
+                interiorLight.Set("light_bake_mode", 2);
+                interiorLight.SetMeta("eotr_settlement_static_bake_light", true);
+                sceneRoot.AddChild(interiorLight);
+                interiorLight.Owner = sceneRoot;
+                staticLightCount++;
+            }
+
+            if (probeCount != 5 || staticLightCount != 5)
+            {
+                GD.PushError(
+                    $"[EOTR][LIGHTMAP] {regionId} requires five interior probes and five baked light sources; " +
+                    $"probes={probeCount}; lights={staticLightCount}.");
+                return false;
+            }
+
+            GD.Print(
+                $"[EOTR][LIGHTMAP] {regionId}: uv2StaticMeshes={staticSettlementMeshes.Length}; " +
+                $"LightmapGI configured; staticInteriorLights={staticLightCount}; " +
+                $"boxReflectionProbes={probeCount}; editorBakeRequired=True.");
+            return true;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][LIGHTMAP] Could not configure settlement lightmap rig: " + exception);
+            return false;
+        }
+    }
+
+    private static Color GetSettlementAmbientColor(string regionId) =>
+        GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "ember_scar" => new Color(.28f, .12f, .075f),
+            "frostveil" => new Color(.12f, .19f, .32f),
+            "drowned_mire" => new Color(.09f, .20f, .18f),
+            "hollow_citadel" => new Color(.17f, .105f, .25f),
+            _ => new Color(.16f, .24f, .17f)
+        };
+
+    private static Color GetSettlementInteriorLightColor(string regionId) =>
+        GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "ember_scar" => new Color(1f, .48f, .22f),
+            "frostveil" => new Color(.62f, .82f, 1f),
+            "drowned_mire" => new Color(.55f, .92f, .72f),
+            "hollow_citadel" => new Color(.79f, .55f, 1f),
+            _ => new Color(1f, .79f, .52f)
+        };
 
     private bool AppendSettlementCollision(
         Node3D destinationRoot,
@@ -1111,7 +1292,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         string namePrefix,
         float lodBegin,
         float lodEnd,
-        out int copiedGeometry)
+        out int copiedGeometry,
+        int giMode = 0)
     {
         copiedGeometry = 0;
         GeometryInstance3D[] sourceGeometry =
@@ -1144,6 +1326,20 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             copy.VisibilityRangeBegin = lodBegin;
             copy.VisibilityRangeEnd = lodEnd;
             copy.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled;
+            copy.Set("gi_mode", giMode);
+            if (giMode == 1)
+            {
+                if (copy is not MeshInstance3D staticMesh ||
+                    staticMesh.Mesh is null ||
+                    !HasValidLightmapUv2(staticMesh.Mesh))
+                {
+                    copy.Free();
+                    GD.PushError(
+                        $"[EOTR][LIGHTMAP] Static settlement geometry '{source.Name}' has no valid imported UV2 atlas.");
+                    return false;
+                }
+                copy.SetMeta("eotr_lightmap_static_candidate", true);
+            }
 
             destinationRoot.AddChild(copy);
             SetOwnerRecursively(copy, destinationRoot);
