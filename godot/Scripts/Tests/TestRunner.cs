@@ -2944,6 +2944,7 @@ public partial class TestRunner : Node
         ];
 
         bool everySwitchUsesOneOriginalRig = true;
+        bool everyFormHasItsOwnLayeredPbrArmour = true;
         for (int index = 0; index < forms.Length; index++)
         {
             player.ApplyFormVisual(forms[index]);
@@ -2954,6 +2955,21 @@ public partial class TestRunner : Node
                 driver.AvailableClips.Contains("Idle") &&
                 driver.AvailableClips.Contains("Walk") &&
                 driver.AvailableClips.Contains(uniqueClips[index]);
+            Skeleton3D? activeSkeleton = FindDescendants<Skeleton3D>(visual)
+                .OrderByDescending(skeleton => skeleton.GetBoneCount())
+                .FirstOrDefault();
+            MeshInstance3D[] armourDetails = FindDescendants<MeshInstance3D>(visual)
+                .Where(mesh => mesh.IsInGroup("hero_armor_detail"))
+                .ToArray();
+            bool armourUsesImportedMobilePbr = activeSkeleton is not null &&
+                activeSkeleton.HasMeta("eotr_aaa_armor_layer") &&
+                activeSkeleton.GetMeta("eotr_aaa_armor_form", "").ToString() == forms[index] &&
+                armourDetails.Length >= 10 &&
+                armourDetails.All(mesh =>
+                    mesh.MaterialOverride is ShaderMaterial material &&
+                    material.Shader?.ResourcePath == "res://shaders/eotr_character_pbr_mobile.gdshader" &&
+                    material.GetShaderParameter("vertex_tint_strength").As<float>() > .6f);
+            everyFormHasItsOwnLayeredPbrArmour &= armourUsesImportedMobilePbr;
             bool invalidFormIsNonDestructive = true;
             if (index == 0)
             {
@@ -2971,7 +2987,8 @@ public partial class TestRunner : Node
         player.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GameState.Instance.Restore(stateSnapshot);
-        return originalBaseRigIsActive && everySwitchUsesOneOriginalRig;
+        return originalBaseRigIsActive && everySwitchUsesOneOriginalRig &&
+            everyFormHasItsOwnLayeredPbrArmour;
     }
 
     private static bool HasSingleImportedHero(Node3D visual, string expectedSuffix)
@@ -4285,6 +4302,8 @@ public partial class TestRunner : Node
 
                 bool hasWindDrivenVisualDetailLayer =
                     animationDriver.VisualDetailPieceCount >= 5;
+                bool hasLayeredPbrArmour =
+                    animationDriver.VisualArmorPieceCount >= 10;
 
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
@@ -4297,7 +4316,7 @@ public partial class TestRunner : Node
                     hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
                     hasFormSpecificTransformationClipSet && formTransformationsUseFullBodyLayer &&
                     transformationLockSurvivesImportedClipEnd &&
-                    hasWindDrivenVisualDetailLayer &&
+                    hasWindDrivenVisualDetailLayer && hasLayeredPbrArmour &&
                     hairSpringChainsConfigured && hairSpringRespondsToExternalForce &&
                     completeWeaponClipSet && weaponResolversMatch && hasCompleteWeaponVisualSet &&
                     everyWeaponVisualCanBeEquipped && defaultWeaponVisualRestored &&
@@ -4324,6 +4343,7 @@ public partial class TestRunner : Node
                     $"formTransformClips={hasFormSpecificTransformationClipSet}; " +
                     $"formTransformFullBody={formTransformationsUseFullBodyLayer}; " +
                     $"windClothPieces={animationDriver.VisualDetailPieceCount}; " +
+                    $"layeredArmourMeshes={animationDriver.VisualArmorPieceCount}; " +
                     $"hairSpring={hairSpringChainsConfigured}/{hairSpringRespondsToExternalForce}; " +
                     $"handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
                     $"weaponVisuals={hasCompleteWeaponVisualSet}/{animationDriver.AvailableWeaponVisualCount}; " +
