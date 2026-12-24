@@ -14,13 +14,21 @@ public static class HeroVisualDetailLayer
     private const string ClothShaderPath = "res://shaders/eotr_hero_cloth_wind.gdshader";
     private readonly record struct Palette(Color Trim, Color Cloth, Color Energy);
 
-    public static int Apply(Skeleton3D skeleton, string importedModelName)
+    public static int Apply(
+        Skeleton3D skeleton,
+        string importedModelName,
+        Node3D originalModel,
+        out int armorPieceCount)
     {
+        armorPieceCount = 0;
         ArgumentNullException.ThrowIfNull(skeleton);
-        if (!GodotObject.IsInstanceValid(skeleton) || !skeleton.IsInsideTree())
+        ArgumentNullException.ThrowIfNull(originalModel);
+        if (!GodotObject.IsInstanceValid(skeleton) || !skeleton.IsInsideTree() ||
+            !GodotObject.IsInstanceValid(originalModel))
             return 0;
         if (skeleton.GetChildren().Any(child =>
-            child.Name.ToString().StartsWith("EOTR_AAA_Cloth_", StringComparison.Ordinal)))
+            child.Name.ToString().StartsWith("EOTR_AAA_Cloth_", StringComparison.Ordinal) ||
+            child.Name.ToString().StartsWith("EOTR_AAA_Armor_", StringComparison.Ordinal)))
             return 0;
 
         Shader? clothShader = GD.Load<Shader>(ClothShaderPath);
@@ -31,7 +39,16 @@ public static class HeroVisualDetailLayer
         }
 
         string form = CanonicalForm(importedModelName);
+        HeroPresentationProfile identity = HeroPresentationProfiles.Get(form);
         Palette palette = GetPalette(form);
+        ShaderMaterial? importedArmour = FindImportedCharacterMaterial(originalModel, "Armour");
+        if (importedArmour is null)
+        {
+            GD.PushError($"[EOTR][HERO_ARMOUR] {form} has no imported character PBR armour material to extend.");
+            return 0;
+        }
+
+        ShaderMaterial armourMaterial = CreateLayeredArmourMaterial(importedArmour, identity, form);
         MeshInstance3D backMantle = CreateBackMantle(clothShader, palette, form);
         MeshInstance3D waistMantle = CreateWaistMantle(clothShader, palette, form);
         BoneAttachment3D? chest = CreateAttachment(skeleton, "Chest", "EOTR_AAA_Cloth_Chest");
@@ -44,12 +61,37 @@ public static class HeroVisualDetailLayer
             chest.AddChild(backMantle);
             AddMantleBindings(chest, palette, form);
             pieces += 4;
+            armorPieceCount += AddArmorMesh(chest, "Chest", form, 0, identity, armourMaterial);
         }
         if (hips is not null)
         {
             skeleton.AddChild(hips);
             hips.AddChild(waistMantle);
             pieces++;
+            armorPieceCount += AddArmorMesh(hips, "Hips", form, 0, identity, armourMaterial);
+        }
+
+        foreach ((string bone, string name, int side) in new[]
+        {
+            ("LeftShoulder", "Shoulder_L", -1),
+            ("RightShoulder", "Shoulder_R", 1),
+            ("LeftLowerArm", "Forearm_L", -1),
+            ("RightLowerArm", "Forearm_R", 1),
+            ("LeftUpperLeg", "Thigh_L", -1),
+            ("RightUpperLeg", "Thigh_R", 1),
+            ("LeftLowerLeg", "Greave_L", -1),
+            ("RightLowerLeg", "Greave_R", 1),
+            ("Head", "Crest", 0)
+        })
+        {
+            BoneAttachment3D? attachment = CreateAttachment(
+                skeleton, bone, "EOTR_AAA_Armor_" + name);
+            if (attachment is null)
+                continue;
+
+            skeleton.AddChild(attachment);
+            armorPieceCount += AddArmorMesh(
+                attachment, name, form, side, identity, armourMaterial);
         }
 
         if (pieces == 0)
@@ -61,8 +103,299 @@ public static class HeroVisualDetailLayer
         skeleton.SetMeta("eotr_aaa_cloth_layer", true);
         skeleton.SetMeta("eotr_aaa_cloth_piece_count", pieces);
         skeleton.SetMeta("eotr_aaa_cloth_form", form);
-        GD.Print($"[EOTR][HERO_CLOTH] {form}: added {pieces} GPU-wind cloth pieces.");
-        return pieces;
+        skeleton.SetMeta("eotr_aaa_armor_layer", armorPieceCount >= 10);
+        skeleton.SetMeta("eotr_aaa_armor_piece_count", armorPieceCount);
+        skeleton.SetMeta("eotr_aaa_armor_form", form);
+        GD.Print($"[EOTR][HERO_PRESENTATION] {form}: cloth={pieces}; " +
+            $"PBR armour detail meshes={armorPieceCount}; imported rig/materials preserved.");
+        return pieces + armorPieceCount;
+    }
+
+    private static ShaderMaterial? FindImportedCharacterMaterial(Node3D root, string category)
+    {
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(root))
+        {
+            if (mesh.Mesh is null)
+                continue;
+
+            for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+            {
+                Material? candidate = mesh.GetSurfaceOverrideMaterial(surface) ??
+                    mesh.Mesh.SurfaceGetMaterial(surface);
+                if (candidate is not ShaderMaterial shaderMaterial ||
+                    shaderMaterial.Shader?.ResourcePath != "res://shaders/eotr_character_pbr_mobile.gdshader")
+                    continue;
+
+                if (shaderMaterial.ResourceName.Contains(
+                    category, StringComparison.OrdinalIgnoreCase))
+                    return shaderMaterial;
+            }
+        }
+
+        return null;
+    }
+
+    private static ShaderMaterial CreateLayeredArmourMaterial(
+        ShaderMaterial imported,
+        HeroPresentationProfile identity,
+        string form)
+    {
+        var material = (ShaderMaterial)imported.Duplicate(true);
+        material.ResourceName = $"EOTR_{form}_LayeredArmour_PBR";
+        material.SetShaderParameter("base_color", GetArmourBaseColor(form));
+        material.SetShaderParameter("surface_metallic", .78f);
+        material.SetShaderParameter("surface_roughness", .29f);
+        material.SetShaderParameter("detail_scale", 10.5f);
+        material.SetShaderParameter("detail_strength", .17f);
+        material.SetShaderParameter("normal_strength", .48f);
+        material.SetShaderParameter("detail_normal_strength", .24f);
+        material.SetShaderParameter("form_tint", identity.SurfaceTint);
+        material.SetShaderParameter("form_tint_strength", .052f);
+        material.SetShaderParameter("form_accent_color", identity.PrimaryAccent);
+        material.SetShaderParameter("form_accent_strength", .12f);
+        material.SetShaderParameter("form_accent_emission", .085f);
+        material.SetShaderParameter("emission_color", identity.PrimaryAccent);
+        material.SetShaderParameter("emission_strength", .08f);
+        material.SetShaderParameter("emission_pulse", .045f);
+        material.SetShaderParameter("pulse_speed", 1.6f);
+        // Vertex channels let one mesh carry dark forged plates, metallic trim and
+        // restrained form-energy engravings without adding a draw call per ornament.
+        material.SetShaderParameter("vertex_tint_strength", .72f);
+        material.SetShaderParameter("vertex_emission_strength", .22f);
+        return material;
+    }
+
+    private static Color GetArmourBaseColor(string form) => form switch
+    {
+        "wildheart_ascension" => new Color(.34f, .36f, .22f),
+        "astral_ascendant" => new Color(.28f, .38f, .59f),
+        "rift_sovereign" => new Color(.24f, .16f, .39f),
+        _ => new Color(.24f, .39f, .43f)
+    };
+
+    private static int AddArmorMesh(
+        Node3D parent,
+        string piece,
+        string form,
+        int side,
+        HeroPresentationProfile identity,
+        ShaderMaterial material)
+    {
+        ArrayMesh mesh = BuildArmorMesh(piece, form, side, identity);
+        if (mesh.GetSurfaceCount() == 0)
+        {
+            GD.PushError($"[EOTR][HERO_ARMOUR] {form}/{piece} produced an empty armour mesh.");
+            return 0;
+        }
+
+        var instance = new MeshInstance3D
+        {
+            Name = "AAA_Armor_" + piece,
+            Mesh = mesh,
+            MaterialOverride = material,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+        };
+        instance.AddToGroup("hero_armor_detail", true);
+        instance.SetMeta("eotr_armor_form", form);
+        instance.SetMeta("eotr_armor_piece", piece);
+        parent.AddChild(instance);
+        return 1;
+    }
+
+    private static ArrayMesh BuildArmorMesh(
+        string piece,
+        string form,
+        int side,
+        HeroPresentationProfile identity)
+    {
+        var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Triangles);
+        Color forged = new(1f, 1f, 1f, 0f);
+        Color accent = new(
+            identity.PrimaryAccent.R,
+            identity.PrimaryAccent.G,
+            identity.PrimaryAccent.B,
+            1f);
+        Color trim = new(
+            identity.SecondaryAccent.R,
+            identity.SecondaryAccent.G,
+            identity.SecondaryAccent.B,
+            .58f);
+
+        switch (piece)
+        {
+            case "Chest":
+                AddChamferedPlate(surface, new Vector3(-.135f, .115f, -.273f),
+                    new Vector3(.205f, .175f, .055f), .034f, forged);
+                AddChamferedPlate(surface, new Vector3(.135f, .115f, -.273f),
+                    new Vector3(.205f, .175f, .055f), .034f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, .255f, -.245f),
+                    new Vector3(.43f, .052f, .045f), .018f, trim);
+                AddChamferedPlate(surface, new Vector3(0f, -.015f, -.235f),
+                    new Vector3(.34f, .050f, .042f), .015f, trim);
+                AddChamferedPlate(surface, new Vector3(0f, -.085f, -.215f),
+                    new Vector3(.30f, .045f, .04f), .014f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, .11f, -.315f),
+                    new Vector3(.035f, .125f, .024f), .009f, accent);
+                AddChamferedPlate(surface, new Vector3(-.245f, .09f, -.22f),
+                    new Vector3(.075f, .12f, .045f), .018f, trim);
+                AddChamferedPlate(surface, new Vector3(.245f, .09f, -.22f),
+                    new Vector3(.075f, .12f, .045f), .018f, trim);
+                break;
+
+            case "Hips":
+                AddChamferedPlate(surface, new Vector3(0f, .19f, -.158f),
+                    new Vector3(.46f, .09f, .045f), .022f, forged);
+                AddChamferedPlate(surface, new Vector3(-.175f, .015f, -.15f),
+                    new Vector3(.115f, .245f, .05f), .025f, forged);
+                AddChamferedPlate(surface, new Vector3(.175f, .015f, -.15f),
+                    new Vector3(.115f, .245f, .05f), .025f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, .19f, -.19f),
+                    new Vector3(.12f, .065f, .032f), .018f, accent);
+                AddChamferedPlate(surface, new Vector3(0f, .13f, -.19f),
+                    new Vector3(.31f, .018f, .018f), .006f, trim);
+                break;
+
+            case "Shoulder_L":
+            case "Shoulder_R":
+                AddChamferedPlate(surface, new Vector3(side * .035f, .015f, -.055f),
+                    new Vector3(.245f, .17f, .075f), .042f, forged);
+                AddChamferedPlate(surface, new Vector3(side * .035f, .03f, -.105f),
+                    new Vector3(.19f, .058f, .028f), .02f, accent);
+                AddChamferedPlate(surface, new Vector3(side * .12f, -.025f, -.02f),
+                    new Vector3(.075f, .19f, .055f), .021f, trim);
+                if (form == "wildheart_ascension")
+                    AddChamferedPlate(surface, new Vector3(side * .145f, .075f, .025f),
+                        new Vector3(.075f, .16f, .05f), .025f, accent);
+                else if (form == "astral_ascendant")
+                    AddChamferedPlate(surface, new Vector3(side * .12f, .10f, -.045f),
+                        new Vector3(.065f, .11f, .04f), .02f, accent);
+                else if (form == "rift_sovereign")
+                    AddChamferedPlate(surface, new Vector3(side * .18f, .025f, .005f),
+                        new Vector3(.055f, .24f, .052f), .016f, forged);
+                else
+                    AddChamferedPlate(surface, new Vector3(side * .12f, .08f, -.06f),
+                        new Vector3(.045f, .11f, .03f), .012f, accent);
+                break;
+
+            case "Forearm_L":
+            case "Forearm_R":
+                AddChamferedPlate(surface, new Vector3(0f, -.02f, -.065f),
+                    new Vector3(.145f, .31f, .052f), .03f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, .105f, -.088f),
+                    new Vector3(.16f, .043f, .035f), .013f, trim);
+                AddChamferedPlate(surface, new Vector3(0f, -.145f, -.088f),
+                    new Vector3(.15f, .043f, .035f), .013f, trim);
+                AddChamferedPlate(surface, new Vector3(0f, -.02f, -.097f),
+                    new Vector3(.027f, .21f, .02f), .008f, accent);
+                break;
+
+            case "Thigh_L":
+            case "Thigh_R":
+                AddChamferedPlate(surface, new Vector3(0f, -.01f, -.055f),
+                    new Vector3(.18f, .29f, .048f), .03f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, -.01f, -.086f),
+                    new Vector3(.027f, .20f, .018f), .008f, accent);
+                break;
+
+            case "Greave_L":
+            case "Greave_R":
+                AddChamferedPlate(surface, new Vector3(0f, -.01f, -.06f),
+                    new Vector3(.17f, .29f, .055f), .032f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, -.01f, -.096f),
+                    new Vector3(.035f, .22f, .02f), .01f, accent);
+                AddChamferedPlate(surface, new Vector3(0f, .12f, -.08f),
+                    new Vector3(.18f, .036f, .025f), .012f, trim);
+                break;
+
+            case "Crest":
+                AddChamferedPlate(surface, new Vector3(0f, .105f, -.13f),
+                    new Vector3(.27f, .055f, .042f), .018f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, .20f, -.055f),
+                    new Vector3(.075f, .15f, .052f), .022f, trim);
+                if (form == "rift_sovereign" || form == "wildheart_ascension")
+                {
+                    AddChamferedPlate(surface, new Vector3(-.105f, .205f, -.035f),
+                        new Vector3(.055f, .20f, .042f), .016f, accent);
+                    AddChamferedPlate(surface, new Vector3(.105f, .205f, -.035f),
+                        new Vector3(.055f, .20f, .042f), .016f, accent);
+                }
+                else
+                    AddChamferedPlate(surface, new Vector3(0f, .235f, -.09f),
+                        new Vector3(.18f, .035f, .026f), .01f, accent);
+                break;
+        }
+
+        surface.GenerateNormals();
+        return surface.Commit();
+    }
+
+    private static void AddChamferedPlate(
+        SurfaceTool surface,
+        Vector3 center,
+        Vector3 size,
+        float chamfer,
+        Color tint)
+    {
+        float halfX = size.X * .5f;
+        float halfY = size.Y * .5f;
+        float halfZ = size.Z * .5f;
+        float cut = Math.Clamp(chamfer, .002f, Math.Min(halfX, halfY) * .48f);
+        Vector2[] outline =
+        [
+            new(-halfX + cut, -halfY),
+            new(halfX - cut, -halfY),
+            new(halfX, -halfY + cut),
+            new(halfX, halfY - cut),
+            new(halfX - cut, halfY),
+            new(-halfX + cut, halfY),
+            new(-halfX, halfY - cut),
+            new(-halfX, -halfY + cut)
+        ];
+        Vector3 frontCenter = new(center.X, center.Y, center.Z - halfZ);
+        Vector3 backCenter = new(center.X, center.Y, center.Z + halfZ);
+        Vector3[] front = outline.Select(point =>
+            new Vector3(center.X + point.X, center.Y + point.Y, center.Z - halfZ)).ToArray();
+        Vector3[] back = outline.Select(point =>
+            new Vector3(center.X + point.X, center.Y + point.Y, center.Z + halfZ)).ToArray();
+
+        for (int index = 0; index < outline.Length; index++)
+        {
+            int next = (index + 1) % outline.Length;
+            AddArmorTriangle(surface, frontCenter, front[next], front[index], tint);
+            AddArmorTriangle(surface, backCenter, back[index], back[next], tint);
+            AddArmorQuad(surface, front[index], front[next], back[next], back[index], tint);
+        }
+    }
+
+    private static void AddArmorQuad(
+        SurfaceTool surface, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color tint)
+    {
+        AddArmorTriangle(surface, a, b, c, tint);
+        AddArmorTriangle(surface, a, c, d, tint);
+    }
+
+    private static void AddArmorTriangle(
+        SurfaceTool surface, Vector3 a, Vector3 b, Vector3 c, Color tint)
+    {
+        surface.SetColor(tint);
+        surface.SetUV(new Vector2(0f, 0f));
+        surface.AddVertex(a);
+        surface.SetUV(new Vector2(1f, 0f));
+        surface.AddVertex(b);
+        surface.SetUV(new Vector2(.5f, 1f));
+        surface.AddVertex(c);
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
+    {
+        foreach (Node child in root.GetChildren())
+        {
+            if (child is T match)
+                yield return match;
+            foreach (T nested in FindDescendants<T>(child))
+                yield return nested;
+        }
     }
 
     private static string CanonicalForm(string source)
