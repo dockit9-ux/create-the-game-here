@@ -98,8 +98,10 @@ class ActorFacialExpansionPipelineTests(unittest.TestCase):
         self.assertIn("required_face_clips", self.generator)
         self.assertIn('"facial_bones":sorted(required_face_bones)', self.generator)
         self.assertIn('"facial_clips":sorted(required_face_clips)', self.generator)
-        self.assertIn('record["bones"]<27', self.generator)
-        self.assertIn('record["vertices"]<900', self.generator)
+        self.assertIn('record["bones"] < 27', self.generator)
+        self.assertIn('record["vertices"] < 900', self.generator)
+        self.assertIn('record["artistic_finish_version"] < 2', self.generator)
+        self.assertIn('record["artistic_detail_count"] < minimum_details', self.generator)
 
     def test_sync_updates_only_godot_derivatives_and_preserves_unity_source_provenance(self):
         self.assertIn('"godot/art"', self.sync_source)
