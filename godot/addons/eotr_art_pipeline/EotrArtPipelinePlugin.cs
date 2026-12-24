@@ -1,5 +1,6 @@
 using Godot;
 using System.Text.Json;
+using EchoesOfTheRift.Core;
 using GodotFileAccess = global::Godot.FileAccess;
 
 namespace EchoesOfTheRift.Editor;
