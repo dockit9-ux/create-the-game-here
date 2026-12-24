@@ -75,17 +75,18 @@ public static class HeroVisualDetailLayer
         return "rift_awakening";
     }
 
-    private static Palette GetPalette(string form) => form switch
+    private static Palette GetPalette(string form)
     {
-        "wildheart_ascension" => new(
-            new Color(.83f, .58f, .22f), new Color(.12f, .24f, .075f), new Color(.36f, .92f, .25f)),
-        "astral_ascendant" => new(
-            new Color(.84f, .88f, 1f), new Color(.075f, .12f, .27f), new Color(.39f, .68f, 1f)),
-        "rift_sovereign" => new(
-            new Color(.80f, .57f, .93f), new Color(.065f, .025f, .12f), new Color(.79f, .16f, 1f)),
-        _ => new(
-            new Color(.73f, .84f, .72f), new Color(.025f, .16f, .19f), new Color(.035f, .90f, .84f))
-    };
+        HeroPresentationProfile identity = HeroPresentationProfiles.Get(form);
+        Color cloth = identity.FormId switch
+        {
+            "wildheart_ascension" => new Color(.12f, .24f, .075f),
+            "astral_ascendant" => new Color(.075f, .12f, .27f),
+            "rift_sovereign" => new Color(.065f, .025f, .12f),
+            _ => new Color(.025f, .16f, .19f)
+        };
+        return new Palette(identity.SecondaryAccent, cloth, identity.PrimaryAccent);
+    }
 
     private static BoneAttachment3D? CreateAttachment(
         Skeleton3D skeleton, string bone, string attachmentName)
