@@ -5,7 +5,7 @@ on:
     branches:
       - feature/aaa-full-production-acceptance
     paths:
-      - "Tools/Blender/generate_actor_expansions.py"
+      - "Tools/Blender/generate_actor_expansions_aaa.py"
       - "Tools/Blender/sync_godot_actor_expansions.py"
       - ".github/workflows/blender-actor-expansion.yml"
   workflow_dispatch:
@@ -102,7 +102,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m py_compile \
-            Tools/Blender/generate_actor_expansions.py \
+            Tools/Blender/generate_actor_expansions_aaa.py \
             Tools/Blender/sync_godot_actor_expansions.py
 
       - name: Generate detailed actor FBXs from the preserved regional Blender source
@@ -114,7 +114,7 @@ jobs:
           "$BLENDER_BIN" --background \
             Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
             --python-exit-code 1 \
-            --python Tools/Blender/generate_actor_expansions.py -- \
+            --python Tools/Blender/generate_actor_expansions_aaa.py -- \
             --output-dir "$BATCH" \
             --source-dir Tools/Blender/Generated/Source
           test -s "$BATCH/EOTR_Actor_Expansion_Manifest.json"
