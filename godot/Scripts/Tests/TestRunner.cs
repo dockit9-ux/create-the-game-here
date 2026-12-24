@@ -3303,15 +3303,34 @@ public partial class TestRunner : Node
                 .Where(mesh => mesh.MaterialOverride is ShaderMaterial material &&
                     material.Shader?.ResourcePath == "res://shaders/eotr_interior_surface_mobile.gdshader")
                 .ToArray();
+            int bakeEnabledCount = 0;
+            int bakeTextureCount = 0;
+            int bakeStrengthCount = 0;
+            var failedBakeSurfaces = new List<string>();
+            foreach (MeshInstance3D mesh in interiorPbrSurfaces)
+            {
+                var material = (ShaderMaterial)mesh.MaterialOverride!;
+                bool enabled = material.GetShaderParameter("use_baked_lightmap").As<bool>();
+                Texture2D? lightMap = material.GetShaderParameter("baked_lightmap_texture").As<Texture2D>();
+                float strength = material.GetShaderParameter("baked_light_strength").As<float>();
+                if (enabled) bakeEnabledCount++;
+                if (lightMap is not null && GodotObject.IsInstanceValid(lightMap)) bakeTextureCount++;
+                if (strength >= .5f) bakeStrengthCount++;
+                if (!enabled || lightMap is null || strength < .5f)
+                    failedBakeSurfaces.Add(
+                        $"{mesh.Name}:enabled={enabled};texture={lightMap is not null};strength={strength:F2}");
+            }
+
             bool interiorStaticBakeReady =
                 interiorPbrSurfaces.Length >= definition.ChamberCount * 12 &&
-                interiorPbrSurfaces.All(mesh =>
-                {
-                    var material = (ShaderMaterial)mesh.MaterialOverride!;
-                    return material.GetShaderParameter("use_baked_lightmap").As<bool>() &&
-                        material.GetShaderParameter("baked_lightmap_texture").As<Texture2D>() is not null &&
-                        material.GetShaderParameter("baked_light_strength").As<float>() >= .5f;
-                });
+                bakeEnabledCount == interiorPbrSurfaces.Length &&
+                bakeTextureCount == interiorPbrSurfaces.Length &&
+                bakeStrengthCount == interiorPbrSurfaces.Length;
+            if (!interiorStaticBakeReady)
+                GD.PushWarning($"[EOTR][INTERIOR_BAKED_LIGHT_FAIL] {definition.LocationId}: " +
+                    $"surfaces={interiorPbrSurfaces.Length}; enabled={bakeEnabledCount}; " +
+                    $"textures={bakeTextureCount}; strength={bakeStrengthCount}; " +
+                    $"examples={string.Join(" | ", failedBakeSurfaces.Take(5))}.");
             everyInteriorHasBakedStaticLighting &= interiorStaticBakeReady;
             bakedInteriorSurfaceCount += interiorPbrSurfaces.Length;
 
