@@ -39,6 +39,7 @@ public partial class TransformationCinematicDirector : Node
     private Action? _onReveal;
     private Action? _onExit;
     private Action? _onFinished;
+    private Action<string>? _playFacialExpression;
     private float _exitDuration = .78f;
     private bool _running;
     private bool _revealed;
@@ -110,7 +111,8 @@ public partial class TransformationCinematicDirector : Node
         Action revealForm,
         Action finish,
         Action? beginExit = null,
-        float exitDurationSeconds = .78f)
+        float exitDurationSeconds = .78f,
+        Action<string>? playFacialExpression = null)
     {
         ArgumentNullException.ThrowIfNull(cameraPivot);
         ArgumentNullException.ThrowIfNull(camera);
@@ -128,6 +130,7 @@ public partial class TransformationCinematicDirector : Node
         _onReveal = revealForm;
         _onExit = beginExit;
         _onFinished = finish;
+        _playFacialExpression = playFacialExpression;
         _exitDuration = Mathf.Clamp(exitDurationSeconds, .35f, 1.8f);
         _running = true;
         _revealed = false;
@@ -406,13 +409,15 @@ private void PlaySubtitleSequence(FormCinematicProfile profile)
         _subtitleTimeline = CreateTween().BindNode(this);
         float elapsed = 0f;
 
-        foreach (TransformationSubtitleLine line in lines)
+        for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++)
         {
+            TransformationSubtitleLine line = lines[lineIndex];
+            string facialExpression = ResolveSubtitleFacialExpression(profile.FormId, lineIndex);
             float gap = Math.Max(0f, line.StartSeconds - elapsed);
             if (gap > .01f)
                 _subtitleTimeline.TweenInterval(gap);
 
-            _subtitleTimeline.TweenCallback(Callable.From(() => SetSubtitleLine(line)));
+            _subtitleTimeline.TweenCallback(Callable.From(() => SetSubtitleLine(line, facialExpression)));
             _subtitleTimeline.TweenProperty(
                 _subtitlePanel, new NodePath("modulate:a"), 1f, .16f)
                 .SetTrans(Tween.TransitionType.Cubic)
@@ -466,6 +471,7 @@ private void ClearSubtitleOverlay(bool stopTimeline = true)
         _subtitlePanel = null;
         _subtitleSpeaker = null;
         _subtitleText = null;
+        _playFacialExpression = null;
     }
 
     private void RunCameraAndEnergyChoreography(FormCinematicProfile profile)
