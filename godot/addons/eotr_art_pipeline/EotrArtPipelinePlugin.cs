@@ -1005,7 +1005,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 regionId + "|" +
                 lod0Asset.GetProperty("sha256").GetString() + "|" +
                 region.GetProperty("buildings").GetRawText() + "|" +
-                "bounces=2;quality=1;directional=false;texel=.85;max=4096;probes=1;denoiser=true;environment=3;lights=5;reflections=5";
+                "bounces=2;quality=1;directional=false;texel=.85;max=4096;probes=1;denoiser=true;environment=3;lights=15;reflections=5";
             string bakeFingerprint = Convert.ToHexString(
                 SHA256.HashData(Encoding.UTF8.GetBytes(bakeFingerprintSource)));
             if (staticSettlementMeshes.Length == 0 ||
