@@ -752,6 +752,26 @@ public partial class RegionalCanopyStreamer : Node3D
         uv.Add(uvA); uv.Add(uvB); uv.Add(uvC);
     }
 
+    public static bool ValidateLayeredBroadleafCanopyMesh()
+    {
+        ArrayMesh mesh = BuildBroadleafCanopyMesh();
+        try
+        {
+            if (mesh.GetSurfaceCount() != 1)
+                return false;
+
+            Godot.Collections.Array arrays = mesh.SurfaceGetArrays(0);
+            Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            Vector2[] uv = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+            return vertices.Length >= 180 && vertices.Length % 3 == 0 &&
+                uv.Length == vertices.Length;
+        }
+        finally
+        {
+            mesh.Free();
+        }
+    }
+
     private static void AddBranchInstances(
         MultiMesh multiMesh, int startIndex, TreeInstance tree,
         int branchCount, bool coniferBiome)
