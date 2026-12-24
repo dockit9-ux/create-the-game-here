@@ -66,3 +66,17 @@ def test_exclusive_hero_forms_load_fbx_deep_subresources_without_persisting_glob
     assert "bool heroSceneNotCached = !ResourceLoader.HasCached(resourcePath)" in runner
     assert "deepCacheDisabled={heroSceneNotCached}" in runner
     assert "heroSceneNotCached;" in runner
+
+def test_every_hero_fbx_loader_uses_ignore_deep_cache_mode_across_gameplay_menu_and_cinematics():
+    player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+    opening = read("godot/Scripts/UI/OpeningCinematic.cs")
+    menu = read("godot/Scripts/UI/MainMenuBackdrop.cs")
+    ending = read("godot/Scripts/UI/CampaignEndingCinematicStage.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    for source in (player, opening, menu, ending, runner):
+        assert "ResourceLoader.CacheMode.IgnoreDeep" in source
+    assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in opening
+    assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in menu
+    assert 'resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in player
+    assert 'resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in ending
+    assert "bool heroSceneNotCached = !ResourceLoader.HasCached(resourcePath)" in runner
