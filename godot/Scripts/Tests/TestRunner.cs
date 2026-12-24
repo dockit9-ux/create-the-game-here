@@ -1208,7 +1208,8 @@ public partial class TestRunner : Node
             World.RegionalCanopyStreamer.GetBranchCount("frostveil") == 6 &&
             World.RegionalCanopyStreamer.GetBranchCount("drowned_mire") == 5 &&
             World.RegionalCanopyStreamer.GetBranchCount("ember_scar") == 4 &&
-            World.RegionalCanopyStreamer.GetBranchCount("hollow_citadel") == 4;
+            World.RegionalCanopyStreamer.GetBranchCount("hollow_citadel") == 4 &&
+            World.RegionalCanopyStreamer.ValidateLayeredBroadleafCanopyMesh();
         Check(canopyBudgetScalesAcrossAndroidTiers,
             "biome_canopy_streaming_uses_quality_scaled_tree_budgets_and_species_cluster_profiles");
 
