@@ -1888,7 +1888,7 @@ def main():
             "collection":collection.name,
             "spawn_position":list(actual_spawn),
             "architectural_detail_components":architectural_detail_count,
-            "architectural_detail_minimum":detail_minimums[region_id]
+            "architectural_detail_minimum":detail_minimum
         })
         print(
             f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision "
