@@ -108,6 +108,7 @@ public partial class HeroAnimationDriver : Node
         "single_sword", "dual_blades", "greatsword", "spear", "bow", "energy_weapon"
     ];
     private string _activeWeaponVisualStyle = "";
+    private string _activeHeroFormId = "rift_awakening";
 
     private sealed class FootIkChain
     {
@@ -129,6 +130,7 @@ public partial class HeroAnimationDriver : Node
     public int VisibleWeaponVisualCount => _weaponVisuals.Values.Count(mesh =>
         GodotObject.IsInstanceValid(mesh) && mesh.Visible);
     public string ActiveWeaponVisualStyle => _activeWeaponVisualStyle;
+    public string ActiveHeroFormId => _activeHeroFormId;
     public bool HasCompleteWeaponVisualSet =>
         RequiredWeaponVisualStyles.All(_weaponVisuals.ContainsKey);
     public int WeaponTrailCount => _weaponTrails.Count;
@@ -272,6 +274,7 @@ public partial class HeroAnimationDriver : Node
     public void BindOriginalHero(Node3D originalModel)
     {
         ArgumentNullException.ThrowIfNull(originalModel);
+        _activeHeroFormId = HeroPresentationProfiles.ResolveFormId(originalModel.Name.ToString());
 
         ReleaseAnimationTree();
         ReleaseHandIkModifierCallbacks();
@@ -1483,6 +1486,9 @@ public partial class HeroAnimationDriver : Node
             _ => new Color(.52f, .9f, 1f, .86f)
         };
 
+    public static Color ResolveWeaponTrailColor(string weaponStyle, string formId) =>
+        HeroPresentationProfiles.ResolveWeaponTrailColor(formId, weaponStyle);
+
     private static Vector3 ResolveWeaponTrailLocalOffset(string weaponStyle, string hand)
     {
         bool left = string.Equals(hand, "LeftHand", StringComparison.OrdinalIgnoreCase);
@@ -1532,7 +1538,7 @@ public partial class HeroAnimationDriver : Node
             "spear" => heavy ? .13f : .095f,
             _ => heavy ? .15f : .11f
         };
-        Color color = ResolveWeaponTrailColor(style);
+        Color color = ResolveWeaponTrailColor(style, _activeHeroFormId);
 
         foreach ((string hand, Trail3D trail) in _weaponTrails)
         {
