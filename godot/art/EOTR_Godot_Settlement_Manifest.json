@@ -487,9 +487,19 @@
         "EOTR_VerdantReach_Settlement_Wall",
         "EOTR_VerdantReach_Settlement_WindowGlass"
       ],
-      "bytes": 3185292,
-      "sha256": "d7aec350fe840bf4e27dd42cc22f9152dfed8d2ff247081e74fd918a6dbffa5a",
-      "git_blob_sha1": "91e2b4ce46ccaff0ce285f373a1735f6f76fd15d"
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 65154,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 4422124,
+      "sha256": "884dec467f24e1b48750f0eb48ef55594a5ab54247c109657c71060c37b0bfbd",
+      "git_blob_sha1": "b87bd82c488bb466dd6106930cb2ea77ad64560a"
     },
     {
       "name": "EOTR_VerdantReach_Settlement_Environment_LOD1",
@@ -510,9 +520,14 @@
         "EOTR_VerdantReach_Settlement_Wall",
         "EOTR_VerdantReach_Settlement_WindowGlass"
       ],
-      "bytes": 2935596,
-      "sha256": "231fc28ae65a82a45cf2dffe3129dde845004db47efd16f7f128596678756d3f",
-      "git_blob_sha1": "19ced817f55fe2782c9e25157dc310519b7ac5e4"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 3167500,
+      "sha256": "ad9d2514a2c6b89a87cd801bac0b50f9a15cf3674c7a30647acc1e0c06bb7242",
+      "git_blob_sha1": "5455c03dae23ef69dbf900f265d7dbd4f503bba6"
     },
     {
       "name": "EOTR_VerdantReach_Settlement_Environment_LOD2",
@@ -533,9 +548,14 @@
         "EOTR_VerdantReach_Settlement_Wall",
         "EOTR_VerdantReach_Settlement_WindowGlass"
       ],
-      "bytes": 1864508,
-      "sha256": "42d51557a61ff2f621cca5cade7191074c7ed9366ea315ff50ec538b64ee3e32",
-      "git_blob_sha1": "60e7f10f07b5ab48b0cbdea8485707363e9db964"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 1964348,
+      "sha256": "d76066948bb87424c3f56b3db57b6c4686acbc199123f1597e901b6eb8945a96",
+      "git_blob_sha1": "bbdf50b3bedda55807d786cadbfbe7d4d0ef23f3"
     },
     {
       "name": "EOTR_VerdantReach_Settlement_TerrainCollision",
@@ -545,8 +565,8 @@
       "vertices": 920,
       "triangles": 1480,
       "bytes": 283436,
-      "sha256": "5bdefcbd9d2c2e6a053d9826eab6b31b5f3656457d96666e46d3a664e89c6b5e",
-      "git_blob_sha1": "cbe53729b71a6deaa7c9f21e441a430829779856"
+      "sha256": "7edb742b18b48530eab0e4e175a6724822cb91015be47bb439c846898e1a0831",
+      "git_blob_sha1": "7a0fb6c59f75653b165b671669efca2f7c0f2488"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD0",
@@ -568,9 +588,19 @@
         "EOTR_EmberScar_Settlement_Wall",
         "EOTR_EmberScar_Settlement_WindowGlass"
       ],
-      "bytes": 2807692,
-      "sha256": "34f2bdcdb0225f466cd2d4fed7c89f93535e9d008e5fc33762ca62a88b698b91",
-      "git_blob_sha1": "28ba17093dd4ad0a9b7a4e89dfd156533897a0b9"
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 54114,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 3922652,
+      "sha256": "518873c9bc2b1bdee24403eba9093dc60c5edb7e03546b3c83fdc756b87e3664",
+      "git_blob_sha1": "e8d12793d13afff1b4359e95288235b7f97316dd"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD1",
@@ -592,9 +622,14 @@
         "EOTR_EmberScar_Settlement_Wall",
         "EOTR_EmberScar_Settlement_WindowGlass"
       ],
-      "bytes": 2664764,
-      "sha256": "c34c2a7cdf9e4b8f941b81e594083baf54ba4fb0ed05455178255b701aa10694",
-      "git_blob_sha1": "b37557da93ba543d91a74d85fb14c6861b10bc39"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 2870892,
+      "sha256": "017fa974edc063b0441c00589093fa6f2426b3509f91e2a564dcbf56500f5ee9",
+      "git_blob_sha1": "842ea86c3b6b4c62b782a3fd05c570289255390d"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD2",
@@ -616,9 +651,14 @@
         "EOTR_EmberScar_Settlement_Wall",
         "EOTR_EmberScar_Settlement_WindowGlass"
       ],
-      "bytes": 1627900,
-      "sha256": "f34d826d8941457eed17b4dafc447ed61b228dcd7cd6f103f3c75b4df179b87d",
-      "git_blob_sha1": "d67172fd934a5e898f07db3aaa7a4067a5293b70"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 1715276,
+      "sha256": "324876dc1cf23b171eab00fc21dd451ed4ecdc05a2d19e568f7b3f16965950ba",
+      "git_blob_sha1": "ec50e573a2ee83db0c4a4e57c552f8aed2c90a96"
     },
     {
       "name": "EOTR_EmberScar_AAA_Settlement_TerrainCollision",
@@ -627,9 +667,9 @@
       "region": "ember_scar",
       "vertices": 640,
       "triangles": 960,
-      "bytes": 184348,
-      "sha256": "d7eee20ee4b73405d45dae0de8d71923a591bf2830d7b786784ebf761c5de63f",
-      "git_blob_sha1": "137dfc58ba678b4662fbf5fc912e5202176be8b7"
+      "bytes": 184332,
+      "sha256": "140bc6dbe8e57a500853ff6c470852b0b52b4fde276243754ae007b118490cc9",
+      "git_blob_sha1": "b3ac55ff5880aaa8a10a54c846484a947c5732f0"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD0",
@@ -650,9 +690,19 @@
         "EOTR_Frostveil_Settlement_Wall",
         "EOTR_Frostveil_Settlement_WindowGlass"
       ],
-      "bytes": 4313308,
-      "sha256": "34200afe46b25566628fe72f3dccf29ade9c1d528e43222331ddae3d982d9c66",
-      "git_blob_sha1": "01964e28b8033dbda8f7e012f83b4df0a93e8328"
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 100734,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 6072716,
+      "sha256": "17148e2bd6aad07d5836c1941eca61b801c2a66262a22c03b55670d1338d2946",
+      "git_blob_sha1": "59fe1f9a5f87398e5f9c1c1636e9c741e19c2589"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD1",
@@ -673,9 +723,14 @@
         "EOTR_Frostveil_Settlement_Wall",
         "EOTR_Frostveil_Settlement_WindowGlass"
       ],
-      "bytes": 4413324,
-      "sha256": "9db027b11ad0b67191d3e7d09288b0d5ef97925cac8ef4be2426301635008386",
-      "git_blob_sha1": "64fc5e2161c965dacf9c612511fdd09e9ef65475"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 4804700,
+      "sha256": "2d1ba80ea455d9c85d6cffde17d0827046a45e226b4d3eae0ce5a907f68df9b9",
+      "git_blob_sha1": "b4b36da4f7b6a9c830b928c8c57dd0fc60ca2d1f"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD2",
@@ -696,9 +751,14 @@
         "EOTR_Frostveil_Settlement_Wall",
         "EOTR_Frostveil_Settlement_WindowGlass"
       ],
-      "bytes": 3285660,
-      "sha256": "e059d473dfb8b35936985edd8b33b29f4e8a66c70fd162b8918a296ebfb4a29b",
-      "git_blob_sha1": "720da20d014e2cd59f99c6aac490bc86aef6a60b"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 3484236,
+      "sha256": "9782f8a41d9037cad370fac52ff07b0492bc9a38be001a7a4ea6e0ca5c8eb03e",
+      "git_blob_sha1": "906c5e30313175bbb28f904bdf0162b72dea7447"
     },
     {
       "name": "EOTR_Frostveil_AAA_Settlement_TerrainCollision",
@@ -708,8 +768,8 @@
       "vertices": 840,
       "triangles": 1320,
       "bytes": 254412,
-      "sha256": "87d9adee4328ced08a03790f58309f129f61015885f1c1fd46669c2ce5820c90",
-      "git_blob_sha1": "2b0cddcf4d05c867f7cf74b6dcf3b2872bf6d0b9"
+      "sha256": "8245e2219e9546aaa7e3199b9428cafc6c099c54bb9935e7e6df3598cc3e1e32",
+      "git_blob_sha1": "cfc5fa709fb9784239f502d7a08fb1b9fa75fae8"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD0",
@@ -730,9 +790,19 @@
         "EOTR_DrownedMire_Settlement_Wall",
         "EOTR_DrownedMire_Settlement_WindowGlass"
       ],
-      "bytes": 3309372,
-      "sha256": "b727903539ebc3177ec960eb8be791dd94d63721515fbb3e131cc933e48331ae",
-      "git_blob_sha1": "243eb4009f54f451d19f5a27af7905d1f7fed52a"
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 60774,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 4562348,
+      "sha256": "4100ffae03defdade964bbb0f4837f7c634a2f369aa6cf2e8bad91ad9bf3343f",
+      "git_blob_sha1": "1af4514e0dbb07a99f5a0996e5347ff1ee782341"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD1",
@@ -753,9 +823,14 @@
         "EOTR_DrownedMire_Settlement_Wall",
         "EOTR_DrownedMire_Settlement_WindowGlass"
       ],
-      "bytes": 3109388,
-      "sha256": "da1ca2d40a69587fd61f62c535b7078d024c5e860b6c001d93137693b17d47af",
-      "git_blob_sha1": "26c3804d2bbc42debb04db85ab2252d9fe1ebbd3"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 3337100,
+      "sha256": "d60c38aa5462cb58bc2388c78b90c835a42e4ff71a615e43d6ac83669c4a2c0c",
+      "git_blob_sha1": "c3fcd59e1c7457b15f9b58ea5abd0086a60c6968"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD2",
@@ -776,9 +851,14 @@
         "EOTR_DrownedMire_Settlement_Wall",
         "EOTR_DrownedMire_Settlement_WindowGlass"
       ],
-      "bytes": 1998268,
-      "sha256": "0ba9cc4081397ec345f81028e4881855e66eb6064981f4841cf3819ff572d71a",
-      "git_blob_sha1": "467112014f4176f3233a47fe6e5023cdf32d26c9"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 2099964,
+      "sha256": "a70ebaf45069ca3e4c1085c4e0c01501d1030280b398a3ccd886fd835947075c",
+      "git_blob_sha1": "39df417d0a29ccb400cda64e7b48776cdf171652"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Settlement_TerrainCollision",
@@ -787,9 +867,9 @@
       "region": "drowned_mire",
       "vertices": 1340,
       "triangles": 2180,
-      "bytes": 381836,
-      "sha256": "24c7ca40393e88f63ff0ce32f80a651edcd5a2cd683c99af9eac3d177f4c309f",
-      "git_blob_sha1": "a78189ef2304e3e72b68231f0f85972db2f6e570"
+      "bytes": 381852,
+      "sha256": "86ce16800fc776653e2f05c642c5df80133e4613484f83b107555d46e2e49104",
+      "git_blob_sha1": "352015c00c0684ade29250079f883c443ecc3432"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD0",
@@ -811,9 +891,19 @@
         "EOTR_HollowCitadel_Settlement_Wall",
         "EOTR_HollowCitadel_Settlement_WindowGlass"
       ],
-      "bytes": 2973148,
-      "sha256": "477ca96656311b5e60f35b6d45b1eecc9fc021f591adfc65bedbf7554aa399f0",
-      "git_blob_sha1": "684f2d2f6de1187b4a005d55a85dddcc14204695"
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 59244,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 4141132,
+      "sha256": "88538a6f30f8e6569563a3b93cc290b0a12b1e464bee8bcca06b54c3b7f8cb3a",
+      "git_blob_sha1": "76e68f35d8fae62410123826344203bf8a01eccb"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD1",
@@ -835,9 +925,14 @@
         "EOTR_HollowCitadel_Settlement_Wall",
         "EOTR_HollowCitadel_Settlement_WindowGlass"
       ],
-      "bytes": 2847676,
-      "sha256": "763ce86f29f4c8b5c9980f11bfaf4b3853ec358ad3ef1bb64d9e7bcad623bcd5",
-      "git_blob_sha1": "9847ede766dcecf3aab963f6e81dd57758256d05"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 3067820,
+      "sha256": "8e1753dcd4b6ee68ae76c8b55388a0eafdb65c94c140c6f42bf14186db2f623a",
+      "git_blob_sha1": "09fc4726ddf25a0306d4a5870ccff1c8c44bb319"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD2",
@@ -859,9 +954,14 @@
         "EOTR_HollowCitadel_Settlement_Wall",
         "EOTR_HollowCitadel_Settlement_WindowGlass"
       ],
-      "bytes": 1832108,
-      "sha256": "0ce235f0f5978ac7c3c5c0f8c2bcc53c0b0fd696639671124840a131be9f4296",
-      "git_blob_sha1": "ffa6c6571cf47a1a8f24b322cb8fd5785fc8331f"
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 1925868,
+      "sha256": "69136066521c784a40f52c5cba01b8f7ab2c067b465e2610f6460e3ceb65c43c",
+      "git_blob_sha1": "381c4051e32fb10ef53230baf30b8c9279422671"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Settlement_TerrainCollision",
@@ -870,14 +970,14 @@
       "region": "hollow_citadel",
       "vertices": 1000,
       "triangles": 1560,
-      "bytes": 300972,
-      "sha256": "a4adc05e62b9b64393cca527276656e28c494e1c9c77eec1084573296b1408e4",
-      "git_blob_sha1": "0be46fe9ae948ab777b30408750ab97295883d25"
+      "bytes": 301004,
+      "sha256": "88ff60d7dc04c6f6362a28cbcb2813e55042f73d10289433cab4e1038c6bb3d7",
+      "git_blob_sha1": "5d2ff1d72e3d2d19522bab60836c040a53091c35"
     }
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_Regional_Settlement_Expansion_Source.blend",
-    "bytes": 20569475,
-    "sha256": "08701ba3e6f8b2becb62c75699f47a0af581e1794156e304de4fb2ab99c9bdf2"
+    "bytes": 22202514,
+    "sha256": "76ded725289826ae01e2e68dff493d7f93e6193dd3b1d41c29484cd3b834055c"
   }
 }
