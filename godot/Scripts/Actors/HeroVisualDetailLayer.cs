@@ -5,10 +5,10 @@ using System.Linq;
 namespace EchoesOfTheRift.Actors;
 
 /// <summary>
-/// Adds only the missing cloth silhouette to the preserved Blender hero:
-/// a vertically draped back mantle and articulated hip panels. Both surfaces
-/// use GPU vertex wind; the original face, armour, ornaments, weapon and rig
-/// remain the source of truth and are never duplicated or replaced.
+/// Adds a form-specific finish layer to the preserved Blender hero:
+/// GPU-wind mantle and hip cloth plus low-cost PBR armour plates, gorget,
+/// upper-arm guards, forearm rails, greaves and hand gauntlets. The imported
+/// face, skeleton, animation clips, original armour and weapon remain intact.
 /// </summary>
 public static class HeroVisualDetailLayer
 {
@@ -74,10 +74,15 @@ public static class HeroVisualDetailLayer
 
         foreach ((string bone, string name, int side) in new[]
         {
+            ("Neck", "NeckGuard", 0),
             ("LeftShoulder", "Shoulder_L", -1),
             ("RightShoulder", "Shoulder_R", 1),
+            ("LeftUpperArm", "Bicep_L", -1),
+            ("RightUpperArm", "Bicep_R", 1),
             ("LeftLowerArm", "Forearm_L", -1),
             ("RightLowerArm", "Forearm_R", 1),
+            ("LeftHand", "Gauntlet_L", -1),
+            ("RightHand", "Gauntlet_R", 1),
             ("LeftUpperLeg", "Thigh_L", -1),
             ("RightUpperLeg", "Thigh_R", 1),
             ("LeftLowerLeg", "Greave_L", -1),
@@ -247,6 +252,26 @@ public static class HeroVisualDetailLayer
                     .035f, .042f, .014f, trim);
                 AddDiamondGem(surface, new Vector3(.28f, .195f, -.252f),
                     .035f, .042f, .014f, trim);
+                // Eight fasteners and a three-piece dorsal spine finish the
+                // plate assembly without adding separate material draw calls.
+                foreach (float x in new[] { -.31f, -.205f, .205f, .31f })
+                {
+                    AddDiamondGem(surface, new Vector3(x, .245f, -.286f),
+                        .018f, .022f, .009f, trim);
+                    AddChamferedPlate(surface, new Vector3(x, -.025f, -.265f),
+                        new Vector3(.026f, .06f, .018f), .006f, accent);
+                }
+                for (int index = 0; index < 3; index++)
+                {
+                    AddChamferedPlate(surface,
+                        new Vector3(0f, .205f - index * .105f, .205f),
+                        new Vector3(.12f - index * .018f, .072f, .032f),
+                        .018f, index == 1 ? accent : forged);
+                }
+                AddChamferedPlate(surface, new Vector3(-.365f, .07f, -.17f),
+                    new Vector3(.042f, .16f, .026f), .012f, forged);
+                AddChamferedPlate(surface, new Vector3(.365f, .07f, -.17f),
+                    new Vector3(.042f, .16f, .026f), .012f, forged);
                 break;
 
             case "Hips":
@@ -262,6 +287,18 @@ public static class HeroVisualDetailLayer
                     new Vector3(.31f, .018f, .018f), .006f, trim);
                 AddDiamondGem(surface, new Vector3(0f, .19f, -.219f),
                     .085f, .105f, .018f, accent);
+                AddChamferedPlate(surface, new Vector3(-.31f, -.105f, -.145f),
+                    new Vector3(.10f, .28f, .042f), .022f, trim);
+                AddChamferedPlate(surface, new Vector3(.31f, -.105f, -.145f),
+                    new Vector3(.10f, .28f, .042f), .022f, trim);
+                for (int index = 0; index < 3; index++)
+                {
+                    float x = -.26f + index * .26f;
+                    AddDiamondGem(surface, new Vector3(x, .18f, -.215f),
+                        .025f, .032f, .01f, index == 1 ? accent : trim);
+                }
+                AddChamferedPlate(surface, new Vector3(0f, -.235f, -.12f),
+                    new Vector3(.32f, .045f, .028f), .012f, forged);
                 break;
 
             case "Shoulder_L":
@@ -286,6 +323,16 @@ public static class HeroVisualDetailLayer
                         new Vector3(.045f, .11f, .03f), .012f, accent);
                 AddDiamondGem(surface, new Vector3(side * .035f, .025f, -.142f),
                     .075f, .095f, .024f, accent);
+                for (int index = 0; index < 3; index++)
+                {
+                    AddChamferedPlate(surface,
+                        new Vector3(side * (.06f + index * .045f),
+                            .14f - index * .065f, -.122f),
+                        new Vector3(.11f, .032f, .024f),
+                        .009f, index == 1 ? accent : trim);
+                }
+                AddDiamondGem(surface, new Vector3(side * .20f, .025f, -.10f),
+                    .028f, .038f, .012f, trim);
                 break;
 
             case "Forearm_L":
@@ -304,6 +351,13 @@ public static class HeroVisualDetailLayer
                     .028f, .035f, .012f, trim);
                 AddDiamondGem(surface, new Vector3(.055f, -.185f, -.09f),
                     .028f, .035f, .012f, trim);
+                AddChamferedPlate(surface, new Vector3(-.105f, -.02f, -.068f),
+                    new Vector3(.034f, .25f, .024f), .008f, trim);
+                AddChamferedPlate(surface, new Vector3(.105f, -.02f, -.068f),
+                    new Vector3(.034f, .25f, .024f), .008f, forged);
+                for (int index = 0; index < 3; index++)
+                    AddDiamondGem(surface, new Vector3(0f, -.115f + index * .095f, -.126f),
+                        .018f, .022f, .009f, trim);
                 break;
 
             case "Thigh_L":
@@ -314,6 +368,12 @@ public static class HeroVisualDetailLayer
                     new Vector3(.027f, .20f, .018f), .008f, accent);
                 AddDiamondGem(surface, new Vector3(0f, .045f, -.11f),
                     .075f, .10f, .018f, accent);
+                AddChamferedPlate(surface, new Vector3(-.105f, -.02f, -.045f),
+                    new Vector3(.045f, .22f, .026f), .01f, trim);
+                AddChamferedPlate(surface, new Vector3(.105f, -.02f, -.045f),
+                    new Vector3(.045f, .22f, .026f), .01f, trim);
+                AddChamferedPlate(surface, new Vector3(0f, .155f, -.075f),
+                    new Vector3(.22f, .035f, .026f), .009f, accent);
                 break;
 
             case "Greave_L":
@@ -326,6 +386,14 @@ public static class HeroVisualDetailLayer
                     new Vector3(.18f, .036f, .025f), .012f, trim);
                 AddDiamondGem(surface, new Vector3(0f, .02f, -.126f),
                     .075f, .10f, .022f, accent);
+                AddChamferedPlate(surface, new Vector3(0f, -.205f, -.09f),
+                    new Vector3(.18f, .045f, .03f), .012f, trim);
+                AddChamferedPlate(surface, new Vector3(0f, -.245f, -.06f),
+                    new Vector3(.20f, .028f, .025f), .008f, forged);
+                for (int index = 0; index < 3; index++)
+                    AddDiamondGem(surface,
+                        new Vector3(-.07f + index * .07f, .12f, -.114f),
+                        .018f, .022f, .009f, trim);
                 break;
 
             case "Crest":
@@ -345,6 +413,58 @@ public static class HeroVisualDetailLayer
                         new Vector3(.18f, .035f, .026f), .01f, accent);
                 AddDiamondGem(surface, new Vector3(0f, .105f, -.16f),
                     .105f, .135f, .026f, accent);
+                AddChamferedPlate(surface, new Vector3(0f, .035f, -.164f),
+                    new Vector3(.32f, .028f, .024f), .009f, trim);
+                AddChamferedPlate(surface, new Vector3(-.155f, .10f, -.105f),
+                    new Vector3(.04f, .12f, .04f), .012f, forged);
+                AddChamferedPlate(surface, new Vector3(.155f, .10f, -.105f),
+                    new Vector3(.04f, .12f, .04f), .012f, forged);
+                AddDiamondGem(surface, new Vector3(0f, .26f, -.105f),
+                    .04f, .055f, .018f, trim);
+                break;
+
+            case "NeckGuard":
+                AddChamferedPlate(surface, new Vector3(0f, .015f, -.085f),
+                    new Vector3(.27f, .115f, .045f), .022f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, -.06f, -.11f),
+                    new Vector3(.19f, .055f, .035f), .014f, trim);
+                AddDiamondGem(surface, new Vector3(0f, .02f, -.135f),
+                    .045f, .062f, .018f, accent);
+                AddChamferedPlate(surface, new Vector3(-.15f, .025f, -.065f),
+                    new Vector3(.045f, .14f, .035f), .012f, trim);
+                AddChamferedPlate(surface, new Vector3(.15f, .025f, -.065f),
+                    new Vector3(.045f, .14f, .035f), .012f, trim);
+                break;
+
+            case "Bicep_L":
+            case "Bicep_R":
+                AddChamferedPlate(surface, new Vector3(0f, .005f, -.055f),
+                    new Vector3(.17f, .25f, .055f), .028f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, .105f, -.09f),
+                    new Vector3(.18f, .045f, .03f), .012f, trim);
+                AddChamferedPlate(surface, new Vector3(0f, -.105f, -.09f),
+                    new Vector3(.18f, .045f, .03f), .012f, trim);
+                AddChamferedPlate(surface, new Vector3(0f, .005f, -.091f),
+                    new Vector3(.03f, .17f, .018f), .008f, accent);
+                AddDiamondGem(surface, new Vector3(0f, .005f, -.116f),
+                    .05f, .068f, .016f, accent);
+                break;
+
+            case "Gauntlet_L":
+            case "Gauntlet_R":
+                AddChamferedPlate(surface, new Vector3(0f, .015f, -.055f),
+                    new Vector3(.17f, .20f, .045f), .028f, forged);
+                AddChamferedPlate(surface, new Vector3(0f, -.085f, -.085f),
+                    new Vector3(.14f, .055f, .03f), .014f, trim);
+                for (int index = 0; index < 4; index++)
+                {
+                    float x = -.06f + index * .04f;
+                    AddChamferedPlate(surface, new Vector3(x, .10f, -.072f),
+                        new Vector3(.028f, .095f, .032f), .012f,
+                        index == 1 || index == 2 ? accent : trim);
+                }
+                AddDiamondGem(surface, new Vector3(0f, .015f, -.091f),
+                    .045f, .06f, .016f, accent);
                 break;
         }
 
