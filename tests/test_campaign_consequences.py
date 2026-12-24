@@ -214,3 +214,22 @@ def test_world_choice_landmarks_are_checked_against_the_five_decision_runtime_ca
     assert "MapLocationKind.Secret" in composer
     assert "CampaignChoiceWorldConsequenceComposer.Validate" in runner
     assert "all_five_permanent_story_decisions_have_unique_mobile_pbr_world_landmark_anchors" in runner
+
+def test_campaign_epilogue_plays_original_hero_and_boss_performances_with_three_route_landmark_styles():
+    stage = read("godot/Scripts/UI/CampaignEndingCinematicStage.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert 'CampaignEndingRoute.Restoration => "Victory"' in stage
+    assert 'CampaignEndingRoute.Containment => "Cast"' in stage
+    assert 'CampaignEndingRoute.Balance => "Victory"' in stage
+    assert 'HeroPerformanceClip = PlayBestClip(' in stage
+    assert 'BossPerformanceClip = PlayBestClip(bossAnimation, "Defeat")' in stage
+    assert 'Name = $"EpilogueRoutePillar_{index}"' in stage
+    assert 'Name = $"EpilogueRestorationLeaf_{index}"' in stage
+    assert 'Name = $"EpilogueContainmentSeal_{index}"' in stage
+    assert 'Name = $"EpilogueBalanceOrb_{index}"' in stage
+    assert "float easedReveal = reveal * reveal * (3f - 2f * reveal)" in stage
+    assert "Mathf.Lerp(13.4f, 11.65f, easedReveal)" in stage
+    assert "originalRigPerformances" in runner
+    assert "routeLandmarksReady" in runner
+    assert "activeEndingAnimations.Length >= 2" in runner
+
