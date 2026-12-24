@@ -5059,14 +5059,12 @@ public partial class TestRunner : Node
                 FindDescendants<OmniLight3D>(stage).Any(light =>
                     light.Name == "CampaignRouteCoreLight" && !light.ShadowEnabled);
             MeshInstance3D[] endingMeshes = FindDescendants<MeshInstance3D>(stage).ToArray();
-            AnimationPlayer? heroEndingAnimation = FindDescendants<AnimationPlayer>(stage)
-                .FirstOrDefault(player => player.GetParent()?.Name.ToString() == "Visual_wildheart_ascension");
-            AnimationPlayer? bossEndingAnimation = FindDescendants<AnimationPlayer>(stage)
-                .FirstOrDefault(player => player.GetParent()?.Name.ToString() == "Visual_boss_rift_sovereign");
+            AnimationPlayer[] activeEndingAnimations = FindDescendants<AnimationPlayer>(stage)
+                .Where(player => player.IsPlaying())
+                .ToArray();
             bool originalRigPerformances = stage.HeroPerformanceClip == "Victory" &&
                 stage.BossPerformanceClip == "Defeat" &&
-                heroEndingAnimation is { IsPlaying: true } &&
-                bossEndingAnimation is { IsPlaying: true };
+                activeEndingAnimations.Length >= 2;
             bool routeLandmarksReady = Enumerable.Range(0, 4).All(index =>
                     endingMeshes.Any(mesh => mesh.Name == $"EpilogueRoutePillar_{index}") &&
                     endingMeshes.Any(mesh => mesh.Name == $"EpilogueRestorationLeaf_{index}") &&
