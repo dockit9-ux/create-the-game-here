@@ -1575,8 +1575,9 @@ def test_melee_ability_and_projectile_impacts_follow_the_active_hero_transformat
     assert "identity.PrimaryAccent" in impact
     assert "formKey" in impact
     assert 'SetMeta("eotr_impact_form_id"' in impact
-    assert "formId: GameState.Instance.ActiveForm" in combat
-    assert "impactFormId: GameState.Instance.ActiveForm" in combat
+    assert "formId: _owner.ActiveHeroFormId" in combat
+    assert "impactFormId: _owner.ActiveHeroFormId" in combat
+    assert "public string ActiveHeroFormId" in read("godot/Scripts/Actors/PlayerCharacter.cs")
     assert "private string _impactFormId" in projectile
     assert "formId: _impactFormId" in projectile
     assert "weapon_impact_flash_ring_and_sparks_use_the_active_transformation_palette" in runner
