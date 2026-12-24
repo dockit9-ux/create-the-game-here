@@ -3540,7 +3540,7 @@ public partial class TestRunner : Node
             $"[EOTR][LIGHTMAP_ACCEPTANCE] {regionId}: " +
             $"staticMeshes={staticCandidates.Length}; uv2Surfaces={validUv2SurfaceCount}; " +
             $"interiorProbes={interiorProbes.Length}; staticBakeLights={interiorBakeLights.Length}; " +
-            $"bakeStatus={bakeStatus}; editorBakeStillRequired={bakeStatus == "uv2-ready-not-baked"}.");
+            $"bakeStatus={bakeStatus}; editorBakeStillRequired={bakeStatus != "baked-preserved"}.");
         return true;
     }
 
