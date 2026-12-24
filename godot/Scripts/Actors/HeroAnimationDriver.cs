@@ -64,6 +64,10 @@ public partial class HeroAnimationDriver : Node
     private const float FacialGazeResponse = 8.5f;
     private readonly Dictionary<int, Quaternion> _eyeRestRotations = new();
     private readonly Dictionary<int, Quaternion> _eyelidRestRotations = new();
+    private readonly Dictionary<int, Quaternion> _facialExpressionRestRotations = new();
+    private string _activeCinematicFacialExpression = "";
+    private float _cinematicFacialExpressionElapsed;
+    private const float CinematicFacialExpressionDuration = .92f;
     private float _blinkTimer = 3.8f;
     private float _blinkElapsed;
     private float _blinkDurationSeconds = BlinkDurationSeconds;
@@ -295,6 +299,9 @@ public partial class HeroAnimationDriver : Node
         _facialGazeWeight = 0f;
         _eyeRestRotations.Clear();
         _eyelidRestRotations.Clear();
+        _facialExpressionRestRotations.Clear();
+        _activeCinematicFacialExpression = "";
+        _cinematicFacialExpressionElapsed = 0f;
         _blinkTimer = 3.8f;
         _blinkElapsed = 0f;
         _blinkDurationSeconds = BlinkDurationSeconds;
@@ -781,6 +788,12 @@ public partial class HeroAnimationDriver : Node
             if (index >= 0)
                 _eyelidRestRotations[index] = _boundSkeleton.GetBonePoseRotation(index);
         }
+        foreach (string boneName in new[] { "Brow_L", "Brow_R", "Jaw" })
+        {
+            int index = _boundSkeleton.FindBone(boneName);
+            if (index >= 0)
+                _facialExpressionRestRotations[index] = _boundSkeleton.GetBonePoseRotation(index);
+        }
 
         if (!HasFacialEyeRig)
             GD.PushWarning("[EOTR][FACE] Original hero eye-gaze/eyelid rig is incomplete; authored facial clips remain available.");
@@ -1017,6 +1030,84 @@ public partial class HeroAnimationDriver : Node
             !string.Equals(expression, "Facial_Surprise", StringComparison.OrdinalIgnoreCase))
             return false;
         return PlayAction(expression);
+    }
+
+    /// <summary>
+    /// Applies a short brow/jaw performance over the active body animation.
+    /// It is deliberately independent of the AnimationTree action lock so
+    /// transformation dialogue can emote without interrupting the hero's cinematic pose.
+    /// </summary>
+    public bool ApplyCinematicFacialExpression(string expression)
+    {
+        if (!string.Equals(expression, "Facial_Anger", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(expression, "Facial_Surprise", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (_boundSkeleton is null ||
+            !GodotObject.IsInstanceValid(_boundSkeleton) ||
+            _facialExpressionRestRotations.Count != 3)
+            return false;
+
+        _activeCinematicFacialExpression = expression;
+        _cinematicFacialExpressionElapsed = 0f;
+        UpdateCinematicFacialExpression(0f);
+        return true;
+    }
+
+    public void ClearCinematicFacialExpression()
+    {
+        _activeCinematicFacialExpression = "";
+        _cinematicFacialExpressionElapsed = 0f;
+        if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))
+            return;
+        foreach ((int boneIndex, Quaternion rotation) in _facialExpressionRestRotations)
+            _boundSkeleton.SetBonePoseRotation(boneIndex, rotation);
+    }
+
+    public string ActiveCinematicFacialExpression => _activeCinematicFacialExpression;
+    public bool IsCinematicFacialExpressionActive =>
+        !string.IsNullOrEmpty(_activeCinematicFacialExpression);
+
+    private void UpdateCinematicFacialExpression(float delta)
+    {
+        if (string.IsNullOrEmpty(_activeCinematicFacialExpression) ||
+            _boundSkeleton is null ||
+            !GodotObject.IsInstanceValid(_boundSkeleton))
+            return;
+
+        _cinematicFacialExpressionElapsed += Math.Max(0f, delta);
+        float fadeIn = Mathf.Clamp(_cinematicFacialExpressionElapsed / .14f, 0f, 1f);
+        float fadeOut = Mathf.Clamp(
+            (CinematicFacialExpressionDuration - _cinematicFacialExpressionElapsed) / .22f,
+            0f, 1f);
+        float weight = SmoothBlinkCurve(Math.Min(fadeIn, fadeOut));
+        bool anger = string.Equals(
+            _activeCinematicFacialExpression, "Facial_Anger", StringComparison.OrdinalIgnoreCase);
+
+        foreach ((int boneIndex, Quaternion rest) in _facialExpressionRestRotations)
+        {
+            string boneName = _boundSkeleton.GetBoneName(boneIndex).ToString();
+            Quaternion offset;
+            if (boneName.StartsWith("Brow_", StringComparison.OrdinalIgnoreCase))
+            {
+                bool left = boneName.EndsWith("_L", StringComparison.OrdinalIgnoreCase);
+                offset = anger
+                    ? new Quaternion(Vector3.Forward, left ? .15f : -.15f) *
+                      new Quaternion(Vector3.Right, .035f)
+                    : new Quaternion(Vector3.Right, -.14f);
+            }
+            else
+            {
+                offset = anger
+                    ? new Quaternion(Vector3.Right, .035f)
+                    : new Quaternion(Vector3.Right, .15f);
+            }
+
+            _boundSkeleton.SetBonePoseRotation(
+                boneIndex, rest.Slerp(rest * offset, weight));
+        }
+
+        if (_cinematicFacialExpressionElapsed >= CinematicFacialExpressionDuration)
+            ClearCinematicFacialExpression();
     }
 
     private void UpdateFacialEyeGaze(float delta)
@@ -1341,6 +1432,7 @@ public partial class HeroAnimationDriver : Node
     {
         UpdateFacialEyeGaze((float)delta);
         UpdateAutomaticBlink((float)delta);
+        UpdateCinematicFacialExpression((float)delta);
         float trailDelta = (float)Math.Max(0d, delta);
         if (_weaponTrailPending)
         {
