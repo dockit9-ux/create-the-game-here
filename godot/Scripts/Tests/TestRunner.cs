@@ -3528,10 +3528,10 @@ public partial class TestRunner : Node
         if (interiorProbes.Length != 5 ||
             interiorProbes.Any(probe => !probe.Get("box_projection").AsBool() ||
                 probe.UpdateMode != ReflectionProbe.UpdateModeEnum.Once) ||
-            interiorBakeLights.Length != 5 ||
+            interiorBakeLights.Length != 15 ||
             interiorBakeLights.Any(light => light.Get("light_bake_mode").AsInt32() != 1))
         {
-            failure = $"expected five box-reflection probes and five BAKE_STATIC lights; " +
+            failure = $"expected five box-reflection probes and fifteen BAKE_STATIC lights; " +
                 $"probes={interiorProbes.Length}; lights={interiorBakeLights.Length}.";
             return false;
         }
