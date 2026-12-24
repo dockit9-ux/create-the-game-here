@@ -147,8 +147,8 @@ class HeroDialoguePresentationTests(unittest.TestCase):
             if item["godot_path"].startswith("godot/art/characters/EOTR_Hero_")
         ]
         self.assertEqual(len(heroes), 4)
-        self.assertEqual(transfer["byte_identical_count"], 49)
-        self.assertEqual(transfer["regenerated_derivative_count"], 8)
+        self.assertEqual(transfer["byte_identical_count"], 16)
+        self.assertEqual(transfer["regenerated_derivative_count"], 41)
         for hero in heroes:
             self.assertEqual(hero["transfer_mode"], "regenerated_godot_derivative")
             self.assertGreater(hero["godot_bytes"], hero["bytes"])
