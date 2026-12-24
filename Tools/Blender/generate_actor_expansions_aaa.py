@@ -407,15 +407,15 @@ def add_actor_artistic_finish(
         # Profession-specific props reinforce silhouettes and communicate role
         # at distance: herb bundles, scroll cases, a smith's hammer, a weaver's
         # spindle, a ferryman's rope or a lantern keeper's lamp.
-        key = archetype.lower()
-        if "herbalist" in key:
+        role = style.lower()
+        if role == "herbalist":
             for index in range(5):
                 x = -.28 + index * .07
                 sphere(parts, collection, name + "_HerbBundle_" + str(index),
                        (x, .205, 1.12 * height + (index % 2) * .06),
                        (.035, .035, .09), energy if index % 2 == 0 else cloth,
                        "Hips", 10, 8)
-        elif "scribe" in key or "cartographer" in key or "scholar" in key:
+        elif role in ("scribe", "cartographer", "scholar"):
             cube(parts, collection, name + "_ArchiveSatchel",
                  (0, .245, 1.42 * height), (.28, .16, .37),
                  dark, "Chest", .035)
@@ -423,14 +423,14 @@ def add_actor_artistic_finish(
                 cube(parts, collection, name + "_ScrollCase_" + str(index),
                      (-.07 + index * .07, .335, 1.45 * height),
                      (.035, .035, .30), trim, "Chest", .012)
-        elif "blacksmith" in key or "potter" in key:
+        elif role in ("blacksmith", "potter"):
             cylinder(parts, collection, name + "_CraftHammerHandle",
                      (.29, -.08, 1.14 * height), (.29, -.08, 1.43 * height),
                      .025, dark, "RightHand", .018, 8)
             cube(parts, collection, name + "_CraftHammerHead",
                  (.29, -.08, 1.45 * height), (.16, .10, .075),
                  trim, "RightHand", .025)
-        elif "weaver" in key:
+        elif role == "weaver":
             cylinder(parts, collection, name + "_WeaverSpindle",
                      (.31, .10, .95 * height), (.31, .10, 1.37 * height),
                      .027, trim, "RightHand", .018, 8)
@@ -438,12 +438,12 @@ def add_actor_artistic_finish(
                 torus(parts, collection, name + "_SpindleThread_" + str(index),
                       (.31, .10, .98 * height + index * .085),
                       .045, .009, energy, "RightHand")
-        elif "ferryman" in key:
+        elif role == "ferryman":
             torus(parts, collection, name + "_RopeCoil",
                   (-.31, .19, 1.16 * height), .12, .018, trim, "Hips")
             torus(parts, collection, name + "_RopeCoilInner",
                   (-.31, .19, 1.16 * height), .075, .012, dark, "Hips")
-        elif "lantern" in key:
+        elif role == "lantern":
             cube(parts, collection, name + "_LanternHousing",
                  (.29, -.11, 1.51 * height), (.13, .12, .18),
                  dark, "RightHand", .025)
