@@ -44,7 +44,7 @@ def test_merchant_routines_use_the_shared_world_clock_and_keep_each_route_inside
     assert "GetNextPathPosition()" in routine
     assert "PathMaxDistance = 1.05f" in routine
     assert "Vector2(offset.X, offset.Z).Length() > 1.55f" in catalog
-    assert "Fail closed" in routine
+    assert "Reject any point that is" in routine
 
 
 def test_merchant_ambient_animation_never_overrides_trading_crafting_or_pause_state():
