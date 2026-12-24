@@ -35,8 +35,10 @@ public partial class RegionalFoliageStreamer : Node3D
     private Shader? _foliageShader;
     private ShaderMaterial? _grassMaterial;
     private ShaderMaterial? _flowerMaterial;
+    private ShaderMaterial? _understoryMaterial;
     private Mesh? _grassMesh;
     private Mesh? _flowerMesh;
+    private Mesh? _understoryMesh;
     private Vector2I _lastCenter = new(int.MinValue, int.MinValue);
     private float _refreshClock;
     private bool _configured;
@@ -53,12 +55,15 @@ public partial class RegionalFoliageStreamer : Node3D
         _loaded.Values.Sum(chunk => chunk.GrassCount);
     public int ActiveFlowerInstanceCount =>
         _loaded.Values.Sum(chunk => chunk.FlowerCount);
+    public int ActiveUnderstoryInstanceCount =>
+        _loaded.Values.Sum(chunk => chunk.UnderstoryCount);
 
     private sealed class ChunkVisual
     {
         public required Node3D Root { get; init; }
         public required int GrassCount { get; init; }
         public required int FlowerCount { get; init; }
+        public required int UnderstoryCount { get; init; }
     }
 
     private sealed class ChunkJob
@@ -71,7 +76,7 @@ public partial class RegionalFoliageStreamer : Node3D
 
     private readonly record struct ChunkRequest(
         string RegionId, Vector2I Key, int Distance, int GrassBudget,
-        int FlowerBudget, int Seed, float HalfExtent, int Generation);
+        int FlowerBudget, int UnderstoryBudget, int Seed, float HalfExtent, int Generation);
 
     private readonly record struct VegetationInstance(
         Vector3 LocalPosition, float Yaw, Vector3 Scale, Color Tint, Color CustomData);
@@ -80,6 +85,7 @@ public partial class RegionalFoliageStreamer : Node3D
     {
         public required VegetationInstance[] Grass { get; init; }
         public required VegetationInstance[] Flowers { get; init; }
+        public required VegetationInstance[] Understory { get; init; }
     }
 
     public void ConfigureRegion(string regionId)
@@ -112,6 +118,7 @@ public partial class RegionalFoliageStreamer : Node3D
 
         _grassMesh = BuildGrassTuftMesh();
         _flowerMesh = _regionId == "verdant_reach" ? BuildFlowerMesh() : null;
+        _understoryMesh = BuildUnderstoryDetailMesh(_regionId);
         EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet foliageTextures =
             EotrProceduralPbrTextureFactory.Get(_regionId, "foliage");
         _grassMaterial = BuildFoliageMaterial(
@@ -120,6 +127,8 @@ public partial class RegionalFoliageStreamer : Node3D
             ? null
             : BuildFoliageMaterial(
                 new Color(.84f, .75f, .42f), .11f, foliageTextures, "WildFlower");
+        _understoryMaterial = BuildFoliageMaterial(
+            GetUnderstoryColor(_regionId), .12f, foliageTextures, "BiomeUnderstory");
 
         AddToGroup("world_foliage_streamers");
         // Candidate regions are intentionally dormant until WorldRegionLoader commits
@@ -129,7 +138,8 @@ public partial class RegionalFoliageStreamer : Node3D
 
     public override void _Process(double delta)
     {
-        if (_shuttingDown || _grassMesh is null || _grassMaterial is null)
+        if (_shuttingDown || _grassMesh is null || _grassMaterial is null ||
+            _understoryMesh is null || _understoryMaterial is null)
             return;
 
         if (!IsCommittedRegion)
@@ -253,8 +263,10 @@ public partial class RegionalFoliageStreamer : Node3D
         // RefCounted shader/material/mesh resources are released with the scene graph.
         _grassMaterial = null;
         _flowerMaterial = null;
+        _understoryMaterial = null;
         _grassMesh = null;
         _flowerMesh = null;
+        _understoryMesh = null;
     }
 
     private bool IsCommittedRegion =>
@@ -318,8 +330,9 @@ public partial class RegionalFoliageStreamer : Node3D
                 int flowerBudget = _regionId == "verdant_reach"
                     ? Math.Max(0, grassBudget / (preset == "low" ? 30 : 18))
                     : 0;
+                int understoryBudget = GetUnderstoryDetailBudget(_regionId, preset, distance);
                 requests.Add(new ChunkRequest(
-                    _regionId, key, distance, grassBudget, flowerBudget,
+                    _regionId, key, distance, grassBudget, flowerBudget, understoryBudget,
                     StableChunkSeed(_regionId, x, z), GetRegionHalfExtent(_regionId),
                     _streamGeneration));
             }
@@ -450,11 +463,22 @@ public partial class RegionalFoliageStreamer : Node3D
             root.AddChild(flowers);
         }
 
+        if (result.Understory.Length > 0 && _understoryMesh is not null &&
+            _understoryMaterial is not null)
+        {
+            MultiMeshInstance3D understory = CreateMultiMeshInstance(
+                "BiomeUnderstoryDetails", _understoryMesh, _understoryMaterial, result.Understory);
+            understory.VisibilityRangeEnd = ChunkSize * 6.25f;
+            understory.SetMeta("eotr_understory_region", request.RegionId);
+            root.AddChild(understory);
+        }
+
         _loaded.Add(request.Key, new ChunkVisual
         {
             Root = root,
             GrassCount = result.Grass.Length,
-            FlowerCount = result.Flowers.Length
+            FlowerCount = result.Flowers.Length,
+            UnderstoryCount = result.Understory.Length
         });
     }
 
@@ -508,6 +532,7 @@ public partial class RegionalFoliageStreamer : Node3D
         float originZ = request.Key.Y * ChunkSize;
         var grass = new List<VegetationInstance>(request.GrassBudget);
         var flowers = new List<VegetationInstance>(request.FlowerBudget);
+        var understory = new List<VegetationInstance>(request.UnderstoryBudget);
 
         int attempts = Math.Max(request.GrassBudget * 4, request.GrassBudget + 64);
         for (int attempt = 0; attempt < attempts && grass.Count < request.GrassBudget; attempt++)
@@ -552,7 +577,47 @@ public partial class RegionalFoliageStreamer : Node3D
             }
         }
 
-        return new ChunkBuildResult { Grass = grass.ToArray(), Flowers = flowers.ToArray() };
+        int detailAttempts = Math.Max(request.UnderstoryBudget * 9, request.UnderstoryBudget + 24);
+        for (int attempt = 0; attempt < detailAttempts &&
+             understory.Count < request.UnderstoryBudget; attempt++)
+        {
+            float x = originX + ChunkMargin + (float)random.NextDouble() * (ChunkSize - 2f * ChunkMargin);
+            float z = originZ + ChunkMargin + (float)random.NextDouble() * (ChunkSize - 2f * ChunkMargin);
+            if (Math.Abs(x) > request.HalfExtent || Math.Abs(z) > request.HalfExtent ||
+                !IsFoliagePointValid(request.RegionId, x, z))
+                continue;
+
+            float height = SampleTerrainHeight(request.RegionId, x, z);
+            float slope = ComputeSlope(request.RegionId, x, z);
+            if (!float.IsFinite(height) || !float.IsFinite(slope) ||
+                slope > GetMaximumSlope(request.RegionId))
+                continue;
+
+            float scale = .58f + (float)random.NextDouble() * .72f;
+            float yaw = (float)random.NextDouble() * Mathf.Tau;
+            float phase = (float)random.NextDouble();
+            float bend = .55f + (float)random.NextDouble() * .9f;
+            float variation = .84f + (float)random.NextDouble() * .32f;
+            Color baseTint = GetUnderstoryColor(request.RegionId);
+            Color tint = new(
+                Mathf.Clamp(baseTint.R * variation, 0f, 1f),
+                Mathf.Clamp(baseTint.G * variation, 0f, 1f),
+                Mathf.Clamp(baseTint.B * variation, 0f, 1f),
+                1f);
+            understory.Add(new VegetationInstance(
+                new Vector3(x - originX, height + .035f, z - originZ),
+                yaw,
+                new Vector3(scale, scale, scale),
+                tint,
+                new Color(phase, bend, GetWetness(request.RegionId), 1f)));
+        }
+
+        return new ChunkBuildResult
+        {
+            Grass = grass.ToArray(),
+            Flowers = flowers.ToArray(),
+            Understory = understory.ToArray()
+        };
     }
 
     private static float ComputeSlope(string regionId, float x, float z)
@@ -779,6 +844,45 @@ public partial class RegionalFoliageStreamer : Node3D
             _ => .06f
         };
 
+    public static int GetUnderstoryDetailBudget(string regionId, string preset, int distance)
+    {
+        string quality = MobilePerformanceProfile.NormalizePreset(preset);
+        int maximumDistance = GetChunkRadius(quality);
+        if (distance < 0 || distance > maximumDistance)
+            return 0;
+
+        int baseBudget = quality switch
+        {
+            "low" => distance == 0 ? 4 : 2,
+            "medium" => distance == 0 ? 9 : distance == 1 ? 5 : 2,
+            "high" => distance == 0 ? 14 : distance == 1 ? 8 : 3,
+            "ultra" => distance == 0 ? 18 : distance == 1 ? 11 : distance == 2 ? 5 : 2,
+            _ => 6
+        };
+
+        float biomeScale = GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "verdant_reach" => 1.08f,
+            "ember_scar" => .92f,
+            "frostveil" => .82f,
+            "drowned_mire" => 1.18f,
+            "hollow_citadel" => .86f,
+            _ => .75f
+        };
+        return Math.Max(1, (int)MathF.Round(baseBudget * biomeScale));
+    }
+
+    public static Color GetUnderstoryColor(string regionId) =>
+        GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "verdant_reach" => new Color(.22f, .48f, .13f),
+            "ember_scar" => new Color(.52f, .27f, .085f),
+            "frostveil" => new Color(.52f, .78f, .88f),
+            "drowned_mire" => new Color(.18f, .47f, .22f),
+            "hollow_citadel" => new Color(.36f, .20f, .52f),
+            _ => new Color(.25f, .35f, .24f)
+        };
+
     private static float GetFlowerProbability(string regionId) =>
         GameCatalog.NormalizeRegionId(regionId) == "verdant_reach" ? .31f : 0f;
 
@@ -914,6 +1018,103 @@ public partial class RegionalFoliageStreamer : Node3D
                 new Vector2(.5f, .5f), new Vector2(1f, .8f), new Vector2(.1f, .45f));
         }
         return BuildArrayMesh(vertices, normals, uv, "EOTR_Instanced_WildFlower");
+    }
+
+    private static Mesh BuildUnderstoryDetailMesh(string regionId)
+    {
+        string biome = GameCatalog.NormalizeRegionId(regionId);
+        var vertices = new List<Vector3>(240);
+        var normals = new List<Vector3>(240);
+        var uv = new List<Vector2>(240);
+
+        int bladeCount = biome switch
+        {
+            "frostveil" => 7,
+            "drowned_mire" => 5,
+            "hollow_citadel" => 6,
+            "ember_scar" => 5,
+            _ => 8
+        };
+        float height = biome switch
+        {
+            "frostveil" => .92f,
+            "drowned_mire" => 1.12f,
+            "hollow_citadel" => .88f,
+            "ember_scar" => .78f,
+            _ => .82f
+        };
+        float width = biome switch
+        {
+            "drowned_mire" => .105f,
+            "frostveil" => .075f,
+            "hollow_citadel" => .085f,
+            _ => .13f
+        };
+
+        for (int blade = 0; blade < bladeCount; blade++)
+        {
+            float angle = blade * Mathf.Tau / bladeCount;
+            Vector3 radial = new(MathF.Cos(angle), 0f, MathF.Sin(angle));
+            Vector3 tangent = new(-radial.Z, 0f, radial.X);
+            float localHeight = height * (biome == "drowned_mire" && blade < 3
+                ? 1.12f
+                : .72f + (blade % 3) * .16f);
+            float localWidth = width * (biome == "frostveil" ? .72f : 1f);
+            float lean = biome switch
+            {
+                "ember_scar" => .10f,
+                "hollow_citadel" => .18f,
+                "drowned_mire" => .08f,
+                _ => .14f
+            };
+
+            Vector3 root = radial * .035f;
+            Vector3 middle = radial * lean + Vector3.Up * (localHeight * .55f);
+            Vector3 tip = radial * (lean * 1.9f) + Vector3.Up * localHeight;
+            Vector3 rootLeft = root - tangent * (localWidth * .5f);
+            Vector3 rootRight = root + tangent * (localWidth * .5f);
+            Vector3 midLeft = middle - tangent * (localWidth * .32f);
+            Vector3 midRight = middle + tangent * (localWidth * .32f);
+
+            AddTriangle(vertices, normals, uv, rootLeft, rootRight, midRight,
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(.82f, .56f));
+            AddTriangle(vertices, normals, uv, rootLeft, midRight, midLeft,
+                new Vector2(0f, 0f), new Vector2(.82f, .56f), new Vector2(.18f, .56f));
+            AddTriangle(vertices, normals, uv, midLeft, midRight, tip,
+                new Vector2(.18f, .56f), new Vector2(.82f, .56f), new Vector2(.5f, 1f));
+
+            if (biome == "frostveil" || biome == "hollow_citadel")
+            {
+                // Faceted mineral needles and thorn tips break up the soft grass silhouette.
+                Vector3 finLeft = middle - tangent * (localWidth * 1.35f);
+                Vector3 finRight = middle + tangent * (localWidth * 1.35f);
+                Vector3 shardTip = tip + radial * .08f + Vector3.Up * .16f;
+                AddTriangle(vertices, normals, uv, finLeft, finRight, shardTip,
+                    new Vector2(.15f, .5f), new Vector2(.85f, .5f), new Vector2(.5f, 1f));
+            }
+            else if (biome == "drowned_mire")
+            {
+                // Reeds carry narrow seed-head leaves above the broad wetland blades.
+                Vector3 head = tip + Vector3.Up * .11f;
+                Vector3 headLeft = head - tangent * (localWidth * .24f);
+                Vector3 headRight = head + tangent * (localWidth * .24f);
+                AddTriangle(vertices, normals, uv, headLeft, headRight,
+                    head + Vector3.Up * .19f,
+                    new Vector2(.25f, .72f), new Vector2(.75f, .72f), new Vector2(.5f, 1f));
+            }
+            else if (biome == "ember_scar")
+            {
+                // Scorched shoots split into shorter, sharply angled side blades.
+                Vector3 branchRoot = middle - tangent * (localWidth * .38f);
+                Vector3 branchTip = middle - tangent * (localWidth * 1.55f) +
+                    Vector3.Up * (localHeight * .22f);
+                AddTriangle(vertices, normals, uv, branchRoot,
+                    branchRoot + tangent * (localWidth * .36f), branchTip,
+                    new Vector2(.2f, .45f), new Vector2(.8f, .45f), new Vector2(.5f, .82f));
+            }
+        }
+
+        return BuildArrayMesh(vertices, normals, uv, $"EOTR_{biome}_Instanced_Understory");
     }
 
     private static void AddTriangle(
