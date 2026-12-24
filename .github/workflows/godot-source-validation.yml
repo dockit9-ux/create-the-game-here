@@ -163,6 +163,7 @@ jobs:
               "hollow_citadel": "EOTR_HollowCitadel_AAA_Settlement",
           }
           settlement_manifest_path = Path("godot/art/EOTR_Godot_Settlement_Manifest.json")
+          uv2_missing = []
           settlement_manifest = None
           if settlement_manifest_path.is_file():
               import json
@@ -177,11 +178,11 @@ jobs:
                           lod0.get("uv2_loop_count", 0) <= 0 or \
                           lod0.get("uv2_generated_from_uv0") is not True or \
                           lod0.get("lightmap_static_candidate") is not True:
-                      required.append(settlement_manifest_path)
+                      uv2_missing.append(f"UV2_Lightmap LOD0 metadata missing or invalid: {region_id}")
                       print(f"Settlement {region_id} is waiting for its verified static LightmapGI UV2 LOD0 export.")
                       break
           else:
-              print("Settlement FBX manifest is missing; UV2-backed LightmapGI region import remains gated.")
+              uv2_missing.append("Settlement FBX manifest is missing; UV2-backed LightmapGI region import remains gated.")
           for region_id, prefix in settlements.items():
               root = Path("godot/art/regions_aaa") / region_id
               required.extend(
@@ -192,6 +193,7 @@ jobs:
           required.append(Path("godot/art/EOTR_Godot_Settlement_Manifest.json"))
 
           missing = [str(path) for path in required if not path.is_file() or path.stat().st_size < 4096]
+          missing.extend(uv2_missing)
           ready = not missing
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"ready={'true' if ready else 'false'}\n")
