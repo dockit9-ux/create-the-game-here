@@ -203,3 +203,12 @@ def test_interiors_generate_real_cached_static_light_textures_and_verify_every_p
     assert "Godot LightmapGIData" in composer
 
 
+def test_mobile_interior_shader_uses_constant_default_lightmap_bounds_that_compile_in_godot():
+    shader = read("godot/shaders/eotr_interior_surface_mobile.gdshader")
+    assert "uniform vec4 baked_light_bounds = vec4(-7.0, -6.0, 0.0714286, 0.0833333);" in shader
+    assert "uniform vec4 baked_light_bounds = vec4(-7.0, -6.0, 1.0 / 14.0, 1.0 / 12.0);" not in shader
+    assert "uniform sampler2D baked_lightmap_texture" in shader
+    assert "if (use_baked_lightmap)" in shader
+    assert "baked_light_strength" in shader
+
+
