@@ -15,7 +15,7 @@ def read(path: str) -> str:
 class ActorFacialExpansionPipelineTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.generator = read("Tools/Blender/generate_actor_expansions.py")
+        cls.generator = read("Tools/Blender/generate_actor_expansions_aaa.py")
         cls.sync_source = read("Tools/Blender/sync_godot_actor_expansions.py")
         spec = importlib.util.spec_from_file_location(
             "sync_godot_actor_expansions",
