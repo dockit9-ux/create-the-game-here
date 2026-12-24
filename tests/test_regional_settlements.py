@@ -173,3 +173,15 @@ def test_region_specific_structural_architecture_is_included_in_static_settlemen
     assert "GothicButtressBase_" in regional
     assert "FrostPinnacle_" in regional
 
+def test_settlement_blender_workflow_enforces_android_lod_and_collision_geometry_budgets():
+    workflow = read(".github/workflows/blender-settlement-expansion.yml")
+    assert 'item["bytes"] <= 5_000_000' in workflow
+    assert 'item["vertices"] <= 32_000' in workflow
+    assert 'item["triangles"] <= 60_000' in workflow
+    assert 'item["vertices"] <= 2_000' in workflow
+    assert 'item["triangles"] <= 4_000' in workflow
+    assert 'visual["LOD0"][metric] > visual["LOD1"][metric] > visual["LOD2"][metric]' in workflow
+    assert 'visual["LOD1"][metric] <= visual["LOD0"][metric] * .75' in workflow
+    assert 'visual["LOD2"][metric] <= visual["LOD1"][metric] * .70' in workflow
+
+\n
