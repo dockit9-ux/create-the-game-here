@@ -294,7 +294,8 @@ public partial class MainMenuBackdrop : Node3D
             return null;
         }
 
-        PackedScene? packed = GD.Load<PackedScene>(path);
+        PackedScene? packed = ResourceLoader.Load<PackedScene>(
+            path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
         if (packed is null)
         {
             GD.PushError($"Original menu asset could not be imported as a scene: {path}");
