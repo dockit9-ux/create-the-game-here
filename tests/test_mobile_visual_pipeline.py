@@ -1622,3 +1622,36 @@ def test_npc_dialogue_portrait_panel_and_speaker_name_follow_current_region_pale
     assert '"font_color", regionAccent.Lightened(.18f)' in dialogue
     assert "portraitAccent.R, portraitAccent.G, portraitAccent.B, .88f" in dialogue
     assert "npc_dialogue_panel_portrait_and_speaker_accents_follow_all_five_regions" in runner
+
+def test_all_five_biomes_stream_distinct_understory_detail_batches_with_mobile_budgeting():
+    foliage = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "BuildUnderstoryDetailMesh(_regionId)" in foliage
+    assert "BiomeUnderstoryDetails" in foliage
+    assert "GetUnderstoryDetailBudget(string regionId, string preset, int distance)" in foliage
+    assert "GetUnderstoryColor(string regionId)" in foliage
+    assert "Understory = understory.ToArray()" in foliage
+    assert "UnderstoryCount = result.Understory.Length" in foliage
+    assert "frostveil" in foliage and "drowned_mire" in foliage
+    assert "hollow_citadel" in foliage and "ember_scar" in foliage
+    assert "ActiveUnderstoryInstanceCount" in runner
+    assert "GetUnderstoryDetailBudget(region, \"medium\", 0) > 0" in runner
+    assert "Distinct(StringComparer.OrdinalIgnoreCase).Count() == 5" in runner
+
+
+def test_new_game_opening_cinematic_has_a_timed_mobile_rift_tear_and_runtime_acceptance():
+    cinematic = read("godot/Scripts/UI/OpeningCinematic.cs")
+    shader = read("godot/shaders/eotr_rift_portal.gdshader")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "res://shaders/eotr_rift_portal.gdshader" in cinematic
+    assert "CinematicRiftPortal" in cinematic
+    assert "CinematicRiftOuterRim" in cinematic
+    assert "CinematicRiftPulseLight" in cinematic
+    assert "UpdateRiftRevealPresentation" in cinematic
+    assert 'SetShaderParameter("portal_intensity", intensity)' in cinematic
+    assert "portalMaterial?.Shader?.ResourcePath" in runner
+    assert "new_game_opening_cinematic_loads_original_hero_and_world_with_an_animated_rift_reveal_stage" in runner
+    for parameter in ("vortex_speed", "swirl_scale", "distortion_strength"):
+        assert parameter in shader
