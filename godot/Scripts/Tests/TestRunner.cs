@@ -5709,7 +5709,7 @@ public partial class TestRunner : Node
         ulong firstId = first.GetInstanceId();
         int firstLease = pool.GetLeaseId(first);
         StandardMaterial3D? firstProjectileMaterial =
-            first.GetChild(0) as MeshInstance3D?.MaterialOverride as StandardMaterial3D;
+            first.GetChild(0) as MeshInstance3D)?.MaterialOverride as StandardMaterial3D;
         Color firstExpectedColor = EnergyProjectile.ResolveProjectileColor(
             "spear", "astral_ascendant");
         bool firstPaletteApplied = firstProjectileMaterial is not null &&
@@ -5743,7 +5743,7 @@ public partial class TestRunner : Node
             availableAfterRent == availableAfterReturn - 1 &&
             reused is not null && reusedLease > 0;
         StandardMaterial3D? reusedProjectileMaterial =
-            reused?.GetChild(0) as MeshInstance3D?.MaterialOverride as StandardMaterial3D;
+            reused?.GetChild(0) as MeshInstance3D)?.MaterialOverride as StandardMaterial3D;
         Color reusedExpectedColor = EnergyProjectile.ResolveProjectileColor(
             "greatsword", "wildheart_ascension");
         bool reusedPaletteReassigned = reusedProjectileMaterial is not null &&
