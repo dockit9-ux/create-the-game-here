@@ -241,11 +241,80 @@ public partial class HeroAnimationDriver : Node
 
     public override void _ExitTree()
     {
-        // AnimationTree owns an AnimationRootNode resource graph. Detach the graph
-        // while both objects are alive so the engine can disconnect its root signals
-        // before the model hierarchy destroys the imported skeleton and AnimationPlayer.
+        // The imported FBX hierarchy is owned by the parent model. Release every
+        // driver-held reference before that hierarchy destroys its Skeleton3D,
+        // AnimationPlayer, skinned meshes, bone attachments and render resources.
+        ReleaseBoundHeroResources();
+    }
+
+    /// <summary>
+    /// Stops the imported animation graph and clears all driver-owned references to
+    /// the currently bound FBX rig. The parent model remains the sole owner of the
+    /// imported hierarchy and is responsible for freeing its nodes.
+    /// </summary>
+    public void ReleaseBoundHeroResources()
+    {
+        StopWeaponTrails();
         ReleaseAnimationTree();
         ReleaseHandIkModifierCallbacks();
+
+        AnimationPlayer? player = _animationPlayer;
+        _animationPlayer = null;
+        if (player is not null && GodotObject.IsInstanceValid(player))
+        {
+            player.Stop();
+            player.ClearQueue();
+            player.ClearCaches();
+        }
+
+        _playback = null;
+        _upperPlayback = null;
+        _boundSkeleton = null;
+        _hairSpringSimulator = null;
+        _footPlacementModifier = null;
+        _footTargetsRoot = null;
+        _ikPlayer = null;
+        _facialLookTarget = null;
+
+        _footIkChains.Clear();
+        _upperBodyMatchedBoneNames.Clear();
+        _clipNames.Clear();
+        _available.Clear();
+        _eyeRestRotations.Clear();
+        _eyelidRestRotations.Clear();
+        _facialExpressionRestRotations.Clear();
+        _handIkModifiers.Clear();
+        _handIkTargets.Clear();
+        _handIkPoles.Clear();
+        _handIkRestBendDirections.Clear();
+        _handIkElbowAxisFractions.Clear();
+        _handIkPoleSigns.Clear();
+        _handIkPreviousTargetErrors.Clear();
+        _handIkPoleCalibrationPending.Clear();
+        _handIkModifierCallbacks.Clear();
+        _weaponVisuals.Clear();
+        _weaponTrailAttachments.Clear();
+        _weaponTrails.Clear();
+
+        _activeCinematicFacialExpression = "";
+        _cinematicFacialExpressionElapsed = 0f;
+        _facialGazeWeight = 0f;
+        _blinkActive = false;
+        _blinkElapsed = 0f;
+        _weaponTrailStartDelayRemaining = 0f;
+        _weaponTrailEmitRemaining = 0f;
+        _weaponTrailActiveDuration = 0f;
+        _pendingWeaponTrailStyle = "";
+        _pendingWeaponTrailHeavy = false;
+        _weaponTrailPending = false;
+        _activeWeaponVisualStyle = "";
+        _actionLocked = false;
+        _lockedState = "";
+        _upperActionLocked = false;
+        _upperLockedState = "";
+        _locomotion = "Idle";
+        _blendPosition = Vector2.Zero;
+        IsDialoguePresentationActive = false;
     }
 
     private void ReleaseAnimationTree()
