@@ -38,7 +38,12 @@ public partial class OriginalActorVisual : Node3D
             return false;
         }
 
-        PackedScene? packed = ResourceLoader.Load<PackedScene>(path);
+        // Actor FBXs are streamed in and out with regional populations. A deep
+        // import cache retains every animation, skin, mesh, material and texture
+        // after the visual subtree is released; keep the PackedScene local to this
+        // actor lifetime so ReleaseOriginalScene can relinquish the imported graph.
+        PackedScene? packed = ResourceLoader.Load<PackedScene>(
+            path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
         Node? instance = packed?.Instantiate();
         if (instance is not Node3D root)
         {
