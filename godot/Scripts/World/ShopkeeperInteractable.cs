@@ -23,6 +23,10 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
     private uint _streamCollisionMask;
 
     public bool HasOriginalActorVisual => _visual?.IsLoaded == true;
+    public bool IsAmbientRoutinePaused =>
+        _talking || GetTree().Paused ||
+        (ShopService.Instance is not null && GodotObject.IsInstanceValid(ShopService.Instance) && ShopService.Instance.IsOpen) ||
+        (CraftingService.Instance is not null && GodotObject.IsInstanceValid(CraftingService.Instance) && CraftingService.Instance.IsOpen);
     public bool HasCompleteShopAnimationLibrary => _visual is not null &&
         _visual.HasClip("Idle") && _visual.HasClip("Talk") &&
         _visual.HasClip("Trade") && _visual.HasClip("Present_Goods") &&
@@ -116,6 +120,17 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
         return english
             ? $"Trade with {name} • {role}{favour}"
             : $"تسوّق لدى {name} • {role}{favour}";
+    }
+
+    public bool SetAmbientRoutineAnimation(string requestedClip)
+    {
+        if (IsAmbientRoutinePaused || _visual is null || !GodotObject.IsInstanceValid(_visual))
+            return false;
+
+        string clip = !string.IsNullOrWhiteSpace(requestedClip) && _visual.HasClip(requestedClip)
+            ? requestedClip
+            : "Idle";
+        return _visual.Play(clip);
     }
 
     public bool Interact(PlayerCharacter interactor)
