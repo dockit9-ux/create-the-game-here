@@ -183,4 +183,9 @@ jobs:
             exit 0
           fi
           git commit -m "art: regenerate detailed Godot actors with facial rigs and expressions"
+          # A long Blender batch can finish after other production commits have
+          # landed. Rebase only this generated-art commit onto the current branch;
+          # never force-push or overwrite newer gameplay/source work.
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
