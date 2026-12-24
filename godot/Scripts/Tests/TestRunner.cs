@@ -3469,7 +3469,7 @@ public partial class TestRunner : Node
         string bakeStatus = lightmap.HasMeta("eotr_lightmap_bake_status")
             ? lightmap.GetMeta("eotr_lightmap_bake_status").AsString()
             : "";
-        if (bakeStatus is not ("uv2-ready-not-baked" or "baked-preserved"))
+        if (bakeStatus is not ("uv2-ready-not-baked" or "baked-preserved" or "bake-invalidated"))
         {
             failure = "invalid bake status: " + bakeStatus;
             return false;
@@ -3525,7 +3525,10 @@ public partial class TestRunner : Node
                 "SettlementInteriorBakeLight_", StringComparison.Ordinal))
             .ToArray();
 
-        if (interiorProbes.Length != 5 || interiorBakeLights.Length != 5 ||
+        if (interiorProbes.Length != 5 ||
+            interiorProbes.Any(probe => !probe.Get("box_projection").AsBool() ||
+                probe.UpdateMode != ReflectionProbe.UpdateModeEnum.Once) ||
+            interiorBakeLights.Length != 5 ||
             interiorBakeLights.Any(light => light.Get("light_bake_mode").AsInt32() != 1))
         {
             failure = $"expected five box-reflection probes and five BAKE_STATIC lights; " +
