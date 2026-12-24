@@ -503,8 +503,8 @@
         {
           "unity_source_path": "Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend",
           "godot_path": "godot/art/source/EOTR_Actor_Expansion_Source.blend",
-          "bytes": 10130196,
-          "git_blob_sha1": "bd8d565e24197678caecff240d1436b234d4d9ea"
+          "bytes": 14683257,
+          "git_blob_sha1": "e6c836ef3a3b6ac04227102073bb878fabac2acc"
         },
         {
           "unity_source_path": "Tools/Blender/Generated/Source/EOTR_Art_Source.blend",
