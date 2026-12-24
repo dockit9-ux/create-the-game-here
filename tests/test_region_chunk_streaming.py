@@ -223,6 +223,14 @@ if __name__ == "__main__":
         assert "interior_world_position - baked_interior_world_origin" in shader
         assert "baked_lightmap_texture" in shader
         assert "baked_light_strength" in shader
+        assert 'private static ShaderMaterial darken(ShaderMaterial source)' in composer
+        for parameter in (
+            "albedo_texture", "normal_texture", "orm_texture",
+            "baked_lightmap_texture", "baked_interior_world_origin",
+            "baked_light_bounds", "baked_light_strength", "use_baked_lightmap",
+        ):
+            assert f'"{parameter}"' in composer
+        assert "copy.SetShaderParameter(parameter, source.GetShaderParameter(parameter))" in composer
         assert "everyInteriorHasBakedStaticLighting" in runner
         assert "CachedBakedInteriorLightMapCount >= 5" in runner
         assert "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_ordered_rune_puzzles_sealed_relic_caches_return_portals_and_baked_static_lightmaps" in runner
