@@ -93,9 +93,10 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
             'case "Gauntlet_R":',
             "dorsal spine finish",
             "Eight fasteners and a three-piece dorsal spine finish",
-            "ShinRail_",
-            "BootToeGuard_",
-            "CoatHemPiping_",
+            'case "Greave_L":',
+            'case "Greave_R":',
+            'case "Thigh_L":',
+            'case "Crest":',
         ):
             self.assertIn(feature, self.layer)
         self.assertIn("CreateLayeredArmourMaterial(importedArmour, identity, form)", self.layer)
