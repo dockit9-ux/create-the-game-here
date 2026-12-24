@@ -67,6 +67,8 @@ public partial class TestRunner : Node
 
         Check(await TestCinematicMainMenuScene(),
             "actual_main_menu_scene_loads_original_verdant_world_hero_cinematic_camera_mobile_lighting_motes_and_bilingual_controls");
+        Check(await TestOpeningCinematicScene(),
+            "new_game_opening_cinematic_loads_original_hero_and_world_with_an_animated_rift_reveal_stage");
 
         Check(await TestMainMenuControllerRuntime(),
             "unity_main_menu_builder_replacement_instantiates_all_save_settings_language_and_navigation_controls");
@@ -2595,7 +2597,13 @@ public partial class TestRunner : Node
             RegionalFoliageStreamer.GetRegionHalfExtent("hollow_citadel") == 56f &&
             RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "ultra", 0) >
                 RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "low", 0) &&
-            RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "high", 3) == 0,
+            RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "high", 3) == 0 &&
+            new[] { "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel" }
+                .All(region => RegionalFoliageStreamer.GetUnderstoryDetailBudget(region, "medium", 0) > 0) &&
+            new[] { "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel" }
+                .Select(RegionalFoliageStreamer.GetUnderstoryColor)
+                .Select(color => color.ToHtml())
+                .Distinct(StringComparer.OrdinalIgnoreCase).Count() == 5,
             "five_biome_foliage_streamer_uses_deterministic_terrain_path_masks_and_tiered_mobile_budgets");
         Check(await TestRegionalFoliageRuntimeStreaming(),
             "regional_multimesh_foliage_streamer_builds_live_cells_and_releases_worker_and_scene_resources");
@@ -6214,7 +6222,9 @@ public partial class TestRunner : Node
 
             bool cellWasBuilt = streamer.LoadedChunkCount > 0;
             int lowDensityInstances = streamer.ActiveGrassInstanceCount;
-            bool instancesWereUploaded = lowDensityInstances >= 100;
+            int lowUnderstoryInstances = streamer.ActiveUnderstoryInstanceCount;
+            bool instancesWereUploaded = lowDensityInstances >= 100 &&
+                lowUnderstoryInstances > 0;
 
             state.QualityPreset = "ultra";
             state.NotifySettingsChanged();
@@ -6222,7 +6232,8 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
             bool qualityDensityChanged = streamer.ActiveGrassInstanceCount >= 500 &&
-                streamer.ActiveGrassInstanceCount > lowDensityInstances;
+                streamer.ActiveGrassInstanceCount > lowDensityInstances &&
+                streamer.ActiveUnderstoryInstanceCount >= lowUnderstoryInstances;
             return cellWasBuilt && instancesWereUploaded && qualityDensityChanged;
         }
         finally
@@ -7568,6 +7579,87 @@ public partial class TestRunner : Node
         }
 
         return menuSceneAccepted;
+    }
+
+    private async Task<bool> TestOpeningCinematicScene()
+    {
+        PackedScene? packed = GD.Load<PackedScene>("res://scenes/opening_cinematic.tscn");
+        if (packed is null)
+        {
+            GD.PushError("[EOTR][OPENING] Opening cinematic PackedScene is missing.");
+            return false;
+        }
+
+        Node? instance = packed.Instantiate();
+        if (instance is not UI.OpeningCinematic cinematic)
+        {
+            instance?.Free();
+            GD.PushError("[EOTR][OPENING] Opening scene root is not the cinematic director.");
+            return false;
+        }
+
+        AddChild(cinematic);
+        ulong[] nodeIds = [];
+        bool accepted = false;
+        try
+        {
+            for (int frame = 0; frame < 5; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            nodeIds = FindDescendants<Node>(cinematic)
+                .Select(node => node.GetInstanceId())
+                .ToArray();
+
+            MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(cinematic).ToArray();
+            MeshInstance3D? portal = meshes.FirstOrDefault(mesh =>
+                mesh.Name == "CinematicRiftPortal");
+            MeshInstance3D? rim = meshes.FirstOrDefault(mesh =>
+                mesh.Name == "CinematicRiftOuterRim");
+            OmniLight3D? pulseLight = FindDescendants<OmniLight3D>(cinematic)
+                .FirstOrDefault(light => light.Name == "CinematicRiftPulseLight");
+            ShaderMaterial? portalMaterial = portal?.MaterialOverride as ShaderMaterial;
+            Node3D? originalWorld = FindDescendants<Node3D>(cinematic)
+                .FirstOrDefault(node => node.Name == "OriginalVerdantReach");
+            Node3D? originalHero = FindDescendants<Node3D>(cinematic)
+                .FirstOrDefault(node => node.Name == "OriginalHeroOpeningRig");
+            GpuParticles3D? motes = FindDescendants<GpuParticles3D>(cinematic)
+                .FirstOrDefault(particles => particles.Name == "AetherMotes");
+
+            bool originalHeroRig = originalHero is not null &&
+                FindDescendants<MeshInstance3D>(originalHero)
+                    .Any(mesh => mesh.Mesh is not null && mesh.Skin is not null) &&
+                FindDescendants<Skeleton3D>(originalHero).Any() &&
+                FindDescendants<AnimationPlayer>(originalHero).Any();
+            bool riftStageReady = portal is not null &&
+                portal.Mesh is PlaneMesh &&
+                portalMaterial?.Shader?.ResourcePath == "res://shaders/eotr_rift_portal.gdshader" &&
+                rim is not null && pulseLight is not null &&
+                !portal.Visible && !rim.Visible &&
+                Mathf.IsZeroApprox(pulseLight.LightEnergy);
+            bool worldStageReady = originalWorld is not null &&
+                FindDescendants<MeshInstance3D>(originalWorld)
+                    .Any(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0);
+            bool particleStageReady = motes is not null && motes.Emitting && motes.Amount == 42;
+
+            GD.Print($"[EOTR][OPENING] world={worldStageReady}; heroRig={originalHeroRig}; " +
+                $"rift={riftStageReady}; motes={motes?.Amount ?? 0}.");
+            accepted = UI.OpeningCinematic.HasOriginalCinematicAssets() &&
+                worldStageReady && originalHeroRig && riftStageReady && particleStageReady;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(cinematic) && cinematic.IsInsideTree())
+                cinematic.QueueFree();
+
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            int survivors = nodeIds.Count(GodotObject.IsInstanceIdValid);
+            Check(survivors == 0,
+                "opening_cinematic_releases_original_world_hero_portal_and_particle_nodes");
+        }
+
+        return accepted;
     }
 
     private async Task<bool> TestMainMenuControllerRuntime()
