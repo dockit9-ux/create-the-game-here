@@ -757,6 +757,13 @@ public partial class TestRunner : Node
             World.WorldBuilder.GetRegionalInteriorProfileCount("hollow_citadel") == 2 &&
             World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 0,
             "regional_interior_audio_light_and_reflection_profiles_match_the_authored_walk_in_room_kits");
+        bool regionalInteriorHeightsFinite =
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("ember_scar", 38f, 34f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("frostveil", -39f, 36f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("drowned_mire", -5f, 9f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", 39f, 36f));
+        Check(regionalInteriorHeightsFinite,
+            "regional_interior_lights_use_finite_blender_matched_terrain_height_fallbacks");
         Check(World.RegionSceneCatalog.TryGetScenePath("verdant_reach", out string verdantScenePath) &&
             verdantScenePath == "res://scenes/regions/verdant_reach.tscn" &&
             ResourceLoader.Exists(verdantScenePath, "PackedScene"),
@@ -3662,14 +3669,14 @@ public partial class TestRunner : Node
                 for (int surfaceIndex = 0; surfaceIndex < source.GetSurfaceCount(); surfaceIndex++)
                 {
                     Godot.Collections.Array arrays = source.SurfaceGetArrays(surfaceIndex);
-                    int format = source.SurfaceGetFormat(surfaceIndex);
+                    int format = source is ArrayMesh arrayMesh\n                        ? arrayMesh.SurfaceGetFormat(surfaceIndex)\n                        : -1;
                     if (sampleArrayCount < 0)
                     {
                         sampleArrayCount = arrays.Count;
                         sampleFormat = format;
                     }
 
-                    bool formatHasUv2 = (format & 32) != 0;
+                    bool formatHasUv2 = format < 0 || (format & 32) != 0;
                     if (!formatHasUv2)
                         missingUv2FormatCount++;
 
@@ -3681,7 +3688,7 @@ public partial class TestRunner : Node
                     }
 
                     Variant verticesValue = arrays[(int)Mesh.ArrayType.Vertex];
-                    Variant uv2Value = arrays[(int)Mesh.ArrayType.TexUv2];
+                    Variant uv2Value = arrays[5];
                     if (verticesValue.VariantType != Variant.Type.PackedVector3Array)
                     {
                         invalidUv2SurfaceCount++;
