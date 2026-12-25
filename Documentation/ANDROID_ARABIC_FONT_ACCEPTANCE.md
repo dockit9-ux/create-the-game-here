@@ -1,16 +1,30 @@
 # Android Arabic Font and Shaping Acceptance
 
-## Current verified repository state
+## Bundled font and source integration
 
-The Unity and Godot source trees contain no standalone `.ttf`, `.otf`, `.woff`, or `.woff2` font asset. The Godot project therefore uses the platform/Godot fallback font while retaining Arabic-first localized strings and right-to-left layout direction through `LocaleService`.
+The Godot project includes the Noto Sans Arabic variable OpenType font at
+`godot/assets/fonts/NotoSansArabic-Variable.ttf`. Google Fonts metadata identifies
+the typeface as SIL Open Font License (OFL), with Arabic, Latin, Latin Extended,
+math and symbol subsets. The upstream source commit is
+`6c8320740db19efbb3127c3697b0ee5d0fa62319`; the full `OFL.txt` is stored beside
+the font in the project.
 
-The Unity `PremiumUiProjectSetup` imports TextMeshPro essential resources and configures its UI theme. The Godot replacement generates a reusable mobile `Theme` and premium UI controls through `EotrArtPipelinePlugin.GeneratePremiumMobileTheme` and `PremiumCanvasUIFactory`. That replaces panel/control styling, not the absent Arabic font binary.
+`EotrArtPipelinePlugin.GeneratePremiumMobileTheme` loads this bundled
+`FontFile` and assigns it as the premium mobile Theme's `DefaultFont`. The Godot
+smoke runner checks that the font imports and that the generated Theme references
+that same font resource. Arabic-first locale selection and RTL container direction
+remain handled by `LocaleService`.
 
-## Still open before migration acceptance
+## Still open before Android acceptance
 
-- Include a redistributable Arabic-capable font in the project, with license/attribution recorded.
-- Assign it as the Godot Theme default font and verify Arabic shaping, ligatures, punctuation, diacritics and mixed RTL/LTR numbers.
-- Verify text clipping, baseline, line height and font fallback in the Android Mobile renderer on the Realme X2 Pro (Android 11).
-- Add screenshot-based UI acceptance cases for main menu, HUD, pause/settings, dialogue, quest journal, map and inventory.
+- Verify joined Arabic letters, ligatures, punctuation, diacritics and mixed
+  right-to-left / left-to-right text, including Arabic-Indic and Western digits.
+- Review line height, baselines, clipping, dialogue portraits, captions and
+  font weights across the main menu, HUD, pause/settings, dialogue, quest journal,
+  map and inventory.
+- Capture screenshot-based visual acceptance for those screens on the
+  Realme X2 Pro (Android 11), then check font fallback and memory usage.
 
-Until those checks pass, `PremiumUiProjectSetup.cs` remains a partial migration item and the Arabic-font release gate remains closed. No font has been fabricated or silently replaced with an unlicensed asset.
+A bundled font plus a successful resource-import test is not proof of correct
+Arabic shaping or visual fit on the physical Android device. The Arabic font
+release gate remains open until those checks are recorded.

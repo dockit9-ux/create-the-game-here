@@ -31,6 +31,8 @@ class CampaignEndingTests(unittest.TestCase):
         orin = catalog[start:end]
         self.assertIn('new("orin_boss"', orin)
         self.assertIn('DialogueConditionType.BossDefeated, "boss.rift_sovereign"', orin)
+        self.assertIn('DialogueConditionType.QuestCompleted, "quest.citadel.void_vault"', orin)
+        self.assertIn("CampaignFinaleUnlockConditions()", orin)
         for choice in ("orin_choose_seal", "orin_choose_names", "orin_choose_rift"):
             self.assertIn(f'new("{choice}"', orin)
         for outcome_flag in (

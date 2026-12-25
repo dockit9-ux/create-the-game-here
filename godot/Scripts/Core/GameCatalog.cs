@@ -748,6 +748,12 @@ public static class GameCatalog
                 [], "", true, false)
         );
 
+    private static DialogueCondition[] CampaignFinaleUnlockConditions() =>
+    [
+        new(DialogueConditionType.BossDefeated, "boss.rift_sovereign"),
+        new(DialogueConditionType.QuestCompleted, "quest.citadel.void_vault")
+    ];
+
     private static DialogueCondition[] CampaignEndingChoiceConditions(string? requiredStoryFlag = null)
     {
         var conditions = CampaignEndingCatalog.All
@@ -780,13 +786,13 @@ public static class GameCatalog
                         [new(DialogueConditionType.PersistentFlagSet, "story.mira.trust")],
                         [new(DialogueEffectType.SetPersistentFlag, "story.orin.shared_record")]),
                     new("orin_boss", "اسأله عن سيد الصدع", "Ask about the Rift Sovereign", "orin_sovereign",
-                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign"), .. CampaignEndingChoiceConditions()], []),
+                        [.. CampaignFinaleUnlockConditions(), .. CampaignEndingChoiceConditions()], []),
                     new("orin_boss_ending_seal", "اقرأ خاتمة حارس الختم", "Read the Keeper of the Seal epilogue", "orin_ending_seal",
-                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign"), .. RecordedCampaignEndingConditions(CampaignEndingCatalog.SealRestoredFlag)], []),
+                        [.. CampaignFinaleUnlockConditions(), .. RecordedCampaignEndingConditions(CampaignEndingCatalog.SealRestoredFlag)], []),
                     new("orin_boss_ending_names", "اقرأ خاتمة الأسماء المحرّرة", "Read the Names Set Free epilogue", "orin_ending_names",
-                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign"), .. RecordedCampaignEndingConditions(CampaignEndingCatalog.NamesFreedFlag)], []),
+                        [.. CampaignFinaleUnlockConditions(), .. RecordedCampaignEndingConditions(CampaignEndingCatalog.NamesFreedFlag)], []),
                     new("orin_boss_ending_rift", "اقرأ خاتمة سيادة الصدع", "Read the Sovereign of the Rift epilogue", "orin_ending_rift",
-                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign"), .. RecordedCampaignEndingConditions(CampaignEndingCatalog.RiftBoundFlag)], []),
+                        [.. CampaignFinaleUnlockConditions(), .. RecordedCampaignEndingConditions(CampaignEndingCatalog.RiftBoundFlag)], []),
                     new("orin_leave", "لا تشاركه أسرارك", "Keep your secrets", "orin_exit", [], [])
                 ]),
             new("orin_record",

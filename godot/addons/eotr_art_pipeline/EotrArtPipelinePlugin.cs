@@ -14,6 +14,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private const string MobileSettingsMenuItem = "EOTR/Project/Validate Android Input and Mobile Renderer";
     private const string PremiumThemeMenuItem = "EOTR/UI/Generate and Validate Premium Mobile Theme";
     private const string PremiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
+    private const string ArabicFontPath = "res://assets/fonts/NotoSansArabic-Variable.ttf";
     private EotrScenePostImportPlugin? _postImport;
     private EditorFileSystem? _editorFileSystem;
     private bool _autoBuildPending;
@@ -235,17 +236,25 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     /// <summary>
     /// Godot-native replacement for the Unity premium UI resource setup.
-    /// Generates a deterministic project Theme from reusable controls styles;
-    /// the font remains Godot's platform fallback until the Android Arabic font
-    /// and shaping acceptance gate has been completed on a physical device.
+    /// Generates a deterministic mobile Theme using the bundled Noto Sans Arabic
+    /// variable font for Arabic and Latin text. Physical-device shaping and layout
+    /// acceptance remains a separate release requirement.
     /// </summary>
     private void GeneratePremiumMobileTheme()
     {
         EnsureFolder("res://ui/themes/");
 
+        FontFile? arabicFont = ResourceLoader.Load<FontFile>(ArabicFontPath);
+        if (arabicFont is null)
+        {
+            GD.PushError($"[EOTR][UI] Required bundled Arabic font could not be loaded: {ArabicFontPath}");
+            return;
+        }
+
         var theme = new Theme
         {
             ResourceName = "EOTR Premium Mobile Theme",
+            DefaultFont = arabicFont,
             DefaultFontSize = 18,
             DefaultBaseScale = 1.0f
         };
@@ -324,8 +333,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return;
         }
 
-        GD.Print($"[EOTR][UI] Generated and assigned {PremiumThemePath}. " +
-            "Arabic font shaping remains subject to Android device acceptance.");
+        GD.Print($"[EOTR][UI] Generated and assigned {PremiumThemePath} with {ArabicFontPath}. " +
+            "Physical-device Arabic shaping and layout acceptance remains pending.");
     }
 
     private static StyleBoxFlat MakeThemePanel(Color background, Color border, int radius, int borderWidth)

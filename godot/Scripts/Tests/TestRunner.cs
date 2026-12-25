@@ -18,6 +18,15 @@ public partial class TestRunner : Node
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        FontFile? arabicUiFont = ResourceLoader.Load<FontFile>(
+            "res://assets/fonts/NotoSansArabic-Variable.ttf");
+        Theme? premiumMobileTheme = ResourceLoader.Load<Theme>(
+            "res://ui/themes/eotr_mobile_theme.tres");
+        Check(arabicUiFont is not null &&
+            premiumMobileTheme?.DefaultFont is FontFile themeFont &&
+            themeFont.ResourcePath == arabicUiFont.ResourcePath,
+            "licensed_noto_sans_arabic_font_is_imported_and_assigned_to_the_premium_mobile_theme");
+
         Check(await TestNavigationMeshBakingAndPathfinding(),
             "navigation_mesh_bakes_static_geometry_and_returns_a_valid_cross_region_path");
 
