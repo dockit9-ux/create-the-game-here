@@ -650,178 +650,22 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     /// </summary>
     private void CreateRegionalInteriorTreasureCaches(Node3D artRoot)
     {
-        RegionalInteriorProfile[] profiles = RegionalInteriorProfiles
-            .Where(profile => profile.RegionId == _region.Id)
+        RegionalInteriorCacheProfile[] specifications = RegionalInteriorProfiles
+            .Select(profile => new RegionalInteriorCacheProfile(
+                profile.RegionId,
+                profile.Name,
+                profile.X,
+                profile.SourceY,
+                RegionalTerrainHeight(profile.RegionId, profile.X, profile.SourceY) + profile.FloorOffset,
+                profile.Width,
+                profile.Depth,
+                profile.LightColor))
             .ToArray();
 
-        foreach (RegionalInteriorProfile profile in profiles)
-        {
-            float floor = RegionalTerrainHeight(profile.RegionId, profile.X, profile.SourceY) +
-                profile.FloorOffset;
-            string roomToken = profile.Name.Replace("EOTR_", "", StringComparison.Ordinal)
-                .ToLowerInvariant();
-            string stableId = $"cache.interior.{profile.RegionId}.{roomToken}";
-
-            string rewardItem = profile.RegionId switch
-            {
-                "verdant_reach" => "item.healing_herb",
-                "ember_scar" => "item.ember_core",
-                "frostveil" => "item.frost_essence",
-                "drowned_mire" => "item.rift_shard",
-                _ => "item.rift_shard"
-            };
-            int rewardQuantity = profile.RegionId switch
-            {
-                "verdant_reach" => 3,
-                "ember_scar" => 2,
-                "frostveil" => 2,
-                "drowned_mire" => 3,
-                _ => 3
-            };
-            int regionTier = Math.Max(0, Array.FindIndex(
-                GameCatalog.Regions.ToArray(), region => region.Id == profile.RegionId));
-            string bonusItem = profile.Name.Contains("VoidVault", StringComparison.Ordinal)
-                ? "item.ancient_key"
-                : "";
-            int bonusQuantity = string.IsNullOrWhiteSpace(bonusItem) ? 0 : 1;
-
-            var cache = new WorldInteractable
-            {
-                Name = "InteriorTreasureCache_" + roomToken,
-                Kind = WorldInteractable.InteractableKind.Chest,
-                Position = new Vector3(
-                    profile.X + profile.Width * .29f,
-                    floor,
-                    -profile.SourceY - profile.Depth * .20f),
-                CollisionMask = 0,
-                HealingReward = 0f,
-                EnergyReward = 0f
-            };
-            cache.ConfigureTreasureCache(
-                stableId,
-                rewardItem,
-                rewardQuantity,
-                55 + regionTier * 25,
-                bonusItem,
-                bonusQuantity);
-            cache.AddToGroup("world_interior_treasure_cache");
-            cache.SetMeta("eotr_interior_id", profile.Name);
-            cache.AddChild(new CollisionShape3D
-            {
-                Name = "TreasureInteractionAndWorldCollision",
-                Position = new Vector3(0f, .58f, 0f),
-                Shape = new BoxShape3D { Size = new Vector3(1.55f, 1.3f, 1.25f) }
-            });
-
-            Color woodColor;
-            Color metalColor;
-            switch (profile.RegionId)
-            {
-                case "verdant_reach":
-                    woodColor = new Color(.24f, .115f, .047f);
-                    metalColor = new Color(.62f, .40f, .16f);
-                    break;
-                case "ember_scar":
-                    woodColor = new Color(.19f, .073f, .036f);
-                    metalColor = new Color(.69f, .27f, .10f);
-                    break;
-                case "frostveil":
-                    woodColor = new Color(.16f, .25f, .32f);
-                    metalColor = new Color(.66f, .78f, .88f);
-                    break;
-                case "drowned_mire":
-                    woodColor = new Color(.09f, .17f, .13f);
-                    metalColor = new Color(.37f, .58f, .45f);
-                    break;
-                default:
-                    woodColor = new Color(.13f, .075f, .17f);
-                    metalColor = new Color(.60f, .43f, .76f);
-                    break;
-            }
-
-            var wood = new StandardMaterial3D
-            {
-                AlbedoColor = woodColor,
-                Metallic = .06f,
-                Roughness = .78f
-            };
-            var iron = new StandardMaterial3D
-            {
-                AlbedoColor = metalColor,
-                Metallic = .86f,
-                Roughness = .29f
-            };
-            var sigil = new StandardMaterial3D
-            {
-                AlbedoColor = profile.LightColor,
-                Metallic = .22f,
-                Roughness = .21f,
-                EmissionEnabled = true,
-                Emission = profile.LightColor,
-                EmissionEnergyMultiplier = 1.7f
-            };
-
-            AddInteriorCacheBox(cache, "ChestStonePlinth",
-                new Vector3(1.47f, .12f, 1.06f), new Vector3(0f, .08f, 0f), iron);
-            AddInteriorCacheBox(cache, "ChestTimberBody",
-                new Vector3(1.28f, .58f, .87f), new Vector3(0f, .42f, 0f), wood);
-            AddInteriorCacheBox(cache, "ChestFrontLowerBand",
-                new Vector3(1.33f, .085f, .07f), new Vector3(0f, .24f, .47f), iron);
-            AddInteriorCacheBox(cache, "ChestFrontUpperBand",
-                new Vector3(1.33f, .075f, .07f), new Vector3(0f, .60f, .47f), iron);
-            AddInteriorCacheBox(cache, "ChestLeftCornerIron",
-                new Vector3(.085f, .68f, .93f), new Vector3(-.60f, .43f, 0f), iron);
-            AddInteriorCacheBox(cache, "ChestRightCornerIron",
-                new Vector3(.085f, .68f, .93f), new Vector3(.60f, .43f, 0f), iron);
-
-            var lid = new Node3D
-            {
-                Name = "ChestLid",
-                Position = new Vector3(0f, .69f, -.40f)
-            };
-            cache.AddChild(lid);
-            AddInteriorCacheBox(lid, "ChestLidTimber",
-                new Vector3(1.34f, .25f, .94f), new Vector3(0f, .12f, .40f), wood);
-            AddInteriorCacheBox(lid, "ChestLidFrontIron",
-                new Vector3(1.36f, .065f, .075f), new Vector3(0f, .06f, .84f), iron);
-            AddInteriorCacheBox(lid, "ChestLidLeftIron",
-                new Vector3(.075f, .06f, .92f), new Vector3(-.62f, .06f, .40f), iron);
-            AddInteriorCacheBox(lid, "ChestLidRightIron",
-                new Vector3(.075f, .06f, .92f), new Vector3(.62f, .06f, .40f), iron);
-            AddInteriorCacheBox(cache, "ChestFrontLatch",
-                new Vector3(.18f, .30f, .08f), new Vector3(0f, .57f, .51f), iron);
-            AddInteriorCacheBox(cache, "ChestRiftSigil",
-                new Vector3(.12f, .12f, .07f), new Vector3(0f, .63f, .56f), sigil);
-
-            for (int rivet = 0; rivet < 4; rivet++)
-            {
-                float side = rivet % 2 == 0 ? -1f : 1f;
-                float height = rivet < 2 ? .31f : .55f;
-                AddInteriorCacheBox(cache, "ChestRivet_" + rivet,
-                    new Vector3(.07f, .07f, .045f),
-                    new Vector3(side * .52f, height, .515f), sigil);
-            }
-
-            // The static cache is parented to the imported art root so the regional
-            // Recast bake sees its collision shape as a real obstacle.
-            artRoot.AddChild(cache);
-            GD.Print($"[EOTR][INTERIOR] Added persistent, region-themed cache '{stableId}' to {profile.Name}.");
-        }
-
-        GD.Print($"[EOTR][INTERIOR] {_region.Id}: {profiles.Length} interactive treasure caches composed.");
-    }
-
-    private static void AddInteriorCacheBox(
-        Node parent, string name, Vector3 size, Vector3 position, Material material)
-    {
-        parent.AddChild(new MeshInstance3D
-        {
-            Name = name,
-            Mesh = new BoxMesh { Size = size },
-            Position = position,
-            MaterialOverride = material,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.On
-        });
+        int added = RegionalInteriorTreasureCacheComposer.Attach(
+            artRoot, _region.Id, specifications);
+        GD.Print(
+            $"[EOTR][INTERIOR] {_region.Id}: {added} interactive persistent caches composed.");
     }
 
     private void CreateDrownedMireInteriorAcoustics()
