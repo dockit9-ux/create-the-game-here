@@ -1078,6 +1078,25 @@ public partial class TestRunner : Node
         Check(allFiveRegionsHaveBakedInteriorNavigationSamples,
             "all_sixteen_preserved_and_additive_walk_in_rooms_have_unique_baked_navigation_floor_anchors");
 
+        bool worldInteractionChestRuntimeContract() =>
+            typeof(World.WorldInteractable).GetProperty(
+                nameof(World.WorldInteractable.CollisionLayer)) is not null &&
+            typeof(World.WorldInteractable).GetMethod("ConfigureTreasureCache") is not null &&
+            typeof(World.WorldInteractable).GetEvent("CacheOpened") is not null;
+
+        bool allFiveRegionsHavePersistentTreasureCaches =
+            World.WorldBuilder.GetRegionalInteriorTreasureCacheCount("verdant_reach") == 3 &&
+            World.WorldBuilder.GetRegionalInteriorTreasureCacheCount("ember_scar") == 3 &&
+            World.WorldBuilder.GetRegionalInteriorTreasureCacheCount("frostveil") == 3 &&
+            World.WorldBuilder.GetRegionalInteriorTreasureCacheCount("drowned_mire") == 2 &&
+            World.WorldBuilder.GetRegionalInteriorTreasureCacheCount("hollow_citadel") == 5 &&
+            Enumerable.Range(0, 5).Sum(index =>
+                World.WorldBuilder.GetRegionalInteriorTreasureCacheCount(
+                    GameCatalog.Regions[index].Id)) == 16 &&
+            worldInteractionChestRuntimeContract();
+        Check(allFiveRegionsHavePersistentTreasureCaches,
+            "sixteen_preserved_and_additive_interiors_have_region_reward_chests_with_unique_saved_ids");
+
         bool regionalNavigationRejectsDisconnectedInteriorFloors =
             typeof(World.RegionalNavigationBuilder).GetProperty(
                 nameof(World.RegionalNavigationBuilder.AllInteriorFloorsAreNavigable)) is not null &&

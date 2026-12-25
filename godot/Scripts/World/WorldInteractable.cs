@@ -56,7 +56,11 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
 
     public override void _Ready()
     {
-        CollisionLayer = WorldInteractionLayers.Interactable;
+        // Chests also occupy the physical world layer, while remaining
+        // queryable by the dedicated interaction ray. Other interactables
+        // retain their non-blocking interaction-only layer.
+        CollisionLayer = WorldInteractionLayers.Interactable |
+            (Kind == InteractableKind.Chest ? 1u : 0u);
         CollisionMask = 0;
         AddToGroup("interactables");
         if (Kind == InteractableKind.Chest)
@@ -440,7 +444,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         _cacheOpened = true;
         WorldService.Instance.RecordTreasureOpened();
         CacheOpened?.Invoke();
-        SetDisabledState();
+        PlayTreasureChestOpenPresentation();
         if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
             GD.PushWarning($"Treasure cache '{Identifier}' opened, but the checkpoint could not be written.");
         return true;
@@ -589,6 +593,28 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         WorldService.Instance.RecordMechanismActivated();
         if (!SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot))
             GD.PushWarning($"Ancient mechanism '{Identifier}' activated, but the checkpoint could not be written.");
+    }
+
+    private void PlayTreasureChestOpenPresentation()
+    {
+        // Commit the persistent reward immediately, but keep the authored chest
+        // visible for a short hinge animation before hiding the opened prop.
+        foreach (CollisionShape3D collider in FindDescendants<CollisionShape3D>(this))
+            collider.Disabled = true;
+
+        Node3D? lid = FindDescendants<Node3D>(this)
+            .FirstOrDefault(node => node.Name == "ChestLid");
+        if (lid is null)
+        {
+            SetDisabledState();
+            return;
+        }
+
+        Tween tween = CreateTween();
+        tween.TweenProperty(lid, "rotation:x", -1.08f, .42f)
+            .SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.Out);
+        tween.Finished += SetDisabledState;
     }
 
     private void SetDisabledState()
