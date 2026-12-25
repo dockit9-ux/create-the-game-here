@@ -1060,6 +1060,10 @@ public partial class TestRunner : Node
                 spawnedShopkeepers.All(actor => actor.HasFacialDialogueAnimations);
             Check(everyActorHasImportedFacialControlsAndExpressions,
                 "every_imported_enemy_boss_npc_and_merchant_has_facial_controls_and_expression_clips_" + region.Id);
+            bool everyBossHasFaceDrivenPhaseTransitions =
+                spawnedBosses.All(boss => boss.HasFaceDrivenPhaseTransitions);
+            Check(everyBossHasFaceDrivenPhaseTransitions,
+                "every_imported_boss_phase_transition_animates_jaw_and_brows_" + region.Id);
             bool everyMerchantHasShopAnimations = spawnedShopkeepers.All(
                 actor => actor.HasCompleteShopAnimationLibrary);
             bool everyNpcHasDailySchedule = spawnedNpcs.All(actor =>
