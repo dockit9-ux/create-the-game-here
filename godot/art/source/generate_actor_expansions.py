@@ -492,10 +492,47 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     return rig,mesh,collection
 
 
+FACIAL_BONE_NAMES = {
+    "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R", "Eyelid_L", "Eyelid_R"
+}
+
+
+def validate_facial_weighting(rig, mesh, actor_id):
+    rig_bones = {bone.name for bone in rig.data.bones}
+    missing_bones = FACIAL_BONE_NAMES - rig_bones
+    if missing_bones:
+        raise RuntimeError(
+            f"{actor_id}: rig is missing facial control bones {sorted(missing_bones)}")
+
+    groups_by_name = {group.name: group.index for group in mesh.vertex_groups}
+    missing_groups = FACIAL_BONE_NAMES - set(groups_by_name)
+    if missing_groups:
+        raise RuntimeError(
+            f"{actor_id}: face geometry is not weighted to {sorted(missing_groups)}")
+
+    weighted_group_indices = {
+        assignment.group
+        for vertex in mesh.data.vertices
+        for assignment in vertex.groups
+        if assignment.weight > 0.0001
+    }
+    unweighted_bones = {
+        name for name in FACIAL_BONE_NAMES
+        if groups_by_name[name] not in weighted_group_indices
+    }
+    if unweighted_bones:
+        raise RuntimeError(
+            f"{actor_id}: facial control groups have no weighted vertices "
+            f"{sorted(unweighted_bones)}")
+
+    return sorted(FACIAL_BONE_NAMES)
+
+
 def export_actor(actor_id, display, family, palette, style, output_dir, seed, records):
     filename_id=actor_id.replace(".","_")
     name=f"EOTR_{family.title()}_{filename_id}"
     rig,mesh,collection=create_actor_collection_actor(name,family,actor_id,palette,style,seed)
+    weighted_facial_bones = validate_facial_weighting(rig,mesh,actor_id)
     folder=output_dir / {"enemy":"enemies","boss":"bosses","npc":"npcs","merchant":"merchants"}[family]
     folder.mkdir(parents=True,exist_ok=True)
     path=folder/(name+".fbx")
@@ -509,10 +546,8 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
         "triangles":sum(len(poly.vertices)-2 for poly in mesh.data.polygons),
         "bones":len(rig.data.bones),
         "deforming_bones":sum(1 for bone in rig.data.bones if bone.use_deform),
-        "facial_bones":sorted(
-            bone.name for bone in rig.data.bones
-            if bone.name in {"Jaw","Eye_L","Eye_R","Brow_L","Brow_R","Eyelid_L","Eyelid_R"}
-        ),
+        "facial_bones":weighted_facial_bones,
+        "weighted_facial_bones":weighted_facial_bones,
         "clips":clips,"style":style,"sha256":sha256(path)
     }
     if record["vertices"]<700 or record["triangles"]<1000 or record["bones"]<20:
