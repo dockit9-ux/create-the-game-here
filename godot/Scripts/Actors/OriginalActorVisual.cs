@@ -25,6 +25,27 @@ public partial class OriginalActorVisual : Node3D
     public AnimationPlayer? AnimationPlayer => _animationPlayer;
     public MeshInstance3D? PrimaryMesh => _meshes.FirstOrDefault();
 
+    private static readonly string[] RequiredFacialBones =
+    [
+        "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R", "Eyelid_L", "Eyelid_R"
+    ];
+
+    private static readonly string[] RequiredFacialClips =
+    [
+        "Facial_Blink", "Facial_Anger", "Facial_Concerned", "Facial_Surprise"
+    ];
+
+    public bool HasCompleteFacialRig =>
+        _importedRoot is not null &&
+        FindDescendants<Skeleton3D>(_importedRoot).Any(skeleton =>
+            RequiredFacialBones.All(bone => skeleton.FindBone(bone) >= 0));
+
+    public bool HasCompleteFacialAnimationSet =>
+        RequiredFacialClips.All(HasClip);
+
+    public bool HasCompleteFacialPresentation =>
+        IsLoaded && HasCompleteFacialRig && HasCompleteFacialAnimationSet;
+
     public bool LoadOriginalScene(string path, float uniformScale = 1f)
     {
         if (IsLoaded)
