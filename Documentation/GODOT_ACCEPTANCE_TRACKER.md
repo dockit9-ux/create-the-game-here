@@ -458,3 +458,20 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 - The updated hero generator workflow now accepts this branch, commits outputs back to the triggering branch instead of a hard-coded legacy branch, and rejects hero assets that miss the new mesh/armour/cloth detail thresholds.
 - The concurrent Godot source-validation [run #51840377883](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51840377883) passed its C# build, resource import and **345 gameplay/save assertions / 0 failures** on parent commit `82ec7c28405e40e8b6029efef0318e39425fbc46`. It started before the Blender pipeline created commit `57e0752`; therefore **it does not yet prove that these new hero FBXs were imported or runtime-accepted**. A fresh source-validation run on the new head is still required.
 - No APK was exported. This is a substantial model-geometry expansion, not final artistic approval: close-up face/skin/cloth/armour review, in-game animation acceptance, real-device rendering and the full hero visual gate remain pending. Headless shutdown still reports detached-node path errors and 1,494 resources in use; zero-leak cleanup is not accepted.
+
+## Latest verified hero FBX import and gameplay acceptance — four expanded Blender hero forms (2026-12-25)
+
+- Active production branch: `feature/aaa-interiors-five-region-production`; validated source commit: `2eeef6178a3143c2a7ae9333cfb8b6b959642c21`. The branch remains isolated from `main`.
+- Repository Quality Gate [run #51842683110](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51842683110) passed.
+- Godot Source Validation [run #51842683093](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51842683093) passed:
+  - all 508 Python repository/regression tests;
+  - Godot 4.8 Mono / .NET 10 C# compilation;
+  - all 80 additive AAA regional FBX checks and full Godot resource import;
+  - static LightmapGI UV2 generation/reimport, retained importer settings and per-mesh override diagnostics;
+  - **345 Godot gameplay/save assertions / 0 failures**;
+  - explicit no-Android-binary assertion.
+- The four newly generated hero FBXs were each reimported and passed Godot's original hero import policy: **33 humanoid/facial/spring bones, 44 named clips and 6 skinned weapon meshes** for each of Rift Awakening, Wildheart Ascension, Astral Ascendant and Rift Sovereign. Godot then rebuilt all four source-derived character scenes successfully.
+- Blender's new geometry manifest records 22,558–24,708 vertices and 44,480–48,760 triangles per form; 29–30 original sculpted armour panels, four source-authored cloth panels, 16–17 hair details and all 44 clips. The Blender generation workflow independently passed and verified protected original Unity/Blender source hashes before committing its Godot-only outputs.
+- The asset transfer metadata now records the current hashes and byte sizes for the **eight regenerated Godot derivatives** (four heroes, three Verdant environment LODs and one terrain collider). Original Unity source file sizes and Git blob hashes were left unchanged; the 508-test transfer audit passed.
+- No APK was built. This is import/runtime-source acceptance, **not** final visual approval or physical Android acceptance. No LightmapGIData bake or final baked-light review is claimed. Headless teardown still logs detached-node `get_path` errors and **1,494 resources still in use**; zero-leak cleanup remains unaccepted.
+- Remaining release blockers include final close-up artistic review and animation approval, final baked-light and visual review, original audio/music/VFX delivery, complete five-region campaign playthrough, Arabic shaping on a physical device, Realme X2 Pro performance/thermal/battery tests and final Android packaging. `GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`.
