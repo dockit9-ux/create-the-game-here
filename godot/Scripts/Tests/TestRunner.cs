@@ -39,6 +39,73 @@ public partial class TestRunner : Node
             AmbientVillagerWanderBehaviour.ResolvePhaseForHour(24f) == AmbientRoutinePhase.Night,
             "village_npc_daily_schedule_switches_at_morning_work_evening_and_night_boundaries");
 
+        bool campaignCatalogValid =
+            CampaignProgressionCatalog.Validate(out string[] campaignIssues) &&
+            CampaignProgressionCatalog.Count == 5 &&
+            CampaignProgressionCatalog.Chapters.Select(chapter => chapter.RegionId)
+                .SequenceEqual(GameCatalog.Regions.Select(region => region.Id));
+        Check(campaignCatalogValid,
+            "five_chapter_main_campaign_links_one_bilingual_main_quest_boss_and_optional_secret_per_region");
+        if (campaignIssues.Length > 0)
+            GD.PushError("[EOTR][CAMPAIGN] " + string.Join(" | ", campaignIssues));
+
+        var noCampaignQuests = new HashSet<string>(StringComparer.Ordinal);
+        var noCampaignBosses = new HashSet<string>(StringComparer.Ordinal);
+        CampaignChapterDefinition firstChapter = CampaignProgressionCatalog.Chapters[0];
+        CampaignChapterDefinition secondChapter = CampaignProgressionCatalog.Chapters[1];
+        var firstQuestOnly = new HashSet<string>([firstChapter.QuestId], StringComparer.Ordinal);
+        var firstBossOnly = new HashSet<string>([firstChapter.BossId], StringComparer.Ordinal);
+        var firstChapterCompleteQuests = new HashSet<string>([firstChapter.QuestId], StringComparer.Ordinal);
+        var firstChapterCompleteBosses = new HashSet<string>([firstChapter.BossId], StringComparer.Ordinal);
+        var laterChapterCompleteQuests = new HashSet<string>([secondChapter.QuestId], StringComparer.Ordinal);
+        var laterChapterCompleteBosses = new HashSet<string>([secondChapter.BossId], StringComparer.Ordinal);
+        var allCampaignQuests = new HashSet<string>(
+            CampaignProgressionCatalog.Chapters.Select(chapter => chapter.QuestId),
+            StringComparer.Ordinal);
+        var allCampaignBosses = new HashSet<string>(
+            CampaignProgressionCatalog.Chapters.Select(chapter => chapter.BossId),
+            StringComparer.Ordinal);
+
+        bool campaignStartsAtRoots =
+            CampaignProgressionCatalog.ResolveChapterStatus(0, noCampaignQuests, noCampaignBosses) ==
+                CampaignChapterStatus.Current &&
+            CampaignProgressionCatalog.ResolveChapterStatus(1, noCampaignQuests, noCampaignBosses) ==
+                CampaignChapterStatus.Locked;
+        bool questAndBossAreBothRequired =
+            CampaignProgressionCatalog.ResolveChapterStatus(0, firstQuestOnly, noCampaignBosses) ==
+                CampaignChapterStatus.Current &&
+            CampaignProgressionCatalog.ResolveChapterStatus(0, noCampaignQuests, firstBossOnly) ==
+                CampaignChapterStatus.Current;
+        bool laterChaptersRemainLockedUntilEarlierChapterCompletes =
+            CampaignProgressionCatalog.ResolveChapterStatus(
+                1, laterChapterCompleteQuests, laterChapterCompleteBosses) ==
+                    CampaignChapterStatus.Locked &&
+            CampaignProgressionCatalog.ResolveChapterStatus(
+                1, firstChapterCompleteQuests, firstChapterCompleteBosses) ==
+                    CampaignChapterStatus.Current;
+        bool optionalSecretDoesNotBlockTheMainChapter =
+            CampaignProgressionCatalog.IsChapterComplete(
+                0, firstChapterCompleteQuests, firstChapterCompleteBosses);
+        bool fullCampaignCompletesInOrder =
+            CampaignProgressionCatalog.GetSequentialCompletedCount(
+                allCampaignQuests, allCampaignBosses) == 5 &&
+            Enumerable.Range(0, 5).All(index =>
+                CampaignProgressionCatalog.ResolveChapterStatus(
+                    index, allCampaignQuests, allCampaignBosses) ==
+                    CampaignChapterStatus.Completed);
+        Check(campaignStartsAtRoots && questAndBossAreBothRequired &&
+            laterChaptersRemainLockedUntilEarlierChapterCompletes &&
+            optionalSecretDoesNotBlockTheMainChapter && fullCampaignCompletesInOrder,
+            "main_campaign_advances_sequentially_from_quest_and_boss_saves_without_forcing_optional_secrets");
+
+        bool campaignJournalBilingual =
+            CampaignProgressionCatalog.GetJournalLines(false)
+                .Any(line => line.Contains("الحملة الرئيسية", StringComparison.Ordinal)) &&
+            CampaignProgressionCatalog.GetJournalLines(true)
+                .Any(line => line.Contains("MAIN CAMPAIGN", StringComparison.Ordinal));
+        Check(campaignJournalBilingual,
+            "five_chapter_main_campaign_progress_is_visible_in_arabic_and_english_quest_journal");
+
         bool regionalActivitiesValid = RegionalActivityCatalog.Validate(out string[] activityIssues);
         Check(regionalActivitiesValid && RegionalActivityCatalog.Total >= 19 &&
             GameCatalog.Regions.All(region =>
