@@ -77,6 +77,16 @@ public partial class WorldService : Node
                 if (node is WorldBuilder builder)
                     builder.RefreshCampaignEndingPresentation();
             }
+
+            HashSet<string> savedEndingFlags = PersistentFlags
+                .Where(pair => pair.Value)
+                .Select(pair => pair.Key)
+                .ToHashSet(StringComparer.Ordinal);
+            CampaignEndingDefinition? ending = CampaignEndingCatalog.Resolve(savedEndingFlags);
+            if (ending is not null)
+                AudioManager.Instance?.SetCampaignEndingMusic(ending.Id);
+            else
+                AudioManager.Instance?.SetMusicState("explore", 2.2f);
         }
 
         return true;

@@ -108,6 +108,21 @@ class CampaignEndingTests(unittest.TestCase):
         self.assertIn("all_thirteen_settlement_residents_have_three_one_time_bilingual_ending_reactions", runner)
         self.assertIn("uniqueEndingReactionFlags.Count == 39", runner)
 
+    def test_campaign_endings_select_three_distinct_procedural_music_motifs(self):
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        world = read("godot/Scripts/Systems/WorldService.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for ending, state in (
+            ("ending.seal_restored", "ending_seal"),
+            ("ending.names_freed", "ending_names"),
+            ("ending.rift_bound", "ending_rift"),
+        ):
+            self.assertIn(f'"{ending}" => "{state}"', audio)
+        for state in ("ScoreState.EndingSeal", "ScoreState.EndingNames", "ScoreState.EndingRift"):
+            self.assertIn(state, audio)
+        self.assertIn("SetCampaignEndingMusic(ending.Id)", world)
+        self.assertIn("each_saved_campaign_ending_selects_a_distinct_supported_procedural_score_state", runner)
+
     def test_campaign_endings_have_region_specific_mobile_world_presentation_profiles(self):
         source = read("godot/Scripts/World/CampaignEndingWorldPresentation.cs")
         world_builder = read("godot/Scripts/World/WorldBuilder.cs")

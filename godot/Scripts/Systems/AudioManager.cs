@@ -21,7 +21,10 @@ public partial class AudioManager : Node
         Dialogue,
         Combat,
         Boss,
-        Transformation
+        Transformation,
+        EndingSeal,
+        EndingNames,
+        EndingRift
     }
 
     private sealed class Voice
@@ -66,6 +69,9 @@ public partial class AudioManager : Node
     ];
 
     private static readonly int[] ArpeggioDegrees = [0, 3, 7, 10, 12, 10, 7, 3];
+    private static readonly int[] SealEndingProgression = [0, 2, 1, 3];
+    private static readonly int[] NamesEndingProgression = [0, 3, 1, 2];
+    private static readonly int[] RiftEndingProgression = [0, 1, 3, 0];
 
     public static AudioManager Instance { get; private set; } = null!;
 
@@ -93,6 +99,7 @@ public partial class AudioManager : Node
 
     private ScoreState _scoreState = ScoreState.Menu;
     private ScoreState _stateBeforeTransformation = ScoreState.Explore;
+    private ScoreState _stateBeforeCombat = ScoreState.Explore;
     private string _regionId = "verdant_reach";
     private string _weatherId = "clear";
     private double _musicClock;
@@ -548,6 +555,9 @@ public partial class AudioManager : Node
             "combat" => ScoreState.Combat,
             "boss" => ScoreState.Boss,
             "transformation" => ScoreState.Transformation,
+            "ending_seal" => ScoreState.EndingSeal,
+            "ending_names" => ScoreState.EndingNames,
+            "ending_rift" => ScoreState.EndingRift,
             _ => ScoreState.Explore
         };
 
@@ -561,12 +571,16 @@ public partial class AudioManager : Node
             : (next == ScoreState.Dialogue ? .52f : .7f);
         // A new musical state begins at a phrase boundary to avoid an abrupt
         // mid-note restart while still responding quickly to combat escalation.
-        if (next is ScoreState.Combat or ScoreState.Boss or ScoreState.Transformation)
+        if (next is ScoreState.Combat or ScoreState.Boss or ScoreState.Transformation or
+            ScoreState.EndingSeal or ScoreState.EndingNames or ScoreState.EndingRift)
             _musicClock = Math.Floor(_musicClock / 2.0) * 2.0;
     }
 
     public void RaiseCombatAlert(bool boss = false, float seconds = 14f)
     {
+        if (_combatRemaining <= 0 &&
+            _scoreState is not (ScoreState.Combat or ScoreState.Boss or ScoreState.Transformation))
+            _stateBeforeCombat = _scoreState;
         _combatRemaining = Math.Max(_combatRemaining, seconds);
         if (_scoreState == ScoreState.Transformation)
             return;
@@ -575,6 +589,22 @@ public partial class AudioManager : Node
             SetMusicState("boss", .6f);
         else if (_scoreState is not ScoreState.Boss)
             SetMusicState("combat", .9f);
+    }
+
+    public static string ResolveCampaignEndingMusicState(string endingId) =>
+        endingId switch
+        {
+            "ending.seal_restored" => "ending_seal",
+            "ending.names_freed" => "ending_names",
+            "ending.rift_bound" => "ending_rift",
+            _ => ""
+        };
+
+    public void SetCampaignEndingMusic(string endingId)
+    {
+        string state = ResolveCampaignEndingMusicState(endingId);
+        if (!string.IsNullOrEmpty(state))
+            SetMusicState(state, 2.8f);
     }
 
     public static string ResolveTransformationCue(string formId) =>
@@ -677,7 +707,19 @@ public partial class AudioManager : Node
             _combatRemaining = Math.Max(0, _combatRemaining - delta);
             if (_combatRemaining <= 0 &&
                 _scoreState is ScoreState.Combat or ScoreState.Boss)
-                SetMusicState("explore", 3.5f);
+            {
+                string resumeState = _stateBeforeCombat switch
+                {
+                    ScoreState.EndingSeal => "ending_seal",
+                    ScoreState.EndingNames => "ending_names",
+                    ScoreState.EndingRift => "ending_rift",
+                    ScoreState.Menu => "menu",
+                    ScoreState.Opening => "opening",
+                    ScoreState.Dialogue => "explore",
+                    _ => "explore"
+                };
+                SetMusicState(resumeState, 3.5f);
+            }
         }
 
         if (_transformationRemaining > 0)
@@ -709,12 +751,21 @@ public partial class AudioManager : Node
             ScoreState.Combat => 116f,
             ScoreState.Boss => 102f,
             ScoreState.Transformation => 88f,
+            ScoreState.EndingSeal => 72f,
+            ScoreState.EndingNames => 60f,
+            ScoreState.EndingRift => 84f,
             _ => 78f
         };
 
         int rootMidi = RegionRootMidi(_regionId);
-        if (_scoreState == ScoreState.Boss)
-            rootMidi -= 5;
+        rootMidi += _scoreState switch
+        {
+            ScoreState.Boss => -5,
+            ScoreState.EndingSeal => 5,
+            ScoreState.EndingNames => 2,
+            ScoreState.EndingRift => -7,
+            _ => 0
+        };
 
         for (int i = 0; i < frames; i++)
         {
@@ -723,7 +774,13 @@ public partial class AudioManager : Node
             int beat = (int)(time / beatLength);
             float beatPhase = (float)(time / beatLength - beat);
             int bar = beat / 4;
-            int chordIndex = bar & 3;
+            int chordIndex = _scoreState switch
+            {
+                ScoreState.EndingSeal => SealEndingProgression[bar & 3],
+                ScoreState.EndingNames => NamesEndingProgression[bar & 3],
+                ScoreState.EndingRift => RiftEndingProgression[bar & 3],
+                _ => bar & 3
+            };
             int chordRoot = rootMidi + ChordDegrees[chordIndex][0];
             double left = 0;
             double right = 0;
@@ -737,6 +794,9 @@ public partial class AudioManager : Node
                 ScoreState.Combat => .043f,
                 ScoreState.Boss => .051f,
                 ScoreState.Transformation => .094f,
+                ScoreState.EndingSeal => .074f,
+                ScoreState.EndingNames => .067f,
+                ScoreState.EndingRift => .086f,
                 _ => .056f
             } * padPulse;
 
@@ -750,8 +810,14 @@ public partial class AudioManager : Node
 
             int step = (int)(time * bpm / 30.0);
             float stepPhase = (float)(time * bpm / 30.0 - step);
+            int arpOctave = _scoreState switch
+            {
+                ScoreState.EndingNames => 17,
+                ScoreState.EndingRift => 7,
+                _ => 12
+            };
             int arpNote = rootMidi + ChordDegrees[chordIndex][0] +
-                ArpeggioDegrees[step & 7] + 12;
+                ArpeggioDegrees[step & 7] + arpOctave;
             float arpEnvelope = Mathf.Exp(-6.8f * stepPhase);
             float arpGain = _scoreState switch
             {
@@ -761,6 +827,9 @@ public partial class AudioManager : Node
                 ScoreState.Combat => .028f,
                 ScoreState.Boss => .023f,
                 ScoreState.Transformation => .042f,
+                ScoreState.EndingSeal => .017f,
+                ScoreState.EndingNames => .024f,
+                ScoreState.EndingRift => .031f,
                 _ => .024f
             } * arpEnvelope;
             float arpFrequency = MidiFrequency(arpNote);
@@ -771,7 +840,14 @@ public partial class AudioManager : Node
 
             float bassFrequency = MidiFrequency(rootMidi - 12 + (beat & 1) * 7);
             float bassEnvelope = .72f + .28f * Mathf.Exp(-beatPhase * 4.5f);
-            float bassGain = _scoreState is ScoreState.Combat or ScoreState.Boss ? .115f : .052f;
+            float bassGain = _scoreState switch
+            {
+                ScoreState.Combat or ScoreState.Boss => .115f,
+                ScoreState.EndingSeal => .056f,
+                ScoreState.EndingNames => .042f,
+                ScoreState.EndingRift => .092f,
+                _ => .052f
+            };
             double bass = Math.Sin(2.0 * Math.PI * bassFrequency * time) +
                 .12 * Math.Sin(2.0 * Math.PI * bassFrequency * 2.0 * time);
             left += bass * bassEnvelope * bassGain;
@@ -1194,7 +1270,8 @@ public partial class AudioManager : Node
 
     public static bool IsSupportedMusicState(string state) =>
         state.ToLowerInvariant() is "menu" or "opening" or "cinematic" or
-            "explore" or "dialogue" or "combat" or "boss" or "transformation";
+            "explore" or "dialogue" or "combat" or "boss" or "transformation" or
+            "ending_seal" or "ending_names" or "ending_rift";
 
     private void OnRegionChanged(string regionId)
     {

@@ -216,6 +216,13 @@ public partial class TestRunner : Node
         Check(endingsResolveIndividually && conflictingEndingsFailClosed,
             "campaign_ending_choice_is_persistent_exclusive_and_conflicting_save_flags_fail_closed");
 
+        string[] endingMusicStates = CampaignEndingCatalog.All
+            .Select(ending => AudioManager.ResolveCampaignEndingMusicState(ending.Id))
+            .ToArray();
+        Check(endingMusicStates.All(state => AudioManager.IsSupportedMusicState(state)) &&
+            endingMusicStates.Distinct(StringComparer.Ordinal).Count() == 3,
+            "each_saved_campaign_ending_selects_a_distinct_supported_procedural_score_state");
+
         bool endingReactionsCatalogValid =
             CampaignEndingReactionCatalog.Validate(out string[] endingReactionIssues);
         if (endingReactionIssues.Length > 0)
