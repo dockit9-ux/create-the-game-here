@@ -47,7 +47,23 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         new("hollow_citadel", "EOTR_OuterWatchInterior", -40f, -36f, .725f,
             5.7f, 4.8f, 4f, .38f, .78f, new Color(.46f, .34f, .88f), .95f, 7f),
         new("hollow_citadel", "EOTR_HollowKeepThroneHall", 0f, 7f, 1.555f,
-            11.6f, 8.8f, 6.25f, .62f, .9f, new Color(.48f, .28f, .91f), 1.4f, 14f)
+            11.6f, 8.8f, 6.25f, .62f, .9f, new Color(.48f, .28f, .91f), 1.4f, 14f),
+        new("verdant_reach", "EOTR_RootboundCavernInterior", -8f, -16f, .34f,
+            9.2f, 7.2f, 5.2f, .38f, .78f, new Color(.37f, .78f, .42f), 1.18f, 9f),
+        new("verdant_reach", "EOTR_FallenWatchtowerInterior", 8f, -16f, .18f,
+            6.5f, 6.5f, 6f, .30f, .72f, new Color(.52f, .71f, .40f), .98f, 8f),
+        new("ember_scar", "EOTR_AshenForgeInterior", 6f, -3f, .62f,
+            8.4f, 7.2f, 4.8f, .42f, .82f, new Color(1f, .35f, .12f), 1.42f, 11f),
+        new("frostveil", "EOTR_BlueglassCavernInterior", -8f, -15f, .50f,
+            9.5f, 7.6f, 4.2f, .30f, .76f, new Color(.44f, .78f, 1f), 1.16f, 10f),
+        new("drowned_mire", "EOTR_SunkenFerryInterior", -40f, -36f, 1.10f,
+            9.6f, 6.2f, 4.0f, .42f, .85f, new Color(.25f, .78f, .62f), 1.12f, 10f),
+        new("drowned_mire", "EOTR_DrownedChapelInterior", 8f, -16f, .42f,
+            10f, 8f, 4.5f, .50f, .90f, new Color(.32f, .78f, .67f), 1.18f, 11f),
+        new("hollow_citadel", "EOTR_AshenArchiveInterior", -7f, -14f, .46f,
+            8.4f, 7.2f, 4.6f, .48f, .84f, new Color(.67f, .47f, .89f), 1.10f, 10f),
+        new("hollow_citadel", "EOTR_VoidVaultInterior", 7f, -14f, .46f,
+            8.4f, 7.4f, 4.8f, .62f, .90f, new Color(.62f, .27f, .97f), 1.36f, 12f)
     ];
 
     private static readonly MireHutProfile[] DrownedMireHutProfiles =
@@ -84,11 +100,10 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     public static int GetRegionalInteriorProfileCount(string regionId)
     {
         string normalized = GameCatalog.NormalizeRegionId(regionId);
-        return normalized switch
-        {
-            "drowned_mire" => DrownedMireHutProfiles.Length,
-            _ => RegionalInteriorProfiles.Count(profile => profile.RegionId == normalized)
-        };
+        return normalized == "drowned_mire"
+            ? DrownedMireHutProfiles.Length +
+                RegionalInteriorProfiles.Count(profile => profile.RegionId == normalized)
+            : RegionalInteriorProfiles.Count(profile => profile.RegionId == normalized);
     }
     public int DrownedMireOcclusionQuadCount { get; private set; }
     public string EnvironmentLoadFailure { get; private set; } = "";
@@ -528,6 +543,8 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             "ember_scar" => "EmberScar",
             "frostveil" => "Frostveil",
             "hollow_citadel" => "HollowCitadel",
+            "verdant_reach" => "VerdantReach",
+            "drowned_mire" => "DrownedMire",
             _ => throw new ArgumentOutOfRangeException(
                 nameof(profile), profile.RegionId, "This region uses a dedicated interior asset path.")
         };
@@ -542,8 +559,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     {
         failure = "";
         RegionalInteriorProfile[] requiredProfiles = RegionalInteriorProfiles
-            .Where(profile => profile.RegionId == _region.Id &&
-                profile.RegionId is not ("verdant_reach" or "drowned_mire"))
+            .Where(profile => profile.RegionId == _region.Id)
             .ToArray();
 
         foreach (RegionalInteriorProfile profile in requiredProfiles)
