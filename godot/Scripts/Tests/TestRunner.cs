@@ -262,6 +262,9 @@ public partial class TestRunner : Node
         Check(endingWorldProfilesValid,
             "all_fifteen_campaign_ending_region_visual_profiles_use_authored_shrines_and_mobile_effect_budgets");
 
+        Check(await TestCampaignEndingWorldPresentationRuntime(),
+            "campaign_ending_shrine_effect_instantiates_refreshes_and_restores_without_duplicate_nodes");
+
         const string dialogueStoryFlag = "test.dialogue.story_flag_roundtrip";
         WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, false);
         WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, true);
@@ -2723,6 +2726,87 @@ public partial class TestRunner : Node
         return imported.Length == 1 &&
             imported[0].Name.ToString() == "ImportedForm_" + expectedSuffix &&
             imported[0] is Node3D;
+    }
+
+    private async Task<bool> TestCampaignEndingWorldPresentationRuntime()
+    {
+        WorldSnapshot originalWorld = WorldService.Instance.Capture();
+        RegionDefinition region = GameCatalog.GetRegion("verdant_reach");
+        var root = new Node3D { Name = "CampaignEndingWorldPresentationRuntimeProbe" };
+        AddChild(root);
+
+        var environment = new Godot.Environment
+        {
+            AmbientLightSource = Godot.Environment.AmbientSource.Color,
+            AmbientLightColor = region.AmbientColor,
+            FogEnabled = true,
+            FogLightColor = region.FogColor,
+            FogDensity = region.FogDensity
+        };
+        var sun = new DirectionalLight3D
+        {
+            Name = "CampaignEndingRuntimeProbeSun",
+            LightEnergy = 1.05f
+        };
+        root.AddChild(sun);
+
+        bool everyEndingBuildsAndRefreshes = true;
+        foreach (CampaignEndingDefinition ending in CampaignEndingCatalog.All)
+        {
+            WorldService.Instance.Restore(originalWorld);
+            foreach (CampaignEndingDefinition known in CampaignEndingCatalog.All)
+                WorldService.Instance.PersistentFlags.Remove(known.PersistentFlag);
+            WorldService.Instance.PersistentFlags[ending.PersistentFlag] = true;
+
+            bool applied = CampaignEndingWorldPresentation.TryApply(
+                root, region, environment, sun);
+            Node3D? presentation = root.GetNodeOrNull<Node3D>(
+                "CampaignEndingPresentation");
+            bool firstBuildValid = applied && presentation is not null &&
+                presentation.GetNodeOrNull<MeshInstance3D>(
+                    "CampaignEndingShrineRing")?.Mesh is TorusMesh &&
+                presentation.GetNodeOrNull<MeshInstance3D>(
+                    "CampaignEndingShrineInnerRing")?.Mesh is TorusMesh &&
+                presentation.GetNodeOrNull<OmniLight3D>(
+                    "CampaignEndingShrineLight") is not null &&
+                presentation.GetNodeOrNull<GpuParticles3D>(
+                    "CampaignEndingShrineSparks") is GpuParticles3D particles &&
+                particles.Amount == 24 &&
+                presentation.GetMeta("ending_id").AsString() == ending.Id &&
+                root.GetChildren().Count(node =>
+                    node.Name == "CampaignEndingPresentation") == 1;
+
+            bool refreshed = CampaignEndingWorldPresentation.TryApply(
+                root, region, environment, sun);
+            Node3D? refreshedPresentation = root.GetNodeOrNull<Node3D>(
+                "CampaignEndingPresentation");
+            bool refreshDidNotDuplicate = refreshed &&
+                refreshedPresentation is not null &&
+                refreshedPresentation.GetMeta("ending_id").AsString() == ending.Id &&
+                root.GetChildren().Count(node =>
+                    node.Name == "CampaignEndingPresentation") == 1;
+
+            everyEndingBuildsAndRefreshes &= firstBuildValid && refreshDidNotDuplicate;
+        }
+
+        // Clearing all ending flags must remove the shrine effect and restore
+        // the exact region palette/sun baseline rather than retaining old colours.
+        foreach (CampaignEndingDefinition known in CampaignEndingCatalog.All)
+            WorldService.Instance.PersistentFlags.Remove(known.PersistentFlag);
+        bool cleared = CampaignEndingWorldPresentation.TryApply(
+            root, region, environment, sun);
+        bool restoredBaseline = cleared &&
+            root.GetNodeOrNull<Node3D>("CampaignEndingPresentation") is null &&
+            environment.AmbientLightColor.IsEqualApprox(region.AmbientColor) &&
+            environment.FogLightColor.IsEqualApprox(region.FogColor) &&
+            Mathf.IsEqualApprox(environment.FogDensity, region.FogDensity) &&
+            sun.LightColor.IsEqualApprox(Colors.White) &&
+            Mathf.IsEqualApprox(sun.LightEnergy, 1.05f);
+
+        WorldService.Instance.Restore(originalWorld);
+        root.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        return everyEndingBuildsAndRefreshes && restoredBaseline;
     }
 
     private async Task<bool> TestCombatImpactFeedback()

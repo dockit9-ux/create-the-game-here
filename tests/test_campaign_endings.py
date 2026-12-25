@@ -121,6 +121,18 @@ class CampaignEndingTests(unittest.TestCase):
         self.assertIn('AddToGroup("world_region_builder")', world_builder)
         self.assertIn('flagId.StartsWith("campaign.ending."', read("godot/Scripts/Systems/WorldService.cs"))
 
+    def test_runtime_exercises_shrine_effect_refresh_and_region_palette_restore(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        source = read("godot/Scripts/World/CampaignEndingWorldPresentation.cs")
+        self.assertIn("TestCampaignEndingWorldPresentationRuntime()", runner)
+        self.assertIn("CampaignEndingShrineRing", runner)
+        self.assertIn("CampaignEndingShrineInnerRing", runner)
+        self.assertIn("CampaignEndingShrineLight", runner)
+        self.assertIn("CampaignEndingShrineSparks", runner)
+        self.assertIn("root.GetChildren().Count(node =>", runner)
+        self.assertIn("environment.AmbientLightColor = region.AmbientColor", source)
+        self.assertIn("environment.FogLightColor = region.FogColor", source)
+
     def test_every_ending_region_world_profile_is_checked_for_mobile_bounds(self):
         source = read("godot/Scripts/World/CampaignEndingWorldPresentation.cs")
         runner = read("godot/Scripts/Tests/TestRunner.cs")
