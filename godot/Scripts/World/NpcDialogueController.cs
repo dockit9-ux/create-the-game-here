@@ -1022,8 +1022,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         {
             _actorAnimationPlayer.AnimationFinished -= OnActorAnimationFinished;
         }
+        _actorVisual?.Stop();
+        _actorVisual?.ReleaseForSceneTeardown();
+        _actorVisual = null;
         _actorAnimationPlayer = null;
 
+        _portraitVisual?.Stop();
+        _portraitVisual?.ReleaseForSceneTeardown();
         if (IsDialogueActive) CloseDialogue();
         if (ActiveSession == this) ActiveSession = null;
     }

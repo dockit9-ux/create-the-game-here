@@ -34,8 +34,10 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("_animationPlayer.ClearQueue()", source)
         self.assertIn("_clips.Clear()", source)
         self.assertIn("public override void _ExitTree()", source)
-        self.assertIn("visual.ReleaseForSceneTeardown()", read("godot/Scripts/Tests/TestRunner.cs"))
-        self.assertIn("visual.Stop()", read("godot/Scripts/World/NpcDialogueController.cs"))
+        self.assertIn("ReleaseForSceneTeardown();", source)
+        self.assertIn("visual.Stop();\\n            populationHost.QueueFree();", read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("_actorVisual?.ReleaseForSceneTeardown()", read("godot/Scripts/World/NpcDialogueController.cs"))
+        self.assertIn("_portraitVisual?.ReleaseForSceneTeardown()", read("godot/Scripts/World/NpcDialogueController.cs"))
 
     def test_hero_animation_driver_clears_tree_and_player_target_caches_on_exit(self):
         source = read("godot/Scripts/Actors/HeroAnimationDriver.cs")

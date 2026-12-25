@@ -1564,7 +1564,7 @@ public partial class TestRunner : Node
             // inside the SceneTree. QueueFree then lets Godot run orderly exit
             // notifications before the next region is composed.
             foreach (Actors.OriginalActorVisual visual in FindDescendants<Actors.OriginalActorVisual>(populationHost))
-                visual.ReleaseForSceneTeardown();
+                visual.Stop();
             populationHost.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
@@ -4945,9 +4945,9 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // Clear animation path caches while the imported skeleton is still inside
-        // the tree; detaching first can make AnimationPlayer resolve stale paths.
-        visual.ReleaseForSceneTeardown();
+        // Stop clip writers before queuing the imported rig for orderly _ExitTree
+        // cleanup, where OriginalActorVisual clears animation path caches.
+        visual.Stop();
         host.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;
