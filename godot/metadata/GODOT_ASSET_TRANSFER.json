@@ -16,8 +16,8 @@
           "bytes": 3063036,
           "git_blob_sha1": "2ffc2a10591d60c4e406b690ea80e60265db3384",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 5901180,
-          "godot_git_blob_sha1": "533c344eb4570bcc6b40c019bd3dc09a39b225e8"
+          "godot_bytes": 5970044,
+          "godot_git_blob_sha1": "cb89220823e117361c39cf22d88bf9d70dfe89a0"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Bosses/EOTR_Boss_boss_frost_warden.fbx",
@@ -25,8 +25,8 @@
           "bytes": 3062124,
           "git_blob_sha1": "5bae3170541634f3d0e6722d8e7a7394d725643f",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 5899884,
-          "godot_git_blob_sha1": "bedfc2eadca9eefb1d55e099f87c943d7d2b6dae"
+          "godot_bytes": 5968924,
+          "godot_git_blob_sha1": "027778223436b1d3332375e26d023df5e2dc4d9e"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Bosses/EOTR_Boss_boss_mire_oracle.fbx",
@@ -34,8 +34,8 @@
           "bytes": 3079420,
           "git_blob_sha1": "89a97ec620f14c96ae2375f56ad63a3832625dd6",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 5917596,
-          "godot_git_blob_sha1": "4f3e9379298e9da0f2d4ccf26a3ce44604ac3fd2"
+          "godot_bytes": 5987164,
+          "godot_git_blob_sha1": "7c28ad5a439ee71b164da7d1972740fd812f3ec0"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Bosses/EOTR_Boss_boss_rift_sovereign.fbx",
@@ -43,8 +43,8 @@
           "bytes": 3062380,
           "git_blob_sha1": "2c2e88e5542fe076a5f7bdd63bc49f64cff48c2d",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 5900444,
-          "godot_git_blob_sha1": "a680d979caa0c702094b36ed869f76ba617c104a"
+          "godot_bytes": 5969740,
+          "godot_git_blob_sha1": "44faa50a658e6be73b3f4ea05e3050d475e7a681"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Bosses/EOTR_Boss_boss_verdant_guardian.fbx",
@@ -52,8 +52,8 @@
           "bytes": 3063148,
           "git_blob_sha1": "75f17df98017a0fa6c9094b50bfdc7ace6901b80",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 5901180,
-          "godot_git_blob_sha1": "efdb4c05dce590fffc4b9dab8b14654857905842"
+          "godot_bytes": 5970124,
+          "godot_git_blob_sha1": "0d506038259709a5a7cd1fc2e4fb4a36045b4141"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_arcanist.fbx",
@@ -61,8 +61,8 @@
           "bytes": 2611724,
           "git_blob_sha1": "1413b52078a2870d1d4e29a1f9ce9f8cf8eb7011",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4975340,
-          "godot_git_blob_sha1": "4aafdfef24e6edef6811d256ea658d67434d494b"
+          "godot_bytes": 5031500,
+          "godot_git_blob_sha1": "bd958968337b56fda44ba747e63ccecfabb8bd69"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_brute.fbx",
@@ -70,8 +70,8 @@
           "bytes": 2599772,
           "git_blob_sha1": "7c38a6025014354ddc924d6a01fa4ee300863067",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4964380,
-          "godot_git_blob_sha1": "3e0508f11e73f75e56eff38a080b5d4fc47fbca3"
+          "godot_bytes": 5022220,
+          "godot_git_blob_sha1": "30a176084d01fe2a6a80efe336e3cd3311ac1cf6"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_elite_guard.fbx",
@@ -79,8 +79,8 @@
           "bytes": 2599996,
           "git_blob_sha1": "60a0bb8b652ea5ca09553608b3e95e1541f92c19",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4963996,
-          "godot_git_blob_sha1": "a6000480606b72f5261bd1db1456d55e827c2775"
+          "godot_bytes": 5021836,
+          "godot_git_blob_sha1": "9f338e3626afc1c452337ea819a9aee4ba9a80ba"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_lurker.fbx",
@@ -88,8 +88,8 @@
           "bytes": 2602140,
           "git_blob_sha1": "cd31aa24cd94edb9f3c5df2317327de235820c3f",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4966652,
-          "godot_git_blob_sha1": "86c642c4e6922fc38eb23377ed12060987e8dd0e"
+          "godot_bytes": 5024844,
+          "godot_git_blob_sha1": "57b9bb3b821c7f19058f64f2ec82c21848391b6a"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_ranger.fbx",
@@ -97,8 +97,8 @@
           "bytes": 2600652,
           "git_blob_sha1": "e8f85ec8e1d7b9b5196426be9df4216180313a76",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4965084,
-          "godot_git_blob_sha1": "f5d4a9828f96e46dd20d241ce974a5853bdd0c62"
+          "godot_bytes": 5022092,
+          "godot_git_blob_sha1": "56899d7e8080722bce952e36e3a0abd7971b5fb0"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_rift_hunter.fbx",
@@ -106,8 +106,8 @@
           "bytes": 2597964,
           "git_blob_sha1": "f0721c839dca86f70ee96975b34efbbc1d9be36a",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4962604,
-          "godot_git_blob_sha1": "6c8e65f37135ff4daa9855f6d19890fae0fa5a3c"
+          "godot_bytes": 5020348,
+          "godot_git_blob_sha1": "3d13d39f4d0bbc6ca2d3cc3a67f04e5daff53154"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_riftling.fbx",
@@ -115,8 +115,8 @@
           "bytes": 2597660,
           "git_blob_sha1": "84e7d3c3af1d517e29a074b500f86637f4255503",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4962092,
-          "godot_git_blob_sha1": "9fab39b0ea90c4dfa18aaddb157ea1b0a16f1f47"
+          "godot_bytes": 5018732,
+          "godot_git_blob_sha1": "6e173966d9b14b1ae9e7267f159fc0feb4f10bc9"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_skyrake.fbx",
@@ -124,8 +124,8 @@
           "bytes": 2600972,
           "git_blob_sha1": "ffc8523cf1a6827fd61a0980218f72c6aa093abf",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4964940,
-          "godot_git_blob_sha1": "09cf7aa9b7b4dbb950929f36d5971c2e65664c50"
+          "godot_bytes": 5024060,
+          "godot_git_blob_sha1": "f363eccf8803f6160f41cbf287959c396e2dd20b"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_stalker.fbx",
@@ -133,8 +133,8 @@
           "bytes": 2602940,
           "git_blob_sha1": "99f653aedd1df8fddb2ced7f269ff0aa845066ca",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4967932,
-          "godot_git_blob_sha1": "2a6a3960facdcc96619ddf07b9ce8f8128e1320c"
+          "godot_bytes": 5027820,
+          "godot_git_blob_sha1": "8fa3280c44322c47de6a1e8d506b46bf52ef8529"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Enemies/EOTR_Enemy_wraith.fbx",
@@ -142,8 +142,8 @@
           "bytes": 2600540,
           "git_blob_sha1": "ca963180a99ff06af2158553352f600c5380130b",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 4964444,
-          "godot_git_blob_sha1": "19fb0f5c7761e6e44cdd1f96968157870440058c"
+          "godot_bytes": 5023340,
+          "godot_git_blob_sha1": "a93708a4972d79774e363e7546e96e57e48e4b92"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
@@ -151,8 +151,8 @@
           "bytes": 1968476,
           "git_blob_sha1": "6ed364df32ad4a951a494e0968cf26147d14fae4",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3959308,
-          "godot_git_blob_sha1": "ebb7a213c95b3a4d6cb457f93f6729bea30521a4"
+          "godot_bytes": 4019820,
+          "godot_git_blob_sha1": "8f50b1f97ce9e999c363cafe86fabbc2d0436521"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
@@ -160,8 +160,8 @@
           "bytes": 1968428,
           "git_blob_sha1": "850046f7e9f9c5f9bc30c852c4a815915fcf2d18",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3959324,
-          "godot_git_blob_sha1": "9f336b9072652c3f22e4d2342a6f9dc3328199ae"
+          "godot_bytes": 4019916,
+          "godot_git_blob_sha1": "00f57f355c6a6faf288d5f2696906f5dd68a88b8"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Merchants/EOTR_Merchant_merchant_frost_edda.fbx",
@@ -169,8 +169,8 @@
           "bytes": 1952748,
           "git_blob_sha1": "9eb7d2e70221ad23d50709b87d2b8d30fd27248e",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3943484,
-          "godot_git_blob_sha1": "f730f884d9e8391c0aae51d3b463e4adad4d8256"
+          "godot_bytes": 4003932,
+          "godot_git_blob_sha1": "59bcee8b4d8a424674f6ed9abbca08ef09b9102a"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Merchants/EOTR_Merchant_merchant_mire_nour.fbx",
@@ -178,8 +178,8 @@
           "bytes": 1963420,
           "git_blob_sha1": "be39b6a45ac79a7f13744e817262c4120a632933",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3954172,
-          "godot_git_blob_sha1": "87874df45a2735ed5af8d472bdf4e5d0ed0f21a1"
+          "godot_bytes": 4012124,
+          "godot_git_blob_sha1": "c86d305e46dee9df6e82873b334d7f37f748742a"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/Merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
@@ -187,8 +187,8 @@
           "bytes": 1963468,
           "git_blob_sha1": "6f7c85d455ff8c3af63a0d03ed40eaef362fc601",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3953980,
-          "godot_git_blob_sha1": "37c1df735a603901f3722f92accc3cf4725eacc0"
+          "godot_bytes": 4012268,
+          "godot_git_blob_sha1": "1e5b48c1759668c5dc17d600dc72e2dd36a11d6e"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_citadel_orin.fbx",
@@ -196,8 +196,8 @@
           "bytes": 1542044,
           "git_blob_sha1": "cab826a0f0080c9b9465ca49e5012cebda73b870",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3287260,
-          "godot_git_blob_sha1": "54624b628d9605647e4c88cf993d166e2d68452d"
+          "godot_bytes": 3352220,
+          "godot_git_blob_sha1": "43cbf5970e2786ed5710800d2489fdd8e5aca769"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_citadel_veyra.fbx",
@@ -205,8 +205,8 @@
           "bytes": 1527708,
           "git_blob_sha1": "28ef2ec48bc1bbbd755f7fa0e68b7d4ccd26b7b9",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3272908,
-          "godot_git_blob_sha1": "364c08de132c900d78803511332da0b60a7c51f5"
+          "godot_bytes": 3337820,
+          "godot_git_blob_sha1": "3c9211ee55a7bbabb3e3156a058c36345dda228f"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_ember_baran.fbx",
@@ -214,8 +214,8 @@
           "bytes": 1532620,
           "git_blob_sha1": "f7070f72867a853a2afdee847c21e2ea75c72985",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3278092,
-          "godot_git_blob_sha1": "a74df8d3e2c76b015ae270d49e63a63be387bc3e"
+          "godot_bytes": 3338620,
+          "godot_git_blob_sha1": "eeccdc47bc5a99231643592c7f6ada0deb39935b"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_ember_marek.fbx",
@@ -223,8 +223,8 @@
           "bytes": 1532780,
           "git_blob_sha1": "ddad57551e39d326c3428b486fa2c8517bca9196",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3278284,
-          "godot_git_blob_sha1": "878ab9f2b4398b86b791a70c70286916bbc87c67"
+          "godot_bytes": 3338844,
+          "godot_git_blob_sha1": "c36f12830ccc4631b88dcd84d6a7542c408670f9"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_frost_eira.fbx",
@@ -232,8 +232,8 @@
           "bytes": 1528796,
           "git_blob_sha1": "3ecbf000459cf00feaef82f6cf4a7991e6812f6c",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3273932,
-          "godot_git_blob_sha1": "92826ad0d487b46454f4910823c80c3945b5172f"
+          "godot_bytes": 3340780,
+          "godot_git_blob_sha1": "3f64b41b1ec61ceb20c20d5435370ca402768dde"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_frost_helia.fbx",
@@ -241,8 +241,8 @@
           "bytes": 1527740,
           "git_blob_sha1": "dde3fc9496bbfec0a21949d4287823f7485bfcca",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3273196,
-          "godot_git_blob_sha1": "40a724410ab9d7a6fff2be25fecf06f284fba78a"
+          "godot_bytes": 3331356,
+          "godot_git_blob_sha1": "416db303749352ae1cfd2d5ada10d147ecc0b82c"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_mira.fbx",
@@ -250,8 +250,8 @@
           "bytes": 1527244,
           "git_blob_sha1": "686b74fe8545d85b0d6fcea81e53a53cd68fc9e5",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3272780,
-          "godot_git_blob_sha1": "1d052ee8d6308ab3c3919e32452614be9b92222d"
+          "godot_bytes": 3337884,
+          "godot_git_blob_sha1": "31f613ed39771023f0d80c162cf6c38db8960416"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_mire_sada.fbx",
@@ -259,8 +259,8 @@
           "bytes": 1529036,
           "git_blob_sha1": "0b13ad46e806849878f1698bbc656f1ea205e15b",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3274140,
-          "godot_git_blob_sha1": "38a13295dc59cc766c06609e0ffc2d5d0feaefcb"
+          "godot_bytes": 3332380,
+          "godot_git_blob_sha1": "afd735fb1a34b616012284a464d94f274256177e"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_mire_salim.fbx",
@@ -268,8 +268,8 @@
           "bytes": 1526060,
           "git_blob_sha1": "7258cb2501bb6d653c7097ced50c780ae4d5ca9d",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3271212,
-          "godot_git_blob_sha1": "5046bbdc2f0f5aa40b96b972eab6ba3bece72e0e"
+          "godot_bytes": 3338204,
+          "godot_git_blob_sha1": "1ba79d662c3fd4d4cda0e002640fc41686d69e79"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_nabil.fbx",
@@ -277,8 +277,8 @@
           "bytes": 1520412,
           "git_blob_sha1": "1a5f72516d88e7d00d8b7a0ee9dd82d48602b4af",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3265756,
-          "godot_git_blob_sha1": "de9dcb7d40c602cc23ea768eebacee4102152d43"
+          "godot_bytes": 3331228,
+          "godot_git_blob_sha1": "0b55d06fa7927cbe6fc84f630997f8d76e385940"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_rami.fbx",
@@ -286,8 +286,8 @@
           "bytes": 1520556,
           "git_blob_sha1": "b651aac2876aad768fe6086fa45a9477eb098a15",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3265580,
-          "godot_git_blob_sha1": "06164f137957e99e08789788bce983cd1f99659f"
+          "godot_bytes": 3333004,
+          "godot_git_blob_sha1": "d93c9b3a254b8fcd815ab77021f36bae8adbdb4d"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_sahar.fbx",
@@ -295,8 +295,8 @@
           "bytes": 1532604,
           "git_blob_sha1": "a10f2926eea24a95dab0a45bd7e9d69cc1f4a690",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3277164,
-          "godot_git_blob_sha1": "29c6eda25cd48a029f9fd11d9ff89a16e431af5e"
+          "godot_bytes": 3342364,
+          "godot_git_blob_sha1": "62dfbd31ee07f41dfac5a4e6d2615819e77dcf91"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Actors/NPCs/EOTR_Npc_npc_verdant_alen.fbx",
@@ -304,8 +304,8 @@
           "bytes": 1527804,
           "git_blob_sha1": "dc4272cafbe22646698e0adfc9cbf677c3472705",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 3273020,
-          "godot_git_blob_sha1": "ef3080a815e9d48e28697360704041d63c1f2b92"
+          "godot_bytes": 3331212,
+          "godot_git_blob_sha1": "bd9b342eb8f96a477f553bbc8fd88b850768566b"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_AstralAscendant.fbx",

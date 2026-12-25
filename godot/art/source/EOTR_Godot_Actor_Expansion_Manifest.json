@@ -4,6 +4,10 @@
   "blender_version": "5.2.5 LTS",
   "source_region_master": "godot/art/source/EOTR_Region_Expansion_Source.blend",
   "source_region_master_modified": false,
+  "source_generator": {
+    "path": "godot/art/source/generate_actor_expansions.py",
+    "sha256": "64cc7cf483992755cd916713d1a3f2609d559d822422e678f85fc35ad0ec33f4"
+  },
   "license": "Original procedural rigged character geometry authored for this repository.",
   "counts": {
     "enemies": 10,
@@ -18,8 +22,8 @@
       "display": "Riftling",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_riftling.fbx",
-      "vertices": 8528,
-      "triangles": 16780,
+      "vertices": 10016,
+      "triangles": 19644,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -83,7 +87,8 @@
         "Walk"
       ],
       "style": "slender",
-      "sha256": "2244c1c92b5331e4bd3a567027bb2a0ab5bc1ff6afae08e29da24fd09b9be577"
+      "surface_detail_pieces": 30,
+      "sha256": "cae752ee540aa430522072766134cccdb51a891ae3fe87d2db01cc1af0ae9d6d"
     },
     {
       "id": "stalker",
@@ -91,8 +96,8 @@
       "display": "Stalker",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_stalker.fbx",
-      "vertices": 8696,
-      "triangles": 17104,
+      "vertices": 10250,
+      "triangles": 20080,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -156,7 +161,8 @@
         "Walk"
       ],
       "style": "predator",
-      "sha256": "b22bf4589ecef9d18673c6f722c3cc7bca46e929ac550eeb4aea56a99ec86734"
+      "surface_detail_pieces": 35,
+      "sha256": "a8427ed9a7db391b5ffe8bf4f9f79b30f6d677bbe65baa0bfae1fbf77e92c141"
     },
     {
       "id": "brute",
@@ -164,8 +170,8 @@
       "display": "Brute",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_brute.fbx",
-      "vertices": 8608,
-      "triangles": 16940,
+      "vertices": 10120,
+      "triangles": 19844,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -229,7 +235,8 @@
         "Walk"
       ],
       "style": "heavy",
-      "sha256": "27f823d0994cb6ca4dc8142983197303d445dce0ce785784ab3f116ff590468e"
+      "surface_detail_pieces": 32,
+      "sha256": "c86ff05de82e15318e7df7c9a7f23d2ea1582b14143b76d4a471c6c8db0902c7"
     },
     {
       "id": "ranger",
@@ -237,8 +244,8 @@
       "display": "Ranger",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_ranger.fbx",
-      "vertices": 8592,
-      "triangles": 16900,
+      "vertices": 10080,
+      "triangles": 19764,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -302,7 +309,8 @@
         "Walk"
       ],
       "style": "ranged",
-      "sha256": "b3097810919dcd6205634476c5c25c63822da042ab3905812cad5de1e1acbd3c"
+      "surface_detail_pieces": 30,
+      "sha256": "c62d957b06e6b8ab5731a59afd4282a70e2a022d2307f0245648b2662b83063e"
     },
     {
       "id": "wraith",
@@ -310,8 +318,8 @@
       "display": "Wraith",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_wraith.fbx",
-      "vertices": 8564,
-      "triangles": 16832,
+      "vertices": 10094,
+      "triangles": 19768,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -375,7 +383,8 @@
         "Walk"
       ],
       "style": "spectral",
-      "sha256": "375dbf3b3e3617331eabd70b2efb12e598b022440fea8b1fd447d023e82ae6c7"
+      "surface_detail_pieces": 33,
+      "sha256": "868806340151958829b6fe0845adf911e4ec65f4963b45ffd00c90dc76e5f0f9"
     },
     {
       "id": "arcanist",
@@ -383,8 +392,8 @@
       "display": "Arcanist",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_arcanist.fbx",
-      "vertices": 8814,
-      "triangles": 17352,
+      "vertices": 10302,
+      "triangles": 20216,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -448,7 +457,8 @@
         "Walk"
       ],
       "style": "caster",
-      "sha256": "162ee8c57af9f077b22fcf109ea368919ed95dcc77381e379a04fcabd66b5738"
+      "surface_detail_pieces": 30,
+      "sha256": "d71e0a810b6bfef216e1c8d818f2f157548d886175ed8e11e8674a6f8128bd82"
     },
     {
       "id": "skyrake",
@@ -456,8 +466,8 @@
       "display": "Skyrake",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_skyrake.fbx",
-      "vertices": 8564,
-      "triangles": 16832,
+      "vertices": 10094,
+      "triangles": 19768,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -521,7 +531,8 @@
         "Walk"
       ],
       "style": "winged",
-      "sha256": "9f733c6c78714adf267f5702128390600c555f5c32749ba00426b092a6648778"
+      "surface_detail_pieces": 33,
+      "sha256": "df90217c62f857c8942e497d412e4f4de72639424cfd50ab83c2a0db09f08510"
     },
     {
       "id": "lurker",
@@ -529,8 +540,8 @@
       "display": "Lurker",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_lurker.fbx",
-      "vertices": 8664,
-      "triangles": 17048,
+      "vertices": 10194,
+      "triangles": 19984,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -594,7 +605,8 @@
         "Walk"
       ],
       "style": "burrow",
-      "sha256": "880b0bd0048bdbc8cf55c82dcc0a360f5d5d774294f985679fc89a81c91132e0"
+      "surface_detail_pieces": 33,
+      "sha256": "e4fa1610b484a9d0025837987d391483db7bd9709c2024aa4c6a7e73956ecb2a"
     },
     {
       "id": "elite_guard",
@@ -602,8 +614,8 @@
       "display": "EliteGuard",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_elite_guard.fbx",
-      "vertices": 8608,
-      "triangles": 16940,
+      "vertices": 10120,
+      "triangles": 19844,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -667,7 +679,8 @@
         "Walk"
       ],
       "style": "armoured",
-      "sha256": "0dff744bea6693994523314359879cff5191fb9e65d8f009204fe00f285db217"
+      "surface_detail_pieces": 32,
+      "sha256": "d20611cb5509a2a4b8afeecd3815208573446c974dac72f4f8c5f98c6e617643"
     },
     {
       "id": "rift_hunter",
@@ -675,8 +688,8 @@
       "display": "RiftHunter",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_rift_hunter.fbx",
-      "vertices": 8528,
-      "triangles": 16780,
+      "vertices": 10040,
+      "triangles": 19684,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -740,7 +753,8 @@
         "Walk"
       ],
       "style": "corrupted",
-      "sha256": "6fc3ccac4f09f1b539219aa7a8dcb67f6a22b40ca2a019b5c305b30bfaffc389"
+      "surface_detail_pieces": 32,
+      "sha256": "bcdb0a867a85e15c684d1de87a38ce33384e05954348474a0f628fb3251191c2"
     },
     {
       "id": "boss.verdant_guardian",
@@ -748,8 +762,8 @@
       "display": "VerdantGuardian",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_verdant_guardian.fbx",
-      "vertices": 9244,
-      "triangles": 18176,
+      "vertices": 11072,
+      "triangles": 21692,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -832,7 +846,8 @@
         "Walk"
       ],
       "style": "colossus",
-      "sha256": "0bc0355e7e3bdcb08d3ac4dba8cef326a01b328254280a0cf98a8f1d802c5af0"
+      "surface_detail_pieces": 38,
+      "sha256": "fb7c45bd96c6750686a3073c1e5fef310dea43d43cc3733c2856588c16c242d3"
     },
     {
       "id": "boss.ember_tyrant",
@@ -840,8 +855,8 @@
       "display": "EmberTyrant",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_ember_tyrant.fbx",
-      "vertices": 9244,
-      "triangles": 18176,
+      "vertices": 11072,
+      "triangles": 21692,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -924,7 +939,8 @@
         "Walk"
       ],
       "style": "infernal",
-      "sha256": "1c73932310b3826eb99bee9481486dafd7a7c8931446cf16be8a323a183c148c"
+      "surface_detail_pieces": 38,
+      "sha256": "974710ba3adb6eb4eb8bf8725df9e33e6c82302e2d1157d26538bddb0bd6d552"
     },
     {
       "id": "boss.frost_warden",
@@ -932,8 +948,8 @@
       "display": "FrostWarden",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_frost_warden.fbx",
-      "vertices": 9212,
-      "triangles": 18120,
+      "vertices": 11040,
+      "triangles": 21636,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1016,7 +1032,8 @@
         "Walk"
       ],
       "style": "glacial",
-      "sha256": "23c76858c306b29e74044114da49f823cdfddde66a7b07666d56ee97c22e071b"
+      "surface_detail_pieces": 38,
+      "sha256": "82a6ab91e7ff2f36f1e6790403a5d7596df7d2d5f85813f5b69699d851f1f26b"
     },
     {
       "id": "boss.mire_oracle",
@@ -1024,8 +1041,8 @@
       "display": "MireOracle",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_mire_oracle.fbx",
-      "vertices": 9586,
-      "triangles": 18856,
+      "vertices": 11414,
+      "triangles": 22372,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1108,7 +1125,8 @@
         "Walk"
       ],
       "style": "oracle",
-      "sha256": "22d555b686999e3e6f7c39f23dab397550ec0b379475827ec12f53763428a27e"
+      "surface_detail_pieces": 38,
+      "sha256": "63502106a48351d533e523f205228ad60fd71139ef8e316beeb5c37c517bd1f8"
     },
     {
       "id": "boss.rift_sovereign",
@@ -1116,8 +1134,8 @@
       "display": "RiftSovereignBoss",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_rift_sovereign.fbx",
-      "vertices": 9200,
-      "triangles": 18068,
+      "vertices": 11028,
+      "triangles": 21584,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1200,7 +1218,8 @@
         "Walk"
       ],
       "style": "sovereign",
-      "sha256": "d72d6bd9676f660e955023bca311ea9cc824b40b3c8beab65dc8e7c18871efc2"
+      "surface_detail_pieces": 38,
+      "sha256": "1ccd307743097b53e40f1c845d1863541af87cf39ab17269ed1c73f0b25d0d3c"
     },
     {
       "id": "npc.mira",
@@ -1208,8 +1227,8 @@
       "display": "Mira",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_mira.fbx",
-      "vertices": 9026,
-      "triangles": 17788,
+      "vertices": 10750,
+      "triangles": 21128,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1270,7 +1289,8 @@
         "Work"
       ],
       "style": "keeper",
-      "sha256": "a845b4e7ae6e41ccb5cf7993feaceb926a8f8a7b12772640983dcdd8021fa535"
+      "surface_detail_pieces": 30,
+      "sha256": "73ff05cc2039ef3eab0682225e938f0f78b840af793948ee5d1d27cdaf26217e"
     },
     {
       "id": "npc.rami",
@@ -1278,8 +1298,8 @@
       "display": "Rami",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_rami.fbx",
-      "vertices": 8862,
-      "triangles": 17444,
+      "vertices": 10630,
+      "triangles": 20872,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1340,7 +1360,8 @@
         "Work"
       ],
       "style": "hunter",
-      "sha256": "1d5a437d7e39f3b0ba2749a7947ffc5548e0890a1f814a9467e1a4c9274dba36"
+      "surface_detail_pieces": 30,
+      "sha256": "81a834f75fd819801631882ac3dfe856a66bc4c797bdd27949b45b40f9cb5ae9"
     },
     {
       "id": "npc.sahar",
@@ -1348,8 +1369,8 @@
       "display": "Sahar",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_sahar.fbx",
-      "vertices": 9090,
-      "triangles": 17904,
+      "vertices": 10826,
+      "triangles": 21252,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1410,7 +1431,8 @@
         "Work"
       ],
       "style": "scholar",
-      "sha256": "c296b786e699e62a783de7778b89cb372119a6bd988fedc9364e93999abf6bf2"
+      "surface_detail_pieces": 33,
+      "sha256": "b58965eba950c670c1961b934b055c44a105b3c76b15f2502f2b16198de6a0d8"
     },
     {
       "id": "npc.nabil",
@@ -1418,8 +1440,8 @@
       "display": "Nabil",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_nabil.fbx",
-      "vertices": 8862,
-      "triangles": 17444,
+      "vertices": 10598,
+      "triangles": 20792,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1480,7 +1502,8 @@
         "Work"
       ],
       "style": "cartographer",
-      "sha256": "a20d7f89bdad4c55a83618d9c6986724b5ae1f2f30491036417aedbc25280394"
+      "surface_detail_pieces": 33,
+      "sha256": "6f7ddfba4d478485b23502f4de6c4728acb492c63e7ccf1f27456ff787cf9d3b"
     },
     {
       "id": "npc.ember.marek",
@@ -1488,8 +1511,8 @@
       "display": "Marek",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_ember_marek.fbx",
-      "vertices": 9140,
-      "triangles": 17996,
+      "vertices": 10724,
+      "triangles": 21048,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1550,7 +1573,8 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "afd89c6002fc4d3d11d13ea959c4f68b47fdbf7d8281c73d447ca13891f72d6d"
+      "surface_detail_pieces": 31,
+      "sha256": "6ee857be6d1d98ab1c924f88acb6752040e6f8c1de4fa433b41400864220f8fd"
     },
     {
       "id": "npc.frost.eira",
@@ -1558,8 +1582,8 @@
       "display": "Eira",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_frost_eira.fbx",
-      "vertices": 9028,
-      "triangles": 17788,
+      "vertices": 10796,
+      "triangles": 21216,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1620,7 +1644,8 @@
         "Work"
       ],
       "style": "watcher",
-      "sha256": "30b6616887141c49dbabeca962bab75ca8646e371c62c8eb8a8a7f5b4fe5e831"
+      "surface_detail_pieces": 30,
+      "sha256": "45126bf3d567df91b32c2fd3b5ab6245324d3d681ff1c473397ace6fd2d37e28"
     },
     {
       "id": "npc.mire.salim",
@@ -1628,8 +1653,8 @@
       "display": "Salim",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_mire_salim.fbx",
-      "vertices": 8940,
-      "triangles": 17600,
+      "vertices": 10708,
+      "triangles": 21028,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1690,7 +1715,8 @@
         "Work"
       ],
       "style": "ferryman",
-      "sha256": "6e99aae09cfbb97de76c1b7b873a56cd2b3a412407a2dfefffd9d03bc96cec28"
+      "surface_detail_pieces": 30,
+      "sha256": "782b4b9c4effaaf43014a2c8dab7dcff39e72c1320b636e6ba41f9fdacef10eb"
     },
     {
       "id": "npc.citadel.veyra",
@@ -1698,8 +1724,8 @@
       "display": "Veyra",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_citadel_veyra.fbx",
-      "vertices": 9026,
-      "triangles": 17788,
+      "vertices": 10750,
+      "triangles": 21128,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1760,7 +1786,8 @@
         "Work"
       ],
       "style": "keeper",
-      "sha256": "2c95bc9e2e0a04f5df8a87c7be9af72eb1042c254b401acdeb922c62d0c653ba"
+      "surface_detail_pieces": 30,
+      "sha256": "1ed8e579728ffbcd2b163321ac4e1df07fe309fb9505449ccca30035bbea8893"
     },
     {
       "id": "npc.verdant.alen",
@@ -1768,8 +1795,8 @@
       "display": "Alen",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_verdant_alen.fbx",
-      "vertices": 9026,
-      "triangles": 17788,
+      "vertices": 10566,
+      "triangles": 20740,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1830,7 +1857,8 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "514d06361836deda7778183d54afbc99b6ddb6ef7a1877a3bdd2e84e8b3a3c92"
+      "surface_detail_pieces": 34,
+      "sha256": "a7d054c12053d21681db584d885caeb5d6e0fe2c3ceae3df379c923d18ab28f3"
     },
     {
       "id": "npc.ember.baran",
@@ -1838,8 +1866,8 @@
       "display": "Baran",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_ember_baran.fbx",
-      "vertices": 9140,
-      "triangles": 17996,
+      "vertices": 10724,
+      "triangles": 21048,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1900,7 +1928,8 @@
         "Work"
       ],
       "style": "potter",
-      "sha256": "3c7d8008b95b9c61302a8ff17bb1227b57c26051033929f22e3956f59db58108"
+      "surface_detail_pieces": 31,
+      "sha256": "438e879e926b0a8f88c82f1a55b0ad2eb0b71066a40ad4e2ce9a9629e1b65dd7"
     },
     {
       "id": "npc.frost.helia",
@@ -1908,8 +1937,8 @@
       "display": "Helia",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_frost_helia.fbx",
-      "vertices": 9026,
-      "triangles": 17788,
+      "vertices": 10566,
+      "triangles": 20740,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1970,7 +1999,8 @@
         "Work"
       ],
       "style": "weaver",
-      "sha256": "3f78b644c514f0111d44804519f123ca908772886187bd5b12ad8246f5881cb9"
+      "surface_detail_pieces": 34,
+      "sha256": "038a8f487fd08c0c4473efd49a9cbadfe16f418efe2dc373d3abe7af39716b6e"
     },
     {
       "id": "npc.mire.sada",
@@ -1978,8 +2008,8 @@
       "display": "Sada",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_mire_sada.fbx",
-      "vertices": 9028,
-      "triangles": 17788,
+      "vertices": 10568,
+      "triangles": 20740,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2040,7 +2070,8 @@
         "Work"
       ],
       "style": "lantern",
-      "sha256": "0502b99d6f56b7d654f77a857bc2a778c7f70d5a1ff363e961702c93f357fadb"
+      "surface_detail_pieces": 34,
+      "sha256": "ec900f64b99d67a555db4413de5292223a040c1854572955a72178c0bdcf572b"
     },
     {
       "id": "npc.citadel.orin",
@@ -2048,8 +2079,8 @@
       "display": "Orin",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_citadel_orin.fbx",
-      "vertices": 9346,
-      "triangles": 18416,
+      "vertices": 11082,
+      "triangles": 21764,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2110,7 +2141,8 @@
         "Work"
       ],
       "style": "scribe",
-      "sha256": "e29598cdc9eaad8f82b533fdb90ddf9123a3088e8c92a486922f7500c83b33de"
+      "surface_detail_pieces": 33,
+      "sha256": "958514a1272c78c784d9ea351c759b033e393c8ad856d244bdb60c718cb8deb0"
     },
     {
       "id": "merchant.verdant.lina",
@@ -2118,8 +2150,8 @@
       "display": "Lina",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
-      "vertices": 9026,
-      "triangles": 17788,
+      "vertices": 10566,
+      "triangles": 20740,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2183,7 +2215,8 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "2e171e19515b94a6546154d4e3081ec8e2c9e1021bb62838c08ff198c1075b28"
+      "surface_detail_pieces": 34,
+      "sha256": "1001a13248d7ebd727873a1a96f599a2068bc11d93068b9bd955dd1e30c7d071"
     },
     {
       "id": "merchant.ember.tarek",
@@ -2191,8 +2224,8 @@
       "display": "Tarek",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
-      "vertices": 9140,
-      "triangles": 17996,
+      "vertices": 10724,
+      "triangles": 21048,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2256,7 +2289,8 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "c953641bb8a5d9ed8c0dc15291dd20f6952c2407ff1f8f1f9b70199b1a463c87"
+      "surface_detail_pieces": 31,
+      "sha256": "a6a78ac06365c8fc832f5d549974ae08bc7214b589e6d354597d5a21e50df879"
     },
     {
       "id": "merchant.frost.edda",
@@ -2264,8 +2298,8 @@
       "display": "Edda",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_frost_edda.fbx",
-      "vertices": 8770,
-      "triangles": 17276,
+      "vertices": 10354,
+      "triangles": 20328,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2329,7 +2363,8 @@
         "Work"
       ],
       "style": "trader",
-      "sha256": "12e9a583b31c456ce8653f1f2a714e0e9828166464d7b77556b2c8e46b415900"
+      "surface_detail_pieces": 31,
+      "sha256": "e04185e8e1adfb21704e20180a98b2d8f768d48bc6fc13db7a4044bc01f382e7"
     },
     {
       "id": "merchant.mire.nour",
@@ -2337,8 +2372,8 @@
       "display": "Nour",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_mire_nour.fbx",
-      "vertices": 9026,
-      "triangles": 17788,
+      "vertices": 10566,
+      "triangles": 20740,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2402,7 +2437,8 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "2ce9b8e7532ab87e964e2bffd6dfade5984663f23a0c7e5513a077dca64873ae"
+      "surface_detail_pieces": 34,
+      "sha256": "cc2456026dd1ba665d48e29aab005f0574a989710f9e95b79d243e9221337573"
     },
     {
       "id": "merchant.citadel.khal",
@@ -2410,8 +2446,8 @@
       "display": "Khal",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
-      "vertices": 9140,
-      "triangles": 17996,
+      "vertices": 10724,
+      "triangles": 21048,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2475,12 +2511,13 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "db942745603621055a3fcf8451853528968d1ec9a34d57d6d7a90045a49531a0"
+      "surface_detail_pieces": 31,
+      "sha256": "f57efb942aa471f0964b2218e5530b02ad6aed7473ba56ca00afaef66460a14b"
     }
   ],
   "source_blend": {
     "path": "godot/art/source/EOTR_Actor_Expansion_Godot_Source.blend",
-    "size_bytes": 15001080,
-    "sha256": "2d10d3d4b446c1000be3549237097a8e6f43396b1c684c2883291c69c7e8ebe2"
+    "size_bytes": 16943704,
+    "sha256": "5b58619c1ff655b6f405737087fb6f5782248aab35122d3842870cf6eb5f49b7"
   }
 }
