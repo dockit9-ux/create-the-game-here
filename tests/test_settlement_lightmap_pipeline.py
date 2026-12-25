@@ -79,3 +79,39 @@ def test_godot_source_validation_waits_for_uv2_lightmap_assets_before_importing_
     assert 'lod0.get("lightmap_static_candidate") is not True' in workflow
     assert "uv2_missing.append(" in workflow
     assert "missing.extend(uv2_missing)" in workflow
+
+def test_editor_lightmap_assistant_opens_and_selects_the_saved_lightmap_node_for_all_five_regions():
+    plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+    for region, scene in (
+        ("Verdant Reach", "EOTR_VerdantReach_Art.tscn"),
+        ("Ember Scar", "EOTR_EmberScar_AAA_Art.tscn"),
+        ("Frostveil", "EOTR_Frostveil_AAA_Art.tscn"),
+        ("Drowned Mire", "EOTR_DrownedMire_AAA_Art.tscn"),
+        ("Hollow Citadel", "EOTR_HollowCitadel_AAA_Art.tscn"),
+    ):
+        assert f'"{region}"' in plugin
+        assert scene in plugin
+    assert "private void AddLightmapBakeSceneMenuItems()" in plugin
+    assert "private void OpenLightmapBakeScene(string scenePath, string regionLabel)" in plugin
+    assert "EditorInterface.Singleton.OpenSceneFromPath(scenePath)" in plugin
+    assert "EditorInterface.Singleton.GetEditedSceneRoot()" in plugin
+    assert "EditorInterface.Singleton.EditNode(lightmap)" in plugin
+    assert "bakedUsers={bakedUsers}; status={status}" in plugin
+    assert "Select Bake Lightmaps in the 3D editor toolbar" in plugin
+    assert "LightmapGIEditorPlugin" not in plugin
+    assert "Call(\\"_bake\\"" not in plugin
+
+
+def test_lightmap_bake_documentation_lists_exact_five_scene_paths_and_reload_validation():
+    docs = read("Documentation/GODOT_LIGHTMAP_BAKING.md")
+    for scene in (
+        "EOTR_VerdantReach_Art.tscn",
+        "EOTR_EmberScar_AAA_Art.tscn",
+        "EOTR_Frostveil_AAA_Art.tscn",
+        "EOTR_DrownedMire_AAA_Art.tscn",
+        "EOTR_HollowCitadel_AAA_Art.tscn",
+    ):
+        assert scene in docs
+    assert "Open and Select Bake Scene" in docs
+    assert "GetUserCount() > 0" in docs or "user count is greater than zero" in docs
+    assert "uv2-ready-not-baked" in docs
