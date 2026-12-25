@@ -234,6 +234,10 @@ jobs:
               assert actor["vertices"] >= 700, actor
               assert actor["triangles"] >= 1000, actor
               assert actor["bones"] >= 20 and actor["deforming_bones"] >= 19, actor
+              assert set(actor["facial_bones"]) >= {
+                  "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R",
+                  "Eyelid_L", "Eyelid_R"
+              }, actor
               clips = set(actor["clips"])
               required = {
                   "Idle", "Walk", "Run", "Facial_Blink",
