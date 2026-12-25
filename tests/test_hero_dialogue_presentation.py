@@ -84,6 +84,22 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("ProcessModeEnum.Always", self.driver)
         self.assertIn("new Vector3(.27f, 1.16f, -.12f)", self.player)
 
+    def test_runtime_actor_acceptance_checks_imported_face_bones_expression_clips_and_npc_talk(self):
+        visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+        npc = read("godot/Scripts/World/NpcDialogueController.cs")
+        merchant = read("godot/Scripts/World/ShopkeeperInteractable.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("RequiredFacialBones", visual)
+        self.assertIn("skeleton.FindBone(bone) >= 0", visual)
+        self.assertIn("RequiredFacialClips", visual)
+        self.assertIn("HasCompleteFacialPresentation", visual)
+        self.assertIn("HasFacialExpressionAnimations", enemy)
+        self.assertIn("HasFacialDialogueAnimations", npc)
+        self.assertIn("HasFacialDialogueAnimations", merchant)
+        self.assertIn("everyActorHasImportedFacialControlsAndExpressions", runner)
+        self.assertIn('spawnedBosses.All(actor => actor.HasFacialExpressionAnimations)', runner)
+
     def test_branching_npc_dialogue_uses_emotional_face_clips_and_returns_to_talk(self):
         catalog = read("godot/Scripts/Core/GameCatalog.cs")
         dialogue = self.dialogue
