@@ -110,7 +110,7 @@ public static class RegionPopulationComposer
             {
                 Name = "NPC_" + spec.NpcId.Replace('.', '_'),
                 NpcId = spec.NpcId,
-                Position = ResolveNpcGroundPosition(regionRoot, spec.Position),
+                Position = ResolveNpcGroundPosition(regionRoot, region.Id, spec.Position),
                 CollisionLayer = 0,
                 CollisionMask = 1
             };
@@ -204,7 +204,7 @@ public static class RegionPopulationComposer
                 RoleId = spec.RoleId,
                 NameArabic = spec.NameArabic,
                 NameEnglish = spec.NameEnglish,
-                Position = ResolveNpcGroundPosition(regionRoot, spec.Position),
+                Position = ResolveNpcGroundPosition(regionRoot, region.Id, spec.Position),
                 CollisionLayer = 0,
                 CollisionMask = 1
             };
@@ -251,8 +251,12 @@ public static class RegionPopulationComposer
         };
     }
 
-    private static Vector3 ResolveNpcGroundPosition(Node3D regionRoot, Vector3 requested)
+    private static Vector3 ResolveNpcGroundPosition(
+        Node3D regionRoot, string regionId, Vector3 requested)
     {
+        if (WorldBuilder.TryResolveInteriorSpawnPosition(regionId, requested, out Vector3 interiorFloor))
+            return interiorFloor;
+
         if (regionRoot.GetWorld3D() is null)
             return requested;
 
