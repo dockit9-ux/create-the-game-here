@@ -174,7 +174,7 @@ jobs:
             --output-dir Assets/EchoesOfTheRift/Art/Generated/RegionsAAA/Interiors \
             --source-dir Tools/Blender/Generated/Source
 
-      - name: Validate seven interior FBXs, source copy and hashes
+      - name: Validate fifteen interior and story-dungeon FBXs, source copy and hashes
         shell: bash
         run: |
           set -euo pipefail
@@ -189,12 +189,15 @@ jobs:
               "AshwatchInterior", "ObsidianMineInterior",
               "WindwardMonasteryInterior", "ObservatoryShelterInterior",
               "OuterOssuaryInterior", "OuterWatchInterior", "HollowKeepThroneHall",
+              "RootboundCavernInterior", "FallenWatchtowerInterior", "AshenForgeInterior",
+              "BlueglassCavernInterior", "SunkenFerryInterior", "DrownedChapelInterior",
+              "AshenArchiveInterior", "VoidVaultInterior",
           }
           assets = manifest["assets"]
-          assert len(assets) == 7, len(assets)
+          assert len(assets) == 15, len(assets)
           assert {item["interior_id"] for item in assets} == expected
           assert {item["region_id"] for item in assets} == {
-              "ember_scar", "frostveil", "hollow_citadel"
+              "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"
           }
           root = Path("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA/Interiors")
           for item in assets:
@@ -240,7 +243,7 @@ jobs:
               Path("Tools/Blender/Generated/Source/EOTR_Regional_Interior_Manifest.json"),
               Path("godot/art/source/EOTR_Regional_Interior_Manifest.json"),
           )
-          print("Copied seven region-specific interior FBXs plus the editable derivative source and manifest into Godot.")
+          print("Copied fifteen region-specific interior/cave/dungeon FBXs plus the editable derivative source and manifest into Godot.")
           PY
 
       - name: Validate all 80 additive FBX assets, regions and hashes
