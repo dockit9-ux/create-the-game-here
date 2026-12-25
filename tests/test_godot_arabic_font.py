@@ -32,6 +32,19 @@ class GodotArabicFontTests(unittest.TestCase):
         self.assertIn("themeFont.ResourcePath == arabicUiFont.ResourcePath", runner)
         self.assertIn("licensed_noto_sans_arabic_font_is_imported_and_assigned_to_the_premium_mobile_theme", runner)
 
+    def test_runtime_switches_nested_control_direction_for_arabic_and_english(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        locale = read("godot/Scripts/Core/LocaleService.cs")
+        self.assertIn("TestArabicRtlAndEnglishLtrLayout()", runner)
+        self.assertIn("Control.LayoutDirectionEnum.Rtl", runner)
+        self.assertIn("Control.LayoutDirectionEnum.Ltr", runner)
+        self.assertIn('locale.SetLanguage("ar")', runner)
+        self.assertIn('locale.SetLanguage("en")', runner)
+        self.assertIn('locale.Text("game_title") == "أصداء الصدع"', runner)
+        self.assertIn('locale.Text("game_title") == "ECHOES OF THE RIFT"', runner)
+        self.assertIn("locale.ApplyDirection(root)", runner)
+        self.assertIn("foreach (Node child in control.GetChildren())", locale)
+
     def test_device_shaping_is_not_misreported_as_complete(self):
         acceptance = read("Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md")
         self.assertIn("Realme X2 Pro", acceptance)

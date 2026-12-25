@@ -27,6 +27,9 @@ public partial class TestRunner : Node
             themeFont.ResourcePath == arabicUiFont.ResourcePath,
             "licensed_noto_sans_arabic_font_is_imported_and_assigned_to_the_premium_mobile_theme");
 
+        Check(TestArabicRtlAndEnglishLtrLayout(),
+            "nested_gameplay_and_menu_controls_switch_rtl_for_arabic_and_ltr_for_english");
+
         Check(await TestNavigationMeshBakingAndPathfinding(),
             "navigation_mesh_bakes_static_geometry_and_returns_a_valid_cross_region_path");
 
@@ -2805,6 +2808,45 @@ public partial class TestRunner : Node
         return imported.Length == 1 &&
             imported[0].Name.ToString() == "ImportedForm_" + expectedSuffix &&
             imported[0] is Node3D;
+    }
+
+    private bool TestArabicRtlAndEnglishLtrLayout()
+    {
+        LocaleService locale = LocaleService.Instance;
+        string savedLocale = locale.CurrentLocale;
+
+        var root = new VBoxContainer { Name = "LocaleDirectionAcceptanceRoot" };
+        var nestedRow = new HBoxContainer { Name = "LocaleDirectionNestedRow" };
+        var nestedText = new Label { Name = "LocaleDirectionNestedText" };
+        nestedRow.AddChild(nestedText);
+        root.AddChild(nestedRow);
+
+        try
+        {
+            locale.SetLanguage("ar");
+            locale.ApplyDirection(root);
+            bool arabicDirection = root.LayoutDirection == Control.LayoutDirectionEnum.Rtl &&
+                nestedRow.LayoutDirection == Control.LayoutDirectionEnum.Rtl &&
+                nestedText.LayoutDirection == Control.LayoutDirectionEnum.Rtl &&
+                locale.IsRtl &&
+                locale.Text("game_title") == "أصداء الصدع";
+
+            locale.SetLanguage("en");
+            locale.ApplyDirection(root);
+            bool englishDirection = root.LayoutDirection == Control.LayoutDirectionEnum.Ltr &&
+                nestedRow.LayoutDirection == Control.LayoutDirectionEnum.Ltr &&
+                nestedText.LayoutDirection == Control.LayoutDirectionEnum.Ltr &&
+                !locale.IsRtl &&
+                locale.Text("game_title") == "ECHOES OF THE RIFT";
+
+            return arabicDirection && englishDirection;
+        }
+        finally
+        {
+            locale.SetLanguage(savedLocale);
+            locale.ApplyDirection(root);
+            root.Free();
+        }
     }
 
     private async Task<bool> TestCampaignEndingWorldPresentationRuntime()
