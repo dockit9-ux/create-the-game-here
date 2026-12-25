@@ -108,5 +108,22 @@ class CampaignEndingTests(unittest.TestCase):
         self.assertIn("all_thirteen_settlement_residents_have_three_one_time_bilingual_ending_reactions", runner)
         self.assertIn("uniqueEndingReactionFlags.Count == 39", runner)
 
+    def test_campaign_endings_have_region_specific_mobile_world_presentation_profiles(self):
+        source = read("godot/Scripts/World/CampaignEndingWorldPresentation.cs")
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        for ending in ("ending.seal_restored", "ending.names_freed", "ending.rift_bound"):
+            self.assertIn(ending, source)
+        self.assertIn("MapLocationKind.Shrine", source)
+        self.assertIn("profile.ParticleCount", source)
+        self.assertIn("GpuParticles3D", source)
+        self.assertIn("CampaignEndingWorldPresentation.TryApply(this, _region, environment, sun)", world_builder)
+
+    def test_every_ending_region_world_profile_is_checked_for_mobile_bounds(self):
+        source = read("godot/Scripts/World/CampaignEndingWorldPresentation.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("ValidateProfiles(out string[] issues)", source)
+        self.assertIn("keys.Count == CampaignEndingCatalog.Count * GameCatalog.Regions.Count", source)
+        self.assertIn("all_fifteen_campaign_ending_region_visual_profiles_use_authored_shrines_and_mobile_effect_budgets", runner)
+
 if __name__ == "__main__":
     unittest.main()

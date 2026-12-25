@@ -339,6 +339,11 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         sun.AddToGroup("world_sun");
         AddChild(sun);
 
+        if (CampaignEndingWorldPresentation.TryApply(this, _region, environment, sun))
+        {
+            GD.Print($"[EOTR][CAMPAIGN_WORLD] {_region.Id}: persistent ending atmosphere is active.");
+        }
+
         // These systems are created inside the candidate region before it becomes
         // active, so weather/sky and particle budgets are ready at the same commit.
         AddChild(new WorldAtmosphere { Name = "WorldAtmosphere" });

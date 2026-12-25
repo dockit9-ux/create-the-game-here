@@ -255,6 +255,13 @@ public partial class TestRunner : Node
             uniqueEndingReactionFlags.Count == 39,
             "all_thirteen_settlement_residents_have_three_one_time_bilingual_ending_reactions");
 
+        bool endingWorldProfilesValid =
+            CampaignEndingWorldPresentation.ValidateProfiles(out string[] endingWorldIssues);
+        if (endingWorldIssues.Length > 0)
+            GD.PushError("[EOTR][CAMPAIGN_WORLD] " + string.Join(" | ", endingWorldIssues));
+        Check(endingWorldProfilesValid,
+            "all_fifteen_campaign_ending_region_visual_profiles_use_authored_shrines_and_mobile_effect_budgets");
+
         const string dialogueStoryFlag = "test.dialogue.story_flag_roundtrip";
         WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, false);
         WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, true);
