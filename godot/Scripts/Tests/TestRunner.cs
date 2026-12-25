@@ -409,7 +409,7 @@ public partial class TestRunner : Node
         Check(audioManager is not null &&
             audioManager.HasProceduralAudio &&
             audioManager.ProceduralAudioReady &&
-            audioManager.AvailableCueCount == 38 &&
+            audioManager.AvailableCueCount == 41 &&
             AudioManager.IsSupportedCue("footstep_grass") &&
             AudioManager.IsSupportedCue("footstep_stone") &&
             AudioManager.IsSupportedCue("footstep_wood") &&
@@ -423,6 +423,9 @@ public partial class TestRunner : Node
             AudioManager.IsSupportedCue("transformation_wildheart") &&
             AudioManager.IsSupportedCue("transformation_astral") &&
             AudioManager.IsSupportedCue("transformation_sovereign") &&
+            AudioManager.IsSupportedCue("ending_sting_seal") &&
+            AudioManager.IsSupportedCue("ending_sting_names") &&
+            AudioManager.IsSupportedCue("ending_sting_rift") &&
             AudioManager.ResolveTransformationCue("rift_awakening") == "transformation_rift_awakening" &&
             AudioManager.ResolveTransformationCue("wildheart_ascension") == "transformation_wildheart" &&
             AudioManager.ResolveTransformationCue("astral_ascendant") == "transformation_astral" &&
