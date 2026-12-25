@@ -110,7 +110,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         ProcessMode = simulationEnabled
             ? ProcessModeEnum.Inherit
             : ProcessModeEnum.Disabled;
-        _actorVisual?.SetAlwaysProcess(false);
+        _actorVisual?.SetAlwaysProcess(IsDialogueActive);
     }
 
     public void SetAmbientMovementAnimation(bool walking) =>
@@ -143,6 +143,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             return;
 
         _ambientRoutineClip = clip;
+        _actorVisual.SetTalking(string.Equals(clip, "Talk", StringComparison.Ordinal));
         _actorVisual.Play(clip, restart: false);
     }
 
@@ -220,6 +221,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             "dialogue_reveal", GlobalPosition + Vector3.Up * 1.35f,
             .7f, maxDistance: 26f, bus: "Dialogue");
         _ambientWalking = false;
+        _actorVisual?.SetTalking(true);
         _actorVisual?.Play("Talk", restart: true);
         _actorVisual?.SetAlwaysProcess(true);
         BuildDialogueInterface();
@@ -608,6 +610,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         }
 
         _portraitVisual.SetAlwaysProcess(true);
+        _portraitVisual.SetTalking(true);
         _portraitVisual.Play("Talk", restart: true);
         return frame;
     }
@@ -644,6 +647,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _dialogueTypingTween = null;
         _dialogueTyping = false;
         _lineLabel.Text = text;
+        ApplyFacialCueFromDialogueText(text);
 
         if (!animate)
         {
@@ -675,6 +679,42 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             _dialogueTyping = false;
             _dialogueTypingTween = null;
         }));
+    }
+
+    private void ApplyFacialCueFromDialogueText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        string? expression = ContainsAny(text,
+            "anger", "angry", "betray", "traitor", "hate", "revenge",
+            "destroy", "attack", "kill", "غضب", "غاضب", "خيانة", "خائن",
+            "انتقام", "هجوم", "اقتل", "دمّر")
+            ? "Facial_Anger"
+            : ContainsAny(text,
+                "impossible", "suddenly", "unbelievable", "what happened",
+                "really?", "i cannot believe", "danger", "مستحيل", "فجأة",
+                "لا أصدق", "ماذا حدث", "حقاً", "صدمة", "خطر")
+                ? "Facial_Surprise"
+                : null;
+
+        foreach (OriginalActorVisual? visual in new[] { _actorVisual, _portraitVisual })
+        {
+            if (visual is null || !GodotObject.IsInstanceValid(visual))
+                continue;
+            visual.ClearFacialExpression();
+            if (expression is not null)
+                visual.SetFacialExpression(expression, 1.08f);
+            visual.SetTalking(true);
+        }
+    }
+
+    private static bool ContainsAny(string text, params string[] terms)
+    {
+        foreach (string term in terms)
+            if (text.Contains(term, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
     }
 
     private void FinishDialogueTyping()
@@ -1070,11 +1110,15 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         if (!IsDialogueActive) return;
 
         FinishDialogueTyping();
+        _portraitVisual?.SetTalking(false);
+        _portraitVisual?.ClearFacialExpression();
         _portraitVisual?.Stop();
         _portraitVisual?.SetAlwaysProcess(false);
         _portraitVisual = null;
         _portraitViewport = null;
         _ambientWalking = false;
+        _actorVisual?.SetTalking(false);
+        _actorVisual?.ClearFacialExpression();
         _actorVisual?.Play("Idle", restart: true);
         _actorVisual?.SetAlwaysProcess(false);
         _player?.SetDialoguePresentation(false, null);
