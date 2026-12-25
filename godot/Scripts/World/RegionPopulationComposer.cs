@@ -136,18 +136,28 @@ public static class RegionPopulationComposer
             // A stable ID-derived phase prevents all NPCs following the same path.
             float routePhase = (float)(spec.NpcId.Sum(character => (int)character) % 360) *
                 Mathf.Pi / 180f;
-            const float dayRadius = 1.55f;
-            const float nightRadius = .22f;
+            string npcRole = GameCatalog.NpcById.TryGetValue(
+                spec.NpcId, out NpcDefinition? npcDefinition)
+                ? npcDefinition.Role
+                : "villager";
             Vector3 home = npc.GlobalPosition;
-            Vector3 RoutePoint(float radius, float angle) =>
-                home + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+            const float morningRadius = 1.55f;
+            const float eveningRadius = 2.35f;
+            const float nightRadius = .22f;
+            const float workRadius = .68f;
 
+            Vector3 RoutePoint(Vector3 center, float radius, float angle) =>
+                center + new Vector3(
+                    Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+
+            Vector3 workCenter = home + ResolveWorkOffset(npcRole, routePhase);
             var routine = new AmbientVillagerWanderBehaviour
             {
                 Name = "AmbientRoutine_" + spec.NpcId.Replace('.', '_'),
                 MoveSpeed = spec.NpcId.Contains("nabil", StringComparison.Ordinal) ? .46f : .58f,
                 TurnSpeedDegrees = 250f,
                 PauseAtWaypointSeconds = 1.15f,
+                WorkPauseAtWaypointSeconds = 5.5f,
                 ArrivalDistance = .24f,
                 NightStartHour = 20f,
                 NightEndHour = 6f
@@ -155,17 +165,29 @@ public static class RegionPopulationComposer
             npc.AddChild(routine);
             routine.Configure(
                 [
-                    RoutePoint(dayRadius, routePhase),
-                    RoutePoint(dayRadius, routePhase + Mathf.Tau / 3f),
-                    RoutePoint(dayRadius, routePhase + Mathf.Tau * 2f / 3f)
+                    RoutePoint(home, morningRadius, routePhase),
+                    RoutePoint(home, morningRadius, routePhase + Mathf.Tau / 3f),
+                    RoutePoint(home, morningRadius, routePhase + Mathf.Tau * 2f / 3f)
                 ],
                 speed: routine.MoveSpeed,
                 rotationSpeed: 250f,
                 pauseSeconds: 1.15f,
                 nightRoute:
                 [
-                    RoutePoint(nightRadius, routePhase),
-                    RoutePoint(nightRadius, routePhase + Mathf.Pi)
+                    RoutePoint(home, nightRadius, routePhase),
+                    RoutePoint(home, nightRadius, routePhase + Mathf.Pi)
+                ],
+                workRoute:
+                [
+                    RoutePoint(workCenter, workRadius, routePhase),
+                    RoutePoint(workCenter, workRadius, routePhase + Mathf.Tau / 3f),
+                    RoutePoint(workCenter, workRadius, routePhase + Mathf.Tau * 2f / 3f)
+                ],
+                eveningRoute:
+                [
+                    RoutePoint(home, eveningRadius, routePhase + .45f),
+                    RoutePoint(home, eveningRadius, routePhase + Mathf.Tau / 3f + .45f),
+                    RoutePoint(home, eveningRadius, routePhase + Mathf.Tau * 2f / 3f + .45f)
                 ]);
             npcCount++;
         }
@@ -210,6 +232,23 @@ public static class RegionPopulationComposer
         GD.Print($"[EOTR][WORLD] Original region population accepted for '{region.Id}': " +
             $"{enemyCount} enemies, {bossCount} active boss, {npcCount} NPCs, {shopkeeperCount} shopkeepers.");
         return true;
+    }
+
+    private static Vector3 ResolveWorkOffset(string role, float phase)
+    {
+        return role.Trim().ToLowerInvariant() switch
+        {
+            "blacksmith" => new Vector3(2.8f, 0f, .3f),
+            "potter" => new Vector3(-2.8f, 0f, .2f),
+            "gatherer" => new Vector3(-2.3f, 0f, -1f),
+            "hunter" => new Vector3(0f, 0f, -2.6f),
+            "cartographer" => new Vector3(0f, 0f, 2.6f),
+            "watcher" or "keeper" => new Vector3(-2f, 0f, 1.8f),
+            "ferryman" => new Vector3(2.4f, 0f, -.7f),
+            "lantern_keeper" => new Vector3(0f, 0f, 2.3f),
+            "trader" => new Vector3(2.3f, 0f, .6f),
+            _ => new Vector3(Mathf.Cos(phase) * 2.4f, 0f, Mathf.Sin(phase) * 2.4f)
+        };
     }
 
     private static Vector3 ResolveNpcGroundPosition(Node3D regionRoot, Vector3 requested)
