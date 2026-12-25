@@ -9,12 +9,62 @@ public partial class MainMenuController : Control
     private VBoxContainer _menu = null!;
     private Button _continueButton = null!;
     private PanelContainer? _overlayPanel;
+    private PanelContainer? _mainPanel;
+    private ScrollContainer? _overlayScroll;
+    private Viewport? _layoutViewport;
+    private Vector2 _overlayDesignSize = new(430f, 430f);
+
+    private static readonly Vector2 MainMenuDesignSize = new(440f, 600f);
 
     public override void _Ready()
     {
         LocaleService.Instance.LanguageChanged += RefreshText;
         AudioManager.Instance.SetMusicState("menu", 2.2f);
         Build();
+        _layoutViewport = GetViewport();
+        if (GodotObject.IsInstanceValid(_layoutViewport))
+            _layoutViewport.SizeChanged += OnViewportSizeChanged;
+        ApplyResponsiveLayout();
+    }
+
+    /// <summary>
+    /// Keeps the main menu and all modal settings panels within the logical
+    /// Android viewport. Scroll containers retain the full content while panel
+    /// bounds shrink for landscape phones, portrait phones and display cutouts.
+    /// </summary>
+    public static Vector2 ComputeResponsivePanelSize(Vector2 viewportSize, Vector2 desiredSize)
+    {
+        float viewportWidth = float.IsFinite(viewportSize.X) ? Math.Max(1f, viewportSize.X) : 800f;
+        float viewportHeight = float.IsFinite(viewportSize.Y) ? Math.Max(1f, viewportSize.Y) : 600f;
+        float maximumWidth = Math.Max(120f, viewportWidth * .92f);
+        float maximumHeight = Math.Max(120f, viewportHeight * .88f);
+        return new Vector2(
+            Math.Min(Math.Max(120f, desiredSize.X), maximumWidth),
+            Math.Min(Math.Max(120f, desiredSize.Y), maximumHeight));
+    }
+
+    public static float ComputeResponsiveSliderWidth(Vector2 panelSize, float desiredWidth = 340f)
+    {
+        float available = Math.Max(140f, panelSize.X - 84f);
+        return Math.Min(Math.Max(140f, desiredWidth), available);
+    }
+
+    private void OnViewportSizeChanged() => ApplyResponsiveLayout();
+
+    private void ApplyResponsiveLayout()
+    {
+        Vector2 viewportSize = GetViewportRect().Size;
+        if (_mainPanel is not null && GodotObject.IsInstanceValid(_mainPanel))
+            _mainPanel.CustomMinimumSize = ComputeResponsivePanelSize(
+                viewportSize, MainMenuDesignSize);
+
+        if (_overlayPanel is not null && GodotObject.IsInstanceValid(_overlayPanel))
+        {
+            Vector2 panelSize = ComputeResponsivePanelSize(viewportSize, _overlayDesignSize);
+            _overlayPanel.CustomMinimumSize = panelSize;
+            if (_overlayScroll is not null && GodotObject.IsInstanceValid(_overlayScroll))
+                _overlayScroll.CustomMinimumSize = panelSize - new Vector2(28f, 28f);
+        }
     }
 
     private void Build()
@@ -32,7 +82,13 @@ public partial class MainMenuController : Control
         center.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(center);
         PremiumCanvasUIFactory.ApplySafeArea(center);
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(440, 600) };
+        _mainPanel = new PanelContainer
+        {
+            Name = "ResponsiveMainMenuPanel",
+            CustomMinimumSize = ComputeResponsivePanelSize(
+                GetViewportRect().Size, MainMenuDesignSize)
+        };
+        var panel = _mainPanel;
         var style = new StyleBoxFlat
         {
             BgColor = new Color(.025f,.06f,.11f,.88f),
@@ -97,8 +153,10 @@ public partial class MainMenuController : Control
     private Button AddButton(string key, Action action)
     {
         string label = LocaleService.Instance.Text(key);
+        float panelWidth = _mainPanel?.CustomMinimumSize.X ?? 440f;
+        float buttonWidth = Math.Min(350f, Math.Max(150f, panelWidth - 88f));
         return PremiumCanvasUIFactory.CreateButton(
-            _menu, key, label, label, new Vector2(350, 50),
+            _menu, key, label, label, new Vector2(buttonWidth, 50f),
             () =>
             {
                 AudioManager.Instance.PlayOneShot("ui_confirm", .75f);
@@ -383,18 +441,21 @@ public partial class MainMenuController : Control
             return false;
         }
 
+        _overlayDesignSize = size;
+        Vector2 responsiveSize = ComputeResponsivePanelSize(GetViewportRect().Size, size);
         _overlayPanel = new PanelContainer();
         _overlayPanel.SetAnchorsPreset(LayoutPreset.Center);
-        _overlayPanel.CustomMinimumSize = size;
+        _overlayPanel.CustomMinimumSize = responsiveSize;
         _overlayPanel.ProcessMode = ProcessModeEnum.Always;
         AddChild(_overlayPanel);
 
-        var scroll = new ScrollContainer
+        _overlayScroll = new ScrollContainer
         {
-            CustomMinimumSize = size - new Vector2(28,28),
+            CustomMinimumSize = responsiveSize - new Vector2(28f, 28f),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
         };
-        _overlayPanel.AddChild(scroll);
+        _overlayPanel.AddChild(_overlayScroll);
+        var scroll = _overlayScroll;
         column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 9);
         scroll.AddChild(column);
@@ -425,7 +486,9 @@ public partial class MainMenuController : Control
             MaxValue = max,
             Step = step,
             Value = Math.Clamp(initial, min, max),
-            CustomMinimumSize = new Vector2(340,24),
+            CustomMinimumSize = new Vector2(
+                ComputeResponsiveSliderWidth(
+                    _overlayPanel?.CustomMinimumSize ?? new Vector2(424f, 580f)), 24f),
             SizeFlagsHorizontal = SizeFlags.ExpandFill
         };
         slider.ValueChanged += value =>
@@ -460,6 +523,7 @@ public partial class MainMenuController : Control
         if (_overlayPanel is not null && GodotObject.IsInstanceValid(_overlayPanel))
             _overlayPanel.QueueFree();
         _overlayPanel = null;
+        _overlayScroll = null;
     }
 
     private void ShowCredits()
@@ -476,5 +540,8 @@ public partial class MainMenuController : Control
     public override void _ExitTree()
     {
         LocaleService.Instance.LanguageChanged -= RefreshText;
+        if (_layoutViewport is not null && GodotObject.IsInstanceValid(_layoutViewport))
+            _layoutViewport.SizeChanged -= OnViewportSizeChanged;
+        _layoutViewport = null;
     }
 }

@@ -800,6 +800,23 @@ public partial class TestRunner : Node
         Check(safeAreaScalesPhysicalPixels,
             "android_safe_area_maps_physical_notch_pixels_to_phone_and_tablet_viewports");
 
+        Vector2 landscapeMenu = UI.MainMenuController.ComputeResponsivePanelSize(
+            new Vector2(800f, 360f), new Vector2(440f, 600f));
+        Vector2 portraitMenu = UI.MainMenuController.ComputeResponsivePanelSize(
+            new Vector2(360f, 800f), new Vector2(440f, 600f));
+        Vector2 tabletMenu = UI.MainMenuController.ComputeResponsivePanelSize(
+            new Vector2(2560f, 1600f), new Vector2(440f, 600f));
+        float narrowSlider = UI.MainMenuController.ComputeResponsiveSliderWidth(
+            landscapeMenu, 340f);
+        bool menusFitEveryViewport =
+            landscapeMenu.X <= 736f && landscapeMenu.Y <= 316.8f &&
+            portraitMenu.X <= 331.2f && portraitMenu.Y <= 704f &&
+            tabletMenu.IsEqualApprox(new Vector2(440f, 600f)) &&
+            narrowSlider <= landscapeMenu.X - 84f &&
+            Math.Abs(narrowSlider - 340f) > .01f;
+        Check(menusFitEveryViewport,
+            "main_menu_settings_panels_and_sliders_fit_landscape_phone_portrait_phone_and_tablet_viewports");
+
         UI.SafeAreaLayoutController? safeAreaLayout =
             factoryRoot.GetNodeOrNull<UI.SafeAreaLayoutController>("SafeAreaLayoutController");
         safeAreaLayout?.RefreshNow();

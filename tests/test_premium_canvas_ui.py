@@ -59,6 +59,18 @@ class PremiumCanvasUiTests(unittest.TestCase):
             self.assertIn(contract, view + controller)
         self.assertIn("PremiumMainMenuCanvasView.IsActive", controller)
 
+    def test_main_menu_and_settings_panels_are_responsive_to_android_viewport(self):
+        source = read("godot/Scripts/UI/MainMenuController.cs")
+        self.assertIn("ComputeResponsivePanelSize", source)
+        self.assertIn("ComputeResponsiveSliderWidth", source)
+        self.assertIn("_layoutViewport.SizeChanged += OnViewportSizeChanged", source)
+        self.assertIn("_layoutViewport.SizeChanged -= OnViewportSizeChanged", source)
+        self.assertIn("_overlayScroll.CustomMinimumSize = panelSize - new Vector2(28f, 28f)", source)
+        self.assertNotIn("CustomMinimumSize = new Vector2(440, 600)", source)
+        self.assertNotIn("CustomMinimumSize = new Vector2(340,24)", source)
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("main_menu_settings_panels_and_sliders_fit_landscape_phone_portrait_phone_and_tablet_viewports", runner)
+
     def test_gameplay_canvas_is_bound_to_live_gameplay_state(self):
         source = read("Assets/EchoesOfTheRift/Runtime/UI/PremiumGameplayCanvasView.cs")
         for contract in (
