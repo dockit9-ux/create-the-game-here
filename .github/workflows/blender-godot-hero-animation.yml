@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/aaa-animation-tree-and-four-tier-mobile-quality
+      - feature/aaa-interiors-five-region-production
     paths:
       - "godot/art/source/generate_eotr_assets.py"
       - ".github/workflows/blender-godot-hero-animation.yml"
@@ -13,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: godot-hero-animation-art
+  group: godot-hero-animation-art-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -25,7 +26,7 @@ jobs:
       - name: Checkout active Android-first branch
         uses: actions/checkout@v4
         with:
-          ref: feature/aaa-animation-tree-and-four-tier-mobile-quality
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - name: Restore Blender 5.2.5 LTS archive cache
@@ -196,6 +197,12 @@ jobs:
               )
               assert all_required_clips.issubset(clips), (hero["name"], clips)
               assert len(clips) >= 44, (hero["name"], len(clips))
+              assert hero.get("armor_detail_count", 0) >= 24, (hero["name"], hero.get("armor_detail_count"))
+              assert len(set(hero.get("armor_detail_parts", []))) == hero["armor_detail_count"], hero["name"]
+              assert hero.get("cloth_detail_count", 0) >= 4, (hero["name"], hero.get("cloth_detail_count"))
+              assert len(set(hero.get("cloth_detail_parts", []))) == hero["cloth_detail_count"], hero["name"]
+              assert hero["vertices"] >= 9000, (hero["name"], hero["vertices"])
+              assert hero["triangles"] >= 18000, (hero["name"], hero["triangles"])
               assert required_upper.issubset(set(hero["upper_body_animation_bones"])), hero["name"]
               assert hero["bones"] >= 33 and hero["deforming_bones"] >= 32, hero["name"]
               rig_bones = set(hero["rig_bones"])
@@ -248,6 +255,6 @@ jobs:
             exit 0
           fi
           git commit -m "art: rebuild Godot hero clips with complete bone keyframes"
-          git fetch origin feature/aaa-animation-tree-and-four-tier-mobile-quality
+          git fetch origin "$GITHUB_REF_NAME"
           git rebase "origin/$GITHUB_REF_NAME"
-          git push origin HEAD:feature/aaa-animation-tree-and-four-tier-mobile-quality
+          git push origin "HEAD:$GITHUB_REF_NAME"

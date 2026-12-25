@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import bmesh
 from mathutils import Vector
 
 
@@ -88,7 +89,7 @@ def weight_to_bone(obj, bone_name):
     return obj
 
 
-def add_sphere(name, location, scale, material, bone=None, segments=20, rings=12):
+def add_sphere(name, location, scale, material, bone=None, segments=24, rings=16):
     bpy.ops.mesh.primitive_uv_sphere_add(
         segments=segments, ring_count=rings, radius=1.0, location=location)
     obj = bpy.context.object
@@ -160,7 +161,7 @@ def add_cylinder(name, start, end, radius, material, radius_top=None, bone=None,
 
 def add_torus(name, location, major_radius, minor_radius, material, bone=None, rotation=None):
     bpy.ops.mesh.primitive_torus_add(
-        major_segments=32, minor_segments=8,
+        major_segments=40, minor_segments=10,
         location=location, major_radius=major_radius, minor_radius=minor_radius)
     obj = bpy.context.object
     obj.name = name
@@ -172,6 +173,95 @@ def add_torus(name, location, major_radius, minor_radius, material, bone=None, r
         polygon.use_smooth = True
     if bone:
         weight_to_bone(obj, bone)
+    return obj
+
+
+
+def add_shield_panel(
+    name, center, width, height, depth, material, bone=None,
+    taper=0.58, crown=0.028, rows=7, columns=7
+):
+    """Create a closed, curved, tapered armour plate with UVs and one rig-bone weight."""
+    if rows < 3 or columns < 3 or min(width, height, depth) <= 0:
+        raise ValueError("Invalid sculpted armour panel dimensions: " + name)
+
+    center = Vector(center)
+    vertices = []
+    point_count = rows * columns
+
+    for side in (-1, 1):
+        for row in range(rows):
+            v = row / (rows - 1)
+            vertical_profile = taper + (1.0 - taper) * (math.sin(math.pi * v) ** 0.72)
+            z = center.z + (v - 0.5) * height
+            for column in range(columns):
+                u = (column / (columns - 1)) * 2.0 - 1.0
+                width_profile = vertical_profile * (1.0 - 0.085 * (u * u))
+                x = center.x + u * width * 0.5 * width_profile
+                dome = crown * (max(0.0, 1.0 - u * u) ** 1.2) * (
+                    max(0.0, math.sin(math.pi * v)) ** 0.72
+                )
+                y = center.y + side * depth * 0.5 - dome * (1.0 if side < 0 else 0.18)
+                vertices.append((x, y, z))
+
+    faces = []
+    for row in range(rows - 1):
+        for column in range(columns - 1):
+            a = row * columns + column
+            b = a + 1
+            d = (row + 1) * columns + column
+            c = d + 1
+            faces.append((a, b, c, d))
+            faces.append((
+                point_count + a,
+                point_count + d,
+                point_count + c,
+                point_count + b,
+            ))
+
+    boundary = list(range(columns))
+    boundary.extend(row * columns + (columns - 1) for row in range(1, rows))
+    boundary.extend((rows - 1) * columns + column
+                    for column in range(columns - 2, -1, -1))
+    boundary.extend(row * columns for row in range(rows - 2, 0, -1))
+    for index, first in enumerate(boundary):
+        second = boundary[(index + 1) % len(boundary)]
+        faces.append((first, second, point_count + second, point_count + first))
+
+    mesh_data = bpy.data.meshes.new(name + "_Mesh")
+    mesh_data.from_pydata(vertices, [], faces)
+    mesh_data.validate(verbose=False)
+
+    bm = bmesh.new()
+    bm.from_mesh(mesh_data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh_data)
+    bm.free()
+    mesh_data.update(calc_edges=True)
+
+    if material:
+        mesh_data.materials.append(material)
+
+    uv_layer = mesh_data.uv_layers.new(name="ArmourDetailUV")
+    for loop in mesh_data.loops:
+        grid_index = loop.vertex_index % point_count
+        row = grid_index // columns
+        column = grid_index % columns
+        uv_layer.data[loop.index].uv = (
+            column / (columns - 1),
+            row / (rows - 1),
+        )
+
+    for polygon in mesh_data.polygons:
+        polygon.use_smooth = True
+
+    obj = bpy.data.objects.new(name, mesh_data)
+    bpy.context.collection.objects.link(obj)
+    if bone:
+        weight_to_bone(obj, bone)
+    obj["eotr_hero_detail_role"] = "curved_tapered_sculpted_armour_panel"
+    obj["eotr_detail_rows"] = rows
+    obj["eotr_detail_columns"] = columns
     return obj
 
 
@@ -918,6 +1008,17 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     aura_mat = make_material(object_name + "_Energy", aura_color, 0.42, 0.2,
                              aura_color, 3.2)
     trim_mat = make_material(object_name + "_Trim", (0.82, 0.66, 0.34, 1), 0.78, 0.25)
+    cloth_color = (
+        base_color[0] * .58 + metal_color[0] * .16,
+        base_color[1] * .58 + metal_color[1] * .16,
+        base_color[2] * .58 + metal_color[2] * .16,
+        1.0,
+    )
+    cloth_mat = make_material(object_name + "_Cloth_Mantle", cloth_color, .025, .91)
+    leather_mat = make_material(object_name + "_Leather", (.035, .026, .021, 1), .08, .86)
+    enamel_mat = make_material(
+        object_name + "_Armour_Enamel", metal_color, .52, .24,
+        aura_color, .32)
     eye_white_mat = make_material(object_name + "_EyeSclera", (0.88, 0.94, 1.0, 1), 0.02, 0.22)
     iris_mat = make_material(object_name + "_EyeIris", aura_color, 0.36, 0.24, aura_color, 0.7)
     pupil_mat = make_material(object_name + "_EyePupil", (0.006, 0.012, 0.022, 1), 0.08, 0.16)
@@ -965,6 +1066,26 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
         cyl(name, start, end, radius, hair_mat, bone, tip_radius, 12)
         hair_piece_names.append(name)
 
+    armor_detail_names = []
+    cloth_detail_names = []
+
+    def plate(name, center, width, height, depth, material, bone,
+              taper=.58, crown=.028):
+        part = add_shield_panel(
+            object_name + "_" + name, center, width, height, depth,
+            material, bone=bone, taper=taper, crown=crown)
+        parts.append(part)
+        armor_detail_names.append(name)
+        return part
+
+    def cloth_panel(name, center, width, height, depth, bone):
+        part = add_shield_panel(
+            object_name + "_" + name, center, width, height, depth,
+            cloth_mat, bone=bone, taper=.68, crown=.014, rows=9, columns=7)
+        parts.append(part)
+        cloth_detail_names.append(name)
+        return part
+
     # Fully modelled humanoid base: connected anatomical volumes and articulated armour.
     sphere("Pelvis", (0, 0, 0.99), (0.23, 0.17, 0.17), body_mat, "Hips")
     sphere("Abdomen", (0, 0, 1.31), (0.25, 0.18, 0.27), body_mat, "Spine")
@@ -974,12 +1095,32 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     sphere("JawGuard", (0, -0.07, 2.06), (0.16, 0.12, 0.075), armour_mat, "Jaw")
     sphere("LeftEar", (-0.183, 0.005, 2.16), (0.035, 0.075, 0.08), dark_mat, "Head")
     sphere("RightEar", (0.183, 0.005, 2.16), (0.035, 0.075, 0.08), dark_mat, "Head")
-    cube("Chestplate", (0, -0.205, 1.66), (0.51, 0.075, 0.35), armour_mat, "Chest", 0.065)
+    plate("Chestplate_Sculpted_Cuirass",
+          (0, -0.205, 1.66), .54, .37, .065, armour_mat, "Chest",
+          taper=.76, crown=.026)
     cube("ChestInset", (0, -0.249, 1.65), (0.25, 0.035, 0.19), dark_mat, "Chest", 0.025)
     sphere("RiftCore", (0, -0.278, 1.65), (0.083, 0.035, 0.083), aura_mat, "Chest")
     torus("CoreRing", (0, -0.282, 1.65), 0.12, 0.014, trim_mat, "Chest", (math.pi / 2, 0, 0))
+    for side, sign in (("L", -1), ("R", 1)):
+        plate("Gorget_Collar_" + side,
+              (sign * .105, -.112, 1.895), .17, .15, .052,
+              trim_mat, "Chest", taper=.50, crown=.018)
+        for segment, z in enumerate((1.73, 1.60)):
+            plate("Chest_Rib_" + side + "_" + str(segment),
+                  (sign * .205, -.168, z), .108, .19, .042,
+                  enamel_mat if segment == 0 else armour_mat,
+                  "Chest", taper=.54, crown=.017)
+    for segment, z in enumerate((1.40, 1.29, 1.19)):
+        plate("Abdominal_Segment_" + str(segment),
+              (0, -.166, z), .285 - segment * .012, .092, .039,
+              dark_mat if segment == 1 else leather_mat,
+              "Spine" if segment < 2 else "Hips", taper=.84, crown=.014)
     cube("Belt", (0, -0.015, 1.07), (0.48, 0.30, 0.095), dark_mat, "Hips", 0.035)
     cube("Buckle", (0, -0.177, 1.08), (0.12, 0.035, 0.11), trim_mat, "Hips", 0.018)
+    for side, sign in (("L", -1), ("R", 1)):
+        plate("Hip_Tasset_Outer_" + side,
+              (sign * .215, -.168, .895), .155, .285, .045,
+              armour_mat, "Hips", taper=.46, crown=.016)
     for sign in (-1, 1):
         cube("HipTasset_" + ("L" if sign < 0 else "R"),
              (sign * 0.205, -0.135, 0.91), (0.15, 0.055, 0.27),
@@ -1084,6 +1225,10 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
                        faceted=True, tilt=sign * 0.22)
     elif form_name == "RiftSovereign":
         for sign in (-1, 1):
+            plate("Sovereign_VoidWingPlate_" + ("L" if sign < 0 else "R"),
+                  (sign * .47, .12, 1.94), .22, .40, .055,
+                  dark_mat, "Chest", taper=.31, crown=.018)
+        for sign in (-1, 1):
             hair_piece("Hair_VoidSpire_" + ("L" if sign < 0 else "R"),
                        (sign * 0.091, 0.028, 2.402),
                        (0.038, 0.044, 0.108), hair_accent_mat,
@@ -1110,6 +1255,12 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
             (0.19, 0.13, 0.15), armour_mat, side + "Shoulder", 2)
         cyl(side + "PauldronRim", (sign * 0.30, -0.005, 1.86),
             (sign * 0.47, -0.005, 1.80), 0.095, trim_mat, side + "Shoulder", 0.055, 10)
+        plate(side + "_Pauldron_CrownShell",
+              (sign * .405, -.142, 1.84), .285, .205, .065,
+              enamel_mat, side + "Shoulder", taper=.44, crown=.023)
+        plate(side + "_Pauldron_OuterWing",
+              (sign * .505, -.105, 1.80), .17, .245, .052,
+              armour_mat, side + "Shoulder", taper=.34, crown=.018)
         cyl(side + "ForearmBracer", (sign * 0.53, -0.005, 1.45),
             (sign * 0.66, -0.005, 1.22), 0.105, armour_mat, side + "LowerArm", 0.065)
         cube(side + "ForearmShell", (sign * 0.595, -0.083, 1.335),
@@ -1118,6 +1269,12 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
             (0.052, 0.018, 0.16), trim_mat, side + "LowerArm", 0.012)
         cyl(side + "WristTrim", (sign * 0.61, -0.005, 1.25),
             (sign * 0.67, -0.005, 1.21), 0.11, trim_mat, side + "LowerArm", 0.09)
+        plate(side + "_Forearm_SculptedShell",
+              (sign * .595, -.098, 1.335), .145, .225, .055,
+              enamel_mat, side + "LowerArm", taper=.62, crown=.018)
+        plate(side + "_Gauntlet_BackPlate",
+              (sign * .715, -.115, 1.185), .135, .105, .044,
+              armour_mat, side + "Hand", taper=.52, crown=.014)
         sphere(side + "GauntletBack", (sign * 0.715, -0.095, 1.185),
                (0.078, 0.028, 0.064), armour_mat, side + "Hand", segments=18, rings=10)
         for finger in range(3):
@@ -1143,6 +1300,12 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
              (0.215, 0.07, 0.23), armour_mat, side + "UpperLeg", 0.042)
         cube(side + "ThighInset", (sign * 0.15, -0.147, 0.79),
              (0.09, 0.018, 0.13), dark_mat, side + "UpperLeg", 0.014)
+        plate(side + "_Thigh_SculptedShell",
+              (sign * .15, -.129, .785), .215, .275, .052,
+              armour_mat, side + "UpperLeg", taper=.60, crown=.020)
+        plate(side + "_Knee_CrownPlate",
+              (sign * .15, -.171, .57), .19, .165, .052,
+              enamel_mat, side + "LowerLeg", taper=.43, crown=.019)
         cube(side + "KneeGuard", (sign * 0.15, -0.09, 0.57),
              (0.19, 0.15, 0.15), armour_mat, side + "LowerLeg", 0.035)
         sphere(side + "KneeSigil", (sign * 0.15, -0.171, 0.58),
@@ -1151,6 +1314,12 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
             (sign * 0.15, -0.015, 0.22), 0.105, armour_mat, side + "LowerLeg", 0.067)
         cube(side + "ShinRidge", (sign * 0.15, -0.104, 0.35),
              (0.052, 0.024, 0.19), trim_mat, side + "LowerLeg", 0.014)
+        plate(side + "_Greave_SculptedShell",
+              (sign * .15, -.095, .355), .155, .28, .05,
+              dark_mat, side + "LowerLeg", taper=.70, crown=.016)
+        plate(side + "_Boot_ToeGuard",
+              (sign * .15, -.272, .16), .185, .12, .048,
+              armour_mat, side + "Foot", taper=.38, crown=.015)
         sphere(side + "AnkleRing", (sign * 0.15, -0.015, 0.205),
                (0.11, 0.095, 0.045), dark_mat, side + "Foot", segments=16, rings=10)
         sphere(side + "Boot", (sign * 0.15, -0.095, 0.13),
@@ -1158,17 +1327,32 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
         cube(side + "BootPlate", (sign * 0.15, -0.22, 0.17),
              (0.20, 0.15, 0.075), armour_mat, side + "Foot", 0.025)
 
+    # Authored cloth drapes sit behind the shoulder line and outer hips.
+    cloth_panel("Shoulder_Drape_L", (-.34, .13, 1.57), .17, .43, .028, "LeftShoulder")
+    cloth_panel("Shoulder_Drape_R", (.34, .13, 1.57), .17, .43, .028, "RightShoulder")
+    cloth_panel("Split_Tabard_L", (-.23, .12, .85), .15, .38, .026, "Hips")
+    cloth_panel("Split_Tabard_R", (.23, .12, .85), .15, .38, .026, "Hips")
+
     # Back-mounted energy rings make the silhouette readable from the gameplay camera.
     torus("BackEnergyRing", (0, 0.20, 1.63), 0.22, 0.025, aura_mat, "Chest", (math.pi / 2, 0, 0))
     sphere("BackCore", (0, 0.22, 1.64), (0.11, 0.055, 0.11), aura_mat, "Chest")
 
     if form_name == "RiftAwakening":
         for sign in (-1, 1):
+            plate("Awakening_RiftChannel_" + ("L" if sign < 0 else "R"),
+                  (sign * .105, -.255, 1.49), .052, .205, .028,
+                  aura_mat, "Chest", taper=.76, crown=.010)
+        for sign in (-1, 1):
             cyl("AwakeningEnergySpine", (sign * 0.28, 0.05, 1.82),
                 (sign * 0.40, 0.05, 2.08), 0.055, aura_mat, "Chest", 0.012, 8)
         torus("AwakeningHalo", (0, 0.04, 2.42), 0.19, 0.022, aura_mat, "Head")
     elif form_name == "WildheartAscension":
         # Root/leaf silhouette and antler crown are geometry, not a colour-only recolour.
+        for sign in (-1, 1):
+            plate("Wildheart_LeafPauldron_" + ("L" if sign < 0 else "R"),
+                  (sign * .43, -.12, 1.89), .17, .23, .048,
+                  aura_mat, "LeftShoulder" if sign < 0 else "RightShoulder",
+                  taper=.28, crown=.016)
         for sign in (-1, 1):
             cyl("WildheartAntler", (sign * 0.09, 0, 2.29),
                 (sign * 0.30, 0.02, 2.62), 0.065, trim_mat, "Head", 0.012, 7)
@@ -1180,6 +1364,9 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
                 torus("RootWrap", (sign * 0.15, 0, 0.34 + ring * 0.09),
                       0.095, 0.018, trim_mat, "LeftLowerLeg" if sign < 0 else "RightLowerLeg")
     elif form_name == "AstralAscendant":
+        plate("Astral_StarChestPlate",
+              (0, -.233, 1.90), .23, .19, .045,
+              trim_mat, "Chest", taper=.30, crown=.014)
         torus("AstralHalo", (0, 0.16, 2.18), 0.37, 0.025, aura_mat, "Head", (math.pi / 2, 0, 0))
         torus("AstralChestOrbit", (0, 0.0, 1.65), 0.36, 0.018, trim_mat, "Chest", (0, math.pi / 2, 0))
         for sign in (-1, 1):
@@ -1356,6 +1543,14 @@ def build_hero_variant(form_name, object_name, base_color, aura_color, metal_col
     rig["eotr_form"] = form_name
     mesh["eotr_skinning"] = "Rigid per-bone weights with full humanoid hierarchy"
     mesh["eotr_vertex_count"] = len(mesh.data.vertices)
+    mesh["eotr_hero_armor_detail_count"] = len(armor_detail_names)
+    mesh["eotr_hero_armor_detail_parts"] = json.dumps(
+        armor_detail_names, separators=(",", ":"))
+    mesh["eotr_hero_cloth_detail_count"] = len(cloth_detail_names)
+    mesh["eotr_hero_cloth_detail_parts"] = json.dumps(
+        cloth_detail_names, separators=(",", ":"))
+    rig["eotr_hero_armor_detail_count"] = len(armor_detail_names)
+    rig["eotr_hero_cloth_detail_count"] = len(cloth_detail_names)
     rig["eotr_weapon_variant_count"] = len(weapon_meshes)
     rig["eotr_weapon_styles"] = json.dumps(
         [item["style"] for item in weapon_specs], separators=(",", ":"))
@@ -1740,6 +1935,12 @@ def main():
                 "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand"
             ],
             "weapon_visuals": weapon_specs,
+            "armor_detail_count": int(mesh.get("eotr_hero_armor_detail_count", 0)),
+            "armor_detail_parts": json.loads(
+                mesh.get("eotr_hero_armor_detail_parts", "[]")),
+            "cloth_detail_count": int(mesh.get("eotr_hero_cloth_detail_count", 0)),
+            "cloth_detail_parts": json.loads(
+                mesh.get("eotr_hero_cloth_detail_parts", "[]")),
             "hair_style": str(rig.get("eotr_hair_style", "")),
             "hair_detail_count": int(rig.get("eotr_hair_detail_count", 0)),
             "hair_detail_parts": json.loads(
