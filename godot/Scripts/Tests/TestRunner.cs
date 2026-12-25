@@ -127,6 +127,22 @@ public partial class TestRunner : Node
         if (activityIssues.Length > 0)
             GD.PushError("[EOTR][WORLD_ACTIVITY] " + string.Join(" | ", activityIssues));
 
+        string[] storyInteriorLocations =
+        [
+            "loc.verdant.rootbound_cavern", "loc.verdant.watchtower",
+            "loc.ember.obsidian_mine", "loc.ember.ashen_forge",
+            "loc.frost.blueglass_cavern", "loc.frost.windward_observatory",
+            "loc.mire.sunken_ferry", "loc.mire.drowned_chapel",
+            "loc.citadel.ashen_archive", "loc.citadel.void_vault",
+            "loc.citadel.outer_ossuary", "loc.citadel.outer_watch",
+            "loc.citadel.throne_hall"
+        ];
+        bool everyStoryInteriorHasAPlayableEncounter = storyInteriorLocations.All(locationId =>
+            RegionalActivityCatalog.All.Any(activity =>
+                activity.LocationId == locationId && activity.Waves.Length >= 2));
+        Check(everyStoryInteriorHasAPlayableEncounter,
+            "all_thirteen_caves_dungeons_and_secret_interiors_are_connected_to_playable_regional_encounters");
+
         bool weatherEventsValid = RegionalActivityCatalog.WeatherEventCount == 5 &&
             RegionalActivityCatalog.Total >= 24 &&
             RegionalActivityCatalog.TotalWaves >= 55 &&
