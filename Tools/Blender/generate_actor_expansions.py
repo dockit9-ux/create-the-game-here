@@ -240,6 +240,140 @@ def create_actor_actions(rig, family, flying=False):
         art.add_action(rig, "Boss_RiftProjectile", [(1,{"Chest":(-12,0,0),"LeftUpperArm":(-30,0,-45),"RightUpperArm":(-30,0,45)}),(10,{"Chest":(8,0,0),"LeftUpperArm":(-65,0,-15),"RightUpperArm":(-65,0,15)}),(18,neutral)])
 
 
+def add_artisan_actor_detail_pass(
+        name, family, archetype, style, height, chest_scale,
+        parts, collection, body, armour, dark, energy, trim, cloth):
+    """Add authored facial, garment and armour detail to all 33 original actor rigs."""
+    eye_white = material(name + "_EyeWhite", (0.88, 0.93, 1.0, 1), .02, .24)
+    pupil = material(name + "_EyePupil", (0.004, 0.008, 0.018, 1), .04, .15)
+    eye_glint = material(name + "_EyeGlint", (1.0, 1.0, 1.0, 1), .0, .12,
+                         (0.72, 0.88, 1.0, 1), .45)
+
+    # The face is built as layered surfaces, not a pair of glowing dots:
+    # socket, sclera, iris, pupil, glint, lids and cheek structure.
+    for side, sign in (("L", -1), ("R", 1)):
+        x = sign * .073
+        z = 2.18 * height
+        sphere(parts, collection, name + "_FaceSocket_" + side,
+               (x, -.158, z), (.041, .018, .032), dark, "Head", 16, 10)
+        sphere(parts, collection, name + "_FaceSclera_" + side,
+               (x, -.174, z), (.028, .015, .021), eye_white, "Head", 16, 10)
+        sphere(parts, collection, name + "_FaceIris_" + side,
+               (x, -.187, z), (.014, .009, .016), energy, "Head", 14, 8)
+        sphere(parts, collection, name + "_FacePupil_" + side,
+               (x, -.194, z), (.006, .005, .009), pupil, "Head", 12, 8)
+        sphere(parts, collection, name + "_FaceGlint_" + side,
+               (x - .005, -.199, z + .006), (.004, .003, .005),
+               eye_glint, "Head", 8, 6)
+        sphere(parts, collection, name + "_UpperLid_" + side,
+               (x, -.184, z + .025), (.035, .012, .009), body, "Head", 12, 8)
+        sphere(parts, collection, name + "_LowerLid_" + side,
+               (x, -.181, z - .024), (.033, .010, .007), trim, "Head", 12, 8)
+        sphere(parts, collection, name + "_CheekBone_" + side,
+               (sign * .112, -.145, 2.09 * height),
+               (.043, .018, .025), armour, "Head", 14, 8)
+        sphere(parts, collection, name + "_TempleStud_" + side,
+               (sign * .155, -.116, 2.22 * height),
+               (.012, .010, .016), trim, "Head", 10, 6)
+
+    cylinder(parts, collection, name + "_NoseBridge",
+             (0, -.151, 2.16 * height), (0, -.190, 2.085 * height),
+             .014, body, "Head", .008, 8)
+    sphere(parts, collection, name + "_NoseTip",
+           (0, -.194, 2.078 * height), (.022, .017, .016), trim, "Head", 12, 8)
+    cylinder(parts, collection, name + "_MouthLine",
+             (-.036, -.176, 2.035 * height), (.036, -.176, 2.035 * height),
+             .005, dark, "Head", .005, 8)
+    sphere(parts, collection, name + "_LowerLip",
+           (0, -.169, 2.020 * height), (.027, .009, .008), body, "Head", 12, 8)
+    for sign in (-1, 1):
+        sphere(parts, collection, name + "_JawHinge_" + str(sign),
+               (sign * .142, -.106, 2.045 * height),
+               (.018, .014, .020), dark, "Head", 10, 6)
+
+    # Chest collar, engraved breastplate channels and rivets are shared across
+    # combatants and citizens so every character has finished material transitions.
+    torus(parts, collection, name + "_ArtisanCollar",
+          (0, 0, 1.865 * height), .124 * chest_scale, .011, trim, "Chest")
+    for sign in (-1, 1):
+        cylinder(parts, collection, name + "_ChestEngraving_" + str(sign),
+                 (sign * .16 * chest_scale, -.255, 1.78 * height),
+                 (sign * .22 * chest_scale, -.232, 1.51 * height),
+                 .012, trim, "Chest", .007, 8)
+        for stud_index, z in enumerate((1.53, 1.76)):
+            sphere(parts, collection, name + "_ChestRivet_" + str(sign) + "_" + str(stud_index),
+                   (sign * .225 * chest_scale, -.260, z * height),
+                   (.012, .008, .012), eye_glint, "Chest", 8, 6)
+
+    # Articulated arm/leg hardware: layered bracer shells, shoulder rivets,
+    # inset thigh strips, knee studs and boot-cap seams follow their own bones.
+    if family in ("enemy", "boss"):
+        for side, sign in (("Left", -1), ("Right", 1)):
+            sphere(parts, collection, name + "_PauldronStud_" + side,
+                   (sign * .43 * chest_scale, -.135, 1.80 * height),
+                   (.018, .012, .018), trim, side + "Shoulder", 10, 6)
+            cube(parts, collection, name + "_ForearmInset_" + side,
+                 (sign * .595 * chest_scale, -.081, 1.34 * height),
+                 (.11, .025, .16 * height), dark, side + "LowerArm", .012)
+            cylinder(parts, collection, name + "_BracerRivet_" + side,
+                     (sign * .54 * chest_scale, -.103, 1.43 * height),
+                     (sign * .65 * chest_scale, -.103, 1.25 * height),
+                     .010, trim, side + "LowerArm", .006, 8)
+            cube(parts, collection, name + "_ThighInlay_" + side,
+                 (sign * .15, -.147, .78 * height),
+                 (.07, .014, .15 * height), trim, side + "UpperLeg", .009)
+            sphere(parts, collection, name + "_KneeRivet_" + side,
+                   (sign * .15, -.166, .58 * height),
+                   (.014, .009, .014), energy, side + "LowerLeg", 8, 6)
+            sphere(parts, collection, name + "_BootStud_" + side,
+                   (sign * .15, -.292, .17 * height),
+                   (.014, .008, .011), trim, side + "Foot", 8, 6)
+    else:
+        # Civilian and merchant craftsmanship: stitched panel seams, buttons,
+        # cuff rings and small role badges replace heavy military armour.
+        for button_index, z in enumerate((1.58, 1.48, 1.38)):
+            sphere(parts, collection, name + "_CoatButton_" + str(button_index),
+                   (0, -.245, z * height), (.011, .008, .011),
+                   trim, "Chest", 8, 6)
+        for side, sign in (("Left", -1), ("Right", 1)):
+            torus(parts, collection, name + "_CuffRing_" + side,
+                  (sign * .625 * chest_scale, -.005, 1.245 * height),
+                  .071, .010, trim, side + "LowerArm")
+            cube(parts, collection, name + "_GarmentSeam_" + side,
+                 (sign * .20, -.183, 1.30 * height),
+                 (.035, .012, .24 * height), dark, "Chest", .008)
+        if style in ("keeper", "watcher", "scribe", "cartographer"):
+            torus(parts, collection, name + "_InsigniaFrame",
+                  (0, -.255, 1.67 * height), .085, .012, trim, "Chest",
+                  (math.pi / 2, 0, 0))
+            sphere(parts, collection, name + "_InsigniaCore",
+                   (0, -.266, 1.67 * height), (.025, .012, .025),
+                   energy, "Chest", 12, 8)
+        elif style in ("herbalist", "weaver", "lantern", "potter"):
+            for sign in (-1, 1):
+                ico(parts, collection, name + "_CraftCharm_" + str(sign),
+                    (sign * .24, -.185, 1.12 * height),
+                    (.035, .018, .055), energy if style != "potter" else trim,
+                    "Hips", 1)
+        for side, sign in (("Left", -1), ("Right", 1)):
+            sphere(parts, collection, name + "_WorkGloveStud_" + side,
+                   (sign * .72 * chest_scale, -.091, 1.18 * height),
+                   (.016, .009, .014), trim, side + "Hand", 8, 6)
+
+    if family == "boss":
+        # Boss epaulette seals and secondary runic plates distinguish the five
+        # encounter silhouettes at medium and long camera distances.
+        for sign in (-1, 1):
+            ico(parts, collection, name + "_BossPauldronSeal_" + str(sign),
+                (sign * .42 * chest_scale, -.18, 1.83 * height),
+                (.055, .025, .075), energy, "LeftShoulder" if sign < 0 else "RightShoulder", 1)
+        for rune_index in range(3):
+            z = 1.43 + rune_index * .13
+            sphere(parts, collection, name + "_BossChestRivet_" + str(rune_index),
+                   ((-1 + rune_index) * .11, -.282, z),
+                   (.018, .008, .018), trim, "Chest", 10, 6)
+
+
 def create_actor_collection_actor(name, family, archetype, palette, style, seed):
     rng = random.Random(seed)
     collection = isolated_collection("EOTR_" + name)
@@ -379,6 +513,10 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
             torus(parts,collection,name+"_SatchelStrap",(0,-.025,1.35*height),.17,.022,trim,"Chest",(0,math.pi/2,0))
         if style in ("blacksmith","potter"):
             cube(parts,collection,name+"_WorkApron",(0,-.22,1.16*height),(.43,.045,.42),cloth,"Hips",.025)
+    add_artisan_actor_detail_pass(
+        name, family, archetype, style, height, chest_scale,
+        parts, collection, body, armour, dark, energy, trim, cloth)
+
     # Combat actors receive visible weapons; civilians carry tools, satchels or lanterns.
     if family not in ("npc", "merchant"):
         cylinder(parts,collection,name+"_WeaponGrip",(.72,-.02,1.18),(.75,-.02,1.38),.032,dark,"RightHand",.03,8)
