@@ -46,6 +46,8 @@ public partial class AudioManager : Node
     [
         "ui_confirm", "ui_back", "sword_light", "sword_heavy", "hit",
         "critical", "dodge", "parry", "ability", "transformation",
+        "transformation_rift_awakening", "transformation_wildheart",
+        "transformation_astral", "transformation_sovereign",
         "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery",
         "dialogue_advance", "dialogue_reveal",
         "weather_clear", "weather_rain", "weather_snow", "weather_blizzard",
@@ -575,13 +577,26 @@ public partial class AudioManager : Node
             SetMusicState("combat", .9f);
     }
 
-    public void BeginTransformationCinematic(float seconds = 7f)
+    public static string ResolveTransformationCue(string formId) =>
+        GameCatalog.NormalizeFormId(formId) switch
+        {
+            "wildheart_ascension" => "transformation_wildheart",
+            "astral_ascendant" => "transformation_astral",
+            "rift_sovereign" => "transformation_sovereign",
+            _ => "transformation_rift_awakening"
+        };
+
+    public void BeginTransformationCinematic(float seconds = 7f) =>
+        BeginTransformationCinematic("rift_awakening", seconds);
+
+    public void BeginTransformationCinematic(string formId, float seconds = 7f)
     {
         if (_scoreState != ScoreState.Transformation)
             _stateBeforeTransformation = _scoreState;
         _transformationRemaining = Math.Max(_transformationRemaining, seconds);
         SetMusicState("transformation", .45f);
-        PlayOneShot("transformation", 1f);
+        PlayOneShot("transformation", .24f);
+        PlayOneShot(ResolveTransformationCue(formId), .96f);
     }
 
     public void EndTransformationCinematic()
@@ -1044,6 +1059,17 @@ public partial class AudioManager : Node
         _cueSamples["parry"] = CreateSweep(.28f, 1580f, 440f, .42f, .32f, .82f);
         _cueSamples["ability"] = CreateSweep(.52f, 240f, 1240f, .54f, .16f, .82f);
         _cueSamples["transformation"] = CreateSweep(1.36f, 58f, 780f, .66f, .24f, 1f);
+        // Each unlocked form has its own short signature cue layered under the
+        // shared transformation score. Frequency and noise envelopes are authored
+        // independently so the four reveals are distinguishable by sound alone.
+        _cueSamples["transformation_rift_awakening"] =
+            CreateSweep(1.42f, 46f, 980f, .76f, .32f, .92f);
+        _cueSamples["transformation_wildheart"] =
+            CreateSweep(1.58f, 72f, 440f, .62f, .56f, .88f);
+        _cueSamples["transformation_astral"] =
+            CreateSweep(1.64f, 880f, 1320f, .72f, .10f, .86f);
+        _cueSamples["transformation_sovereign"] =
+            CreateSweep(1.86f, 32f, 1160f, .84f, .46f, .96f);
         _cueSamples["quest_complete"] = CreateSweep(.62f, 440f, 990f, .34f, .015f, .8f);
         _cueSamples["chest_open"] = CreateSweep(.36f, 390f, 1280f, .22f, .08f, .74f);
         _cueSamples["enemy_death"] = CreateSweep(.27f, 180f, 58f, .3f, .38f, .76f);
