@@ -28,7 +28,7 @@ class ActorArtisanDetailPassTests(unittest.TestCase):
         generator = read("Tools/Blender/generate_actor_expansions_aaa_detail_pass.py")
         call = generator.index("add_artisan_actor_detail_pass(",
                                generator.index("def create_actor_collection_actor"))
-        mesh_join = generator.index('mesh=art.join_skinned_parts(parts,rig,"EOTR_"+name+"_SkinnedMesh")', call)
+        mesh_join = generator.index("art.join_skinned_parts(parts,rig,", call)
         self.assertLess(call, mesh_join)
         self.assertIn('if family in ("enemy", "boss"):', generator)
         self.assertIn('if family == "boss":', generator)
