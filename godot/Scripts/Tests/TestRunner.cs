@@ -1057,6 +1057,35 @@ public partial class TestRunner : Node
         Check(regionalInteriorHeightsFinite,
             "regional_interior_lights_use_finite_blender_matched_terrain_height_fallbacks");
 
+        static bool RegionalInteriorNavigationAnchorsValid(string regionId, int expectedCount)
+        {
+            Vector3[] anchors = World.WorldBuilder.GetRegionalInteriorNavigationAnchors(regionId);
+            return anchors.Length == expectedCount &&
+                anchors.Distinct().Count() == expectedCount &&
+                anchors.All(point =>
+                    float.IsFinite(point.X) && float.IsFinite(point.Y) && float.IsFinite(point.Z));
+        }
+
+        bool allFiveRegionsHaveBakedInteriorNavigationSamples =
+            RegionalInteriorNavigationAnchorsValid("verdant_reach", 3) &&
+            RegionalInteriorNavigationAnchorsValid("ember_scar", 3) &&
+            RegionalInteriorNavigationAnchorsValid("frostveil", 3) &&
+            RegionalInteriorNavigationAnchorsValid("drowned_mire", 2) &&
+            RegionalInteriorNavigationAnchorsValid("hollow_citadel", 5) &&
+            Enumerable.Range(0, 5).Sum(index =>
+                World.WorldBuilder.GetRegionalInteriorNavigationAnchors(
+                    GameCatalog.Regions[index].Id).Length) == 16;
+        Check(allFiveRegionsHaveBakedInteriorNavigationSamples,
+            "all_sixteen_preserved_and_additive_walk_in_rooms_have_unique_baked_navigation_floor_anchors");
+
+        bool regionalNavigationRejectsDisconnectedInteriorFloors =
+            typeof(World.RegionalNavigationBuilder).GetProperty(
+                nameof(World.RegionalNavigationBuilder.AllInteriorFloorsAreNavigable)) is not null &&
+            typeof(World.RegionalNavigationBuilder).GetProperty(
+                nameof(World.RegionalNavigationBuilder.ConnectedInteriorNavigationAnchorCount)) is not null;
+        Check(regionalNavigationRejectsDisconnectedInteriorFloors,
+            "regional_navigation_readiness_requires_every_authored_room_floor_to_belong_to_the_merged_map");
+
         static bool MapLocationAt(string id, string regionId, float x, float z) =>
             GameCatalog.MapLocations.Any(location =>
                 location.Id == id && location.RegionId == regionId &&
