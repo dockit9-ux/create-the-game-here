@@ -188,12 +188,23 @@ public partial class OriginalActorVisual : Node3D
     /// </summary>
     public void ReleaseForSceneTeardown()
     {
+        Node3D? importedRoot = _importedRoot;
         if (_animationPlayer is not null &&
             GodotObject.IsInstanceValid(_animationPlayer))
         {
             _animationPlayer.Stop();
             _animationPlayer.ClearQueue();
             _animationPlayer.ClearCaches();
+        }
+
+        // The imported FBX is a separate child subtree. Queue its root explicitly
+        // before dropping the controller reference so a detached actor cannot leave
+        // its skeleton, BoneAttachment3D nodes, meshes or AnimationPlayer orphaned.
+        if (importedRoot is not null &&
+            GodotObject.IsInstanceValid(importedRoot) &&
+            !importedRoot.IsQueuedForDeletion())
+        {
+            importedRoot.QueueFree();
         }
 
         _clips.Clear();
