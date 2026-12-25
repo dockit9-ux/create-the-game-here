@@ -613,7 +613,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
             "loc.citadel.outer_watch",
         ):
             self.assertIn(point, catalog)
-        self.assertIn('new(-40,.45f,34)', catalog)
+        # Blender X/Y coordinates convert to Godot X/-Z; the mine and
+        # generated interior landmark pins must use the imported mesh origins.
+        self.assertIn('new(-40,.45f,-34)', catalog)
+        self.assertIn('new(38,.45f,-34)', catalog)
+        self.assertIn('new(-39,.45f,-36)', catalog)
+        self.assertIn('new(27.2f,.45f,36)', catalog)
         self.assertIn('new(39,.45f,-36)', catalog)
         self.assertIn("Math.Abs(Math.Abs(x) - 18f) < 1.4f", streamer)
 
