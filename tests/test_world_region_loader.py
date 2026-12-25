@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 
@@ -15,9 +16,12 @@ class WorldRegionLoaderContractTests(unittest.TestCase):
         cls.loader = read("godot/Scripts/World/WorldRegionLoader.cs")
 
     def method(self, name: str, next_name: str) -> str:
-        start = self.loader.index(f"    private void {name}(")
-        end = self.loader.index(f"    private void {next_name}(", start)
-        return self.loader[start:end]
+        match = re.search(rf"(?m)^    private [^\n]+\b{name}\(", self.loader)
+        if match is None:
+            raise AssertionError(f"private method {name} was not found")
+        end_match = re.search(r"(?m)^    private [^\n]+\(", self.loader[match.end():])
+        end = match.end() + end_match.start() if end_match else len(self.loader)
+        return self.loader[match.start():end]
 
     def test_regions_are_requested_asynchronously_and_loaded_only_as_authored_scenes(self):
         begin = self.method("BeginLoad", "CompleteLoad")
