@@ -96,6 +96,8 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         _navigationBuilder?.InteriorNavigationAnchorCount ?? 0;
     public int ConnectedInteriorNavigationAnchorCount =>
         _navigationBuilder?.ConnectedInteriorNavigationAnchorCount ?? 0;
+    public bool AllInteriorFloorsAreNavigable =>
+        _navigationBuilder?.AllInteriorFloorsAreNavigable ?? false;
     public int InteriorLightingCount => GetChildren().OfType<OmniLight3D>()
         .Count(light => light.IsInGroup("world_interior_light"));
     public int InteriorAcousticZoneCount => GetChildren().OfType<Area3D>()
