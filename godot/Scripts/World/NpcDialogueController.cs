@@ -67,8 +67,41 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         }
 
         visual.Play("Idle", restart: true);
+        if (visual.AnimationPlayer is not null)
+            visual.AnimationPlayer.AnimationFinished += OnActorAnimationFinished;
         _actorVisual = visual;
         return true;
+    }
+
+    public static string ResolveDialogueEmotionClip(string? emotion) =>
+        emotion?.Trim().ToLowerInvariant() switch
+        {
+            "anger" or "angry" => "Facial_Anger",
+            "concern" or "concerned" or "fear" or "worried" => "Facial_Concerned",
+            "surprise" or "surprised" or "shock" => "Facial_Surprise",
+            _ => "Talk"
+        };
+
+    private void PlayDialogueEmotion(string? emotion)
+    {
+        if (_actorVisual is null || !GodotObject.IsInstanceValid(_actorVisual) ||
+            !_actorVisual.IsLoaded)
+            return;
+
+        string clip = ResolveDialogueEmotionClip(emotion);
+        if (!_actorVisual.Play(clip, restart: true))
+            _actorVisual.Play("Talk", restart: false);
+    }
+
+    private void OnActorAnimationFinished(StringName animationName)
+    {
+        if (!IsDialogueActive || _actorVisual is null ||
+            !GodotObject.IsInstanceValid(_actorVisual))
+            return;
+
+        string finishedClip = animationName.ToString();
+        if (finishedClip.Contains("Facial_", StringComparison.OrdinalIgnoreCase))
+            _actorVisual.Play("Talk", restart: true);
     }
 
     public override void _Ready()
@@ -579,11 +612,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     public static float CalculateTypewriterDuration(int characterCount) =>
         Mathf.Clamp(Math.Max(0, characterCount) * .022f, .35f, 2.2f);
 
-    private void ShowDialogueLine(string text, bool animate)
+    private void ShowDialogueLine(string text, bool animate, string emotion = "neutral")
     {
         if (_lineLabel is null || !GodotObject.IsInstanceValid(_lineLabel))
             return;
 
+        PlayDialogueEmotion(emotion);
         _dialogueTypingTween?.Kill();
         _dialogueTypingTween = null;
         _dialogueTyping = false;
@@ -672,7 +706,10 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         }
 
         DialogueLine line = lines[Math.Clamp(_lineIndex, 0, lines.Count - 1)];
-        ShowDialogueLine(english ? line.English : line.Arabic, animate: true);
+        ShowDialogueLine(
+            english ? line.English : line.Arabic,
+            animate: true,
+            emotion: line.Emotion);
 
         _nextButton!.Visible = true;
         _nextButton.Text = english ? "Next" : "التالي";
@@ -690,7 +727,10 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             return;
         }
 
-        ShowDialogueLine(english ? node.Line.English : node.Line.Arabic, animate: true);
+        ShowDialogueLine(
+            english ? node.Line.English : node.Line.Arabic,
+            animate: true,
+            emotion: node.Line.Emotion);
         IReadOnlyList<DialogueChoiceDefinition> visibleChoices = node.Choices
             .Where(IsDialogueChoiceAvailable)
             .ToArray();
