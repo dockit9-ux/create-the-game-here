@@ -2955,7 +2955,7 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestOriginalHeroFormVisualSwitching()
     {
-        PackedScene? packed = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
+        PackedScene? packed = LoadUncachedTestScene("res://scenes/actors/player.tscn");
         if (packed is null || !packed.CanInstantiate())
             return false;
 
@@ -3045,6 +3045,15 @@ public partial class TestRunner : Node
         GameState.Instance.Restore(stateSnapshot);
         return originalBaseRigIsActive && everySwitchUsesOneOriginalRig &&
             everyFormHasItsOwnLayeredPbrArmour;
+    }
+
+    private static PackedScene? LoadUncachedTestScene(string path)
+    {
+        // Acceptance fixtures must not populate ResourceLoader's process-wide
+        // deep cache with FBX skins, animation libraries, meshes and materials.
+        // Production scene loading remains unchanged; this helper is test-only.
+        return ResourceLoader.Load<PackedScene>(
+            path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
     }
 
     private static bool HasSingleImportedHero(Node3D visual, string expectedSuffix)
@@ -3318,8 +3327,7 @@ public partial class TestRunner : Node
         {
             // This acceptance sweep visits all 33 authored actor FBXs. Do not
             // populate the process-wide deep cache while validating streamed assets.
-            PackedScene? packed = ResourceLoader.Load<PackedScene>(
-                path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
+            PackedScene? packed = LoadUncachedTestScene(path);
             Node? root = packed?.Instantiate();
             if (root is null)
             {
@@ -3381,7 +3389,7 @@ public partial class TestRunner : Node
                     region.Id, out string artScenePath))
                 return false;
 
-            PackedScene? packed = ResourceLoader.Load<PackedScene>(artScenePath);
+            PackedScene? packed = LoadUncachedTestScene(artScenePath);
             Node? instance = packed?.Instantiate();
             if (instance is not Node3D root)
             {
@@ -3976,8 +3984,7 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestHeroAssetImport(string resourcePath, string uniqueClip)
     {
-        PackedScene? packed = ResourceLoader.Load<PackedScene>(
-            resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
+        PackedScene? packed = LoadUncachedTestScene(resourcePath);
         if (packed is null)
         {
             GD.PushError("Original Blender hero FBX did not import as a PackedScene: " + resourcePath);
@@ -4866,7 +4873,7 @@ public partial class TestRunner : Node
 
     private bool TestPlayerSceneDependencies()
     {
-        PackedScene? packed = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
+        PackedScene? packed = LoadUncachedTestScene("res://scenes/actors/player.tscn");
         if (packed is null)
         {
             GD.PushError("Original player gameplay scene did not load.");
@@ -4905,7 +4912,7 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestOriginalEnvironmentShaderImport(string resourcePath)
     {
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        PackedScene? packed = LoadUncachedTestScene(resourcePath);
         if (packed is null)
             return false;
 
@@ -4970,7 +4977,7 @@ public partial class TestRunner : Node
         foreach ((string id, string shortName, int expectedMinimum) in regions)
         {
             string path = $"res://art/regions_aaa/{id}/EOTR_{shortName}_AAA_TerrainCollision.fbx";
-            PackedScene? packed = GD.Load<PackedScene>(path);
+            PackedScene? packed = LoadUncachedTestScene(path);
             if (packed is null)
             {
                 GD.PushError($"[EOTR][REGION_COLLISION] {id} collider did not import: {path}");
@@ -5027,7 +5034,7 @@ public partial class TestRunner : Node
     {
         const string path =
             "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_TerrainCollision.fbx";
-        PackedScene? packed = GD.Load<PackedScene>(path);
+        PackedScene? packed = LoadUncachedTestScene(path);
         if (packed is null)
         {
             GD.PushError("Drowned Mire terrain/settlement collider did not import as a PackedScene.");
@@ -5069,7 +5076,7 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestStaticModelImport(string resourcePath)
     {
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        PackedScene? packed = LoadUncachedTestScene(resourcePath);
         if (packed is null)
         {
             GD.PushError("Original Blender environment FBX did not import as a PackedScene: " + resourcePath);
@@ -5425,7 +5432,7 @@ public partial class TestRunner : Node
             quests.StoryChoices = stagedChoices;
             world.CompletedBosses.Remove("boss.rift_sovereign");
 
-            PackedScene? bossScene = ResourceLoader.Load<PackedScene>(
+            PackedScene? bossScene = LoadUncachedTestScene(
                 "res://scenes/actors/boss.tscn");
             if (bossScene is null)
             {
@@ -5699,7 +5706,7 @@ public partial class TestRunner : Node
     private async Task<bool> TestGeneratedRegionArt(
         string path, string regionId, bool streamedLod0Expected = true)
     {
-        PackedScene? packed = GD.Load<PackedScene>(path);
+        PackedScene? packed = LoadUncachedTestScene(path);
         if (packed is null || !packed.CanInstantiate())
         {
             GD.PushError("Source-derived AAA region art scene was not generated: " + path);
@@ -6552,7 +6559,7 @@ public partial class TestRunner : Node
                 return false;
             }
 
-            PackedScene? packed = ResourceLoader.Load<PackedScene>(artScenePath);
+            PackedScene? packed = LoadUncachedTestScene(artScenePath);
             Node? instance = packed?.Instantiate();
             if (instance is not Node3D artRoot)
             {
@@ -7231,7 +7238,7 @@ public partial class TestRunner : Node
             world.PersistentFlags.Remove("campaign.ending.unlocked");
             world.PersistentFlags.Remove("campaign.ending.presented");
 
-            PackedScene? packed = GD.Load<PackedScene>("res://scenes/gameplay.tscn");
+            PackedScene? packed = LoadUncachedTestScene("res://scenes/gameplay.tscn");
             if (packed is null)
             {
                 GD.PushError("[EOTR][VERTICAL_SLICE] Gameplay scene is missing.");
@@ -8009,7 +8016,7 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestCinematicMainMenuScene()
     {
-        PackedScene? packed = GD.Load<PackedScene>("res://scenes/main_menu.tscn");
+        PackedScene? packed = LoadUncachedTestScene("res://scenes/main_menu.tscn");
         if (packed is null)
         {
             GD.PushError("[EOTR][MENU_STAGE] Main menu PackedScene is missing.");
@@ -8128,7 +8135,7 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestOpeningCinematicScene()
     {
-        PackedScene? packed = GD.Load<PackedScene>("res://scenes/opening_cinematic.tscn");
+        PackedScene? packed = LoadUncachedTestScene("res://scenes/opening_cinematic.tscn");
         if (packed is null)
         {
             GD.PushError("[EOTR][OPENING] Opening cinematic PackedScene is missing.");
