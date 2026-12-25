@@ -82,6 +82,7 @@ def main():
                 emission=(1, .12, .015, 1), emission_strength=2.2)
             accent = region_art.pbr_material(interior_id + "_Copper", (.56, .24, .085, 1), .74, .32)
             glass = region_art.pbr_material(interior_id + "_SmokedGlass", (.16, .24, .26, .55), .18, .18)
+            inlay = region_art.pbr_material(interior_id + "_OxidizedCopper", (.27, .115, .052, 1), .48, .42)
             rune = glow
         elif region_id == "frostveil":
             stone = region_art.pbr_material(interior_id + "_BlueIceStone", (.28, .42, .53, 1), .12, .76)
@@ -92,6 +93,7 @@ def main():
                 emission=(.16, .62, 1, 1), emission_strength=2.0)
             accent = region_art.pbr_material(interior_id + "_PaleSilver", (.72, .79, .87, 1), .7, .25)
             glass = region_art.pbr_material(interior_id + "_IceGlass", (.42, .75, .94, .46), .22, .12)
+            inlay = region_art.pbr_material(interior_id + "_GlacialBasalt", (.105, .18, .25, 1), .32, .68)
             rune = glow
         else:
             stone = region_art.pbr_material(interior_id + "_VoidStone", (.12, .105, .18, 1), .28, .78)
@@ -102,6 +104,7 @@ def main():
                 emission=(.42, .06, .92, 1), emission_strength=2.4)
             accent = region_art.pbr_material(interior_id + "_VioletBronze", (.48, .29, .58, 1), .76, .3)
             glass = region_art.pbr_material(interior_id + "_RiftGlass", (.31, .16, .48, .48), .24, .14)
+            inlay = region_art.pbr_material(interior_id + "_PaleBoneInlay", (.36, .31, .45, 1), .14, .72)
             rune = glow
 
         def box(name, lx, ly, z, sx, sy, sz, material, bevel=.025, rotation=(0, 0, 0)):
@@ -156,7 +159,8 @@ def main():
         for board in range(12):
             px = -width * .43 + board * width * .078
             box(interior_id + f"_FloorInlay_{board:02d}", px, 0, .105,
-                width * .058, depth * .91, .024, accent if board % 4 == 0 else stone, .006)
+                width * .058, depth * .91, .024,
+            accent if board % 4 == 0 else (inlay if board % 4 == 1 else stone), .006)
 
         wall_h = height * .70
         wall_z = wall_h * .5
@@ -188,11 +192,18 @@ def main():
         # Side walls have two true openings apiece; the central wall panels remain solid.
         for side in (-1, 1):
             side_x = side * width * .48
-            for segment, (start, end) in enumerate(((-post_y, -post_y * .30),
-                                                     (post_y * .30, post_y))):
-                box(interior_id + f"_SideWall_{side}_{segment}", side_x,
-                    (start + end) * .5, wall_z, .20, end - start, wall_h, wood, .025)
-            for window, py in enumerate((-post_y * .02, post_y * .48)):
+            window_centers = (-post_y * .34, post_y * .34)
+            window_half = .47
+            wall_segments = (
+                (-post_y, window_centers[0] - window_half),
+                (window_centers[0] + window_half, window_centers[1] - window_half),
+                (window_centers[1] + window_half, post_y),
+            )
+            for segment, (start, end) in enumerate(wall_segments):
+                if end - start > .18:
+                    box(interior_id + f"_SideWall_{side}_{segment}", side_x,
+                        (start + end) * .5, wall_z, .20, end - start, wall_h, wood, .025)
+            for window, py in enumerate(window_centers):
                 box(interior_id + f"_SideWindowSill_{side}_{window}", side_x, py,
                     wall_h * .30, .27, .86, .14, accent, .018)
                 box(interior_id + f"_SideWindowHeader_{side}_{window}", side_x, py,
