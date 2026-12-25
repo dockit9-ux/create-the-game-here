@@ -116,6 +116,24 @@ class CampaignEndingTests(unittest.TestCase):
         self.assertIn("AudioManager.Instance?.SetCampaignEndingMusic(ending.Id)", world)
         self.assertIn('CurrentMusicState.StartsWith("ending"', world)
 
+    def test_runtime_exercises_all_four_transformation_cinematics_and_skip_restore(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        director = read("godot/Scripts/Actors/TransformationCinematicDirector.cs")
+        for form in (
+            "rift_awakening",
+            "wildheart_ascension",
+            "astral_ascendant",
+            "rift_sovereign",
+        ):
+            self.assertIn(f'"{form}"', runner)
+            self.assertIn(f'"{form}"', director)
+        self.assertIn("director.Play(", runner)
+        self.assertIn("director.Skip()", runner)
+        self.assertIn("pivot.Rotation.IsEqualApprox(originalRotation)", runner)
+        self.assertIn("Mathf.IsEqualApprox(camera.Fov, originalFov)", runner)
+        self.assertIn("effectRemoved", runner)
+        self.assertIn("four_transformation_cinematics_play_skip_and_restore_camera_and_effect_state", runner)
+
     def test_campaign_endings_select_three_distinct_procedural_music_motifs(self):
         audio = read("godot/Scripts/Systems/AudioManager.cs")
         world = read("godot/Scripts/Systems/WorldService.cs")

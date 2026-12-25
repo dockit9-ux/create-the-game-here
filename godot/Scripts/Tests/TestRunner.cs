@@ -355,6 +355,8 @@ public partial class TestRunner : Node
 
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
+        Check(await TestTransformationCinematicPlaySkipRestoration(),
+            "four_transformation_cinematics_play_skip_and_restore_camera_and_effect_state");
         AudioManager? audioManager = AudioManager.Instance;
         Check(audioManager is not null &&
             audioManager.HasProceduralAudio &&
@@ -2814,6 +2816,88 @@ public partial class TestRunner : Node
         root.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return everyEndingBuildsAndRefreshes && restoredBaseline;
+    }
+
+    private async Task<bool> TestTransformationCinematicPlaySkipRestoration()
+    {
+        const string[] forms =
+        [
+            "rift_awakening",
+            "wildheart_ascension",
+            "astral_ascendant",
+            "rift_sovereign"
+        ];
+        var root = new Node3D { Name = "TransformationCinematicRuntimeAcceptanceRoot" };
+        AddChild(root);
+
+        bool everyFormRestores = true;
+        foreach (string form in forms)
+        {
+            var director = new TransformationCinematicDirector
+            {
+                Name = "TransformationDirector_" + form
+            };
+            var pivot = new Node3D
+            {
+                Name = "CameraPivot_" + form,
+                Rotation = new Vector3(.12f, -.28f, .08f)
+            };
+            var camera = new Camera3D
+            {
+                Name = "CinematicCamera_" + form,
+                Fov = 73f
+            };
+            root.AddChild(director);
+            root.AddChild(pivot);
+            pivot.AddChild(camera);
+
+            Vector3 originalRotation = pivot.Rotation;
+            float originalFov = camera.Fov;
+            bool revealed = false;
+            bool finished = false;
+            director.Play(
+                pivot,
+                camera,
+                form,
+                () => revealed = true,
+                () => finished = true);
+
+            Node3D? effect = director.GetChildren().OfType<Node3D>()
+                .FirstOrDefault(child =>
+                    child.Name.ToString().StartsWith(
+                        "TransformationPresentation_", StringComparison.Ordinal));
+            bool effectBuilt = director.IsRunning &&
+                director.ActiveFormId == form &&
+                effect is not null &&
+                effect.GetNodeOrNull<MeshInstance3D>("RiftCore") is not null &&
+                effect.GetNodeOrNull<MeshInstance3D>("PrimaryShockwave")?.Mesh is TorusMesh &&
+                effect.GetNodeOrNull<MeshInstance3D>("SecondaryShockwave")?.Mesh is TorusMesh &&
+                effect.GetNodeOrNull<OmniLight3D>("TransformationAuraLight") is not null &&
+                effect.GetNodeOrNull<GpuParticles3D>("TransformationEnergyParticles") is
+                    GpuParticles3D particles &&
+                particles.Amount == TransformationCinematicDirector.GetProfile(form).ParticleCount;
+
+            director.Skip();
+            bool restoredImmediately = !director.IsRunning &&
+                string.IsNullOrEmpty(director.ActiveFormId) &&
+                finished &&
+                !revealed &&
+                pivot.Rotation.IsEqualApprox(originalRotation) &&
+                Mathf.IsEqualApprox(camera.Fov, originalFov);
+
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            bool effectRemoved = !director.GetChildren().OfType<Node3D>()
+                .Any(child => child.Name.ToString().StartsWith(
+                    "TransformationPresentation_", StringComparison.Ordinal));
+
+            everyFormRestores &= effectBuilt && restoredImmediately && effectRemoved;
+            director.QueueFree();
+            pivot.QueueFree();
+        }
+
+        root.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        return everyFormRestores;
     }
 
     private async Task<bool> TestCombatImpactFeedback()
