@@ -69,5 +69,44 @@ class CampaignEndingTests(unittest.TestCase):
         self.assertIn("campaign_ending_choice_is_persistent_exclusive_and_conflicting_save_flags_fail_closed", runner)
 
 
+    def test_each_of_three_endings_has_five_bilingual_region_responses(self):
+        source = read("godot/Scripts/World/CampaignEndingReactionCatalog.cs")
+        for ending in ("ending.seal_restored", "ending.names_freed", "ending.rift_bound"):
+            self.assertIn(ending, source)
+        for npc in (
+            "npc.mira",
+            "npc.ember.marek",
+            "npc.frost.eira",
+            "npc.mire.salim",
+            "npc.citadel.veyra",
+        ):
+            self.assertIn(npc, source)
+        self.assertIn("Reactions.Count == CampaignEndingCatalog.Count * NpcIds.Count", source)
+        self.assertIn("Reaction.Arabic", source)
+        self.assertIn("Reaction.English", source)
+
+    def test_reactions_resolve_only_from_one_saved_outcome_and_have_unique_seen_flags(self):
+        source = read("godot/Scripts/World/CampaignEndingReactionCatalog.cs")
+        self.assertIn("CampaignEndingCatalog.Resolve(flags)", source)
+        self.assertIn("SeenReactionFlag(npcId, ending.Id)", source)
+        self.assertIn("SetPersistentFlag(", source)
+        self.assertIn("TryGetReaction(", source)
+        self.assertIn("MarkReactionSeen(", source)
+
+    def test_npc_dialogue_prioritizes_one_time_ending_reaction_without_losing_quest_flow(self):
+        source = read("godot/Scripts/World/NpcDialogueController.cs")
+        self.assertIn("CampaignEndingReactionCatalog.TryGetReaction", source)
+        self.assertIn("CampaignEndingReactionCatalog.MarkReactionSeen", source)
+        self.assertIn("if (_campaignEndingReaction is not null)", source)
+        self.assertIn("_campaignEndingReaction = null;", source)
+        self.assertIn("CampaignEndingReactionCatalog", source)
+
+    def test_runtime_smoke_tests_every_ending_reaction_and_save_flag_scope(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("CampaignEndingReactionCatalog.Validate", runner)
+        self.assertIn("CampaignEndingReactionCatalog.RequiredNpcIds", runner)
+        self.assertIn("each_campaign_ending_unlocks_fifteen_bilingual_resident_reactions_once_per_saved_character", runner)
+        self.assertIn("uniqueEndingReactionFlags.Count == 15", runner)
+
 if __name__ == "__main__":
     unittest.main()

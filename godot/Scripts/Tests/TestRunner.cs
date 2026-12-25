@@ -216,6 +216,45 @@ public partial class TestRunner : Node
         Check(endingsResolveIndividually && conflictingEndingsFailClosed,
             "campaign_ending_choice_is_persistent_exclusive_and_conflicting_save_flags_fail_closed");
 
+        bool endingReactionsCatalogValid =
+            CampaignEndingReactionCatalog.Validate(out string[] endingReactionIssues);
+        if (endingReactionIssues.Length > 0)
+            GD.PushError("[EOTR][CAMPAIGN_REACTION] " + string.Join(" | ", endingReactionIssues));
+
+        WorldSnapshot endingReactionWorldBefore = WorldService.Instance.Capture();
+        bool endingReactionsUnlockAndPersist = true;
+        string[] endingReactionNpcIds = CampaignEndingReactionCatalog.RequiredNpcIds.ToArray();
+        HashSet<string> uniqueEndingReactionFlags = new(StringComparer.Ordinal);
+
+        foreach (CampaignEndingDefinition ending in CampaignEndingCatalog.All)
+        {
+            WorldService.Instance.Restore(endingReactionWorldBefore);
+            foreach (CampaignEndingDefinition other in CampaignEndingCatalog.All)
+                WorldService.Instance.SetPersistentFlag(other.PersistentFlag, false);
+            WorldService.Instance.SetPersistentFlag(ending.PersistentFlag, true);
+
+            foreach (string npcId in endingReactionNpcIds)
+            {
+                bool found = CampaignEndingReactionCatalog.TryGetReaction(
+                    npcId, out DialogueLine reaction, out string reactionEndingId);
+                bool localized = found && reactionEndingId == ending.Id &&
+                    !string.IsNullOrWhiteSpace(reaction.Arabic) &&
+                    !string.IsNullOrWhiteSpace(reaction.English);
+                bool flagUnique = uniqueEndingReactionFlags.Add(
+                    CampaignEndingReactionCatalog.SeenReactionFlag(npcId, ending.Id));
+                bool marked = localized &&
+                    CampaignEndingReactionCatalog.MarkReactionSeen(npcId, ending.Id);
+                bool oneTime = marked &&
+                    !CampaignEndingReactionCatalog.TryGetReaction(npcId, out _, out _);
+                endingReactionsUnlockAndPersist &=
+                    localized && flagUnique && marked && oneTime;
+            }
+        }
+        WorldService.Instance.Restore(endingReactionWorldBefore);
+        Check(endingReactionsCatalogValid && endingReactionsUnlockAndPersist &&
+            uniqueEndingReactionFlags.Count == 15,
+            "each_campaign_ending_unlocks_fifteen_bilingual_resident_reactions_once_per_saved_character");
+
         const string dialogueStoryFlag = "test.dialogue.story_flag_roundtrip";
         WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, false);
         WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, true);

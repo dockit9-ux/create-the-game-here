@@ -32,6 +32,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private string _dialogueNodeId = "";
     private bool _usingCompletedQuestDialogue;
     private DialogueLine? _regionalEventReaction;
+    private DialogueLine? _campaignEndingReaction;
     private bool _offeringQuest;
     private bool _showingResult;
     private bool _treeWasPaused;
@@ -213,6 +214,16 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _regionalEventReaction = hasRegionalEventReaction ? eventReaction : null;
         if (hasRegionalEventReaction)
             RegionalNpcReactionCatalog.MarkReactionSeen(npc.Id);
+
+        _campaignEndingReaction = null;
+        if (_regionalEventReaction is null &&
+            CampaignEndingReactionCatalog.TryGetReaction(
+                npc.Id, out DialogueLine campaignReaction, out string endingId))
+        {
+            _campaignEndingReaction = campaignReaction;
+            CampaignEndingReactionCatalog.MarkReactionSeen(npc.Id, endingId);
+        }
+
         _player = player;
         _player.SetDialoguePresentation(true, this);
         _lineIndex = 0;
@@ -227,17 +238,20 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         string questId = GameCatalog.NormalizeQuestId(npc.QuestId);
         _usingCompletedQuestDialogue =
             _regionalEventReaction is null &&
+            _campaignEndingReaction is null &&
             !string.IsNullOrWhiteSpace(npc.QuestId) &&
             QuestService.Instance.CompletedQuests.Contains(questId) &&
             npc.CompletionDialogue.Count > 0;
         // Completed-quest epilogues take priority over the first-encounter graph.
         _dialogueNodeId = _regionalEventReaction is null &&
+            _campaignEndingReaction is null &&
             !_usingCompletedQuestDialogue &&
             npc.DialogueGraph is not null &&
             npc.DialogueGraph.ContainsKey(npc.DialogueEntryNodeId)
                 ? npc.DialogueEntryNodeId
                 : "";
         if (_regionalEventReaction is null &&
+            _campaignEndingReaction is null &&
             !_usingCompletedQuestDialogue && npc.Id == "npc.mira" &&
             WorldService.Instance.HasPersistentFlag("story.mira.trust") &&
             npc.DialogueGraph?.ContainsKey("mira_trusted_return") == true)
@@ -264,6 +278,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             if (_currentNpc is null) return Array.Empty<DialogueLine>();
             if (_regionalEventReaction is not null)
                 return new[] { _regionalEventReaction! };
+            if (_campaignEndingReaction is not null)
+                return new[] { _campaignEndingReaction! };
             if (_usingCompletedQuestDialogue && _currentNpc.CompletionDialogue.Count > 0)
                 return _currentNpc.CompletionDialogue;
             return _currentNpc.Dialogue;
@@ -273,6 +289,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private bool CanOfferQuest()
     {
         if (_regionalEventReaction is not null ||
+            _campaignEndingReaction is not null ||
             _currentNpc is null || string.IsNullOrWhiteSpace(_currentNpc.QuestId))
             return false;
 
@@ -981,6 +998,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _showingResult = false;
         _usingCompletedQuestDialogue = false;
         _regionalEventReaction = null;
+        _campaignEndingReaction = null;
 
         if (ActiveSession == this) ActiveSession = null;
         if (GodotObject.IsInstanceValid(layer)) layer.QueueFree();
