@@ -16,7 +16,7 @@ from pathlib import Path
 
 LIGHT_BAKING = "meshes/light_baking"
 LIGHTMAP_TEXEL_SIZE = "meshes/lightmap_texel_size"
-STATIC_LIGHT_BAKING_VALUE = "1"  # ResourceImporterScene: Static Lightmaps.
+STATIC_LIGHT_BAKING_VALUE = "2"  # ResourceImporterScene: Static Lightmaps.
 ENVIRONMENT_TEXEL_SIZE = "0.40"
 INTERIOR_TEXEL_SIZE = "0.18"
 
