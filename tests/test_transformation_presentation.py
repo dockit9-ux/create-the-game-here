@@ -14,6 +14,24 @@ class TransformationPresentationTests(unittest.TestCase):
         self.assertIn("ActivationAudio => activationAudio", source)
         self.assertIn("DeactivationAudio => deactivationAudio", source)
 
+    def test_each_transformation_uses_a_distinct_original_procedural_activation_cue(self):
+        audio = (ROOT / "godot/Scripts/Systems/AudioManager.cs").read_text(encoding="utf-8")
+        player = (ROOT / "godot/Scripts/Actors/PlayerCharacter.cs").read_text(encoding="utf-8")
+        cue_ids = (
+            "transformation_rift_awakening",
+            "transformation_wildheart",
+            "transformation_astral",
+            "transformation_sovereign",
+        )
+        for cue in cue_ids:
+            self.assertIn(f'"{cue}"', audio)
+            self.assertIn(f'_cueSamples["{cue}"] =', audio)
+        self.assertIn("ResolveTransformationCue(string formId)", audio)
+        self.assertIn('BeginTransformationCinematic(target, 6f)', player)
+        self.assertIn('PlayOneShot("transformation", .24f)', audio)
+        for cue in cue_ids:
+            self.assertIn(f'PlayOneShot(ResolveTransformationCue(formId), .96f)', audio)
+
     def test_activation_and_deactivation_call_the_presentation_hook(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
         self.assertIn("PlayFormPresentation(definition, true)", source)
