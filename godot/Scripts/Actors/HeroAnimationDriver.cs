@@ -1013,6 +1013,87 @@ public partial class HeroAnimationDriver : Node
         return null;
     }
 
+    public bool StopForSceneTeardown()
+    {
+        SetProcess(false);
+        SetPhysicsProcess(false);
+        StopWeaponTrails();
+
+        bool animationTreeStopped = true;
+        if (_animationTree is not null && GodotObject.IsInstanceValid(_animationTree))
+        {
+            _animationTree.Active = false;
+            animationTreeStopped = !_animationTree.Active;
+        }
+
+        bool animationPlayerStopped = true;
+        if (_animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer))
+        {
+            _animationPlayer.Stop();
+            animationPlayerStopped = !_animationPlayer.IsPlaying();
+        }
+
+        if (_footPlacementModifier is not null &&
+            GodotObject.IsInstanceValid(_footPlacementModifier))
+            _footPlacementModifier.Influence = 0f;
+
+        foreach (TwoBoneIK3D modifier in _handIkModifiers.Values)
+            if (GodotObject.IsInstanceValid(modifier))
+                modifier.Influence = 0f;
+
+        if (_hairSpringSimulator is not null &&
+            GodotObject.IsInstanceValid(_hairSpringSimulator))
+            _hairSpringSimulator.ExternalForce = Vector3.Zero;
+
+        _weaponTrailPending = false;
+        _weaponTrailStartDelayRemaining = 0f;
+        _weaponTrailEmitRemaining = 0f;
+        _weaponTrailActiveDuration = 0f;
+        _pendingWeaponTrailStyle = "";
+        _pendingWeaponTrailHeavy = false;
+        _actionLocked = false;
+        _lockedState = "";
+        _upperActionLocked = false;
+        _upperLockedState = "";
+        _locomotion = "Idle";
+        _blendPosition = Vector2.Zero;
+        IsDialoguePresentationActive = false;
+
+        bool trailsStopped = _weaponTrails.Values.All(trail =>
+            !GodotObject.IsInstanceValid(trail) || !trail.Emitting);
+        return animationTreeStopped && animationPlayerStopped &&
+            trailsStopped && !_weaponTrailPending;
+    }
+
+    public override void _ExitTree()
+    {
+        // This is deliberately idempotent: callers may stop playback before a
+        // streamed scene is detached; normal SceneTree exit still enforces it.
+        StopForSceneTeardown();
+
+        _animationTree = null;
+        _animationPlayer = null;
+        _playback = null;
+        _upperPlayback = null;
+        _boundSkeleton = null;
+        _hairSpringSimulator = null;
+        _footPlacementModifier = null;
+        _footTargetsRoot = null;
+        _ikPlayer = null;
+        _facialLookTarget = null;
+        _footIkChains.Clear();
+        _handIkModifiers.Clear();
+        _handIkTargets.Clear();
+        _handIkPoles.Clear();
+        _weaponVisuals.Clear();
+        _weaponTrailAttachments.Clear();
+        _weaponTrails.Clear();
+        _eyeRestRotations.Clear();
+        _eyelidRestRotations.Clear();
+        _clipNames.Clear();
+        _available.Clear();
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (_boundSkeleton is null || !GodotObject.IsInstanceValid(_boundSkeleton))

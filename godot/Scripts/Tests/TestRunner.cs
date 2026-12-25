@@ -4315,6 +4315,15 @@ public partial class TestRunner : Node
                     $"current={animationDriver.CurrentAnimationState}");
                 if (!animationTreeReady)
                     GD.PushError($"AnimationTree/BlendSpace2D acceptance failed for {resourcePath}.");
+
+                bool animationDriverTeardownReady =
+                    animationDriver.StopForSceneTeardown();
+                if (!animationDriverTeardownReady)
+                    GD.PushError($"Hero animation teardown failed before scene release: {resourcePath}.");
+                animationTreeReady &= animationDriverTeardownReady;
+                GD.Print($"[EOTR][ANIMATION_TEARDOWN] {resourcePath}: " +
+                    $"treeStopped={animationDriverTeardownReady}; playerStopped={animationDriver.AnimationPlayer?.IsPlaying() == false}; " +
+                    $"activeTrailCount={FindDescendants<Trail3D>(heroRoot).Count(trail => trail.Emitting)}.");
             }
 
             GD.Print($"[EOTR][FBX] {resourcePath}: skeletons={skeletons.Count}, " +
@@ -4327,7 +4336,29 @@ public partial class TestRunner : Node
         }
         finally
         {
-            model.Free();
+            if (GodotObject.IsInstanceValid(model))
+            {
+                // Stop imported animation resources before detaching their Skeleton3D
+                // tracks. Deferred removal plus a process/physics boundary prevents
+                // AnimationPlayer from resolving NodePaths after its rig has left SceneTree.
+                foreach (AnimationTree tree in FindDescendants<AnimationTree>(model))
+                    if (GodotObject.IsInstanceValid(tree))
+                        tree.Active = false;
+                foreach (AnimationPlayer player in FindDescendants<AnimationPlayer>(model))
+                    if (GodotObject.IsInstanceValid(player))
+                        player.Stop();
+
+                if (model.IsInsideTree())
+                {
+                    model.QueueFree();
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                }
+                else
+                {
+                    model.Free();
+                }
+            }
         }
     }
 
