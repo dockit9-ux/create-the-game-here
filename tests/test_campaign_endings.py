@@ -158,6 +158,23 @@ class CampaignEndingTests(unittest.TestCase):
         self.assertIn("effectRemoved", runner)
         self.assertIn("four_transformation_cinematics_play_skip_and_restore_camera_and_effect_state", runner)
 
+    def test_campaign_endings_play_a_unique_one_shot_only_when_the_choice_is_committed(self):
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        world = read("godot/Scripts/Systems/WorldService.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for ending, cue in (
+            ("ending.seal_restored", "ending_sting_seal"),
+            ("ending.names_freed", "ending_sting_names"),
+            ("ending.rift_bound", "ending_sting_rift"),
+        ):
+            self.assertIn(f'"{ending}" => "{cue}"', audio)
+            self.assertIn(f'_cueSamples["{cue}"]', audio)
+        self.assertIn("PlayCampaignEndingStinger(ending.Id)", world)
+        self.assertIn("RefreshCampaignEndingState(playStinger: value)", world)
+        self.assertIn("private void RefreshCampaignEndingState(bool playStinger = false)", world)
+        self.assertIn("ResolveCampaignEndingCue", runner)
+        self.assertIn("each_campaign_ending_has_a_distinct_original_one_shot_stinger", runner)
+
     def test_campaign_endings_select_three_distinct_procedural_music_motifs(self):
         audio = read("godot/Scripts/Systems/AudioManager.cs")
         world = read("godot/Scripts/Systems/WorldService.cs")

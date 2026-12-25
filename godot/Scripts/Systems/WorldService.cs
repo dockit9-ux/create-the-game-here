@@ -70,7 +70,7 @@ public partial class WorldService : Node
         SaveService.Instance.RequestAutosave();
 
         if (flagId.StartsWith("campaign.ending.", StringComparison.Ordinal))
-            RefreshCampaignEndingState();
+            RefreshCampaignEndingState(playStinger: value);
 
         return true;
     }
@@ -79,7 +79,7 @@ public partial class WorldService : Node
     /// Keeps the live regional environment and adaptive score in sync with the
     /// single saved ending. Called both for new choices and save-slot restoration.
     /// </summary>
-    private void RefreshCampaignEndingState()
+    private void RefreshCampaignEndingState(bool playStinger = false)
     {
         if (!IsInsideTree())
             return;
@@ -98,6 +98,8 @@ public partial class WorldService : Node
         if (ending is not null)
         {
             AudioManager.Instance?.SetCampaignEndingMusic(ending.Id);
+            if (playStinger)
+                AudioManager.Instance?.PlayCampaignEndingStinger(ending.Id);
         }
         else if (AudioManager.Instance is not null &&
             GodotObject.IsInstanceValid(AudioManager.Instance) &&

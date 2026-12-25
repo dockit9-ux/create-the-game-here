@@ -51,6 +51,7 @@ public partial class AudioManager : Node
         "critical", "dodge", "parry", "ability", "transformation",
         "transformation_rift_awakening", "transformation_wildheart",
         "transformation_astral", "transformation_sovereign",
+        "ending_sting_seal", "ending_sting_names", "ending_sting_rift",
         "quest_complete", "chest_open", "enemy_death", "boss_telegraph", "discovery",
         "dialogue_advance", "dialogue_reveal",
         "weather_clear", "weather_rain", "weather_snow", "weather_blizzard",
@@ -600,11 +601,27 @@ public partial class AudioManager : Node
             _ => ""
         };
 
+    public static string ResolveCampaignEndingCue(string endingId) =>
+        endingId switch
+        {
+            "ending.seal_restored" => "ending_sting_seal",
+            "ending.names_freed" => "ending_sting_names",
+            "ending.rift_bound" => "ending_sting_rift",
+            _ => ""
+        };
+
     public void SetCampaignEndingMusic(string endingId)
     {
         string state = ResolveCampaignEndingMusicState(endingId);
         if (!string.IsNullOrEmpty(state))
             SetMusicState(state, 2.8f);
+    }
+
+    /// <summary>Plays the one-time, original synthesized stinger for a newly committed ending.</summary>
+    public bool PlayCampaignEndingStinger(string endingId)
+    {
+        string cue = ResolveCampaignEndingCue(endingId);
+        return !string.IsNullOrEmpty(cue) && PlayOneShot(cue, .92f);
     }
 
     public static string ResolveTransformationCue(string formId) =>
@@ -1146,6 +1163,15 @@ public partial class AudioManager : Node
             CreateSweep(1.64f, 880f, 1320f, .72f, .10f, .86f);
         _cueSamples["transformation_sovereign"] =
             CreateSweep(1.86f, 32f, 1160f, .84f, .46f, .96f);
+        // Distinct original one-shot endings sit above their sustained score motifs:
+        // warm brass-like rise for the restored seal, clear upper harmonics for freed
+        // names, and a low distorted-to-bright arc for the controlled Rift.
+        _cueSamples["ending_sting_seal"] =
+            CreateSweep(1.08f, 196f, 784f, .48f, .035f, .78f);
+        _cueSamples["ending_sting_names"] =
+            CreateSweep(1.24f, 523f, 1174f, .58f, .012f, .66f);
+        _cueSamples["ending_sting_rift"] =
+            CreateSweep(1.18f, 42f, 392f, .74f, .34f, .88f);
         _cueSamples["quest_complete"] = CreateSweep(.62f, 440f, 990f, .34f, .015f, .8f);
         _cueSamples["chest_open"] = CreateSweep(.36f, 390f, 1280f, .22f, .08f, .74f);
         _cueSamples["enemy_death"] = CreateSweep(.27f, 180f, 58f, .3f, .38f, .76f);

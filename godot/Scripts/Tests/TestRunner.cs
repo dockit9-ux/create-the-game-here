@@ -258,6 +258,16 @@ public partial class TestRunner : Node
             endingMusicStates.Distinct(StringComparer.Ordinal).Count() == 3,
             "each_saved_campaign_ending_selects_a_distinct_supported_procedural_score_state");
 
+        string[] endingStingerCues = CampaignEndingCatalog.All
+            .Select(ending => AudioManager.ResolveCampaignEndingCue(ending.Id))
+            .ToArray();
+        Check(endingStingerCues.All(AudioManager.IsSupportedCue) &&
+            endingStingerCues.Distinct(StringComparer.Ordinal).Count() == 3 &&
+            CampaignEndingCatalog.All.All(ending =>
+                AudioManager.ResolveCampaignEndingCue(ending.Id) !=
+                AudioManager.ResolveTransformationCue("rift_awakening")),
+            "each_campaign_ending_has_a_distinct_original_one_shot_stinger");
+
         bool endingReactionsCatalogValid =
             CampaignEndingReactionCatalog.Validate(out string[] endingReactionIssues);
         if (endingReactionIssues.Length > 0)
