@@ -1564,7 +1564,7 @@ public partial class TestRunner : Node
             // inside the SceneTree. QueueFree then lets Godot run orderly exit
             // notifications before the next region is composed.
             foreach (Actors.OriginalActorVisual visual in FindDescendants<Actors.OriginalActorVisual>(populationHost))
-                visual.Stop();
+                visual.ReleaseForSceneTeardown();
             populationHost.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
@@ -2820,9 +2820,11 @@ public partial class TestRunner : Node
         await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
+        int releasedPbrSets = Editor.EotrProceduralPbrTextureFactory.ClearCachedTextureSets();
         long managedMemoryBytes = global::System.GC.GetTotalMemory(false);
         GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
-            $"remaining={GetChildCount()}; managedMemory={managedMemoryBytes} bytes.");
+            $"remaining={GetChildCount()}; pbrTextureSetsReleased={releasedPbrSets}; " +
+            $"managedMemory={managedMemoryBytes} bytes.");
         tree.Quit(_failed == 0 ? 0 : 1);
     }
 
@@ -4943,10 +4945,9 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // Stop animation tracks before the imported skeleton leaves the tree.
-        // QueueFree plus a process frame prevents AnimationPlayer from resolving
-        // node paths after the imported rig has already been detached.
-        visual.Stop();
+        // Clear animation path caches while the imported skeleton is still inside
+        // the tree; detaching first can make AnimationPlayer resolve stale paths.
+        visual.ReleaseForSceneTeardown();
         host.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;

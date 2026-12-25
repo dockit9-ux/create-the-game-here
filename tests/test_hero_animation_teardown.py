@@ -27,6 +27,30 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", source)
         self.assertNotIn("            model.Free();\n        }\n    }\n\n    private bool TestPlayerSceneDependencies()", source)
 
+    def test_original_actor_visual_clears_animation_path_caches_before_tree_detach(self):
+        source = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+        self.assertIn("public void ReleaseForSceneTeardown()", source)
+        self.assertIn("_animationPlayer.ClearCaches()", source)
+        self.assertIn("_animationPlayer.ClearQueue()", source)
+        self.assertIn("_clips.Clear()", source)
+        self.assertIn("public override void _ExitTree()", source)
+        self.assertIn("visual.ReleaseForSceneTeardown()", read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("visual.Stop()", read("godot/Scripts/World/NpcDialogueController.cs"))
+
+    def test_hero_animation_driver_clears_tree_and_player_target_caches_on_exit(self):
+        source = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+        self.assertIn("_animationTree.ClearCaches()", source)
+        self.assertIn("_animationPlayer.ClearCaches()", source)
+        self.assertIn("_animationPlayer.ClearQueue()", source)
+
+    def test_test_runner_releases_editor_pbr_texture_factory_cache_after_scene_cleanup(self):
+        factory = read("godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("public static int ClearCachedTextureSets()", factory)
+        self.assertIn("Cache.Clear()", factory)
+        self.assertIn("EotrProceduralPbrTextureFactory.ClearCachedTextureSets()", runner)
+        self.assertIn("pbrTextureSetsReleased={releasedPbrSets}", runner)
+
 
 if __name__ == "__main__":
     unittest.main()

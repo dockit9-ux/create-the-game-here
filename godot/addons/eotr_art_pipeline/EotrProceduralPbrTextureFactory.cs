@@ -27,6 +27,17 @@ public static class EotrProceduralPbrTextureFactory
 
     public static int CachedSetCount => Cache.Count;
 
+    /// <summary>
+    /// Releases factory-owned references at the end of editor/headless acceptance.
+    /// Materials that still use a texture retain their own resource references.
+    /// </summary>
+    public static int ClearCachedTextureSets()
+    {
+        int released = Cache.Count;
+        Cache.Clear();
+        return released;
+    }
+
     public static ProceduralPbrTextureSet Get(
         string biomeId, string surfaceFamily, int resolution = 512)
     {

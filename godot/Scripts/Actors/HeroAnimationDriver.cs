@@ -1023,6 +1023,7 @@ public partial class HeroAnimationDriver : Node
         if (_animationTree is not null && GodotObject.IsInstanceValid(_animationTree))
         {
             _animationTree.Active = false;
+            _animationTree.ClearCaches();
             animationTreeStopped = !_animationTree.Active;
         }
 
@@ -1030,6 +1031,8 @@ public partial class HeroAnimationDriver : Node
         if (_animationPlayer is not null && GodotObject.IsInstanceValid(_animationPlayer))
         {
             _animationPlayer.Stop();
+            _animationPlayer.ClearQueue();
+            _animationPlayer.ClearCaches();
             animationPlayerStopped = !_animationPlayer.IsPlaying();
         }
 

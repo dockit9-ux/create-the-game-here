@@ -173,8 +173,40 @@ public partial class OriginalActorVisual : Node3D
 
     public void Stop()
     {
-        _animationPlayer?.Stop();
+        if (_animationPlayer is not null &&
+            GodotObject.IsInstanceValid(_animationPlayer))
+        {
+            _animationPlayer.Stop();
+            _animationPlayer.ClearQueue();
+        }
         CurrentClip = "";
+    }
+
+    /// <summary>
+    /// Releases node-path caches and managed references before an imported actor
+    /// leaves the SceneTree. Shared AnimationLibrary resources are not mutated.
+    /// </summary>
+    public void ReleaseForSceneTeardown()
+    {
+        if (_animationPlayer is not null &&
+            GodotObject.IsInstanceValid(_animationPlayer))
+        {
+            _animationPlayer.Stop();
+            _animationPlayer.ClearQueue();
+            _animationPlayer.ClearCaches();
+        }
+
+        _clips.Clear();
+        _meshes = [];
+        _animationPlayer = null;
+        _importedRoot = null;
+        CurrentClip = "";
+        SourceScenePath = "";
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseForSceneTeardown();
     }
 
     private static string CanonicalClipName(string source)
