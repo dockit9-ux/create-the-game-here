@@ -156,8 +156,7 @@ public partial class OriginalActorVisual : Node3D
     /// <summary>Apply a short procedural brow/jaw reaction over the active body clip.</summary>
     public bool SetFacialExpression(string expression, float duration = .96f)
     {
-        if (!string.Equals(expression, "Facial_Anger", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(expression, "Facial_Surprise", StringComparison.OrdinalIgnoreCase))
+        if (!IsSupportedFacialExpression(expression))
             return false;
         if (_faceSkeleton is null ||
             !GodotObject.IsInstanceValid(_faceSkeleton) ||
@@ -202,9 +201,14 @@ public partial class OriginalActorVisual : Node3D
         if (_isTalking)
             _talkElapsed += delta;
 
+        string expression = _activeFacialExpression;
+        bool anger = expression.Equals("Facial_Anger", StringComparison.OrdinalIgnoreCase);
+        bool surprise = expression.Equals("Facial_Surprise", StringComparison.OrdinalIgnoreCase);
+        bool happy = expression.Equals("Facial_Happy", StringComparison.OrdinalIgnoreCase);
+        bool sad = expression.Equals("Facial_Sad", StringComparison.OrdinalIgnoreCase);
+        bool fear = expression.Equals("Facial_Fear", StringComparison.OrdinalIgnoreCase);
+        bool concern = expression.Equals("Facial_Concern", StringComparison.OrdinalIgnoreCase);
         float expressionWeight = 0f;
-        bool anger = string.Equals(
-            _activeFacialExpression, "Facial_Anger", StringComparison.OrdinalIgnoreCase);
         if (!string.IsNullOrEmpty(_activeFacialExpression))
         {
             _facialExpressionElapsed += delta;
@@ -227,22 +231,41 @@ public partial class OriginalActorVisual : Node3D
                     offset = anger
                         ? new Quaternion(Vector3.Forward, left ? .15f : -.15f) *
                           new Quaternion(Vector3.Right, .035f)
-                        : new Quaternion(Vector3.Right, -.14f);
+                        : happy
+                            ? new Quaternion(Vector3.Forward, left ? -.045f : .045f) *
+                              new Quaternion(Vector3.Right, -.055f)
+                            : sad
+                                ? new Quaternion(Vector3.Forward, left ? -.12f : .12f) *
+                                  new Quaternion(Vector3.Right, .075f)
+                                : fear
+                                    ? new Quaternion(Vector3.Right, -.19f) *
+                                      new Quaternion(Vector3.Forward, left ? .06f : -.06f)
+                                    : concern
+                                        ? new Quaternion(Vector3.Forward, left ? .075f : -.075f) *
+                                          new Quaternion(Vector3.Right, .055f)
+                                        : new Quaternion(Vector3.Right, surprise ? -.14f : -.14f);
                 }
                 else
                 {
-                    float reaction = anger ? .035f : .15f;
-                    offset = new Quaternion(Vector3.Right, reaction * expressionWeight);
+                    float reaction = anger ? .035f
+                        : surprise ? .15f
+                        : happy ? .055f
+                        : sad ? .022f
+                        : fear ? .125f
+                        : concern ? .065f
+                        : 0f;
+                    offset = new Quaternion(Vector3.Right, reaction);
                 }
 
+                Quaternion applied = rest.Slerp(rest * offset, expressionWeight);
+                // Speech is deliberately layered after the emotional pose blend.
+                // Talk remains visible even when no transient emotion is active.
                 if (name.Equals("Jaw", StringComparison.OrdinalIgnoreCase) && _isTalking)
                 {
                     float speech = (.5f + .5f * MathF.Sin(_talkElapsed * 13.2f)) * .105f;
-                    Quaternion talkOffset = new(Vector3.Right, speech);
-                    offset *= talkOffset;
+                    applied *= new Quaternion(Vector3.Right, speech);
                 }
-                skeleton.SetBonePoseRotation(
-                    boneIndex, rest.Slerp(rest * offset, expressionWeight));
+                skeleton.SetBonePoseRotation(boneIndex, applied);
             }
         }
 
@@ -284,6 +307,14 @@ public partial class OriginalActorVisual : Node3D
                 skeleton.SetBonePoseRotation(bone, rest);
         }
     }
+
+    private static bool IsSupportedFacialExpression(string value) =>
+        value.Equals("Facial_Anger", StringComparison.OrdinalIgnoreCase) ||
+        value.Equals("Facial_Surprise", StringComparison.OrdinalIgnoreCase) ||
+        value.Equals("Facial_Happy", StringComparison.OrdinalIgnoreCase) ||
+        value.Equals("Facial_Sad", StringComparison.OrdinalIgnoreCase) ||
+        value.Equals("Facial_Fear", StringComparison.OrdinalIgnoreCase) ||
+        value.Equals("Facial_Concern", StringComparison.OrdinalIgnoreCase);
 
     private static float SmoothFaceCurve(float value)
     {
