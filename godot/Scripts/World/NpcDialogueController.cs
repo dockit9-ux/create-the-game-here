@@ -696,7 +696,23 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
                 "really?", "i cannot believe", "danger", "مستحيل", "فجأة",
                 "لا أصدق", "ماذا حدث", "حقاً", "صدمة", "خطر")
                 ? "Facial_Surprise"
-                : null;
+                : ContainsAny(text,
+                    "thank you", "welcome", "hope", "glad", "wonderful", "saved",
+                    "شكراً", "مرحباً", "أمل", "سعيد", "ممتن", "نجوت")
+                    ? "Facial_Happy"
+                    : ContainsAny(text,
+                        "lost", "grief", "miss you", "sorry", "mourning", "dead",
+                        "فقدت", "حزن", "أشتاق", "اشتقت", "أسف", "رحل", "مات")
+                        ? "Facial_Sad"
+                        : ContainsAny(text,
+                            "run", "monster", "terrified", "panic", "hide", "flee",
+                            "اهرب", "وحش", "خائف", "رعب", "اختبئ", "فرّ")
+                            ? "Facial_Fear"
+                            : ContainsAny(text,
+                                "worried", "careful", "please", "be cautious",
+                                "قلق", "انتبه", "احذر", "رجاء", "أرجوك")
+                                ? "Facial_Concern"
+                                : null;
 
         foreach (OriginalActorVisual? visual in new[] { _actorVisual, _portraitVisual })
         {
