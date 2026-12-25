@@ -1,0 +1,53 @@
+from pathlib import Path
+import ast
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ActorFacialAnimationTests(unittest.TestCase):
+    def setUp(self):
+        self.source_path = ROOT / "godot/art/source/generate_actor_expansions.py"
+        self.source = self.source_path.read_text(encoding="utf-8")
+        self.tree = ast.parse(self.source)
+
+    def test_actor_generator_is_syntax_valid_and_reads_the_committed_region_master(self):
+        compile(self.source, str(self.source_path), "exec")
+        self.assertIn("EOTR_Region_Expansion_Source.blend", self.source)
+        self.assertIn("accepted_region_sources", self.source)
+
+    def test_all_actor_families_receive_real_facial_expression_actions(self):
+        self.assertIn('def add_facial_expression_actions(rig):', self.source)
+        self.assertIn('art.add_action(rig, "Facial_Blink"', self.source)
+        self.assertIn('art.add_action(rig, "Facial_Anger"', self.source)
+        self.assertIn('art.add_action(rig, "Facial_Concerned"', self.source)
+        self.assertIn('art.add_action(rig, "Facial_Surprise"', self.source)
+        self.assertIn("add_facial_expression_actions(rig)", self.source)
+
+    def test_idle_cycle_contains_an_authored_blink_and_talk_moves_jaw_and_brows(self):
+        pose = self.source[self.source.index("def pose_idle"):self.source.index("def add_facial_expression_actions")]
+        self.assertIn('"Eyelid_L": (25,0,0)', pose)
+        self.assertIn('"Eyelid_R": (25,0,0)', pose)
+
+        actions = self.source[self.source.index("def create_actor_actions"):self.source.index("def create_actor_collection_actor")]
+        talk = actions[actions.index('art.add_action(rig, "Talk"'):actions.index('art.add_action(rig, "Work"')]
+        self.assertIn('"Jaw":(12,0,0)', talk)
+        self.assertIn('"Brow_L"', talk)
+        self.assertIn('"Brow_R"', talk)
+
+    def test_bosses_receive_a_dedicated_enrage_face_and_attack_performance(self):
+        self.assertIn('art.add_action(rig, "Boss_Enrage"', self.source)
+        self.assertIn('"Jaw":(15,0,0)', self.source)
+        self.assertIn('"Brow_L":(0,0,16)', self.source)
+        self.assertIn('"Brow_R":(0,0,-16)', self.source)
+
+    def test_existing_actor_export_minimums_and_four_actor_families_are_preserved(self):
+        self.assertIn('("riftling", "Riftling"', self.source)
+        self.assertIn('("boss.verdant_guardian", "VerdantGuardian"', self.source)
+        self.assertIn('("npc.mira", "Mira"', self.source)
+        self.assertIn('("merchant.verdant.lina", "Lina"', self.source)
+        self.assertIn('if record["vertices"]<700 or record["triangles"]<1000 or record["bones"]<20:', self.source)
+
+
+if __name__ == "__main__":
+    unittest.main()
