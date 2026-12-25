@@ -2804,9 +2804,25 @@ public partial class TestRunner : Node
     {
         SceneTree tree = GetTree();
         Node[] fixtures = GetChildren().ToArray();
+        int releasedActorVisuals = 0;
         foreach (Node fixture in fixtures)
         {
-            if (GodotObject.IsInstanceValid(fixture) && !fixture.IsQueuedForDeletion())
+            if (!GodotObject.IsInstanceValid(fixture))
+                continue;
+
+            // Tests create imported actors inside different region/activity
+            // fixtures. Release every imported rig before queuing its owner,
+            // rather than relying on each individual test to remember teardown.
+            foreach (Actors.OriginalActorVisual visual in
+                FindDescendants<Actors.OriginalActorVisual>(fixture).ToArray())
+            {
+                if (!GodotObject.IsInstanceValid(visual))
+                    continue;
+                visual.ReleaseForSceneTeardown();
+                releasedActorVisuals++;
+            }
+
+            if (!fixture.IsQueuedForDeletion())
                 fixture.QueueFree();
         }
 
@@ -2823,8 +2839,8 @@ public partial class TestRunner : Node
         int releasedPbrSets = Editor.EotrProceduralPbrTextureFactory.ClearCachedTextureSets();
         long managedMemoryBytes = global::System.GC.GetTotalMemory(false);
         GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
-            $"remaining={GetChildCount()}; pbrTextureSetsReleased={releasedPbrSets}; " +
-            $"managedMemory={managedMemoryBytes} bytes.");
+            $"actorVisualsReleased={releasedActorVisuals}; remaining={GetChildCount()}; " +
+            $"pbrTextureSetsReleased={releasedPbrSets}; managedMemory={managedMemoryBytes} bytes.");
         tree.Quit(_failed == 0 ? 0 : 1);
     }
 

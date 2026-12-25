@@ -57,6 +57,10 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("public static int ClearCachedTextureSets()", factory)
         self.assertIn("Cache.Clear()", factory)
         self.assertIn("EotrProceduralPbrTextureFactory.ClearCachedTextureSets()", runner)
+        self.assertIn("int releasedActorVisuals = 0;", runner)
+        self.assertIn("FindDescendants<Actors.OriginalActorVisual>(fixture).ToArray()", runner)
+        self.assertIn("visual.ReleaseForSceneTeardown();", runner)
+        self.assertIn("actorVisualsReleased={releasedActorVisuals}", runner)
         self.assertIn("pbrTextureSetsReleased={releasedPbrSets}", runner)
 
     def test_enemy_boss_and_merchant_hosts_release_owned_original_visuals_on_exit(self):
