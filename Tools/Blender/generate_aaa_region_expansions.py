@@ -321,6 +321,14 @@ def build_ember_scar(collection, materials, rng):
             f"Ember_Ashwatch_OreStack_{index}",
             (watch_x + ox, watch_y + oy, watch_z + .95),
             (1.1, .85, .75), accent if index == 1 else stone, collection, 2))
+
+    # The lookout is a complete, walk-in watch room rather than an empty facade.
+    # The original roof and four external pillars remain the source architecture.
+    add_stilt_hut_interior(
+        props, "Ember_Ashwatch_Interior",
+        watch_x, watch_y, watch_z + .73,
+        7.0, 5.9, 4.55,
+        dark, metal, stone, lava, collection, variant=1)
     mine_x, mine_y = -40.0, 34.0
     mine_z = terrain_height("ember_scar", mine_x, mine_y, 702)
     props.append(primitive_cube(
@@ -436,9 +444,17 @@ def build_frostveil(collection, materials, rng):
     props.append(primitive_cube(
         "Frostveil_WindwardMonastery_Roof", (mon_x, mon_y, mon_z + 6.3),
         (12.2, 9.2, .55), snow, collection, .08))
+    # A real threshold replaces the closed decorative door slab; the reusable
+    # interior builder authors an open door leaf, jambs and a lit-ready room shell.
     props.append(primitive_cube(
-        "Frostveil_WindwardMonastery_Door", (mon_x, mon_y - 5.82, mon_z + 2.3),
-        (3.2, .16, 4.4), metal, collection, .04))
+        "Frostveil_WindwardMonastery_Threshold",
+        (mon_x, mon_y - 5.78, mon_z + .78),
+        (3.7, .72, .20), metal, collection, .035))
+    add_stilt_hut_interior(
+        props, "Frostveil_WindwardMonastery_Interior",
+        mon_x, mon_y, mon_z + .595,
+        8.7, 7.0, 5.25,
+        deep_ice, metal, snow, crystal, collection, variant=2)
     for index in range(9):
         x = mon_x - 5.4 + index * 1.35
         z = terrain_height("frostveil", x, mon_y - 7.5, 812 + index)
@@ -1003,9 +1019,21 @@ def build_hollow_citadel(collection, materials, rng):
     props.append(primitive_cube(
         "Citadel_OuterOssuary_Lintel", (oss_x, oss_y - 4.5, oss_z + 5.4),
         (13.5, 1.0, .75), basalt, collection, .06))
+    # A proper open entry and furnished crypt replace the previous solid door
+    # decal. The court is the floor; the roof closes the new walk-in interior.
     props.append(primitive_cube(
-        "Citadel_OuterOssuary_SealDoor", (oss_x, oss_y - 5.1, oss_z + 2.5),
-        (4.4, .20, 4.6), rune, collection, .06))
+        "Citadel_OuterOssuary_Threshold",
+        (oss_x, oss_y - 5.02, oss_z + .72),
+        (4.8, .76, .22), metal, collection, .035))
+    add_stilt_hut_interior(
+        props, "Citadel_OuterOssuary_Interior",
+        oss_x, oss_y, oss_z + .575,
+        10.8, 8.5, 4.5,
+        shadow, stone, metal, rune, collection, variant=3)
+    props.append(primitive_cube(
+        "Citadel_OuterOssuary_InteriorRoof",
+        (oss_x, oss_y, oss_z + 5.55),
+        (13.2, 10.5, .45), shadow, collection, .06))
     for index in range(12):
         x = oss_x - 5.5 + (index % 6) * 2.2
         y = oss_y + 1.2 + (index // 6) * 4.0
@@ -1042,6 +1070,16 @@ def build_hollow_citadel(collection, materials, rng):
         "Citadel_OuterWatch_RuneBanner",
         (watch_x, watch_y - 3.8, watch_z + 5.6),
         (3.0, .12, 4.6), rune, collection, .03))
+
+    add_stilt_hut_interior(
+        props, "Citadel_OuterWatch_Interior",
+        watch_x, watch_y, watch_z + .725,
+        5.7, 4.8, 4.0,
+        shadow, stone, metal, rune, collection, variant=4)
+    props.append(primitive_cube(
+        "Citadel_OuterWatch_InteriorRoof",
+        (watch_x, watch_y, watch_z + 4.97),
+        (7.2, 6.0, .42), basalt, collection, .06))
     citadel_ossuary_route = [
         (0.0, -4.0, terrain_height("hollow_citadel", 0.0, -4.0, 1031) + .18),
         (15.0, 10.0, terrain_height("hollow_citadel", 15.0, 10.0, 1032) + .18),
@@ -1264,6 +1302,11 @@ def main():
                 "EmberApproach_",
                 "Ember_Ashwatch_Platform", "Ember_Ashwatch_Pillar",
                 "Ember_Ashwatch_Roof", "Ember_Ashwatch_Route_",
+                "Ember_Ashwatch_Interior_FrontWall_", "Ember_Ashwatch_Interior_SideWall_",
+                "Ember_Ashwatch_Interior_RearWall_", "Ember_Ashwatch_Interior_DoorHeader",
+                "Ember_Ashwatch_Interior_RearWindowSill", "Ember_Ashwatch_Interior_RearWindowLintel",
+                "Ember_Ashwatch_Interior_DoorJamb_", "Ember_Ashwatch_Interior_OpenDoorLeaf",
+                "Ember_Ashwatch_Interior_WindowFrame",
                 "Ember_ObsidianMine_Foundation", "Ember_ObsidianMine_ArchPillar",
                 "Ember_ObsidianMine_Lintel", "Ember_ObsidianMine_DarkEntrance",
                 "Ember_ObsidianMine_Route_",
@@ -1276,7 +1319,16 @@ def main():
                 "Frostveil_WindwardMonastery_Court",
                 "Frostveil_WindwardMonastery_Tower",
                 "Frostveil_WindwardMonastery_Roof",
-                "Frostveil_WindwardMonastery_Door",
+                "Frostveil_WindwardMonastery_Threshold",
+                "Frostveil_WindwardMonastery_Interior_FrontWall_",
+                "Frostveil_WindwardMonastery_Interior_SideWall_",
+                "Frostveil_WindwardMonastery_Interior_RearWall_",
+                "Frostveil_WindwardMonastery_Interior_DoorHeader",
+                "Frostveil_WindwardMonastery_Interior_RearWindowSill",
+                "Frostveil_WindwardMonastery_Interior_RearWindowLintel",
+                "Frostveil_WindwardMonastery_Interior_DoorJamb_",
+                "Frostveil_WindwardMonastery_Interior_OpenDoorLeaf",
+                "Frostveil_WindwardMonastery_Interior_WindowFrame",
                 "Frostveil_Monastery_Route_",
                 "Frostveil_WindwardObservatory_Base",
                 "Frostveil_WindwardObservatory_Deck",
@@ -1308,8 +1360,28 @@ def main():
                 "Citadel_Approach_", "Citadel_Courtyard_Rubble_",
                 "Citadel_OuterOssuary_Court", "Citadel_OuterOssuary_Column_",
                 "Citadel_OuterOssuary_Lintel", "Citadel_OuterOssuary_SealDoor",
+                "Citadel_OuterOssuary_Interior_FrontWall_",
+                "Citadel_OuterOssuary_Interior_SideWall_",
+                "Citadel_OuterOssuary_Interior_RearWall_",
+                "Citadel_OuterOssuary_Interior_DoorHeader",
+                "Citadel_OuterOssuary_Interior_RearWindowSill",
+                "Citadel_OuterOssuary_Interior_RearWindowLintel",
+                "Citadel_OuterOssuary_Interior_DoorJamb_",
+                "Citadel_OuterOssuary_Interior_OpenDoorLeaf",
+                "Citadel_OuterOssuary_Interior_WindowFrame",
+                "Citadel_OuterOssuary_InteriorRoof",
                 "Citadel_OuterOssuary_Grave_", "Citadel_OuterOssuary_Route_",
                 "Citadel_OuterWatch_Foundation", "Citadel_OuterWatch_BrokenPillar",
+                "Citadel_OuterWatch_Interior_FrontWall_",
+                "Citadel_OuterWatch_Interior_SideWall_",
+                "Citadel_OuterWatch_Interior_RearWall_",
+                "Citadel_OuterWatch_Interior_DoorHeader",
+                "Citadel_OuterWatch_Interior_RearWindowSill",
+                "Citadel_OuterWatch_Interior_RearWindowLintel",
+                "Citadel_OuterWatch_Interior_DoorJamb_",
+                "Citadel_OuterWatch_Interior_OpenDoorLeaf",
+                "Citadel_OuterWatch_Interior_WindowFrame",
+                "Citadel_OuterWatch_InteriorRoof",
                 "Citadel_OuterWatch_Route_",
             ),
         }
@@ -1320,10 +1392,10 @@ def main():
             "hollow_citadel": 80,
         }
         collision_scope_by_region = {
-            "ember_scar": "terrain, basalt ribs, obsidian spires, scoria rocks, Ashen Forge, Ashwatch, Obsidian Mine and approach paths",
-            "frostveil": "terrain, glacier peaks, ice arches, pine trunks, altar, Windward Monastery, observatory and paths",
+            "ember_scar": "terrain, basalt ribs, obsidian spires, scoria rocks, Ashen Forge, Ashwatch furnished interior, Obsidian Mine and approach paths",
+            "frostveil": "terrain, glacier peaks, ice arches, pine trunks, altar, furnished Windward Monastery, observatory and paths",
             "drowned_mire": "terrain, six village huts, four landing huts, dock, ferry and boardwalks",
-            "hollow_citadel": "terrain, curtain walls, towers, keep, gate, stairs, Rift Gate anchors, Ossuary, watch-post and paths",
+            "hollow_citadel": "terrain, curtain walls, towers, keep, gate, stairs, Rift Gate anchors, furnished Ossuary and watch-post interiors, and paths",
         }
         collision_exclude_tokens = (
             "Rune", "Crystal", "Energy", "Flame", "PortalSurface",
