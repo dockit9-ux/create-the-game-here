@@ -69,6 +69,17 @@ class LightmapImportProfileTests(unittest.TestCase):
             self.assertTrue(changed)
             self.assertIn("meshes/light_baking=2", sidecar.read_text(encoding="utf-8"))
 
+    def test_hidden_terrain_collision_meshes_are_excluded_from_static_lightmaps(self):
+        importer = self.read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        runner = self.read("godot/Scripts/Tests/TestRunner.cs")
+
+        self.assertIn('mesh.SetMeta("eotr_collision_only", true)', importer)
+        self.assertIn('mesh.Set("gi_mode", 0)', importer)
+        self.assertIn("mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off", importer)
+        self.assertIn("mesh.HasMeta(\"eotr_collision_only\")", runner)
+        self.assertIn("collisionLightBakeErrors == 0", runner)
+        self.assertIn("visibleCollisionMeshErrors == 0", runner)
+
     def test_static_environment_filter_excludes_characters_and_collision_only_meshes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
