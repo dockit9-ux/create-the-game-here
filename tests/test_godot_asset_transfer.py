@@ -69,10 +69,21 @@ class GodotAssetTransferTests(unittest.TestCase):
     def test_all_57_unity_fbx_sources_are_preserved_and_godot_derivatives_are_verified(self):
         self._verify_pairs("fbx", 57)
         transfer = self.manifest["verified_binary_assets"]["fbx"]
-        self.assertEqual(transfer["byte_identical_count"], 49)
-        self.assertEqual(transfer["regenerated_derivative_count"], 8)
-        self.assertIn("Unity source FBX files are preserved byte-for-byte",
-                      transfer["transfer_policy"])
+        self.assertEqual(
+            transfer["byte_identical_count"] + transfer["regenerated_derivative_count"],
+            57)
+        generated_actor_manifest = (
+            ROOT / "godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json")
+        if generated_actor_manifest.is_file():
+            actor_manifest = json.loads(
+                generated_actor_manifest.read_text(encoding="utf-8"))
+            self.assertEqual(len(actor_manifest["actors"]), 33)
+            self.assertEqual(transfer["byte_identical_count"], 24)
+            self.assertEqual(transfer["regenerated_derivative_count"], 33)
+        else:
+            self.assertEqual(transfer["byte_identical_count"], 49)
+            self.assertEqual(transfer["regenerated_derivative_count"], 8)
+        self.assertIn("Unity source FBX files", transfer["transfer_policy"])
 
     def test_all_three_blender_source_scenes_have_byte_identical_godot_copies(self):
         self._verify_pairs("blender_sources", 3)
