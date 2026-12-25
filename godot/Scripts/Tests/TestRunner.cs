@@ -1034,6 +1034,25 @@ public partial class TestRunner : Node
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", 0f, 7f));
         Check(regionalInteriorHeightsFinite,
             "regional_interior_lights_use_finite_blender_matched_terrain_height_fallbacks");
+
+        static bool MapLocationAt(string id, string regionId, float x, float z) =>
+            GameCatalog.MapLocations.Any(location =>
+                location.Id == id && location.RegionId == regionId &&
+                Mathf.IsEqualApprox(location.MarkerPosition.X, x) &&
+                Mathf.IsEqualApprox(location.MarkerPosition.Z, z) &&
+                Mathf.IsEqualApprox(location.TravelPosition.X, x) &&
+                Mathf.IsEqualApprox(location.TravelPosition.Z, z));
+
+        bool regionalInteriorPinsMatchImportedBlenderCoordinates =
+            MapLocationAt("loc.ember.obsidian_mine", "ember_scar", -40f, -34f) &&
+            MapLocationAt("loc.ember.ashwatch_outpost", "ember_scar", 38f, -34f) &&
+            MapLocationAt("loc.frost.windward_monastery", "frostveil", -39f, -36f) &&
+            MapLocationAt("loc.frost.windward_observatory", "frostveil", 27.2f, 36f) &&
+            MapLocationAt("loc.citadel.outer_ossuary", "hollow_citadel", 39f, -36f) &&
+            MapLocationAt("loc.citadel.outer_watch", "hollow_citadel", -40f, 36f) &&
+            MapLocationAt("loc.citadel.throne_hall", "hollow_citadel", 0f, -7f);
+        Check(regionalInteriorPinsMatchImportedBlenderCoordinates,
+            "regional_interior_map_markers_and_travel_targets_match_imported_blender_mesh_origins");
         Check(World.RegionSceneCatalog.TryGetScenePath("verdant_reach", out string verdantScenePath) &&
             verdantScenePath == "res://scenes/regions/verdant_reach.tscn" &&
             ResourceLoader.Exists(verdantScenePath, "PackedScene"),
