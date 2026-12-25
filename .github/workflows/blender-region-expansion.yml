@@ -317,7 +317,7 @@ jobs:
           git add \
             Assets/EchoesOfTheRift/Art/Generated/RegionsAAA \
             Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
-            godot/art/regions_aaa
+            godot/art/regions_aaa \
             godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx \
             godot/art/source/EOTR_WillowhavenElderHall_Manifest.json
 
