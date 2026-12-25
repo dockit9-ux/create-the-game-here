@@ -243,7 +243,7 @@ public partial class OriginalActorVisual : Node3D
                                     : concern
                                         ? new Quaternion(Vector3.Forward, left ? .075f : -.075f) *
                                           new Quaternion(Vector3.Right, .055f)
-                                        : new Quaternion(Vector3.Right, surprise ? -.14f : -.14f);
+                                        : new Quaternion(Vector3.Right, surprise ? -.14f : 0f);
                 }
                 else
                 {
@@ -308,13 +308,14 @@ public partial class OriginalActorVisual : Node3D
         }
     }
 
-    private static bool IsSupportedFacialExpression(string value) =>
-        value.Equals("Facial_Anger", StringComparison.OrdinalIgnoreCase) ||
-        value.Equals("Facial_Surprise", StringComparison.OrdinalIgnoreCase) ||
-        value.Equals("Facial_Happy", StringComparison.OrdinalIgnoreCase) ||
-        value.Equals("Facial_Sad", StringComparison.OrdinalIgnoreCase) ||
-        value.Equals("Facial_Fear", StringComparison.OrdinalIgnoreCase) ||
-        value.Equals("Facial_Concern", StringComparison.OrdinalIgnoreCase);
+    private static bool IsSupportedFacialExpression(string? value) =>
+        !string.IsNullOrWhiteSpace(value) &&
+        (value.Equals("Facial_Anger", StringComparison.OrdinalIgnoreCase) ||
+         value.Equals("Facial_Surprise", StringComparison.OrdinalIgnoreCase) ||
+         value.Equals("Facial_Happy", StringComparison.OrdinalIgnoreCase) ||
+         value.Equals("Facial_Sad", StringComparison.OrdinalIgnoreCase) ||
+         value.Equals("Facial_Fear", StringComparison.OrdinalIgnoreCase) ||
+         value.Equals("Facial_Concern", StringComparison.OrdinalIgnoreCase));
 
     private static float SmoothFaceCurve(float value)
     {
