@@ -90,6 +90,22 @@ class ActorFacialAnimationTests(unittest.TestCase):
         self.assertIn("everyBossHasFaceDrivenPhaseTransitions", runner)
         self.assertIn("every_imported_boss_phase_transition_animates_jaw_and_brows", runner)
 
+    def test_generated_boss_exports_record_phase_face_channels_for_all_five_bosses(self):
+        manifest_path = ROOT / "godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json"
+        self.assertTrue(manifest_path.is_file(), "The generated actor manifest must be committed.")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        bosses = [actor for actor in manifest["actors"] if actor["family"] == "boss"]
+        self.assertEqual(len(bosses), 5)
+        required_channels = {
+            "Boss_Shockwave": {"Jaw", "Brow_L", "Brow_R"},
+            "Boss_RiftProjectile": {"Jaw", "Brow_L", "Brow_R"},
+            "Boss_Enrage": {"Jaw", "Brow_L", "Brow_R"},
+        }
+        for boss in bosses:
+            channels = boss["facial_animation_channels"]
+            for clip, bones in required_channels.items():
+                self.assertTrue(bones.issubset(set(channels[clip])), boss["id"])
+
     def test_bosses_receive_a_dedicated_enrage_face_and_attack_performance(self):
         self.assertIn('art.add_action(rig, "Boss_Enrage"', self.source)
         self.assertIn('"Jaw":(15,0,0)', self.source)
