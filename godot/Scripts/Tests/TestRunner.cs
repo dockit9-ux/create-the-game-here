@@ -1234,15 +1234,18 @@ public partial class TestRunner : Node
 
         bool namedResidentsOccupyTheirWalkInBuildings =
             HasNpcInteriorAnchor("ember_scar", "npc.ember.marek", 38f, -34f) &&
+            HasNpcInteriorAnchor("ember_scar", "npc.ember.baran", 6f, 3f) &&
             HasNpcInteriorAnchor("frostveil", "npc.frost.eira", -39f, -36f) &&
             HasNpcInteriorAnchor("frostveil", "npc.frost.helia", 27.2f, 36f) &&
+            HasNpcInteriorAnchor("drowned_mire", "npc.mire.salim", -40f, 36f) &&
+            HasNpcInteriorAnchor("drowned_mire", "npc.mire.sada", 8f, 16f) &&
             HasNpcInteriorAnchor("hollow_citadel", "npc.citadel.veyra", 39f, -36f) &&
             HasNpcInteriorAnchor("hollow_citadel", "npc.citadel.orin", -40f, 36f) &&
             HasMerchantInteriorAnchor("ember_scar", "merchant.ember.tarek", 38f, -34f) &&
             HasMerchantInteriorAnchor("frostveil", "merchant.frost.edda", 27.2f, 36f) &&
             HasMerchantInteriorAnchor("hollow_citadel", "merchant.citadel.khal", -40f, 36f);
         Check(namedResidentsOccupyTheirWalkInBuildings,
-            "named_residents_and_regional_merchants_are_staged_inside_their_authored_walk_in_interiors");
+            "named_residents_and_regional_merchants_are_staged_inside_their_authored_buildings_caves_and_dungeons");
 
         foreach (RegionDefinition region in GameCatalog.Regions)
         {
