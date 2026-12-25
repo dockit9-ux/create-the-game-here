@@ -3690,7 +3690,9 @@ public partial class TestRunner : Node
                 for (int surfaceIndex = 0; surfaceIndex < source.GetSurfaceCount(); surfaceIndex++)
                 {
                     Godot.Collections.Array arrays = source.SurfaceGetArrays(surfaceIndex);
-                    int format = source is ArrayMesh arrayMesh\n                        ? arrayMesh.SurfaceGetFormat(surfaceIndex)\n                        : -1;
+                    int format = source is ArrayMesh arrayMesh
+                        ? arrayMesh.SurfaceGetFormat(surfaceIndex)
+                        : -1;
                     if (sampleArrayCount < 0)
                     {
                         sampleArrayCount = arrays.Count;
