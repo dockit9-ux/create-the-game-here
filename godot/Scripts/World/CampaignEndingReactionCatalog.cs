@@ -16,14 +16,15 @@ public sealed record CampaignEndingReaction(
 
 public static class CampaignEndingReactionCatalog
 {
-    private static readonly IReadOnlyList<string> NpcIds = Array.AsReadOnly(
-    [
-        "npc.mira",
-        "npc.ember.marek",
-        "npc.frost.eira",
-        "npc.mire.salim",
-        "npc.citadel.veyra"
-    ]);
+    private static readonly IReadOnlyList<string> NpcIds =
+        Array.AsReadOnly(new string[]
+        {
+            "npc.mira",
+            "npc.ember.marek",
+            "npc.frost.eira",
+            "npc.mire.salim",
+            "npc.citadel.veyra"
+        });
 
     private static readonly IReadOnlyList<CampaignEndingReaction> Reactions =
     [
