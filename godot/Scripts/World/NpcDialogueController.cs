@@ -36,6 +36,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private bool _showingResult;
     private bool _treeWasPaused;
     private OriginalActorVisual? _actorVisual;
+    private AnimationPlayer? _actorAnimationPlayer;
     private uint _streamCollisionLayer;
     private uint _streamCollisionMask;
     private Tween? _dialogueTypingTween;
@@ -71,8 +72,9 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         }
 
         visual.Play("Idle", restart: true);
-        if (visual.AnimationPlayer is not null)
-            visual.AnimationPlayer.AnimationFinished += OnActorAnimationFinished;
+        _actorAnimationPlayer = visual.AnimationPlayer;
+        if (_actorAnimationPlayer is not null)
+            _actorAnimationPlayer.AnimationFinished += OnActorAnimationFinished;
         _actorVisual = visual;
         return true;
     }
@@ -994,6 +996,16 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
 
     public override void _ExitTree()
     {
+        // Detach the native AnimationPlayer signal while its source object is still
+        // alive. This avoids leaving a managed delegate subscribed to a child node
+        // as the NPC and imported FBX scene leave the SceneTree.
+        if (_actorAnimationPlayer is not null &&
+            GodotObject.IsInstanceValid(_actorAnimationPlayer))
+        {
+            _actorAnimationPlayer.AnimationFinished -= OnActorAnimationFinished;
+        }
+        _actorAnimationPlayer = null;
+
         if (IsDialogueActive) CloseDialogue();
         if (ActiveSession == this) ActiveSession = null;
     }
