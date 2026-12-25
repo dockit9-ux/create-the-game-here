@@ -15,12 +15,17 @@ public partial class RegionalNavigationBuilder : Node3D
     private int _physicsFramesAfterBake;
     private uint _mapIterationBeforeBake;
     private uint _regionIterationBeforeBake;
+    private Vector3[] _interiorNavigationAnchors = Array.Empty<Vector3>();
 
     public string RegionId { get; private set; } = "";
     public string Failure { get; private set; } = "";
     public bool IsReady { get; private set; }
     public int PolygonCount =>
         _navigationRegion?.NavigationMesh?.GetPolygonCount() ?? 0;
+    public int InteriorNavigationAnchorCount => _interiorNavigationAnchors.Length;
+    public int ConnectedInteriorNavigationAnchorCount { get; private set; }
+    public bool AllInteriorFloorsAreNavigable =>
+        ConnectedInteriorNavigationAnchorCount == InteriorNavigationAnchorCount;
 
     public void Configure(Node3D geometryRoot, string regionId)
     {
@@ -30,7 +35,10 @@ public partial class RegionalNavigationBuilder : Node3D
 
         _geometryRoot = geometryRoot ??
             throw new ArgumentNullException(nameof(geometryRoot));
-        RegionId = string.IsNullOrWhiteSpace(regionId) ? "" : regionId.Trim();
+        RegionId = GameCatalog.NormalizeRegionId(
+            string.IsNullOrWhiteSpace(regionId) ? "" : regionId.Trim());
+        _interiorNavigationAnchors =
+            WorldBuilder.GetRegionalInteriorNavigationAnchors(RegionId);
     }
 
     public override void _Ready()
@@ -138,12 +146,26 @@ public partial class RegionalNavigationBuilder : Node3D
                 mergedMapOwnsSample = sampleIsValid &&
                     mapSampleOwner == region &&
                     mapSample.DistanceTo(regionSample) <= .75f;
+
+                // A region with successful exterior navigation can still have
+                // unwalkable interiors. Query the actual doorway-side floor point
+                // of every Blender-authored room against the merged navigation
+                // map and require the nearest polygon to belong to this region.
+                ConnectedInteriorNavigationAnchorCount = 0;
+                foreach (Vector3 anchor in _interiorNavigationAnchors)
+                {
+                    Vector3 closest = NavigationServer3D.MapGetClosestPoint(map, anchor);
+                    Rid owner = NavigationServer3D.MapGetClosestPointOwner(map, anchor);
+                    if (owner == region && closest.DistanceTo(anchor) <= .28f)
+                        ConnectedInteriorNavigationAnchorCount++;
+                }
             }
         }
 
-        // Non-zero iteration IDs alone do not prove the map has a queryable surface.
-        // Readiness requires a post-bake update and a working query on the merged map.
-        if (mapSynchronized && regionRegistered && mergedMapOwnsSample)
+        // Region readiness includes at least one working exterior navigation
+        // query and every authored interior floor being part of the same map.
+        if (mapSynchronized && regionRegistered && mergedMapOwnsSample &&
+            AllInteriorFloorsAreNavigable)
         {
             IsReady = true;
             SetPhysicsProcess(false);
@@ -151,7 +173,8 @@ public partial class RegionalNavigationBuilder : Node3D
                 $"[EOTR][NAV] Region '{RegionId}' accepted: {PolygonCount} polygons, " +
                 $"map={mapIteration} (before {_mapIterationBeforeBake}), " +
                 $"region={regionIteration} (before {_regionIterationBeforeBake}), " +
-                $"mapOwnsSample={mergedMapOwnsSample}.");
+                $"exteriorMapOwnsSample={mergedMapOwnsSample}, " +
+                $"interiorFloors={ConnectedInteriorNavigationAnchorCount}/{InteriorNavigationAnchorCount}.");
             return;
         }
 
@@ -160,7 +183,8 @@ public partial class RegionalNavigationBuilder : Node3D
                 $"Navigation bake for '{RegionId}' produced {PolygonCount} polygons, but " +
                 $"the merged map did not accept its surface within 120 physics frames. " +
                 $"registered={regionRegistered}, sampleValid={sampleIsValid}, " +
-                $"mapOwnsSample={mergedMapOwnsSample}, ownerMatches={mapSampleOwner == region}, " +
+                $"exteriorMapOwnsSample={mergedMapOwnsSample}, ownerMatches={mapSampleOwner == region}, " +
+                $"interiorFloors={ConnectedInteriorNavigationAnchorCount}/{InteriorNavigationAnchorCount}, " +
                 $"mapIteration={mapIteration}/{_mapIterationBeforeBake}, " +
                 $"regionIteration={regionIteration}/{_regionIterationBeforeBake}, " +
                 $"sample={regionSample}, mapPoint={mapSample}.");
