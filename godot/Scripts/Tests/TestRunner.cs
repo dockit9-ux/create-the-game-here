@@ -948,16 +948,19 @@ public partial class TestRunner : Node
         Check(typeof(World.IWorldRegionScene).IsAssignableFrom(typeof(World.WorldBuilder)),
             "world_builder_implements_authored_region_readiness_contract");
         Check(World.WorldBuilder.GetRegionalInteriorProfileCount("drowned_mire") == 10 &&
-            World.WorldBuilder.GetRegionalInteriorProfileCount("ember_scar") == 1 &&
-            World.WorldBuilder.GetRegionalInteriorProfileCount("frostveil") == 1 &&
-            World.WorldBuilder.GetRegionalInteriorProfileCount("hollow_citadel") == 2 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("ember_scar") == 2 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("frostveil") == 2 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("hollow_citadel") == 3 &&
             World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 0,
-            "regional_interior_audio_light_and_reflection_profiles_match_the_authored_walk_in_room_kits");
+            "regional_interior_audio_light_and_reflection_profiles_match_all_walk_in_room_kits");
         bool regionalInteriorHeightsFinite =
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("ember_scar", 38f, 34f)) &&
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("frostveil", -39f, 36f)) &&
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("drowned_mire", -5f, 9f)) &&
-            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", 39f, 36f));
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", 39f, 36f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("ember_scar", -40f, 34f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("frostveil", 27.2f, -36f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", 0f, 7f));
         Check(regionalInteriorHeightsFinite,
             "regional_interior_lights_use_finite_blender_matched_terrain_height_fallbacks");
         Check(World.RegionSceneCatalog.TryGetScenePath("verdant_reach", out string verdantScenePath) &&

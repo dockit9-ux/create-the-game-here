@@ -32,12 +32,18 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     [
         new("ember_scar", "EOTR_AshwatchInterior", 38f, 34f, .73f,
             7f, 5.9f, 4.55f, .34f, .76f, new Color(1f, .43f, .19f), 1.35f, 9f),
+        new("ember_scar", "EOTR_ObsidianMineInterior", -40f, 34f, .68f,
+            7f, 5.2f, 3.65f, .52f, .84f, new Color(1f, .31f, .12f), 1.4f, 10f),
         new("frostveil", "EOTR_WindwardMonasteryInterior", -39f, 36f, .595f,
             8.7f, 7f, 5.25f, .28f, .72f, new Color(.48f, .76f, 1f), 1.10f, 10f),
+        new("frostveil", "EOTR_ObservatoryShelterInterior", 27.2f, -36f, .64f,
+            7.2f, 5.2f, 3.8f, .32f, .74f, new Color(.52f, .79f, 1f), 1.12f, 9f),
         new("hollow_citadel", "EOTR_OuterOssuaryInterior", 39f, 36f, .575f,
             10.8f, 8.5f, 4.5f, .48f, .84f, new Color(.54f, .34f, 1f), 1.25f, 12f),
         new("hollow_citadel", "EOTR_OuterWatchInterior", -40f, -36f, .725f,
-            5.7f, 4.8f, 4f, .38f, .78f, new Color(.46f, .34f, .88f), .95f, 7f)
+            5.7f, 4.8f, 4f, .38f, .78f, new Color(.46f, .34f, .88f), .95f, 7f),
+        new("hollow_citadel", "EOTR_HollowKeepThroneHall", 0f, 7f, 1.555f,
+            11.6f, 8.8f, 6.25f, .62f, .9f, new Color(.48f, .28f, .91f), 1.4f, 14f)
     ];
 
     private static readonly MireHutProfile[] DrownedMireHutProfiles =

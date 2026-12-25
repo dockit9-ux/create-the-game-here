@@ -153,6 +153,21 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("zone.Position = parent.ToLocal(worldCenter)", audio)
         self.assertIn("interior_reverb_zone_enters_tree_with_local_transform_and_box_volume", runner)
 
+    def test_new_mine_observatory_and_throne_hall_receive_audio_light_and_reflection_profiles(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        for profile in (
+            "EOTR_ObsidianMineInterior",
+            "EOTR_ObservatoryShelterInterior",
+            "EOTR_HollowKeepThroneHall",
+        ):
+            self.assertIn(profile, world_builder)
+        self.assertIn('new("ember_scar", "EOTR_ObsidianMineInterior", -40f, 34f, .68f', world_builder)
+        self.assertIn('new("frostveil", "EOTR_ObservatoryShelterInterior", 27.2f, -36f, .64f', world_builder)
+        self.assertIn('new("hollow_citadel", "EOTR_HollowKeepThroneHall", 0f, 7f, 1.555f', world_builder)
+        self.assertIn("AudioManager.Instance.CreateInteriorReverbZone(", world_builder)
+        self.assertIn("CreateInteriorLight(", world_builder)
+        self.assertIn("CreateInteriorReflectionProbe(", world_builder)
+
     def test_android_occlusion_uses_only_opening_preserving_hut_wall_panels(self):
         world_builder = read("godot/Scripts/World/WorldBuilder.cs")
         project = read("godot/project.godot")
