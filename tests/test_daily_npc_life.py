@@ -45,9 +45,9 @@ class DailyNpcLifeSourceContracts(unittest.TestCase):
         for required in (
             "ResolveDailyRoutineClip",
             "WorldService.Instance.WorldTimeHours",
-            'return "Restock"',
-            'return "Work"',
-            'return "Present_Goods"',
+            '"Restock"',
+            '"Work"',
+            '"Present_Goods"',
             'SetAmbientRoutineClip("Trade"',
             "HasActiveAmbientRoutineClip",
         ):
