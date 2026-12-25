@@ -178,6 +178,31 @@ public static class CampaignProgressionCatalog
             lines.Add(english
                 ? "The five regional seals are restored. The main campaign is complete."
                 : "أُعيدت الأختام الإقليمية الخمسة. اكتملت الحملة الرئيسية.");
+
+            HashSet<string> persistentFlags = WorldService.Instance?.PersistentFlags
+                .Where(flag => flag.Value)
+                .Select(flag => flag.Key)
+                .ToHashSet(StringComparer.Ordinal) ?? new HashSet<string>(StringComparer.Ordinal);
+            CampaignEndingDefinition? ending = CampaignEndingCatalog.Resolve(persistentFlags);
+            if (ending is not null)
+            {
+                lines.Add(english
+                    ? "ENDING  •  " + ending.TitleEnglish
+                    : "النهاية  •  " + ending.TitleArabic);
+                lines.Add(english ? ending.EpilogueEnglish : ending.EpilogueArabic);
+            }
+            else if (CampaignEndingCatalog.HasConflictingEndings(persistentFlags))
+            {
+                lines.Add(english
+                    ? "Conflicting ending records were found. The final outcome needs save-data review."
+                    : "وُجد تعارض بين سجلات النهايات. يحتاج المصير الأخير إلى مراجعة بيانات الحفظ.");
+            }
+            else
+            {
+                lines.Add(english
+                    ? "Final choice unlocked: speak with Orin in the Hollow Citadel."
+                    : "انفتح الاختيار الأخير: تحدث مع أورين في القلعة الجوفاء.");
+            }
         }
         else
         {
