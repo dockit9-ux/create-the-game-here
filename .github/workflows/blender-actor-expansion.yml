@@ -324,11 +324,11 @@ jobs:
               if entry.get("transfer_mode", "byte_identical") == "byte_identical")
           if transfer["regenerated_derivative_count"] != 41:
               raise SystemExit(
-              raise SystemExit(f"Expected 41 total regenerated derivatives, got {transfer['regenerated_derivative_count']}.")
+                  f"Expected 41 total regenerated derivatives, got "
                   f"{transfer['regenerated_derivative_count']}.")
           if transfer["byte_identical_count"] != 16:
               raise SystemExit(
-              raise SystemExit(f"Expected 16 untouched byte-identical FBXs, got {transfer['byte_identical_count']}.")
+                  f"Expected 16 untouched byte-identical FBXs, got "
                   f"{transfer['byte_identical_count']}.")
           transfer["transfer_policy"] = (
               "Unity source FBX files remain byte-for-byte preserved. The 33 actor "
@@ -336,7 +336,7 @@ jobs:
               "are verified independently by size and git blob hash."
           )
           transfer_manifest_path.write_text(
-              json.dumps(transfer_manifest, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(transfer_manifest, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8")
           print(
               "PASS: 33 Godot actor FBXs rehashed; 57 original Unity FBX sources "
