@@ -4322,7 +4322,7 @@ public partial class TestRunner : Node
                     GD.PushError($"Hero animation teardown failed before scene release: {resourcePath}.");
                 animationTreeReady &= animationDriverTeardownReady;
                 GD.Print($"[EOTR][ANIMATION_TEARDOWN] {resourcePath}: " +
-                    $"treeStopped={animationDriverTeardownReady}; playerStopped={animationDriver.AnimationPlayer?.IsPlaying() == false}; " +
+                    $"treeStopped={animationDriverTeardownReady}; playerStopped={FindDescendants<AnimationPlayer>(heroRoot).All(player => !player.IsPlaying())}; " +
                     $"activeTrailCount={FindDescendants<Trail3D>(heroRoot).Count(trail => trail.Emitting)}.");
             }
 
