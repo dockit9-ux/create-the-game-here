@@ -82,7 +82,7 @@ class ActorFacialAnimationTests(unittest.TestCase):
         boss = (ROOT / "godot/Scripts/Actors/BossCharacter.cs").read_text(encoding="utf-8")
         runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
         self.assertIn("HasAnimatedBoneTrack", visual)
-        self.assertIn("TrackGetKeyCount(track) > 0", visual)
+        self.assertIn("TrackGetKeyCount(track) <= 0", visual)
         self.assertIn("HasAnimatedBoneTrack(string clip, string boneName)", enemy)
         self.assertIn("HasFaceDrivenPhaseTransitions", boss)
         self.assertIn('HasAnimatedBoneTrack("Boss_Shockwave", bone)', boss)
