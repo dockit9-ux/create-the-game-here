@@ -880,11 +880,11 @@ public partial class TestRunner : Node
 
         bool[] residentRegionLightmapResults =
         [
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn"),
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn"),
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn"),
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn")
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn", requireCollision: true),
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn", requireCollision: true),
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn", requireCollision: true),
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn", requireCollision: true),
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn", requireCollision: true)
         ];
         Check(residentRegionLightmapResults.Length == 5 &&
             residentRegionLightmapResults.All(result => result),
@@ -3723,7 +3723,7 @@ public partial class TestRunner : Node
         }
     }
 
-    private bool TestStaticLightmapReadiness(string resourcePath)
+    private bool TestStaticLightmapReadiness(string resourcePath, bool requireCollision = false)
     {
         PackedScene? packed = GD.Load<PackedScene>(resourcePath);
         if (packed is null || !packed.CanInstantiate())
@@ -3864,8 +3864,10 @@ public partial class TestRunner : Node
                 }
             }
 
+            bool collisionContractReady = !requireCollision ||
+                (collisionOnlyMeshCount > 0 && taggedCollisionMeshCount > 0);
             bool ready = meshes.Length > collisionOnlyMeshCount && surfaceCount > 0 &&
-                collisionOnlyMeshCount > 0 && taggedCollisionMeshCount > 0 &&
+                collisionContractReady &&
                 invalidUv2SurfaceCount == 0 && missingUv2FormatCount == 0 &&
                 nonStaticMeshCount == 0 && collisionLightBakeErrors == 0 &&
                 visibleCollisionMeshErrors == 0;
