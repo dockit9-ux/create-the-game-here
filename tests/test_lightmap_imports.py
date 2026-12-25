@@ -90,6 +90,28 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("collisionLightBakeErrors == 0", runner)
         self.assertIn("visibleCollisionMeshErrors == 0", runner)
 
+    def test_streamed_art_chunks_require_uv2_but_not_collision_nodes(self):
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
+        helper_start = runner.index("private bool TestStaticLightmapReadiness(")
+        helper_end = runner.index("private bool TestStaticModelImport(", helper_start)
+        helper = runner[helper_start:helper_end]
+
+        self.assertIn("bool requireCollision = false", helper)
+        self.assertIn("bool collisionContractReady = !requireCollision", helper)
+        self.assertIn("collisionContractReady", helper)
+
+        resident_start = runner.index("bool[] residentRegionLightmapResults")
+        resident_end = runner.index("string[] expandedRegionIds", resident_start)
+        resident_calls = runner[resident_start:resident_end]
+        self.assertEqual(resident_calls.count("requireCollision: true"), 5)
+
+        chunks_start = resident_end
+        chunks_end = runner.index("all_sixty_four_streamed_lod0_region_chunks_have_uv2_and_static_gi_meshes", chunks_start)
+        chunks = runner[chunks_start:chunks_end]
+        self.assertIn("TestStaticLightmapReadiness(chunkPath)", chunks)
+        self.assertNotIn("requireCollision: true", chunks)
+
+
     def test_static_environment_filter_excludes_characters_and_collision_only_meshes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
