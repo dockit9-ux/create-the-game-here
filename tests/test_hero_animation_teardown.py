@@ -39,7 +39,7 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("Node? parent = importedRoot.GetParent();", source)
         self.assertIn("parent.RemoveChild(importedRoot);", source)
         self.assertIn("importedRoot.Free();", source)
-        self.assertIn("cannot leave", source)
+        self.assertIn("AnimationPlayers outside the SceneTree", source)
         self.assertIn("visual.ReleaseForSceneTeardown();\n            populationHost.QueueFree();", read("godot/Scripts/Tests/TestRunner.cs"))
         self.assertIn("visual.ReleaseForSceneTeardown();\n        host.QueueFree();", read("godot/Scripts/Tests/TestRunner.cs"))
         self.assertIn("_actorVisual?.ReleaseForSceneTeardown()", read("godot/Scripts/World/NpcDialogueController.cs"))
