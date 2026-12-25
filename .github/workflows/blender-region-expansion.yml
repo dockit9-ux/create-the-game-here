@@ -140,7 +140,8 @@ jobs:
           set -euo pipefail
           REGION_GENERATOR="Tools/Blender/generate_region_expansions.py"
           if [ "$GITHUB_REF_NAME" = "feature/aaa-animation-tree-and-four-tier-mobile-quality" ] || \
-             [ "$GITHUB_REF_NAME" = "feature/aaa-main-campaign-five-region-arc" ]; then
+             [ "$GITHUB_REF_NAME" = "feature/aaa-main-campaign-five-region-arc" ] || \
+             [ "$GITHUB_REF_NAME" = "feature/aaa-interiors-five-region-production" ]; then
             REGION_GENERATOR="Tools/Blender/generate_aaa_region_expansions.py"
           fi
           python3 -m py_compile "$REGION_GENERATOR"
@@ -426,7 +427,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "art: add regional environment kits and seven furnished walk-in interiors"
+          git commit -m "art: add regional environment kits and fifteen furnished story interiors"
           git fetch origin "$GITHUB_REF_NAME"
           git rebase "origin/$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
