@@ -1113,6 +1113,10 @@ public partial class TestRunner : Node
         int vaultLevelBefore = GameState.Instance.Level;
         long vaultExperienceBefore = GameState.Instance.Experience;
         int vaultCurrencyBefore = GameState.Instance.Currency;
+        const string archiveKeyCacheTestId = "cache.test.ashen_archive_vault_seal_key";
+        WorldPersistentState.Instance.OpenedDoorIds.Remove(vaultSealDoorId);
+        WorldPersistentState.Instance.OpenedCacheIds.Remove(archiveKeyCacheTestId);
+        InventoryService.Instance.Items.Remove("item.vault_seal_key");
         WorldService.Instance.DiscoveredLocations.Remove("loc.citadel.ashen_archive");
         WorldService.Instance.DiscoveredLocations.Remove("loc.citadel.void_vault");
         QuestService.Instance.ActiveQuests.Remove(vaultQuestId);
@@ -1121,14 +1125,7 @@ public partial class TestRunner : Node
         bool vaultQuestAccepted = QuestService.Instance.Accept(vaultQuestId);
         QuestService.Instance.AddProgressBySignal("world.resource_gathered.region.citadel.item.rift_shard");
         QuestService.Instance.AddProgressBySignal("world.location_discovered.loc.citadel.ashen_archive");
-        QuestService.Instance.AddProgressBySignal("world.item_acquired.item.vault_seal_key");
         QuestService.Instance.AddProgressBySignal("world.location_discovered.loc.citadel.void_vault");
-        bool vaultQuestWaitsForTheGate = vaultQuestAccepted &&
-            QuestService.Instance.ActiveQuests.TryGetValue(vaultQuestId, out QuestProgress? vaultQuestProgress) &&
-            !vaultQuestProgress.Completed &&
-            vaultQuestProgress.ObjectiveProgress.GetValueOrDefault("citadel.open_vault") == 0;
-        WorldPersistentState.Instance.OpenedDoorIds.Remove(vaultSealDoorId);
-        InventoryService.Instance.Items.Remove("item.vault_seal_key");
         WorldPersistentState.Instance.OpenedDoorIds.Remove(vaultSealDoorId);
         InventoryService.Instance.Items.Remove("item.vault_seal_key");
         var vaultGateRoot = new Node3D { Name = "VaultStoryGateTestRoot" };
@@ -1148,10 +1145,37 @@ public partial class TestRunner : Node
             RegionalInteriorTreasureCacheComposer.GetBonusItemQuantity("EOTR_AshenArchiveInterior") == 1;
         bool nonCitadelHasNoStoryGate =
             RegionalStoryGateComposer.Attach(vaultGateRoot, "verdant_reach") is null;
-        bool sealKeyAdded = InventoryService.Instance.AddItem("item.vault_seal_key", 1);
+        var archiveKeyChestTest = new WorldInteractable
+        {
+            Name = "AshenArchiveSealKeyRewardTest",
+            Kind = WorldInteractable.InteractableKind.Chest,
+            HealingReward = 0f,
+            EnergyReward = 0f
+        };
+        archiveKeyChestTest.ConfigureTreasureCache(
+            archiveKeyCacheTestId, "item.rift_shard", 1, 0,
+            "item.vault_seal_key", 1);
+        archiveKeyChestTest.AddChild(new CollisionShape3D
+        {
+            Name = "ArchiveKeyChestCollision",
+            Shape = new BoxShape3D { Size = new Vector3(1.2f, 1f, 1f) }
+        });
+        AddChild(archiveKeyChestTest);
+        bool archiveKeyCacheOpened = archiveKeyChestTest.CanInteract(null!) &&
+            archiveKeyChestTest.Interact(null!);
+        bool archiveKeyWasClaimed = InventoryService.Instance.Count("item.vault_seal_key") == 1 &&
+            QuestService.Instance.SignalHistory.GetValueOrDefault(
+                "world.item_acquired.item.vault_seal_key") == 1;
+        bool vaultQuestWaitsForTheGate = vaultQuestAccepted &&
+            archiveKeyCacheOpened && archiveKeyWasClaimed &&
+            QuestService.Instance.ActiveQuests.TryGetValue(vaultQuestId, out QuestProgress? vaultQuestProgress) &&
+            !vaultQuestProgress.Completed &&
+            vaultQuestProgress.ObjectiveProgress.GetValueOrDefault("citadel.obtain_seal_key") == 1 &&
+            vaultQuestProgress.ObjectiveProgress.GetValueOrDefault("citadel.open_vault") == 0;
+        archiveKeyChestTest.Free();
         if (vaultGate is not null)
             vaultGate.DoorOpenDuration = .12f;
-        bool gateOpensWithStoryKey = sealKeyAdded && vaultGate is not null &&
+        bool gateOpensWithStoryKey = archiveKeyWasClaimed && vaultGate is not null &&
             vaultGate.CanInteract(null!) && vaultGate.Interact(null!);
         if (gateOpensWithStoryKey)
             await ToSignal(GetTree().CreateTimer(.20), SceneTreeTimer.SignalName.Timeout);
@@ -1184,7 +1208,7 @@ public partial class TestRunner : Node
         GameState.Instance.EmitSignal(GameState.SignalName.StateChanged);
         SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot);
         Check(vaultStartsSealed && archiveChestGrantsSealKey && nonCitadelHasNoStoryGate &&
-            gateOpensWithStoryKey && vaultDoorStateSaved && vaultDoorRestoreIsOpen &&
+            archiveKeyCacheOpened && archiveKeyWasClaimed && vaultQuestWaitsForTheGate && gateOpensWithStoryKey && vaultDoorStateSaved && vaultDoorRestoreIsOpen &&
             citadelQuestCompletesOnlyAfterDoorOpens,
             "ashen_archive_key_opens_the_persistent_vault_gate_and_completes_veyra_quest_only_after_the_door_is_open");
 

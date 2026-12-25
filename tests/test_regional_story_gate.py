@@ -40,6 +40,9 @@ class RegionalStoryGateTests(unittest.TestCase):
         for token in (
             "vaultStartsSealed",
             "archiveChestGrantsSealKey",
+            "archiveKeyCacheOpened",
+            "archiveKeyWasClaimed",
+            "citadel.obtain_seal_key",
             "gateOpensWithStoryKey",
             "vaultDoorStateSaved",
             "vaultDoorRestoreIsOpen",
