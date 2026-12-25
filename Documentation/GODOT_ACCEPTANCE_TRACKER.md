@@ -395,3 +395,18 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 - Release acceptance gate `original_blender_and_asset_integrity` is now recorded as passed with workflow and manifest evidence.
 - Important remaining limitation: headless Godot shutdown still reports 2,557 ObjectDB instances, 1,494 resources, six Jolt shapes, five Jolt bodies and DummyRenderer RID allocations in use at exit. Zero-leak closure is not accepted.
 - Navigation across the five regions, final LightmapGI bake/visual approval, final base hero/transform models, complete cinematic/audio delivery, full playthrough, Arabic shaping on hardware, Realme X2 Pro performance/thermal/battery, device acceptance and final Android packaging remain open. `release_ready` remains `false`.
+
+
+## Latest verified production delta — imported Willowhaven, hero armour, secret endings (2026-12-25)
+
+- Active validation head: `f201bae974ee6e26ca3b5de95b45b6bdfc1723f9` on `feature/aaa-main-campaign-five-region-arc`. Work remains on this feature branch and is **not merged into `main`**.
+- Blender asset generation [run #51806685579](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51806685579) passed on Blender 5.2.5 LTS. It regenerated and validated the 80-FBX additive batch for the four expanded regions and generated the Willowhaven Elder Hall FBX without changing the additive Blender source or protected original Blender/FBX hashes.
+- Willowhaven manifest: 257 authored components before joining, 13,174 vertices, 25,344 triangles, 10 PBR materials and a 2.15 m clear doorway; source Blender SHA-256 remained unchanged. The imported FBX is 438,524 bytes.
+- Godot 4.8 Mono / .NET 10 validation [run #51811073043](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51811073043) passed source validation, C# compilation, all additive region FBX resource imports, environment UV2 preparation/reimport and gameplay/save smoke tests. No APK was exported.
+- Runtime evidence for Willowhaven: `importedMeshes=1; pbrSurfaces=10; staticBodies=1; collisionShapes=1; visible=True; trimesh=True`. The Blender FBX remains visible and the post-import pipeline derives its static trimesh collision.
+- Godot gameplay/save suite: **333 passed / 0 failed**. It includes the play/skip/restore path for all four transformation cinematics, no-duplicate/restore checks for the three ending shrine effects across five regions, distinct saved ending score states and the Willowhaven imported-geometry/collider check.
+- The four hero forms each received 15 bone-attached armour inlays. The actor manifest contains 33 rigged exports (10 enemies, 5 bosses, 13 NPCs and 5 merchants), with 30–38 generated surface-detail pieces per actor and at least 20 deforming bones per actor. This is a material improvement, but **does not yet constitute final art acceptance** for all characters.
+- Repository integrity and the 86-runtime / 9-editor-tool / 7-original-test source audit passed in the validation run.
+- The run is headless CI only. It does not certify final LightmapGIData baking or visual approval, final character/region art, complete music/SFX/VFX production, Android rendering, device performance or a complete start-to-finish playthrough.
+- Headless shutdown remains a release blocker: 2,549 ObjectDB instances, 1,494 resources, six Jolt shapes, five Jolt bodies and DummyRenderer resource/RID allocations were reported. These are not accepted as zero-leak. A verbose teardown diagnostic is being enabled to identify the remaining owners.
+- `GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`; only the original Blender/asset-integrity gate is accepted. No final APK has been created or delivered.
