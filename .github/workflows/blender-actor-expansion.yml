@@ -89,6 +89,14 @@ jobs:
                                        "Boss_RiftProjectile", "Boss_Enrage"}
                       if not required.issubset(clips):
                           valid = False
+                      facial_bones = {
+                          "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R",
+                          "Eyelid_L", "Eyelid_R"
+                      }
+                      if not facial_bones.issubset(set(actor.get("facial_bones", []))):
+                          valid = False
+                      if not facial_bones.issubset(set(actor.get("weighted_facial_bones", []))):
+                          valid = False
                       path = Path("godot/art") / actor["path"]
                       if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != actor.get("sha256"):
                           valid = False
@@ -238,6 +246,10 @@ jobs:
                   "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R",
                   "Eyelid_L", "Eyelid_R"
               }, actor
+              assert set(actor["weighted_facial_bones"]) >= {
+                  "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R",
+                  "Eyelid_L", "Eyelid_R"
+              }, actor
               clips = set(actor["clips"])
               required = {
                   "Idle", "Walk", "Run", "Facial_Blink",
@@ -323,7 +335,7 @@ jobs:
               "are verified independently by size and git blob hash."
           )
           transfer_manifest_path.write_text(
-              json.dumps(transfer_manifest, ensure_ascii=False, indent=2) + "\n",
+              json.dumps(transfer_manifest, ensure_ascii=False, indent=2) + "\\n",
               encoding="utf-8")
           print(
               "PASS: 33 Godot actor FBXs rehashed; 57 original Unity FBX sources "
