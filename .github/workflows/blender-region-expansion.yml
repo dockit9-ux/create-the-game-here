@@ -10,6 +10,7 @@ on:
       - "Tools/Blender/generate_region_expansions.py"
       - "Tools/Blender/generate_aaa_region_expansions.py"
       - "godot/art/source/generate_willowhaven_elder_hall.py"
+      - "godot/art/source/generate_regional_interiors.py"
       - ".github/workflows/blender-region-expansion.yml"
   workflow_dispatch:
 
@@ -160,6 +161,87 @@ jobs:
             --python godot/art/source/generate_willowhaven_elder_hall.py
           test -s godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx
           test -s godot/art/source/EOTR_WillowhavenElderHall_Manifest.json
+
+      - name: Generate seven furnished walk-in regional interiors from the additive Blender source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile godot/art/source/generate_regional_interiors.py
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
+            --python-exit-code 1 \
+            --python godot/art/source/generate_regional_interiors.py -- \
+            --output-dir Assets/EchoesOfTheRift/Art/Generated/RegionsAAA/Interiors \
+            --source-dir Tools/Blender/Generated/Source
+
+      - name: Validate seven interior FBXs, source copy and hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          manifest_path = Path("Tools/Blender/Generated/Source/EOTR_Regional_Interior_Manifest.json")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          expected = {
+              "AshwatchInterior", "ObsidianMineInterior",
+              "WindwardMonasteryInterior", "ObservatoryShelterInterior",
+              "OuterOssuaryInterior", "OuterWatchInterior", "HollowKeepThroneHall",
+          }
+          assets = manifest["assets"]
+          assert len(assets) == 7, len(assets)
+          assert {item["interior_id"] for item in assets} == expected
+          assert {item["region_id"] for item in assets} == {
+              "ember_scar", "frostveil", "hollow_citadel"
+          }
+          root = Path("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA/Interiors")
+          for item in assets:
+              path = root / item["path"]
+              assert path.is_file() and path.stat().st_size > 4096, path
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], path
+              assert item["component_count_before_join"] >= 75
+              assert item["vertices"] >= 1500 and item["triangles"] >= 1200
+              assert item["material_count"] >= 8
+              assert item["walkable_door_width_m"] >= 2.0
+          source = Path(manifest["source_blend"]["path"])
+          assert source.is_file() and source.stat().st_size > 4096
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == manifest["source_blend"]["sha256"]
+          original = Path(manifest["source_region_master"])
+          assert original.is_file()
+          assert hashlib.sha256(original.read_bytes()).hexdigest() == manifest["source_region_master_sha256"]
+          print("Validated seven furnished interior FBXs, geometry/material minimums and immutable source hashes.")
+          PY
+
+      - name: Copy regional interior FBXs and editable Blender source into Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+
+          manifest = json.loads(Path(
+              "Tools/Blender/Generated/Source/EOTR_Regional_Interior_Manifest.json"
+          ).read_text(encoding="utf-8"))
+          source_root = Path("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA/Interiors")
+          destination_root = Path("godot/art/regions_aaa")
+          for item in manifest["assets"]:
+              source = source_root / item["path"]
+              destination = destination_root / item["region_id"] / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          source_copy = Path(manifest["source_blend"]["path"])
+          shutil.copy2(source_copy, Path("godot/art/source/EOTR_AAA_Regional_Interior_Source.blend"))
+          shutil.copy2(
+              Path("Tools/Blender/Generated/Source/EOTR_Regional_Interior_Manifest.json"),
+              Path("godot/art/source/EOTR_Regional_Interior_Manifest.json"),
+          )
+          print("Copied seven region-specific interior FBXs plus the editable derivative source and manifest into Godot.")
+          PY
 
       - name: Validate all 80 additive FBX assets, regions and hashes
         shell: bash
@@ -319,7 +401,9 @@ jobs:
             Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
             godot/art/regions_aaa \
             godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx \
-            godot/art/source/EOTR_WillowhavenElderHall_Manifest.json
+            godot/art/source/EOTR_WillowhavenElderHall_Manifest.json \
+            godot/art/source/EOTR_AAA_Regional_Interior_Source.blend \
+            godot/art/source/EOTR_Regional_Interior_Manifest.json
 
           if git diff --cached --quiet; then
             echo "All additive regional exports are already current."
