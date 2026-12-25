@@ -1536,7 +1536,11 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             return false;
         }
 
-        packed = ResourceLoader.Load<PackedScene>(path);
+        // Source FBXs are instantiated only to create additive derived scenes.
+        // Do not retain imported animation libraries, skins, meshes and PBR
+        // material dependencies in the editor's process-wide resource cache.
+        packed = ResourceLoader.Load<PackedScene>(
+            path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
         if (packed is null)
         {
             GD.PushError("Could not load original art source: " + path);
@@ -1569,7 +1573,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         Node? previousInstance = null;
         try
         {
-            PackedScene? previousScene = ResourceLoader.Load<PackedScene>(path);
+            PackedScene? previousScene = ResourceLoader.Load<PackedScene>(
+                path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
             previousInstance = previousScene?.Instantiate();
             if (previousInstance is not Node3D previousRoot)
                 return;
