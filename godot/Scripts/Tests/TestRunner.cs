@@ -178,6 +178,35 @@ public partial class TestRunner : Node
         if (dialogueGraphIssues.Length > 0)
             GD.PushError("[EOTR][DIALOGUE] " + string.Join(" | ", dialogueGraphIssues));
 
+        bool endingCatalogValid = CampaignEndingCatalog.Validate(out string[] endingIssues) &&
+            CampaignEndingCatalog.Count == 3 &&
+            dialogueGraphIssues.Length == 0;
+        Check(endingCatalogValid,
+            "three_bilingual_campaign_endings_are_connected_to_valid_orin_dialogue_branches");
+        if (endingIssues.Length > 0)
+            GD.PushError("[EOTR][CAMPAIGN_ENDING] " + string.Join(" | ", endingIssues));
+
+        var noEndingFlags = new HashSet<string>(StringComparer.Ordinal);
+        var sealEndingFlags = new HashSet<string>(
+            [CampaignEndingCatalog.SealRestoredFlag], StringComparer.Ordinal);
+        var namesEndingFlags = new HashSet<string>(
+            [CampaignEndingCatalog.NamesFreedFlag], StringComparer.Ordinal);
+        var riftEndingFlags = new HashSet<string>(
+            [CampaignEndingCatalog.RiftBoundFlag], StringComparer.Ordinal);
+        var conflictingEndingFlags = new HashSet<string>(
+            [CampaignEndingCatalog.SealRestoredFlag, CampaignEndingCatalog.NamesFreedFlag],
+            StringComparer.Ordinal);
+        bool endingsResolveIndividually =
+            CampaignEndingCatalog.Resolve(noEndingFlags) is null &&
+            CampaignEndingCatalog.Resolve(sealEndingFlags)?.Id == "ending.seal_restored" &&
+            CampaignEndingCatalog.Resolve(namesEndingFlags)?.Id == "ending.names_freed" &&
+            CampaignEndingCatalog.Resolve(riftEndingFlags)?.Id == "ending.rift_bound";
+        bool conflictingEndingsFailClosed =
+            CampaignEndingCatalog.Resolve(conflictingEndingFlags) is null &&
+            CampaignEndingCatalog.HasConflictingEndings(conflictingEndingFlags);
+        Check(endingsResolveIndividually && conflictingEndingsFailClosed,
+            "campaign_ending_choice_is_persistent_exclusive_and_conflicting_save_flags_fail_closed");
+
         const string dialogueStoryFlag = "test.dialogue.story_flag_roundtrip";
         WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, false);
         WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, true);
