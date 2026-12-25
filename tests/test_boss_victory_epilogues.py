@@ -50,7 +50,7 @@ class BossVictoryEpilogueTests(unittest.TestCase):
         self.assertIn("RegionalNpcReactionCatalog.TryGetCompletedReaction", npc)
         self.assertIn("RegionalNpcReactionCatalog.MarkReactionSeen", npc)
         self.assertIn("_regionalEventReaction is null", npc)
-        self.assertIn("CompletedDialogue", npc)
+        self.assertIn("CompletionDialogue", npc)
 
     def test_runtime_acceptance_checks_boss_and_protection_outcomes_independently(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
