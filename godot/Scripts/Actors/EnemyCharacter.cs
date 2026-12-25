@@ -109,6 +109,8 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
     private uint _streamCollisionMask;
 
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
+    public bool HasFacialExpressionAnimations =>
+        _actorVisual is not null && _actorVisual.HasCompleteFacialPresentation;
     public bool HasPatrolRoute => PatrolWaypoints is not null && PatrolWaypoints.Count >= 2;
 
     public override void _Ready()
