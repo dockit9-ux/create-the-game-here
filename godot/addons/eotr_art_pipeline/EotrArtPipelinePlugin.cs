@@ -753,6 +753,14 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             if (mesh.Mesh is null)
                 continue;
 
+            // TerrainCollision FBXs exist only as authoring sources for generated
+            // StaticBody3D trimesh shapes. They are hidden in every derived region
+            // scene and must not consume LightmapGI atlas space or cast shadows.
+            mesh.SetMeta("eotr_collision_only", true);
+            mesh.Set("gi_mode", 0); // GeometryInstance3D.GI_MODE_DISABLED.
+            mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            mesh.Visible = false;
+
             bool existingCollider = FindDescendants<CollisionShape3D>(mesh)
                 .Any(shape => shape.Shape is not null);
             if (existingCollider)
