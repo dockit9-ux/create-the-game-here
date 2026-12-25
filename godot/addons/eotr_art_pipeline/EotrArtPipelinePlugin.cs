@@ -18,6 +18,9 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
     private const string MobileSettingsMenuItem = "EOTR/Project/Validate Android Input and Mobile Renderer";
     private const string PremiumThemeMenuItem = "EOTR/UI/Generate and Validate Premium Mobile Theme";
     private const string PremiumThemePath = "res://ui/themes/eotr_mobile_theme.tres";
+    private const string BakeMenuPrefix = "EOTR/Lighting/Open and Select Bake Scene - ";
+    private string _pendingLightmapScenePath = "";
+    private const string VerdantBakeScenePath = "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn";
     private const string ArabicFontPath = "res://fonts/NotoSansArabic-Variable.ttf";
     private static bool _arabicFontWaitLogged;
     private EotrScenePostImportPlugin? _postImport;
@@ -117,6 +120,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         AddToolMenuItem(MenuItem, Callable.From(ValidateAndBuildDerivedScenes));
         AddToolMenuItem(MobileSettingsMenuItem, Callable.From(ValidateMobileProjectSettings));
         AddToolMenuItem(PremiumThemeMenuItem, Callable.From(GeneratePremiumMobileTheme));
+        AddLightmapBakeSceneMenuItems();
 
         // Wait until Godot has finished the initial filesystem scan and FBX import.
         // The first idle editor frame then builds scenes automatically from the
@@ -133,6 +137,8 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         RemoveToolMenuItem(MenuItem);
         RemoveToolMenuItem(MobileSettingsMenuItem);
         RemoveToolMenuItem(PremiumThemeMenuItem);
+        RemoveLightmapBakeSceneMenuItems();
+        _pendingLightmapScenePath = "";
         if (_postImport is not null)
         {
             RemoveScenePostImportPlugin(_postImport);
@@ -143,6 +149,12 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
     public override void _Process(double delta)
     {
+        if (!string.IsNullOrWhiteSpace(_pendingLightmapScenePath))
+        {
+            SelectPendingLightmapNode();
+            return;
+        }
+
         if (!_autoBuildPending || _autoBuildCompleted || _editorFileSystem is null)
             return;
 
@@ -160,6 +172,93 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         // Make the newly saved derived scenes visible to the editor filesystem.
         if (_editorFileSystem is not null)
             _editorFileSystem.Scan();
+        SetProcess(false);
+    }
+
+    private static readonly (string RegionLabel, string ScenePath)[] LightmapBakeScenes =
+    [
+        ("Verdant Reach", VerdantBakeScenePath),
+        ("Ember Scar", "res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn"),
+        ("Frostveil", "res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn"),
+        ("Drowned Mire", "res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn"),
+        ("Hollow Citadel", "res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn")
+    ];
+
+    private void AddLightmapBakeSceneMenuItems()
+    {
+        foreach ((string regionLabel, string scenePath) in LightmapBakeScenes)
+        {
+            string menuItem = BakeMenuPrefix + regionLabel;
+            AddToolMenuItem(menuItem,
+                Callable.From(() => OpenLightmapBakeScene(scenePath, regionLabel)));
+        }
+    }
+
+    private void RemoveLightmapBakeSceneMenuItems()
+    {
+        foreach ((string regionLabel, _) in LightmapBakeScenes)
+            RemoveToolMenuItem(BakeMenuPrefix + regionLabel);
+    }
+
+    private void OpenLightmapBakeScene(string scenePath, string regionLabel)
+    {
+        if (!GodotFileAccess.FileExists(scenePath))
+        {
+            GD.PushError(
+                $"[EOTR][LIGHTMAP_ASSISTANT] Generated bake scene for {regionLabel} is missing. " +
+                "Run EOTR/Art/Validate Original Assets and Build Derived Scenes first.");
+            return;
+        }
+
+        _pendingLightmapScenePath = scenePath;
+        EditorInterface.Singleton.OpenSceneFromPath(scenePath);
+        SetProcess(true);
+        GD.Print(
+            $"[EOTR][LIGHTMAP_ASSISTANT] Opening {regionLabel}. " +
+            "The plugin will select SettlementLightmapGI when the scene finishes loading.");
+    }
+
+    private void SelectPendingLightmapNode()
+    {
+        Node? root = EditorInterface.Singleton.GetEditedSceneRoot();
+        if (root is null ||
+            !string.Equals(root.SceneFilePath, _pendingLightmapScenePath, StringComparison.Ordinal))
+            return;
+
+        LightmapGI? lightmap = FindDescendants<LightmapGI>(root)
+            .FirstOrDefault(node => node.Name == "SettlementLightmapGI");
+        if (lightmap is null)
+        {
+            GD.PushError(
+                $"[EOTR][LIGHTMAP_ASSISTANT] '{_pendingLightmapScenePath}' has no SettlementLightmapGI node.");
+            _pendingLightmapScenePath = "";
+            SetProcess(false);
+            return;
+        }
+
+        EditorInterface.Singleton.EditNode(lightmap);
+        int staticMeshes = FindDescendants<MeshInstance3D>(root)
+            .Count(mesh => mesh.HasMeta("eotr_lightmap_static_candidate") &&
+                mesh.Mesh is not null && HasValidLightmapUv2(mesh.Mesh));
+        int staticLights = FindDescendants<Light3D>(root)
+            .Count(light => light.Get("light_bake_mode").AsInt32() == (int)Light3D.BakeMode.BakeStatic);
+        int reflectionProbes = FindDescendants<ReflectionProbe>(root)
+            .Count(probe => probe.HasMeta("eotr_settlement_building_id"));
+        int bakedUsers = lightmap.LightData?.GetUserCount() ?? 0;
+        string status = lightmap.HasMeta("eotr_lightmap_bake_status")
+            ? lightmap.GetMeta("eotr_lightmap_bake_status").AsString()
+            : "status-missing";
+
+        GD.Print(
+            $"[EOTR][LIGHTMAP_ASSISTANT] selected={lightmap.GetPath()}; " +
+            $"uv2StaticMeshes={staticMeshes}; staticLights={staticLights}; " +
+            $"reflectionProbes={reflectionProbes}; bakedUsers={bakedUsers}; status={status}.");
+        GD.Print(
+            "[EOTR][LIGHTMAP_ASSISTANT] Select Bake Lightmaps in the 3D editor toolbar, " +
+            "wait for the bake to finish, then save the scene. This helper does not fabricate or " +
+            "invoke private editor bake APIs.");
+
+        _pendingLightmapScenePath = "";
         SetProcess(false);
     }
 
