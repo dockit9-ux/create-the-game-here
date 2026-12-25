@@ -19,10 +19,14 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
 
     private OriginalActorVisual? _visual;
     private bool _talking;
+    private string _ambientRoutineClip = "Idle";
     private uint _streamCollisionLayer;
     private uint _streamCollisionMask;
 
     public bool HasOriginalActorVisual => _visual?.IsLoaded == true;
+    public string AmbientRoutineClip => _ambientRoutineClip;
+    public bool HasActiveAmbientRoutineClip =>
+        _visual is not null && _visual.HasClip(_ambientRoutineClip);
     public bool HasCompleteShopAnimationLibrary => _visual is not null &&
         _visual.HasClip("Idle") && _visual.HasClip("Talk") &&
         _visual.HasClip("Trade") && _visual.HasClip("Present_Goods") &&
@@ -82,8 +86,8 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
         }
 
         visual.SetAlwaysProcess(true);
-        visual.Play("Idle", restart: true);
         _visual = visual;
+        SetAmbientRoutineClip("Idle", restart: true);
         return true;
     }
 
@@ -128,16 +132,89 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             return false;
 
         _talking = true;
-        _visual?.Play("Trade", restart: true);
+        SetAmbientRoutineClip("Trade", restart: true);
         return true;
+    }
+
+    private bool IsActiveRegion
+    {
+        get
+        {
+            if (GetParent() is not WorldBuilder builder ||
+                WorldService.Instance is null ||
+                !GodotObject.IsInstanceValid(WorldService.Instance))
+                return true;
+
+            return GameCatalog.NormalizeRegionId(builder.ActiveRegionId) ==
+                GameCatalog.NormalizeRegionId(WorldService.Instance.CurrentRegion.Id);
+        }
+    }
+
+    private void SetAmbientRoutineClip(string clip, bool restart = false)
+    {
+        if (_visual is null || !GodotObject.IsInstanceValid(_visual) ||
+            !_visual.IsLoaded || !_visual.HasClip(clip))
+            return;
+
+        if (!restart && string.Equals(
+                _ambientRoutineClip, clip, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(_visual.CurrentClip, clip, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _ambientRoutineClip = clip;
+        _visual.Play(clip, restart);
+    }
+
+    private string ResolveDailyRoutineClip(float hour)
+    {
+        if (!float.IsFinite(hour))
+            hour = 9f;
+        hour = ((hour % 24f) + 24f) % 24f;
+        if (hour >= 20f || hour < 6f)
+            return "Idle";
+
+        return RoleId.Trim().ToLowerInvariant() switch
+        {
+            "blacksmith" => hour < 8f ? "Restock" :
+                hour < 12f ? "Work" :
+                hour < 14f ? "Present_Goods" :
+                hour < 17f ? "Work" : "Present_Goods",
+            "herbalist" => hour < 8f ? "Restock" :
+                hour < 12f ? "Work" :
+                hour < 15f ? "Present_Goods" :
+                hour < 18f ? "Restock" : "Idle",
+            "trader" => hour < 9f ? "Present_Goods" :
+                hour < 12f ? "Idle" :
+                hour < 15f ? "Restock" : "Present_Goods",
+            _ => hour < 8f ? "Restock" :
+                hour < 12f ? "Work" :
+                hour < 16f ? "Present_Goods" : "Idle"
+        };
     }
 
     public override void _Process(double delta)
     {
-        if (_talking && !ShopService.Instance.IsOpen)
+        if (_talking)
         {
+            if (ShopService.Instance.IsOpen)
+            {
+                SetAmbientRoutineClip("Trade");
+                return;
+            }
+
             _talking = false;
-            _visual?.Play("Idle", restart: true);
+            SetAmbientRoutineClip("Idle", restart: true);
+            return;
         }
+
+        if (GetTree().Paused || delta <= 0 || !IsActiveRegion ||
+            _visual is null || !GodotObject.IsInstanceValid(_visual) || !_visual.IsLoaded)
+            return;
+
+        float hour = WorldService.Instance is not null &&
+            GodotObject.IsInstanceValid(WorldService.Instance)
+            ? WorldService.Instance.WorldTimeHours
+            : 9f;
+        SetAmbientRoutineClip(ResolveDailyRoutineClip(hour));
     }
 }
