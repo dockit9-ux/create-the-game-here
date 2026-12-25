@@ -352,6 +352,7 @@ public partial class AudioManager : Node
         // Resolve the world position against the live parent before adding the
         // Area3D. This avoids querying an off-tree node's global transform.
         zone.Position = parent.ToLocal(worldCenter);
+        zone.AddToGroup("world_interior_reverb");
         parent.AddChild(zone);
         return zone;
     }
