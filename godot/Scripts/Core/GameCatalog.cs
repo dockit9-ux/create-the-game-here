@@ -748,6 +748,28 @@ public static class GameCatalog
                 [], "", true, false)
         );
 
+    private static DialogueCondition[] CampaignEndingChoiceConditions(string? requiredStoryFlag = null)
+    {
+        var conditions = CampaignEndingCatalog.All
+            .Select(ending => new DialogueCondition(
+                DialogueConditionType.PersistentFlagNotSet, ending.PersistentFlag))
+            .ToList();
+        if (!string.IsNullOrWhiteSpace(requiredStoryFlag))
+            conditions.Add(new DialogueCondition(
+                DialogueConditionType.PersistentFlagSet, requiredStoryFlag));
+        return conditions.ToArray();
+    }
+
+    private static DialogueCondition[] RecordedCampaignEndingConditions(string selectedFlag) =>
+        new[]
+        {
+            new DialogueCondition(DialogueConditionType.PersistentFlagSet, selectedFlag)
+        }.Concat(CampaignEndingCatalog.All
+            .Where(ending => ending.PersistentFlag != selectedFlag)
+            .Select(ending => new DialogueCondition(
+                DialogueConditionType.PersistentFlagNotSet, ending.PersistentFlag)))
+            .ToArray();
+
     private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> OrinDialogueGraph =
         BuildDialogueGraph(
             new("orin_intro",
@@ -755,10 +777,16 @@ public static class GameCatalog
                     "The ledger sometimes writes itself. Have you seen a name disappear from the world, then return?"),
                 [
                     new("orin_record", "أخبره بما عثرت عليه في الأطلال", "Tell him what you found in the ruins", "orin_record",
-                        [new(DialogueConditionType.PersistentFlagSet, "story.mira.trust")], 
+                        [new(DialogueConditionType.PersistentFlagSet, "story.mira.trust")],
                         [new(DialogueEffectType.SetPersistentFlag, "story.orin.shared_record")]),
                     new("orin_boss", "اسأله عن سيد الصدع", "Ask about the Rift Sovereign", "orin_sovereign",
-                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign")], []),
+                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign"), .. CampaignEndingChoiceConditions()], []),
+                    new("orin_boss_ending_seal", "اقرأ خاتمة حارس الختم", "Read the Keeper of the Seal epilogue", "orin_ending_seal",
+                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign"), .. RecordedCampaignEndingConditions(CampaignEndingCatalog.SealRestoredFlag)], []),
+                    new("orin_boss_ending_names", "اقرأ خاتمة الأسماء المحرّرة", "Read the Names Set Free epilogue", "orin_ending_names",
+                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign"), .. RecordedCampaignEndingConditions(CampaignEndingCatalog.NamesFreedFlag)], []),
+                    new("orin_boss_ending_rift", "اقرأ خاتمة سيادة الصدع", "Read the Sovereign of the Rift epilogue", "orin_ending_rift",
+                        [new(DialogueConditionType.BossDefeated, "boss.rift_sovereign"), .. RecordedCampaignEndingConditions(CampaignEndingCatalog.RiftBoundFlag)], []),
                     new("orin_leave", "لا تشاركه أسرارك", "Keep your secrets", "orin_exit", [], [])
                 ]),
             new("orin_record",
@@ -769,8 +797,30 @@ public static class GameCatalog
                         [new(DialogueEffectType.SetPersistentFlag, "story.orin.forbidden_ledger")])
                 ]),
             new("orin_sovereign",
-                new("لقد أسقطته، لكن هذا لا يعني أن الصدع مات. اسمه كان مكتوباً قبل وجود القلعة.",
-                    "You defeated it, but that does not mean the Rift has died. Its name was written before the citadel existed."),
+                new("أسقطت سيّد الصدع، لكن مصير القوة والأسماء التي ابتلعها ما زال بين يديك. اختر ما سيبقى بعد المعركة.",
+                    "You defeated the Rift Sovereign, but the fate of its power and the names it consumed is still yours to decide. Choose what remains after the battle."),
+                [
+                    new("orin_choose_seal", "أعيد الختم وأحرسه", "Restore the seal and guard it", "orin_ending_seal",
+                        CampaignEndingChoiceConditions(),
+                        [new(DialogueEffectType.SetPersistentFlag, CampaignEndingCatalog.SealRestoredFlag)]),
+                    new("orin_choose_names", "أحرّر الأسماء والأصوات", "Free the names and voices", "orin_ending_names",
+                        CampaignEndingChoiceConditions("story.orin.shared_record"),
+                        [new(DialogueEffectType.SetPersistentFlag, CampaignEndingCatalog.NamesFreedFlag)]),
+                    new("orin_choose_rift", "أحمل قوة الصدع وأوجّهها", "Bear the Rift's power and guide it", "orin_ending_rift",
+                        CampaignEndingChoiceConditions("story.orin.forbidden_ledger"),
+                        [new(DialogueEffectType.SetPersistentFlag, CampaignEndingCatalog.RiftBoundFlag)])
+                ], "", false, false),
+            new("orin_ending_seal",
+                new("أُعيد الختم، وأصبحت حارسه. ستبقى الأسماء محفوظة، ولن يُترك الصدع بلا عين تراقبه.",
+                    "The seal is restored, and you are its keeper. The names will be remembered, and the Rift will never again be left unwatched."),
+                [], "", true, false),
+            new("orin_ending_names",
+                new("تحرّرت الأسماء من السجل. عاد المفقودون إلى ذاكرة أهلهم، وصار العالم يعرف قصتهم كاملة.",
+                    "The names are free from the ledger. The lost have returned to their people's memory, and the world now knows their whole story."),
+                [], "", true, false),
+            new("orin_ending_rift",
+                new("أصبحت قوة الصدع في عهدتك. اخترت السيطرة عليها، وعليك الآن أن تثبت أن القوة لن تبتلع إرادتك.",
+                    "The Rift's power is now in your keeping. You chose to command it, and must prove that its force will not consume your will."),
                 [], "", true, false),
             new("orin_revelation",
                 new("في الهامش تاريخ لم يحدث بعد، واسم البطل الذي سيمنع تكراره. لم يعد بإمكاني إخفاء هذه الصفحة.",
