@@ -5557,29 +5557,57 @@ public partial class TestRunner : Node
             int browIndex = faceSkeleton?.FindBone("Brow_L") ?? -1;
             if (faceSkeleton is not null && jawIndex >= 0 && browIndex >= 0)
             {
+                string[] expressions =
+                [
+                    "Facial_Anger", "Facial_Surprise", "Facial_Happy",
+                    "Facial_Sad", "Facial_Fear", "Facial_Concern"
+                ];
+                bool allExpressionsSupported = true;
+                bool everyBrowPoseResponded = true;
+                bool everyEmotionReturnedToRest = true;
+
+                foreach (string expression in expressions)
+                {
+                    visual.SetTalking(false);
+                    visual.ClearFacialExpression();
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    Quaternion browRest = faceSkeleton.GetBonePoseRotation(browIndex);
+                    bool cueAccepted = visual.SetFacialExpression(expression, 1.25f);
+                    allExpressionsSupported &= cueAccepted;
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                    Quaternion browEmoted = faceSkeleton.GetBonePoseRotation(browIndex);
+                    bool browMoved = !browEmoted.IsEqualApprox(browRest);
+                    everyBrowPoseResponded &= browMoved;
+                    visual.ClearFacialExpression();
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    Quaternion browReturned = faceSkeleton.GetBonePoseRotation(browIndex);
+                    everyEmotionReturnedToRest &= browReturned.IsEqualApprox(browRest);
+                }
+
+                // Speech must animate the jaw with no emotion overlay active.
+                visual.ClearFacialExpression();
                 Quaternion jawRest = faceSkeleton.GetBonePoseRotation(jawIndex);
-                Quaternion browRest = faceSkeleton.GetBonePoseRotation(browIndex);
-                bool cueAccepted = visual.SetFacialExpression("Facial_Surprise", 1.25f);
                 visual.SetTalking(true);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-
                 Quaternion jawTalking = faceSkeleton.GetBonePoseRotation(jawIndex);
-                Quaternion browEmoted = faceSkeleton.GetBonePoseRotation(browIndex);
-                bool jawMoved = !jawTalking.IsEqualApprox(jawRest);
-                bool browMoved = !browEmoted.IsEqualApprox(browRest);
-
+                bool jawMovesWithoutEmotion = !jawTalking.IsEqualApprox(jawRest);
                 visual.SetTalking(false);
-                visual.ClearFacialExpression();
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                 Quaternion jawReturned = faceSkeleton.GetBonePoseRotation(jawIndex);
-                Quaternion browReturned = faceSkeleton.GetBonePoseRotation(browIndex);
-                bool faceRestored = jawReturned.IsEqualApprox(jawRest) &&
-                    browReturned.IsEqualApprox(browRest);
-                facialPerformanceAccepted = cueAccepted && jawMoved && browMoved && faceRestored;
+                bool jawReturnsToRest = jawReturned.IsEqualApprox(jawRest);
+
+                facialPerformanceAccepted = allExpressionsSupported &&
+                    everyBrowPoseResponded && everyEmotionReturnedToRest &&
+                    jawMovesWithoutEmotion && jawReturnsToRest;
                 GD.Print($"[EOTR][ACTOR_FACE_PERFORMANCE] {resourcePath}: " +
-                    $"cue={cueAccepted}; jawTalk={jawMoved}; browEmotion={browMoved}; " +
-                    $"restored={faceRestored}.");
+                    $"expressions={allExpressionsSupported}/{expressions.Length}; " +
+                    $"browResponses={everyBrowPoseResponded}; " +
+                    $"emotionRestores={everyEmotionReturnedToRest}; " +
+                    $"jawTalkWithoutEmotion={jawMovesWithoutEmotion}; " +
+                    $"jawRestored={jawReturnsToRest}.");
             }
         }
 
