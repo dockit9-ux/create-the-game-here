@@ -5,6 +5,7 @@ on:
     branches:
       - feature/full-source-parity-no-apk
       - feature/aaa-animation-tree-and-four-tier-mobile-quality
+      - feature/aaa-main-campaign-five-region-arc
     paths:
       - "Tools/Blender/generate_region_expansions.py"
       - "Tools/Blender/generate_aaa_region_expansions.py"
@@ -135,7 +136,8 @@ jobs:
         run: |
           set -euo pipefail
           REGION_GENERATOR="Tools/Blender/generate_region_expansions.py"
-          if [ "$GITHUB_REF_NAME" = "feature/aaa-animation-tree-and-four-tier-mobile-quality" ]; then
+          if [ "$GITHUB_REF_NAME" = "feature/aaa-animation-tree-and-four-tier-mobile-quality" ] || \
+             [ "$GITHUB_REF_NAME" = "feature/aaa-main-campaign-five-region-arc" ]; then
             REGION_GENERATOR="Tools/Blender/generate_aaa_region_expansions.py"
           fi
           python3 -m py_compile "$REGION_GENERATOR"
