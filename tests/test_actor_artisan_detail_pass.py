@@ -10,7 +10,9 @@ def read(relative: str) -> str:
 
 class ActorArtisanDetailPassTests(unittest.TestCase):
     def test_actor_pipeline_adds_layered_eyes_face_contours_and_profession_details(self):
-        generator = read("Tools/Blender/generate_actor_expansions.py")
+        generator = read("Tools/Blender/generate_actor_expansions_aaa_detail_pass.py")
+        original = read("Tools/Blender/generate_actor_expansions.py")
+        self.assertNotIn("def add_artisan_actor_detail_pass", original)
         for detail in (
             "_FaceSocket_", "_FaceSclera_", "_FaceIris_", "_FacePupil_",
             "_FaceGlint_", "_UpperLid_", "_LowerLid_", "_CheekBone_",
@@ -23,7 +25,7 @@ class ActorArtisanDetailPassTests(unittest.TestCase):
             self.assertIn(detail, generator)
 
     def test_actor_detail_pass_is_applied_before_skinned_mesh_join_for_every_actor_family(self):
-        generator = read("Tools/Blender/generate_actor_expansions.py")
+        generator = read("Tools/Blender/generate_actor_expansions_aaa_detail_pass.py")
         call = generator.index("add_artisan_actor_detail_pass(",
                                generator.index("def create_actor_collection_actor"))
         mesh_join = generator.index('mesh=art.join_skinned_parts(parts,rig,"EOTR_"+name+"_SkinnedMesh")', call)
@@ -35,7 +37,7 @@ class ActorArtisanDetailPassTests(unittest.TestCase):
             self.assertIn(f'export_actor(actor_id,display,{family}', generator)
 
     def test_detail_geometry_uses_original_actor_bones_and_keeps_actor_asset_counts(self):
-        generator = read("Tools/Blender/generate_actor_expansions.py")
+        generator = read("Tools/Blender/generate_actor_expansions_aaa_detail_pass.py")
         for bone in ('"Head"', '"Chest"', '"Hips"', '"LeftHand"',
                      '"RightHand"', '"LeftLowerArm"', '"RightLowerArm"',
                      '"LeftUpperLeg"', '"RightUpperLeg"'):
