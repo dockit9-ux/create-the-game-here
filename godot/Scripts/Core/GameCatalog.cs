@@ -259,7 +259,10 @@ public sealed record QuestDefinition(string Id, string NameAr, string NameEn, st
             Math.Max(0, currencyReward));
     }
 }
-public sealed record DialogueLine(string Arabic, string English);
+public sealed record DialogueLine(
+    string Arabic,
+    string English,
+    string Emotion = "neutral");
 
 public enum DialogueConditionType
 {
@@ -660,7 +663,8 @@ public static class GameCatalog
         BuildDialogueGraph(
             new("mira_intro",
                 new("قبل أن نبدأ، أريد أن أعرف كيف وصلت إلى هنا. هل سمعت صوت الصدع؟",
-                    "Before we begin, I need to know how you reached us. Did you hear the Rift speaking?"),
+                    "Before we begin, I need to know how you reached us. Did you hear the Rift speaking?",
+                    "concerned"),
                 [
                     new("mira_trust", "أخبرها بما سمعته", "Tell her what you heard", "mira_truth",
                         [new(DialogueConditionType.PersistentFlagNotSet, "story.mira.trust")],
@@ -670,7 +674,8 @@ public static class GameCatalog
                 ]),
             new("mira_truth",
                 new("إذن لم يكن الصوت وهماً. الصدع يعرف العلامة التي تحملها، لكنه لا يعرف ما ستختار أن تفعله بها.",
-                    "Then the voice was real. The Rift knows the mark you carry, but it does not know what you will choose to do with it."),
+                    "Then the voice was real. The Rift knows the mark you carry, but it does not know what you will choose to do with it.",
+                    "surprised"),
                 [
                     new("mira_ask_mark", "ما أصل هذه العلامة؟", "Where did the mark come from?", "mira_mark", [], []),
                     new("mira_accept_path", "أريد أن أساعد الغابة", "I want to help the forest", "mira_offer", [], [])
@@ -684,7 +689,8 @@ public static class GameCatalog
                 ]),
             new("mira_warning",
                 new("الصدع لا يطلب شيئاً بصوت واحد. إنه يعرض عليك ما تريد سماعه، ثم يتركك تدفع الثمن.",
-                    "The Rift does not ask for one thing in one voice. It offers what you want to hear, then leaves you to pay the price."),
+                    "The Rift does not ask for one thing in one voice. It offers what you want to hear, then leaves you to pay the price.",
+                    "concerned"),
                 [
                     new("mira_prepare", "سأتعلم كيف أواجهه", "I will learn how to face it", "mira_offer", [], []),
                     new("mira_wait", "أحتاج إلى وقت", "I need more time", "mira_wait", [], [])
@@ -695,7 +701,8 @@ public static class GameCatalog
                 [], "mira_offer"),
             new("mira_offer",
                 new("هناك مخلوقات تحاصر الطريق وصندوق قديم يحمل مؤناً. ساعدني على تأمينهما، وسأكشف لك أول سجلّ للعلامة.",
-                    "Creatures are closing in on the path, and an old cache holds supplies. Secure both, and I will show you the first record of the mark."),
+                    "Creatures are closing in on the path, and an old cache holds supplies. Secure both, and I will show you the first record of the mark.",
+                    "concerned"),
                 [], "", true, true),
             new("mira_wait",
                 new("سأبقى هنا. عندما تكون مستعداً، عد إليّ؛ فالغابة لا تنسى من يحاول حمايتها.",
@@ -724,7 +731,8 @@ public static class GameCatalog
                 ]),
             new("sahar_sample",
                 new("هذه ليست شظية عادية. نمطها يطابق نقشاً في عمق الأطلال. خذ المقابل، لكن لا تجمع عينات أخرى دون حذر.",
-                    "This is no ordinary shard. Its pattern matches an inscription deep in the ruins. Take this payment, but do not gather more samples carelessly."),
+                    "This is no ordinary shard. Its pattern matches an inscription deep in the ruins. Take this payment, but do not gather more samples carelessly.",
+                    "surprised"),
                 [], "", true, true),
             new("sahar_origin",
                 new("أظن أن الشظايا ليست حجارة؛ إنها أجزاء من ذاكرة مكان انقسم إلى خمس مناطق. لا أملك الدليل الكامل بعد.",
