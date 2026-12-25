@@ -247,8 +247,8 @@
           "bytes": 3241324,
           "git_blob_sha1": "2f704c3fedb0f25350a7f04895c00a7f27b051ad",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 11684540,
-          "godot_git_blob_sha1": "a852fcf9837a193c3c0ad9949a3bf177070b8dbf"
+          "godot_bytes": 11759708,
+          "godot_git_blob_sha1": "8b151a378292ea81f3933c30e3b93b028cd6c6a4"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftAwakening.fbx",
@@ -256,8 +256,8 @@
           "bytes": 3220188,
           "git_blob_sha1": "48f17baadbcc565779c2aefd06ca147d54c4b2c5",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 11660028,
-          "godot_git_blob_sha1": "a3b51092c84b836fbe4260d676f82105bce6d7fc"
+          "godot_bytes": 11735356,
+          "godot_git_blob_sha1": "1d645b7bef596f6eda307f53b12d41369af1c1de"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftSovereign.fbx",
@@ -265,8 +265,8 @@
           "bytes": 3239756,
           "git_blob_sha1": "4b0d8950e2cca194176795ad9d9adcfc8971348f",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 11682524,
-          "godot_git_blob_sha1": "ca86a634289583998ce4e5a09ba38b5f61d27674"
+          "godot_bytes": 11758940,
+          "godot_git_blob_sha1": "0ff9ef1a15e6419b3f9d6a61a2177284e028fe7a"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_WildheartAscension.fbx",
@@ -274,8 +274,8 @@
           "bytes": 3269580,
           "git_blob_sha1": "8399886f998ece186535ce471bf65c642d21a671",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 11712860,
-          "godot_git_blob_sha1": "836fa544fbd3ea45e4668de6f5f51b625cfcaec1"
+          "godot_bytes": 11787244,
+          "godot_git_blob_sha1": "058f415970871d31b36a87074311fd8a555d4100"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx",
