@@ -675,6 +675,36 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             CreateInteriorReflectionProbe(
                 "ReedwaterInteriorReflection", new Vector3(39f, 2.35f, 27f),
                 new Vector3(3.7f, 2.4f, 3f), 8f);
+
+            // The Sunken Ferry and Drowned Chapel are full walk-in authored
+            // interiors, separate from the ten stilt-hut acoustic trigger volumes.
+            foreach (RegionalInteriorProfile profile in RegionalInteriorProfiles.Where(
+                         item => item.RegionId == "drowned_mire"))
+            {
+                float ground = ResolveInteriorGroundHeight(profile.X, profile.SourceY);
+                float floor = ground + profile.FloorOffset;
+                Vector3 center = new(profile.X, floor + profile.Height * .5f, -profile.SourceY);
+                if (AudioManager.Instance is not null &&
+                    GodotObject.IsInstanceValid(AudioManager.Instance))
+                {
+                    Area3D zone = AudioManager.Instance.CreateInteriorReverbZone(
+                        this, center,
+                        new Vector3(profile.Width - .34f, profile.Height - .22f, profile.Depth - .34f),
+                        profile.ReverbWet, profile.ReverbUniformity, profile.Name + "_Reverb");
+                    zone.AddToGroup("world_interior_reverb");
+                }
+
+                Vector3 lamp = new(
+                    profile.X, floor + profile.Height - .73f, -profile.SourceY + .08f);
+                CreateInteriorLight(
+                    profile.Name + "_LanternFill", lamp,
+                    profile.LightColor, profile.LightEnergy, profile.LightRange);
+                CreateInteriorReflectionProbe(
+                    profile.Name + "_Reflection", center,
+                    new Vector3(profile.Width, profile.Height, profile.Depth),
+                    Math.Max(profile.Width, profile.Depth) * 1.8f);
+            }
+
             GD.Print($"[EOTR][INTERIOR] {_region.Id}: " +
                 $"{InteriorLightingCount} clustered lantern fills, " +
                 $"{InteriorReflectionProbeCount} interior reflection captures.");
