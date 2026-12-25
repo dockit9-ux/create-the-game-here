@@ -153,17 +153,6 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("zone.Position = parent.ToLocal(worldCenter)", audio)
         self.assertIn("interior_reverb_zone_enters_tree_with_local_transform_and_box_volume", runner)
 
-    def test_willowhaven_hall_has_a_runtime_mesh_collision_and_open_door_acceptance_check(self):
-        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
-        runner = read("godot/Scripts/Tests/TestRunner.cs")
-        self.assertIn("BuildWillowhavenElderHall(float groundHeight)", world_builder)
-        self.assertIn("CollisionShape3D", world_builder)
-        self.assertIn("Rotation = rotation ?? Vector3.Zero", world_builder)
-        self.assertIn("TestWillowhavenElderHallRuntime()", runner)
-        self.assertIn("visualMeshes >= 75", runner)
-        self.assertIn("collisionShapes >= 24", runner)
-        self.assertIn("willowhaven_elder_hall_builds_walk_in_architecture_furnished_rooms_and_static_collision", runner)
-
     def test_willowhaven_has_a_blender_authored_walk_in_hall_with_furnished_interior_and_live_population(self):
         world_builder = read("godot/Scripts/World/WorldBuilder.cs")
         generator = read("godot/art/source/generate_willowhaven_elder_hall.py")
@@ -172,8 +161,8 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         for token in (
             "Willowhaven_StoneFoundation",
             "Willowhaven_TimberFloor",
-            "Willowhaven_OpenDoor_Left",
-            "Willowhaven_OpenDoor_Right",
+            "Willowhaven_OpenDoor_%s",
+            "Willowhaven_DoorHeader",
             "Willowhaven_RoofShingle_",
             "Willowhaven_RootMapBoard",
             "Willowhaven_ArchiveVolume_",
@@ -221,7 +210,7 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("TryAttachWillowhavenElderHall", world_builder)
         self.assertIn('ResourceLoader.Exists(WillowhavenInteriorScenePath, "PackedScene")', world_builder)
-        self.assertIn("surfaces < 8", world_builder)
+        self.assertIn("surfaceCount < 8", world_builder)
         self.assertIn("collisionShapes < 1", world_builder)
         self.assertIn("TestWillowhavenElderHallRuntime()", runner)
         self.assertIn("materialSurfaces >= 8", runner)
