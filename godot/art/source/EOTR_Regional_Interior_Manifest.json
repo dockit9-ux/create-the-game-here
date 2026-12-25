@@ -1,0 +1,451 @@
+{
+  "project": "ECHOES OF THE RIFT",
+  "pipeline": "Additive AAA region Blender source -> furnished regional interiors -> FBX -> Godot Mobile",
+  "blender_version": "5.2.5 LTS",
+  "source_region_master": "Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend",
+  "source_region_master_modified": false,
+  "source_region_master_sha256": "b3aba432a910ba7b899f973568182d385d220e56e76c627ba5ecb52d9275e7ef",
+  "source_blend": {
+    "path": "Tools/Blender/Generated/Source/EOTR_AAA_Regional_Interior_Source.blend",
+    "sha256": "8f95fe6b62dcaba31e818226a6d3e84e379d56965b4dc7bbb9f99d0e15cdcde3",
+    "bytes": 16024135
+  },
+  "license": "Original procedural interior geometry authored in this repository; no external art assets used.",
+  "assets": [
+    {
+      "region_id": "ember_scar",
+      "short_name": "EmberScar",
+      "interior_id": "AshwatchInterior",
+      "style": "ashwatch",
+      "path": "EOTR_EmberScar_AAA_AshwatchInterior.fbx",
+      "sha256": "d687d24112ff9322555330c00af0159e7de50bcabe183983f828b2cc0c39eb6b",
+      "bytes": 280060,
+      "component_count_before_join": 144,
+      "vertices": 8518,
+      "triangles": 16484,
+      "material_count": 8,
+      "materials": [
+        "AshwatchInterior_Basalt",
+        "AshwatchInterior_CharredOak",
+        "AshwatchInterior_Copper",
+        "AshwatchInterior_ForgedIron",
+        "AshwatchInterior_MoltenEmber",
+        "AshwatchInterior_OxidizedCopper",
+        "AshwatchInterior_SmokedGlass",
+        "AshwatchInterior_SootCloth"
+      ],
+      "world_origin_blender": [
+        38.0,
+        34.0,
+        1.0257294966555617
+      ],
+      "walkable_door_width_m": 2.1
+    },
+    {
+      "region_id": "ember_scar",
+      "short_name": "EmberScar",
+      "interior_id": "ObsidianMineInterior",
+      "style": "mine",
+      "path": "EOTR_EmberScar_AAA_ObsidianMineInterior.fbx",
+      "sha256": "847d8a2b414aaf4c33df0f388090dc8a2a0d4dd521db717b3935f3c38ec0933a",
+      "bytes": 297708,
+      "component_count_before_join": 143,
+      "vertices": 8838,
+      "triangles": 17128,
+      "material_count": 8,
+      "materials": [
+        "ObsidianMineInterior_Basalt",
+        "ObsidianMineInterior_CharredOak",
+        "ObsidianMineInterior_Copper",
+        "ObsidianMineInterior_ForgedIron",
+        "ObsidianMineInterior_MoltenEmber",
+        "ObsidianMineInterior_OxidizedCopper",
+        "ObsidianMineInterior_SmokedGlass",
+        "ObsidianMineInterior_SootCloth"
+      ],
+      "world_origin_blender": [
+        -40.0,
+        34.0,
+        0.004009734369279075
+      ],
+      "walkable_door_width_m": 2.1
+    },
+    {
+      "region_id": "frostveil",
+      "short_name": "Frostveil",
+      "interior_id": "WindwardMonasteryInterior",
+      "style": "monastery",
+      "path": "EOTR_Frostveil_AAA_WindwardMonasteryInterior.fbx",
+      "sha256": "a07542107f19a3129aea3fe8fe60dbe78e6fea3cd47133f371f46bd7a37367c6",
+      "bytes": 311580,
+      "component_count_before_join": 140,
+      "vertices": 9684,
+      "triangles": 18848,
+      "material_count": 8,
+      "materials": [
+        "WindwardMonasteryInterior_BlueIceStone",
+        "WindwardMonasteryInterior_FrostPine",
+        "WindwardMonasteryInterior_GlacialBasalt",
+        "WindwardMonasteryInterior_GlacialLight",
+        "WindwardMonasteryInterior_IceGlass",
+        "WindwardMonasteryInterior_PaleSilver",
+        "WindwardMonasteryInterior_SilverSteel",
+        "WindwardMonasteryInterior_WovenIndigo"
+      ],
+      "world_origin_blender": [
+        -39.0,
+        36.0,
+        0.6583722205952663
+      ],
+      "walkable_door_width_m": 2.436
+    },
+    {
+      "region_id": "frostveil",
+      "short_name": "Frostveil",
+      "interior_id": "ObservatoryShelterInterior",
+      "style": "observatory",
+      "path": "EOTR_Frostveil_AAA_ObservatoryShelterInterior.fbx",
+      "sha256": "b73f103d8c432be8bb8af2c6c2be2de6f107ac658a78b6764173a3bbe28fd27f",
+      "bytes": 307900,
+      "component_count_before_join": 141,
+      "vertices": 9318,
+      "triangles": 18108,
+      "material_count": 8,
+      "materials": [
+        "ObservatoryShelterInterior_BlueIceStone",
+        "ObservatoryShelterInterior_FrostPine",
+        "ObservatoryShelterInterior_GlacialBasalt",
+        "ObservatoryShelterInterior_GlacialLight",
+        "ObservatoryShelterInterior_IceGlass",
+        "ObservatoryShelterInterior_PaleSilver",
+        "ObservatoryShelterInterior_SilverSteel",
+        "ObservatoryShelterInterior_WovenIndigo"
+      ],
+      "world_origin_blender": [
+        27.2,
+        -36.0,
+        0.39907713799720845
+      ],
+      "walkable_door_width_m": 2.1
+    },
+    {
+      "region_id": "hollow_citadel",
+      "short_name": "HollowCitadel",
+      "interior_id": "OuterOssuaryInterior",
+      "style": "ossuary",
+      "path": "EOTR_HollowCitadel_AAA_OuterOssuaryInterior.fbx",
+      "sha256": "e8a4422e235bf4aab3fff13cd57df7d27d04d9e038154b714f28e72630056cb5",
+      "bytes": 315084,
+      "component_count_before_join": 145,
+      "vertices": 9584,
+      "triangles": 18620,
+      "material_count": 8,
+      "materials": [
+        "OuterOssuaryInterior_AgedSilver",
+        "OuterOssuaryInterior_BlackTimber",
+        "OuterOssuaryInterior_PaleBoneInlay",
+        "OuterOssuaryInterior_RiftGlass",
+        "OuterOssuaryInterior_RiftViolet",
+        "OuterOssuaryInterior_RoyalVelvet",
+        "OuterOssuaryInterior_VioletBronze",
+        "OuterOssuaryInterior_VoidStone"
+      ],
+      "world_origin_blender": [
+        39.0,
+        36.0,
+        0.3206013386279947
+      ],
+      "walkable_door_width_m": 2.9
+    },
+    {
+      "region_id": "hollow_citadel",
+      "short_name": "HollowCitadel",
+      "interior_id": "OuterWatchInterior",
+      "style": "watch",
+      "path": "EOTR_HollowCitadel_AAA_OuterWatchInterior.fbx",
+      "sha256": "5f67f9a249cb7548b0142ee9c069936ec40acd855d9792bcb475de45bae31e34",
+      "bytes": 289804,
+      "component_count_before_join": 144,
+      "vertices": 8732,
+      "triangles": 16912,
+      "material_count": 8,
+      "materials": [
+        "OuterWatchInterior_AgedSilver",
+        "OuterWatchInterior_BlackTimber",
+        "OuterWatchInterior_PaleBoneInlay",
+        "OuterWatchInterior_RiftGlass",
+        "OuterWatchInterior_RiftViolet",
+        "OuterWatchInterior_RoyalVelvet",
+        "OuterWatchInterior_VioletBronze",
+        "OuterWatchInterior_VoidStone"
+      ],
+      "world_origin_blender": [
+        -40.0,
+        -36.0,
+        -0.016372996790973527
+      ],
+      "walkable_door_width_m": 2.1
+    },
+    {
+      "region_id": "hollow_citadel",
+      "short_name": "HollowCitadel",
+      "interior_id": "HollowKeepThroneHall",
+      "style": "throne",
+      "path": "EOTR_HollowCitadel_AAA_HollowKeepThroneHall.fbx",
+      "sha256": "444347d1252f0fd7ea892f27184b75b747519be057cd187f66ed6b7e8b494d10",
+      "bytes": 307308,
+      "component_count_before_join": 146,
+      "vertices": 9266,
+      "triangles": 17980,
+      "material_count": 8,
+      "materials": [
+        "HollowKeepThroneHall_AgedSilver",
+        "HollowKeepThroneHall_BlackTimber",
+        "HollowKeepThroneHall_PaleBoneInlay",
+        "HollowKeepThroneHall_RiftGlass",
+        "HollowKeepThroneHall_RiftViolet",
+        "HollowKeepThroneHall_RoyalVelvet",
+        "HollowKeepThroneHall_VioletBronze",
+        "HollowKeepThroneHall_VoidStone"
+      ],
+      "world_origin_blender": [
+        0.0,
+        7.0,
+        1.0250192103447127
+      ],
+      "walkable_door_width_m": 2.9
+    },
+    {
+      "region_id": "verdant_reach",
+      "short_name": "VerdantReach",
+      "interior_id": "RootboundCavernInterior",
+      "style": "root_cavern",
+      "path": "EOTR_VerdantReach_AAA_RootboundCavernInterior.fbx",
+      "sha256": "db3f6f1a52961f92fe0a7f77ebaac9f92b235848e135cdb9613574a59158e88b",
+      "bytes": 339292,
+      "component_count_before_join": 170,
+      "vertices": 9852,
+      "triangles": 19052,
+      "material_count": 8,
+      "materials": [
+        "RootboundCavernInterior_Dewglass",
+        "RootboundCavernInterior_LeafBronze",
+        "RootboundCavernInterior_LivingRootWood",
+        "RootboundCavernInterior_MossCloth",
+        "RootboundCavernInterior_MossStoneInlay",
+        "RootboundCavernInterior_OldBronze",
+        "RootboundCavernInterior_RootMemoryGlow",
+        "RootboundCavernInterior_RootStone"
+      ],
+      "world_origin_blender": [
+        -8.0,
+        -16.0,
+        -0.10235398444598835
+      ],
+      "walkable_door_width_m": 2.576
+    },
+    {
+      "region_id": "verdant_reach",
+      "short_name": "VerdantReach",
+      "interior_id": "FallenWatchtowerInterior",
+      "style": "watchtower",
+      "path": "EOTR_VerdantReach_AAA_FallenWatchtowerInterior.fbx",
+      "sha256": "b765f1a317d36c0410aacafae5a64907765967940b7b00a50a612c19c57914db",
+      "bytes": 299052,
+      "component_count_before_join": 144,
+      "vertices": 9034,
+      "triangles": 17516,
+      "material_count": 8,
+      "materials": [
+        "FallenWatchtowerInterior_Dewglass",
+        "FallenWatchtowerInterior_LeafBronze",
+        "FallenWatchtowerInterior_LivingRootWood",
+        "FallenWatchtowerInterior_MossCloth",
+        "FallenWatchtowerInterior_MossStoneInlay",
+        "FallenWatchtowerInterior_OldBronze",
+        "FallenWatchtowerInterior_RootMemoryGlow",
+        "FallenWatchtowerInterior_RootStone"
+      ],
+      "world_origin_blender": [
+        8.0,
+        -16.0,
+        -0.042729526772111365
+      ],
+      "walkable_door_width_m": 2.1
+    },
+    {
+      "region_id": "ember_scar",
+      "short_name": "EmberScar",
+      "interior_id": "AshenForgeInterior",
+      "style": "forge",
+      "path": "EOTR_EmberScar_AAA_AshenForgeInterior.fbx",
+      "sha256": "198ef1059db1edee2cde59efa57034f04e33e73fadf84cdf3a802617884b1e5e",
+      "bytes": 287756,
+      "component_count_before_join": 151,
+      "vertices": 8654,
+      "triangles": 16728,
+      "material_count": 8,
+      "materials": [
+        "AshenForgeInterior_Basalt",
+        "AshenForgeInterior_CharredOak",
+        "AshenForgeInterior_Copper",
+        "AshenForgeInterior_ForgedIron",
+        "AshenForgeInterior_MoltenEmber",
+        "AshenForgeInterior_OxidizedCopper",
+        "AshenForgeInterior_SmokedGlass",
+        "AshenForgeInterior_SootCloth"
+      ],
+      "world_origin_blender": [
+        6.0,
+        -3.0,
+        2.1824726695963403
+      ],
+      "walkable_door_width_m": 2.352
+    },
+    {
+      "region_id": "frostveil",
+      "short_name": "Frostveil",
+      "interior_id": "BlueglassCavernInterior",
+      "style": "blueglass",
+      "path": "EOTR_Frostveil_AAA_BlueglassCavernInterior.fbx",
+      "sha256": "06e47d7fcb4278dc57f33b98b0db5512ebb99850c432c5e430bd158542166252",
+      "bytes": 317020,
+      "component_count_before_join": 162,
+      "vertices": 9252,
+      "triangles": 17880,
+      "material_count": 8,
+      "materials": [
+        "BlueglassCavernInterior_BlueIceStone",
+        "BlueglassCavernInterior_FrostPine",
+        "BlueglassCavernInterior_GlacialBasalt",
+        "BlueglassCavernInterior_GlacialLight",
+        "BlueglassCavernInterior_IceGlass",
+        "BlueglassCavernInterior_PaleSilver",
+        "BlueglassCavernInterior_SilverSteel",
+        "BlueglassCavernInterior_WovenIndigo"
+      ],
+      "world_origin_blender": [
+        -8.0,
+        -15.0,
+        1.8536340360488557
+      ],
+      "walkable_door_width_m": 2.66
+    },
+    {
+      "region_id": "drowned_mire",
+      "short_name": "DrownedMire",
+      "interior_id": "SunkenFerryInterior",
+      "style": "ferry",
+      "path": "EOTR_DrownedMire_AAA_SunkenFerryInterior.fbx",
+      "sha256": "d6d5e164e18b49efb14a08dd0e139b5998818995c1b940ab2fae06006c1e1996",
+      "bytes": 337692,
+      "component_count_before_join": 150,
+      "vertices": 10708,
+      "triangles": 20864,
+      "material_count": 8,
+      "materials": [
+        "SunkenFerryInterior_Fogglass",
+        "SunkenFerryInterior_MarshLantern",
+        "SunkenFerryInterior_MireCanvas",
+        "SunkenFerryInterior_PatinaBronze",
+        "SunkenFerryInterior_ReedInlay",
+        "SunkenFerryInterior_SaltedIron",
+        "SunkenFerryInterior_SiltStone",
+        "SunkenFerryInterior_WaterloggedTimber"
+      ],
+      "world_origin_blender": [
+        -40.0,
+        -36.0,
+        -0.2729804504701905
+      ],
+      "walkable_door_width_m": 2.688
+    },
+    {
+      "region_id": "drowned_mire",
+      "short_name": "DrownedMire",
+      "interior_id": "DrownedChapelInterior",
+      "style": "chapel",
+      "path": "EOTR_DrownedMire_AAA_DrownedChapelInterior.fbx",
+      "sha256": "79411fbb4d8a5443b913a99012ecf89b0ae2fdde2a26ce90eb7593bebdae1584",
+      "bytes": 305964,
+      "component_count_before_join": 150,
+      "vertices": 9476,
+      "triangles": 18388,
+      "material_count": 8,
+      "materials": [
+        "DrownedChapelInterior_Fogglass",
+        "DrownedChapelInterior_MarshLantern",
+        "DrownedChapelInterior_MireCanvas",
+        "DrownedChapelInterior_PatinaBronze",
+        "DrownedChapelInterior_ReedInlay",
+        "DrownedChapelInterior_SaltedIron",
+        "DrownedChapelInterior_SiltStone",
+        "DrownedChapelInterior_WaterloggedTimber"
+      ],
+      "world_origin_blender": [
+        8.0,
+        -16.0,
+        -0.07693660235267721
+      ],
+      "walkable_door_width_m": 2.8
+    },
+    {
+      "region_id": "hollow_citadel",
+      "short_name": "HollowCitadel",
+      "interior_id": "AshenArchiveInterior",
+      "style": "archive",
+      "path": "EOTR_HollowCitadel_AAA_AshenArchiveInterior.fbx",
+      "sha256": "4ec9fdd491da567efb50818028924d6c4e2ac28a134345fc0e56d0f5558b680e",
+      "bytes": 390300,
+      "component_count_before_join": 219,
+      "vertices": 13044,
+      "triangles": 25236,
+      "material_count": 8,
+      "materials": [
+        "AshenArchiveInterior_AgedSilver",
+        "AshenArchiveInterior_BlackTimber",
+        "AshenArchiveInterior_PaleBoneInlay",
+        "AshenArchiveInterior_RiftGlass",
+        "AshenArchiveInterior_RiftViolet",
+        "AshenArchiveInterior_RoyalVelvet",
+        "AshenArchiveInterior_VioletBronze",
+        "AshenArchiveInterior_VoidStone"
+      ],
+      "world_origin_blender": [
+        -7.0,
+        -14.0,
+        0.29994526941030714
+      ],
+      "walkable_door_width_m": 2.352
+    },
+    {
+      "region_id": "hollow_citadel",
+      "short_name": "HollowCitadel",
+      "interior_id": "VoidVaultInterior",
+      "style": "vault",
+      "path": "EOTR_HollowCitadel_AAA_VoidVaultInterior.fbx",
+      "sha256": "0fe968facf6d12769b2086fc9d35943774daa9c3236fa7219605a44561c766c4",
+      "bytes": 313660,
+      "component_count_before_join": 141,
+      "vertices": 9470,
+      "triangles": 18412,
+      "material_count": 8,
+      "materials": [
+        "VoidVaultInterior_AgedSilver",
+        "VoidVaultInterior_BlackTimber",
+        "VoidVaultInterior_PaleBoneInlay",
+        "VoidVaultInterior_RiftGlass",
+        "VoidVaultInterior_RiftViolet",
+        "VoidVaultInterior_RoyalVelvet",
+        "VoidVaultInterior_VioletBronze",
+        "VoidVaultInterior_VoidStone"
+      ],
+      "world_origin_blender": [
+        7.0,
+        -14.0,
+        0.6495586854618831
+      ],
+      "walkable_door_width_m": 2.352
+    }
+  ]
+}
