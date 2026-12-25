@@ -60,7 +60,7 @@ jobs:
           assert godot_copy.is_file() and godot_copy.stat().st_size > 4096
           assert hashlib.sha256(godot_copy.read_bytes()).hexdigest() == source_entry["sha256"]
 
-          manifest_path = Path("godot/art/source/EOTR_Actor_Expansion_Manifest.json")
+          manifest_path = Path("godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json")
           force = os.environ.get("REGENERATE_ACTORS", "false").lower() == "true"
           valid = False
           if manifest_path.is_file():
@@ -128,6 +128,7 @@ jobs:
           roots = [
               Path("godot/art/characters"),
               Path("godot/art/verdant_reach"),
+              Path("godot/art/regions"),
               Path("godot/art/regions_aaa"),
           ]
           files = []
