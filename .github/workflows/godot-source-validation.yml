@@ -270,12 +270,6 @@ jobs:
         if: steps.region-art.outputs.ready == 'true'
         run: python3 godot/tools/configure_lightmap_imports.py --project-root godot
 
-      - name: Remove per-mesh Lightmap UV overrides from static environment FBXs
-        if: steps.region-art.outputs.ready == 'true'
-        run: |
-          set -euo pipefail
-          "$GODOT_BIN" --headless --path godot --script res://tools/normalize_lightmap_subresources.gd
-
       - name: Reimport static environment assets with generated UV2 atlases
         if: steps.region-art.outputs.ready == 'true'
         shell: bash
