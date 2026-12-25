@@ -5,6 +5,7 @@ on:
     branches:
       - feature/full-source-parity-no-apk
       - feature/aaa-animation-tree-and-four-tier-mobile-quality
+      - feature/aaa-full-production-acceptance
     paths:
       - "Tools/Blender/generate_region_expansions.py"
       - "Tools/Blender/generate_aaa_region_expansions.py"
@@ -135,7 +136,8 @@ jobs:
         run: |
           set -euo pipefail
           REGION_GENERATOR="Tools/Blender/generate_region_expansions.py"
-          if [ "$GITHUB_REF_NAME" = "feature/aaa-animation-tree-and-four-tier-mobile-quality" ]; then
+          if [ "$GITHUB_REF_NAME" = "feature/aaa-animation-tree-and-four-tier-mobile-quality" ] ||
+             [ "$GITHUB_REF_NAME" = "feature/aaa-full-production-acceptance" ]; then
             REGION_GENERATOR="Tools/Blender/generate_aaa_region_expansions.py"
           fi
           python3 -m py_compile "$REGION_GENERATOR"
@@ -163,9 +165,22 @@ jobs:
           assert regions == expected, regions
           assert len(manifest["assets"]) == 80, len(manifest["assets"])
 
+          detail_minimums = {
+              "ember_scar": 70,
+              "frostveil": 70,
+              "drowned_mire": 140,
+              "hollow_citadel": 110,
+          }
+          region_records = {item["region_id"]: item for item in manifest["regions"]}
           for region in expected:
               assets = [item for item in manifest["assets"] if item.get("region") == region]
               assert len(assets) == 20, (region, len(assets))
+              region_record = region_records[region]
+              detail_count = region_record.get("architectural_detail_components", 0)
+              assert detail_count >= detail_minimums[region], (
+                  region, detail_count, detail_minimums[region]
+              )
+              assert region_record.get("architectural_detail_minimum") == detail_minimums[region]
               assert {item.get("lod") for item in assets if item["type"] == "static-environment"} == {"LOD0", "LOD1", "LOD2"}
               colliders = [item for item in assets if item["type"] == "terrain-collider"]
               assert len(colliders) == 1

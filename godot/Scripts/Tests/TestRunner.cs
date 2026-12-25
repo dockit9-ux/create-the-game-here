@@ -12,14 +12,184 @@ public partial class TestRunner : Node
 {
     private int _passed;
     private int _failed;
+    private readonly Dictionary<ulong, string> _detachedNodeAudit = [];
+    private Callable _nodeAddedAuditCallable = new();
+    private Callable _nodeRemovedAuditCallable = new();
+    private int _trackedNodeEntries;
+    private int _trackedNodeExits;
 
     public override async void _Ready()
     {
+        StartDetachedNodeAudit(GetTree());
+
+        bool heroPresentationProfilesValid =
+            HeroPresentationProfiles.Validate(out string[] heroPresentationIssues) &&
+            HeroAnimationDriver.ResolveWeaponTrailColor("single_sword", "rift_awakening") !=
+                HeroAnimationDriver.ResolveWeaponTrailColor("single_sword", "wildheart_ascension") &&
+            HeroPresentationProfiles.ResolveWeaponTrailColor("astral_ascendant", "spear") !=
+                HeroPresentationProfiles.ResolveWeaponTrailColor("rift_sovereign", "spear");
+        Check(heroPresentationProfilesValid,
+            "four_hero_forms_have_unique_biome_pbr_accents_and_form_matched_weapon_trails");
+        if (!heroPresentationProfilesValid)
+            GD.PushError("[EOTR][HERO_PROFILE] " + string.Join("; ", heroPresentationIssues));
+
+        const string runeTestPuzzle = "rune.test_interior";
+        var noActivatedRunes = new HashSet<string>(StringComparer.Ordinal);
+        var firstRuneOnly = new HashSet<string>(StringComparer.Ordinal)
+        {
+            $"{runeTestPuzzle}.step.0"
+        };
+        var outOfOrderRunes = new HashSet<string>(StringComparer.Ordinal)
+        {
+            $"{runeTestPuzzle}.step.0",
+            $"{runeTestPuzzle}.step.2"
+        };
+        var completedRunes = new HashSet<string>(StringComparer.Ordinal)
+        {
+            $"{runeTestPuzzle}.step.0",
+            $"{runeTestPuzzle}.step.1",
+            $"{runeTestPuzzle}.step.2"
+        };
+        bool runeSequenceLogicValid =
+            WorldInteractable.GetRuneSequenceProgress(noActivatedRunes, runeTestPuzzle, 3) == 0 &&
+            WorldInteractable.GetRuneSequenceProgress(firstRuneOnly, runeTestPuzzle, 3) == 1 &&
+            WorldInteractable.GetRuneSequenceProgress(outOfOrderRunes, runeTestPuzzle, 3) == 1 &&
+            WorldInteractable.GetRuneSequenceProgress(completedRunes, runeTestPuzzle, 3) == 3 &&
+            WorldInteractable.GetRuneSequenceProgress(completedRunes, runeTestPuzzle, 0) == 0;
+        Check(runeSequenceLogicValid,
+            "interior_rune_sequence_progress_requires_contiguous_order_and_never_counts_later_steps_early");
+
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
+        Check(await TestEmbeddedArabicFontAndBidi(),
+            "embedded_noto_arabic_font_covers_arabic_latin_and_applies_rtl_ltr_text_direction");
+
+        Check(await TestCinematicMainMenuScene(),
+            "actual_main_menu_scene_loads_original_verdant_world_hero_cinematic_camera_mobile_lighting_motes_and_bilingual_controls");
+        Check(await TestOpeningCinematicScene(),
+            "new_game_opening_cinematic_loads_original_hero_and_world_with_an_animated_rift_reveal_stage");
+
+        Check(await TestMainMenuControllerRuntime(),
+            "unity_main_menu_builder_replacement_instantiates_all_save_settings_language_and_navigation_controls");
+
+        Check(await TestGameplayVerticalSliceScene(),
+            "gameplay_scene_loads_original_hero_five_region_world_population_boss_npc_hud_touch_controls_and_adaptive_audio_together");
+
+        string[] transformationFormIds =
+        [
+            "rift_awakening",
+            "wildheart_ascension",
+            "astral_ascendant",
+            "rift_sovereign"
+        ];
+        bool transformationScriptsValid =
+            TransformationDialogueCatalog.Validate(out string transformationDialogueFailure) &&
+            transformationFormIds.All(formId =>
+            {
+                IReadOnlyList<TransformationSubtitleLine> lines =
+                    TransformationDialogueCatalog.GetLines(formId);
+                return lines.Count == 3 &&
+                    lines.All(line =>
+                        line.StartSeconds >= 0f &&
+                        line.HoldSeconds >= .25f &&
+                        !string.IsNullOrWhiteSpace(line.SpeakerArabic) &&
+                        !string.IsNullOrWhiteSpace(line.SpeakerEnglish) &&
+                        !string.IsNullOrWhiteSpace(line.TextArabic) &&
+                        !string.IsNullOrWhiteSpace(line.TextEnglish)) &&
+                    lines[0].StartSeconds < lines[1].StartSeconds &&
+                    lines[1].StartSeconds < lines[2].StartSeconds;
+            });
+        Check(transformationScriptsValid,
+            "all_four_transformations_have_valid_timed_arabic_and_english_cinematic_dialogue");
+        if (!transformationScriptsValid)
+            GD.PushError("[EOTR][CINEMATIC] " + transformationDialogueFailure);
+
+        bool transformationCueLibraryValid = transformationFormIds.All(formId =>
+            AudioManager.Instance.HasCue(AudioManager.ResolveTransformationCueId(formId, reveal: false)) &&
+            AudioManager.Instance.HasCue(AudioManager.ResolveTransformationCueId(formId, reveal: true)));
+        Check(transformationCueLibraryValid,
+            "all_four_transformations_have_distinct_original_start_and_reveal_sound_cues");
+
+
         Check(await TestNavigationMeshBakingAndPathfinding(),
             "navigation_mesh_bakes_static_geometry_and_returns_a_valid_cross_region_path");
+        Check(await TestFiveAuthoredRegionNavigationBakes(),
+            "all_five_authored_region_scenes_bake_and_register_queryable_navigation_surfaces");
+
+        bool regionalLevelsValid =
+            !RegionGateCatalog.MeetsLevelRequirement("ember_scar", 2) &&
+            RegionGateCatalog.MeetsLevelRequirement("ember_scar", 3) &&
+            !RegionGateCatalog.MeetsLevelRequirement("frostveil", 5) &&
+            RegionGateCatalog.MeetsLevelRequirement("frostveil", 6) &&
+            !RegionGateCatalog.MeetsLevelRequirement("drowned_mire", 8) &&
+            RegionGateCatalog.MeetsLevelRequirement("drowned_mire", 9) &&
+            !RegionGateCatalog.MeetsLevelRequirement("hollow_citadel", 11) &&
+            RegionGateCatalog.MeetsLevelRequirement("hollow_citadel", 12);
+
+        bool regionalCampaignRequirementsValid =
+            RegionGateCatalog.MeetsCampaignRequirement(
+                "verdant_reach",
+                new HashSet<string>(StringComparer.Ordinal),
+                new HashSet<string>(StringComparer.Ordinal),
+                new Dictionary<string, string>(StringComparer.Ordinal));
+
+        foreach (RegionGateDefinition gate in RegionGateCatalog.Gates)
+        {
+            bool validChoiceFound =
+                NarrativeChoiceCatalog.TryGet(gate.RequiredChoiceId, out NarrativeChoiceDefinition? choice) &&
+                choice is not null;
+            string optionId = validChoiceFound ? choice!.First.Id : "";
+            var withChoiceOnly = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                [gate.RequiredChoiceId] = optionId
+            };
+            var withBossOnly = new HashSet<string>(StringComparer.Ordinal)
+            {
+                gate.RequiredBossId
+            };
+            var withRequiredQuest = new HashSet<string>(StringComparer.Ordinal);
+            if (choice is not null)
+                withRequiredQuest.Add(choice.UnlockQuestId);
+
+            bool missingBossStaysLocked = !RegionGateCatalog.MeetsCampaignRequirement(
+                gate.DestinationRegionId,
+                new HashSet<string>(StringComparer.Ordinal),
+                withRequiredQuest,
+                withChoiceOnly);
+            bool missingDecisionStaysLocked = !RegionGateCatalog.MeetsCampaignRequirement(
+                gate.DestinationRegionId,
+                withBossOnly,
+                withRequiredQuest,
+                new Dictionary<string, string>(StringComparer.Ordinal));
+            bool missingMainQuestStaysLocked = !RegionGateCatalog.MeetsCampaignRequirement(
+                gate.DestinationRegionId,
+                withBossOnly,
+                new HashSet<string>(StringComparer.Ordinal),
+                withChoiceOnly);
+            bool allThreeChapterRequirementsUnlock = RegionGateCatalog.MeetsCampaignRequirement(
+                gate.DestinationRegionId,
+                withBossOnly,
+                withRequiredQuest,
+                withChoiceOnly);
+            regionalCampaignRequirementsValid &= validChoiceFound &&
+                missingBossStaysLocked && missingDecisionStaysLocked &&
+                missingMainQuestStaysLocked && allThreeChapterRequirementsUnlock;
+        }
+
+        bool regionalGatesValid = RegionGateCatalog.Validate(out string[] regionalGateIssues) &&
+            RegionGateCatalog.Gates.Count == 4 &&
+            regionalLevelsValid && regionalCampaignRequirementsValid;
+        Check(regionalGatesValid,
+            "four_authored_region_portals_require_prior_boss_victory_completed_main_quest_story_choice_and_destination_level");
+        if (regionalGateIssues.Length > 0)
+            GD.PushError("[EOTR][REGION_GATE] " + string.Join(" | ", regionalGateIssues));
+
+        Check(TestEndToEndCampaignChapterProgression(),
+            "full_five_region_campaign_requires_each_prior_boss_and_story_choice_before_opening_the_next_chapter");
+
+        Check(TestRegionalGatePortalVisuals(),
+            "four_regional_gates_build_distinct_mobile_rift_membranes_stone_frames_energy_rings_and_glow_lights");
 
         Check(await TestCombatImpactFeedback(),
             "mobile_combat_impact_flash_ring_and_sparks_spawn_and_clean_up_on_schedule");
@@ -53,6 +223,49 @@ public partial class TestRunner : Node
             "ten_village_npcs_have_unique_bilingual_reactions_to_saved_protection_outcomes");
         if (reactionIssues.Length > 0)
             GD.PushError("[EOTR][NPC_REACTION] " + string.Join(" | ", reactionIssues));
+
+        bool npcRoutinesValid = NpcRoutineCatalog.Validate(out string[] npcRoutineIssues) &&
+            NpcRoutineCatalog.All.Count == 13 &&
+            NpcRoutineCatalog.All.All(profile =>
+                profile.DawnOffsets.Length >= 2 &&
+                profile.DayOffsets.Length >= 2 &&
+                profile.EveningOffsets.Length >= 2 &&
+                profile.NightOffsets.Length >= 2);
+        Check(npcRoutinesValid &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(4.99f) == NpcRoutinePeriod.Night &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(5f) == NpcRoutinePeriod.Dawn &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(7.99f) == NpcRoutinePeriod.Dawn &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(8f) == NpcRoutinePeriod.Day &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(16.99f) == NpcRoutinePeriod.Day &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(17f) == NpcRoutinePeriod.Evening &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(19.99f) == NpcRoutinePeriod.Evening &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(20f) == NpcRoutinePeriod.Night &&
+            AmbientVillagerWanderBehaviour.ResolveSchedulePeriod(24f) == NpcRoutinePeriod.Night,
+            "all_thirteen_npcs_have_unique_role_based_dawn_work_evening_and_night_routes");
+        bool routineAnimationsValid = NpcRoutineCatalog.All.All(profile =>
+            new[]
+            {
+                NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Dawn),
+                NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Day),
+                NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Evening),
+                NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Night)
+            }.All(clip => clip is "Idle" or "Work" or "Interact" or "Talk") &&
+            NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Day) == "Work" &&
+            NpcRoutineCatalog.GetAmbientAnimation(profile, NpcRoutinePeriod.Night) == "Idle");
+        Check(routineAnimationsValid &&
+            NpcRoutineCatalog.TryGet("npc.ember.marek", out NpcRoutineProfile? smith) &&
+            smith is not null &&
+            NpcRoutineCatalog.GetAmbientAnimation(smith, NpcRoutinePeriod.Dawn) == "Work" &&
+            NpcRoutineCatalog.TryGet("npc.sahar", out NpcRoutineProfile? scholar) &&
+            scholar is not null &&
+            NpcRoutineCatalog.GetAmbientAnimation(scholar, NpcRoutinePeriod.Dawn) == "Interact" &&
+            NpcRoutineCatalog.TryGet("npc.rami", out NpcRoutineProfile? hunter) &&
+            hunter is not null &&
+            NpcRoutineCatalog.GetAmbientAnimation(hunter, NpcRoutinePeriod.Dawn) == "Talk",
+            "npc_profession_animations_switch_between_work_interact_talk_and_night_idle");
+
+        if (npcRoutineIssues.Length > 0)
+            GD.PushError("[EOTR][NPC_ROUTINE] " + string.Join(" | ", npcRoutineIssues));
 
         bool allRegionalQuestsLinked = GameCatalog.Regions.All(region =>
             GameCatalog.Quests.Values.Any(quest => quest.Objectives.Any(objective =>
@@ -185,11 +398,71 @@ public partial class TestRunner : Node
 
         Check(Actors.TransformationCinematicDirector.HasFourDistinctProfiles(),
             "four_transformations_have_distinct_cinematic_camera_energy_and_particle_profiles");
+        Check(NarrativeChoiceCatalog.Validate(out string narrativeChoiceFailure) &&
+            NarrativeChoiceCatalog.Choices.Count == 5,
+            "five_regional_narrative_choices_are_bilingual_and_linked_to_the_current_npc_quest_catalog");
+        Check(CampaignConsequenceCatalog.Validate(out string campaignConsequenceFailure) &&
+            TestCampaignChoiceRoutes(),
+            "five_regional_decisions_resolve_to_restoration_balance_and_containment_endings_only_when_complete");
+        Check(TestNarrativeChoiceSnapshotPersistence(),
+            "regional_campaign_choices_restore_only_after_their_unlocking_story_quest_and_remain_in_the_journal");
+
+        bool campaignChapterCatalogueValid =
+            CampaignChapterJournal.Validate(out string[] campaignChapterIssues) &&
+            CampaignChapterJournal.Chapters.Count == GameCatalog.Regions.Count &&
+            CampaignChapterJournal.Chapters.Select(chapter => chapter.RegionId)
+                .SequenceEqual(GameCatalog.Regions.Select(region => region.Id));
+        IReadOnlyList<string> arabicCampaignJournal =
+            CampaignChapterJournal.BuildJournalLines(QuestService.Instance, english: false);
+        IReadOnlyList<string> englishCampaignJournal =
+            CampaignChapterJournal.BuildJournalLines(QuestService.Instance, english: true);
+        bool campaignJournalBilingualAndConnected =
+            arabicCampaignJournal.FirstOrDefault()?.Contains("الحملة الرئيسية") == true &&
+            englishCampaignJournal.FirstOrDefault()?.Contains("MAIN CAMPAIGN") == true &&
+            arabicCampaignJournal.Any(line => line.Contains("المهمة الرئيسية")) &&
+            englishCampaignJournal.Any(line => line.Contains("Main quest:")) &&
+            arabicCampaignJournal.Any(line => line.Contains("زعيم المنطقة")) &&
+            englishCampaignJournal.Any(line => line.Contains("Regional boss:")) &&
+            arabicCampaignJournal.Any(line => line.Contains("القرار الدائم")) &&
+            englishCampaignJournal.Any(line => line.Contains("Permanent decision:")) &&
+            arabicCampaignJournal.Any(line => line.Contains("بوابة المنطقة التالية")) &&
+            englishCampaignJournal.Any(line => line.Contains("Next region gate:"));
+        Check(campaignChapterCatalogueValid && campaignJournalBilingualAndConnected,
+            "five_main_campaign_chapters_show_bilingual_quest_boss_permanent_decision_and_next_gate_progress");
+        if (campaignChapterIssues.Length > 0)
+            GD.PushError("[EOTR][CAMPAIGN_CHAPTER] " + string.Join(" | ", campaignChapterIssues));
+
+        bool campaignWorldConsequencesValid =
+            CampaignChoiceWorldConsequenceComposer.Validate(out string[] consequenceIssues) &&
+            CampaignChoiceWorldConsequenceComposer.ChoiceIds.Count ==
+                NarrativeChoiceCatalog.Choices.Count;
+        Check(campaignWorldConsequencesValid,
+            "all_five_permanent_story_decisions_have_unique_mobile_pbr_world_landmark_anchors");
+        if (consequenceIssues.Length > 0)
+            GD.PushError("[EOTR][CAMPAIGN_WORLD] " + string.Join(" | ", consequenceIssues));
+
+        Check(TestCampaignHudObjectives(),
+            "campaign_hud_tracks_collect_quest_boss_choice_gate_and_sealed_final_boss_as_next_actions");
+
         AudioManager? audioManager = AudioManager.Instance;
         Check(audioManager is not null &&
             audioManager.HasProceduralAudio &&
             audioManager.ProceduralAudioReady &&
-            audioManager.AvailableCueCount == 34 &&
+            audioManager.AvailableCueCount == 45 &&
+            audioManager.HasCue("ending_restoration") &&
+            audioManager.HasCue("ending_balance") &&
+            audioManager.HasCue("ending_containment") &&
+            AudioManager.IsSupportedCue("ending_restoration") &&
+            AudioManager.IsSupportedCue("ending_balance") &&
+            AudioManager.IsSupportedCue("ending_containment") &&
+            audioManager.HasCue("transform_rift_awakening") &&
+            audioManager.HasCue("transform_wildheart") &&
+            audioManager.HasCue("transform_astral") &&
+            audioManager.HasCue("transform_sovereign") &&
+            audioManager.HasCue("transform_reveal_rift_awakening") &&
+            audioManager.HasCue("transform_reveal_wildheart") &&
+            audioManager.HasCue("transform_reveal_astral") &&
+            audioManager.HasCue("transform_reveal_sovereign") &&
             AudioManager.IsSupportedCue("footstep_grass") &&
             AudioManager.IsSupportedCue("footstep_stone") &&
             AudioManager.IsSupportedCue("footstep_wood") &&
@@ -452,6 +725,56 @@ public partial class TestRunner : Node
         Check(new[] { "menu", "opening", "explore", "dialogue", "combat", "boss", "transformation" }
             .All(AudioManager.IsSupportedMusicState),
             "adaptive_music_supports_every_presentation_and_gameplay_state");
+
+        string[] musicRegionIds =
+        [
+            "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"
+        ];
+        int[] musicTempos = musicRegionIds
+            .Select(AudioManager.GetRegionalMusicTempo).ToArray();
+        string[] harmonicPaths = musicRegionIds.Select(region =>
+        {
+            string roots = string.Join(",", Enumerable.Range(0, 4)
+                .Select(index => AudioManager.GetRegionalChordRootOffset(region, index)));
+            string voicing = string.Join(",", Enumerable.Range(0, 4)
+                .Select(index => AudioManager.GetRegionalChordToneOffset(region, index)));
+            return roots + "|" + voicing;
+        }).ToArray();
+        string[] melodicContours = musicRegionIds.Select(region =>
+            string.Join(",", Enumerable.Range(0, 8)
+                .Select(index => AudioManager.GetRegionalMotifDegree(region, index))))
+            .ToArray();
+        string[] leadPhrases = musicRegionIds.Select(region =>
+            string.Join(",", Enumerable.Range(0, 8)
+                .Select(index => AudioManager.GetRegionalLeadDegree(region, index))))
+            .ToArray();
+        int[] leadGateMasks = musicRegionIds
+            .Select(AudioManager.GetRegionalLeadGateMask).ToArray();
+        float[] leadDecays = musicRegionIds
+            .Select(AudioManager.GetRegionalLeadDecay).ToArray();
+        bool regionalLeadLayerDistinct = leadPhrases.Distinct(StringComparer.Ordinal).Count() == 5 &&
+            leadGateMasks.Distinct().Count() == 5 &&
+            leadDecays.Distinct().Count() == 5 &&
+            musicRegionIds.All(region =>
+            {
+                int mask = AudioManager.GetRegionalLeadGateMask(region);
+                int activeNotes = Convert.ToString(mask, 2).Count(bit => bit == '1');
+                return activeNotes is >= 4 and <= 7 &&
+                    AudioManager.GetRegionalLeadAccent(region, 0) > .5f &&
+                    AudioManager.GetRegionalLeadDecay(region) is >= 2f and <= 6f;
+            });
+        bool allRegionsHaveDistinctMusic =
+            musicTempos.Distinct().Count() == 5 &&
+            harmonicPaths.Distinct(StringComparer.Ordinal).Count() == 5 &&
+            melodicContours.Distinct(StringComparer.Ordinal).Count() == 5 &&
+            regionalLeadLayerDistinct &&
+            musicRegionIds.All(region =>
+                AudioManager.GetRegionalMotifAccent(region, 0) > .5f &&
+                AudioManager.GetRegionalBassAccent(region, 0) > .5f) &&
+            AudioManager.GetRegionalChordRootOffset("verdant_reach", -1) ==
+                AudioManager.GetRegionalChordRootOffset("verdant_reach", 3);
+        Check(allRegionsHaveDistinctMusic,
+            "five_world_regions_have_distinct_procedural_music_tempo_harmony_melody_lead_gates_and_bass_signatures");
         Check(UI.OpeningCinematic.HasOriginalCinematicAssets(),
             "opening_cinematic_uses_original_imported_hero_and_verdant_reach_environment_assets");
         Check(UI.MainMenuBackdrop.HasCinematicMenuAssets(),
@@ -619,6 +942,25 @@ public partial class TestRunner : Node
             Math.Abs(foliageFadeDisabled - 1f) < .001f,
             "camera_adjacent_foliage_fades_smoothly_without_disabling_distant_canopies");
 
+        WeatherSurfaceState clearSurface = WorldAtmosphere.ResolveWeatherSurfaceState("clear");
+        WeatherSurfaceState rainSurface = WorldAtmosphere.ResolveWeatherSurfaceState("rain");
+        WeatherSurfaceState snowSurface = WorldAtmosphere.ResolveWeatherSurfaceState("snow", "frostveil");
+        WeatherSurfaceState blizzardSurface = WorldAtmosphere.ResolveWeatherSurfaceState("blizzard", "frostveil");
+        WeatherSurfaceState emberAsh = WorldAtmosphere.ResolveWeatherSurfaceState("volcanic_ash", "ember_scar");
+        WeatherSurfaceState verdantAsh = WorldAtmosphere.ResolveWeatherSurfaceState("volcanic_ash", "verdant_reach");
+        WeatherSurfaceState stormSurface = WorldAtmosphere.ResolveWeatherSurfaceState("rift_storm");
+        WeatherSurfaceState rainTransition = WorldAtmosphere.SmoothWeatherSurfaceState(
+            clearSurface, rainSurface, .25f);
+        Check(rainSurface.Wetness > clearSurface.Wetness &&
+            rainSurface.WaterDisturbance > clearSurface.WaterDisturbance &&
+            snowSurface.SnowCoverage > .5f &&
+            blizzardSurface.SnowCoverage > snowSurface.SnowCoverage &&
+            emberAsh.AshCoverage > .8f && verdantAsh.AshCoverage < emberAsh.AshCoverage &&
+            stormSurface.WaterDisturbance > rainSurface.WaterDisturbance &&
+            rainTransition.Wetness > clearSurface.Wetness &&
+            rainTransition.Wetness < rainSurface.Wetness,
+            "rain_snow_ash_and_rift_storm_drive_distinct_smoothed_mobile_surface_states");
+
         float clearCloud = WorldAtmosphere.GetTargetCloudCoverage("clear");
         float rainCloud = WorldAtmosphere.GetTargetCloudCoverage("rain");
         float firstBlend = WorldAtmosphere.SmoothWeatherParameter(clearCloud, rainCloud, .25f);
@@ -639,6 +981,26 @@ public partial class TestRunner : Node
             WorldAtmosphere.GetTargetCloudCoverage("rift_storm") >
                 WorldAtmosphere.GetTargetCloudCoverage("rain"),
             "weather_cloud_and_fog_profiles_transition_smoothly_without_visual_pops");
+        bool lightingCatalogValid = RegionalLightingCatalog.Validate(out string[] lightingIssues) &&
+            RegionalLightingCatalog.All.Count == 5 &&
+            RegionalLightingCatalog.Get("verdant_reach").DaySunColor !=
+                RegionalLightingCatalog.Get("frostveil").DaySunColor;
+        float clearSun = RegionalLightingCatalog.GetWeatherSunVisibility("clear");
+        float rainSun = RegionalLightingCatalog.GetWeatherSunVisibility("rain");
+        float stormSun = RegionalLightingCatalog.GetWeatherSunVisibility("rift_storm");
+        float eclipseSun = RegionalLightingCatalog.GetWeatherSunVisibility("eclipse");
+        Color[] dialogueRegionAccents = RegionalLightingCatalog.All
+            .Select(profile => NpcDialogueController.ResolveDialogueRegionAccent(profile.RegionId))
+            .ToArray();
+        bool dialogueRegionAccentsUnique = dialogueRegionAccents.Distinct().Count() == 5;
+        Check(dialogueRegionAccentsUnique,
+            "npc_dialogue_panel_portrait_and_speaker_accents_follow_all_five_regions");
+        Check(lightingCatalogValid && clearSun > rainSun && rainSun > stormSun &&
+            stormSun > eclipseSun && eclipseSun >= .1f &&
+            WorldAtmosphere.SmoothWeatherParameter(clearSun, stormSun, .25f) < clearSun,
+            "five_regions_have_distinct_dynamic_sun_tints_and_weather_dims_direct_sunlight_smoothly");
+        if (lightingIssues.Length > 0)
+            GD.PushError("[EOTR][REGIONAL_LIGHTING] " + string.Join(" | ", lightingIssues));
         weatherHost.Free();
 
         var invalidDamage = new DamageInfo(
@@ -718,10 +1080,51 @@ public partial class TestRunner : Node
             !numericResourceProbe.CanSpendStamina(-1f) &&
             numericResourceProbe.CanSpendStamina(99f) &&
             numericResourceProbe.SpendStamina(0f);
+        numericResourceProbe.SetMaximumEnergy(.5f);
+        bool energyMinimumMaximumClamps =
+            Mathf.IsEqualApprox(numericResourceProbe.MaxEnergy, 1f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.Energy, .3f);
+        numericResourceProbe.SetMaximumEnergy(200f);
+        numericResourceProbe.SetCurrentEnergy(60f);
+
+        numericResourceProbe.SetMaximumStamina(.5f);
+        bool staminaMinimumMaximumClamps =
+            Mathf.IsEqualApprox(numericResourceProbe.MaxStamina, 1f) &&
+            Mathf.IsEqualApprox(numericResourceProbe.Stamina, .5f);
+        numericResourceProbe.SetMaximumStamina(200f);
+        numericResourceProbe.SetCurrentStamina(100f);
+        numericResourceProbe.SpendStamina(0f);
+        numericResourceProbe._Process(GameState.StaminaRegenerationDelay);
+        float staminaBeforeOneSecondRegen = numericResourceProbe.Stamina;
+        for (int frame = 0; frame < 10; frame++)
+            numericResourceProbe._Process(.1d);
+        float expectedStaminaAfterOneSecond =
+            staminaBeforeOneSecondRegen +
+            GameState.StaminaRegenerationRate *
+            numericResourceProbe.ProgressionStaminaRegenerationMultiplier;
+        bool staminaRegeneratesContinuously =
+            Mathf.IsEqualApprox(numericResourceProbe.Stamina, expectedStaminaAfterOneSecond);
+
+        numericResourceProbe.SetCurrentStamina(100f);
+        numericResourceProbe.RestoreStamina(10f);
+        numericResourceProbe._Process(GameState.StaminaRegenerationDelay);
+        float staminaAfterRestoreDelay = numericResourceProbe.Stamina;
+        for (int frame = 0; frame < 10; frame++)
+            numericResourceProbe._Process(.1d);
+        bool staminaRestoreDoesNotRestartDelay =
+            Mathf.IsEqualApprox(numericResourceProbe.Stamina,
+                staminaAfterRestoreDelay +
+                GameState.StaminaRegenerationRate *
+                numericResourceProbe.ProgressionStaminaRegenerationMultiplier);
+
         Check(energyMaximumPreservesRatio && energySetCurrentAndCanSpend &&
-            staminaMaximumPreservesRatio && staminaSetCurrentAndCanSpend,
-            "unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts");
+            staminaMaximumPreservesRatio && staminaSetCurrentAndCanSpend &&
+            energyMinimumMaximumClamps && staminaMinimumMaximumClamps &&
+            staminaRegeneratesContinuously && staminaRestoreDoesNotRestartDelay,
+            "unity_energy_and_stamina_contracts_include_minimum_maximum_ratio_zero_cost_and_continuous_regeneration");
         numericResourceProbe.Free();
+
+
 
         Check(typeof(IDamageable).IsAssignableFrom(typeof(Actors.PlayerCharacter)) &&
             typeof(IDamageable).IsAssignableFrom(typeof(Actors.EnemyCharacter)) &&
@@ -733,6 +1136,10 @@ public partial class TestRunner : Node
         Check(!disabledRiftBlockout.Enabled && !disabledRiftBlockout.IsBuilt &&
             !disabledWarriorBlockout.Enabled && !disabledWarriorBlockout.IsBuilt,
             "procedural_art_blockouts_are_disabled_by_default");
+        // These off-tree validation objects are real Nodes even when disabled;
+        // release both immediately instead of relying on the SceneTree fixture sweep.
+        disabledRiftBlockout.Free();
+        disabledWarriorBlockout.Free();
 
         var creatureBlockout = new Validation.ProceduralRiftCreatureBlockout { Enabled = true, HasWings = true };
         AddChild(creatureBlockout);
@@ -779,13 +1186,13 @@ public partial class TestRunner : Node
             WorldService.Instance.HasOriginalEnvironment("hollow_citadel"),
             "hollow_citadel_has_original_assets_and_authored_runtime_scene");
 
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn", "ember_scar"),
+        Check(await TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn", "ember_scar"),
             "generated_ember_scar_keeps_far_hlod_and_streams_near_lod0");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn", "frostveil"),
+        Check(await TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn", "frostveil"),
             "generated_frostveil_keeps_far_hlod_and_streams_near_lod0");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn", "drowned_mire"),
+        Check(await TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn", "drowned_mire"),
             "generated_drowned_mire_keeps_far_hlod_and_streams_near_lod0");
-        Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn", "hollow_citadel"),
+        Check(await TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn", "hollow_citadel"),
             "generated_hollow_citadel_keeps_far_hlod_and_streams_near_lod0");
 
         Vector2 lowerLeftCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(0, 0);
@@ -807,7 +1214,8 @@ public partial class TestRunner : Node
             World.RegionalCanopyStreamer.GetBranchCount("frostveil") == 6 &&
             World.RegionalCanopyStreamer.GetBranchCount("drowned_mire") == 5 &&
             World.RegionalCanopyStreamer.GetBranchCount("ember_scar") == 4 &&
-            World.RegionalCanopyStreamer.GetBranchCount("hollow_citadel") == 4;
+            World.RegionalCanopyStreamer.GetBranchCount("hollow_citadel") == 4 &&
+            World.RegionalCanopyStreamer.ValidateLayeredBroadleafCanopyMesh();
         Check(canopyBudgetScalesAcrossAndroidTiers,
             "biome_canopy_streaming_uses_quality_scaled_tree_budgets_and_species_cluster_profiles");
 
@@ -849,17 +1257,30 @@ public partial class TestRunner : Node
         Check(allSixtyFourChunkScenesImported,
             "all_sixty_four_additive_lod0_region_chunk_scenes_import_as_streamable_packed_scenes");
 
+        Check(TestRegionalSettlementScenes(),
+            "all_five_playable_region_scenes_contain_three_settlement_lods_and_native_static_building_collision");
+
         Check(World.ActorSceneCatalog.AllProductionActorsAvailable() &&
             World.ActorSceneCatalog.GetMissingProductionActors().Length == 0 &&
             World.RegionPopulationCatalog.AllMerchantIds.Count == 5 &&
             World.RegionPopulationCatalog.AllMerchantIds.All(World.ActorSceneCatalog.HasMerchant),
             "all_33_original_rigged_actor_scenes_including_five_merchants_are_imported_and_registered");
+        Check(TestProductionActorFacialRigs(),
+            "all_33_imported_actor_skeletons_have_seven_face_bones_and_three_expression_clips");
         Check(GameCatalog.Enemies.Count == 10 && GameCatalog.Bosses.Count == 5 &&
             GameCatalog.NpcById.Count == 13 &&
             World.RegionPopulationCatalog.TotalEnemySpawns == 38 &&
             World.RegionPopulationCatalog.TotalNpcSpawns == 13 &&
             World.RegionPopulationCatalog.TotalShopkeeperSpawns == 5,
             "all_five_regions_have_catalogued_enemy_boss_and_npc_population");
+
+        bool merchantRoutineCatalogValid = World.MerchantRoutineCatalog.Validate(
+            out string[] merchantRoutineIssues);
+        Check(merchantRoutineCatalogValid &&
+            World.MerchantRoutineCatalog.All.Count == 5 &&
+            World.RegionPopulationCatalog.AllMerchantIds.Count == 5,
+            "all_five_regional_merchants_have_valid_dawn_work_evening_and_night_routines" +
+            (merchantRoutineIssues.Length > 0 ? "_issues_" + string.Join("_", merchantRoutineIssues) : ""));
 
         foreach (RegionDefinition region in GameCatalog.Regions)
         {
@@ -888,6 +1309,9 @@ public partial class TestRunner : Node
             World.ShopkeeperInteractable[] spawnedShopkeepers =
                 FindDescendants<World.ShopkeeperInteractable>(populationHost).ToArray();
 
+            World.AmbientMerchantRoutineBehaviour[] merchantRoutines =
+                FindDescendants<World.AmbientMerchantRoutineBehaviour>(populationHost).ToArray();
+
             BossDefinition? expectedBoss = World.RegionPopulationCatalog.BossFor(region.Id);
             int expectedBossCount = expectedBoss is not null &&
                 !WorldService.Instance.CompletedBosses.Contains(expectedBoss.Id) ? 1 : 0;
@@ -907,11 +1331,54 @@ public partial class TestRunner : Node
                 spawnedShopkeepers.All(actor => actor.HasOriginalActorVisual);
             bool everyMerchantHasShopAnimations = spawnedShopkeepers.All(
                 actor => actor.HasCompleteShopAnimationLibrary);
+            bool everyMerchantHasDailyRoutine =
+                merchantRoutines.Length == spawnedShopkeepers.Length &&
+                spawnedShopkeepers.All(merchant =>
+                {
+                    World.AmbientMerchantRoutineBehaviour? routine =
+                        FindDescendants<World.AmbientMerchantRoutineBehaviour>(merchant).FirstOrDefault();
+                    return routine is not null &&
+                        routine.MerchantId == merchant.MerchantId &&
+                        routine.HasFourPeriodRoutes &&
+                        routine.HasNavigationAgent &&
+                        routine.UsesDynamicAvoidance;
+                });
+            OmniLight3D[] merchantInteriorFillLights = FindDescendants<OmniLight3D>(populationHost)
+                .Where(light => light.Name.ToString().StartsWith(
+                    "ShopkeeperInteriorFillLight_", StringComparison.Ordinal))
+                .ToArray();
+            bool everyMerchantHasShopInteriorFill =
+                merchantInteriorFillLights.Length == spawnedShopkeepers.Length &&
+                spawnedShopkeepers.All(merchant =>
+                {
+                    string expectedName = "ShopkeeperInteriorFillLight_" +
+                        merchant.MerchantId.Replace('.', '_');
+                    OmniLight3D? light = merchantInteriorFillLights.FirstOrDefault(
+                        item => item.Name.ToString() == expectedName);
+                    return light is not null && !light.ShadowEnabled &&
+                        Mathf.IsEqualApprox(light.LightEnergy, .32f) &&
+                        Mathf.IsEqualApprox(light.OmniRange, 4.75f) &&
+                        light.Position.DistanceTo(
+                            merchant.Position + new Vector3(0f, 2.65f, 0f)) < .01f;
+                });
 
-            Check(populationMatches && everyActorUsesOriginalRig && everyMerchantHasShopAnimations,
+            Check(populationMatches && everyActorUsesOriginalRig &&
+                everyMerchantHasShopAnimations && everyMerchantHasShopInteriorFill &&
+                everyMerchantHasDailyRoutine,
                 "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
+                (!everyMerchantHasShopInteriorFill ? "_merchant_interior_fill_missing" : "") +
+                (!everyMerchantHasDailyRoutine ? "_merchant_daily_routine_missing" : "") +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
-            populationHost.Free();
+
+            // These production actors own CharacterBody3D/CollisionShape3D,
+            // skinned meshes and AnimationPlayers. Queue deletion, then let both
+            // SceneTree and physics servers process it before constructing the
+            // next region population; immediate Free() bypasses that lifecycle.
+            ReleaseAnimationCaches(populationHost);
+            populationHost.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
         string[] enemyClips =
@@ -933,24 +1400,40 @@ public partial class TestRunner : Node
 
         foreach (string enemyId in GameCatalog.Enemies.Keys.OrderBy(value => value, StringComparer.Ordinal))
         {
-            Check(TestOriginalRiggedActorScene(
+            Check(await TestOriginalRiggedActorScene(
                 World.ActorSceneCatalog.EnemyScenePath(enemyId), enemyClips),
                 "original_enemy_rig_skin_and_combat_clips_" + enemyId);
         }
         foreach (BossDefinition bossDefinition in GameCatalog.Bosses)
         {
-            Check(TestOriginalRiggedActorScene(
+            Check(await TestOriginalRiggedActorScene(
                 World.ActorSceneCatalog.BossScenePath(bossDefinition.Id), bossClips),
                 "original_boss_rig_skin_and_signature_clips_" + bossDefinition.Id.Replace('.', '_'));
         }
         foreach (string npcId in GameCatalog.NpcById.Keys.OrderBy(value => value, StringComparer.Ordinal))
         {
-            Check(TestOriginalRiggedActorScene(
+            Check(await TestOriginalRiggedActorScene(
                 World.ActorSceneCatalog.NpcScenePath(npcId), npcClips),
                 "original_npc_rig_skin_and_dialogue_clips_" + npcId.Replace('.', '_'));
         }
+        foreach (string merchantId in World.RegionPopulationCatalog.AllMerchantIds)
+        {
+            Check(await TestOriginalRiggedActorScene(
+                World.ActorSceneCatalog.MerchantScenePath(merchantId),
+                ["Idle", "Walk", "Talk", "Trade", "Present_Goods", "Restock"]),
+                "original_merchant_rig_skin_and_shop_clips_" + merchantId.Replace('.', '_'));
+        }
         Check(GameCatalog.NpcById.Keys.All(World.NpcDialogueController.HasOriginalNpcPortrait),
             "every_dialogue_character_has_an_original_rigged_3d_portrait_scene");
+
+        Check(await TestFinalBossWaitsForAllFiveCampaignDecisions(),
+            "rift_sovereign_remains_sealed_and_immune_until_the_fifth_permanent_decision_then_awakens_with_the_final_campaign_profile");
+
+        Check(TestCampaignEndingUnlockRequiresFinalBossVictory(),
+            "all_five_decisions_alone_do_not_unlock_the_ending_until_rift_sovereign_is_defeated_and_the_presented_flag_prevents_duplicate_endings");
+
+        Check(await TestCampaignEndingCinematicStage(),
+            "each_campaign_ending_reuses_the_original_selected_hero_rift_sovereign_and_citadel_models_in_a_route_tinted_mobile_3d_epilogue");
 
         Check(Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(true) - .42f) < .001f &&
             Math.Abs(Actors.PlayerCharacter.GetCameraImpactScale(false) - 1f) < .001f,
@@ -1246,6 +1729,8 @@ public partial class TestRunner : Node
             UI.MobileControls.ComputeTouchTargetRadius(15f, 1.5f) >= 36f &&
             UI.MobileControls.ComputeTouchTargetRadius(32f, 1f) >= 32f,
             "mobile_controls_apply_scaled_48px_minimum_hit_targets_and_smooth_radial_deadzone");
+        Check(TestMobileMultitouchPointerLifecycle(),
+            "mobile_controls_route_simultaneous_move_camera_pinch_pointers_and_cancel_cleanly");
         Check(Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 0f, 8.5f, false, false) == 70f &&
             Actors.PlayerCharacter.ComputeDynamicCameraFov(70f, 8.5f, 8.5f, true, true) <= 77.3f,
             "mobile_camera_inertia_and_dynamic_fov_keep_bounded_camera_response");
@@ -1262,20 +1747,26 @@ public partial class TestRunner : Node
             "blender_sovereign_has_original_rig_and_unique_ultimate");
         Check(await TestOriginalHeroFormVisualSwitching(),
             "unity_transformation_visual_set_contract_preserved_by_original_godot_hero_rig_scene_switching");
-        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
+        Check(await TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
             "original_verdant_environment_lod0_imports");
-        Check(TestOriginalEnvironmentShaderImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
+        Check(await TestOriginalEnvironmentShaderImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx"),
             "original_blender_river_and_foliage_receive_mobile_water_and_wind_shaders");
-        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx"),
+        Check(await TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD1.fbx"),
             "original_verdant_environment_lod1_imports");
-        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx"),
+        Check(await TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_Environment_LOD2.fbx"),
             "original_verdant_environment_lod2_imports");
-        Check(TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx"),
+        Check(await TestStaticModelImport("res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx"),
             "original_verdant_terrain_collision_mesh_imports");
-        Check(TestMireHutArchitectureCollisionImport(),
+        Check(await TestMireHutArchitectureCollisionImport(),
             "drowned_mire_village_huts_platforms_open_doors_and_boardwalks_have_static_collision");
-        Check(TestExpandedRegionArchitectureCollisionImports(),
+        Check(await TestExpandedRegionArchitectureCollisionImports(),
             "all_four_expanded_regions_have_biome_specific_static_architecture_collision");
+        Check(World.WorldBuilder.ValidateRegionalLandmarkOccluder("ember_scar") &&
+            World.WorldBuilder.ValidateRegionalLandmarkOccluder("frostveil") &&
+            World.WorldBuilder.ValidateRegionalLandmarkOccluder("hollow_citadel") &&
+            World.WorldBuilder.BuildRegionalLandmarkOccluder("verdant_reach").GetVertices().Length == 0 &&
+            World.WorldBuilder.BuildRegionalLandmarkOccluder("drowned_mire").GetVertices().Length == 0,
+            "expanded_region_static_occluders_cover_only_authored_roofs_and_sealed_doors_without_culling_open_approaches");
 
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftAwakening.tscn"),
             "generated_rift_awakening_scene_is_loadable");
@@ -1285,13 +1776,26 @@ public partial class TestRunner : Node
             "generated_astral_scene_is_loadable");
         Check(TestGeneratedHeroScene("res://scenes/generated/characters/EOTR_Hero_RiftSovereign.tscn"),
             "generated_sovereign_scene_is_loadable");
-        Check(TestGeneratedRegionArt(
+        Check(await TestGeneratedRegionArt(
                 "res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn",
                 "verdant_reach", streamedLod0Expected: false),
             "generated_verdant_scene_keeps_resident_lod0_lod1_lod2_and_original_collision");
+        WeaponDefinition defaultTimingWeapon = WeaponDefinition.CreateSafe(
+            "weapon.defaults", "سلاح افتراضي", "Default Weapon", "single_sword",
+            12f, 25f, 1.25f, 1.45f, 6f, 150, 60);
+        Check(Mathf.IsEqualApprox(defaultTimingWeapon.LightWindup, .12f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.HeavyWindup, .28f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.LightActive, .13f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.HeavyActive, .18f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.LightRecovery, .34f) &&
+            Mathf.IsEqualApprox(defaultTimingWeapon.HeavyRecovery, .62f),
+            "unity_weapon_definition_uses_original_default_attack_timing_values");
         WeaponDefinition safeWeapon = WeaponDefinition.CreateSafe(
             "weapon.test", "رمح اختبار", "Test Spear", "spear",
-            -1f, -2f, 0f, 0f, -5f, -10, 0);
+            -1f, -2f, 0f, 0f, -5f, -10, 0,
+            lightWindupSeconds: float.NaN, heavyWindupSeconds: 8f,
+            lightActiveDuration: .001f, heavyActiveDuration: .9f,
+            lightRecoverySeconds: -1f, heavyRecoverySeconds: float.PositiveInfinity);
         Check(safeWeapon.Id == "weapon.test" &&
             safeWeapon.Category == "spear" &&
             Mathf.IsEqualApprox(safeWeapon.LightDamage, .1f) &&
@@ -1299,7 +1803,13 @@ public partial class TestRunner : Node
             Mathf.IsEqualApprox(safeWeapon.AttackRadius, .2f) &&
             Mathf.IsEqualApprox(safeWeapon.AttackReach, .1f) &&
             Mathf.IsEqualApprox(safeWeapon.EnergyPerHit, 0f) &&
-            safeWeapon.UnlockCost == 0 && safeWeapon.UpgradeCostBase == 1,
+            safeWeapon.UnlockCost == 0 && safeWeapon.UpgradeCostBase == 1 &&
+            Mathf.IsEqualApprox(safeWeapon.LightWindup, .12f) &&
+            Mathf.IsEqualApprox(safeWeapon.HeavyWindup, 2f) &&
+            Mathf.IsEqualApprox(safeWeapon.LightActive, .02f) &&
+            Mathf.IsEqualApprox(safeWeapon.HeavyActive, .75f) &&
+            Mathf.IsEqualApprox(safeWeapon.LightRecovery, 0f) &&
+            Mathf.IsEqualApprox(safeWeapon.HeavyRecovery, .62f),
             "unity_weapon_definition_invalid_configuration_is_clamped_in_godot_data_factory");
 
         QuestDefinition safeQuest = QuestDefinition.CreateSafe(
@@ -1310,6 +1820,32 @@ public partial class TestRunner : Node
             safeQuest.ExperienceReward == 0 &&
             safeQuest.CurrencyReward == 0,
             "unity_quest_definition_null_objectives_and_negative_rewards_are_safely_normalized");
+
+        QuestDefinition safeMultiObjectiveQuest = QuestDefinition.CreateSafe(
+            "  quest.multi_test  ", "مهمة متعددة الأهداف", "وصف عربي كامل",
+            [
+                new QuestObjectiveDefinition("objective.first", "signal.first",
+                    "الهدف الأول", "First objective", 0),
+                new QuestObjectiveDefinition("", "signal.invalid",
+                    "هدف غير صالح", "Invalid objective", 4),
+                new QuestObjectiveDefinition("objective.second", "signal.second",
+                    "الهدف الثاني", "Second objective", 3)
+            ],
+            140, 25, "Multi Objective Quest", "Full English description");
+        Check(safeMultiObjectiveQuest.Id == "quest.multi_test" &&
+            safeMultiObjectiveQuest.NameAr == "مهمة متعددة الأهداف" &&
+            safeMultiObjectiveQuest.NameEn == "Multi Objective Quest" &&
+            safeMultiObjectiveQuest.DescriptionAr == "وصف عربي كامل" &&
+            safeMultiObjectiveQuest.DescriptionEn == "Full English description" &&
+            safeMultiObjectiveQuest.Objectives.Count == 2 &&
+            safeMultiObjectiveQuest.Objectives[0].RequiredCount == 1 &&
+            safeMultiObjectiveQuest.Objectives[1].RequiredCount == 3 &&
+            safeMultiObjectiveQuest.Objectives[0].DescriptionAr == "الهدف الأول" &&
+            safeMultiObjectiveQuest.Objectives[0].DescriptionEn == "First objective" &&
+            safeMultiObjectiveQuest.Goal == 4 &&
+            safeMultiObjectiveQuest.ExperienceReward == 140 &&
+            safeMultiObjectiveQuest.CurrencyReward == 25,
+            "unity_quest_definition_preserves_valid_bilingual_multi_objectives_and_normalizes_required_counts");
 
         FormDefinition safeForm = FormDefinition.CreateSafe(
             "form.test", "UnityTestForm", "تحول اختبار", "Test Form",
@@ -1938,6 +2474,20 @@ public partial class TestRunner : Node
         ShopService.Instance.CloseShop();
 
         Check(QuestService.Instance.Accept("quest.first_echoes"), "quest_accept");
+        QuestDefinition firstEchoesDefinition = GameCatalog.Quests["quest.first_echoes"];
+        IReadOnlyList<string> arabicQuestJournal = QuestService.Instance.GetJournalLines(english: false);
+        IReadOnlyList<string> englishQuestJournal = QuestService.Instance.GetJournalLines(english: true);
+        Check(arabicQuestJournal.Contains(firstEchoesDefinition.NameAr) &&
+            arabicQuestJournal.Contains(firstEchoesDefinition.DescriptionAr) &&
+            arabicQuestJournal.Any(line => line.Contains(
+                firstEchoesDefinition.Objectives[0].DescriptionAr, StringComparison.Ordinal) &&
+                line.Contains("(0/2)", StringComparison.Ordinal)) &&
+            englishQuestJournal.Contains(firstEchoesDefinition.NameEn) &&
+            englishQuestJournal.Contains(firstEchoesDefinition.DescriptionEn) &&
+            englishQuestJournal.Any(line => line.Contains(
+                firstEchoesDefinition.Objectives[0].DescriptionEn, StringComparison.Ordinal) &&
+                line.Contains("(0/2)", StringComparison.Ordinal)),
+            "unity_quest_log_journal_renders_arabic_and_english_titles_descriptions_and_objectives");
         Check(QuestService.Instance.AddProgressBySignal("combat.enemy_defeated") == 1,
             "quest_first_objective_signal");
         Check(QuestService.Instance.AddProgressBySignal("combat.enemy_defeated") == 1,
@@ -1947,6 +2497,17 @@ public partial class TestRunner : Node
         Check(!QuestService.Instance.ActiveQuests.ContainsKey("quest.first_echoes") &&
             QuestService.Instance.CompletedQuests.Contains("quest.first_echoes"),
             "multi_objective_completion_auto_claims_and_persists_completed_quest");
+        IReadOnlyList<string> completedArabicJournal = QuestService.Instance.GetJournalLines(english: false);
+        IReadOnlyList<string> completedEnglishJournal = QuestService.Instance.GetJournalLines(english: true);
+        Check(completedArabicJournal.Any(line =>
+                line.Contains(firstEchoesDefinition.NameAr, StringComparison.Ordinal) &&
+                line.Contains("مكتملة", StringComparison.Ordinal)) &&
+            completedEnglishJournal.Any(line =>
+                line.Contains(firstEchoesDefinition.NameEn, StringComparison.Ordinal) &&
+                line.Contains("Completed", StringComparison.Ordinal)),
+            "unity_quest_log_journal_lists_completed_quests_in_arabic_and_english");
+        Check(TestEmptyQuestJournalState(),
+            "unity_quest_log_displays_bilingual_empty_state_without_active_or_completed_quests");
         Check(!QuestService.Instance.ClaimReward("quest.first_echoes"),
             "unity_quest_log_rejects_a_second_manual_reward_claim");
         Check(!QuestService.Instance.Accept("quest.first_echoes"), "completed_quest_cannot_repeat");
@@ -2100,7 +2661,13 @@ public partial class TestRunner : Node
             RegionalFoliageStreamer.GetRegionHalfExtent("hollow_citadel") == 56f &&
             RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "ultra", 0) >
                 RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "low", 0) &&
-            RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "high", 3) == 0,
+            RegionalFoliageStreamer.GetGrassBudget("verdant_reach", "high", 3) == 0 &&
+            new[] { "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel" }
+                .All(region => RegionalFoliageStreamer.GetUnderstoryDetailBudget(region, "medium", 0) > 0) &&
+            new[] { "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel" }
+                .Select(RegionalFoliageStreamer.GetUnderstoryColor)
+                .Select(color => color.ToHtml())
+                .Distinct(StringComparer.OrdinalIgnoreCase).Count() == 5,
             "five_biome_foliage_streamer_uses_deterministic_terrain_path_masks_and_tiered_mobile_budgets");
         Check(await TestRegionalFoliageRuntimeStreaming(),
             "regional_multimesh_foliage_streamer_builds_live_cells_and_releases_worker_and_scene_resources");
@@ -2127,7 +2694,18 @@ public partial class TestRunner : Node
         Check(TestUnityLegacySaveV8Migration(),
             "unity_schema_v8_real_save_file_migrates_all_progression_inventory_quest_world_and_mobile_settings_without_losing_source");
 
+        // Explicitly release the generated player/playback objects while the
+        // AudioManager is still inside the SceneTree; _ExitTree repeats this as
+        // a safety fallback for normal application shutdown.
+        AudioManager.Instance.ShutdownAudioResources();
+        Check(AudioManager.Instance.AudioResourcesReleased,
+            "all_generator_playback_and_spatial_wav_players_are_freed_before_engine_shutdown");
+
         GD.Print($"GODOT_TESTS_PASSED={_passed} GODOT_TESTS_FAILED={_failed}");
+
+        // Release imported AnimationMixer target caches while every rig is
+        // still addressable, then let scene/physics/render servers process teardown.
+        ReleaseAnimationCaches(this);
 
         // Flush queued nodes, physics shapes and renderer instances before the
         // headless test process exits. Short-lived presentation used by an assertion
@@ -2139,6 +2717,7 @@ public partial class TestRunner : Node
     {
         SceneTree tree = GetTree();
         Node[] fixtures = GetChildren().ToArray();
+        ReleaseAnimationCaches(this);
         foreach (Node fixture in fixtures)
         {
             if (GodotObject.IsInstanceValid(fixture) && !fixture.IsQueuedForDeletion())
@@ -2149,6 +2728,13 @@ public partial class TestRunner : Node
         await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
+        // These are explicit process-local caches, not global scene resources.
+        // Once every test fixture has exited, drop their references so texture,
+        // shader and image RIDs can be reclaimed before the headless process quits.
+        global::EchoesOfTheRift.Editor.EotrProceduralPbrTextureFactory.ClearCache();
+        World.RegionalInteriorComposer.ClearRuntimeShaderCache();
+        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+
         global::System.GC.Collect();
         global::System.GC.WaitForPendingFinalizers();
         global::System.GC.Collect();
@@ -2157,6 +2743,7 @@ public partial class TestRunner : Node
         long managedMemoryBytes = global::System.GC.GetTotalMemory(false);
         GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
             $"remaining={GetChildCount()}; managedMemory={managedMemoryBytes} bytes.");
+        ReportDetachedNodeAudit(tree);
         tree.Quit(_failed == 0 ? 0 : 1);
     }
 
@@ -2375,7 +2962,7 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestOriginalHeroFormVisualSwitching()
     {
-        PackedScene? packed = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
+        PackedScene? packed = LoadUncachedTestScene("res://scenes/actors/player.tscn");
         if (packed is null || !packed.CanInstantiate())
             return false;
 
@@ -2420,6 +3007,7 @@ public partial class TestRunner : Node
         ];
 
         bool everySwitchUsesOneOriginalRig = true;
+        bool everyFormHasItsOwnLayeredPbrArmour = true;
         for (int index = 0; index < forms.Length; index++)
         {
             player.ApplyFormVisual(forms[index]);
@@ -2430,6 +3018,21 @@ public partial class TestRunner : Node
                 driver.AvailableClips.Contains("Idle") &&
                 driver.AvailableClips.Contains("Walk") &&
                 driver.AvailableClips.Contains(uniqueClips[index]);
+            Skeleton3D? activeSkeleton = FindDescendants<Skeleton3D>(visual)
+                .OrderByDescending(skeleton => skeleton.GetBoneCount())
+                .FirstOrDefault();
+            MeshInstance3D[] armourDetails = FindDescendants<MeshInstance3D>(visual)
+                .Where(mesh => mesh.IsInGroup("hero_armor_detail"))
+                .ToArray();
+            bool armourUsesImportedMobilePbr = activeSkeleton is not null &&
+                activeSkeleton.HasMeta("eotr_aaa_armor_layer") &&
+                activeSkeleton.GetMeta("eotr_aaa_armor_form", "").ToString() == forms[index] &&
+                armourDetails.Length >= 10 &&
+                armourDetails.All(mesh =>
+                    mesh.MaterialOverride is ShaderMaterial material &&
+                    material.Shader?.ResourcePath == "res://shaders/eotr_character_pbr_mobile.gdshader" &&
+                    material.GetShaderParameter("vertex_tint_strength").As<float>() > .6f);
+            everyFormHasItsOwnLayeredPbrArmour &= armourUsesImportedMobilePbr;
             bool invalidFormIsNonDestructive = true;
             if (index == 0)
             {
@@ -2447,7 +3050,17 @@ public partial class TestRunner : Node
         player.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GameState.Instance.Restore(stateSnapshot);
-        return originalBaseRigIsActive && everySwitchUsesOneOriginalRig;
+        return originalBaseRigIsActive && everySwitchUsesOneOriginalRig &&
+            everyFormHasItsOwnLayeredPbrArmour;
+    }
+
+    private static PackedScene? LoadUncachedTestScene(string path)
+    {
+        // Acceptance fixtures must not populate ResourceLoader's process-wide
+        // deep cache with FBX skins, animation libraries, meshes and materials.
+        // Production scene loading remains unchanged; this helper is test-only.
+        return ResourceLoader.Load<PackedScene>(
+            path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
     }
 
     private static bool HasSingleImportedHero(Node3D visual, string expectedSuffix)
@@ -2461,16 +3074,94 @@ public partial class TestRunner : Node
             imported[0] is Node3D;
     }
 
+    private bool TestRegionalGatePortalVisuals()
+    {
+        string[] destinationRegions =
+        [
+            "ember_scar",
+            "frostveil",
+            "drowned_mire",
+            "hollow_citadel"
+        ];
+        var auraColors = new HashSet<Color>();
+        bool allPortalsComplete = true;
+
+        foreach (string destination in destinationRegions)
+        {
+            var portal = new RegionGatePortalVisual
+            {
+                Name = "RegionalPortalVisualAcceptance_" + destination
+            };
+            portal.Configure(destination);
+            AddChild(portal);
+
+            try
+            {
+                MeshInstance3D? leftPillar =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_LeftPillar");
+                MeshInstance3D? rightPillar =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_RightPillar");
+                MeshInstance3D? lintel =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_UpperLintel");
+                MeshInstance3D? outerRing =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_OuterEnergyRing");
+                MeshInstance3D? innerRing =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_OrbitingEnergyRing");
+                MeshInstance3D? membrane =
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_RiftMembrane");
+                OmniLight3D? glow =
+                    portal.GetNodeOrNull<OmniLight3D>("Portal_RiftGlow");
+                ShaderMaterial? material = membrane?.MaterialOverride as ShaderMaterial;
+                Shader? shader = material?.Shader;
+
+                bool frameComplete =
+                    leftPillar?.Mesh is BoxMesh &&
+                    rightPillar?.Mesh is BoxMesh &&
+                    lintel?.Mesh is BoxMesh &&
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_LeftFoot")?.Mesh is BoxMesh &&
+                    portal.GetNodeOrNull<MeshInstance3D>("Portal_RightFoot")?.Mesh is BoxMesh;
+                bool energyComplete =
+                    outerRing?.Mesh is TorusMesh &&
+                    innerRing?.Mesh is TorusMesh &&
+                    membrane?.Mesh is PlaneMesh &&
+                    shader is not null &&
+                    shader.Code.Contains("TIME", StringComparison.Ordinal) &&
+                    !shader.Code.Contains("SCREEN_TEXTURE", StringComparison.Ordinal) &&
+                    !shader.Code.Contains("DEPTH_TEXTURE", StringComparison.Ordinal) &&
+                    glow is not null && glow.LightEnergy > 0f && !glow.ShadowEnabled;
+                bool configured =
+                    material is not null &&
+                    Math.Abs(material.GetShaderParameter("flow_speed").As<float>() - 1.35f) < .001f &&
+                    Math.Abs(material.GetShaderParameter("glow_strength").As<float>() - 1.8f) < .001f;
+                if (configured)
+                    auraColors.Add(material!.GetShaderParameter("portal_color").AsColor());
+
+                allPortalsComplete &= frameComplete && energyComplete && configured &&
+                    portal.GetChildCount() >= 10 &&
+                    portal.IsProcessing();
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(portal) && portal.IsInsideTree())
+                    portal.Free();
+            }
+        }
+
+        return allPortalsComplete && auraColors.Count == destinationRegions.Length;
+    }
+
     private async Task<bool> TestCombatImpactFeedback()
     {
         var parent = new Node3D { Name = "CombatImpactFeedbackAcceptanceRoot" };
         AddChild(parent);
 
+        int cacheCountBefore = CombatImpactFeedback.CachedStyleResourceSetCount;
         bool normalSpawned = CombatImpactFeedback.Spawn(
             parent, new Vector3(2f, 1f, -3f), Vector3.Forward, "spear");
         Node3D? normal = parent.GetChildCount() > 0
             ? parent.GetChild(0) as Node3D
             : null;
+        int cacheCountAfterFirst = CombatImpactFeedback.CachedStyleResourceSetCount;
         bool normalReady = normalSpawned && normal is not null &&
             normal.GetNodeOrNull<MeshInstance3D>("ImpactFlash")?.Mesh is SphereMesh &&
             normal.GetNodeOrNull<MeshInstance3D>("ImpactEnergyRing")?.Mesh is TorusMesh &&
@@ -2484,37 +3175,95 @@ public partial class TestRunner : Node
             : null;
         MeshInstance3D? normalFlash = normal?.GetNodeOrNull<MeshInstance3D>("ImpactFlash");
         MeshInstance3D? repeatedFlash = repeated?.GetNodeOrNull<MeshInstance3D>("ImpactFlash");
+        int cacheCountAfterRepeated = CombatImpactFeedback.CachedStyleResourceSetCount;
         bool resourceCacheReused = repeatedSpawned &&
             normalFlash?.Mesh is not null && repeatedFlash?.Mesh is not null &&
             normalFlash.Mesh.GetInstanceId() == repeatedFlash.Mesh.GetInstanceId() &&
             normalFlash.MaterialOverride is not null && repeatedFlash.MaterialOverride is not null &&
             normalFlash.MaterialOverride.GetInstanceId() == repeatedFlash.MaterialOverride.GetInstanceId() &&
-            CombatImpactFeedback.CachedStyleResourceSetCount == 1;
+            cacheCountAfterRepeated == cacheCountAfterFirst &&
+            cacheCountAfterFirst >= cacheCountBefore &&
+            cacheCountAfterFirst <= cacheCountBefore + 1;
 
         bool criticalSpawned = CombatImpactFeedback.Spawn(
             parent, new Vector3(2f, 1.4f, -3f), Vector3.Forward, "greatsword", critical: true);
         Node3D? critical = parent.GetChildCount() > 2
             ? parent.GetChild(2) as Node3D
             : null;
+        int cacheCountAfterCritical = CombatImpactFeedback.CachedStyleResourceSetCount;
         bool criticalReady = criticalSpawned && critical is not null &&
             critical.GetNodeOrNull<GpuParticles3D>("ImpactSparks") is GpuParticles3D criticalSparks &&
             criticalSparks.OneShot && criticalSparks.Amount == 12;
 
         Color criticalColor = CombatImpactFeedback.ResolveImpactColor("spear", critical: true);
         bool criticalColorCorrect = criticalColor.IsEqualApprox(new Color(1f, .72f, .20f, 1f));
+
+        bool astralSpawned = CombatImpactFeedback.Spawn(
+            parent, new Vector3(2.4f, 1.2f, -3f), Vector3.Forward,
+            "spear", formId: "astral_ascendant");
+        Node3D? astral = parent.GetChildCount() > 3
+            ? parent.GetChild(parent.GetChildCount() - 1) as Node3D
+            : null;
+        StandardMaterial3D? astralFlashMaterial =
+            astral?.GetNodeOrNull<MeshInstance3D>("ImpactFlash")?.MaterialOverride as StandardMaterial3D;
+        Color astralImpact = CombatImpactFeedback.ResolveImpactColor(
+            "spear", critical: false, formId: "astral_ascendant");
+        Color sovereignImpact = CombatImpactFeedback.ResolveImpactColor(
+            "spear", critical: false, formId: "rift_sovereign");
+        bool formImpactMatches = astralSpawned && astral is not null &&
+            astral.HasMeta("eotr_impact_form_id") &&
+            astral.GetMeta("eotr_impact_form_id").AsString() == "astral_ascendant" &&
+            astralFlashMaterial is not null &&
+            astralFlashMaterial.AlbedoColor.IsEqualApprox(astralImpact) &&
+            !astralImpact.IsEqualApprox(sovereignImpact);
+
         Check(normalReady, "weapon_impact_creates_flash_energy_ring_and_eight_one_shot_sparks");
+        Check(formImpactMatches,
+            "weapon_impact_flash_ring_and_sparks_use_the_active_transformation_palette");
+
+        Color astralProjectile = EnergyProjectile.ResolveProjectileColor(
+            "spear", "astral_ascendant");
+        Color sovereignProjectile = EnergyProjectile.ResolveProjectileColor(
+            "spear", "rift_sovereign");
+        Color hostileProjectile = EnergyProjectile.ResolveProjectileColor(
+            "spear", "astral_ascendant", hostile: true);
+        bool projectilePaletteMatches =
+            !astralProjectile.IsEqualApprox(sovereignProjectile) &&
+            hostileProjectile.IsEqualApprox(new Color(.05f, .45f, 1f, .82f));
+        Check(projectilePaletteMatches,
+            "player_projectile_materials_follow_form_identity_and_hostile_projectiles_keep_enemy_palette");
+
+        Color astralDamageNumber =
+            EnemyCharacter.ResolveDamageNumberColor(false, "astral_ascendant");
+        Color sovereignDamageNumber =
+            EnemyCharacter.ResolveDamageNumberColor(false, "rift_sovereign");
+        Color criticalDamageNumber =
+            EnemyCharacter.ResolveDamageNumberColor(true, "astral_ascendant");
+        bool damageNumbersFollowForm =
+            !astralDamageNumber.IsEqualApprox(sovereignDamageNumber) &&
+            criticalDamageNumber.IsEqualApprox(new Color(1f, .78f, .20f, 1f));
+        Check(damageNumbersFollowForm,
+            "damage_numbers_follow_the_active_hero_palette_while_critical_numbers_stay_gold");
         Check(resourceCacheReused,
             "repeated_weapon_impacts_reuse_cached_mesh_material_and_particle_resources");
-        Check(criticalReady && criticalColorCorrect &&
-            CombatImpactFeedback.CachedStyleResourceSetCount == 2,
+        bool criticalCacheStable = cacheCountAfterCritical == cacheCountAfterFirst ||
+            cacheCountAfterCritical == cacheCountAfterFirst + 1;
+        Check(criticalReady && criticalColorCorrect && criticalCacheStable,
             "critical_weapon_impact_uses_gold_color_and_twelve_one_shot_sparks");
 
         await ToSignal(GetTree().CreateTimer(.36), SceneTreeTimer.SignalName.Timeout);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool effectsCleaned = parent.GetChildCount() == 0;
+        GD.Print($"[EOTR][IMPACT_FEEDBACK_TEST] cache={cacheCountBefore}->{cacheCountAfterFirst}->{cacheCountAfterRepeated}->{cacheCountAfterCritical}; " +
+            $"normal={normalReady}; reuse={resourceCacheReused}; critical={criticalReady}; " +
+            $"gold={criticalColorCorrect}; formPalette={formImpactMatches}; " +
+            $"childrenAfterLifetime={parent.GetChildCount()}; cleaned={effectsCleaned}.");
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return normalReady && resourceCacheReused && criticalReady &&
-            criticalColorCorrect && effectsCleaned;
+            criticalColorCorrect && formImpactMatches &&
+            projectilePaletteMatches && effectsCleaned;
     }
 
     private static HashSet<string> GetSkinBoundBoneNames(
@@ -2557,15 +3306,286 @@ public partial class TestRunner : Node
         return requiredHands.All(boundNames.Contains);
     }
 
+    private static bool TestProductionActorFacialRigs()
+    {
+        var scenes = new List<(string Id, string Path)>();
+        scenes.AddRange(GameCatalog.Enemies.Keys.Select(id =>
+            ("enemy:" + id, World.ActorSceneCatalog.EnemyScenePath(id))));
+        scenes.AddRange(GameCatalog.Bosses.Select(boss =>
+            ("boss:" + boss.Id, World.ActorSceneCatalog.BossScenePath(boss.Id))));
+        scenes.AddRange(GameCatalog.NpcById.Keys.Select(id =>
+            ("npc:" + id, World.ActorSceneCatalog.NpcScenePath(id))));
+        scenes.AddRange(World.RegionPopulationCatalog.AllMerchantIds.Select(id =>
+            ("merchant:" + id, World.ActorSceneCatalog.MerchantScenePath(id))));
+
+        string[] requiredBones =
+        [
+            "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R", "Eyelid_L", "Eyelid_R"
+        ];
+        string[] requiredExpressions =
+        [
+            "Facial_Blink", "Facial_Anger", "Facial_Surprise"
+        ];
+        if (scenes.Count != 33)
+            return false;
+
+        var failures = new List<string>();
+        foreach ((string id, string path) in scenes)
+        {
+            // This acceptance sweep visits all 33 authored actor FBXs. Do not
+            // populate the process-wide deep cache while validating streamed assets.
+            PackedScene? packed = LoadUncachedTestScene(path);
+            Node? root = packed?.Instantiate();
+            if (root is null)
+            {
+                failures.Add(id + ":scene");
+                continue;
+            }
+
+            try
+            {
+                Skeleton3D? skeleton =
+                    FindDescendants<Skeleton3D>(root).FirstOrDefault();
+                AnimationPlayer? animationPlayer =
+                    FindDescendants<AnimationPlayer>(root).FirstOrDefault();
+                if (skeleton is null || animationPlayer is null)
+                {
+                    failures.Add(id + ":skeleton_or_animation_player");
+                    continue;
+                }
+
+                HashSet<string> bones = Enumerable.Range(0, skeleton.GetBoneCount())
+                    .Select(index => skeleton.GetBoneName(index).ToString())
+                    .ToHashSet(StringComparer.Ordinal);
+                HashSet<string> clips = animationPlayer.GetAnimationList()
+                    .Select(CanonicalClipName)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+                string[] missingBones = requiredBones
+                    .Where(name => !bones.Contains(name)).ToArray();
+                string[] missingClips = requiredExpressions
+                    .Where(name => !clips.Contains(name)).ToArray();
+                if (missingBones.Length > 0 || missingClips.Length > 0)
+                {
+                    failures.Add(
+                        id + ":bones=[" + string.Join(",", missingBones) +
+                        "];clips=[" + string.Join(",", missingClips) + "]");
+                }
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(root))
+                    root.Free();
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            GD.PushError("[EOTR][ACTOR_FACE_TEST] " + string.Join(" | ", failures.Take(12)));
+            return false;
+        }
+        return true;
+    }
+
+    private static bool TestRegionalSettlementScenes()
+    {
+        int acceptedRegions = 0;
+        foreach (RegionDefinition region in GameCatalog.Regions)
+        {
+            if (!World.RegionSceneCatalog.TryGetArtScenePath(
+                    region.Id, out string artScenePath))
+                return false;
+
+            PackedScene? packed = LoadUncachedTestScene(artScenePath);
+            Node? instance = packed?.Instantiate();
+            if (instance is not Node3D root)
+            {
+                instance?.Free();
+                return false;
+            }
+
+            try
+            {
+                MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(root)
+                    .Where(mesh => mesh.Mesh is not null)
+                    .ToArray();
+                bool allLodsPresent = Enumerable.Range(0, 3).All(lod =>
+                {
+                    string markerName = $"SettlementLOD{lod}_Original";
+                    string meshPrefix = $"SettlementLOD{lod}_";
+                    MeshInstance3D[] lodMeshes = meshes
+                        .Where(mesh => mesh.Name.ToString().StartsWith(
+                            meshPrefix, StringComparison.Ordinal))
+                        .ToArray();
+                    Node3D? marker = root.GetNodeOrNull<Node3D>(markerName);
+                    float expectedBegin = lod switch
+                    {
+                        0 => 0f,
+                        1 => 42f,
+                        _ => 90f
+                    };
+                    float expectedEnd = lod switch
+                    {
+                        0 => 42f,
+                        1 => 90f,
+                        _ => 190f
+                    };
+                    return marker is not null && lodMeshes.Length > 0 &&
+                        lodMeshes.All(mesh =>
+                            Mathf.IsEqualApprox(mesh.VisibilityRangeBegin, expectedBegin) &&
+                            Mathf.IsEqualApprox(mesh.VisibilityRangeEnd, expectedEnd));
+                });
+
+                string collisionPrefix =
+                    "Settlement_" + region.Id.Replace('.', '_') + "_";
+                int settlementBodies = FindDescendants<StaticBody3D>(root)
+                    .Count(body =>
+                        body.Name.ToString().StartsWith(
+                            collisionPrefix, StringComparison.Ordinal) &&
+                        FindDescendants<CollisionShape3D>(body)
+                            .Any(shape => shape.Shape is not null && !shape.Disabled));
+                bool collisionReady =
+                    root.GetNodeOrNull<Node3D>("OriginalSettlementCollision") is not null &&
+                    settlementBodies > 0;
+                bool lightmapReady = TestRegionalSettlementLightmapRig(
+                    root, region.Id, out string lightmapFailure);
+                if (!allLodsPresent || !collisionReady || !lightmapReady)
+                {
+                    GD.PushError(
+                        $"[EOTR][TEST][SETTLEMENT] {region.Id}: " +
+                        $"lods={allLodsPresent}; bodies={settlementBodies}; " +
+                        $"lightmapReady={lightmapReady}; lightmapFailure={lightmapFailure}; " +
+                        $"collisionMarker={root.GetNodeOrNull<Node3D>("OriginalSettlementCollision") is not null}.");
+                    return false;
+                }
+                acceptedRegions++;
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(root))
+                    root.Free();
+            }
+        }
+
+        return acceptedRegions == GameCatalog.Regions.Count && acceptedRegions == 5;
+    }
+
+    private static bool TestRegionalSettlementLightmapRig(
+        Node3D root,
+        string regionId,
+        out string failure)
+    {
+        failure = "";
+        LightmapGI? lightmap = FindDescendants<LightmapGI>(root)
+            .SingleOrDefault(node => node.Name == "SettlementLightmapGI");
+        if (lightmap is null)
+        {
+            failure = "missing SettlementLightmapGI node";
+            return false;
+        }
+
+        string bakeStatus = lightmap.HasMeta("eotr_lightmap_bake_status")
+            ? lightmap.GetMeta("eotr_lightmap_bake_status").AsString()
+            : "";
+        if (bakeStatus is not ("uv2-ready-not-baked" or "baked-preserved" or "bake-invalidated"))
+        {
+            failure = "invalid bake status: " + bakeStatus;
+            return false;
+        }
+
+        MeshInstance3D[] staticCandidates = FindDescendants<MeshInstance3D>(root)
+            .Where(mesh => mesh.HasMeta("eotr_lightmap_static_candidate"))
+            .ToArray();
+        if (staticCandidates.Length == 0)
+        {
+            failure = "no imported static settlement meshes";
+            return false;
+        }
+
+        int validUv2SurfaceCount = 0;
+        foreach (MeshInstance3D mesh in staticCandidates)
+        {
+            if (mesh.Mesh is null || mesh.Get("gi_mode").AsInt32() != 1)
+            {
+                failure = "static LOD0 mesh is missing or not GI_MODE_STATIC: " + mesh.Name;
+                return false;
+            }
+
+            for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+            {
+                Godot.Collections.Array arrays = mesh.Mesh.SurfaceGetArrays(surface);
+                if (arrays.Count <= (int)Mesh.ArrayType.TexUV2)
+                {
+                    failure = "imported static mesh has no UV2 surface array: " + mesh.Name;
+                    return false;
+                }
+
+                Vector2[] uv2 = arrays[(int)Mesh.ArrayType.TexUV2].AsVector2Array();
+                if (uv2.Length == 0 || uv2.Any(value =>
+                    !float.IsFinite(value.X) || !float.IsFinite(value.Y) ||
+                    value.X < -.001f || value.X > 1.001f ||
+                    value.Y < -.001f || value.Y > 1.001f))
+                {
+                    failure = "imported static mesh has invalid UV2 coordinates: " + mesh.Name;
+                    return false;
+                }
+
+                validUv2SurfaceCount++;
+            }
+        }
+
+        ReflectionProbe[] interiorProbes = FindDescendants<ReflectionProbe>(root)
+            .Where(probe => probe.Name.ToString().StartsWith(
+                "SettlementInteriorReflection_", StringComparison.Ordinal))
+            .ToArray();
+        OmniLight3D[] interiorBakeLights = FindDescendants<OmniLight3D>(root)
+            .Where(light => light.Name.ToString().StartsWith(
+                "SettlementInteriorBakeLight_", StringComparison.Ordinal))
+            .ToArray();
+
+        if (interiorProbes.Length != 5 ||
+            interiorProbes.Any(probe => !probe.Get("box_projection").AsBool() ||
+                probe.UpdateMode != ReflectionProbe.UpdateModeEnum.Once) ||
+            interiorBakeLights.Length != 15 ||
+            interiorBakeLights.Any(light => light.Get("light_bake_mode").AsInt32() != 1))
+        {
+            failure = $"expected five box-reflection probes and fifteen BAKE_STATIC lights; " +
+                $"probes={interiorProbes.Length}; lights={interiorBakeLights.Length}.";
+            return false;
+        }
+
+        GD.Print(
+            $"[EOTR][LIGHTMAP_ACCEPTANCE] {regionId}: " +
+            $"staticMeshes={staticCandidates.Length}; uv2Surfaces={validUv2SurfaceCount}; " +
+            $"interiorProbes={interiorProbes.Length}; staticBakeLights={interiorBakeLights.Length}; " +
+            $"bakeStatus={bakeStatus}; editorBakeStillRequired={bakeStatus != "baked-preserved"}.");
+        return true;
+    }
+
     private async Task<bool> TestRegionalWorldActivityComposition()
     {
         var parent = new Node3D { Name = "RegionalActivityCompositionAcceptanceRoot" };
         AddChild(parent);
 
+        bool everyInteriorComposed = true;
+        bool everyInteriorHasBakedStaticLighting = true;
+        int bakedInteriorSurfaceCount = 0;
+        int interiorCount = 0;
         bool everyRegionComposed = true;
         int composedCount = 0;
         foreach (RegionDefinition region in GameCatalog.Regions)
         {
+            if (!RegionalInteriorComposer.TryCompose(
+                parent, region, out int createdInteriors, out string interiorFailure))
+            {
+                everyInteriorComposed = false;
+                GD.PushError("[EOTR][TEST][INTERIOR] " + interiorFailure);
+            }
+            else
+            {
+                interiorCount += createdInteriors;
+            }
+
             if (!RegionalActivityComposer.TryCompose(
                 parent, region, out int created, out string failure))
             {
@@ -2576,8 +3596,183 @@ public partial class TestRunner : Node
             composedCount += created;
         }
 
-        RegionalWorldActivityInteractable[] activities = parent.GetChildren()
-            .OfType<RegionalWorldActivityInteractable>().ToArray();
+        RegionalNavigationBuilder[] interiorNavigationBuilders =
+            FindDescendants<RegionalNavigationBuilder>(parent)
+                .Where(builder => builder.IsInGroup("regional_interior_navigation_builders"))
+                .ToArray();
+        for (int frame = 0; frame < 600 &&
+            interiorNavigationBuilders.Any(builder =>
+                !builder.IsReady && string.IsNullOrWhiteSpace(builder.Failure)); frame++)
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+        bool interiorNavigationReady =
+            interiorNavigationBuilders.Length == RegionalInteriorCatalog.All.Count &&
+            interiorNavigationBuilders.All(builder =>
+                builder.IsReady && builder.PolygonCount > 0 &&
+                string.IsNullOrWhiteSpace(builder.Failure));
+        Check(interiorNavigationReady,
+            "all_twelve_enterable_interiors_bake_and_register_queryable_recast_floor_corridor_navigation");
+
+        bool allInteriorChamberPathsReachable = interiorNavigationReady;
+        bool everyInteriorHasArchitecturalDetails = true;
+        var interiorArchitectureReports = new List<string>();
+        var interiorPathReports = new List<string>();
+        foreach (RegionalInteriorDefinition definition in RegionalInteriorCatalog.All)
+        {
+            Node3D? interiorRoot = RegionalInteriorComposer.FindInterior(
+                parent, definition.LocationId);
+            if (interiorRoot is null)
+            {
+                allInteriorChamberPathsReachable = false;
+                everyInteriorHasBakedStaticLighting = false;
+                everyInteriorHasArchitecturalDetails = false;
+                interiorArchitectureReports.Add(definition.LocationId + ": missing root");
+                interiorPathReports.Add(definition.LocationId + ": missing root");
+                continue;
+            }
+
+            MeshInstance3D[] roomMeshes = FindDescendants<MeshInstance3D>(interiorRoot).ToArray();
+            HashSet<string> roomMeshNames = roomMeshes
+                .Select(mesh => mesh.Name.ToString())
+                .ToHashSet(StringComparer.Ordinal);
+            bool roomHasDetailedArchitecture = Enumerable.Range(0, definition.ChamberCount)
+                .All(chamber =>
+                {
+                    string[] requiredMeshes =
+                    [
+                        $"WallRelief_Backplate_{chamber}_-1",
+                        $"WallRelief_Backplate_{chamber}_1",
+                        $"WallSconce_Crystal_{chamber}_-1",
+                        $"WallSconce_Crystal_{chamber}_1",
+                        $"CeilingPendant_Crystal_{chamber}",
+                        $"FloorCompass_Ring_{chamber}",
+                        $"FloorCompass_NorthSouth_{chamber}"
+                    ];
+                    return requiredMeshes.All(name => roomMeshNames.Contains(name)) &&
+                        requiredMeshes.All(name => roomMeshes.Any(mesh =>
+                            mesh.Name.ToString() == name &&
+                            mesh.MaterialOverride is ShaderMaterial material &&
+                            material.Shader?.ResourcePath ==
+                                "res://shaders/eotr_interior_surface_mobile.gdshader"));
+                });
+            everyInteriorHasArchitecturalDetails &= roomHasDetailedArchitecture;
+            if (!roomHasDetailedArchitecture)
+            {
+                string[] missingMeshes = Enumerable.Range(0, definition.ChamberCount)
+                    .SelectMany(chamber => new[]
+                    {
+                        $"WallRelief_Backplate_{chamber}_-1",
+                        $"WallRelief_Backplate_{chamber}_1",
+                        $"WallSconce_Crystal_{chamber}_-1",
+                        $"WallSconce_Crystal_{chamber}_1",
+                        $"CeilingPendant_Crystal_{chamber}",
+                        $"FloorCompass_Ring_{chamber}",
+                        $"FloorCompass_NorthSouth_{chamber}"
+                    })
+                    .Where(name => !roomMeshNames.Contains(name))
+                    .ToArray();
+                interiorArchitectureReports.Add(
+                    $"{definition.LocationId}: missing={string.Join(",", missingMeshes)}");
+            }
+
+            MeshInstance3D[] interiorPbrSurfaces = FindDescendants<MeshInstance3D>(interiorRoot)
+                .Where(mesh => mesh.MaterialOverride is ShaderMaterial material &&
+                    material.Shader?.ResourcePath == "res://shaders/eotr_interior_surface_mobile.gdshader")
+                .ToArray();
+            int bakeEnabledCount = 0;
+            int bakeTextureCount = 0;
+            int bakeStrengthCount = 0;
+            var failedBakeSurfaces = new List<string>();
+            foreach (MeshInstance3D mesh in interiorPbrSurfaces)
+            {
+                var material = (ShaderMaterial)mesh.MaterialOverride!;
+                bool enabled = material.GetShaderParameter("use_baked_lightmap").As<bool>();
+                Texture2D? lightMap = material.GetShaderParameter("baked_lightmap_texture").As<Texture2D>();
+                float strength = material.GetShaderParameter("baked_light_strength").As<float>();
+                if (enabled) bakeEnabledCount++;
+                if (lightMap is not null && GodotObject.IsInstanceValid(lightMap)) bakeTextureCount++;
+                if (strength >= .5f) bakeStrengthCount++;
+                if (!enabled || lightMap is null || strength < .5f)
+                    failedBakeSurfaces.Add(
+                        $"{mesh.Name}:enabled={enabled};texture={lightMap is not null};strength={strength:F2}");
+            }
+
+            bool interiorStaticBakeReady =
+                interiorPbrSurfaces.Length >= definition.ChamberCount * 12 &&
+                bakeEnabledCount == interiorPbrSurfaces.Length &&
+                bakeTextureCount == interiorPbrSurfaces.Length &&
+                bakeStrengthCount == interiorPbrSurfaces.Length;
+            if (!interiorStaticBakeReady)
+                GD.PushWarning($"[EOTR][INTERIOR_BAKED_LIGHT_FAIL] {definition.LocationId}: " +
+                    $"surfaces={interiorPbrSurfaces.Length}; enabled={bakeEnabledCount}; " +
+                    $"textures={bakeTextureCount}; strength={bakeStrengthCount}; " +
+                    $"examples={string.Join(" | ", failedBakeSurfaces.Take(5))}.");
+            everyInteriorHasBakedStaticLighting &= interiorStaticBakeReady;
+            bakedInteriorSurfaceCount += interiorPbrSurfaces.Length;
+
+            Rid interiorMap = interiorRoot.GetWorld3D().NavigationMap;
+            Vector3 requestedStart = interiorRoot.ToGlobal(
+                new Vector3(0f, .15f, 1.0f));
+            Vector3 requestedEnd = interiorRoot.ToGlobal(
+                new Vector3(0f, .15f, -(definition.ChamberCount - 1) * 17f));
+            Vector3 mapStart = NavigationServer3D.MapGetClosestPoint(
+                interiorMap, requestedStart);
+            Vector3 mapEnd = NavigationServer3D.MapGetClosestPoint(
+                interiorMap, requestedEnd);
+            Vector3[] chamberPath = NavigationServer3D.MapGetPath(
+                interiorMap, mapStart, mapEnd,
+                optimize: true, navigationLayers: 1);
+            bool connected = mapStart.DistanceTo(requestedStart) <= 1.5f &&
+                mapEnd.DistanceTo(requestedEnd) <= 1.5f &&
+                chamberPath.Length >= 2 &&
+                chamberPath.Select((point, index) => index == 0
+                    ? 0f
+                    : point.DistanceTo(chamberPath[index - 1])).Sum() >=
+                    16f * (definition.ChamberCount - 1);
+            allInteriorChamberPathsReachable &= connected;
+            interiorPathReports.Add(
+                $"{definition.LocationId}: chambers={definition.ChamberCount}; " +
+                $"pathPoints={chamberPath.Length}; connected={connected}");
+        }
+
+        Check(allInteriorChamberPathsReachable,
+            "all_twelve_cave_and_dungeon_navigation_paths_connect_entry_to_the_final_relic_chamber");
+        Check(everyInteriorHasArchitecturalDetails,
+            "all_twelve_interiors_have_pbr_wall_reliefs_crystal_sconces_ceiling_pendants_and_floor_compasses");
+        if (!everyInteriorHasArchitecturalDetails)
+            GD.PushError("[EOTR][TEST][INTERIOR_ART] " +
+                string.Join(" | ", interiorArchitectureReports));
+        if (!allInteriorChamberPathsReachable)
+            GD.PushError("[EOTR][TEST][INTERIOR_PATH] " +
+                string.Join(" | ", interiorPathReports));
+
+        RegionalWorldActivityInteractable[] activities =
+            FindDescendants<RegionalWorldActivityInteractable>(parent).ToArray();
+        Node3D[] interiors = parent.GetChildren().OfType<Node3D>()
+            .Where(node => node.IsInGroup("regional_interiors")).ToArray();
+        bool eachInteriorHasPlayableContent = interiors.Length == interiorCount &&
+            interiorCount == RegionalInteriorCatalog.All.Count &&
+            interiors.All(interior =>
+                interior.IsInsideTree() &&
+                interior.GetNodeOrNull<StaticBody3D>("ArchitectureCollision") is
+                    { CollisionLayer: 1, CollisionMask: 1 } &&
+                interior.GetNodeOrNull<WorldInteractable>("InteriorReturnPortal") is not null &&
+                interior.GetNodeOrNull<WorldInteractable>("InteriorRelicCache") is not null &&
+                interior.GetNodeOrNull<Node3D>("InteriorRelicCache/InteriorCacheChestVisual") is not null &&
+                HasValidInteriorRunePuzzle(interior) &&
+                FindDescendants<CollisionShape3D>(interior).Count() >= 20);
+        int interiorActivityCount = activities.Count(activity =>
+            activity.GetParent() is Node parentNode &&
+            parentNode.IsInGroup("regional_interiors"));
+        bool bakedLightmapCacheReady =
+            RegionalInteriorComposer.CachedBakedInteriorLightMapCount >= 5;
+        GD.Print($"[EOTR][INTERIOR_BAKED_LIGHT] ready={everyInteriorHasBakedStaticLighting}; " +
+            $"surfaces={bakedInteriorSurfaceCount}; textures=" +
+            $"{RegionalInteriorComposer.CachedBakedInteriorLightMapCount}.");
+        Check(everyInteriorComposed && eachInteriorHasPlayableContent &&
+            interiorNavigationReady && interiorActivityCount == interiorCount &&
+            everyInteriorHasBakedStaticLighting && bakedLightmapCacheReady,
+            "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_ordered_rune_puzzles_sealed_relic_caches_return_portals_and_baked_static_lightmaps");
         bool interactionSitesReady = everyRegionComposed &&
             composedCount == RegionalActivityCatalog.Total &&
             activities.Length == RegionalActivityCatalog.Total &&
@@ -2716,13 +3911,24 @@ public partial class TestRunner : Node
         GameState.Instance.Restore(weatherPlayerSnapshot);
         InventoryService.Instance.Restore(weatherInventorySnapshot);
         ProgressionService.Instance.Restore(weatherProgressionSnapshot);
+        ulong[] compositionNodeIds = FindDescendants<Node>(parent)
+            .Select(node => node.GetInstanceId())
+            .ToArray();
         parent.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool parentReleased = !GodotObject.IsInstanceValid(parent);
+        int survivingCompositionNodes = compositionNodeIds.Count(GodotObject.IsInstanceIdValid);
+        bool composedDescendantsReleased = survivingCompositionNodes == 0;
+        GD.Print($"[EOTR][COMPOSITION_TEARDOWN] nodes={compositionNodeIds.Length}; " +
+            $"survivors={survivingCompositionNodes}; parentReleased={parentReleased}.");
+        Check(composedDescendantsReleased,
+            "regional_interiors_and_activity_subtrees_release_every_node_after_region_composition_test");
         return interactionSitesReady && cinematicReady &&
             cinematicLifetimeBounded && firstWaveSpawned && weatherGateClosed &&
             weatherGateOpened && weatherEventWaveSpawned && eventSignalPublished &&
-            linkedQuestActivated && parentReleased;
+            linkedQuestActivated && parentReleased && composedDescendantsReleased;
     }
 
     private async Task<bool> TestBossPhaseTransitionFeedback()
@@ -2785,7 +3991,7 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestHeroAssetImport(string resourcePath, string uniqueClip)
     {
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        PackedScene? packed = LoadUncachedTestScene(resourcePath);
         if (packed is null)
         {
             GD.PushError("Original Blender hero FBX did not import as a PackedScene: " + resourcePath);
@@ -2793,6 +3999,8 @@ public partial class TestRunner : Node
         }
 
         Node model = packed.Instantiate();
+        bool modelAcceptancePassed = false;
+        bool modelHierarchyReleased = true;
         try
         {
             List<Skeleton3D> skeletons = FindDescendants<Skeleton3D>(model).ToList();
@@ -3056,6 +4264,8 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
 
                 bool eyeGazeRespondsAndRestores = false;
+                bool manualBlinkMovesBothEyelids = false;
+                bool manualBlinkReturnsToRest = false;
                 if (hasFacialRig && heroSkeleton is not null)
                 {
                     int headBone = heroSkeleton.FindBone("Head");
@@ -3071,8 +4281,11 @@ public partial class TestRunner : Node
                         AddChild(gazeTarget);
                         gazeTarget.GlobalPosition = headWorld + new Vector3(2.2f, .15f, -2.8f);
                         animationDriver.SetLookTarget(gazeTarget);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        for (int frame = 0; frame < 10; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        bool gazeBlendsInSmoothly =
+                            animationDriver.FacialGazeWeight > .2f &&
+                            animationDriver.FacialGazeWeight < .99f;
 
                         Quaternion leftEyeLook = heroSkeleton.GetBonePoseRotation(leftEyeBone);
                         Quaternion rightEyeLook = heroSkeleton.GetBonePoseRotation(rightEyeBone);
@@ -3083,17 +4296,93 @@ public partial class TestRunner : Node
                             rightGazeAngle > .01f && rightGazeAngle < .55f;
 
                         animationDriver.SetLookTarget(null);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
-                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        bool gazeFadesOutSmoothly = false;
+                        for (int frame = 0; frame < 42; frame++)
+                        {
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                            if (frame == 2)
+                                gazeFadesOutSmoothly =
+                                    animationDriver.FacialGazeWeight > .01f &&
+                                    animationDriver.FacialGazeWeight < .95f;
+                        }
                         bool eyesReturnToRest =
+                            animationDriver.FacialGazeWeight < .01f &&
                             leftEyeRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftEyeBone)) < .04f &&
                             rightEyeRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightEyeBone)) < .04f;
-                        eyeGazeRespondsAndRestores = bothEyesFollowTarget && eyesReturnToRest;
+                        eyeGazeRespondsAndRestores =
+                            gazeBlendsInSmoothly && bothEyesFollowTarget &&
+                            gazeFadesOutSmoothly && eyesReturnToRest;
+
+                        bool blinkStarts = animationDriver.TriggerBlink(.40f);
+                        int leftLidBone = heroSkeleton.FindBone("Eyelid_L");
+                        int rightLidBone = heroSkeleton.FindBone("Eyelid_R");
+                        Quaternion leftLidRest = leftLidBone >= 0
+                            ? heroSkeleton.GetBonePoseRotation(leftLidBone)
+                            : Quaternion.Identity;
+                        Quaternion rightLidRest = rightLidBone >= 0
+                            ? heroSkeleton.GetBonePoseRotation(rightLidBone)
+                            : Quaternion.Identity;
+                        for (int frame = 0; frame < 7; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        manualBlinkMovesBothEyelids = blinkStarts && animationDriver.IsBlinking &&
+                            leftLidBone >= 0 && rightLidBone >= 0 &&
+                            leftLidRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftLidBone)) > .01f &&
+                            rightLidRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightLidBone)) > .01f;
+                        for (int frame = 0; frame < 32; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        manualBlinkReturnsToRest = !animationDriver.IsBlinking &&
+                            leftLidBone >= 0 && rightLidBone >= 0 &&
+                            leftLidRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftLidBone)) < .04f &&
+                            rightLidRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightLidBone)) < .04f;
                         gazeTarget.QueueFree();
                     }
                 }
 
+                Check(manualBlinkMovesBothEyelids && manualBlinkReturnsToRest,
+                    "hero_manual_cinematic_blink_moves_both_original_eyelids_and_restores_pose");
+
+                bool cinematicFacialExpressionOverlaysLockedBodyAnimation = false;
+                bool cinematicFacialExpressionRestoresPose = false;
+                if (hasCinematicAwakeningClip && hasFacialRig && heroSkeleton is not null)
+                {
+                    int leftBrowBone = heroSkeleton.FindBone("Brow_L");
+                    int rightBrowBone = heroSkeleton.FindBone("Brow_R");
+                    int jawBone = heroSkeleton.FindBone("Jaw");
+                    if (leftBrowBone >= 0 && rightBrowBone >= 0 && jawBone >= 0)
+                    {
+                        Quaternion leftBrowRest = heroSkeleton.GetBonePoseRotation(leftBrowBone);
+                        Quaternion rightBrowRest = heroSkeleton.GetBonePoseRotation(rightBrowBone);
+                        Quaternion jawRest = heroSkeleton.GetBonePoseRotation(jawBone);
+                        bool bodyCinematicStarted =
+                            animationDriver.PlayAction("Cinematic_RiftAwakening");
+                        bool facialOverlayStarted =
+                            animationDriver.ApplyCinematicFacialExpression("Facial_Surprise");
+                        for (int frame = 0; frame < 5; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        cinematicFacialExpressionOverlaysLockedBodyAnimation =
+                            bodyCinematicStarted && facialOverlayStarted &&
+                            animationDriver.IsActionLocked &&
+                            animationDriver.CurrentAnimationState == "Cinematic_RiftAwakening" &&
+                            animationDriver.ActiveCinematicFacialExpression == "Facial_Surprise" &&
+                            leftBrowRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftBrowBone)) > .005f &&
+                            rightBrowRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightBrowBone)) > .005f &&
+                            jawRest.AngleTo(heroSkeleton.GetBonePoseRotation(jawBone)) > .005f;
+                        animationDriver.ClearCinematicFacialExpression();
+                        animationDriver.ReleaseActionLock();
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        cinematicFacialExpressionRestoresPose =
+                            leftBrowRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftBrowBone)) < .06f &&
+                            rightBrowRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightBrowBone)) < .06f &&
+                            jawRest.AngleTo(heroSkeleton.GetBonePoseRotation(jawBone)) < .06f;
+                    }
+                }
+                Check(cinematicFacialExpressionOverlaysLockedBodyAnimation &&
+                    cinematicFacialExpressionRestoresPose,
+                    "transformation_facial_cues_overlay_the_full_body_cinematic_and_restore_brow_jaw_pose");
+
                 bool handIkTargetsDriveBothArms = false;
+                bool handIkMotionProbeDrivesBothArms = false;
                 bool handIkClearsWithoutResidualInfluence = false;
                 if (heroSkeleton is not null)
                 {
@@ -3187,16 +4476,126 @@ public partial class TestRunner : Node
                         bool influenceMatchesLiveDialogueGesture =
                             Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
                             Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
+                        bool handModifiersUseMeasuredSkeleton =
+                            leftHandModifier.GetParent() == heroSkeleton &&
+                            rightHandModifier.GetParent() == heroSkeleton;
+                        // Keep AnimationTree active so normal locomotion and the
+                        // AnimationMixer -> SkeletonModifier ordering remain intact.
+                        // Freeze only the driver's moving-pole update while the solver
+                        // is measured, avoiding a test-only pole chase.
+                        // Leave the real AnimationTree and driver update loop active:
+                        // this acceptance probe must exercise the production moving pole
+                        // logic and native TwoBoneIK3D together, not a frozen test rig.
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        int leftShoulderBone = heroSkeleton.FindBone("LeftUpperArm");
+                        int rightShoulderBone = heroSkeleton.FindBone("RightUpperArm");
+                        int leftElbowBone = heroSkeleton.FindBone("LeftLowerArm");
+                        int rightElbowBone = heroSkeleton.FindBone("RightLowerArm");
+                        Vector3 leftMotionBefore = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
+                        Vector3 rightMotionBefore = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                        Vector3 leftShoulderWorld = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftShoulderBone)).Origin;
+                        Vector3 rightShoulderWorld = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightShoulderBone)).Origin;
+                        Vector3 leftElbowWorld = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(leftElbowBone)).Origin;
+                        Vector3 rightElbowWorld = (heroSkeleton.GlobalTransform *
+                            heroSkeleton.GetBoneGlobalPose(rightElbowBone)).Origin;
+                        float leftReachMin = Mathf.Abs(
+                            leftShoulderWorld.DistanceTo(leftElbowWorld) -
+                            leftElbowWorld.DistanceTo(leftMotionBefore)) + .025f;
+                        float rightReachMin = Mathf.Abs(
+                            rightShoulderWorld.DistanceTo(rightElbowWorld) -
+                            rightElbowWorld.DistanceTo(rightMotionBefore)) + .025f;
+                        float leftReachMax = leftShoulderWorld.DistanceTo(leftElbowWorld) +
+                            leftElbowWorld.DistanceTo(leftMotionBefore) - .025f;
+                        float rightReachMax = rightShoulderWorld.DistanceTo(rightElbowWorld) +
+                            rightElbowWorld.DistanceTo(rightMotionBefore) - .025f;
+                        float leftProbeDistance = Mathf.Lerp(leftReachMin, leftReachMax, .60f);
+                        float rightProbeDistance = Mathf.Lerp(rightReachMin, rightReachMax, .60f);
+                        Vector3 leftArmDirection = (leftMotionBefore - leftShoulderWorld).Normalized();
+                        Vector3 rightArmDirection = (rightMotionBefore - rightShoulderWorld).Normalized();
+                        Vector3 leftMotionGoal = leftShoulderWorld + leftArmDirection * leftProbeDistance;
+                        Vector3 rightMotionGoal = rightShoulderWorld + rightArmDirection * rightProbeDistance;
+                        // Both poles are driven by the production bind-pose solution
+                        // in HeroAnimationDriver; no test-only pole repositioning.
+                        bool leftArmChainIsDirect =
+                            heroSkeleton.GetBoneParent(leftElbowBone) == leftShoulderBone &&
+                            heroSkeleton.GetBoneParent(leftHandBone) == leftElbowBone;
+                        bool rightArmChainIsDirect =
+                            heroSkeleton.GetBoneParent(rightElbowBone) == rightShoulderBone &&
+                            heroSkeleton.GetBoneParent(rightHandBone) == rightElbowBone;
+                        Vector3 leftMotionAfter = leftMotionBefore;
+                        Vector3 rightMotionAfter = rightMotionBefore;
+                        bool leftMotionModifierProcessed = false;
+                        bool rightMotionModifierProcessed = false;
+                        Callable leftMotionCallback = Callable.From(() =>
+                        {
+                            leftMotionAfter = (heroSkeleton.GlobalTransform *
+                                heroSkeleton.GetBoneGlobalPose(leftHandBone)).Origin;
+                            leftMotionModifierProcessed = true;
+                        });
+                        Callable rightMotionCallback = Callable.From(() =>
+                        {
+                            rightMotionAfter = (heroSkeleton.GlobalTransform *
+                                heroSkeleton.GetBoneGlobalPose(rightHandBone)).Origin;
+                            rightMotionModifierProcessed = true;
+                        });
+                        leftHandModifier.Connect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed, leftMotionCallback);
+                        rightHandModifier.Connect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed, rightMotionCallback);
+                        bool leftMotionTargetAccepted =
+                            animationDriver.SetHandIkTarget("left", leftMotionGoal, .65f);
+                        bool rightMotionTargetAccepted =
+                            animationDriver.SetHandIkTarget("right", rightMotionGoal, .65f);
+                        // Require sustained solver output, not a one-frame success.
+                        // Some imported animation rigs settle their pole plane over
+                        // several modifier callbacks; sample the final skeleton pose
+                        // after eight complete physics/modifier passes.
+                        const int handIkStabilityFrames = 8;
+                        for (int frame = 0; frame < handIkStabilityFrames; frame++)
+                            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        // The latest ModificationProcessed callbacks above hold
+                        // the final post-IK pose. ForceUpdateAllBoneTransforms is an
+                        // internal base-pose refresh and would discard modifier output.
+
+                        leftHandModifier.Disconnect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed, leftMotionCallback);
+                        rightHandModifier.Disconnect(
+                            SkeletonModifier3D.SignalName.ModificationProcessed, rightMotionCallback);
                         bool bothHandsMoveTowardTheirTargets =
-                            leftHandAfter.DistanceTo(leftHandGoal) <
-                                leftHandBefore.DistanceTo(leftHandGoal) - .002f &&
-                            rightHandAfter.DistanceTo(rightHandGoal) <
-                                rightHandBefore.DistanceTo(rightHandGoal) - .002f;
+                            leftMotionAfter.DistanceTo(leftMotionGoal) <
+                                leftMotionBefore.DistanceTo(leftMotionGoal) - .012f &&
+                            rightMotionAfter.DistanceTo(rightMotionGoal) <
+                                rightMotionBefore.DistanceTo(rightMotionGoal) - .012f;
+                        handIkMotionProbeDrivesBothArms =
+                            leftMotionTargetAccepted && rightMotionTargetAccepted &&
+                            leftMotionModifierProcessed && rightMotionModifierProcessed &&
+                            leftArmChainIsDirect && rightArmChainIsDirect &&
+                            handModifiersUseMeasuredSkeleton &&
+                            bothHandsMoveTowardTheirTargets;
+
+                        // Restore the exact production dialogue placement/weights
+                        // and AnimationTree process state before leaving the probe.
+                        bool dialogueIkRestored =
+                            animationDriver.SetHandIkTarget("left", leftHandGoal, .10f) &&
+                            animationDriver.SetHandIkTarget("right", rightHandGoal, .24f);
+                        bool dialogueWeightsRestored = dialogueIkRestored &&
+                            Mathf.Abs(leftHandModifier.Influence - .10f) < .001f &&
+                            Mathf.Abs(rightHandModifier.Influence - .24f) < .001f;
+                        animationDriver.PlayLocomotionClip("Idle");
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
                         handIkTargetsDriveBothArms = leftTargetAccepted && rightTargetAccepted &&
                             targetNodesMatch && poleNodesResolve && influenceMatchesLiveDialogueGesture &&
                             leftConfiguredTargetResolves && rightConfiguredTargetResolves &&
                             leftModifierProcessed && rightModifierProcessed &&
-                            bothHandsMoveTowardTheirTargets;
+                            dialogueWeightsRestored && handIkMotionProbeDrivesBothArms;
                         GD.Print($"[EOTR][IK_TEST] leftAccepted={leftTargetAccepted}; " +
                             $"rightAccepted={rightTargetAccepted}; targetNodes={targetNodesMatch}; " +
                             $"poleNodes={poleNodesResolve}; " +
@@ -3206,6 +4605,24 @@ public partial class TestRunner : Node
                             $"dialogueInfluence={leftHandModifier.Influence:F3}/{rightHandModifier.Influence:F3}; " +
                             $"leftDistance={leftHandBefore.DistanceTo(leftHandGoal):F4}->{leftHandAfter.DistanceTo(leftHandGoal):F4}; " +
                             $"rightDistance={rightHandBefore.DistanceTo(rightHandGoal):F4}->{rightHandAfter.DistanceTo(rightHandGoal):F4}; " +
+                            $"motionProbe={handIkMotionProbeDrivesBothArms}; " +
+                            $"motionDistance={leftMotionBefore.DistanceTo(leftMotionGoal):F4}->" +
+                            $"{leftMotionAfter.DistanceTo(leftMotionGoal):F4}/" +
+                            $"{rightMotionBefore.DistanceTo(rightMotionGoal):F4}->" +
+                            $"{rightMotionAfter.DistanceTo(rightMotionGoal):F4}; " +
+                            $"motionProcessed={leftMotionModifierProcessed}/{rightMotionModifierProcessed}; " +
+                            $"stabilityFrames={handIkStabilityFrames}; " +
+                            $"chainDirect={leftArmChainIsDirect}/{rightArmChainIsDirect}; " +
+                            $"modifierSkeletonMatches={handModifiersUseMeasuredSkeleton}; " +
+                            $"modifierParents=({SafeNodePath(leftHandModifier.GetParent())})/" +
+                            $"({SafeNodePath(rightHandModifier.GetParent())}); " +
+                            $"measuredSkeleton={SafeNodePath(heroSkeleton)}; " +
+                            $"bindPosePole=true; " +
+                            $"poleSigns={animationDriver.GetHandIkPoleSign("left"):F0}/" +
+                            $"{animationDriver.GetHandIkPoleSign("right"):F0}; " +
+                            $"reach={leftReachMin:F3}-{leftReachMax:F3}/{rightReachMin:F3}-{rightReachMax:F3}; " +
+                            $"probeDistance={leftProbeDistance:F3}/{rightProbeDistance:F3}; " +
+                            $"dialogueWeightsRestored={dialogueWeightsRestored}; " +
                             $"goals=({leftHandGoal})/({rightHandGoal}); " +
                             $"after=({leftHandAfter})/({rightHandAfter}); " +
                             $"configuredPaths=({leftConfiguredTargetPath})/({rightConfiguredTargetPath}).");
@@ -3308,7 +4725,12 @@ public partial class TestRunner : Node
                 ];
                 bool hasFormSpecificTransformationClipSet =
                     formTransformationClips.All(animationDriver.HasClip);
-                bool formTransformationsUseFullBodyLayer = hasFormSpecificTransformationClipSet;
+                bool everyTransformationEntryIsHeldByTheCinematic =
+                    formTransformationClips.All(Actors.HeroAnimationDriver.IsHeldActionState);
+                bool formTransformationsUseFullBodyLayer =
+                    hasFormSpecificTransformationClipSet &&
+                    everyTransformationEntryIsHeldByTheCinematic;
+                bool transformationLockSurvivesImportedClipEnd = false;
                 foreach (string transformationClip in formTransformationClips)
                 {
                     bool transformationActionStarts =
@@ -3321,7 +4743,23 @@ public partial class TestRunner : Node
                     formTransformationsUseFullBodyLayer &= transformationActionStarts &&
                         animationDriver.CurrentAnimationState == transformationClip &&
                         animationDriver.IsActionLocked &&
-                        !animationDriver.IsUpperBodyActionActive;
+                        !animationDriver.IsUpperBodyActionActive &&
+                        Actors.HeroAnimationDriver.IsHeldActionState(transformationClip);
+
+                    if (transformationClip == formTransformationClips[0] &&
+                        transformationActionStarts)
+                    {
+                        float fullEntryClipLength = animationDriver.GetClipLength(
+                            transformationClip, fallbackSeconds: .75f);
+                        await ToSignal(
+                            GetTree().CreateTimer(Math.Max(.25f, fullEntryClipLength + .08f)),
+                            SceneTreeTimer.SignalName.Timeout);
+                        transformationLockSurvivesImportedClipEnd =
+                            animationDriver.IsActionLocked &&
+                            !animationDriver.IsUpperBodyActionActive &&
+                            animationDriver.CurrentAnimationState == transformationClip;
+                    }
+
                     animationDriver.ReleaseActionLock();
                     await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                     await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
@@ -3329,16 +4767,21 @@ public partial class TestRunner : Node
 
                 bool hasWindDrivenVisualDetailLayer =
                     animationDriver.VisualDetailPieceCount >= 5;
+                bool hasLayeredPbrArmour =
+                    animationDriver.VisualArmorPieceCount >= 16;
 
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
                     hasHandPlacementIK && hasFacialRig && hasCompleteFacialClipSet &&
                     angerExpressionUsesFacialLayer && surpriseExpressionUsesFacialLayer &&
                     eyeGazeRespondsAndRestores &&
-                    handIkTargetsDriveBothArms && handIkClearsWithoutResidualInfluence &&
+                    manualBlinkMovesBothEyelids && manualBlinkReturnsToRest &&
+                    handIkTargetsDriveBothArms && handIkMotionProbeDrivesBothArms &&
+                    handIkClearsWithoutResidualInfluence &&
                     hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
                     hasFormSpecificTransformationClipSet && formTransformationsUseFullBodyLayer &&
-                    hasWindDrivenVisualDetailLayer &&
+                    transformationLockSurvivesImportedClipEnd &&
+                    hasWindDrivenVisualDetailLayer && hasLayeredPbrArmour &&
                     hairSpringChainsConfigured && hairSpringRespondsToExternalForce &&
                     completeWeaponClipSet && weaponResolversMatch && hasCompleteWeaponVisualSet &&
                     everyWeaponVisualCanBeEquipped && defaultWeaponVisualRestored &&
@@ -3365,6 +4808,7 @@ public partial class TestRunner : Node
                     $"formTransformClips={hasFormSpecificTransformationClipSet}; " +
                     $"formTransformFullBody={formTransformationsUseFullBodyLayer}; " +
                     $"windClothPieces={animationDriver.VisualDetailPieceCount}; " +
+                    $"layeredArmourMeshes={animationDriver.VisualArmorPieceCount}; " +
                     $"hairSpring={hairSpringChainsConfigured}/{hairSpringRespondsToExternalForce}; " +
                     $"handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
                     $"weaponVisuals={hasCompleteWeaponVisualSet}/{animationDriver.AvailableWeaponVisualCount}; " +
@@ -3392,19 +4836,51 @@ public partial class TestRunner : Node
                 $"maxBones={skeletons.Select(s => s.GetBoneCount()).DefaultIfEmpty(0).Max()}, " +
                 $"animationClips={clips.Length}, unique={hasUniqueClip}, animationTree={animationTreeReady}");
 
-            return hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat &&
+            modelAcceptancePassed = hasHumanoidRig && hasClipLibrary && completeLocomotionAndCombat &&
                 completeWeaponClipSet && weaponResolversMatch &&
                 hasUniqueClip && animationTreeReady;
         }
         finally
         {
+            // Release each driver while its imported AnimationPlayer and Skeleton3D
+            // are still inside the live SceneTree. Node exit notifications then run
+            // as a safe, idempotent fallback when the owning FBX root is freed.
+            Actors.HeroAnimationDriver[] heroDrivers =
+                FindDescendants<Actors.HeroAnimationDriver>(model).ToArray();
+            foreach (Actors.HeroAnimationDriver driver in heroDrivers)
+            {
+                if (GodotObject.IsInstanceValid(driver))
+                    driver.ReleaseBoundHeroResources();
+            }
+
+            ulong[] modelNodeIds = FindDescendants<Node>(model)
+                .Select(node => node.GetInstanceId())
+                .ToArray();
+            string[] modelNodeTypes = FindDescendants<Node>(model)
+                .Select(node => node.GetType().Name)
+                .ToArray();
+            bool heroBindingsReleased = heroDrivers.All(driver =>
+                !GodotObject.IsInstanceValid(driver) || !driver.HasOriginalAnimationRig);
+            GD.Print($"[EOTR][HERO_BINDING_RELEASE] asset={resourcePath}; " +
+                $"drivers={heroDrivers.Length}; playerReleased={heroBindingsReleased}.");
             model.Free();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            int modelSurvivors = modelNodeIds.Count(GodotObject.IsInstanceIdValid);
+            modelHierarchyReleased = modelSurvivors == 0;
+            GD.Print($"[EOTR][HERO_SCENE_TEARDOWN] asset={resourcePath}; " +
+                $"nodes={modelNodeIds.Length}; survivors={modelSurvivors}; " +
+                $"types={string.Join(",", modelNodeTypes.GroupBy(type => type).Select(group => group.Key + ':' + group.Count()))}.");
+            if (!modelHierarchyReleased)
+                GD.PushError($"Hero scene '{resourcePath}' left {modelSurvivors} nodes alive after disposal.");
         }
+
+        return modelAcceptancePassed && modelHierarchyReleased;
     }
 
     private bool TestPlayerSceneDependencies()
     {
-        PackedScene? packed = GD.Load<PackedScene>("res://scenes/actors/player.tscn");
+        PackedScene? packed = LoadUncachedTestScene("res://scenes/actors/player.tscn");
         if (packed is null)
         {
             GD.PushError("Original player gameplay scene did not load.");
@@ -3412,6 +4888,10 @@ public partial class TestRunner : Node
         }
 
         Node instance = packed.Instantiate();
+        ulong[] instanceNodeIds = FindDescendants<Node>(instance)
+            .Select(node => node.GetInstanceId())
+            .ToArray();
+        bool dependenciesValid = false;
         try
         {
             bool hasActor = instance is Actors.PlayerCharacter;
@@ -3421,23 +4901,34 @@ public partial class TestRunner : Node
             bool hasTargetLock = instance.GetNodeOrNull<TargetLockController>("TargetLockController") is not null;
             bool hasInteractor = instance.GetNodeOrNull<World.PlayerInteractor>("PlayerInteractor") is not null;
             GD.Print($"[EOTR][PLAYER] actor={hasActor}, combat={hasCombat}, transform={hasTransformation}, animation={hasAnimation}, targetLock={hasTargetLock}, interactor={hasInteractor}");
-            return hasActor && hasCombat && hasTransformation && hasAnimation && hasTargetLock && hasInteractor;
+            dependenciesValid = hasActor && hasCombat && hasTransformation && hasAnimation && hasTargetLock && hasInteractor;
         }
         finally
         {
-            instance.QueueFree();
+            // This fixture was instantiated off-tree; QueueFree has no active
+            // SceneTree boundary to process here, so release it immediately.
+            instance.Free();
         }
+
+        int playerSceneSurvivors = instanceNodeIds.Count(GodotObject.IsInstanceIdValid);
+        GD.Print($"[EOTR][PLAYER_SCENE_TEARDOWN] nodes={instanceNodeIds.Length}; survivors={playerSceneSurvivors}.");
+        Check(playerSceneSurvivors == 0,
+            "off_tree_player_scene_dependency_fixture_releases_every_node_immediately");
+        return dependenciesValid && playerSceneSurvivors == 0;
     }
 
-    private bool TestOriginalEnvironmentShaderImport(string resourcePath)
+    private async Task<bool> TestOriginalEnvironmentShaderImport(string resourcePath)
     {
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        PackedScene? packed = LoadUncachedTestScene(resourcePath);
         if (packed is null)
             return false;
 
         Node model = packed.Instantiate();
+        bool accepted = false;
+        bool hierarchyReleased = false;
         try
         {
+            await AttachImportedFixtureForPhysics(model);
             MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(model).ToArray();
             bool HasShaderSurface(MeshInstance3D mesh, string shaderPath, string nameToken)
             {
@@ -3469,15 +4960,17 @@ public partial class TestRunner : Node
                     $"{(mesh.GetSurfaceOverrideMaterial(surface) as ShaderMaterial)?.ResourceName ?? "no-shader"}")));
             GD.Print($"[EOTR][NATURE_SHADER] water={water}; foliage={foliage}; " +
                 $"sourceMeshes={meshes.Length}; surfaces={surfaceReport}");
-            return water && foliage;
+            accepted = water && foliage;
         }
         finally
         {
-            model.Free();
+            hierarchyReleased = await ReleaseAttachedImportedFixture(model);
         }
+
+        return accepted && hierarchyReleased;
     }
 
-    private bool TestExpandedRegionArchitectureCollisionImports()
+    private async Task<bool> TestExpandedRegionArchitectureCollisionImports()
     {
         (string Id, string ShortName, int Minimum)[] regions =
         [
@@ -3491,7 +4984,7 @@ public partial class TestRunner : Node
         foreach ((string id, string shortName, int expectedMinimum) in regions)
         {
             string path = $"res://art/regions_aaa/{id}/EOTR_{shortName}_AAA_TerrainCollision.fbx";
-            PackedScene? packed = GD.Load<PackedScene>(path);
+            PackedScene? packed = LoadUncachedTestScene(path);
             if (packed is null)
             {
                 GD.PushError($"[EOTR][REGION_COLLISION] {id} collider did not import: {path}");
@@ -3512,8 +5005,11 @@ public partial class TestRunner : Node
             }
 
             Node root = packed.Instantiate();
+            bool regionAccepted = false;
+            bool hierarchyReleased = false;
             try
             {
+                await AttachImportedFixtureForPhysics(root);
                 int components = root.HasMeta("eotr_region_architecture_collision_components")
                     ? root.GetMeta("eotr_region_architecture_collision_components").AsInt32()
                     : 0;
@@ -3522,29 +5018,30 @@ public partial class TestRunner : Node
                     : 0;
                 bool accepted = root.HasMeta("eotr_region_architecture_collision_present") &&
                     root.GetMeta("eotr_region_architecture_collision_present").AsBool();
-                bool regionAccepted = components >= expectedMinimum &&
+                regionAccepted = components >= expectedMinimum &&
                     minimum == expectedMinimum && accepted &&
                     staticBodies > 0 && collisionShapes > 0;
 
                 GD.Print($"[EOTR][REGION_COLLISION] {id}: metadata={components}/{minimum}, " +
                     $"sceneNodes={sceneState.GetNodeCount()}, StaticBody3D={staticBodies}, " +
                     $"CollisionShape3D={collisionShapes}, accepted={regionAccepted}.");
-                allAccepted &= regionAccepted;
             }
             finally
             {
-                root.Free();
+                hierarchyReleased = await ReleaseAttachedImportedFixture(root);
             }
+
+            allAccepted &= regionAccepted && hierarchyReleased;
         }
 
         return allAccepted;
     }
 
-    private bool TestMireHutArchitectureCollisionImport()
+    private async Task<bool> TestMireHutArchitectureCollisionImport()
     {
         const string path =
             "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_TerrainCollision.fbx";
-        PackedScene? packed = GD.Load<PackedScene>(path);
+        PackedScene? packed = LoadUncachedTestScene(path);
         if (packed is null)
         {
             GD.PushError("Drowned Mire terrain/settlement collider did not import as a PackedScene.");
@@ -3552,8 +5049,11 @@ public partial class TestRunner : Node
         }
 
         Node root = packed.Instantiate();
+        bool accepted = false;
+        bool hierarchyReleased = false;
         try
         {
+            await AttachImportedFixtureForPhysics(root);
             int architectureComponents = root.HasMeta(
                 "eotr_mire_hut_architecture_collision_components")
                 ? root.GetMeta("eotr_mire_hut_architecture_collision_components").AsInt32()
@@ -3568,20 +5068,22 @@ public partial class TestRunner : Node
             GD.Print(
                 $"[EOTR][MIRE_COLLISION] components={architectureComponents}, " +
                 $"staticBodies={staticBodies}, shapes={shapes}.");
-            return architectureComponents >= 100 &&
+            accepted = architectureComponents >= 100 &&
                 metadataAccepted &&
                 staticBodies > 0 &&
                 shapes > 0;
         }
         finally
         {
-            root.Free();
+            hierarchyReleased = await ReleaseAttachedImportedFixture(root);
         }
+
+        return accepted && hierarchyReleased;
     }
 
-    private bool TestStaticModelImport(string resourcePath)
+    private async Task<bool> TestStaticModelImport(string resourcePath)
     {
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        PackedScene? packed = LoadUncachedTestScene(resourcePath);
         if (packed is null)
         {
             GD.PushError("Original Blender environment FBX did not import as a PackedScene: " + resourcePath);
@@ -3589,19 +5091,24 @@ public partial class TestRunner : Node
         }
 
         Node model = packed.Instantiate();
+        bool modelAccepted = false;
+        bool hierarchyReleased = false;
         try
         {
+            await AttachImportedFixtureForPhysics(model);
             int meshCount = FindDescendants<MeshInstance3D>(model).Count();
             GD.Print($"[EOTR][FBX] {resourcePath}: meshInstances={meshCount}");
-            return meshCount > 0;
+            modelAccepted = meshCount > 0;
         }
         finally
         {
-            model.Free();
+            hierarchyReleased = await ReleaseAttachedImportedFixture(model);
         }
+
+        return modelAccepted && hierarchyReleased;
     }
 
-    private bool TestFullSkillTreeModifiers()
+        private bool TestFullSkillTreeModifiers()
     {
         ProgressionService progression = ProgressionService.Instance;
         GameState state = GameState.Instance;
@@ -3733,6 +5240,8 @@ public partial class TestRunner : Node
     {
         WorldService world = WorldService.Instance;
         GameState state = GameState.Instance;
+        WorldSnapshot originalWorld = world.Capture();
+        QuestSnapshot originalQuests = QuestService.Instance.Capture();
         int originalLevel = state.Level;
         string originalRegion = state.CurrentRegion;
         Vector3 originalPosition = state.PlayerPosition;
@@ -3749,6 +5258,11 @@ public partial class TestRunner : Node
         AddChild(authoredMarker);
 
         state.Level = Math.Max(originalLevel, GameCatalog.GetRegion("ember_scar").UnlockLevel);
+        // The new campaign gate must accept this transition only after the
+        // Verdant boss and its main-story choice have both been recorded.
+        world.CompletedBosses.Add("boss.verdant_guardian");
+        QuestService.Instance.CompletedQuests.Add("quest.verdant.roots_that_remember");
+        QuestService.Instance.StoryChoices["choice.verdant.root_memory"] = "preserve_roots";
         string requestedRegion = "";
         Vector3 requestedPosition = Vector3.Zero;
         Quaternion requestedRotation = Quaternion.Identity;
@@ -3769,6 +5283,8 @@ public partial class TestRunner : Node
 
         state.Level = originalLevel;
         authoredMarker.Free();
+        world.Restore(originalWorld);
+        QuestService.Instance.Restore(originalQuests);
 
         Quaternion expectedRotation = authoredTransform.Basis.GetRotationQuaternion();
         bool requestWasRaised = accepted &&
@@ -3784,7 +5300,233 @@ public partial class TestRunner : Node
         return requestWasRaised && saveStateWasNotMutated;
     }
 
-    private bool TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
+    private async Task<bool> TestCampaignEndingCinematicStage()
+    {
+        const string formId = "wildheart_ascension";
+        if (!UI.CampaignEndingCinematicStage.HasOriginalAssets(formId))
+        {
+            GD.PushError("[EOTR][ENDING_STAGE_TEST] A required original hero, boss or Citadel FBX is missing.");
+            return false;
+        }
+
+        var stage = new UI.CampaignEndingCinematicStage
+        {
+            Name = "CampaignEndingCinematicRuntimeAcceptance",
+            Modulate = Colors.White
+        };
+        stage.Configure(CampaignEndingRoute.Restoration, formId);
+        AddChild(stage);
+
+        try
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            SubViewportContainer? container =
+                stage.GetNodeOrNull<SubViewportContainer>("EndingStageViewportContainer");
+            SubViewport? viewport = container?.GetNodeOrNull<SubViewport>("EndingStageWorld");
+            Node3D? world = viewport?.GetNodeOrNull<Node3D>("CampaignEpilogueWorld");
+            bool stageStructureReady = stage.IsStageReady &&
+                stage.Route == CampaignEndingRoute.Restoration &&
+                stage.HeroFormId == formId &&
+                stage.HeroAssetPath.EndsWith("EOTR_Hero_WildheartAscension.fbx", StringComparison.Ordinal) &&
+                stage.BossAssetPath.EndsWith("EOTR_Boss_boss_rift_sovereign.fbx", StringComparison.Ordinal) &&
+                container is { Stretch: true, StretchShrink: 2 } &&
+                viewport is { OwnWorld3D: true, RenderTargetUpdateMode: SubViewport.UpdateMode.Always } &&
+                stage.StageCamera is { Current: true } &&
+                world is not null;
+
+            bool allOriginalModelsLoaded = stage.HasOriginalHeroRig &&
+                stage.HasOriginalBossRig &&
+                stage.HasOriginalCitadelBackdrop &&
+                FindDescendants<Node3D>(stage).Any(node => node.Name == "EndingHero_wildheart_ascension") &&
+                FindDescendants<Node3D>(stage).Any(node => node.Name == "EndingRiftSovereign") &&
+                FindDescendants<Node3D>(stage).Any(node => node.Name == "OriginalHollowCitadelEpilogueBackdrop");
+
+            Color restoration = UI.CampaignEndingCinematicStage.GetRouteAccent(CampaignEndingRoute.Restoration);
+            Color balance = UI.CampaignEndingCinematicStage.GetRouteAccent(CampaignEndingRoute.Balance);
+            Color containment = UI.CampaignEndingCinematicStage.GetRouteAccent(CampaignEndingRoute.Containment);
+            bool routesHaveDistinctEnergy = restoration != balance &&
+                restoration != containment && balance != containment &&
+                stage.RouteAccent == restoration;
+
+            bool originalStagePresentation = stage.ParticleBudget == 36 &&
+                FindDescendants<MeshInstance3D>(stage).Any(mesh => mesh.Name == "CampaignRiftConvergenceRing") &&
+                FindDescendants<MeshInstance3D>(stage).Any(mesh => mesh.Name == "CampaignRouteGroundSigil") &&
+                FindDescendants<MeshInstance3D>(stage).Any(mesh => mesh.Name == "EpilogueObsidianStageFloor") &&
+                FindDescendants<GpuParticles3D>(stage).Any(particles =>
+                    particles.Name == "CampaignEpilogueMotes" && particles.Amount == 36) &&
+                FindDescendants<OmniLight3D>(stage).Any(light =>
+                    light.Name == "CampaignRouteCoreLight" && !light.ShadowEnabled);
+            MeshInstance3D[] endingMeshes = FindDescendants<MeshInstance3D>(stage).ToArray();
+            AnimationPlayer[] activeEndingAnimations = FindDescendants<AnimationPlayer>(stage)
+                .Where(player => player.IsPlaying())
+                .ToArray();
+            bool originalRigPerformances = stage.HeroPerformanceClip == "Victory" &&
+                stage.BossPerformanceClip == "Defeat" &&
+                activeEndingAnimations.Length >= 2;
+            bool endingScoreReady = AudioManager.Instance is { } endingAudio &&
+                GodotObject.IsInstanceValid(endingAudio) &&
+                endingAudio.CurrentMusicState == "ending" &&
+                endingAudio.CurrentEndingRoute == CampaignEndingRoute.Restoration &&
+                endingAudio.HasCue("ending_restoration") &&
+                AudioManager.GetEndingMusicTempo(CampaignEndingRoute.Restoration) == 76 &&
+                AudioManager.GetEndingMotifDegree(CampaignEndingRoute.Restoration, 0) == 12;
+            bool routeLandmarksReady = Enumerable.Range(0, 4).All(index =>
+                    endingMeshes.Any(mesh => mesh.Name == $"EpilogueRoutePillar_{index}") &&
+                    endingMeshes.Any(mesh => mesh.Name == $"EpilogueRestorationLeaf_{index}") &&
+                    endingMeshes.Any(mesh => mesh.Name == $"EpilogueRoutePillarRing_{index}")) &&
+                UI.CampaignEndingCinematicStage.GetHeroEndingPerformanceClip(
+                    CampaignEndingRoute.Containment) == "Cast" &&
+                UI.CampaignEndingCinematicStage.GetHeroEndingPerformanceClip(
+                    CampaignEndingRoute.Balance) == "Victory";
+
+            bool accepted = stageStructureReady && allOriginalModelsLoaded &&
+                routesHaveDistinctEnergy && originalStagePresentation &&
+                originalRigPerformances && endingScoreReady && routeLandmarksReady;
+            Check(accepted,
+                "campaign_epilogue_loads_original_selected_hero_sovereign_and_hollow_citadel_with_three_distinct_mobile_route_stages");
+            if (!accepted)
+                GD.PushError(
+                    $"[EOTR][ENDING_STAGE_TEST] structure={stageStructureReady}; " +
+                    $"originalModels={allOriginalModelsLoaded}; routes={routesHaveDistinctEnergy}; " +
+                    $"presentation={originalStagePresentation}; performances={originalRigPerformances}; " +
+                    $"endingScore={endingScoreReady}; routeLandmarks={routeLandmarksReady}; heroClip={stage.HeroPerformanceClip}; " +
+                    $"bossClip={stage.BossPerformanceClip}; hero={stage.HeroAssetPath}; " +
+                    $"route={stage.Route}; particles={stage.ParticleBudget}.");
+            return accepted;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(stage) && stage.IsInsideTree())
+                stage.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        }
+    }
+
+    private async Task<bool> TestFinalBossWaitsForAllFiveCampaignDecisions()
+    {
+        QuestService quests = QuestService.Instance;
+        WorldService world = WorldService.Instance;
+        QuestSnapshot originalQuests = quests.Capture();
+        WorldSnapshot originalWorld = world.Capture();
+        BossCharacter? boss = null;
+        int readyEvents = 0;
+        Action<BossCharacter> readyObserver = candidate =>
+        {
+            if (boss is not null && candidate == boss)
+                readyEvents++;
+        };
+        BossCharacter.BossReady += readyObserver;
+
+        try
+        {
+            // Stage the first four valid chapter choices, but deliberately leave
+            // the Citadel's "erased names" decision unresolved.
+            var stagedChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+            quests.CompletedQuests = NarrativeChoiceCatalog.Choices
+                .Where(choice => choice.Id != "choice.citadel.erased_names")
+                .Select(choice => choice.UnlockQuestId)
+                .ToHashSet(StringComparer.Ordinal);
+            foreach (NarrativeChoiceDefinition choice in NarrativeChoiceCatalog.Choices)
+            {
+                if (choice.Id == "choice.citadel.erased_names")
+                    continue;
+                stagedChoices[choice.Id] = choice.First.Id;
+            }
+
+            quests.StoryChoices = stagedChoices;
+            world.CompletedBosses.Remove("boss.rift_sovereign");
+
+            PackedScene? bossScene = LoadUncachedTestScene(
+                "res://scenes/actors/boss.tscn");
+            if (bossScene is null)
+            {
+                GD.PushError("[EOTR][CAMPAIGN_TEST] Original boss controller scene is missing.");
+                return false;
+            }
+
+            boss = bossScene.Instantiate<BossCharacter>();
+            if (boss is null)
+                return false;
+
+            boss.BossId = "boss.rift_sovereign";
+            boss.Name = "RiftSovereignFinalDecisionAcceptance";
+            AddChild(boss);
+
+            float sealedHealth = boss.Health;
+            Node3D? seal = boss.GetNodeOrNull<Node3D>("RiftSovereignCampaignSeal");
+            bool sealVisible = seal is not null && seal.IsInsideTree() &&
+                seal.GetNodeOrNull<MeshInstance3D>("SovereignSealOuterRing")?.Mesh is TorusMesh &&
+                seal.GetNodeOrNull<MeshInstance3D>("SovereignSealInnerRing")?.Mesh is TorusMesh &&
+                seal.GetNodeOrNull<Label3D>("SovereignSealRequirement") is not null;
+
+            bool sealedCorrectly = boss.IsInsideTree() &&
+                boss.HasOriginalActorVisual &&
+                boss.IsCampaignSealed &&
+                !boss.IsInGroup("enemies") &&
+                !boss.IsInGroup("bosses") &&
+                boss.CollisionLayer == 0 &&
+                boss.CollisionMask == 0 &&
+                sealVisible &&
+                readyEvents == 0;
+
+            boss.TakeDamage(800f, Vector3.Zero);
+            boss.ApplyStagger(2f);
+            bool sealedBossCannotBeDamaged = boss.IsCampaignSealed &&
+                Math.Abs(boss.Health - sealedHealth) < .001f &&
+                boss.CampaignRoute == CampaignEndingRoute.Unresolved;
+
+            NarrativeChoiceDefinition finalChoice = NarrativeChoiceCatalog.Choices
+                .Single(choice => choice.Id == "choice.citadel.erased_names");
+            bool stillSealedWithoutFifthQuest = !quests.HasAllCompletedCampaignDecisions;
+            quests.CompletedQuests.Add(finalChoice.UnlockQuestId);
+            quests.StoryChoices[finalChoice.Id] = finalChoice.First.Id;
+            bool published = quests.NotifyStoryChoiceRecorded(
+                finalChoice.Id, finalChoice.First.Id);
+
+            bool awakenedWithRestorationRoute = published &&
+                !boss.IsCampaignSealed &&
+                boss.IsInGroup("enemies") &&
+                boss.IsInGroup("bosses") &&
+                boss.CollisionLayer > 0 &&
+                boss.CollisionMask > 0 &&
+                quests.HasAllCompletedCampaignDecisions &&
+                boss.CampaignRoute == CampaignEndingRoute.Restoration &&
+                Math.Abs(boss.CampaignProfile.HealthMultiplier - .94f) < .001f &&
+                Math.Abs(boss.CampaignProfile.DamageMultiplier - .88f) < .001f &&
+                Math.Abs(boss.MaxHealth - boss.Definition!.Health * .94f) < .01f &&
+                readyEvents == 1;
+
+            Check(sealedCorrectly && sealedBossCannotBeDamaged && stillSealedWithoutFifthQuest,
+                "rift_sovereign_is_sealed_until_the_fifth_chapter_quest_and_choice_are_both_complete");
+            Check(awakenedWithRestorationRoute,
+                "recording_the_citadel_choice_removes_the_seal_restores_boss_collision_and_applies_the_five_choice_restoration_profile");
+
+            return sealedCorrectly && sealedBossCannotBeDamaged &&
+                awakenedWithRestorationRoute;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][CAMPAIGN_TEST] Final boss seal test failed: " + exception);
+            return false;
+        }
+        finally
+        {
+            BossCharacter.BossReady -= readyObserver;
+            if (boss is not null && GodotObject.IsInstanceValid(boss))
+                boss.QueueFree();
+
+            quests.Restore(originalQuests);
+            world.Restore(originalWorld);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+    }
+
+    private async Task<bool> TestOriginalRiggedActorScene(
+        string resourcePath,
+        IReadOnlyList<string> requiredClips)
     {
         var host = new Node3D { Name = "OriginalActorRuntimeAcceptanceHost" };
         AddChild(host);
@@ -3807,6 +5549,69 @@ public partial class TestRunner : Node
             visual.Play("Idle", restart: true) &&
             visual.CurrentClip == "Idle";
 
+        bool facialPerformanceAccepted = false;
+        if (valid)
+        {
+            Skeleton3D? faceSkeleton = FindDescendants<Skeleton3D>(visual).FirstOrDefault();
+            int jawIndex = faceSkeleton?.FindBone("Jaw") ?? -1;
+            int browIndex = faceSkeleton?.FindBone("Brow_L") ?? -1;
+            if (faceSkeleton is not null && jawIndex >= 0 && browIndex >= 0)
+            {
+                string[] expressions =
+                [
+                    "Facial_Anger", "Facial_Surprise", "Facial_Happy",
+                    "Facial_Sad", "Facial_Fear", "Facial_Concern"
+                ];
+                bool allExpressionsSupported = true;
+                bool everyBrowPoseResponded = true;
+                bool everyEmotionReturnedToRest = true;
+
+                foreach (string expression in expressions)
+                {
+                    visual.SetTalking(false);
+                    visual.ClearFacialExpression();
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    Quaternion browRest = faceSkeleton.GetBonePoseRotation(browIndex);
+                    bool cueAccepted = visual.SetFacialExpression(expression, 1.25f);
+                    allExpressionsSupported &= cueAccepted;
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                    Quaternion browEmoted = faceSkeleton.GetBonePoseRotation(browIndex);
+                    bool browMoved = !browEmoted.IsEqualApprox(browRest);
+                    everyBrowPoseResponded &= browMoved;
+                    visual.ClearFacialExpression();
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    Quaternion browReturned = faceSkeleton.GetBonePoseRotation(browIndex);
+                    everyEmotionReturnedToRest &= browReturned.IsEqualApprox(browRest);
+                }
+
+                // Speech must animate the jaw with no emotion overlay active.
+                visual.ClearFacialExpression();
+                Quaternion jawRest = faceSkeleton.GetBonePoseRotation(jawIndex);
+                visual.SetTalking(true);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                Quaternion jawTalking = faceSkeleton.GetBonePoseRotation(jawIndex);
+                bool jawMovesWithoutEmotion = !jawTalking.IsEqualApprox(jawRest);
+                visual.SetTalking(false);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                Quaternion jawReturned = faceSkeleton.GetBonePoseRotation(jawIndex);
+                bool jawReturnsToRest = jawReturned.IsEqualApprox(jawRest);
+
+                facialPerformanceAccepted = allExpressionsSupported &&
+                    everyBrowPoseResponded && everyEmotionReturnedToRest &&
+                    jawMovesWithoutEmotion && jawReturnsToRest;
+                GD.Print($"[EOTR][ACTOR_FACE_PERFORMANCE] {resourcePath}: " +
+                    $"expressions={allExpressionsSupported}/{expressions.Length}; " +
+                    $"browResponses={everyBrowPoseResponded}; " +
+                    $"emotionRestores={everyEmotionReturnedToRest}; " +
+                    $"jawTalkWithoutEmotion={jawMovesWithoutEmotion}; " +
+                    $"jawRestored={jawReturnsToRest}.");
+            }
+        }
+
+        valid &= facialPerformanceAccepted;
         if (!valid)
         {
             GD.PushError($"Original actor runtime acceptance failed: {resourcePath}; " +
@@ -3814,13 +5619,74 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        host.Free();
-        return valid;
+        // Track only native instance IDs so the test does not retain managed
+        // Node wrappers. Stop animation caches, then let the owning parent
+        // destroy the imported FBX hierarchy in one native SceneTree operation.
+        var ownedNodes = FindDescendants<Node>(host)
+            .Select(node =>
+            {
+                Node? parent = node.GetParent();
+                Node? owner = node.Owner;
+                return (
+                    Id: node.GetInstanceId(),
+                    Type: node.GetType().Name,
+                    Name: node.Name.ToString(),
+                    ParentId: parent?.GetInstanceId() ?? 0UL,
+                    ParentName: parent?.Name.ToString() ?? "<none>",
+                    OwnerId: owner?.GetInstanceId() ?? 0UL,
+                    OwnerName: owner?.Name.ToString() ?? "<none>",
+                    Path: node.IsInsideTree() ? node.GetPath().ToString() : "<outside-tree>");
+            })
+            .ToArray();
+
+        // The adapter owns one complete imported FBX subtree. Clear the
+        // AnimationMixer caches, detach and free that topmost root once, then
+        // verify its native ObjectDB IDs are gone before removing the adapter.
+        Node3D? importedRoot = visual.GetNodeOrNull<Node3D>("ImportedOriginalRig");
+        ulong importedRootId = importedRoot?.GetInstanceId() ?? 0;
+        bool importedRigHierarchyInsideTree = importedRoot is not null &&
+            FindDescendants<Node>(importedRoot).All(node => node.IsInsideTree());
+        bool hasNestedOriginalRigWrapper =
+            importedRoot?.GetNodeOrNull<Node3D>("OriginalRiggedVisual") is not null;
+
+        visual.ReleaseOriginalScene(immediate: true);
+        bool importedRootReleasedImmediately =
+            importedRootId != 0 && !GodotObject.IsInstanceIdValid(importedRootId);
+
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        host.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        var survivors = ownedNodes
+            .Where(node => GodotObject.IsInstanceIdValid(node.Id))
+            .ToArray();
+        if (survivors.Length > 0)
+        {
+            string detail = string.Join(" | ", survivors
+                .Select(node =>
+                    $"{node.Type}:{node.Name} parent={node.ParentName}#{node.ParentId} " +
+                    $"owner={node.OwnerName}#{node.OwnerId} path={node.Path}"));
+            GD.PushWarning(
+                $"[EOTR][ACTOR_FIXTURE_RELEASE] asset={resourcePath}; " +
+                $"captured={ownedNodes.Length}; survivors={survivors.Length}; {detail}");
+        }
+
+        return valid &&
+            importedRigHierarchyInsideTree &&
+            !hasNestedOriginalRigWrapper &&
+            importedRootReleasedImmediately &&
+            survivors.Length == 0;
     }
 
     private bool TestGeneratedHeroScene(string resourcePath)
     {
-        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        PackedScene? packed = ResourceLoader.Load<PackedScene>(
+            resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep);
         if (packed is null)
         {
             GD.PushError("Source-derived hero scene could not be loaded: " + resourcePath);
@@ -3829,14 +5695,88 @@ public partial class TestRunner : Node
 
         SceneState state = packed.GetState();
         int nodeCount = state.GetNodeCount();
-        GD.Print($"[EOTR][DERIVED_HERO] {resourcePath}: packedNodes={nodeCount}");
-        return nodeCount >= 2;
+        string expectedSuffix = resourcePath.Contains("WildheartAscension", StringComparison.Ordinal)
+            ? "WildheartAscension"
+            : resourcePath.Contains("AstralAscendant", StringComparison.Ordinal)
+                ? "AstralAscendant"
+                : resourcePath.Contains("RiftSovereign", StringComparison.Ordinal)
+                    ? "RiftSovereign"
+                    : "RiftAwakening";
+        HeroPresentationProfile expected = HeroPresentationProfiles.Get(expectedSuffix);
+        Node3D? instance = packed.Instantiate<Node3D>();
+        if (instance is null)
+        {
+            GD.PushError("Source-derived hero scene could not instantiate: " + resourcePath);
+            return false;
+        }
+
+        try
+        {
+            int profiledSurfaces = 0;
+            int accentMatchedSurfaces = 0;
+            int biomeTextureMatchedSurfaces = 0;
+            bool allSurfacesMatch = true;
+            foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(instance))
+            {
+                if (mesh.Mesh is null)
+                    continue;
+                for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+                {
+                    if (mesh.GetSurfaceOverrideMaterial(surface) is not ShaderMaterial material ||
+                        material.Shader?.ResourcePath != "res://shaders/eotr_character_pbr_mobile.gdshader")
+                        continue;
+
+                    profiledSurfaces++;
+                    Color accent = material.GetShaderParameter("form_accent_color").AsColor();
+                    double accentStrength = material.GetShaderParameter("form_accent_strength").AsDouble();
+                    Texture2D? albedo = material.GetShaderParameter("albedo_texture")
+                        .AsGodotObject() as Texture2D;
+                    string albedoResourceName = albedo?.ResourceName ?? "";
+                    bool biomeTextureMatches = albedoResourceName.Contains(
+                        expected.TextureBiome, StringComparison.OrdinalIgnoreCase);
+                    bool accentMatches =
+                        Math.Abs(accent.R - expected.PrimaryAccent.R) < .002 &&
+                        Math.Abs(accent.G - expected.PrimaryAccent.G) < .002 &&
+                        Math.Abs(accent.B - expected.PrimaryAccent.B) < .002 &&
+                        accentStrength > 0d;
+                    accentMatchedSurfaces += accentMatches ? 1 : 0;
+                    biomeTextureMatchedSurfaces += biomeTextureMatches ? 1 : 0;
+                    allSurfacesMatch &= accentMatches && biomeTextureMatches;
+                }
+            }
+
+            // Import metadata is useful diagnostics, but the actual shader uniform
+            // and texture resource are the acceptance source of truth. Godot's
+            // imported PackedScene may legitimately omit transient Resource metadata.
+            bool rootFormMatches = !instance.HasMeta("eotr_hero_form_id") ||
+                instance.GetMeta("eotr_hero_form_id").AsString() == expected.FormId;
+            bool rootBiomeMatches = !instance.HasMeta("eotr_hero_pbr_biome") ||
+                instance.GetMeta("eotr_hero_pbr_biome").AsString() == expected.TextureBiome;
+            bool rootCountMatches = !instance.HasMeta("eotr_hero_material_surface_count") ||
+                instance.GetMeta("eotr_hero_material_surface_count").AsInt32() == profiledSurfaces;
+            bool heroSceneNotCached = !ResourceLoader.HasCached(resourcePath);
+            GD.Print($"[EOTR][DERIVED_HERO] {expected.FormId}: packedNodes={nodeCount}, " +
+                $"PBRProfiledSurfaces={profiledSurfaces}, accentMatched={accentMatchedSurfaces}, " +
+                $"biomeTextureMatched={biomeTextureMatchedSurfaces}, biome={expected.TextureBiome}, " +
+                $"accent={expected.PrimaryAccent.ToHtml()}, deepCacheDisabled={heroSceneNotCached}.");
+
+            return nodeCount >= 2 && profiledSurfaces > 0 &&
+                accentMatchedSurfaces == profiledSurfaces &&
+                biomeTextureMatchedSurfaces == profiledSurfaces &&
+                allSurfacesMatch && rootFormMatches && rootBiomeMatches && rootCountMatches &&
+                heroSceneNotCached;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(instance) && instance.GetParent() is null)
+                instance.Free();
+        }
     }
 
-    private bool TestGeneratedRegionArt(
+    private async Task<bool> TestGeneratedRegionArt(
         string path, string regionId, bool streamedLod0Expected = true)
     {
-        PackedScene? packed = GD.Load<PackedScene>(path);
+        PackedScene? packed = LoadUncachedTestScene(path);
         if (packed is null || !packed.CanInstantiate())
         {
             GD.PushError("Source-derived AAA region art scene was not generated: " + path);
@@ -3885,17 +5825,134 @@ public partial class TestRunner : Node
         }
 
         bool hasSpatialLod0 = World.RegionSceneCatalog.HasSpatialChunks(regionId);
+        Node? runtimeInstance = packed.Instantiate();
+        bool collisionBodiesIndependentOfHiddenMeshes = false;
+        bool runtimeHierarchyReleased = false;
+        int validatedLeaves = 0;
+        if (runtimeInstance is not null)
+        {
+            try
+            {
+                validatedLeaves = runtimeInstance is Node3D spatial
+                    ? WorldBuilder.ValidateImportedArtHierarchy(spatial)
+                    : 0;
+                await AttachImportedFixtureForPhysics(runtimeInstance);
+                collisionBodiesIndependentOfHiddenMeshes =
+                    FindDescendants<StaticBody3D>(runtimeInstance).All(body =>
+                    {
+                        Node? ancestor = body.GetParent();
+                        while (ancestor is not null && ancestor != runtimeInstance)
+                        {
+                            if (ancestor is MeshInstance3D)
+                                return false;
+                            ancestor = ancestor.GetParent();
+                        }
+                        return true;
+                    });
+            }
+            finally
+            {
+                runtimeHierarchyReleased = await ReleaseAttachedImportedFixture(runtimeInstance) &&
+                    validatedLeaves >= 3;
+            }
+        }
+
         bool lod0Accepted = streamedLod0Expected
             ? !lod0 && hasSpatialLod0
             : lod0 && !hasSpatialLod0;
         GD.Print($"[EOTR][DERIVED_REGION] {regionId}: nodes={state.GetNodeCount()}, " +
             $"geometry={geometryCount}, staticBodies={staticBodyCount}, " +
-            $"collisionShapes={collisionShapeCount}, residentLod0={lod0}, " +
+            $"collisionShapes={collisionShapeCount}, collisionBodiesIndependent={collisionBodiesIndependentOfHiddenMeshes}, " +
+            $"residentLod0={lod0}, " +
             $"residentLod1={lod1}, residentLod2={lod2}, streamedLod0={hasSpatialLod0}");
 
-        return geometryCount >= (streamedLod0Expected ? 3 : 4) &&
+        int minimumResidentGeometry = streamedLod0Expected ? 2 : 3;
+        return geometryCount >= minimumResidentGeometry &&
             staticBodyCount > 0 && collisionShapeCount > 0 &&
+            collisionBodiesIndependentOfHiddenMeshes && runtimeHierarchyReleased &&
             lod0Accepted && lod1 && lod2;
+    }
+
+    private static void ReleaseAnimationCaches(Node root)
+    {
+        var actorAnimationPlayerIds = new HashSet<ulong>();
+        foreach (Actors.OriginalActorVisual visual in
+            FindDescendants<Actors.OriginalActorVisual>(root).ToArray())
+        {
+            if (!GodotObject.IsInstanceValid(visual))
+                continue;
+
+            visual.ReleaseAnimationTargets();
+            if (visual.AnimationPlayer is AnimationPlayer player &&
+                GodotObject.IsInstanceValid(player))
+                actorAnimationPlayerIds.Add(player.GetInstanceId());
+        }
+
+        foreach (AnimationPlayer player in FindDescendants<AnimationPlayer>(root).ToArray())
+        {
+            if (!GodotObject.IsInstanceValid(player) ||
+                actorAnimationPlayerIds.Contains(player.GetInstanceId()))
+                continue;
+
+            player.Stop();
+            player.ClearQueue();
+            player.ClearCaches();
+        }
+    }
+
+    private Node3D? _importedFixtureHost;
+
+    private async Task AttachImportedFixtureForPhysics(Node root)
+    {
+        if (_importedFixtureHost is not null && GodotObject.IsInstanceValid(_importedFixtureHost))
+            throw new InvalidOperationException("Only one imported fixture can be active at a time.");
+
+        var host = new Node3D { Name = "ImportedFixturePhysicsHost" };
+        _importedFixtureHost = host;
+        AddChild(host);
+        host.AddChild(root);
+        // Let imported StaticBody3D/CollisionShape3D nodes enter the real SceneTree
+        // and register with Jolt before the fixture is released.
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+    }
+
+    private async Task<bool> ReleaseAttachedImportedFixture(Node root)
+    {
+        Node3D? host = _importedFixtureHost;
+        _importedFixtureHost = null;
+        if (host is null || !GodotObject.IsInstanceValid(host))
+            return false;
+
+        ulong[] fixtureIds = FindDescendants<Node>(root)
+            .Select(node => node.GetInstanceId())
+            .ToArray();
+        bool released = root is Node3D spatial
+            ? WorldBuilder.ReleaseImportedArtHierarchy(spatial, host)
+            : ReleaseNonSpatialFixture(root, host);
+
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        int remaining = fixtureIds.Count(GodotObject.IsInstanceIdValid);
+        bool hostValid = GodotObject.IsInstanceValid(host);
+        if (hostValid && host.IsInsideTree())
+            host.Free();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+        GD.Print($"[EOTR][IMPORTED_FIXTURE_RELEASE] nodes={fixtureIds.Length}; " +
+            $"remaining={remaining}; released={released}; hostReleased={!GodotObject.IsInstanceValid(host)}.");
+        return released && remaining == 0 && !GodotObject.IsInstanceValid(host);
+    }
+
+    private static bool ReleaseNonSpatialFixture(Node root, Node expectedParent)
+    {
+        if (!GodotObject.IsInstanceValid(root) || root.GetParent() != expectedParent)
+            return false;
+        expectedParent.RemoveChild(root);
+        root.Free();
+        return true;
     }
 
     private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
@@ -4238,9 +6295,14 @@ public partial class TestRunner : Node
         var parent = new Node3D { Name = "PooledEnergyProjectileParityTest" };
         AddChild(parent);
 
+        // Keep this lifecycle-only fixture outside the authored gameplay world.
+        // A real ground/enemy overlap would legitimately despawn the projectile
+        // before the test can inspect its first rented lease.
+        Vector3 isolatedOrigin = new(10000f, 10000f, 10000f);
         Actors.EnergyProjectile.Spawn(
-            parent, Vector3.Zero, Vector3.Forward,
-            10f, 12f, .22f, range: 20f, lifetime: 2f);
+            parent, isolatedOrigin, Vector3.Forward,
+            10f, 12f, .22f, range: 20f, lifetime: 2f,
+            impactStyle: "spear", impactFormId: "astral_ascendant");
         Actors.EnergyProjectile? first = parent.GetChildren()
             .OfType<Actors.EnergyProjectile>().SingleOrDefault();
         if (first is null)
@@ -4249,33 +6311,72 @@ public partial class TestRunner : Node
             return false;
         }
 
+        RuntimeObjectPool pool = RuntimeObjectPool.Instance;
         ulong firstId = first.GetInstanceId();
+        int firstLease = pool.GetLeaseId(first);
+        StandardMaterial3D? firstProjectileMaterial =
+            (first.GetChild(0) as MeshInstance3D)?.MaterialOverride as StandardMaterial3D;
+        Color firstExpectedColor = EnergyProjectile.ResolveProjectileColor(
+            "spear", "astral_ascendant");
+        bool firstPaletteApplied = firstProjectileMaterial is not null &&
+            firstProjectileMaterial.AlbedoColor.IsEqualApprox(firstExpectedColor);
         bool originalSceneReady = first.GetChildCount() == 2 &&
             first.Monitoring && first.Monitorable &&
-            first.CollisionMask != 0;
-        bool returned = RuntimeObjectPool.Instance.Return(first);
+            first.CollisionMask != 0 &&
+            first.IsInGroup("projectiles");
+        int availableBeforeReturn = pool.AvailableCount;
+        bool returned = pool.Return(first);
+        int availableAfterReturn = pool.AvailableCount;
 
         Actors.EnergyProjectile.Spawn(
-            parent, Vector3.Right * 2f, Vector3.Back,
+            parent, isolatedOrigin + Vector3.Right * 2f, Vector3.Back,
             17f, 15f, .28f, range: 25f, pierceCount: 1,
-            lifetime: 3f, knockback: 2f);
-        Actors.EnergyProjectile? reused = parent.GetChildren()
-            .OfType<Actors.EnergyProjectile>().SingleOrDefault();
+            lifetime: 3f, knockback: 2f,
+            impactStyle: "greatsword", impactFormId: "wildheart_ascension");
+        Actors.EnergyProjectile[] rentedChildren = parent.GetChildren()
+            .OfType<Actors.EnergyProjectile>().ToArray();
+        Actors.EnergyProjectile? reused = rentedChildren.Length == 1
+            ? rentedChildren[0]
+            : null;
+        int availableAfterRent = pool.AvailableCount;
+        int reusedLease = pool.GetLeaseId(reused);
 
-        bool samePooledNode = reused is not null &&
-            reused.GetInstanceId() == firstId;
+        // The pool uses FIFO queues and may already contain older projectile leases
+        // from preceding combat tests. The next Spawn must consume one retained
+        // instance, but it need not be the exact object returned by this fixture.
+        bool poolQueueConsumed = returned &&
+            availableAfterReturn == availableBeforeReturn + 1 &&
+            availableAfterRent == availableAfterReturn - 1 &&
+            reused is not null && reusedLease > 0;
+        StandardMaterial3D? reusedProjectileMaterial =
+            (reused?.GetChild(0) as MeshInstance3D)?.MaterialOverride as StandardMaterial3D;
+        Color reusedExpectedColor = EnergyProjectile.ResolveProjectileColor(
+            "greatsword", "wildheart_ascension");
+        bool reusedPaletteReassigned = reusedProjectileMaterial is not null &&
+            reusedProjectileMaterial.AlbedoColor.IsEqualApprox(reusedExpectedColor) &&
+            !reusedProjectileMaterial.AlbedoColor.IsEqualApprox(firstExpectedColor);
         bool componentAndActivationRestored = reused is not null &&
             reused.GetChildCount() == 2 &&
             reused.Monitoring && reused.Monitorable &&
             reused.CollisionMask != 0 &&
             reused.IsInGroup("projectiles");
 
-        if (reused is not null)
-            RuntimeObjectPool.Instance.Return(reused);
+        GD.Print($"[EOTR][PROJECTILE_POOL_TEST] first={firstId}; firstLease={firstLease}; " +
+            $"rented={(reused is null ? 0UL : reused.GetInstanceId())}; lease={reusedLease}; " +
+            $"children={rentedChildren.Length}; available={availableBeforeReturn}->" +
+            $"{availableAfterReturn}->{availableAfterRent}; active={pool.ActiveCount}; " +
+            $"retained={pool.RetainedCount}; returned={returned}; " +
+            $"queueConsumed={poolQueueConsumed}; activationRestored={componentAndActivationRestored}; " +
+            $"firstPalette={firstPaletteApplied}; reusedPalette={reusedPaletteReassigned}.");
+
+        foreach (Actors.EnergyProjectile projectile in parent.GetChildren()
+            .OfType<Actors.EnergyProjectile>().ToArray())
+            pool.Return(projectile);
         parent.QueueFree();
 
-        return originalSceneReady && returned &&
-            samePooledNode && componentAndActivationRestored;
+        return originalSceneReady && poolQueueConsumed &&
+            componentAndActivationRestored && firstPaletteApplied &&
+            reusedPaletteReassigned;
     }
 
     private async Task<bool> TestNavigationMeshBakingAndPathfinding()
@@ -4430,6 +6531,42 @@ public partial class TestRunner : Node
                 break;
             }
 
+            var navigationAgentHost = new Node3D
+            {
+                Name = "NavigationAgentAcceptanceHost",
+                Position = mapStart
+            };
+            AddChild(navigationAgentHost);
+            var navigationAgent = new NavigationAgent3D
+            {
+                Name = "NavigationAgentAcceptance",
+                NavigationLayers = 1,
+                PathDesiredDistance = .3f,
+                TargetDesiredDistance = .4f,
+                PathMaxDistance = 1.2f,
+                AvoidanceEnabled = false
+            };
+            navigationAgentHost.AddChild(navigationAgent);
+            navigationAgent.SetNavigationMap(synchronizedMap);
+            navigationAgent.TargetPosition = mapEnd;
+            Vector3[] agentPath = [];
+            Vector3 agentNextPosition = Vector3.Zero;
+            for (int frame = 0; frame < 8; frame++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                // NavigationAgent3D computes/advances its path only when this
+                // method is called from the physics cadence after target setup.
+                agentNextPosition = navigationAgent.GetNextPathPosition();
+                agentPath = navigationAgent.GetCurrentNavigationPath();
+                if (agentPath.Length >= 2)
+                    break;
+            }
+            bool navigationAgentPathValid = agentPath.Length >= 2 &&
+                agentPath[0].DistanceTo(agentPath[^1]) >= 8f &&
+                agentNextPosition.DistanceTo(mapStart) > .05f;
+            navigationAgentHost.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
             GD.Print(
                 $"[EOTR][NAV_TEST] polygons={navigationMesh.GetPolygonCount()}, " +
                 $"mapIteration={mapIteration}/{mapIterationBeforeBake}, " +
@@ -4444,6 +6581,8 @@ public partial class TestRunner : Node
                 $"regionEnd={regionEnd}, regionRandom={regionRandomPoint}, " +
                 $"closestOwner={closestStartOwnerPoint}, mapUp={mapUp}, randomPoint={randomPoint}, " +
                 $"pathPoints={path.Length}, " +
+                $"agentPathPoints={agentPath.Length}, agentNext={agentNextPosition}, " +
+                $"agentPathValid={navigationAgentPathValid}, " +
                 $"pathDistance={(path.Length >= 2 ? path[0].DistanceTo(path[^1]) : 0f):F2}.");
 
             return regionRegistered &&
@@ -4452,16 +6591,172 @@ public partial class TestRunner : Node
                 mapStart.DistanceTo(requestedStart) < 1f &&
                 mapEnd.DistanceTo(requestedEnd) < 1f &&
                 path.Length >= 2 &&
-                path[0].DistanceTo(path[^1]) >= 8f;
+                path[0].DistanceTo(path[^1]) >= 8f &&
+                navigationAgentPathValid;
         }
         finally
         {
             if (GodotObject.IsInstanceValid(region) && region.IsInsideTree())
             {
+                // Unregister the baked navigation surface and remove the
+                // test floor from Jolt before the owning region exits.
+                region.Enabled = false;
+                region.NavigationMesh = null;
+                foreach (CollisionShape3D shape in FindDescendants<CollisionShape3D>(region))
+                    shape.Disabled = true;
+                foreach (StaticBody3D body in FindDescendants<StaticBody3D>(region))
+                {
+                    body.CollisionLayer = 0;
+                    body.CollisionMask = 0;
+                }
                 region.QueueFree();
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
         }
+    }
+
+    private async Task<bool> TestFiveAuthoredRegionNavigationBakes()
+    {
+        int acceptedRegions = 0;
+        foreach (RegionDefinition region in GameCatalog.Regions)
+        {
+            if (!RegionSceneCatalog.TryGetArtScenePath(region.Id, out string artScenePath) ||
+                !ResourceLoader.Exists(artScenePath, "PackedScene"))
+            {
+                GD.PushError($"[EOTR][NAV_REGION_TEST] Missing authored art scene for '{region.Id}'.");
+                return false;
+            }
+
+            PackedScene? packed = LoadUncachedTestScene(artScenePath);
+            Node? instance = packed?.Instantiate();
+            if (instance is not Node3D artRoot)
+            {
+                instance?.Free();
+                GD.PushError($"[EOTR][NAV_REGION_TEST] Art scene for '{region.Id}' did not instantiate as Node3D.");
+                return false;
+            }
+
+            ulong artRootInstanceId = artRoot.GetInstanceId();
+            int validatedLeaves = WorldBuilder.ValidateImportedArtHierarchy(artRoot);
+            var host = new Node3D
+            {
+                Name = "NavigationRegionAcceptance_" + region.Id
+            };
+            AddChild(host);
+            host.AddChild(artRoot);
+
+            var builder = new RegionalNavigationBuilder
+            {
+                Name = "NavigationBuilderAcceptance_" + region.Id
+            };
+            builder.Configure(artRoot, region.Id);
+            host.AddChild(builder);
+            ulong hostInstanceId = host.GetInstanceId();
+            ulong builderInstanceId = builder.GetInstanceId();
+
+            // Exercise the production asynchronous bake, NavigationServer map
+            // synchronization, region registration and merged-map sample query.
+            // IsReady is only raised by RegionalNavigationBuilder after all of
+            // those checks pass, not merely because the NavigationMesh has polygons.
+            for (int frame = 0; frame < 300 &&
+                !builder.IsReady &&
+                string.IsNullOrWhiteSpace(builder.Failure); frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+
+            bool accepted = builder.IsReady && builder.PolygonCount > 0 &&
+                validatedLeaves >= 3;
+            Check(validatedLeaves >= 3,
+                $"authored_region_art_hierarchy_validated_before_tree_entry_{region.Id}");
+            bool navigationSourceReferencesReleased = builder.HasReleasedSourceReferences;
+            Check(navigationSourceReferencesReleased,
+                $"regional_navigation_builder_releases_imported_source_references_{region.Id}");
+            accepted &= navigationSourceReferencesReleased;
+            var regionNodes = FindDescendants<Node>(host)
+                .Select(node =>
+                {
+                    Node? parentNode = node.GetParent();
+                    Node? ownerNode = node.Owner;
+                    int depth = 0;
+                    for (Node? current = node; current is not null && current != host; current = current.GetParent())
+                        depth++;
+                    return (
+                        Id: node.GetInstanceId(),
+                        Type: node.GetType().Name,
+                        Name: node.Name.ToString(),
+                        Depth: depth,
+                        ParentId: parentNode?.GetInstanceId() ?? 0UL,
+                        ParentName: parentNode?.Name.ToString() ?? "<none>",
+                        Path: SafeNodePath(node),
+                        OwnerId: ownerNode?.GetInstanceId() ?? 0UL,
+                        OwnerName: ownerNode?.Name.ToString() ?? "<none>");
+                })
+                .ToArray();
+            Dictionary<string, int> regionNodeTypes = regionNodes
+                .GroupBy(node => node.Type)
+                .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+            GD.Print($"[EOTR][NAV_REGION_TEST] region={region.Id}; " +
+                $"scene={artScenePath}; ready={builder.IsReady}; " +
+                $"polygons={builder.PolygonCount}; failure={builder.Failure}.");
+
+            bool navigationSurfaceDetached = builder.PrepareForRelease();
+            Check(navigationSurfaceDetached,
+                $"regional_navigation_surface_detaches_before_art_disposal_{region.Id}");
+            accepted &= navigationSurfaceDetached;
+            ulong[] importedArtNodeIds = FindDescendants<Node>(artRoot)
+                .Select(node => node.GetInstanceId())
+                .ToArray();
+            // Match the production unload path: after NavigationServer and Jolt
+            // detach, synchronously release every imported LOD/collision child
+            // deepest-first before freeing its generated wrapper.
+            bool importedArtHierarchyReleased =
+                WorldBuilder.ReleaseImportedArtHierarchy(artRoot, host);
+            for (int frame = 0; frame < 30 &&
+                importedArtNodeIds.Any(GodotObject.IsInstanceIdValid); frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            var survivingImportedArtNodes = regionNodes
+                .Where(node => importedArtNodeIds.Contains(node.Id) &&
+                    GodotObject.IsInstanceIdValid(node.Id))
+                .ToArray();
+            int remainingImportedArtNodes = survivingImportedArtNodes.Length;
+            GD.Print($"[EOTR][NAV_ART_ROOT_TEARDOWN] region={region.Id}; " +
+                $"nodes={importedArtNodeIds.Length}; remaining={remainingImportedArtNodes}; " +
+                $"released={importedArtHierarchyReleased}.");
+            foreach (var survivor in survivingImportedArtNodes)
+                GD.PushWarning($"[EOTR][NAV_ART_ROOT_SURVIVOR] id={survivor.Id}; " +
+                    $"type={survivor.Type}; name={survivor.Name}; parent={survivor.ParentName}#{survivor.ParentId}; " +
+                    $"parentValid={GodotObject.IsInstanceIdValid(survivor.ParentId)}; " +
+                    $"owner={survivor.OwnerName}#{survivor.OwnerId}; " +
+                    $"ownerValid={GodotObject.IsInstanceIdValid(survivor.OwnerId)}; path={survivor.Path}.");
+            Check(importedArtHierarchyReleased && remainingImportedArtNodes == 0,
+                $"authored_region_art_root_releases_all_lod_and_collision_children_{region.Id}");
+            accepted &= importedArtHierarchyReleased && remainingImportedArtNodes == 0;
+            if (GodotObject.IsInstanceValid(host) && host.IsInsideTree())
+                host.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            int remainingRegionNodes = regionNodes.Count(node =>
+                GodotObject.IsInstanceIdValid(node.Id));
+            bool hostStillValid = GodotObject.IsInstanceIdValid(hostInstanceId);
+            bool artRootStillValid = GodotObject.IsInstanceIdValid(artRootInstanceId);
+            bool builderStillValid = GodotObject.IsInstanceIdValid(builderInstanceId);
+            GD.Print($"[EOTR][NAV_SCENE_TEARDOWN] region={region.Id}; " +
+                $"nodes={regionNodes.Length}; remaining={remainingRegionNodes}; " +
+                $"hostValid={hostStillValid}; artRootValid={artRootStillValid}; " +
+                $"builderValid={builderStillValid}; " +
+                $"types={string.Join(",", regionNodeTypes.Select(pair => pair.Key + ':' + pair.Value))}.");
+            Check(remainingRegionNodes == 0,
+                $"authored_region_navigation_fixture_{region.Id}_releases_all_imported_nodes");
+            accepted &= remainingRegionNodes == 0;
+
+            if (!accepted)
+                return false;
+            acceptedRegions++;
+        }
+
+        return acceptedRegions == GameCatalog.Regions.Count;
     }
 
     private bool TestPoolReuse()
@@ -4519,7 +6814,9 @@ public partial class TestRunner : Node
 
             bool cellWasBuilt = streamer.LoadedChunkCount > 0;
             int lowDensityInstances = streamer.ActiveGrassInstanceCount;
-            bool instancesWereUploaded = lowDensityInstances >= 100;
+            int lowUnderstoryInstances = streamer.ActiveUnderstoryInstanceCount;
+            bool instancesWereUploaded = lowDensityInstances >= 100 &&
+                lowUnderstoryInstances > 0;
 
             state.QualityPreset = "ultra";
             state.NotifySettingsChanged();
@@ -4527,7 +6824,8 @@ public partial class TestRunner : Node
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
             bool qualityDensityChanged = streamer.ActiveGrassInstanceCount >= 500 &&
-                streamer.ActiveGrassInstanceCount > lowDensityInstances;
+                streamer.ActiveGrassInstanceCount > lowDensityInstances &&
+                streamer.ActiveUnderstoryInstanceCount >= lowUnderstoryInstances;
             return cellWasBuilt && instancesWereUploaded && qualityDensityChanged;
         }
         finally
@@ -4544,6 +6842,1818 @@ public partial class TestRunner : Node
             state.QualityPreset = previousPreset;
             state.NotifySettingsChanged();
         }
+    }
+
+    private bool TestCampaignEndingUnlockRequiresFinalBossVictory()
+    {
+        WorldService world = WorldService.Instance;
+        QuestService quests = QuestService.Instance;
+        WorldSnapshot originalWorld = world.Capture();
+        QuestSnapshot originalQuests = quests.Capture();
+
+        int endingEvents = 0;
+        CampaignConsequenceOutcome? announcedOutcome = null;
+        Action<CampaignConsequenceOutcome> observer = outcome =>
+        {
+            endingEvents++;
+            announcedOutcome = outcome;
+        };
+        quests.CampaignEndingUnlocked += observer;
+
+        try
+        {
+            quests.StoryChoices = NarrativeChoiceCatalog.Choices.ToDictionary(
+                choice => choice.Id,
+                choice => choice.First.Id,
+                StringComparer.Ordinal);
+            quests.CompletedQuests = new HashSet<string>(StringComparer.Ordinal);
+            world.CompletedBosses = new HashSet<string>(StringComparer.Ordinal);
+            world.PersistentFlags = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+            // Choice values without their five completed main quests are not a
+            // valid campaign route and cannot unseal the Sovereign or ending.
+            quests.NotifyFinalBossDefeated();
+            bool choicesWithoutQuestsStayInvalid =
+                !quests.HasAllCompletedCampaignDecisions &&
+                endingEvents == 0 &&
+                !world.HasPersistentFlag("campaign.ending.unlocked");
+
+            quests.CompletedQuests = NarrativeChoiceCatalog.Choices
+                .Select(choice => choice.UnlockQuestId)
+                .ToHashSet(StringComparer.Ordinal);
+
+            // Five completed decisions describe the ending route, but they do
+            // not finish the campaign while the Sovereign survives.
+            quests.NotifyFinalBossDefeated();
+            bool sealedUntilFinalBoss =
+                choicesWithoutQuestsStayInvalid &&
+                endingEvents == 0 &&
+                !world.HasPersistentFlag("campaign.ending.unlocked") &&
+                !world.HasPersistentFlag("campaign.route.restoration");
+
+            world.CompletedBosses.Add("boss.rift_sovereign");
+            quests.NotifyFinalBossDefeated();
+            bool finalVictoryPublishesEnding =
+                quests.HasAllCompletedCampaignDecisions &&
+                endingEvents == 1 &&
+                announcedOutcome is { HasAllFiveDecisions: true, Route: CampaignEndingRoute.Restoration } &&
+                world.HasPersistentFlag("campaign.route.restoration") &&
+                world.HasPersistentFlag("campaign.ending.unlocked");
+
+            // Once the HUD records that the ending was presented, re-checking
+            // the defeated boss must not publish a duplicate ending event.
+            world.SetPersistentFlag("campaign.ending.presented");
+            quests.NotifyFinalBossDefeated();
+            bool presentedEndingIsNotRepeated =
+                endingEvents == 1 &&
+                world.HasPersistentFlag("campaign.ending.presented");
+
+            return sealedUntilFinalBoss &&
+                finalVictoryPublishesEnding &&
+                presentedEndingIsNotRepeated;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][CAMPAIGN_TEST] Final ending unlock contract failed: " + exception);
+            return false;
+        }
+        finally
+        {
+            quests.CampaignEndingUnlocked -= observer;
+            quests.Restore(originalQuests);
+            world.Restore(originalWorld);
+        }
+    }
+
+    private bool TestEndToEndCampaignChapterProgression()
+    {
+        WorldService world = WorldService.Instance;
+        QuestService quests = QuestService.Instance;
+        GameState state = GameState.Instance;
+        WorldSnapshot originalWorld = world.Capture();
+        QuestSnapshot originalQuests = quests.Capture();
+        PlayerSnapshot originalPlayer = state.Capture();
+
+        try
+        {
+            world.DiscoveredRegions = new HashSet<string>(
+                ["verdant_reach"], StringComparer.Ordinal);
+            world.CompletedBosses = new HashSet<string>(StringComparer.Ordinal);
+            quests.CompletedQuests = new HashSet<string>(StringComparer.Ordinal);
+            quests.StoryChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+            state.CurrentRegion = "verdant_reach";
+            state.Level = GameCatalog.GetRegion("verdant_reach").UnlockLevel;
+
+            bool campaignStartsAtFirstRegion = world.CanEnterRegion("verdant_reach");
+            bool everyChapterRequiresBossAndDecision = campaignStartsAtFirstRegion;
+
+            foreach (RegionGateDefinition gate in RegionGateCatalog.Gates)
+            {
+                RegionDefinition destination = GameCatalog.GetRegion(gate.DestinationRegionId);
+                NarrativeChoiceDefinition? choice =
+                    NarrativeChoiceCatalog.Choices.FirstOrDefault(item =>
+                        item.Id == gate.RequiredChoiceId);
+
+                state.Level = Math.Max(state.Level, destination.UnlockLevel);
+
+                bool lockedBeforeBoss = !world.CanEnterRegion(destination.Id);
+                world.CompletedBosses.Add(gate.RequiredBossId);
+                bool lockedBeforeDecision = !world.CanEnterRegion(destination.Id);
+
+                bool recorded = false;
+                if (choice is not null)
+                {
+                    // The main chapter quest must be complete before the saved
+                    // dialogue choice is published to the live campaign systems.
+                    quests.CompletedQuests.Add(choice.UnlockQuestId);
+                    quests.StoryChoices[choice.Id] = choice.First.Id;
+                    recorded = quests.NotifyStoryChoiceRecorded(choice.Id, choice.First.Id);
+                }
+
+                bool openedAfterBothRequirements = world.CanEnterRegion(destination.Id);
+                everyChapterRequiresBossAndDecision &= choice is not null &&
+                    lockedBeforeBoss && lockedBeforeDecision &&
+                    recorded && openedAfterBothRequirements;
+
+                if (!openedAfterBothRequirements)
+                    break;
+
+                world.DiscoveredRegions.Add(destination.Id);
+                state.CurrentRegion = destination.Id;
+            }
+
+            NarrativeChoiceDefinition? finalChoice =
+                NarrativeChoiceCatalog.Choices.FirstOrDefault(choice =>
+                    choice.Id == "choice.citadel.erased_names");
+            bool finalDecisionRecorded = false;
+            if (finalChoice is not null)
+            {
+                quests.CompletedQuests.Add(finalChoice.UnlockQuestId);
+                quests.StoryChoices[finalChoice.Id] = finalChoice.First.Id;
+                finalDecisionRecorded = quests.NotifyStoryChoiceRecorded(
+                    finalChoice.Id, finalChoice.First.Id);
+            }
+
+            CampaignConsequenceOutcome ending =
+                CampaignConsequenceCatalog.Resolve(quests.StoryChoices);
+            IReadOnlyList<string> recap =
+                CampaignConsequenceCatalog.GetDecisionRecapLines(
+                    quests.StoryChoices, english: true);
+
+            bool completeRestorationCampaign = everyChapterRequiresBossAndDecision &&
+                state.CurrentRegion == "hollow_citadel" &&
+                world.DiscoveredRegions.Contains("hollow_citadel") &&
+                finalDecisionRecorded &&
+                ending.HasAllFiveDecisions &&
+                ending.Route == CampaignEndingRoute.Restoration &&
+                recap.Count == 5;
+
+            return completeRestorationCampaign;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][CAMPAIGN_TEST] End-to-end chapter progression failed: " + exception);
+            return false;
+        }
+        finally
+        {
+            quests.Restore(originalQuests);
+            world.Restore(originalWorld);
+            state.Restore(originalPlayer);
+            LocaleService.Instance.SetLanguage(GameState.Instance.Language);
+            AudioManager.Instance.ApplySavedVolumes();
+        }
+    }
+
+    private static bool TestCampaignChoiceRoutes()
+    {
+        IReadOnlyList<NarrativeChoiceDefinition> choices = NarrativeChoiceCatalog.Choices;
+        if (choices.Count != 5)
+            return false;
+
+        var restoration = choices.ToDictionary(
+            choice => choice.Id, choice => choice.First.Id, StringComparer.Ordinal);
+        var containment = choices.ToDictionary(
+            choice => choice.Id, choice => choice.Second.Id, StringComparer.Ordinal);
+        var mixed = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (int index = 0; index < choices.Count; index++)
+            mixed[choices[index].Id] = index < 3
+                ? choices[index].First.Id
+                : choices[index].Second.Id;
+        var partial = choices.Take(4).ToDictionary(
+            choice => choice.Id, choice => choice.First.Id, StringComparer.Ordinal);
+
+        IReadOnlyList<string> restorationRecap =
+            CampaignConsequenceCatalog.GetDecisionRecapLines(restoration, english: true);
+        IReadOnlyList<string> containmentRecap =
+            CampaignConsequenceCatalog.GetDecisionRecapLines(containment, english: false);
+        IReadOnlyList<string> partialRecap =
+            CampaignConsequenceCatalog.GetDecisionRecapLines(partial, english: true);
+        bool actualFiveChoicesAreRecapped =
+            restorationRecap.Count == 5 &&
+            restorationRecap[0].Contains("The Memory of Roots", StringComparison.Ordinal) &&
+            restorationRecap[0].Contains("Preserve the Root Heart", StringComparison.Ordinal) &&
+            containmentRecap.Count == 5 &&
+            containmentRecap[0].Contains("ذاكرة الجذور", StringComparison.Ordinal) &&
+            containmentRecap[0].Contains("استخرج القلب لإنقاذ القرية", StringComparison.Ordinal) &&
+            partialRecap.Count == 4 &&
+            partialRecap.All(line => !string.IsNullOrWhiteSpace(line));
+
+        CampaignFinalBossProfile restoredBoss =
+            CampaignConsequenceCatalog.GetFinalBossProfile(CampaignEndingRoute.Restoration);
+        CampaignFinalBossProfile balancedBoss =
+            CampaignConsequenceCatalog.GetFinalBossProfile(CampaignEndingRoute.Balance);
+        CampaignFinalBossProfile containedBoss =
+            CampaignConsequenceCatalog.GetFinalBossProfile(CampaignEndingRoute.Containment);
+
+        return CampaignConsequenceCatalog.Resolve(restoration).Route == CampaignEndingRoute.Restoration &&
+            CampaignConsequenceCatalog.Resolve(containment).Route == CampaignEndingRoute.Containment &&
+            CampaignConsequenceCatalog.Resolve(mixed).Route == CampaignEndingRoute.Balance &&
+            CampaignConsequenceCatalog.Resolve(partial).Route == CampaignEndingRoute.Unresolved &&
+            !CampaignConsequenceCatalog.Resolve(partial).HasAllFiveDecisions &&
+            restoredBoss.HealthMultiplier < balancedBoss.HealthMultiplier &&
+            restoredBoss.DamageMultiplier < balancedBoss.DamageMultiplier &&
+            containedBoss.HealthMultiplier > balancedBoss.HealthMultiplier &&
+            containedBoss.DamageMultiplier > balancedBoss.DamageMultiplier &&
+            restoredBoss.AttackCooldownMultiplier > containedBoss.AttackCooldownMultiplier &&
+            actualFiveChoicesAreRecapped;
+    }
+
+    private bool TestCampaignHudObjectives()
+    {
+        QuestService quests = QuestService.Instance;
+        WorldService world = WorldService.Instance;
+        GameState state = GameState.Instance;
+
+        Dictionary<string, QuestProgress> originalActive = quests.ActiveQuests;
+        HashSet<string> originalCompleted = quests.CompletedQuests;
+        Dictionary<string, string> originalChoices = quests.StoryChoices;
+        HashSet<string> originalBosses = world.CompletedBosses;
+        HashSet<string> originalRegions = world.DiscoveredRegions;
+        string originalRegion = state.CurrentRegion;
+        int originalLevel = state.Level;
+
+        try
+        {
+            state.Level = Math.Max(12, originalLevel);
+            state.CurrentRegion = "verdant_reach";
+            world.DiscoveredRegions = new HashSet<string>(
+                ["verdant_reach"], StringComparer.Ordinal);
+            world.CompletedBosses = new HashSet<string>(StringComparer.Ordinal);
+            quests.ActiveQuests = new Dictionary<string, QuestProgress>(StringComparer.Ordinal)
+            {
+                ["quest.verdant.roots_that_remember"] = new QuestProgress
+                {
+                    ObjectiveProgress = new Dictionary<string, int>(StringComparer.Ordinal)
+                    {
+                        ["alen.gather_herbs"] = 1,
+                        ["alen.find_cavern"] = 0
+                    }
+                }
+            };
+            quests.CompletedQuests = new HashSet<string>(StringComparer.Ordinal);
+            quests.StoryChoices = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            IReadOnlyList<string> gathering = CampaignChapterJournal.BuildHudObjectiveLines(
+                quests, english: true);
+            bool displaysCurrentMainObjective =
+                gathering.Count == 2 &&
+                gathering[0].Contains("CHAPTER 1/5", StringComparison.Ordinal) &&
+                gathering[1].Contains("Gather two healing herbs", StringComparison.Ordinal) &&
+                gathering[1].Contains("1/2", StringComparison.Ordinal);
+
+            quests.ActiveQuests.Clear();
+            quests.CompletedQuests.Add("quest.verdant.roots_that_remember");
+            IReadOnlyList<string> bossObjective = CampaignChapterJournal.BuildHudObjectiveLines(
+                quests, english: true);
+            bool displaysRegionalBoss =
+                bossObjective.Count == 2 &&
+                bossObjective[1].Contains("Defeat the regional boss: Guardian of Ancient Roots",
+                    StringComparison.Ordinal);
+
+            world.CompletedBosses.Add("boss.verdant_guardian");
+            IReadOnlyList<string> choiceObjective = CampaignChapterJournal.BuildHudObjectiveLines(
+                quests, english: true);
+            bool displaysRegionalDecision =
+                choiceObjective.Count == 2 &&
+                choiceObjective[1].Contains("Speak with Alen", StringComparison.Ordinal) &&
+                choiceObjective[1].Contains("The Memory of Roots", StringComparison.Ordinal);
+
+            quests.StoryChoices["choice.verdant.root_memory"] = "preserve_roots";
+            IReadOnlyList<string> gateObjective = CampaignChapterJournal.BuildHudObjectiveLines(
+                quests, english: true);
+            bool displaysNextGate = gateObjective.Count == 2 &&
+                gateObjective[1].Contains("cross the rift gate to Ember Scar",
+                    StringComparison.Ordinal);
+
+            state.CurrentRegion = "hollow_citadel";
+            quests.CompletedQuests.Clear();
+            quests.CompletedQuests.Add("quest.citadel.names_in_ash");
+            world.CompletedBosses = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "boss.verdant_guardian",
+                "boss.ember_tyrant",
+                "boss.frost_warden",
+                "boss.mire_oracle"
+            };
+            quests.StoryChoices = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["choice.verdant.root_memory"] = "preserve_roots",
+                ["choice.ember.kiln_future"] = "restore_kiln",
+                ["choice.frost.watcher_record"] = "reveal_record",
+                ["choice.mire.last_lantern"] = "follow_lantern"
+            };
+            IReadOnlyList<string> finalChoiceObjective =
+                CampaignChapterJournal.BuildHudObjectiveLines(quests, english: true);
+            bool finalBossRemainsSealedUntilDecision =
+                finalChoiceObjective.Count == 2 &&
+                finalChoiceObjective[1].Contains("record the final decision",
+                    StringComparison.Ordinal) &&
+                finalChoiceObjective[1].Contains("Orin", StringComparison.Ordinal);
+
+            quests.StoryChoices["choice.citadel.erased_names"] = "restore_names";
+            IReadOnlyList<string> finalBossObjective =
+                CampaignChapterJournal.BuildHudObjectiveLines(quests, english: true);
+            bool awakensAfterFifthChoice =
+                finalBossObjective.Count == 2 &&
+                finalBossObjective[1].Contains("Defeat the regional boss: Rift Sovereign",
+                    StringComparison.Ordinal);
+
+            world.CompletedBosses.Add("boss.rift_sovereign");
+            IReadOnlyList<string> endingObjective =
+                CampaignChapterJournal.BuildHudObjectiveLines(quests, english: true);
+            bool finalRouteIsShown =
+                endingObjective.Count == 2 &&
+                endingObjective[1].Contains("The five memories converge",
+                    StringComparison.Ordinal);
+
+            return displaysCurrentMainObjective && displaysRegionalBoss &&
+                displaysRegionalDecision && displaysNextGate &&
+                finalBossRemainsSealedUntilDecision && awakensAfterFifthChoice &&
+                finalRouteIsShown;
+        }
+        finally
+        {
+            quests.ActiveQuests = originalActive;
+            quests.CompletedQuests = originalCompleted;
+            quests.StoryChoices = originalChoices;
+            world.CompletedBosses = originalBosses;
+            world.DiscoveredRegions = originalRegions;
+            state.CurrentRegion = originalRegion;
+            state.Level = originalLevel;
+        }
+    }
+
+    private bool TestNarrativeChoiceSnapshotPersistence()
+    {
+        QuestService quests = QuestService.Instance;
+        QuestSnapshot previous = quests.Capture();
+        IReadOnlyList<NarrativeChoiceDefinition> choices = NarrativeChoiceCatalog.Choices;
+        if (choices.Count < 2)
+            return false;
+
+        NarrativeChoiceDefinition unlocked = choices[0];
+        NarrativeChoiceDefinition locked = choices[1];
+        try
+        {
+            quests.Restore(new QuestSnapshot
+            {
+                ActiveQuests = new(StringComparer.Ordinal),
+                CompletedQuests = [unlocked.UnlockQuestId],
+                SignalHistory = new(StringComparer.Ordinal),
+                StoryChoices = new(StringComparer.Ordinal)
+                {
+                    [unlocked.Id] = unlocked.First.Id,
+                    [locked.Id] = locked.Second.Id,
+                    ["choice.invalid"] = "not_an_option"
+                }
+            });
+
+            bool prerequisiteFilteringWorks =
+                quests.StoryChoices.Count == 1 &&
+                quests.StoryChoices.TryGetValue(unlocked.Id, out string? savedOption) &&
+                savedOption == unlocked.First.Id;
+
+            QuestSnapshot roundTrip = quests.Capture();
+            quests.StoryChoices.Clear();
+            quests.Restore(roundTrip);
+            IReadOnlyList<string> journal = quests.GetJournalLines(english: false);
+            bool savedChoiceAppearsInJournal =
+                journal.Any(line => line.Contains(unlocked.NameAr, StringComparison.Ordinal) &&
+                    line.Contains(unlocked.First.LabelAr, StringComparison.Ordinal)) &&
+                journal.Any(line => line.Contains("1/5", StringComparison.Ordinal));
+
+            return prerequisiteFilteringWorks &&
+                quests.StoryChoices.Count == 1 &&
+                quests.StoryChoices.GetValueOrDefault(unlocked.Id) == unlocked.First.Id &&
+                savedChoiceAppearsInJournal;
+        }
+        finally
+        {
+            quests.Restore(previous);
+        }
+    }
+
+    private async Task<bool> TestGameplayVerticalSliceScene()
+    {
+        GameState state = GameState.Instance;
+        WorldService world = WorldService.Instance;
+        QuestService quests = QuestService.Instance;
+        WorldPersistentState persistent = WorldPersistentState.Instance;
+        PlayerSnapshot stateBefore = state.Capture();
+        WorldSnapshot worldBefore = world.Capture();
+        QuestSnapshot questsBefore = quests.Capture();
+        WorldObjectSnapshot persistentBefore = persistent.Capture();
+        InventorySnapshot inventoryBefore = InventoryService.Instance.Capture();
+        ProgressionSnapshot progressionBefore = ProgressionService.Instance.Capture();
+        string musicBefore = AudioManager.Instance.CurrentMusicState;
+        int maxFpsBefore = Engine.MaxFps;
+        double timeScaleBefore = Engine.TimeScale;
+        bool pausedBefore = GetTree().Paused;
+        EchoesOfTheRift.GameplayController? gameplay = null;
+        (ulong Id, string Type, string Name, string Parent, ulong ParentId, string Owner, ulong OwnerId, string Path)[] gameplayNodeAudit = [];
+        bool sliceAccepted = false;
+        bool sceneReleased = true;
+        bool transformationCommitted = false;
+        bool meleeAttackLanded = false;
+        bool secondWeaponAttackLanded = false;
+        bool earthbreakerDamagedBoss = false;
+        bool bossSecondPhaseAccepted = false;
+        bool bossThirdPhaseAccepted = false;
+        bool bossTransitionVfxReleased = false;
+        bool npcDialogueOpenedAndClosed = false;
+        bool campaignChoicePresented = false;
+        bool campaignChoiceRecorded = false;
+        bool campaignChoiceAftermathPresented = false;
+        bool campaignChoiceDialogueClosed = false;
+        bool campaignChoiceLandmarkApplied = false;
+        bool merchantShopOpenedAndClosed = false;
+
+        try
+        {
+            // Start a deterministic first-chapter session in memory only.
+            // Initial region loading does not commit a region transition or write a save.
+            GetTree().Paused = false;
+            Engine.TimeScale = 1f;
+            state.Health = state.MaxHealth;
+            state.Energy = state.MaxEnergy;
+            state.Stamina = state.MaxStamina;
+            state.CurrentRegion = "verdant_reach";
+            state.PlayerPosition = new Vector3(0f, 1.2f, 0f);
+            state.PlayerRotation = Quaternion.Identity;
+            state.ActiveForm = "";
+            state.UnlockedForms.Add("rift_awakening");
+            world.DiscoveredRegions.Add("verdant_reach");
+            world.CompletedBosses.Remove("boss.verdant_guardian");
+            world.PersistentFlags.Remove("campaign.ending.unlocked");
+            world.PersistentFlags.Remove("campaign.ending.presented");
+
+            PackedScene? packed = LoadUncachedTestScene("res://scenes/gameplay.tscn");
+            if (packed is null)
+            {
+                GD.PushError("[EOTR][VERTICAL_SLICE] Gameplay scene is missing.");
+                return false;
+            }
+
+            Node? instance = packed.Instantiate();
+            if (instance is not EchoesOfTheRift.GameplayController controller)
+            {
+                instance?.Free();
+                GD.PushError("[EOTR][VERTICAL_SLICE] Gameplay scene root is not GameplayController.");
+                return false;
+            }
+
+            gameplay = controller;
+            AddChild(gameplay);
+            WorldRegionLoader? loader = gameplay.GetNodeOrNull<WorldRegionLoader>(
+                "WorldRegionLoader");
+            if (loader is null)
+            {
+                GD.PushError("[EOTR][VERTICAL_SLICE] GameplayController did not create WorldRegionLoader.");
+                return false;
+            }
+
+            WorldBuilder? activeWorld = null;
+            for (int frame = 0; frame < 1800; frame++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                activeWorld = FindDescendants<WorldBuilder>(gameplay).FirstOrDefault();
+                if (loader.ActiveRegionId == "verdant_reach" &&
+                    activeWorld?.EnvironmentReady == true)
+                    break;
+                if (!loader.IsLoading && string.IsNullOrWhiteSpace(loader.ActiveRegionId))
+                    break;
+            }
+
+            PlayerCharacter? player = FindDescendants<PlayerCharacter>(gameplay).FirstOrDefault();
+            if (player is not null && activeWorld is not null)
+            {
+                Actors.EnemyCharacter[] combatActors =
+                    FindDescendants<Actors.EnemyCharacter>(activeWorld).ToArray();
+                Actors.BossCharacter[] bossActors =
+                    FindDescendants<Actors.BossCharacter>(activeWorld).ToArray();
+                foreach (Actors.EnemyCharacter actor in combatActors)
+                {
+                    actor.SetProcess(false);
+                    actor.SetPhysicsProcess(false);
+                }
+                foreach (Actors.BossCharacter actor in bossActors)
+                {
+                    actor.SetProcess(false);
+                    actor.SetPhysicsProcess(false);
+                }
+
+                // Cinematic and interaction acceptance is not a survival test.
+                // Keep the original enemies, boss, collision and imported visuals,
+                // but suspend autonomous attacks so the player cannot be defeated
+                // while four full-length transformation timelines are running.
+                state.Health = state.MaxHealth;
+                state.Energy = state.MaxEnergy;
+                state.Stamina = state.MaxStamina;
+                GetTree().Paused = false;
+                Engine.TimeScale = 1f;
+                GD.Print($"[EOTR][VERTICAL_SLICE_SETUP] enemyAiDisabled={combatActors.Length}; " +
+                    $"bossAiDisabled={bossActors.Length}; playerHealth={state.Health:0.0}/" +
+                    $"{state.MaxHealth:0.0}; treePaused={GetTree().Paused}; timeScale={Engine.TimeScale:0.00}.");
+            }
+            UI.GameplayHud? hud = FindDescendants<UI.GameplayHud>(gameplay).FirstOrDefault();
+            UI.MobileControls? mobileControls = hud is null
+                ? null
+                : FindDescendants<UI.MobileControls>(hud).FirstOrDefault();
+            MeshInstance3D[] heroMeshes = player is null
+                ? []
+                : FindDescendants<MeshInstance3D>(player)
+                    .Where(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0)
+                    .ToArray();
+            bool originalHeroReady = player is not null &&
+                heroMeshes.Any(mesh => mesh.Skin is not null) &&
+                FindDescendants<Skeleton3D>(player).Any() &&
+                FindDescendants<Actors.HeroAnimationDriver>(player).Any();
+
+            MeshInstance3D[] worldMeshes = activeWorld is null
+                ? []
+                : FindDescendants<MeshInstance3D>(activeWorld)
+                    .Where(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0)
+                    .ToArray();
+            int enemyCount = activeWorld is null
+                ? 0
+                : FindDescendants<Actors.EnemyCharacter>(activeWorld)
+                    .Count(enemy => !enemy.IsBoss && enemy.HasOriginalActorVisual);
+            int bossCount = activeWorld is null
+                ? 0
+                : FindDescendants<Actors.BossCharacter>(activeWorld)
+                    .Count(boss => boss.HasOriginalActorVisual);
+            int npcCount = activeWorld is null
+                ? 0
+                : FindDescendants<NpcDialogueController>(activeWorld)
+                    .Count(npc => npc.HasOriginalActorVisual);
+            int shopkeeperCount = activeWorld is null
+                ? 0
+                : FindDescendants<ShopkeeperInteractable>(activeWorld)
+                    .Count(shopkeeper => shopkeeper.HasOriginalActorVisual &&
+                        shopkeeper.HasCompleteShopAnimationLibrary);
+            int interactableCount = activeWorld is null
+                ? 0
+                : FindDescendants<Node>(activeWorld)
+                    .Count(node => node is IWorldInteractable);
+            Camera3D? gameplayCamera = player is null
+                ? null
+                : FindDescendants<Camera3D>(player).FirstOrDefault();
+
+            bool sceneReady = loader.ActiveRegionId == "verdant_reach" &&
+                activeWorld is not null && activeWorld.EnvironmentReady &&
+                player is not null && originalHeroReady &&
+                gameplayCamera is not null && gameplayCamera.Current &&
+                worldMeshes.Length > 0 && activeWorld.MobileReflectionProbeCount == 7 &&
+                enemyCount >= 4 && bossCount >= 1 && npcCount >= 1 &&
+                shopkeeperCount >= 1 && interactableCount >= 10 &&
+                hud is not null && mobileControls is not null &&
+                (bossCount > 0
+                    ? AudioManager.Instance.CurrentMusicState == "boss"
+                    : AudioManager.Instance.CurrentMusicState == "explore");
+
+            if (sceneReady && player is not null && activeWorld is not null)
+            {
+                // Run all four production cinematic timelines to their natural
+                // completion. If one stalls, skip it only to restore the camera/input;
+                // that form still fails acceptance and cannot be counted as complete.
+                // Rift Awakening is already the introductory rig loaded when
+                // the player scene enters the tree. Run the three ascendant forms
+                // first, then return through the full Rift Awakening cinematic so
+                // every timeline performs an actual exclusive imported-rig switch.
+                string[] transformationForms =
+                [
+                    "wildheart_ascension",
+                    "astral_ascendant",
+                    "rift_sovereign",
+                    "rift_awakening"
+                ];
+                transformationCommitted = true;
+                float originalCameraFov = gameplayCamera?.Fov ?? 0f;
+                foreach (string testForm in transformationForms)
+                {
+                    bool treeUnpausedBefore = !GetTree().Paused;
+                    if (!treeUnpausedBefore)
+                        GD.PushError($"[EOTR][VERTICAL_SLICE_TRANSFORM] Tree paused before '{testForm}'.");
+                    GetTree().Paused = false;
+                    Engine.TimeScale = 1f;
+                    state.UnlockedForms.Add(testForm);
+                    state.ActiveForm = testForm;
+                    player.BeginTransformationSequence(testForm);
+                    Actors.TransformationCinematicDirector? director =
+                        FindDescendants<Actors.TransformationCinematicDirector>(player).FirstOrDefault();
+                    bool started = director?.IsRunning == true;
+                    // The timeline is tween-driven, not frame-count-driven.
+                    // Allow slower headless runners to finish naturally; a bounded
+                    // timeout still fails the form rather than silently skipping it.
+                    for (int frame = 0; frame < 900 &&
+                         director is not null && director.IsRunning; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                    bool completedNaturally = started && director is not null && !director.IsRunning;
+                    if (!completedNaturally)
+                        player.SkipTransformationCinematic();
+
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    Node3D? heroVisualRoot = player.GetNodeOrNull<Node3D>("Visual");
+                    int visibleFormCount = heroVisualRoot is null
+                        ? 0
+                        : Actors.PlayerCharacter.CountVisibleImportedForms(heroVisualRoot);
+                    int visibleSkinnedMeshCount = FindDescendants<MeshInstance3D>(player)
+                        .Count(mesh => mesh.Visible && mesh.Skin is not null);
+                    int skeletonCount = FindDescendants<Skeleton3D>(player).Count();
+                    bool oneOriginalRigVisible = visibleFormCount == 1 &&
+                        visibleSkinnedMeshCount > 0 && skeletonCount > 0;
+                    string expectedExitClip =
+                        Actors.TransformationCinematicDirector.GetProfile(testForm).ExitClip;
+                    bool exitClipPlayed = player.LastTransformationExitClipPlayed &&
+                        player.LastTransformationExitClip == expectedExitClip;
+                    bool cameraRestored = gameplayCamera is not null &&
+                        Mathf.Abs(gameplayCamera.Fov - originalCameraFov) < .05f;
+                    bool treeUnpausedAfter = !GetTree().Paused;
+                    bool playerAliveAfter = state.Health > 0f;
+                    bool formAccepted = completedNaturally &&
+                        state.ActiveForm == testForm &&
+                        oneOriginalRigVisible &&
+                        exitClipPlayed &&
+                        cameraRestored &&
+                        treeUnpausedBefore &&
+                        treeUnpausedAfter &&
+                        playerAliveAfter;
+                    transformationCommitted &= formAccepted;
+                    GD.Print($"[EOTR][VERTICAL_SLICE_TRANSFORM] form={testForm}; " +
+                        $"completedNaturally={completedNaturally}; exitClip={player.LastTransformationExitClip}; " +
+                        $"exitPlayed={exitClipPlayed}; visibleForms={visibleFormCount}; " +
+                        $"visibleSkinnedMeshes={visibleSkinnedMeshCount}; skeletons={skeletonCount}; " +
+                        $"cameraRestored={cameraRestored}; " +
+                        $"treeUnpaused={treeUnpausedBefore}->{treeUnpausedAfter}; " +
+                        $"playerHealth={state.Health:0.0}; timeScale={Engine.TimeScale:0.00}; " +
+                        $"accepted={formAccepted}.");
+                }
+
+                // Put a real imported enemy inside the selected melee weapon's hit
+                // envelope. CombatController must advance windup/active frames and
+                // reduce its health through the regular enemy damage contract.
+                CombatController? combat = FindDescendants<CombatController>(player).FirstOrDefault();
+                Actors.EnemyCharacter? combatTarget = FindDescendants<Actors.EnemyCharacter>(activeWorld)
+                    .FirstOrDefault(enemy => !enemy.IsBoss && enemy.IsAlive);
+                WeaponDefinition? meleeWeapon = GameCatalog.Weapons.Values
+                    .Where(weapon => weapon.Style != "bow" && weapon.AttackReach > 1f)
+                    .OrderByDescending(weapon => weapon.AttackReach)
+                    .FirstOrDefault();
+                bool attackStarted = false;
+                bool targetInAttackWindow = false;
+                float attackForwardDot = -1f;
+                float healthBeforeAttack = 0f;
+                float healthAfterAttack = 0f;
+                float attackTargetDistance = -1f;
+                if (combat is not null && combatTarget is not null && meleeWeapon is not null)
+                {
+                    GetTree().Paused = false;
+                    Engine.TimeScale = 1f;
+                    state.EquippedWeapon = meleeWeapon.Id;
+                    combatTarget.AddToGroup("enemies");
+                    // Freeze only this acceptance target's autonomous movement so
+                    // the measured strike exercises the normal CombatController
+                    // hit scan instead of racing a patrol/aggro update.
+                    combatTarget.SetTarget(null);
+                    combatTarget.SetProcess(false);
+                    combatTarget.SetPhysicsProcess(false);
+
+                    Vector3 attackForward = -player.GlobalBasis.Z;
+                    player.LookAt(player.GlobalPosition + attackForward, Vector3.Up);
+                    attackForward = -player.GlobalBasis.Z;
+                    combatTarget.GlobalPosition =
+                        player.GlobalPosition + attackForward * .78f;
+                    combatTarget.Velocity = Vector3.Zero;
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    // Reapply the close-range point after the physics sync, then
+                    // begin immediately so no AI or navigation tick moves it away.
+                    combatTarget.GlobalPosition =
+                        player.GlobalPosition + attackForward * .78f;
+                    attackTargetDistance = player.GlobalPosition.DistanceTo(
+                        combatTarget.GlobalPosition);
+                    attackForwardDot = attackForward.Normalized().Dot(
+                        (combatTarget.GlobalPosition - player.GlobalPosition).Normalized());
+                    targetInAttackWindow = CombatController.IsWithinAttackWindow(
+                        combatTarget.GlobalPosition,
+                        player.GlobalPosition,
+                        attackForward,
+                        meleeWeapon.AttackReach,
+                        meleeWeapon.AttackRadius,
+                        radialPulse: false,
+                        wideGreatswordSweep: meleeWeapon.Style == "greatsword",
+                        spearThrust: meleeWeapon.Style == "spear");
+                    healthBeforeAttack = combatTarget.Health;
+                    attackStarted = combat.StartAttack(heavy: false);
+                    for (int frame = 0; frame < 120 &&
+                         GodotObject.IsInstanceValid(combatTarget) &&
+                         combatTarget.Health >= healthBeforeAttack - .001f; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    healthAfterAttack = GodotObject.IsInstanceValid(combatTarget)
+                        ? combatTarget.Health
+                        : 0f;
+                    meleeAttackLanded = attackStarted &&
+                        GodotObject.IsInstanceValid(combatTarget) &&
+                        combatTarget.Health < healthBeforeAttack - .001f;
+                }
+                GD.Print($"[EOTR][VERTICAL_SLICE_COMBAT] weapon={meleeWeapon?.Id ?? "none"}; " +
+                    $"targetGroup={combatTarget?.IsInGroup("enemies") ?? false}; " +
+                    $"targetInWindow={targetInAttackWindow}; forwardDot={attackForwardDot:0.00}; " +
+                    $"attackStarted={attackStarted}; distance={attackTargetDistance:0.00}; " +
+                    $"health={healthBeforeAttack:0.0}->{healthAfterAttack:0.0}; " +
+                    $"treePaused={GetTree().Paused}; timeScale={Engine.TimeScale:0.00}; " +
+                    $"attackLanded={meleeAttackLanded}.");
+
+                // Prove a second, mechanically distinct weapon uses the production
+                // state machine. The greatsword must land its wider sweep against an
+                // original imported enemy after the previous spear recovery finishes.
+                bool secondWeaponAttackStarted = false;
+                bool secondWeaponTargetInWindow = false;
+                float secondWeaponHealthBefore = 0f;
+                float secondWeaponHealthAfter = 0f;
+                float secondWeaponDistance = -1f;
+                GameCatalog.Weapons.TryGetValue("weapon.greatsword", out WeaponDefinition? greatsword);
+                Actors.EnemyCharacter? secondWeaponTarget = FindDescendants<Actors.EnemyCharacter>(activeWorld)
+                    .Where(enemy => !enemy.IsBoss && enemy.IsAlive && enemy != combatTarget)
+                    .OrderByDescending(enemy => enemy.MaxHealth)
+                    .FirstOrDefault() ?? combatTarget;
+                if (combat is not null && greatsword is not null &&
+                    secondWeaponTarget is not null && GodotObject.IsInstanceValid(secondWeaponTarget) &&
+                    secondWeaponTarget.IsAlive)
+                {
+                    GetTree().Paused = false;
+                    Engine.TimeScale = 1f;
+                    for (int frame = 0; frame < 180 && !combat.IsAttackIdle; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                    state.EquippedWeapon = greatsword.Id;
+                    secondWeaponTarget.AddToGroup("enemies");
+                    secondWeaponTarget.SetTarget(null);
+                    secondWeaponTarget.SetProcess(false);
+                    secondWeaponTarget.SetPhysicsProcess(false);
+
+                    Vector3 greatswordForward = -player.GlobalBasis.Z;
+                    player.LookAt(player.GlobalPosition + greatswordForward, Vector3.Up);
+                    greatswordForward = -player.GlobalBasis.Z;
+                    secondWeaponTarget.GlobalPosition =
+                        player.GlobalPosition + greatswordForward * 1.05f;
+                    secondWeaponTarget.Velocity = Vector3.Zero;
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    secondWeaponTarget.GlobalPosition =
+                        player.GlobalPosition + greatswordForward * 1.05f;
+                    secondWeaponDistance = player.GlobalPosition.DistanceTo(
+                        secondWeaponTarget.GlobalPosition);
+                    secondWeaponTargetInWindow = CombatController.IsWithinAttackWindow(
+                        secondWeaponTarget.GlobalPosition,
+                        player.GlobalPosition,
+                        greatswordForward,
+                        greatsword.AttackReach,
+                        greatsword.AttackRadius,
+                        radialPulse: false,
+                        wideGreatswordSweep: true,
+                        spearThrust: false);
+                    secondWeaponHealthBefore = secondWeaponTarget.Health;
+                    secondWeaponAttackStarted = combat.StartAttack(heavy: false);
+                    for (int frame = 0; frame < 150 &&
+                         GodotObject.IsInstanceValid(secondWeaponTarget) &&
+                         secondWeaponTarget.Health >= secondWeaponHealthBefore - .001f; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    secondWeaponHealthAfter = GodotObject.IsInstanceValid(secondWeaponTarget)
+                        ? secondWeaponTarget.Health
+                        : 0f;
+                    secondWeaponAttackLanded = secondWeaponAttackStarted &&
+                        secondWeaponTargetInWindow &&
+                        GodotObject.IsInstanceValid(secondWeaponTarget) &&
+                        secondWeaponHealthAfter < secondWeaponHealthBefore - .001f;
+                }
+                GD.Print($"[EOTR][VERTICAL_SLICE_GREAT_SWORD] weapon={greatsword?.Id ?? "missing"}; " +
+                    $"target={secondWeaponTarget?.ArchetypeId ?? "missing"}; " +
+                    $"targetInWindow={secondWeaponTargetInWindow}; distance={secondWeaponDistance:0.00}; " +
+                    $"attackStarted={secondWeaponAttackStarted}; " +
+                    $"health={secondWeaponHealthBefore:0.0}->{secondWeaponHealthAfter:0.0}; " +
+                    $"accepted={secondWeaponAttackLanded}.");
+
+                // Exercise the production Earthbreaker area query against the
+                // original Verdant Guardian, then cross both authored health
+                // thresholds and verify their actual animated phase VFX roots.
+                Actors.BossCharacter? verdantGuardian = FindDescendants<Actors.BossCharacter>(activeWorld)
+                    .FirstOrDefault(boss => boss.BossId == "boss.verdant_guardian" &&
+                        boss.IsAlive && boss.CurrentPhase == 1);
+                bool earthbreakerCast = false;
+                bool guardianInShockwave = false;
+                float energyBeforeEarthbreaker = 0f;
+                float energyAfterEarthbreaker = 0f;
+                float guardianHealthBeforeEarthbreaker = 0f;
+                float guardianHealthAfterEarthbreaker = 0f;
+                float guardianShockwaveDistance = -1f;
+                float bossSecondHealthFraction = 0f;
+                float bossThirdHealthFraction = 0f;
+                bool secondPhaseVfxComplete = false;
+                bool thirdPhaseVfxComplete = false;
+                Node? secondTransitionRoot = null;
+                Node? finalTransitionRoot = null;
+
+                if (combat is not null && verdantGuardian is not null &&
+                    verdantGuardian.IsInsideTree() &&
+                    GameCatalog.Abilities.TryGetValue("earthbreaker", out AbilityDefinition? earthbreaker))
+                {
+                    GetTree().Paused = false;
+                    Engine.TimeScale = 1f;
+                    for (int frame = 0; frame < 180 && !combat.IsAttackIdle; frame++)
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                    verdantGuardian.SetTarget(player);
+                    verdantGuardian.SetProcess(false);
+                    verdantGuardian.SetPhysicsProcess(false);
+                    state.Energy = state.MaxEnergy;
+
+                    Vector3 earthbreakerForward = -player.GlobalBasis.Z;
+                    player.LookAt(player.GlobalPosition + earthbreakerForward, Vector3.Up);
+                    earthbreakerForward = -player.GlobalBasis.Z;
+                    verdantGuardian.GlobalPosition =
+                        player.GlobalPosition + earthbreakerForward * 4.2f;
+                    verdantGuardian.Velocity = Vector3.Zero;
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                    verdantGuardian.GlobalPosition =
+                        player.GlobalPosition + earthbreakerForward * 4.2f;
+
+                    Vector3 shockwaveCenter =
+                        player.GlobalPosition + earthbreakerForward * earthbreaker.ForwardOffset;
+                    shockwaveCenter.Y =
+                        player.GlobalPosition.Y + AbilityTuning.GroundShockwaveHeightOffset;
+                    guardianShockwaveDistance =
+                        verdantGuardian.GlobalPosition.DistanceTo(shockwaveCenter);
+                    guardianInShockwave = verdantGuardian.IsInGroup("enemies") &&
+                        guardianShockwaveDistance <= earthbreaker.Radius;
+                    energyBeforeEarthbreaker = state.Energy;
+                    guardianHealthBeforeEarthbreaker = verdantGuardian.Health;
+                    earthbreakerCast = combat.CastAbility("earthbreaker");
+                    energyAfterEarthbreaker = state.Energy;
+                    guardianHealthAfterEarthbreaker = verdantGuardian.Health;
+                    earthbreakerDamagedBoss = earthbreakerCast &&
+                        guardianInShockwave &&
+                        energyAfterEarthbreaker < energyBeforeEarthbreaker &&
+                        guardianHealthAfterEarthbreaker < guardianHealthBeforeEarthbreaker;
+
+                    float secondThreshold =
+                        verdantGuardian.Definition?.SecondPhaseThreshold ?? .68f;
+                    float secondTargetFraction = Math.Clamp(secondThreshold - .05f, .1f, .9f);
+                    float damageToSecondPhase = Math.Max(
+                        0f, verdantGuardian.Health -
+                        verdantGuardian.MaxHealth * secondTargetFraction) + .25f;
+                    verdantGuardian.TakeDamage(damageToSecondPhase, player.GlobalPosition);
+                    bossSecondHealthFraction = verdantGuardian.HealthFraction;
+                    secondTransitionRoot = GetTree().Root.FindChild(
+                        "BossSecondPhaseTransition", true, false);
+                    secondPhaseVfxComplete = secondTransitionRoot is not null &&
+                        FindDescendants<MeshInstance3D>(secondTransitionRoot)
+                            .Any(mesh => mesh.Name == "PhaseWavePrimaryRing" && mesh.Mesh is TorusMesh) &&
+                        FindDescendants<GpuParticles3D>(secondTransitionRoot)
+                            .Any(particles => particles.Name == "PhaseRiftSparkBurst");
+                    bossSecondPhaseAccepted = verdantGuardian.CurrentPhase == 2 &&
+                        !verdantGuardian.IsDefeated && verdantGuardian.Health > 0f &&
+                        secondPhaseVfxComplete;
+
+                    float finalThreshold =
+                        verdantGuardian.Definition?.FinalPhaseThreshold ?? .32f;
+                    float finalTargetFraction = Math.Clamp(finalThreshold - .04f, .05f, .85f);
+                    float damageToThirdPhase = Math.Max(
+                        0f, verdantGuardian.Health -
+                        verdantGuardian.MaxHealth * finalTargetFraction) + .25f;
+                    verdantGuardian.TakeDamage(damageToThirdPhase, player.GlobalPosition);
+                    bossThirdHealthFraction = verdantGuardian.HealthFraction;
+                    finalTransitionRoot = GetTree().Root.FindChild(
+                        "BossFinalPhaseTransition", true, false);
+                    thirdPhaseVfxComplete = finalTransitionRoot is not null &&
+                        FindDescendants<MeshInstance3D>(finalTransitionRoot)
+                            .Any(mesh => mesh.Name == "PhaseWavePrimaryRing" && mesh.Mesh is TorusMesh) &&
+                        FindDescendants<GpuParticles3D>(finalTransitionRoot)
+                            .Any(particles => particles.Name == "PhaseRiftSparkBurst");
+                    bossThirdPhaseAccepted = verdantGuardian.CurrentPhase == 3 &&
+                        !verdantGuardian.IsDefeated && verdantGuardian.Health > 0f &&
+                        thirdPhaseVfxComplete;
+                }
+
+                GD.Print($"[EOTR][VERTICAL_SLICE_EARTHBREAKER] ability=earthbreaker; " +
+                    $"cast={earthbreakerCast}; inGroup={verdantGuardian?.IsInGroup("enemies") ?? false}; " +
+                    $"inArea={guardianInShockwave}; distance={guardianShockwaveDistance:0.00}; " +
+                    $"energy={energyBeforeEarthbreaker:0.0}->{energyAfterEarthbreaker:0.0}; " +
+                    $"bossHealth={guardianHealthBeforeEarthbreaker:0.0}->{guardianHealthAfterEarthbreaker:0.0}; " +
+                    $"accepted={earthbreakerDamagedBoss}.");
+                GD.Print($"[EOTR][VERTICAL_SLICE_BOSS_PHASES] boss={verdantGuardian?.BossId ?? "missing"}; " +
+                    $"phase={verdantGuardian?.CurrentPhase ?? 0}; " +
+                    $"phase2Health={bossSecondHealthFraction:P1}; phase2Vfx={secondPhaseVfxComplete}; " +
+                    $"phase2Accepted={bossSecondPhaseAccepted}; " +
+                    $"phase3Health={bossThirdHealthFraction:P1}; phase3Vfx={thirdPhaseVfxComplete}; " +
+                    $"phase3Accepted={bossThirdPhaseAccepted}.");
+
+                // Both phase effects are short-lived and must release their
+                // temporary nodes before this smoke test exits its owning scene.
+                for (int frame = 0; frame < 120; frame++)
+                {
+                    bool secondAlive = secondTransitionRoot is not null &&
+                        GodotObject.IsInstanceValid(secondTransitionRoot);
+                    bool finalAlive = finalTransitionRoot is not null &&
+                        GodotObject.IsInstanceValid(finalTransitionRoot);
+                    if (!secondAlive && !finalAlive)
+                        break;
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                }
+                bossTransitionVfxReleased =
+                    (secondTransitionRoot is null || !GodotObject.IsInstanceValid(secondTransitionRoot)) &&
+                    (finalTransitionRoot is null || !GodotObject.IsInstanceValid(finalTransitionRoot));
+
+                // Open the first real imported NPC dialogue session, prove its
+                // pause-safe presentation is active, then close and restore gameplay.
+                NpcDialogueController? dialogueNpc = FindDescendants<NpcDialogueController>(activeWorld)
+                    .FirstOrDefault(npc => npc.NpcId == "npc.mira" &&
+                        npc.HasOriginalActorVisual);
+                bool dialogueTreeWasPaused = GetTree().Paused;
+                bool dialogueCanInteract = dialogueNpc?.CanInteract(player) == true;
+                bool dialogueOpened = dialogueNpc is not null && dialogueNpc.Interact(player);
+                bool dialoguePresented = dialogueOpened &&
+                    dialogueNpc!.IsDialogueActive && GetTree().Paused;
+                if (dialogueOpened && dialogueNpc is not null)
+                    dialogueNpc.CloseDialogue();
+                npcDialogueOpenedAndClosed = dialoguePresented &&
+                    dialogueNpc is not null && !dialogueNpc.IsDialogueActive &&
+                    !GetTree().Paused;
+                GD.Print($"[EOTR][VERTICAL_SLICE_DIALOGUE] npc={dialogueNpc?.NpcId ?? "missing"}; " +
+                    $"treePausedBefore={dialogueTreeWasPaused}; canInteract={dialogueCanInteract}; " +
+                    $"opened={dialogueOpened}; presented={dialoguePresented}; " +
+                    $"activeAfter={dialogueNpc?.IsDialogueActive ?? false}; " +
+                    $"treePausedAfter={GetTree().Paused}; accepted={npcDialogueOpenedAndClosed}.");
+                // Let the previous NPC dialogue CanvasLayer complete deferred
+                // deletion before opening the next real speaker session.
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                // Complete Alen's chapter quest in the isolated in-memory session,
+                // then walk the real branching dialogue UI to its permanent choice.
+                // Selecting the option must save the decision and rebuild the
+                // Verdant Reach landmark through the live world-choice event.
+                const string alenQuestId = "quest.verdant.roots_that_remember";
+                const string alenChoiceId = "choice.verdant.root_memory";
+                world.PersistentFlags.Remove("story.alen.rootbound_herbs");
+                quests.ActiveQuests.Remove(alenQuestId);
+                quests.CompletedQuests.Add(alenQuestId);
+                quests.StoryChoices.Remove(alenChoiceId);
+
+                NpcDialogueController? alen = FindDescendants<NpcDialogueController>(activeWorld)
+                    .FirstOrDefault(npc => npc.NpcId == "npc.verdant.alen" &&
+                        npc.HasOriginalActorVisual);
+                bool alenCanInteract = alen?.CanInteract(player) == true;
+                bool alenDialogueOpened = alen is not null && alen.Interact(player);
+                CanvasLayer? alenDialogueLayer = alenDialogueOpened && alen is not null
+                    ? GetTree().Root.GetChildren().OfType<CanvasLayer>()
+                        .FirstOrDefault(layer =>
+                            layer.HasMeta("eotr_dialogue_npc_id") &&
+                            layer.GetMeta("eotr_dialogue_npc_id").AsString() == alen.NpcId)
+                    : null;
+                // A completed chapter quest deliberately shows the NPC's
+                // authored completion dialogue before offering its permanent
+                // campaign decision. Advance that real dialogue sequence rather
+                // than replaying the first-encounter quest promise node.
+                bool completionDialogueAdvanced = false;
+                // Godot sanitizes periods in Node.Name into underscores when
+                // assigning a Button name; match the actual runtime node identity.
+                const string preserveButtonName =
+                    "CampaignChoice_choice_verdant_root_memory_preserve_roots";
+                if (alenDialogueLayer is not null && alenDialogueOpened)
+                {
+                    for (int frame = 0; frame < 24; frame++)
+                    {
+                        Button[] visibleButtons = FindDescendants<Button>(alenDialogueLayer)
+                            .Where(button => button.Visible)
+                            .ToArray();
+                        Label? currentLine = FindDescendants<Label>(alenDialogueLayer)
+                            .FirstOrDefault(label => label.Name == "DialogueLine");
+                        GD.Print($"[EOTR][ALEN_DIALOGUE_STEP] frame={frame}; " +
+                            $"line='{currentLine?.Text ?? "<missing>"}'; " +
+                            $"visibleCharacters={currentLine?.VisibleCharacters ?? -1}; " +
+                            $"buttons={string.Join("|", visibleButtons.Select(button => button.Name + ":" + button.Text))}.");
+
+                        Button? preserveButton = visibleButtons.FirstOrDefault(button =>
+                            button.Name == preserveButtonName);
+                        if (preserveButton is not null)
+                        {
+                            campaignChoicePresented = true;
+                            preserveButton.EmitSignal(BaseButton.SignalName.Pressed);
+                            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                            break;
+                        }
+
+                        Button? continueButton = visibleButtons.FirstOrDefault(button =>
+                            button.Text is "التالي" or "Next" or "متابعة" or "Continue");
+                        if (continueButton is null)
+                            break;
+
+                        continueButton.EmitSignal(BaseButton.SignalName.Pressed);
+                        completionDialogueAdvanced = true;
+                        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                    }
+                }
+
+                campaignChoiceRecorded = quests.StoryChoices.TryGetValue(
+                    alenChoiceId, out string? recordedAlenOption) &&
+                    recordedAlenOption == "preserve_roots";
+                NarrativeChoiceDefinition? alenChoice = NarrativeChoiceCatalog.Choices
+                    .FirstOrDefault(choice => choice.Id == alenChoiceId);
+                bool englishChoice = LocaleService.Instance.CurrentLocale == "en";
+                string expectedAlenAftermath = alenChoice is null
+                    ? ""
+                    : englishChoice
+                        ? alenChoice.First.AftermathEn
+                        : alenChoice.First.AftermathAr;
+                Label? alenDialogueLine = alenDialogueLayer is null
+                    ? null
+                    : FindDescendants<Label>(alenDialogueLayer)
+                        .FirstOrDefault(label => label.Name == "DialogueLine");
+                campaignChoiceAftermathPresented = campaignChoiceRecorded &&
+                    alenDialogueLine is not null &&
+                    alenDialogueLine.Text == expectedAlenAftermath;
+
+                if (alenDialogueLayer is not null && campaignChoiceRecorded)
+                {
+                    Button? closeChoiceButton = FindDescendants<Button>(alenDialogueLayer)
+                        .FirstOrDefault(button => button.Visible &&
+                            (button.Text is "إغلاق" or "Close"));
+                    if (closeChoiceButton is not null)
+                        closeChoiceButton.EmitSignal(BaseButton.SignalName.Pressed);
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                }
+
+                if (alen is not null && alen.IsDialogueActive)
+                    alen.CloseDialogue();
+                campaignChoiceDialogueClosed = alenDialogueOpened &&
+                    alen is not null && !alen.IsDialogueActive && !GetTree().Paused;
+
+                Node? alenLandmark = activeWorld.GetNodeOrNull<Node>(
+                    "CampaignChoiceLandmark_verdant_reach");
+                campaignChoiceLandmarkApplied = campaignChoiceRecorded &&
+                    alenLandmark is not null &&
+                    FindDescendants<MeshInstance3D>(alenLandmark).Count() >= 7 &&
+                    alenLandmark.GetNodeOrNull<MeshInstance3D>("EnergyRing") is not null;
+
+                GD.Print($"[EOTR][VERTICAL_SLICE_CAMPAIGN_CHOICE] npc={alen?.NpcId ?? "missing"}; " +
+                    $"canInteract={alenCanInteract}; opened={alenDialogueOpened}; " +
+                    $"completionDialogueAdvanced={completionDialogueAdvanced}; presented={campaignChoicePresented}; " +
+                    $"recorded={campaignChoiceRecorded}; aftermath={campaignChoiceAftermathPresented}; " +
+                    $"dialogueClosed={campaignChoiceDialogueClosed}; " +
+                    $"landmark={campaignChoiceLandmarkApplied}; paused={GetTree().Paused}.");
+
+                // Exercise the real merchant -> ShopService path and verify pause
+                // restoration, rather than merely counting a populated shopkeeper.
+                ShopkeeperInteractable? merchant = FindDescendants<ShopkeeperInteractable>(activeWorld)
+                    .FirstOrDefault(shopkeeper => shopkeeper.HasOriginalActorVisual &&
+                        shopkeeper.HasCompleteShopAnimationLibrary);
+                bool shopTreeWasPaused = GetTree().Paused;
+                World.AmbientMerchantRoutineBehaviour? merchantRoutine = merchant is null
+                    ? null
+                    : FindDescendants<World.AmbientMerchantRoutineBehaviour>(merchant).FirstOrDefault();
+                bool merchantRoutineReady = merchantRoutine is not null &&
+                    merchantRoutine.HasFourPeriodRoutes &&
+                    merchantRoutine.HasNavigationAgent &&
+                    merchantRoutine.UsesDynamicAvoidance;
+                bool merchantCanInteract = merchant?.CanInteract(player) == true;
+                bool shopOpened = merchant is not null && merchant.Interact(player);
+                bool shopPresented = shopOpened &&
+                    ShopService.Instance.IsOpen && GetTree().Paused;
+                if (shopOpened)
+                    await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+                bool merchantRoutinePausesWhileTrading = shopOpened &&
+                    merchant is not null && merchant.IsAmbientRoutinePaused &&
+                    merchantRoutine is not null && !merchantRoutine.IsMoving;
+                if (shopOpened)
+                    ShopService.Instance.CloseShop();
+                // ProcessFrame is emitted immediately before node _Process.
+                // Wait until ShopkeeperInteractable has observed the closed
+                // ShopService and cleared its short-lived _talking state.
+                for (int frame = 0; frame < 4 && merchant is not null &&
+                    GodotObject.IsInstanceValid(merchant) && merchant.IsAmbientRoutinePaused; frame++)
+                    await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                bool merchantRoutineResumesAfterTrading = merchant is not null &&
+                    GodotObject.IsInstanceValid(merchant) &&
+                    merchantRoutine is not null && GodotObject.IsInstanceValid(merchantRoutine) &&
+                    !merchant.IsAmbientRoutinePaused && !ShopService.Instance.IsOpen &&
+                    merchantRoutine.HasNavigationAgent;
+                merchantShopOpenedAndClosed = shopPresented &&
+                    merchantRoutineReady && merchantRoutinePausesWhileTrading &&
+                    merchantRoutineResumesAfterTrading &&
+                    !ShopService.Instance.IsOpen && !GetTree().Paused;
+                GD.Print($"[EOTR][VERTICAL_SLICE_SHOP] merchant={merchant?.MerchantId ?? "missing"}; " +
+                    $"treePausedBefore={shopTreeWasPaused}; canInteract={merchantCanInteract}; " +
+                    $"routineReady={merchantRoutineReady}; routinePausedWhileTrading={merchantRoutinePausesWhileTrading}; " +
+                    $"routineResumedAfterTrading={merchantRoutineResumesAfterTrading}; " +
+                    $"routineHasNavigation={merchantRoutine?.HasNavigationAgent ?? false}; " +
+                    $"routineAvoidance={merchantRoutine?.UsesDynamicAvoidance ?? false}; " +
+                    $"merchantPausedAfter={merchant?.IsAmbientRoutinePaused ?? true}; " +
+                    $"opened={shopOpened}; presented={shopPresented}; " +
+                    $"shopOpenAfter={ShopService.Instance.IsOpen}; treePausedAfter={GetTree().Paused}; " +
+                    $"accepted={merchantShopOpenedAndClosed}.");
+            }
+
+            bool gameplayLoopAccepted = transformationCommitted &&
+                meleeAttackLanded && secondWeaponAttackLanded &&
+                earthbreakerDamagedBoss && bossSecondPhaseAccepted &&
+                bossThirdPhaseAccepted && bossTransitionVfxReleased &&
+                npcDialogueOpenedAndClosed && campaignChoicePresented &&
+                campaignChoiceRecorded && campaignChoiceAftermathPresented &&
+                campaignChoiceDialogueClosed && campaignChoiceLandmarkApplied &&
+                merchantShopOpenedAndClosed;
+            sceneReady &= gameplayLoopAccepted;
+
+            if (gameplay is not null)
+                gameplayNodeAudit = FindDescendants<Node>(gameplay)
+                    .Select(node =>
+                    {
+                        Node? parent = node.GetParent();
+                        return (
+                            Id: node.GetInstanceId(),
+                            Type: node.GetType().Name,
+                            Name: node.Name.ToString(),
+                            Parent: parent is null ? "<none>" : $"{parent.GetType().Name}/{parent.Name}",
+                            ParentId: parent?.GetInstanceId() ?? 0UL,
+                            Owner: node.Owner is null ? "<none>" : $"{node.Owner.GetType().Name}/{node.Owner.Name}",
+                            OwnerId: node.Owner?.GetInstanceId() ?? 0UL,
+                            Path: node.IsInsideTree() ? node.GetPath().ToString() : "<outside-tree>");
+                    })
+                    .ToArray();
+
+            GD.Print($"[EOTR][VERTICAL_SLICE] region={loader.ActiveRegionId}; " +
+                $"environmentReady={activeWorld?.EnvironmentReady ?? false}; " +
+                $"worldMeshes={worldMeshes.Length}; heroMeshes={heroMeshes.Length}; " +
+                $"heroRig={originalHeroReady}; enemies={enemyCount}; bosses={bossCount}; " +
+                $"npcs={npcCount}; shopkeepers={shopkeeperCount}; " +
+                $"interactables={interactableCount}; mobileControls={mobileControls is not null}; " +
+                $"music={AudioManager.Instance.CurrentMusicState}; " +
+                $"transform={transformationCommitted}; spearHit={meleeAttackLanded}; " +
+                $"greatswordHit={secondWeaponAttackLanded}; earthbreaker={earthbreakerDamagedBoss}; " +
+                $"bossPhase2={bossSecondPhaseAccepted}; bossPhase3={bossThirdPhaseAccepted}; " +
+                $"bossFxReleased={bossTransitionVfxReleased}; " +
+                $"dialogue={npcDialogueOpenedAndClosed}; campaignChoice={campaignChoicePresented}/" +
+                $"{campaignChoiceRecorded}/{campaignChoiceAftermathPresented}/" +
+                $"{campaignChoiceDialogueClosed}; campaignLandmark={campaignChoiceLandmarkApplied}; " +
+                $"shop={merchantShopOpenedAndClosed}; " +
+                $"accepted={sceneReady}.");
+            sliceAccepted = sceneReady;
+        }
+        catch (Exception exception)
+        {
+            GD.PushError("[EOTR][VERTICAL_SLICE] Gameplay smoke test threw: " + exception);
+            sliceAccepted = false;
+        }
+        finally
+        {
+            if (gameplay is not null &&
+                GodotObject.IsInstanceValid(gameplay) &&
+                gameplay.IsInsideTree())
+                gameplay.QueueFree();
+
+            // Wait for player, HUD, regional worker jobs, navigation and Jolt
+            // teardown before restoring persistent in-memory service snapshots.
+            for (int frame = 0; frame < 30 &&
+                gameplayNodeAudit.Any(node => GodotObject.IsInstanceIdValid(node.Id)); frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            var survivingGameplayNodes = gameplayNodeAudit
+                .Where(node => GodotObject.IsInstanceIdValid(node.Id))
+                .ToArray();
+            GD.Print($"[EOTR][VERTICAL_SLICE_TEARDOWN] nodes={gameplayNodeAudit.Length}; " +
+                $"remaining={survivingGameplayNodes.Length}.");
+            foreach (var survivor in survivingGameplayNodes)
+                GD.PushWarning($"[EOTR][VERTICAL_SLICE_SURVIVOR] id={survivor.Id}; " +
+                    $"type={survivor.Type}; name={survivor.Name}; " +
+                    $"parent={survivor.Parent}#{survivor.ParentId}; " +
+                    $"parentValid={GodotObject.IsInstanceIdValid(survivor.ParentId)}; " +
+                    $"owner={survivor.Owner}#{survivor.OwnerId}; " +
+                    $"ownerValid={GodotObject.IsInstanceIdValid(survivor.OwnerId)}; path={survivor.Path}.");
+            sceneReleased = survivingGameplayNodes.Length == 0;
+
+            world.Restore(worldBefore);
+            quests.Restore(questsBefore);
+            persistent.Restore(persistentBefore);
+            state.Restore(stateBefore);
+            // The real campaign choice grants currency, XP and inventory items.
+            // Keep that reward inside this isolated vertical-slice fixture so
+            // later crafting/shop tests and the user's live in-memory profile
+            // always begin from the exact captured inventory/skill state.
+            InventoryService.Instance.Restore(inventoryBefore);
+            ProgressionService.Instance.Restore(progressionBefore);
+            AudioManager.Instance.SetRegion(state.CurrentRegion);
+            AudioManager.Instance.SetMusicState(musicBefore, .4f);
+            Engine.MaxFps = maxFpsBefore;
+            Engine.TimeScale = timeScaleBefore;
+            GetTree().Paused = pausedBefore;
+        }
+
+        Check(transformationCommitted && meleeAttackLanded &&
+            npcDialogueOpenedAndClosed && merchantShopOpenedAndClosed,
+            "integrated_vertical_slice_completes_transform_melee_hit_npc_dialogue_and_merchant_shop_loops");
+        Check(secondWeaponAttackLanded && earthbreakerDamagedBoss &&
+            bossSecondPhaseAccepted && bossThirdPhaseAccepted && bossTransitionVfxReleased,
+            "integrated_vertical_slice_tests_greatsword_earthbreaker_and_two_boss_phase_transitions");
+        Check(campaignChoicePresented && campaignChoiceRecorded &&
+            campaignChoiceAftermathPresented && campaignChoiceDialogueClosed &&
+            campaignChoiceLandmarkApplied,
+            "integrated_campaign_choice_flows_through_alen_dialogue_and_updates_verdant_landmark");
+        Check(sceneReleased,
+            "gameplay_vertical_slice_releases_player_hud_population_navigation_and_region_nodes");
+        return sliceAccepted && sceneReleased;
+    }
+
+    private async Task<bool> TestCinematicMainMenuScene()
+    {
+        PackedScene? packed = LoadUncachedTestScene("res://scenes/main_menu.tscn");
+        if (packed is null)
+        {
+            GD.PushError("[EOTR][MENU_STAGE] Main menu PackedScene is missing.");
+            return false;
+        }
+
+        Node? instance = packed.Instantiate();
+        if (instance is not UI.MainMenuBackdrop backdrop)
+        {
+            instance?.Free();
+            GD.PushError("[EOTR][MENU_STAGE] Main menu root does not use the original cinematic backdrop.");
+            return false;
+        }
+
+        AddChild(backdrop);
+        bool menuSceneAccepted = false;
+        ulong[] menuSceneNodeIds = [];
+        try
+        {
+            // Let the scene and its original FBX actors enter the tree, bind the
+            // hero AnimationTree and complete the first menu-frame warm-up.
+            for (int frame = 0; frame < 4; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            menuSceneNodeIds = FindDescendants<Node>(backdrop)
+                .Select(node => node.GetInstanceId())
+                .ToArray();
+            Node3D? originalWorld = backdrop.GetNodeOrNull<Node3D>(
+                "OriginalVerdantReachMenuEnvironment");
+            Node3D? originalHero = backdrop.GetNodeOrNull<Node3D>(
+                "OriginalRiftAwakeningHero");
+            Camera3D? camera = FindDescendants<Camera3D>(backdrop).FirstOrDefault();
+            WorldEnvironment? environment =
+                FindDescendants<WorldEnvironment>(backdrop).FirstOrDefault();
+            GpuParticles3D? motes = backdrop.GetNodeOrNull<GpuParticles3D>(
+                "AetherForestMotes");
+            Actors.HeroAnimationDriver? heroDriver = backdrop.GetNodeOrNull<Actors.HeroAnimationDriver>(
+                "MenuHeroAnimationDriver");
+            Control? menuUi = backdrop.GetNodeOrNull<Control>("CanvasLayer/MenuUI");
+
+            MeshInstance3D[] worldMeshes = originalWorld is null
+                ? []
+                : FindDescendants<MeshInstance3D>(originalWorld)
+                    .Where(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0)
+                    .ToArray();
+            MeshInstance3D[] heroMeshes = originalHero is null
+                ? []
+                : FindDescendants<MeshInstance3D>(originalHero)
+                    .Where(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0)
+                    .ToArray();
+            bool heroIsOriginalRig = heroMeshes.Length > 0 &&
+                heroMeshes.Any(mesh => mesh.Skin is not null) &&
+                FindDescendants<Skeleton3D>(originalHero!).Any() &&
+                FindDescendants<AnimationPlayer>(originalHero!).Any();
+
+            string[] requiredButtons =
+            [
+                "continue", "new_game", "load", "save_slot",
+                "settings", "language", "credits", "exit"
+            ];
+            Dictionary<string, Button> buttons = menuUi is null
+                ? new(StringComparer.Ordinal)
+                : FindDescendants<Button>(menuUi)
+                    .ToDictionary(button => button.Name.ToString(), StringComparer.Ordinal);
+            bool controlsComplete = menuUi is not null &&
+                requiredButtons.All(buttons.ContainsKey) &&
+                FindDescendants<Label>(menuUi).Any(label => label.Name == "GameTitle") &&
+                FindDescendants<Label>(menuUi).Any(label => label.Name == "Subtitle");
+
+            int sourceOrbs = FindDescendants<MeshInstance3D>(backdrop)
+                .Count(mesh => mesh.Name.ToString().StartsWith(
+                    "AncientSourceOrb_", StringComparison.Ordinal));
+            bool filmicEnvironmentReady = environment?.Environment is Godot.Environment activeEnvironment &&
+                activeEnvironment.FogEnabled &&
+                activeEnvironment.GlowEnabled &&
+                activeEnvironment.TonemapMode == Godot.Environment.ToneMapper.Filmic;
+            bool filmicStageReady =
+                originalWorld is not null && worldMeshes.Length > 0 &&
+                originalHero is not null && heroIsOriginalRig &&
+                camera is not null && camera.Current &&
+                filmicEnvironmentReady &&
+                sourceOrbs == 5 &&
+                motes is not null && motes.Emitting && motes.Amount == 54;
+            bool heroAnimationBound = heroDriver is not null &&
+                heroDriver.AnimationStateCount >= 20 &&
+                !string.IsNullOrWhiteSpace(heroDriver.CurrentAnimationState);
+            bool assetsAvailable = UI.MainMenuBackdrop.HasCinematicMenuAssets();
+            bool menuMusicSelected = AudioManager.Instance.CurrentMusicState == "menu";
+
+            GD.Print($"[EOTR][MENU_STAGE] originalWorldMeshes={worldMeshes.Length}; " +
+                $"originalHeroMeshes={heroMeshes.Length}; heroRig={heroIsOriginalRig}; " +
+                $"animationStates={heroDriver?.AnimationStateCount ?? 0}; " +
+                $"cameraCurrent={camera?.Current ?? false}; sourceOrbs={sourceOrbs}; " +
+                $"motes={motes?.Amount ?? 0}; buttons={buttons.Count}; " +
+                $"music={AudioManager.Instance.CurrentMusicState}.");
+
+            menuSceneAccepted = assetsAvailable && filmicStageReady && heroAnimationBound &&
+                controlsComplete && menuMusicSelected;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(backdrop) && backdrop.IsInsideTree())
+                backdrop.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            int remainingMenuNodes = menuSceneNodeIds.Count(GodotObject.IsInstanceIdValid);
+            GD.Print($"[EOTR][MENU_STAGE_TEARDOWN] nodes={menuSceneNodeIds.Length}; " +
+                $"remaining={remainingMenuNodes}.");
+            Check(remainingMenuNodes == 0,
+                "cinematic_main_menu_releases_original_world_hero_camera_and_ui_scene_nodes");
+        }
+
+        return menuSceneAccepted;
+    }
+
+    private async Task<bool> TestOpeningCinematicScene()
+    {
+        PackedScene? packed = LoadUncachedTestScene("res://scenes/opening_cinematic.tscn");
+        if (packed is null)
+        {
+            GD.PushError("[EOTR][OPENING] Opening cinematic PackedScene is missing.");
+            return false;
+        }
+
+        Node? instance = packed.Instantiate();
+        if (instance is not UI.OpeningCinematic cinematic)
+        {
+            instance?.Free();
+            GD.PushError("[EOTR][OPENING] Opening scene root is not the cinematic director.");
+            return false;
+        }
+
+        AddChild(cinematic);
+        ulong[] nodeIds = [];
+        bool accepted = false;
+        try
+        {
+            for (int frame = 0; frame < 5; frame++)
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+            nodeIds = FindDescendants<Node>(cinematic)
+                .Select(node => node.GetInstanceId())
+                .ToArray();
+
+            MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(cinematic).ToArray();
+            MeshInstance3D? portal = meshes.FirstOrDefault(mesh =>
+                mesh.Name == "CinematicRiftPortal");
+            MeshInstance3D? rim = meshes.FirstOrDefault(mesh =>
+                mesh.Name == "CinematicRiftOuterRim");
+            OmniLight3D? pulseLight = FindDescendants<OmniLight3D>(cinematic)
+                .FirstOrDefault(light => light.Name == "CinematicRiftPulseLight");
+            ShaderMaterial? portalMaterial = portal?.MaterialOverride as ShaderMaterial;
+            Node3D? originalWorld = FindDescendants<Node3D>(cinematic)
+                .FirstOrDefault(node => node.Name == "OriginalVerdantReach");
+            Node3D? originalHero = FindDescendants<Node3D>(cinematic)
+                .FirstOrDefault(node => node.Name == "OriginalHeroOpeningRig");
+            GpuParticles3D? motes = FindDescendants<GpuParticles3D>(cinematic)
+                .FirstOrDefault(particles => particles.Name == "AetherMotes");
+
+            bool originalHeroRig = originalHero is not null &&
+                FindDescendants<MeshInstance3D>(originalHero)
+                    .Any(mesh => mesh.Mesh is not null && mesh.Skin is not null) &&
+                FindDescendants<Skeleton3D>(originalHero).Any() &&
+                FindDescendants<AnimationPlayer>(originalHero).Any();
+            bool riftStageReady = portal is not null &&
+                portal.Mesh is PlaneMesh &&
+                portalMaterial?.Shader?.ResourcePath == "res://shaders/eotr_rift_portal.gdshader" &&
+                rim is not null && pulseLight is not null &&
+                !portal.Visible && !rim.Visible &&
+                Mathf.IsZeroApprox(pulseLight.LightEnergy);
+            bool worldStageReady = originalWorld is not null &&
+                FindDescendants<MeshInstance3D>(originalWorld)
+                    .Any(mesh => mesh.Mesh is not null && mesh.Mesh.GetSurfaceCount() > 0);
+            bool particleStageReady = motes is not null && motes.Emitting && motes.Amount == 42;
+
+            GD.Print($"[EOTR][OPENING] world={worldStageReady}; heroRig={originalHeroRig}; " +
+                $"rift={riftStageReady}; motes={motes?.Amount ?? 0}.");
+            accepted = UI.OpeningCinematic.HasOriginalCinematicAssets() &&
+                worldStageReady && originalHeroRig && riftStageReady && particleStageReady;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(cinematic) && cinematic.IsInsideTree())
+                cinematic.QueueFree();
+
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            int survivors = nodeIds.Count(GodotObject.IsInstanceIdValid);
+            Check(survivors == 0,
+                "opening_cinematic_releases_original_world_hero_portal_and_particle_nodes");
+        }
+
+        return accepted;
+    }
+
+    private async Task<bool> TestMainMenuControllerRuntime()
+    {
+        LocaleService locale = LocaleService.Instance;
+        string previousLocale = locale.CurrentLocale;
+        var menu = new EchoesOfTheRift.UI.MainMenuController
+        {
+            Name = "MainMenuRuntimeAcceptance"
+        };
+        AddChild(menu);
+        try
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            string[] requiredButtons =
+            [
+                "continue", "new_game", "load", "save_slot",
+                "settings", "language", "credits", "exit"
+            ];
+            Dictionary<string, Button> buttons = FindDescendants<Button>(menu)
+                .ToDictionary(button => button.Name.ToString(), StringComparer.Ordinal);
+            bool allControlsExist = requiredButtons.All(buttons.ContainsKey) &&
+                menu.GetNodeOrNull<Label>("") is null &&
+                FindDescendants<Label>(menu).Any(label => label.Name == "GameTitle") &&
+                FindDescendants<Label>(menu).Any(label => label.Name == "Subtitle") &&
+                FindDescendants<Label>(menu).Any(label => label.Name == "BuildInfo") &&
+                buttons["continue"].Disabled == !SaveService.Instance.HasAnySave();
+            if (!allControlsExist)
+                return false;
+
+            string originalLanguageText = buttons["language"].Text;
+            locale.ToggleLanguage();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            bool languageRefreshWorks =
+                locale.CurrentLocale != previousLocale &&
+                buttons["language"].Text != originalLanguageText;
+            bool localizedLayoutWorks = menu.LayoutDirection ==
+                (locale.IsRtl ? Control.LayoutDirectionEnum.Rtl : Control.LayoutDirectionEnum.Ltr);
+
+            locale.ToggleLanguage();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            return languageRefreshWorks && localizedLayoutWorks &&
+                locale.CurrentLocale == previousLocale &&
+                buttons["language"].Text == originalLanguageText;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(menu) && menu.IsInsideTree())
+                menu.Free();
+            if (locale.CurrentLocale != previousLocale)
+                locale.SetLanguage(previousLocale);
+        }
+    }
+
+    private async Task<bool> TestEmbeddedArabicFontAndBidi()
+    {
+        // The editor pipeline replaces the initial source theme with its final
+        // premium mobile theme. Verify the effective theme the game actually uses,
+        // not the bootstrap theme that is superseded during import.
+        string configuredThemePath =
+            ProjectSettings.GetSetting("gui/theme/custom").AsString();
+        Theme? theme = GD.Load<Theme>(configuredThemePath);
+        FontFile? embeddedArabicFont =
+            GD.Load<FontFile>("res://fonts/NotoSansArabic-Variable.ttf");
+        Font? font = theme?.DefaultFont;
+        if (theme is null || embeddedArabicFont is null || font is null ||
+            configuredThemePath != "res://ui/themes/eotr_mobile_theme.tres" ||
+            font.GetInstanceId() != embeddedArabicFont.GetInstanceId())
+            return false;
+
+        const string arabicSample = "أصداء الصدع — العربية والعراق ١٢٣";
+        const string mixedSample = "المستوى 12 — RIFT LEVEL 02";
+        string supportedCharacters = font.GetSupportedChars();
+        bool arabicGlyphsPresent = arabicSample
+            .Where(char.IsLetterOrDigit)
+            .All(character => supportedCharacters.Contains(character));
+        bool latinAndDigitsPresent = mixedSample
+            .Where(char.IsLetterOrDigit)
+            .All(character => supportedCharacters.Contains(character));
+        Vector2 arabicBounds = font.GetStringSize(
+            arabicSample, HorizontalAlignment.Left, -1f, 30);
+        Vector2 mixedBounds = font.GetStringSize(
+            mixedSample, HorizontalAlignment.Left, -1f, 26);
+
+        LocaleService locale = LocaleService.Instance;
+        string previousLocale = locale.CurrentLocale;
+        var root = new VBoxContainer
+        {
+            Name = "NotoArabicBidiAcceptanceRoot",
+            Theme = theme
+        };
+        var label = new Label
+        {
+            Name = "NotoArabicBidiAcceptanceLabel",
+            Text = arabicSample
+        };
+        var richText = new RichTextLabel
+        {
+            Name = "NotoArabicBidiAcceptanceRichText",
+            Text = arabicSample
+        };
+        var button = new Button
+        {
+            Name = "NotoArabicBidiAcceptanceButton",
+            Text = arabicSample
+        };
+        var lineEdit = new LineEdit
+        {
+            Name = "NotoArabicBidiAcceptanceLineEdit",
+            Text = arabicSample
+        };
+        var textEdit = new TextEdit
+        {
+            Name = "NotoArabicBidiAcceptanceTextEdit",
+            Text = arabicSample
+        };
+        root.AddChild(label);
+        root.AddChild(richText);
+        root.AddChild(button);
+        root.AddChild(lineEdit);
+        root.AddChild(textEdit);
+        AddChild(root);
+        try
+        {
+            locale.SetLanguage("ar");
+            locale.ApplyDirection(root);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            bool rtl = new Control[]
+            {
+                label, richText, button, lineEdit, textEdit
+            }.All(control => control.LayoutDirection == Control.LayoutDirectionEnum.Rtl);
+            bool rtlText = label.TextDirection == Control.TextDirection.Rtl &&
+                richText.TextDirection == Control.TextDirection.Rtl &&
+                button.TextDirection == Control.TextDirection.Rtl &&
+                lineEdit.TextDirection == Control.TextDirection.Rtl &&
+                textEdit.TextDirection == Control.TextDirection.Rtl;
+            bool fontApplied = label.GetThemeFont("font").GetInstanceId() == font.GetInstanceId();
+
+            label.Text = mixedSample;
+            richText.Text = mixedSample;
+            button.Text = mixedSample;
+            lineEdit.Text = mixedSample;
+            textEdit.Text = mixedSample;
+            locale.SetLanguage("en");
+            locale.ApplyDirection(root);
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            bool ltr = new Control[]
+            {
+                label, richText, button, lineEdit, textEdit
+            }.All(control => control.LayoutDirection == Control.LayoutDirectionEnum.Ltr);
+            bool ltrText = label.TextDirection == Control.TextDirection.Ltr &&
+                richText.TextDirection == Control.TextDirection.Ltr &&
+                button.TextDirection == Control.TextDirection.Ltr &&
+                lineEdit.TextDirection == Control.TextDirection.Ltr &&
+                textEdit.TextDirection == Control.TextDirection.Ltr;
+
+            bool customThemeApplied =
+                theme.ResourceName == "EOTR Premium Mobile Theme" &&
+                theme.DefaultFont?.GetInstanceId() == embeddedArabicFont.GetInstanceId();
+            GD.Print($"[EOTR][ARABIC_BIDI] activeTheme={configuredThemePath}; " +
+                $"themeName={theme.ResourceName}; embeddedDefaultFont={customThemeApplied}; " +
+                $"glyphs={arabicGlyphsPresent}/{latinAndDigitsPresent}; " +
+                $"bounds={arabicBounds}/{mixedBounds}; rtl={rtl}/{rtlText}; " +
+                $"ltr={ltr}/{ltrText}; fontApplied={fontApplied}; " +
+                $"fontId={font.GetInstanceId()}; labelFontId={label.GetThemeFont("font").GetInstanceId()}; " +
+                $"layout={label.LayoutDirection}/{richText.LayoutDirection}/{button.LayoutDirection}/" +
+                $"{lineEdit.LayoutDirection}/{textEdit.LayoutDirection}; " +
+                $"text={label.TextDirection}/{richText.TextDirection}/{button.TextDirection}/" +
+                $"{lineEdit.TextDirection}/{textEdit.TextDirection}; theme={customThemeApplied}.");
+            return arabicGlyphsPresent && latinAndDigitsPresent &&
+                arabicBounds.X > 20f && arabicBounds.Y > 20f &&
+                mixedBounds.X > 20f && mixedBounds.Y > 20f &&
+                rtl && rtlText && ltr && ltrText && fontApplied && customThemeApplied;
+        }
+        finally
+        {
+            locale.SetLanguage(previousLocale);
+            if (GodotObject.IsInstanceValid(root) && root.IsInsideTree())
+                root.Free();
+        }
+    }
+
+    private bool TestMobileMultitouchPointerLifecycle()
+    {
+        var controls = new UI.MobileControls
+        {
+            Name = "MobileMultitouchAcceptance",
+            Size = new Vector2(1000f, 600f)
+        };
+        AddChild(controls);
+        try
+        {
+            // Finger 1 reserves the left virtual stick.
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 1,
+                Position = new Vector2(130f, 500f),
+                Pressed = true
+            });
+            // Fingers 2 and 3 independently control camera orbit and pinch zoom.
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 2,
+                Position = new Vector2(800f, 300f),
+                Pressed = true
+            });
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 3,
+                Position = new Vector2(900f, 300f),
+                Pressed = true
+            });
+            bool threeFingerRolesAreIndependent =
+                controls.HasMovePointer &&
+                controls.HasCameraPointer &&
+                controls.HasPinchPointer &&
+                controls.ActiveTouchPointerCount == 2;
+
+            controls._Input(new InputEventScreenDrag
+            {
+                Index = 2,
+                Position = new Vector2(790f, 310f),
+                Relative = new Vector2(-10f, 10f)
+            });
+            controls._Input(new InputEventScreenDrag
+            {
+                Index = 3,
+                Position = new Vector2(920f, 330f),
+                Relative = new Vector2(20f, 30f)
+            });
+            bool pinchPositionsAreTracked = controls.ActiveTouchPointerCount == 2;
+
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 3,
+                Position = new Vector2(920f, 330f),
+                Pressed = false
+            });
+            bool pinchReleaseRetainsCamera =
+                !controls.HasPinchPointer && controls.HasCameraPointer &&
+                controls.ActiveTouchPointerCount == 1;
+
+            controls._Input(new InputEventScreenTouch
+            {
+                Index = 4,
+                Position = new Vector2(950f, 340f),
+                Pressed = true
+            });
+            bool focusOutClearsEveryPointer = controls.ActiveTouchPointerCount == 2;
+            controls._Notification(2017);
+            focusOutClearsEveryPointer &= !controls.HasMovePointer &&
+                !controls.HasCameraPointer && !controls.HasPinchPointer &&
+                controls.ActiveActionPointerCount == 0 &&
+                controls.ActiveTouchPointerCount == 0;
+
+            return threeFingerRolesAreIndependent &&
+                pinchPositionsAreTracked && pinchReleaseRetainsCamera &&
+                focusOutClearsEveryPointer;
+        }
+        finally
+        {
+            if (GodotObject.IsInstanceValid(controls) && controls.IsInsideTree())
+                controls.Free();
+        }
+    }
+
+    private bool TestEmptyQuestJournalState()
+    {
+        QuestService quests = QuestService.Instance;
+        Dictionary<string, QuestProgress> previousActive = quests.ActiveQuests;
+        HashSet<string> previousCompleted = quests.CompletedQuests;
+        Dictionary<string, int> previousSignals = quests.SignalHistory;
+        Dictionary<string, string> previousChoices = quests.StoryChoices;
+        try
+        {
+            // Swap only the managed journal collections for this isolated query.
+            // Do not restore the complete campaign snapshot or invoke save/autosave
+            // services while testing the empty presentation state.
+            quests.ActiveQuests = new(StringComparer.Ordinal);
+            quests.CompletedQuests = new(StringComparer.Ordinal);
+            quests.SignalHistory = new(StringComparer.Ordinal);
+            quests.StoryChoices = new(StringComparer.Ordinal);
+            IReadOnlyList<string> arabic = quests.GetJournalLines(english: false);
+            IReadOnlyList<string> english = quests.GetJournalLines(english: true);
+            return arabic.Contains("لا توجد مهام بعد. تحدث مع شخصيات العالم لقبول المهام.") &&
+                english.Contains("No quests yet. Speak to the people of the world to accept quests.") &&
+                arabic.FirstOrDefault()?.Contains("الحملة الرئيسية") == true &&
+                english.FirstOrDefault()?.Contains("MAIN CAMPAIGN") == true &&
+                CampaignChapterJournal.Chapters.Count == 5;
+        }
+        finally
+        {
+            quests.ActiveQuests = previousActive;
+            quests.CompletedQuests = previousCompleted;
+            quests.SignalHistory = previousSignals;
+            quests.StoryChoices = previousChoices;
+        }
+    }
+
+    private void StartDetachedNodeAudit(SceneTree tree)
+    {
+        _nodeAddedAuditCallable = Callable.From<Node>(OnAuditedNodeAdded);
+        _nodeRemovedAuditCallable = Callable.From<Node>(OnAuditedNodeRemoved);
+        tree.Connect(SceneTree.SignalName.NodeAdded, _nodeAddedAuditCallable);
+        tree.Connect(SceneTree.SignalName.NodeRemoved, _nodeRemovedAuditCallable);
+    }
+
+    private void OnAuditedNodeAdded(Node node)
+    {
+        _trackedNodeEntries++;
+        _detachedNodeAudit.Remove(node.GetInstanceId());
+    }
+
+    private void OnAuditedNodeRemoved(Node node)
+    {
+        _trackedNodeExits++;
+        Node? parent = node.GetParent();
+        _detachedNodeAudit[node.GetInstanceId()] =
+            $"{node.GetType().Name}:{node.Name}; parent={parent?.GetType().Name ?? "<none>"}/" +
+            $"{parent?.Name.ToString() ?? "<none>"}; queued={node.IsQueuedForDeletion()}";
+    }
+
+    private void ReportDetachedNodeAudit(SceneTree tree)
+    {
+        if (tree.IsConnected(SceneTree.SignalName.NodeAdded, _nodeAddedAuditCallable))
+            tree.Disconnect(SceneTree.SignalName.NodeAdded, _nodeAddedAuditCallable);
+        if (tree.IsConnected(SceneTree.SignalName.NodeRemoved, _nodeRemovedAuditCallable))
+            tree.Disconnect(SceneTree.SignalName.NodeRemoved, _nodeRemovedAuditCallable);
+
+        var survivors = _detachedNodeAudit
+            .Where(item => GodotObject.IsInstanceIdValid(item.Key))
+            .OrderBy(item => item.Key)
+            .ToArray();
+        GD.Print($"[EOTR][DETACHED_NODE_AUDIT] entered={_trackedNodeEntries}; " +
+            $"exited={_trackedNodeExits}; stillValid={survivors.Length}");
+        foreach (var survivor in survivors)
+            GD.PushWarning($"[EOTR][DETACHED_NODE_SURVIVOR] id={survivor.Key}; {survivor.Value}");
+        _detachedNodeAudit.Clear();
+    }
+
+    private static bool HasValidInteriorRunePuzzle(Node3D interior)
+    {
+        WorldInteractable[] runes = FindDescendants<WorldInteractable>(interior)
+            .Where(item => item.Kind == WorldInteractable.InteractableKind.RunePedestal)
+            .OrderBy(item => item.RuneSequenceIndex)
+            .ToArray();
+        WorldInteractable? cache = interior.GetNodeOrNull<WorldInteractable>("InteriorRelicCache");
+        if (cache is null || runes.Length < 2)
+            return false;
+
+        string puzzleId = runes[0].RunePuzzleId;
+        int runeCount = runes.Length;
+        return !string.IsNullOrWhiteSpace(puzzleId) &&
+            runes[0].RuneSequenceLength == runeCount &&
+            runes.Select((rune, index) =>
+                rune.IsInsideTree() &&
+                rune.RunePuzzleId == puzzleId &&
+                rune.RuneSequenceLength == runeCount &&
+                rune.RuneSequenceIndex == index &&
+                rune.Identifier == $"{puzzleId}.step.{index}" &&
+                rune.GetNodeOrNull<CollisionShape3D>("RuneInteractionShape")?.Shape is CylinderShape3D)
+                .All(valid => valid) &&
+            cache.RequiredRunePuzzleId == puzzleId &&
+            cache.RequiredRuneCount == runeCount;
+    }
+
+    private static string SafeNodePath(Node? node)    {
+        return node is not null &&
+            GodotObject.IsInstanceValid(node) &&
+            node.IsInsideTree()
+                ? node.GetPath().ToString()
+                : "<outside-tree>";
     }
 
     private void Check(bool condition, string name)

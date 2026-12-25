@@ -69,8 +69,8 @@ class GodotAssetTransferTests(unittest.TestCase):
     def test_all_57_unity_fbx_sources_are_preserved_and_godot_derivatives_are_verified(self):
         self._verify_pairs("fbx", 57)
         transfer = self.manifest["verified_binary_assets"]["fbx"]
-        self.assertEqual(transfer["byte_identical_count"], 49)
-        self.assertEqual(transfer["regenerated_derivative_count"], 8)
+        self.assertEqual(transfer["byte_identical_count"], 16)
+        self.assertEqual(transfer["regenerated_derivative_count"], 41)
         self.assertIn("Unity source FBX files are preserved byte-for-byte",
                       transfer["transfer_policy"])
 

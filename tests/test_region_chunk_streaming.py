@@ -80,8 +80,13 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn("AddBranchInstances", self.canopy)
         self.assertIn("new Basis(Vector3.Up, angle)", self.canopy)
         self.assertIn("InstancedBroadleafBranches", self.canopy)
-        self.assertIn("new SphereMesh", self.canopy)
-        self.assertIn("RadialSegments = 13", self.canopy)
+        self.assertIn("BuildBroadleafCanopyMesh", self.canopy)
+        self.assertIn("EOTR_Instanced_Broadleaf_LeafCluster", self.canopy)
+        self.assertIn("new CylinderMesh", self.canopy)
+        self.assertIn("TopRadius = .035f", self.canopy)
+        self.assertIn("BottomRadius = .105f", self.canopy)
+        self.assertNotIn("_broadleafMesh = new SphereMesh", self.canopy)
+        self.assertIn("ValidateLayeredBroadleafCanopyMesh", self.canopy)
         self.assertIn("GetCanopyClusterCount", self.canopy)
         self.assertIn("OnSettingsChanged", self.canopy)
 
@@ -89,8 +94,13 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
         self.assertIn("RegionalEnvironmentChunkStreamer", self.builder)
         self.assertIn("ConfigureRegion(_region.Id)", self.builder)
         self.assertIn("RegionalFoliageStreamer", self.builder)
-        self.assertIn("ApplyLodRange(chunk, 0f, 42f)", self.plugin)
-        self.assertIn("ApplyLodRange(lod, ranges[index].begin, ranges[index].end)", self.plugin)
+        self.assertIn("ApplyLodRange(sourceChunk, 0f, 42f)", self.plugin)
+        self.assertIn("ApplyLodRange(lodSource, ranges[index].begin, ranges[index].end)", self.plugin)
+        self.assertIn("AppendFlattenedGeometry(", self.plugin)
+        self.assertIn("sourceChunk, chunk,", self.plugin)
+        self.assertIn("lodSource, root,", self.plugin)
+        self.assertNotIn("root.AddChild(lod)", self.plugin)
+        self.assertNotIn("root.AddChild(collisionRoot)", self.plugin)
 
     def test_streamer_uses_catalogued_4x4_chunk_scenes_and_hysteresis(self):
         self.assertIn("SpatialChunksPerAxis = 4", self.catalog)
@@ -166,3 +176,67 @@ class RegionalEnvironmentChunkStreamingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_all_four_expanded_regions_have_source_authored_architectural_facade_detail_passes(self):
+        generator = self.generator
+        workflow = read(".github/workflows/blender-region-expansion.yml")
+
+        assert "def add_architectural_detail_pass(region_id, collection, materials, rng, props):" in generator
+        for region in ("ember_scar", "frostveil", "drowned_mire", "hollow_citadel"):
+            assert f'add_architectural_detail_pass("{region}", collection, materials, rng, props)' in generator
+        for detail_family in (
+            "Ashwatch_ColumnFlute",
+            "Mine_EntranceJamb",
+            "Monastery_ButtressBrace",
+            "Monastery_FrontWindowFrame",
+            "Observatory_RingPylon",
+            "Cladding_",
+            "MireHut_RoofRafter",
+            "ReedwaterDock_Handrail",
+            "Citadel_WestCrenel",
+            "Citadel_TowerCrownRib",
+            "HollowKeep_FrontWindowFrame",
+            "Ossuary_ColumnCapital",
+        ):
+            assert detail_family in generator
+        assert '"ember_scar": 70' in generator
+        assert '"frostveil": 70' in generator
+        assert '"drowned_mire": 140' in generator
+        assert '"hollow_citadel": 110' in generator
+        assert "stone if crenel % 2 else shadow" in generator
+        assert "basalt if crenel % 2 else stone" not in generator
+        assert 'if region_id == "frostveil":' in generator
+        assert "stone, shadow, metal, accent = snow, deep_ice, true_metal, crystal" in generator
+        assert "stone, shadow, metal, accent = citadel_stone, deep_shadow, true_metal, rune" in generator
+        assert "stone, shadow, energy, metal, accent = peat, wood, water, wood, amber" in generator
+        assert "architectural_detail_components" in generator
+        assert "detail_count >= detail_minimums[region]" in workflow
+        assert "original FBX/Blender assets remain byte-identical" in workflow
+
+    def test_twelve_enterable_interiors_receive_cached_static_baked_lightmaps_on_real_pbr_surfaces(self):
+        composer = read("godot/Scripts/World/RegionalInteriorComposer.cs")
+        shader = read("godot/shaders/eotr_interior_surface_mobile.gdshader")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+        assert "BakedInteriorLightMapCache" in composer
+        assert "GetBakedInteriorLightMap(" in composer
+        assert "ImageTexture.CreateFromImage(image)" in composer
+        assert 'SetShaderParameter("baked_lightmap_texture", bakedLightMap)' in composer
+        assert 'SetShaderParameter("baked_interior_world_origin", interiorWorldOrigin)' in composer
+        assert 'SetShaderParameter("baked_light_bounds", bakedLightBounds)' in composer
+        assert 'SetShaderParameter("use_baked_lightmap", true)' in composer
+        assert "MODEL_MATRIX * vec4(VERTEX, 1.0)" in shader
+        assert "interior_world_position - baked_interior_world_origin" in shader
+        assert "baked_lightmap_texture" in shader
+        assert "baked_light_strength" in shader
+        assert 'private static ShaderMaterial darken(ShaderMaterial source)' in composer
+        for parameter in (
+            "albedo_texture", "normal_texture", "orm_texture",
+            "baked_lightmap_texture", "baked_interior_world_origin",
+            "baked_light_bounds", "baked_light_strength", "use_baked_lightmap",
+        ):
+            assert f'"{parameter}"' in composer
+        assert "copy.SetShaderParameter(parameter, source.GetShaderParameter(parameter))" in composer
+        assert "everyInteriorHasBakedStaticLighting" in runner
+        assert "CachedBakedInteriorLightMapCount >= 5" in runner
+        assert "all_twelve_cave_dungeon_and_secret_pois_build_enterable_pbr_chambers_ordered_rune_puzzles_sealed_relic_caches_return_portals_and_baked_static_lightmaps" in runner

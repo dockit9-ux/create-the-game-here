@@ -1,0 +1,72 @@
+name: Mirror Additive Actor Blender Source into Godot
+
+on:
+  push:
+    branches:
+      - feature/aaa-full-production-acceptance
+    paths:
+      - "Tools/Blender/mirror_actor_source_to_godot.py"
+      - ".github/workflows/godot-actor-source-mirror.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eotr-godot-actor-source-mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror-actor-source:
+    name: Copy and hash-verify the additive actor Blender source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout current production branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Mirror the editable actor source and refresh transfer provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/mirror_actor_source_to_godot.py
+          python3 Tools/Blender/mirror_actor_source_to_godot.py
+
+      - name: Prove protected hero and region Blender masters plus Unity actor FBXs were not changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- \
+            Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            Assets/EchoesOfTheRift/Art/Generated/Actors
+
+      - name: Commit the exact source mirror and verified transfer ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            godot/art/source/EOTR_Actor_Expansion_Source.blend \
+            godot/metadata/GODOT_ASSET_TRANSFER.json
+          if git diff --cached --quiet; then
+            echo "Actor Blender source mirror is already byte-identical."
+            exit 0
+          fi
+          git commit -m "art: mirror the exact additive actor Blender source into Godot"
+          PUSHED=false
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              PUSHED=true
+              break
+            fi
+            echo "The branch advanced during mirror push attempt $attempt; retrying safely."
+            sleep 2
+          done
+          test "$PUSHED" = "true"

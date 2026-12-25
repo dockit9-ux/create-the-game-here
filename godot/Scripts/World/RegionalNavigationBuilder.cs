@@ -11,8 +11,13 @@ public partial class RegionalNavigationBuilder : Node3D
 {
     private Node3D? _geometryRoot;
     private NavigationRegion3D? _navigationRegion;
+    private NavigationMesh? _navigationMesh;
+    private NavigationMeshSourceGeometryData3D? _sourceGeometryData;
     private bool _bakeFinished;
+    private bool _isExitingTree;
     private int _physicsFramesAfterBake;
+    private int _parsedCollisionShapeCount;
+    private int _parsedTriangleCount;
     private uint _mapIterationBeforeBake;
     private uint _regionIterationBeforeBake;
 
@@ -21,6 +26,66 @@ public partial class RegionalNavigationBuilder : Node3D
     public bool IsReady { get; private set; }
     public int PolygonCount =>
         _navigationRegion?.NavigationMesh?.GetPolygonCount() ?? 0;
+
+    public bool PrepareForRelease()
+    {
+        if (_isExitingTree)
+            return _navigationRegion is null ||
+                !GodotObject.IsInstanceValid(_navigationRegion) ||
+                (!_navigationRegion.Enabled && _navigationRegion.NavigationMesh is null);
+
+        // Detach the baked surface before the imported FBX hierarchy is queued
+        // for deletion. Freeing the art first leaves NavigationServer holding
+        // native mesh/collision references to nodes that no longer have a scene.
+        _isExitingTree = true;
+        SetPhysicsProcess(false);
+        bool surfaceDetached = true;
+        if (_navigationRegion is not null &&
+            GodotObject.IsInstanceValid(_navigationRegion))
+        {
+            _navigationRegion.Enabled = false;
+            _navigationRegion.NavigationMesh = null;
+            surfaceDetached = !_navigationRegion.Enabled &&
+                _navigationRegion.NavigationMesh is null;
+        }
+
+        // Remove the imported static collision from Jolt before its FBX nodes
+        // enter the SceneTree deletion queue. This prevents a queued scene root
+        // from leaving detached terrain bodies/shapes registered until shutdown.
+        if (_geometryRoot is not null && GodotObject.IsInstanceValid(_geometryRoot))
+            DisableImportedCollision(_geometryRoot);
+
+        _geometryRoot = null;
+        _sourceGeometryData = null;
+        _navigationMesh = null;
+        return surfaceDetached;
+    }
+
+    private static void DisableImportedCollision(Node root)
+    {
+        foreach (Node node in root.GetChildren().ToArray())
+            DisableImportedCollision(node);
+
+        if (root is CollisionShape3D collisionShape &&
+            GodotObject.IsInstanceValid(collisionShape))
+            collisionShape.Disabled = true;
+
+        if (root is StaticBody3D staticBody &&
+            GodotObject.IsInstanceValid(staticBody))
+        {
+            staticBody.CollisionLayer = 0;
+            staticBody.CollisionMask = 0;
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        PrepareForRelease();
+        _navigationRegion = null;
+    }
+
+    public bool HasReleasedSourceReferences =>
+        _geometryRoot is null && _sourceGeometryData is null;
 
     public void Configure(Node3D geometryRoot, string regionId)
     {
@@ -74,10 +139,12 @@ public partial class RegionalNavigationBuilder : Node3D
         NavigationServer3D.MapSetCellHeight(worldNavigationMap, mesh.CellHeight);
         NavigationServer3D.MapSetActive(worldNavigationMap, true);
 
+        _navigationMesh = mesh;
+        _sourceGeometryData = new NavigationMeshSourceGeometryData3D();
         _navigationRegion = new NavigationRegion3D
         {
             Name = "NavigationRegion_" + RegionId,
-            NavigationMesh = mesh,
+            NavigationMesh = _navigationMesh,
             NavigationLayers = 1,
             Enabled = true,
             UseEdgeConnections = true
@@ -89,16 +156,149 @@ public partial class RegionalNavigationBuilder : Node3D
         _regionIterationBeforeBake =
             NavigationServer3D.RegionGetIterationId(_navigationRegion.GetRid());
 
-        // The authored region collision remains byte-preserved in its imported
-        // scene; only its runtime parent changes so the baker can traverse it.
-        _geometryRoot.Reparent(_navigationRegion, keepGlobalTransform: true);
-
-        _navigationRegion.BakeFinished += OnBakeFinished;
+        // Keep imported art hierarchy unchanged. Collision geometry is extracted
+        // from its saved StaticBody shapes without reparsing the SceneTree.
         SetPhysicsProcess(true);
-        _navigationRegion.BakeNavigationMesh(onThread: true);
+
+        // NavigationRegion3D must complete its own scene-tree entry before the
+        // engine can read its world transform for asynchronous Recast baking.
+        // Starting the bake inside this parent's _Ready can race child entry.
+        Callable.From(StartBakeAfterTreeReady).CallDeferred();
+    }
+
+    private void StartBakeAfterTreeReady()
+    {
+        if (_navigationRegion is null ||
+            !GodotObject.IsInstanceValid(_navigationRegion) ||
+            !_navigationRegion.IsInsideTree() ||
+            _geometryRoot is null ||
+            !GodotObject.IsInstanceValid(_geometryRoot) ||
+            !_geometryRoot.IsInsideTree() ||
+            _sourceGeometryData is null ||
+            _navigationMesh is null)
+        {
+            Fail($"Navigation source and region for '{RegionId}' must both be inside the active scene tree before parsing.");
+            return;
+        }
+
+        // The source art and NavigationRegion are siblings under the runtime
+        // WorldBuilder. Convert their local transforms into one shared parent
+        // space, then feed collision faces directly to NavigationMeshSourceGeometryData3D.
+        // This avoids parsing imported scene nodes and avoids any GlobalTransform
+        // reads during runtime scene construction.
+        Node3D? commonParent = _geometryRoot.GetParent() as Node3D;
+        if (commonParent is null ||
+            !TryGetTransformFromAncestor(_navigationRegion, commonParent, out Transform3D regionInParent) ||
+            !TryGetTransformFromAncestor(_geometryRoot, commonParent, out _))
+        {
+            Fail($"Navigation source and region for '{RegionId}' do not share a valid WorldBuilder parent.");
+            return;
+        }
+
+        _sourceGeometryData.Clear();
+        _parsedCollisionShapeCount = 0;
+        _parsedTriangleCount = 0;
+        Transform3D parentToRegion = regionInParent.AffineInverse();
+        AppendStaticCollisionGeometry(
+            _geometryRoot, parentToRegion, insideMatchingStaticBody: false);
+
+        if (!_sourceGeometryData.HasData() || _parsedTriangleCount < 2)
+        {
+            Fail(
+                $"Navigation source for '{RegionId}' has insufficient collision faces: " +
+                $"bodies={_parsedCollisionShapeCount}, triangles={_parsedTriangleCount}, " +
+                $"bounds={_sourceGeometryData.GetBounds()}.");
+            return;
+        }
+
+        // Source data now contains only saved StaticBody collision geometry.
+        // Recast can safely consume this immutable numeric snapshot off-thread.
+        NavigationServer3D.BakeFromSourceGeometryDataAsync(
+            _navigationMesh, _sourceGeometryData, Callable.From(OnBakeFinished));
+        // The server retains RefCounted input resources for the worker. The
+        // builder must not keep the large imported scene or collision snapshot
+        // alive after their transformed face data has been submitted.
+        _geometryRoot = null;
+        _sourceGeometryData = null;
+
         GD.Print(
-            $"[EOTR][NAV] Started static-collision navigation bake for '{RegionId}' " +
-            $"(cell=.50m, radius=.50m, height=2.00m, async=true).");
+            $"[EOTR][NAV] Parsed {_parsedCollisionShapeCount} static collision shapes " +
+            $"({_parsedTriangleCount} triangles) for '{RegionId}' and started async Recast bake.");
+    }
+
+    private static bool TryGetTransformFromAncestor(
+        Node3D node,
+        Node3D ancestor,
+        out Transform3D transform)
+    {
+        transform = Transform3D.Identity;
+        Node? current = node;
+        while (current is not null && current != ancestor)
+        {
+            if (current is not Node3D node3D)
+                return false;
+
+            transform = node3D.Transform * transform;
+            current = current.GetParent();
+        }
+
+        return current == ancestor;
+    }
+
+    private void AppendStaticCollisionGeometry(
+        Node node,
+        Transform3D parentToRegion,
+        bool insideMatchingStaticBody)
+    {
+        Transform3D nodeToRegion = parentToRegion;
+        if (node is Node3D node3D)
+            nodeToRegion = parentToRegion * node3D.Transform;
+
+        bool matchingStaticBody = insideMatchingStaticBody;
+        if (node is StaticBody3D staticBody)
+            matchingStaticBody =
+                (staticBody.CollisionLayer & _navigationMesh!.GeometryCollisionMask) != 0;
+
+        if (matchingStaticBody &&
+            node is CollisionShape3D collision &&
+            !collision.Disabled &&
+            collision.Shape is not null)
+        {
+            if (collision.Shape is ConcavePolygonShape3D concave)
+            {
+                Vector3[] faces = concave.GetFaces();
+                if (faces.Length >= 3)
+                {
+                    _sourceGeometryData!.AddFaces(faces, nodeToRegion);
+                    _parsedCollisionShapeCount++;
+                    _parsedTriangleCount += faces.Length / 3;
+                }
+            }
+            else
+            {
+                // A few authored set pieces may use primitive static shapes.
+                // Their debug mesh is generated from the exact collision shape,
+                // not from the visible high-poly art mesh.
+                Mesh? collisionMesh = collision.Shape.GetDebugMesh();
+                if (collisionMesh is not null)
+                {
+                    // Add collision faces directly to the numeric source snapshot.
+                    // Calling AddMesh routes through RenderingServer mesh extraction
+                    // during runtime navigation baking, which is unnecessary for a
+                    // primitive collision shape and produces a renderer readback warning.
+                    Vector3[] collisionFaces = collisionMesh.GetFaces();
+                    if (collisionFaces.Length >= 3)
+                    {
+                        _sourceGeometryData!.AddFaces(collisionFaces, nodeToRegion);
+                        _parsedCollisionShapeCount++;
+                        _parsedTriangleCount += collisionFaces.Length / 3;
+                    }
+                }
+            }
+        }
+
+        foreach (Node child in node.GetChildren())
+            AppendStaticCollisionGeometry(child, nodeToRegion, matchingStaticBody);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -168,6 +368,20 @@ public partial class RegionalNavigationBuilder : Node3D
 
     private void OnBakeFinished()
     {
+        if (_isExitingTree)
+            return;
+
+        if (_navigationRegion is null ||
+            !GodotObject.IsInstanceValid(_navigationRegion) ||
+            _navigationMesh is null)
+        {
+            Fail($"Navigation region for '{RegionId}' was released before the Recast bake completed.");
+            return;
+        }
+
+        // Reassign the updated baked resource so NavigationRegion3D uploads its
+        // polygons to the active world map before readiness is evaluated.
+        _navigationRegion.NavigationMesh = _navigationMesh;
         _bakeFinished = true;
         if (PolygonCount <= 0)
         {

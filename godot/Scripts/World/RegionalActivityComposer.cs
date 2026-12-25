@@ -42,10 +42,29 @@ public static class RegionalActivityComposer
                     $"Regional activity '{definition.Id}' has no authored location.",
                     created, out createdCount, out failure);
 
+            Node3D activityHost = regionRoot;
+            Vector3 activityPosition = location.MarkerPosition;
+            if (RegionalInteriorCatalog.TryGetForLocation(
+                location.Id, out RegionalInteriorDefinition? interiorDefinition) &&
+                interiorDefinition is not null)
+            {
+                Node3D? interiorRoot = RegionalInteriorComposer.FindInterior(
+                    regionRoot, location.Id);
+                if (interiorRoot is null)
+                    return Fail(
+                        $"Playable interior for '{location.Id}' was not composed before its activity.",
+                        created, out createdCount, out failure);
+
+                // Cave, dungeon and secret-site waves now happen inside the
+                // authored pocket space, not at the outdoor discovery marker.
+                activityHost = interiorRoot;
+                activityPosition = interiorDefinition.ActivityPosition;
+            }
+
             var activity = new RegionalWorldActivityInteractable
             {
                 Name = "Activity_" + definition.Id.Replace('.', '_'),
-                Position = location.MarkerPosition,
+                Position = activityPosition,
                 CollisionLayer = WorldInteractionLayers.Interactable,
                 CollisionMask = 0
             };
@@ -57,7 +76,7 @@ public static class RegionalActivityComposer
                 Shape = new SphereShape3D { Radius = 1.45f }
             });
 
-            regionRoot.AddChild(activity);
+            activityHost.AddChild(activity);
             created.Add(activity);
             if (!activity.IsInsideTree() || activity.GetNodeOrNull<CollisionShape3D>(
                     "ActivityInteractionRadius")?.Shape is not SphereShape3D)

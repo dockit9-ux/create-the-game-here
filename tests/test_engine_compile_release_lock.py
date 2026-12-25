@@ -81,6 +81,16 @@ class EngineCompileReleaseLockTests(unittest.TestCase):
             with self.subTest(step=name):
                 self.assertNotIn("if: steps.release-gate.outputs.ready == 'true'", self.step_block(name))
 
+    def test_headless_test_runner_owns_clean_exit_without_competing_quit_after_timer(self):
+        block = self.step_block("Run Godot C# gameplay and save smoke tests (no APK)")
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
+        self.assertIn("tree.Quit(_failed == 0 ? 0 : 1)", runner)
+        self.assertIn("global::System.GC.WaitForPendingFinalizers()", runner)
+        self.assertIn("FinishTestRunnerAfterCleanup", runner)
+        self.assertIn("timeout --foreground --signal=TERM --kill-after=10s 240s", block)
+        self.assertNotIn("--quit-after", block)
+        self.assertIn("GODOT_TESTS_FAILED=0", block)
+
     def test_workflow_never_contains_an_android_export_command(self):
         self.assertNotIn("--export-debug", self.workflow)
         self.assertNotIn("--export-release", self.workflow)

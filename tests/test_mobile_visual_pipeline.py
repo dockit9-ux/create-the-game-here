@@ -10,6 +10,23 @@ def read(relative):
 
 
 class MobileVisualPipelineTests(unittest.TestCase):
+    def test_terrain_collision_bodies_are_independent_of_hidden_render_meshes(self):
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        runtime = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("GetTransformRelativeToRoot(mesh", importer)
+        self.assertIn("eotr_navigation_collision_source", importer)
+        self.assertIn("root.AddChild(body)", importer)
+        self.assertNotIn("mesh.AddChild(body)", importer)
+        self.assertIn("ComposeSourceTransform(mesh, sourceRoot)", plugin)
+        self.assertIn("eotr_navigation_collision_source", plugin)
+        self.assertIn("sceneOwner.AddChild(body)", plugin)
+        self.assertNotIn("RemoveChild(", plugin)
+        self.assertNotIn("Reparent(", plugin)
+        self.assertIn("collisionBodiesIndependentOfHiddenMeshes", runtime)
+        self.assertIn("ancestor is MeshInstance3D", runtime)
+
+
     def test_regenerated_hero_fbx_manifest_contains_full_body_facial_and_weapon_animation_suites(self):
         manifest = json.loads(read("godot/art/EOTR_Godot_Art_Manifest.json"))
         heroes = [item for item in manifest["assets"] if item.get("type") == "skinned-character"]
@@ -318,7 +335,9 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('"skin" => (.91f, .72f, .015f, .035f)', factory)
         self.assertIn('"cloth" => (.85f, .88f, .01f, .075f)', factory)
         self.assertIn('"skin" or "cloth"', factory)
-        self.assertIn('EotrProceduralPbrTextureFactory.Get("verdant_reach", textureFamily, 512)', importer)
+        self.assertIn('string textureBiome = heroProfile?.TextureBiome ?? "verdant_reach";', importer)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(textureBiome, textureFamily, 512)', importer)
+        self.assertIn("HeroPresentationProfiles.Get(heroForm)", importer)
         self.assertIn('isBody ? "skin" : isEnergy ? "crystal" : "metal"', importer)
         for channel in ("albedo_texture", "orm_texture", "normal_texture"):
             self.assertIn(f'SetShaderParameter("{channel}"', importer)
@@ -433,10 +452,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
         water = read("godot/shaders/eotr_water.gdshader")
         foliage = read("godot/shaders/eotr_foliage_wind.gdshader")
         pbr = read("godot/shaders/eotr_triplanar_pbr.gdshader")
+        terrain = read("godot/shaders/eotr_biome_terrain_mobile.gdshader")
         for shader_path in (
             "eotr_water.gdshader",
             "eotr_foliage_wind.gdshader",
             "eotr_triplanar_pbr.gdshader",
+            "eotr_biome_terrain_mobile.gdshader",
         ):
             self.assertIn(shader_path, importer)
         self.assertIn("River_Enamel", importer)
@@ -451,6 +472,10 @@ class MobileVisualPipelineTests(unittest.TestCase):
         for channel in ("METALLIC", "ROUGHNESS", "AO", "NORMAL_MAP"):
             self.assertIn(channel, pbr)
         self.assertIn("triplanar_noise", pbr)
+        self.assertIn("rock_weight", terrain)
+        self.assertIn("cover_weight", terrain)
+        self.assertIn("NORMAL_MAP = blended_normal", terrain)
+        self.assertIn('Shader = terrainProjection ? terrainShader : pbrShader', importer)
         self.assertIn("wave_amplitude", water)
         self.assertIn("wind_strength", foliage)
         for uniform in (
@@ -507,7 +532,9 @@ class MobileVisualPipelineTests(unittest.TestCase):
 
         self.assertIn("BuildAdditionalRegionChunkScenes(region)", plugin)
         self.assertIn("for (int index = 1; index < 3; index++)", plugin)
-        self.assertIn("ApplyLodRange(chunk, 0f, 42f)", plugin)
+        self.assertIn("ApplyLodRange(sourceChunk, 0f, 42f)", plugin)
+        self.assertIn("AppendFlattenedGeometry(", plugin)
+        self.assertIn("sourceChunk, chunk,", plugin)
         self.assertIn("built != 16", plugin)
         self.assertIn("SpatialChunksPerAxis = 4", catalog)
         self.assertIn("TryGetChunkScenePath", catalog)
@@ -538,6 +565,7 @@ class MobileVisualPipelineTests(unittest.TestCase):
         factory = read("godot/addons/eotr_art_pipeline/EotrProceduralPbrTextureFactory.cs")
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         shader = read("godot/shaders/eotr_triplanar_pbr.gdshader")
+        terrain = read("godot/shaders/eotr_biome_terrain_mobile.gdshader")
         foliage = read("godot/shaders/eotr_foliage_wind.gdshader")
         for biome in ("verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"):
             self.assertIn(f'"{biome}"', importer + factory)
@@ -563,7 +591,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("ultraFineFrequency", factory)
         self.assertIn("normalSlopeScale", factory)
         self.assertIn('private static int NormalizeResolution(int requested)', factory)
-        self.assertIn('SetShaderParameter("use_triplanar", terrainProjection)', importer)
+        self.assertIn('SetShaderParameter("use_triplanar", false)', importer)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(biomeId, "stone", textureResolution)', importer)
+        self.assertIn('EotrProceduralPbrTextureFactory.Get(biomeId, coverFamily, textureResolution)', importer)
+        self.assertIn('SetShaderParameter("world_uv_scale"', importer)
+        self.assertIn("rock_slope_start", terrain)
+        self.assertIn("snow_coverage", terrain)
         self.assertIn("use_triplanar", shader)
         self.assertIn("texture_scale", shader)
         self.assertIn("tri_weights", shader)
@@ -1145,7 +1178,15 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("float weatherLayer = _weatherId switch", audio)
         self.assertIn("FillAmbienceBuffer", audio)
         self.assertIn('SetBusVolume("Ambience"', audio)
-        self.assertIn("audioManager.AvailableCueCount == 34", runner)
+        self.assertIn("audioManager.AvailableCueCount == 45", runner)
+        for cue in (
+            "transform_rift_awakening", "transform_wildheart",
+            "transform_astral", "transform_sovereign",
+            "transform_reveal_rift_awakening", "transform_reveal_wildheart",
+            "transform_reveal_astral", "transform_reveal_sovereign",
+        ):
+            self.assertIn(f'_cueSamples["{cue}"]', audio)
+            self.assertIn(f'audioManager.HasCue("{cue}")', runner)
         self.assertIn('AudioManager.IsSupportedCue("footstep_grass")', runner)
         self.assertIn('AudioManager.IsSupportedCue("footstep_stone")', runner)
         self.assertIn('AudioManager.IsSupportedCue("footstep_wood")', runner)
@@ -1199,13 +1240,23 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn("_npc = GetParent() as NpcDialogueController", routine)
         self.assertIn("_mover.GlobalPosition = next", routine)
         self.assertIn("WorldService.Instance.WorldTimeHours", routine)
-        self.assertIn("NightStartHour", routine)
-        self.assertIn("NightEndHour", routine)
+        self.assertIn("ResolveSchedulePeriod", routine)
+        self.assertIn("hour >= 20f || hour < 5f", routine)
+        self.assertIn("hour >= 5f && hour < 8f", routine)
+        self.assertIn("hour >= 17f", routine)
+        self.assertIn("DawnWaypoints", routine)
+        self.assertIn("EveningWaypoints", routine)
+        self.assertIn("NightWaypoints", routine)
         self.assertIn("_npc.IsDialogueActive", routine)
-        self.assertIn("SetAmbientMovementAnimation", routine)
-        self.assertIn('if (_actorVisual.HasClip(clip))', npc)
+        self.assertIn('_npc.SetAmbientRoutineAnimation(clip)', routine)
+        self.assertIn('"Walk"', routine)
+        self.assertIn("NpcRoutineCatalog.GetAmbientAnimation", routine)
+        self.assertIn('if (!_actorVisual.HasClip(clip))', npc)
         self.assertIn('_actorVisual.Play(clip, restart: false)', npc)
-        self.assertIn("RoutePoint(dayRadius", composer)
+        self.assertIn('_ambientRoutineClip', npc)
+        self.assertIn("NpcRoutineCatalog.TryGet(spec.NpcId", composer)
+        self.assertIn("dawnRoute:", composer)
+        self.assertIn("eveningRoute:", composer)
         self.assertIn("nightRoute:", composer)
         self.assertIn("npc.AddChild(routine)", composer)
         self.assertIn("IsActiveRegion", routine)
@@ -1359,3 +1410,350 @@ class MobileVisualPipelineTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+def test_hero_eye_gaze_is_smoothed_and_manual_blinks_are_tested_on_the_imported_rig():
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "FacialGazeResponse" in driver
+    assert "FacialGazeWeight" in driver
+    assert "MathF.Exp(-FacialGazeResponse" in driver
+    assert "SetLookTarget(null)" in runner
+    assert "gazeFadesOutSmoothly" in runner
+    assert "TriggerBlink(.40f)" in runner
+    assert "manualBlinkMovesBothEyelids" in runner
+    assert "manualBlinkReturnsToRest" in runner
+    assert "hero_manual_cinematic_blink_moves_both_original_eyelids_and_restores_pose" in runner
+
+
+
+def test_hero_hand_ik_uses_separate_high_influence_solver_probe_and_restores_dialogue_weights():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    assert "handIkMotionProbeDrivesBothArms" in runner
+    assert "leftMotionTargetAccepted" in runner and "rightMotionTargetAccepted" in runner
+    assert "SetHandIkTarget(\"left\", leftMotionGoal, .65f)" in runner
+    assert "SetHandIkTarget(\"right\", rightMotionGoal, .65f)" in runner
+    assert "dialogueWeightsRestored" in runner
+    assert "SetHandIkTarget(\"left\", leftHandGoal, .10f)" in runner
+    assert "SetHandIkTarget(\"right\", rightHandGoal, .24f)" in runner
+    assert "UpdateHandIkPoles();" in driver
+
+
+
+
+def test_hero_hand_ik_motion_probe_freezes_animation_tree_and_reads_processed_pose():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "handIkProbeTree.Active = false" in runner
+    assert "SkeletonModifier3D.SignalName.ModificationProcessed, leftMotionCallback" in runner
+    assert "SkeletonModifier3D.SignalName.ModificationProcessed, rightMotionCallback" in runner
+    assert "leftMotionModifierProcessed && rightMotionModifierProcessed" in runner
+    assert "handIkProbeTree.Active = previousAnimationTreeActive" in runner
+
+
+
+def test_hand_ik_poles_use_cached_bind_pose_bend_not_the_modified_elbow():
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    setup_start = driver.index("private void SetupHandPlacementIK")
+    setup_end = driver.index("private void CacheFacialEyeRig", setup_start)
+    update_start = driver.index("private void UpdateHandIkPoles")
+    update_end = driver.index("private void SetupFootPlacementIK", update_start)
+    setup = driver[setup_start:setup_end]
+    update = driver[update_start:update_end]
+    assert "_handIkRestBendDirections[side]" in setup
+    assert "_handIkElbowAxisFractions[side]" in setup
+    assert "elbowPose.Origin - projectedRestElbow" in setup
+    assert "_handIkRestBendDirections.TryGetValue" in update
+    assert "_handIkElbowAxisFractions.TryGetValue" in update
+    assert "GetBoneGlobalPose(elbowIndex)" not in update
+    assert "feeds the solver's own" in update
+
+
+
+def test_four_hero_forms_share_distinct_biome_pbr_palettes_across_import_cloth_cinematics_and_combat():
+    profiles = read("godot/Scripts/Actors/HeroPresentationProfiles.cs")
+    importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+    shader = read("godot/shaders/eotr_character_pbr_mobile.gdshader")
+    cloth = read("godot/Scripts/Actors/HeroVisualDetailLayer.cs")
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    cinematic = read("godot/Scripts/Actors/TransformationCinematicDirector.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    for form in (
+        "rift_awakening", "wildheart_ascension",
+        "astral_ascendant", "rift_sovereign",
+    ):
+        assert f'"{form}"' in profiles
+    for biome in ("verdant_reach", "ember_scar", "frostveil", "hollow_citadel"):
+        assert f'"{biome}"' in profiles
+
+    assert "HeroPresentationProfiles.Get(formId)" in profiles
+    assert "ResolveWeaponTrailColor(string? formId, string? weaponStyle)" in profiles
+    assert "ApplyOriginalCharacterMaterials(scene, sourceForm)" in importer
+    assert "Get(textureBiome, textureFamily, 512)" in importer
+    assert 'SetShaderParameter("form_tint"' in importer
+    assert 'SetShaderParameter("form_accent_color"' in importer
+    assert 'SetMeta("eotr_hero_form_id"' in importer
+    assert "uniform vec4 form_tint" in shader
+    assert "uniform vec4 form_accent_color" in shader
+    assert "HeroPresentationProfiles.Get(form)" in cloth
+    assert "HeroPresentationProfiles.ResolveWeaponTrailColor(formId, weaponStyle)" in profiles
+    assert "ResolveWeaponTrailColor(style, _activeHeroFormId)" in driver
+    assert "HeroPresentationProfiles.Get(formId)" in cinematic
+    assert "identity.PrimaryAccent" in cinematic
+    assert "identity.SecondaryAccent" in cinematic
+    assert "rootProfileMatches" in runner
+    assert "allSurfacesMatch" in runner
+
+
+def test_live_weather_drives_mobile_terrain_pbr_foliage_and_water_materials_without_global_forward_plus_effects():
+    atmosphere = read("godot/Scripts/World/WorldAtmosphere.cs")
+    importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+    triplanar = read("godot/shaders/eotr_triplanar_pbr.gdshader")
+    terrain = read("godot/shaders/eotr_biome_terrain_mobile.gdshader")
+    foliage = read("godot/shaders/eotr_foliage_wind.gdshader")
+    water = read("godot/shaders/eotr_water.gdshader")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    for shader in (
+        "eotr_biome_terrain_mobile.gdshader",
+        "eotr_triplanar_pbr.gdshader",
+        "eotr_foliage_wind.gdshader",
+        "eotr_water.gdshader",
+    ):
+        assert shader in atmosphere
+    assert "ResolveWeatherMaterialFamily" in atmosphere
+    assert "GetSurfaceOverrideMaterial(surface)" in atmosphere
+    for material_group in ("world_water", "world_pbr_surfaces"):
+        assert f'AddToGroup("{material_group}"' in importer
+    assert "builder.EnvironmentReady" in atmosphere
+    assert "!IsActiveRegion" in atmosphere
+    assert "_weatherMaterialsCached" in atmosphere
+    assert "_weatherMaterials" in atmosphere
+    assert "Persistent node groups are an optional diagnostic" in atmosphere
+    assert "classify the actual ShaderMaterial resource" in atmosphere
+    assert "_weatherMaterialUpdateRemaining = .14d" in atmosphere
+    assert "_weatherMaterialRescanRemaining = 1.25d" in atmosphere
+    assert "SmoothWeatherSurfaceState" in atmosphere
+    assert "ResolveWeatherSurfaceState" in atmosphere
+
+    for shader in (triplanar, terrain, foliage):
+        for parameter in ("weather_wetness", "weather_snow_coverage", "weather_ash_coverage"):
+            assert parameter in shader
+    assert "weather_disturbance" in water
+    assert "disturbance * 0.62" in water
+    assert "stormFoam" in water
+
+    assert "rain_snow_ash_and_rift_storm_drive_distinct_smoothed_mobile_surface_states" in runner
+    assert "all_five_authored_region_scenes_bake_and_register_queryable_navigation_surfaces" in runner
+
+
+def test_four_imported_hero_scenes_must_expose_their_actual_form_material_profile():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+
+    assert "private bool TestGeneratedHeroScene(string resourcePath)" in runner
+    assert "packed.Instantiate<Node3D>()" in runner
+    assert "eotr_hero_form_id" in runner
+    assert "eotr_hero_pbr_biome" in runner
+    assert "eotr_hero_material_surface_count" in runner
+    assert "form_accent_color" in runner
+    assert "profiledSurfaces > 0" in runner
+    assert "allSurfacesMatch && rootProfileMatches" in runner
+    assert "eotr_hero_material_profile_version" in importer
+
+
+
+def test_melee_ability_and_projectile_impacts_follow_the_active_hero_transformation_palette():
+    impact = read("godot/Scripts/Systems/CombatImpactFeedback.cs")
+    combat = read("godot/Scripts/Systems/CombatController.cs")
+    projectile = read("godot/Scripts/Actors/EnergyProjectile.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "HeroPresentationProfiles.ResolveWeaponTrailColor(identity.FormId, weaponStyle)" in impact
+    assert "identity.PrimaryAccent" in impact
+    assert "formKey" in impact
+    assert 'SetMeta("eotr_impact_form_id"' in impact
+    assert "formId: _owner.ActiveHeroFormId" in combat
+    assert "impactFormId: _owner.ActiveHeroFormId" in combat
+    assert "ResolveProjectileColor" in projectile
+    assert "ResolveProjectileMaterial" in projectile
+    assert "VisualMaterialCache" in projectile
+    assert "_visual.MaterialOverride = ResolveProjectileMaterial(" in projectile
+    assert "impactStyle: \"spear\", impactFormId: \"astral_ascendant\"" in runner
+    assert "impactStyle: \"greatsword\", impactFormId: \"wildheart_ascension\"" in runner
+    assert "reusedPaletteReassigned" in runner
+    assert "source: _owner" in combat
+    assert "telegraphAccent" in combat
+    assert "formIdentity.SecondaryAccent" in combat
+    assert "player_projectile_materials_follow_form_identity_and_hostile_projectiles_keep_enemy_palette" in runner
+    assert "public string ActiveHeroFormId" in read("godot/Scripts/Actors/PlayerCharacter.cs")
+    assert "private string _impactFormId" in projectile
+    assert "formId: _impactFormId" in projectile
+    assert "weapon_impact_flash_ring_and_sparks_use_the_active_transformation_palette" in runner
+    assert 'formId: "astral_ascendant"' in runner
+
+
+
+def test_enemy_damage_numbers_reuse_the_attacking_hero_form_palette_with_critical_gold_preserved():
+    enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+    player = read("godot/Scripts/Actors/PlayerCharacter.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "ResolveDamageNumberColor(bool critical, string formId = \"\")" in enemy
+    assert "damage.Source is PlayerCharacter attacker ? attacker.ActiveHeroFormId : \"\"" in enemy
+    assert "HeroPresentationProfiles.Get(formId)" in enemy
+    assert "identity.PrimaryAccent.Lightened(.18f)" in enemy
+    assert "damage_numbers_follow_the_active_hero_palette_while_critical_numbers_stay_gold" in runner
+    assert "public string ActiveHeroFormId" in player
+
+
+
+def test_npc_dialogue_portrait_panel_and_speaker_name_follow_current_region_palette():
+    dialogue = read("godot/Scripts/World/NpcDialogueController.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "ResolveDialogueRegionAccent(string regionId)" in dialogue
+    assert "RegionalLightingCatalog.Get(regionId).TwilightSunColor" in dialogue
+    assert 'SetMeta("eotr_dialogue_region_id", dialogueRegionId)' in dialogue
+    assert 'SetMeta("eotr_dialogue_region_accent", regionAccent.ToHtml())' in dialogue
+    assert "regionAccent.R, regionAccent.G, regionAccent.B, .95f" in dialogue
+    assert '"font_color", regionAccent.Lightened(.18f)' in dialogue
+    assert "portraitAccent.R, portraitAccent.G, portraitAccent.B, .88f" in dialogue
+    assert "npc_dialogue_panel_portrait_and_speaker_accents_follow_all_five_regions" in runner
+
+def test_all_five_biomes_stream_distinct_understory_detail_batches_with_mobile_budgeting():
+    foliage = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "BuildUnderstoryDetailMesh(_regionId)" in foliage
+    assert "BiomeUnderstoryDetails" in foliage
+    assert "GetUnderstoryDetailBudget(string regionId, string preset, int distance)" in foliage
+    assert "GetUnderstoryColor(string regionId)" in foliage
+    assert "Understory = understory.ToArray()" in foliage
+    assert "UnderstoryCount = result.Understory.Length" in foliage
+    assert "frostveil" in foliage and "drowned_mire" in foliage
+    assert "hollow_citadel" in foliage and "ember_scar" in foliage
+    assert "ActiveUnderstoryInstanceCount" in runner
+    assert "GetUnderstoryDetailBudget(region, \"medium\", 0) > 0" in runner
+    assert "Distinct(StringComparer.OrdinalIgnoreCase).Count() == 5" in runner
+
+
+def test_new_game_opening_cinematic_has_a_timed_mobile_rift_tear_and_runtime_acceptance():
+    cinematic = read("godot/Scripts/UI/OpeningCinematic.cs")
+    shader = read("godot/shaders/eotr_rift_portal.gdshader")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "res://shaders/eotr_rift_portal.gdshader" in cinematic
+    assert "CinematicRiftPortal" in cinematic
+    assert "CinematicRiftOuterRim" in cinematic
+    assert "CinematicRiftPulseLight" in cinematic
+    assert "UpdateRiftRevealPresentation" in cinematic
+    assert 'SetShaderParameter("portal_intensity", intensity)' in cinematic
+    assert "portalMaterial?.Shader?.ResourcePath" in runner
+    assert "new_game_opening_cinematic_loads_original_hero_and_world_with_an_animated_rift_reveal_stage" in runner
+    for parameter in ("vortex_speed", "swirl_scale", "distortion_strength"):
+        assert parameter in shader
+
+def test_regional_understory_visual_layer_and_opening_cinematic_rift_stage_are_wired_and_runtime_checked():
+    foliage = read("godot/Scripts/World/RegionalFoliageStreamer.cs")
+    opening = read("godot/Scripts/UI/OpeningCinematic.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    portal_shader = read("godot/shaders/eotr_rift_portal.gdshader")
+
+    assert "BuildUnderstoryDetailMesh(_regionId)" in foliage
+    assert "BiomeUnderstoryDetails" in foliage
+    assert "GetUnderstoryDetailBudget" in foliage
+    assert "Understory = understory.ToArray()" in foliage
+    assert "UnderstoryCount = result.Understory.Length" in foliage
+    assert "new Color(.52f, .78f, .88f)" in foliage
+    assert "new Color(.18f, .47f, .22f)" in foliage
+    assert "new Color(.36f, .20f, .52f)" in foliage
+    assert "new Color(.52f, .27f, .085f)" in foliage
+    assert "ActiveUnderstoryInstanceCount" in runner
+    assert "GetUnderstoryDetailBudget(region, \"medium\", 0) > 0" in runner
+
+    assert "AddCinematicRift(worldRoot)" in opening
+    assert "CinematicRiftPortal" in opening
+    assert "CinematicRiftOuterRim" in opening
+    assert "CinematicRiftPulseLight" in opening
+    assert "UpdateRiftRevealPresentation" in opening
+    assert 'SetShaderParameter("portal_intensity", intensity)' in opening
+    assert "new_game_opening_cinematic_loads_original_hero_and_world_with_an_animated_rift_reveal_stage" in runner
+    assert "portalMaterial?.Shader?.ResourcePath" in runner
+    assert "float energy = 0.22 + spiral * 0.46" in portal_shader
+
+def test_broadleaf_canopies_use_layered_leaf_cards_and_tapered_branches_instead_of_sphere_blobs():
+    canopy = read("godot/Scripts/World/RegionalCanopyStreamer.cs")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "BuildBroadleafCanopyMesh()" in canopy
+    assert "EOTR_Instanced_Broadleaf_LeafCluster" in canopy
+    assert "AddCanopyTriangle" in canopy
+    assert "TopRadius = .035f" in canopy
+    assert "BottomRadius = .105f" in canopy
+    assert "_broadleafMesh = new SphereMesh" not in canopy
+    assert "ValidateLayeredBroadleafCanopyMesh()" in canopy
+    assert "ValidateLayeredBroadleafCanopyMesh()" in runner
+
+def test_hero_forms_gain_articulated_layered_armour_from_the_original_imported_mobile_pbr_materials():
+    detail = read("godot/Scripts/Actors/HeroVisualDetailLayer.cs")
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    shader = read("godot/shaders/eotr_character_pbr_mobile.gdshader")
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+
+    assert "Node3D originalModel" in detail
+    assert "FindImportedCharacterMaterial(originalModel, \"Armour\")" in detail
+    assert "CreateLayeredArmourMaterial(importedArmour, identity, form)" in detail
+    assert "imported.Duplicate()" in detail
+    assert "detail_normal_strength" not in detail
+    assert "eotr_aaa_armor_layer" in detail
+    assert "eotr_aaa_armor_piece_count" in detail
+    assert "eotr_aaa_armor_form" in detail
+    for piece in ("Chest", "Hips", "Shoulder_L", "Shoulder_R",
+                  "Forearm_L", "Forearm_R", "Thigh_L", "Thigh_R",
+                  "Greave_L", "Greave_R", "Crest"):
+        assert f'"{piece}"' in detail
+    assert "AddDiamondGem(surface" in detail
+    assert "private static void AddDiamondGem(" in detail
+    assert "SurfaceTool" in detail
+    assert "vertex_tint_strength" in shader
+    assert "vertex_emission_strength" in shader
+    assert "COLOR.rgb" in shader and "COLOR.a" in shader
+    assert "VisualArmorPieceCount" in driver
+    assert "everyFormHasItsOwnLayeredPbrArmour" in runner
+    assert "hasLayeredPbrArmour" in runner
+    assert "hero_armor_detail" in runner
+
+
+def test_hero_armor_detail_meshes_follow_the_original_skeleton_for_combat_and_cinematics():
+    detail = read("godot/Scripts/Actors/HeroVisualDetailLayer.cs")
+    driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+    cinematic = read("godot/Scripts/Actors/TransformationCinematicDirector.cs")
+    opening = read("godot/Scripts/UI/OpeningCinematic.cs")
+    dialogue = read("godot/Scripts/World/NpcDialogueController.cs")
+
+    assert 'CreateAttachment(skeleton, "Chest"' in detail
+    assert 'CreateAttachment(skeleton, "Hips"' in detail
+    assert '("LeftLowerArm", "Forearm_L", -1)' in detail
+    assert '("RightLowerArm", "Forearm_R", 1)' in detail
+    assert '("LeftLowerLeg", "Greave_L", -1)' in detail
+    assert '("RightLowerLeg", "Greave_R", 1)' in detail
+    assert "boundSkeleton, originalModel.Name.ToString(), originalModel" in driver
+    assert "HeroAnimationDriver" in cinematic
+    assert "HeroAnimationDriver" in opening
+    # Dialogue keeps the original player actor in the scene; the same skeleton-bound
+    # visual layer remains present while the separate original NPC portrait is shown.
+    assert "HasOriginalActorVisual" in dialogue
+
+    def test_campaign_ending_audio_has_three_original_route_scores_and_cues(self):
+        audio = read("godot/Scripts/Systems/AudioManager.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for cue in ("ending_restoration", "ending_balance", "ending_containment"):
+            self.assertIn(f'HasCue("{cue}")', runner)
+            self.assertIn(f'IsSupportedCue("{cue}")', runner)
+            self.assertIn(f'_cueSamples["{cue}"]', audio)
+        self.assertIn("EndingTempo = [76, 82, 88]", audio)
+        self.assertIn("ScoreState.Ending => EndingTempo[GetEndingRouteIndex(_endingRoute)]", audio)
+

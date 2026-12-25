@@ -131,42 +131,32 @@ public static class RegionPopulationComposer
             if (!npc.HasOriginalActorVisual)
                 return Fail($"NPC '{spec.NpcId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
 
-            // Each villager receives a small authored patrol around their actual
-            // village/camp position, plus a compact night route near their home.
-            // A stable ID-derived phase prevents all NPCs following the same path.
-            float routePhase = (float)(spec.NpcId.Sum(character => (int)character) % 360) *
-                Mathf.Pi / 180f;
-            const float dayRadius = 1.55f;
-            const float nightRadius = .22f;
+            if (!NpcRoutineCatalog.TryGet(spec.NpcId, out NpcRoutineProfile? routineProfile) ||
+                routineProfile is null)
+                return Fail($"Missing authored four-period routine for NPC '{spec.NpcId}'.",
+                    created, out summary, out failure);
+
             Vector3 home = npc.GlobalPosition;
-            Vector3 RoutePoint(float radius, float angle) =>
-                home + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+            IEnumerable<Vector3> WorldRoute(IEnumerable<Vector3> offsets) =>
+                offsets.Select(offset => home + offset);
 
             var routine = new AmbientVillagerWanderBehaviour
             {
                 Name = "AmbientRoutine_" + spec.NpcId.Replace('.', '_'),
-                MoveSpeed = spec.NpcId.Contains("nabil", StringComparison.Ordinal) ? .46f : .58f,
-                TurnSpeedDegrees = 250f,
-                PauseAtWaypointSeconds = 1.15f,
-                ArrivalDistance = .24f,
-                NightStartHour = 20f,
-                NightEndHour = 6f
+                MoveSpeed = routineProfile.MoveSpeed,
+                TurnSpeedDegrees = routineProfile.TurnSpeedDegrees,
+                PauseAtWaypointSeconds = routineProfile.PauseAtWaypointSeconds,
+                ArrivalDistance = .22f
             };
             npc.AddChild(routine);
             routine.Configure(
-                [
-                    RoutePoint(dayRadius, routePhase),
-                    RoutePoint(dayRadius, routePhase + Mathf.Tau / 3f),
-                    RoutePoint(dayRadius, routePhase + Mathf.Tau * 2f / 3f)
-                ],
-                speed: routine.MoveSpeed,
-                rotationSpeed: 250f,
-                pauseSeconds: 1.15f,
-                nightRoute:
-                [
-                    RoutePoint(nightRadius, routePhase),
-                    RoutePoint(nightRadius, routePhase + Mathf.Pi)
-                ]);
+                WorldRoute(routineProfile.DayOffsets),
+                speed: routineProfile.MoveSpeed,
+                rotationSpeed: routineProfile.TurnSpeedDegrees,
+                pauseSeconds: routineProfile.PauseAtWaypointSeconds,
+                nightRoute: WorldRoute(routineProfile.NightOffsets),
+                eveningRoute: WorldRoute(routineProfile.EveningOffsets),
+                dawnRoute: WorldRoute(routineProfile.DawnOffsets));
             npcCount++;
         }
 
@@ -203,6 +193,34 @@ public static class RegionPopulationComposer
             created.Add(merchant);
             if (!merchant.HasOriginalActorVisual)
                 return Fail($"Shopkeeper '{spec.MerchantId}' lost its original visual while entering the scene tree.", created, out summary, out failure);
+
+            if (!MerchantRoutineCatalog.TryGet(spec.MerchantId, out MerchantRoutineProfile? merchantRoutineProfile) ||
+                merchantRoutineProfile is null ||
+                !string.Equals(merchantRoutineProfile.RoleId, spec.RoleId, StringComparison.Ordinal))
+                return Fail($"Missing authored four-period merchant routine for '{spec.MerchantId}'.",
+                    created, out summary, out failure);
+
+            var merchantRoutine = new AmbientMerchantRoutineBehaviour
+            {
+                Name = "MerchantRoutine_" + spec.MerchantId.Replace('.', '_')
+            };
+            merchantRoutine.Configure(merchantRoutineProfile);
+            merchant.AddChild(merchantRoutine);
+
+            // Keep the merchant's shop readable on mobile without dynamic shadows.
+            // The low-energy fill is local to the authored shop/workshop position;
+            // the interior's cached static light texture remains the primary fill.
+            var merchantInteriorFill = new OmniLight3D
+            {
+                Name = "ShopkeeperInteriorFillLight_" + spec.MerchantId.Replace('.', '_'),
+                Position = merchant.Position + new Vector3(0f, 2.65f, 0f),
+                LightColor = ResolveMerchantInteriorLightColor(region.Id),
+                LightEnergy = .32f,
+                OmniRange = 4.75f,
+                ShadowEnabled = false
+            };
+            regionRoot.AddChild(merchantInteriorFill);
+            created.Add(merchantInteriorFill);
             shopkeeperCount++;
         }
 
@@ -211,6 +229,16 @@ public static class RegionPopulationComposer
             $"{enemyCount} enemies, {bossCount} active boss, {npcCount} NPCs, {shopkeeperCount} shopkeepers.");
         return true;
     }
+
+    private static Color ResolveMerchantInteriorLightColor(string regionId) =>
+        GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "ember_scar" => new Color(1f, .48f, .24f),
+            "frostveil" => new Color(.58f, .79f, 1f),
+            "drowned_mire" => new Color(.48f, .92f, .78f),
+            "hollow_citadel" => new Color(.78f, .56f, 1f),
+            _ => new Color(1f, .78f, .48f)
+        };
 
     private static Vector3 ResolveNpcGroundPosition(Node3D regionRoot, Vector3 requested)
     {

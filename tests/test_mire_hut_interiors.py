@@ -110,7 +110,10 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         end = self.post_import.index("mesh.Visible = false;", start)
         collision_builder = self.post_import[start:end]
         self.assertIn("mesh.Owner = root", collision_builder)
-        self.assertIn("mesh.AddChild(body)", collision_builder)
+        self.assertIn("root.AddChild(body)", collision_builder)
+        self.assertNotIn("mesh.AddChild(body)", collision_builder)
+        self.assertIn("GetTransformRelativeToRoot(mesh, root)", collision_builder)
+        self.assertIn('body.SetMeta("eotr_navigation_collision_source", true)', collision_builder)
         self.assertIn("body.Owner = root", collision_builder)
         self.assertIn("body.AddChild(shape)", collision_builder)
         self.assertIn("shape.Owner = root", collision_builder)
@@ -198,6 +201,25 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("source_master_was_modified\":False", self.generator)
         self.assertIn("if len(spatial_chunks) != 64:", self.generator)
         self.assertIn("if len(records) != 80:", self.generator)
+
+
+    def test_expanded_region_landmark_occluders_follow_only_authored_solid_surfaces(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        blender = read("Tools/Blender/generate_aaa_region_expansions.py")
+        self.assertIn("CreateRegionalLandmarkOcclusion();", world_builder)
+        self.assertIn("BuildRegionalLandmarkOccluder(string regionId)", world_builder)
+        for authored_surface in (
+            "Ember_Ashwatch_Roof",
+            "Ember_ObsidianMine_DarkEntrance",
+            "Frostveil_WindwardMonastery_Roof",
+            "Frostveil_WindwardMonastery_Door",
+            "Citadel_OuterOssuary_SealDoor",
+        ):
+            self.assertIn(authored_surface, blender)
+        for region_id in ("ember_scar", "frostveil", "hollow_citadel"):
+            self.assertIn(f'"{region_id}"', world_builder)
+        self.assertIn("walking approaches remain uncovered", world_builder)
+        self.assertIn("ValidateRegionalLandmarkOccluder", world_builder)
 
 
 if __name__ == "__main__":

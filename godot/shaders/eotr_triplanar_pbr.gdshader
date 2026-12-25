@@ -20,6 +20,9 @@ uniform bool use_normal_texture = false;
 uniform bool use_triplanar = false;
 uniform float texture_scale : hint_range(0.02, 4.0, 0.01) = 0.65;
 uniform float detail_normal_strength : hint_range(0.0, 0.5, 0.01) = 0.16;
+uniform float weather_wetness : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float weather_snow_coverage : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float weather_ash_coverage : hint_range(0.0, 1.0, 0.01) = 0.0;
 
 varying vec3 world_position;
 
@@ -87,14 +90,27 @@ void fragment() {
 
     float procedural_albedo = 0.91 + broad_detail * detail_strength +
         (fine_detail - 0.5) * detail_strength * 0.34;
-    ALBEDO = base_color.rgb * sampled_albedo.rgb * procedural_albedo;
+    vec3 authored_surface = base_color.rgb * sampled_albedo.rgb * procedural_albedo;
+    float top_surface = smoothstep(-0.15, 0.78, geometric_normal.y);
+    float wetness = clamp(weather_wetness, 0.0, 1.0) * (0.74 + fine_detail * 0.26);
+    float snow_mask = clamp(weather_snow_coverage, 0.0, 1.0) * top_surface *
+        smoothstep(0.18, 0.76, broad_detail);
+    float ash_mask = clamp(weather_ash_coverage, 0.0, 1.0) *
+        (0.78 + broad_detail * 0.22);
+    authored_surface *= 1.0 - wetness * 0.12;
+    authored_surface = mix(authored_surface, vec3(0.72, 0.79, 0.88), snow_mask * 0.88);
+    authored_surface = mix(authored_surface, vec3(0.22, 0.205, 0.19), ash_mask * 0.78);
+    ALBEDO = authored_surface;
 
     float map_ao = use_orm_texture ? sampled_orm.r : 1.0;
     float map_roughness = use_orm_texture ? sampled_orm.g : surface_roughness;
     float map_metallic = use_orm_texture ? sampled_orm.b : surface_metallic;
 
     METALLIC = clamp(map_metallic, 0.0, 1.0);
-    ROUGHNESS = clamp(map_roughness + (fine_detail - 0.5) * detail_strength * 0.28, 0.05, 1.0);
+    float weatherRoughness = mix(map_roughness, min(map_roughness, 0.20), wetness);
+    weatherRoughness = mix(weatherRoughness, 0.88, snow_mask * 0.75);
+    weatherRoughness = mix(weatherRoughness, 0.94, ash_mask * 0.5);
+    ROUGHNESS = clamp(weatherRoughness + (fine_detail - 0.5) * detail_strength * 0.28, 0.05, 1.0);
     AO = clamp(map_ao * (1.0 - (1.0 - broad_detail) * ao_strength * 0.22), 0.55, 1.0);
     AO_LIGHT_AFFECT = 0.58;
 

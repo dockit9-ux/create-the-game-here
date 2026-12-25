@@ -1,0 +1,205 @@
+name: Godot Additive Actor Facial and Armor Art
+
+on:
+  push:
+    branches:
+      - feature/aaa-full-production-acceptance
+    paths:
+      - "Tools/Blender/generate_actor_expansions_aaa.py"
+      - "Tools/Blender/sync_godot_actor_expansions.py"
+      - ".github/workflows/blender-actor-expansion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eotr-godot-actor-art-safe-sync-v2
+  cancel-in-progress: false
+
+jobs:
+  regenerate-godot-actors:
+    name: Regenerate 33 detailed Godot actor derivatives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the active production branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Record immutable Unity and Blender source hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Tools/Blender/Generated/Source/EOTR_Art_Source.blend
+          test -s Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
+          {
+            sha256sum \
+              Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+              Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
+            find Assets/EchoesOfTheRift/Art/Generated/Actors \
+              -type f -name '*.fbx' -print0 | sort -z | xargs -0 sha256sum
+          } > "$RUNNER_TEMP/eotr-protected-art.sha256"
+          test "$(grep -c 'EOTR_Enemy_' "$RUNNER_TEMP/eotr-protected-art.sha256")" -eq 10
+          test "$(grep -c 'EOTR_Boss_' "$RUNNER_TEMP/eotr-protected-art.sha256")" -eq 5
+
+      - name: Restore the official Blender 5.2.5 LTS archive cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/eotr-blender/blender-5.2.5-linux-x64.tar.xz
+          key: eotr-blender-5.2.5-linux-x64-archive
+
+      - name: Download and verify official Blender 5.2.5 LTS
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="5.2.5"
+          ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
+          WORK="$RUNNER_TEMP/eotr-blender"
+          mkdir -p "$WORK"
+
+          if [ ! -s "$WORK/$ARCHIVE" ]; then
+            DOWNLOADED=false
+            for BASE in \
+              "https://mirror.blender.org/release/Blender5.2" \
+              "https://download.blender.org/release/Blender5.2"; do
+              rm -f "$WORK/$ARCHIVE"
+              if curl --fail --location --retry 3 --retry-delay 2 \
+                  "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"; then
+                DOWNLOADED=true
+                break
+              fi
+            done
+            test "$DOWNLOADED" = "true"
+          fi
+
+          CHECKSUM_DOWNLOADED=false
+          for BASE in \
+            "https://mirror.blender.org/release/Blender5.2" \
+            "https://download.blender.org/release/Blender5.2"; do
+            rm -f "$WORK/blender-$VERSION.sha256"
+            if curl --fail --location --retry 3 --retry-delay 2 \
+                "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"; then
+              CHECKSUM_DOWNLOADED=true
+              break
+            fi
+          done
+          test "$CHECKSUM_DOWNLOADED" = "true"
+          grep -F "$ARCHIVE" "$WORK/blender-$VERSION.sha256" \
+            | head -n 1 > "$WORK/selected.sha256"
+          test -s "$WORK/selected.sha256"
+          (cd "$WORK" && sha256sum --check selected.sha256)
+
+          tar -xf "$WORK/$ARCHIVE" -C "$WORK"
+          BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
+          test -x "$BLENDER_BIN"
+          "$BLENDER_BIN" --version | head -n 1 | grep -F "Blender $VERSION"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+
+      - name: Syntax-check the additive actor and sync tools
+        run: |
+          set -euo pipefail
+          python3 -m py_compile \
+            Tools/Blender/generate_actor_expansions_aaa.py \
+            Tools/Blender/sync_godot_actor_expansions.py
+
+      - name: Generate detailed actor FBXs from the preserved regional Blender source
+        shell: bash
+        run: |
+          set -euo pipefail
+          BATCH="$RUNNER_TEMP/eotr-actor-batch"
+          mkdir -p "$BATCH"
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            --python-exit-code 1 \
+            --python Tools/Blender/generate_actor_expansions_aaa.py -- \
+            --output-dir "$BATCH" \
+            --source-dir Tools/Blender/Generated/Source
+          test -s "$BATCH/EOTR_Actor_Expansion_Manifest.json"
+
+      - name: Install and hash-check Godot-only actor derivatives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 Tools/Blender/sync_godot_actor_expansions.py \
+            --root "$GITHUB_WORKSPACE" \
+            --batch-dir "$RUNNER_TEMP/eotr-actor-batch"
+
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path(".")
+          manifest = json.loads(
+              (root / "godot/art/EOTR_Godot_Actor_Expansion_Manifest.json").read_text()
+          )
+          assert manifest["actor_count"] == 33, manifest["actor_count"]
+          assert manifest["counts"] == {
+              "enemy": 10, "boss": 5, "npc": 13, "merchant": 5
+          }, manifest["counts"]
+          required_bones = set(manifest["required_facial_bones"])
+          required_clips = set(manifest["required_facial_clips"])
+          minimum_details = {"enemy": 35, "boss": 48, "npc": 30, "merchant": 30}
+          for actor in manifest["actors"]:
+              minimum = minimum_details[actor["family"]]
+              assert actor["artistic_detail_count"] >= minimum, actor
+              assert actor["artistic_finish_version"] >= 2, actor
+              path = root / actor["godot_path"]
+              assert path.is_file() and path.stat().st_size > 4096, path
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == actor["godot_sha256"]
+              assert required_bones <= set(actor["facial_bones"]), actor["id"]
+              assert required_clips <= set(actor["clips"]), actor["id"]
+              if actor["family"] in {"npc", "merchant"}:
+                  assert "Talk" in actor["clips"], actor["id"]
+          print("PASS: all 33 Godot actor derivatives have facial rigs and expression clips.")
+          PY
+
+      - name: Prove the original Unity FBXs and Blender master sources are unchanged
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check "$RUNNER_TEMP/eotr-protected-art.sha256"
+          git diff --exit-code -- \
+            Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            Assets/EchoesOfTheRift/Art/Generated/Actors
+
+      - name: Commit only the regenerated Godot art and derivative metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            godot/art/enemies \
+            godot/art/bosses \
+            godot/art/npcs \
+            godot/art/merchants \
+            godot/art/EOTR_Godot_Actor_Expansion_Manifest.json \
+            godot/art/EOTR_Actor_Expansion_Source_Manifest.json \
+            godot/art/source/EOTR_Actor_Expansion_Source.blend \
+            godot/metadata/GODOT_ASSET_TRANSFER.json \
+            Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend
+          if git diff --cached --quiet; then
+            echo "Actor art derivatives are already current."
+            exit 0
+          fi
+          git commit -m "art: regenerate detailed Godot actors with facial rigs and expressions"
+          # A long Blender batch can finish after other production commits have
+          # landed. Rebase only this generated-art commit onto the current branch;
+          # never force-push or overwrite newer gameplay/source work.
+          PUSHED=false
+          for attempt in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME"
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              PUSHED=true
+              break
+            fi
+            echo "The branch advanced during push attempt $attempt; rebasing this additive art commit again."
+            sleep 2
+          done
+          test "$PUSHED" = "true"

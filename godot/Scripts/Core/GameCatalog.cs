@@ -120,10 +120,15 @@ public sealed record WeaponDefinition(string Id, string NameAr, string NameEn, s
     public static WeaponDefinition CreateSafe(
         string id, string nameAr, string nameEn, string category,
         float lightDamage, float heavyDamage, float attackRadius,
-        float attackReach, float energyPerHit, int unlockCost, int upgradeCostBase)
+        float attackReach, float energyPerHit, int unlockCost, int upgradeCostBase,
+        float lightWindupSeconds = .12f, float heavyWindupSeconds = .28f,
+        float lightActiveDuration = .13f, float heavyActiveDuration = .18f,
+        float lightRecoverySeconds = .34f, float heavyRecoverySeconds = .62f)
     {
         static float Safe(float value, float fallback, float minimum) =>
             float.IsFinite(value) ? Math.Max(minimum, value) : fallback;
+        static float ClampFinite(float value, float fallback, float minimum, float maximum) =>
+            float.IsFinite(value) ? Mathf.Clamp(value, minimum, maximum) : fallback;
 
         return new WeaponDefinition(
             string.IsNullOrWhiteSpace(id) ? "weapon.invalid" : id.Trim(),
@@ -134,7 +139,12 @@ public sealed record WeaponDefinition(string Id, string NameAr, string NameEn, s
             Safe(attackRadius, .2f, .2f),
             Safe(attackReach, .1f, .1f),
             Safe(energyPerHit, 0f, 0f),
-            .18f, .34f, .16f, .24f, .28f, .46f,
+            ClampFinite(lightWindupSeconds, .12f, 0f, 2f),
+            ClampFinite(heavyWindupSeconds, .28f, 0f, 2f),
+            ClampFinite(lightActiveDuration, .13f, .02f, .75f),
+            ClampFinite(heavyActiveDuration, .18f, .02f, .75f),
+            ClampFinite(lightRecoverySeconds, .34f, 0f, 5f),
+            ClampFinite(heavyRecoverySeconds, .62f, 0f, 5f),
             Math.Max(0, unlockCost),
             Math.Max(1, upgradeCostBase));
     }

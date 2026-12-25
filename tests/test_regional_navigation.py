@@ -26,7 +26,24 @@ class RegionalNavigationTests(unittest.TestCase):
 
     def test_navigation_bakes_only_mobile_static_collision_geometry_asynchronously(self):
         self.assertIn("NavigationRegion3D", self.builder)
-        self.assertIn("BakeNavigationMesh(onThread: true)", self.builder)
+        self.assertIn("Callable.From(StartBakeAfterTreeReady).CallDeferred()", self.builder)
+        self.assertIn("private void StartBakeAfterTreeReady()", self.builder)
+        self.assertIn("!_navigationRegion.IsInsideTree()", self.builder)
+        self.assertIn("!_geometryRoot.IsInsideTree()", self.builder)
+        self.assertIn("NavigationMeshSourceGeometryData3D", self.builder)
+        self.assertIn("AppendStaticCollisionGeometry(", self.builder)
+        self.assertIn("collision.Shape is ConcavePolygonShape3D concave", self.builder)
+        self.assertIn("_sourceGeometryData!.AddFaces(faces, nodeToRegion)", self.builder)
+        self.assertIn("Vector3[] collisionFaces = collisionMesh.GetFaces()", self.builder)
+        self.assertIn("_sourceGeometryData!.AddFaces(collisionFaces, nodeToRegion)", self.builder)
+        self.assertNotIn("_sourceGeometryData!.AddMesh(collisionMesh, nodeToRegion)", self.builder)
+        self.assertIn("NavigationServer3D.BakeFromSourceGeometryDataAsync(", self.builder)
+        self.assertIn("Callable.From(OnBakeFinished)", self.builder)
+        self.assertIn("TryGetTransformFromAncestor(", self.builder)
+        self.assertIn("AffineInverse()", self.builder)
+        self.assertNotIn("NavigationServer3D.ParseSourceGeometryData(", self.builder)
+        self.assertNotIn("_geometryRoot.Reparent(", self.builder)
+        self.assertNotIn("_navigationRegion.BakeNavigationMesh(onThread: true)", self.builder)
         self.assertIn('mesh.Set("geometry_parsed_geometry_type", 1)', self.builder)
         self.assertIn('mesh.Set("geometry_source_geometry_mode", 0)', self.builder)
         self.assertIn("GeometryCollisionMask = 1", self.builder)
@@ -79,12 +96,15 @@ class RegionalNavigationTests(unittest.TestCase):
         self.assertIn("if (!mapOwnsRegionSample)", self.runner)
         self.assertIn("serverSynchronized =\n                    mapIteration > mapIterationBeforeBake", self.runner)
         self.assertIn("NavigationServer3D.MapGetClosestPointOwner", self.runner)
+        method_start = self.runner.index("private async Task<bool> TestNavigationMeshBakingAndPathfinding()")
+        method_end = self.runner.find("\n    private ", method_start + 1)
+        navigation_test = self.runner[method_start:method_end if method_end >= 0 else None]
         self.assertLess(
-            self.runner.index("if (!serverSynchronized)"),
-            self.runner.index("NavigationServer3D.MapGetRegions(synchronizedMap)"))
+            navigation_test.index("if (!serverSynchronized)"),
+            navigation_test.index("NavigationServer3D.MapGetRegions(synchronizedMap)"))
         self.assertLess(
-            self.runner.index("if (!mapOwnsRegionSample)"),
-            self.runner.index("NavigationServer3D.MapGetPath("))
+            navigation_test.index("if (!mapOwnsRegionSample)"),
+            navigation_test.index("NavigationServer3D.MapGetPath("))
         self.assertIn("NavigationServer3D.MapSetActive(worldNavigationMap, true)", self.builder)
         self.assertIn("NavigationServer3D.MapGetCellSize(synchronizedMap)", self.runner)
         self.assertIn("NavigationServer3D.MapGetCellHeight(synchronizedMap)", self.runner)

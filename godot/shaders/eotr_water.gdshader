@@ -8,6 +8,7 @@ uniform vec4 crest_color : source_color = vec4(0.42, 0.78, 0.82, 1.0);
 uniform float wave_amplitude : hint_range(0.0, 0.16, 0.002) = 0.045;
 uniform float wave_frequency : hint_range(0.05, 2.0, 0.01) = 0.42;
 uniform float wave_speed : hint_range(0.0, 3.0, 0.01) = 0.9;
+uniform float weather_disturbance : hint_range(0.0, 1.0, 0.01) = 0.0;
 uniform vec2 current_direction = vec2(0.82, 0.35);
 
 uniform float normal_strength : hint_range(0.0, 1.0, 0.01) = 0.34;
@@ -34,7 +35,8 @@ varying float vertex_wave;
 void vertex() {
     world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     vec2 flow = normalize(current_direction);
-    float phase = TIME * wave_speed;
+    float disturbance = clamp(weather_disturbance, 0.0, 1.0);
+    float phase = TIME * wave_speed * (1.0 + disturbance * 0.42);
     float along_flow = dot(world_position.xz, flow);
     float across_flow = dot(world_position.xz, vec2(-flow.y, flow.x));
 
@@ -43,11 +45,12 @@ void vertex() {
     float wave_c = sin((along_flow + across_flow * 0.57) * wave_frequency * 0.57 + phase * 0.48);
 
     vertex_wave = wave_a * 0.52 + wave_b * 0.34 + wave_c * 0.14;
-    VERTEX.y += vertex_wave * wave_amplitude;
+    VERTEX.y += vertex_wave * wave_amplitude * (1.0 + disturbance * 0.62);
 }
 
 void fragment() {
-    float phase = TIME * wave_speed;
+    float disturbance = clamp(weather_disturbance, 0.0, 1.0);
+    float phase = TIME * wave_speed * (1.0 + disturbance * 0.42);
     float ripple_a = sin(UV.x * 31.0 + phase * 1.8 + world_position.z * 0.28);
     float ripple_b = cos(UV.y * 27.0 - phase * 1.25 + world_position.x * 0.22);
     vec2 ripple = vec2(ripple_a, ripple_b) * normal_strength * 0.16;
@@ -82,8 +85,9 @@ void fragment() {
     float foam_noise = sin(world_position.x * 5.2 + phase * 1.4) *
         cos(world_position.z * 4.4 - phase * 1.1);
     float crest = smoothstep(0.58, 0.98, abs(vertex_wave + ripple_b * 0.10));
-    float shore_foam = shore_mask * smoothstep(-0.35, 0.65, foam_noise) * foam_strength;
-    float crest_foam = crest * foam_strength * 0.32;
+    float stormFoam = foam_strength * (1.0 + disturbance * 0.38);
+    float shore_foam = shore_mask * smoothstep(-0.35, 0.65, foam_noise) * stormFoam;
+    float crest_foam = crest * stormFoam * (0.32 + disturbance * 0.15);
     float foam = clamp(shore_foam + crest_foam, 0.0, 0.82);
 
     water = mix(water, crest_color.rgb, foam);

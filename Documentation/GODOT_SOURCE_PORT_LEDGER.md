@@ -34,8 +34,8 @@ The Unity C# files remain at Assets/EchoesOfTheRift/. They are the source of tru
 | Settings / audio channels | AudioManager.cs, GameState.cs, MobilePerformanceProfile.cs, RegionalFoliageStreamer.cs | Four saved Low/Medium/High/Ultra profiles are applied to rendering; the vegetation streamer listens for SettingsChanged and rebuilds instance budgets after invalidating stale worker generations. The Low → Ultra transition is a Godot runtime test. Audio bus/device behavior and sustained frame-time remain unverified. |
 | Transformations / visual sets | TransformationController.cs, HeroAnimationDriver.cs, original FBX forms | Partial: four unlocks, model switch and generic entrance/exit clips exist; unique bespoke sequences and form-specific movesets remain. |
 | UI / main menu / HUD / cinematic | Scripts/UI/* and Godot scenes | Partial: menus, HUD, touch overlay and skippable opening exist; the full Unity premium Canvas screens and Arabic typography need parity review. |
-| World atmosphere / discovery / map / persistent state | WorldAtmosphere.cs, RegionalWeatherFx.cs, WorldService.cs, WorldPersistentState.cs, GameplayHud.cs, RegionalFoliageStreamer.cs | Five-region time/weather/discovery/map/persistent state is integrated. The four secondary regions now have 112 m × 112 m terrain, eight outer destinations, branch paths and five additional bilingual map entries. Ground cover streams as 14 m MultiMesh cells with weather/player wind and live quality changes. Full map UI, detailed POI/interior art, wildlife, weather audio/surface response and real-device review remain. |
-| World interactables / hazards / destructibles | WorldInteractable.cs, EnvironmentalHazard.cs, WorldDestructible.cs, WorldLocationTrigger.cs, ShopkeeperInteractable.cs | Core interaction contracts, five-region discovery markers, shrines, resources, doors, levers, bridges, hazards, destructibles, NPCs and five role-specific shopkeepers are integrated. Individual authored prop placement, full interior mechanisms and end-to-end touch QA remain. |
+| World atmosphere / discovery / map / persistent state | WorldAtmosphere.cs, RegionalLightingCatalog.cs, RegionalWeatherFx.cs, WorldService.cs, WorldPersistentState.cs, GameplayHud.cs, RegionalFoliageStreamer.cs | Five-region time/weather/discovery/map/persistent state is integrated. Each region has its own sun/twilight/night palette; direct sunlight is reduced smoothly by rain, snow, fog, ash, rift storms and eclipse, while mobile shadow cascades and static reflection probes retain their four-tier budgets. The four secondary regions have 112 m × 112 m terrain, eight outer destinations, branch paths and five additional bilingual map entries. Ground cover streams as 14 m MultiMesh cells with weather/player wind and live quality changes. LightmapGI is reserved for fixed interiors because the outdoor sun rotates dynamically; those interiors still need final geometry/UV2 and actual baking. Full map UI, detailed POI/interior art, wildlife, weather audio/surface response and real-device review remain. |
+| World interactables / hazards / destructibles | WorldInteractable.cs, EnvironmentalHazard.cs, WorldDestructible.cs, WorldLocationTrigger.cs, ShopkeeperInteractable.cs | Core interaction contracts, five-region discovery markers, shrines, resources, doors, levers, bridges, hazards, destructibles, NPCs and five role-specific shopkeepers are integrated. Drowned Mire's ten open-sided huts use sixty wall panels that preserve all door/window apertures; Ember Ashwatch and Frostveil Monastery now add authored roof/closed-door occluders, and Hollow Citadel's Outer Ossuary adds its sealed rune-door occluder. Runtime tests verify covered surfaces and uncovered approach points. Individual prop placement, full interior mechanisms and end-to-end touch QA remain. |
 | Region loader / region gates | WorldService.cs, WorldBuilder.cs, WorldRegionLoader.cs, RegionPopulationComposer.cs | Threaded readiness-gated loading of all five region wrappers plus four expanded region art batches; gate entry and shrine travel use transactional commit semantics. Shared population has 38 enemy positions, five bosses, 13 NPCs and five merchants. Each expansion region has LOD0/1/2 plus a terrain-collision FBX. Detailed interiors/navmesh, dense interactable POIs, measured performance and device acceptance remain. |
 
 ## Unity runtime modules still requiring explicit port or parity acceptance
@@ -45,7 +45,7 @@ These source files must remain preserved until their behavior is either delibera
 - Runtime/Art/ProceduralRiftCreature.cs, Runtime/Art/ProceduralStickWarrior.cs: original procedural-art helpers are preserved. They are **not** used to fabricate production hero/enemy art; the prompt requires authored original character models.
 - Runtime/Pooling/RuntimeObjectPool.cs: Godot C# equivalent exists and is integrated with EnergyProjectile. Scene-keyed leases, bounded retention and reset hooks are smoke-tested; broader VFX/audio/AI reset coverage remains.
 - Runtime/Diagnostics/PerformanceDiagnosticsOverlay.cs: parity review against current Godot HUD; add actual frame-time, memory and pipeline-compilation reporting.
-- Runtime/NPCs/AmbientVillagerWanderBehaviour.cs: a basic wander behavior and five-region NPC population exist; navigation mesh/pathfinding, crowd avoidance, schedules, work routines, village density and device acceptance remain.
+- Runtime/NPCs/AmbientVillagerWanderBehaviour.cs: all 13 live quest givers have distinct authored dawn/workday/evening/night routes tied to the shared world clock, plus a NavigationAgent3D that follows the region's baked static-collision navmesh and uses RVO avoidance against other live NPC agents. Targets are snapped only within bounded tolerances; the behavior fails closed instead of walking through walls if no valid navigation path is available. Runtime bake acceptance exercises NavigationAgent3D path traversal as well as NavigationServer paths. While stationary, role-aware authored Blender FBX clips now drive Work, Interact, Talk or Idle according to period; Walk plays while navigating, dialogue is never overridden, and unsupported imported clips safely fall back to Idle. Profession-specific prop interactions, crowd-density tuning, final village art and device acceptance remain.
 - Runtime/NPCs/DialogueSession.cs, NPCDefinition.cs, NPCInteractable.cs: sequential pause-safe dialogue, completion lines, explicit quest accept/decline and 13 NPC rigs are integrated. Five additional regional side quests are event/reward tested; complete narrative branching, voice, schedules, source-field parity and touch QA remain.
 - Runtime/Crafting/CraftingRecipeDefinition.cs, CraftingStationInteractable.cs, PlayerCraftingController.cs: inventory service has recipe data and crafting logic; station detection, session UX and end-to-end scene wiring need parity tests.
 - Runtime/Shops/PlayerEquipmentShopController.cs, ShopkeeperInteractable.cs: five separate original skinned merchant rigs (11 clips each) are spawned in their regions; shopkeeper interaction opens ShopService, and service-level herbalist/blacksmith purchase/equip/upgrade checks pass. Full stock/loot/economy, trainer parity, merchant visuals/interiors and touch QA remain.
@@ -68,7 +68,7 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - PBR import creates and assigns cached 256×256 tileable Albedo, tangent Normal and packed ORM maps across five biome palettes and six surface families; the workflow gates ASTC 6×6 color/ORM and ASTC 4×4 normals.
 - Regional foliage uses deterministic 14 m MultiMesh cells. WorkerThreadPool produces transform DTOs, the main thread uploads a maximum of one cell per frame, and runtime quality changes invalidate old generations and rebuild density. CI passed a live Low → Ultra transition.
 - SaveService now captures service snapshots on the main thread and dispatches serialization, checksum and durable file operations to WorkerThreadPool. Same-directory temp/backup files, WriteThrough/Flush(true), rename commit and load/delete/shutdown task joins are covered by the async-save smoke test.
-- Headless RendererDummy/ObjectDB/RID cleanup diagnostics remain in the log. No claim of zero leaks, physical-device performance, Android lifecycle resilience or full AAA content acceptance is made. The per-file Unity parity gate remains **0/86 runtime and 0/9 Editor tools accepted as complete**.
+- Headless RendererDummy/ObjectDB/RID cleanup diagnostics remain in the log. No claim of zero leaks, physical-device performance, Android lifecycle resilience or full AAA content acceptance is made. The per-file Unity parity gate remains **5/86 runtime and 0/9 Editor tools accepted as complete**.
 
 ## Source preservation rules
 
@@ -142,4 +142,66 @@ The nine Unity Editor scripts remain available as reference. Their editor-only r
 - Each inventory row records a concrete Godot destination, an honest `partial`/`pending` state, a parity note and a required next action. A destination mapping is explicitly **not** accepted behavioral parity.
 - `godot/tools/validate_source_parity.py` compares the manifest against the live Unity source tree, rejects duplicate or omitted source files, checks every mapped Godot destination, requires evidence before an item can be accepted, and prevents the release manifest from claiming source parity while any item remains open.
 - `.github/workflows/godot-source-validation.yml` runs this audit as part of the normal source-only CI. It does not export an APK.
-- At this checkpoint, **0/86 runtime files and 0/9 editor tools are accepted as complete parity**. The mapped items remain partial until each behavior and its edge cases are tested. Existing 16 final release gates remain locked.
+- At this checkpoint, **7/86 runtime files and 1/9 editor tools are accepted as complete parity**. The mapped items remain partial until each behavior and its edge cases are tested. Existing 16 final release gates remain locked.
+
+
+## Quest definition and journal parity — Godot 4.8 Mono runtime verified (2026-12-21)
+
+- `QuestDefinition.cs` is accepted: Godot's immutable records preserve the Arabic/English title, description and objective text; multiple signal-driven objectives; minimum required count of one; trimmed IDs; and zero-clamped XP/currency rewards. The engine test now covers valid, invalid and null objective inputs, including a two-objective quest with a three-event requirement.
+- `QuestLog.cs` is accepted: `QuestService` now has engine-level coverage for acceptance, signal progress across multiple objectives, immediate one-time reward granting, duplicate claim/re-accept rejection, duplicate legacy record filtering, snapshot/save restoration and Arabic/English quest-journal lines.
+- These source-level acceptances do not close the wider campaign gate: authored full-length side/main quest chains, final dialogue, voice acting and a full start-to-finish playthrough remain separate.
+
+
+## Quest journal compatibility correction — December 21, 2026
+
+- The new runtime test caught a real parity gap: Godot's quest journal listed the title and objectives but omitted the quest-level description present in Unity's `QuestLog.GetJournalLines()`.
+- `QuestService.GetJournalLines(bool english)` now emits the localized title, localized description, each localized objective with progress, and a separating line. The runtime acceptance assertion verifies both Arabic and English content.
+- `QuestDefinition.cs` remains accepted; `QuestLog.cs` stays pending until this runtime correction passes CI. Current accepted Unity Runtime source count: **5/86**.
+
+
+## QuestLog and WeaponDefinition — accepted after Godot 4.8 Mono runtime verification (December 21, 2026)
+
+- Unity `QuestLog.cs` is accepted. Godot runtime coverage now verifies Arabic and English active quest title, full description, objective text and progress; completed-quest journal entries; the bilingual empty state; multi-objective signal completion; immediate single reward grant; rejection of duplicate claims/re-acceptance; and save/snapshot restoration.
+- Unity `WeaponDefinition.cs` is accepted. The Godot `CreateSafe` factory now preserves the six Unity attack timing defaults and the original finite-value bounds: windup [0,2] seconds, active [0.02,0.75] seconds, recovery [0,5] seconds, with safe fallback values for NaN/Infinity. Engine assertions cover the defaults and all six boundaries.
+- Current accepted Unity runtime parity: **7/86**; Unity Editor tool parity: **0/9**. The latest no-APK Godot CI run #50822728751 passed **321 tests / 0 failures**, imported all required region chunk scenes and exited cleanly.
+- This is per-file behavioral acceptance only; it does not close the complete campaign, authored audio, realistic final art, lightmap baking, phone QA, or the final release gate.
+
+
+## Additional per-file acceptance — menu builder, quest log and weapon definition (December 21, 2026)
+
+- `MainMenuSceneBuilder.cs` is accepted: authored Godot startup scene and controller have a headless runtime check for all eight menu actions, save-aware Continue state, Arabic/English text refresh and RTL/LTR layout, plus the original imported menu backdrop and opening-cinematic transition wiring. Godot run #50824805633 passed 322 gameplay/save checks.
+- `QuestLog.cs` and `WeaponDefinition.cs` are accepted from engine run #50823995250 (321/321). Their evidence and boundaries are recorded in `godot/metadata/unity_source_parity.json`.
+- Current counts: **7/86 Unity Runtime files** and **1/9 Unity Editor tools** accepted. Premium UI remains partial pending a licensed embedded Arabic font and device shaping checks; Android build tool remains pending until the final acceptance-gated export and device test.
+- Latest run #50824805633 still reports RendererDummy/ObjectDB/RID resources in use at shutdown. Test assertions pass and the process exits successfully, but native leak-free renderer shutdown is not yet accepted.
+
+
+## Arabic font status correction — December 21, 2026
+
+- Premium UI editor-source parity remains **partial**, not accepted. The font asset and Godot theme are embedded and engine checks are being run, but physical Android shaping/clipping/caret/safe-area checks are still required.
+- Current source parity count remains **7/86 Runtime** and **1/9 Editor** accepted; the main-menu scene builder is the single accepted Editor tool.
+
+## Five-region adaptive score signature — runtime acceptance (December 21, 2026)
+
+- `AudioManager` now resolves region-specific tempo, chord progression, chord voicing, eight-step melodic contour and accents, plus bass movement and beat emphasis.
+- The score remains state-adaptive for menu, opening, dialogue, exploration, combat, boss and transformation. Exploration tempo and phrase signatures are regional; combat/boss state tempos remain separately authored.
+- `TestRunner` verifies five distinct tempos, harmonic progressions and melodic contours, with safe negative-step wrapping and regional accent data.
+- Godot run #50847996303 passed **325/325 gameplay/save assertions** after C# build and resource import; no APK was exported.
+- These source/engine results do not accept the complete audio gate. A final authored/licensed soundtrack, voice acting, full mix and Realme X2 Pro audio QA remain pending. RendererDummy still reports native resources in use at shutdown.
+
+
+## Active mobile theme, regional procedural score and IK verified — run #50847996303 (2026-12-21)
+
+- Godot 4.8 Mono + .NET 10 source validation passed **325/325 gameplay/save assertions**. Repository quality tests, 86-runtime/9-editor/7-Unity-test source inventory audit, C# restore/compile, complete 80-FBX region check, font binary verification, two-pass resource import and no-Android-binary assertion all passed.
+- The editor plugin generates the active `res://ui/themes/eotr_mobile_theme.tres` and now embeds the licensed `NotoSansArabic-Variable.ttf` as `Theme.DefaultFont`. Runtime test reads the effective `gui/theme/custom` setting and validates the actual active theme/font identity, Arabic and Latin glyph coverage, shaped sample bounds and RTL/LTR for five built-in text controls. Premium UI parity remains partial pending physical Android screenshots, contextual shaping, input caret and safe-area checks.
+- Five regions passed a runtime uniqueness test for procedural score tempo, harmonic progression, chord voicing, melody contour and bass accents. This is a stronger adaptive regional score layer, not an original recorded/licensed soundtrack; the complete audio/VFX release gate remains open.
+- Native IK tests passed on four hero forms with AnimationTree live and eight-frame convergence checks. Both arm targets, hand modifiers and production pole nodes were verified.
+- Shutdown still reports RendererDummy/ObjectDB/RID allocations. The no-APK CI pass is not evidence of leak-free native shutdown or sustained device performance; memory/thermal/battery validation remains open.
+- The physical Realme X2 Pro Arabic UI and overall device acceptance have not been performed. No APK was exported by this run.
+- Overall release gate stays locked: all 17 acceptance gates remain false until individual content, parity, art, audio, performance and device evidence is complete.
+
+
+## NavigationServer static-bake and path fixture — runtime verified (December 21, 2026)
+
+- Godot run #50847996303 verified an asynchronous/runtime NavigationServer integration fixture: 2 baked polygons, post-bake map and region iteration advances, active map, registered/enabled region, matching .50/.25 m rasterizer cells, map ownership of the sample, a 12 m three-point path and a valid NavigationAgent3D path.
+- Overall Godot gameplay/save acceptance: 325 passed / 0 failed, with no Android package produced.
+- This closes the synthetic navigation API/bake regression only. Actual region terrain, world traversal and interior/NPC navigation remain pending and must be measured separately.

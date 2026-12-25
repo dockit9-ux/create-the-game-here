@@ -1,24 +1,24 @@
 # ECHOES OF THE RIFT — Godot acceptance tracker
 
-Updated: 2026-12-18. Active work branch: `feature/aaa-animation-tree-and-four-tier-mobile-quality`. Historical draft PR #2 remains open on the earlier migration branch and is not merged.
+Updated: 22 December 2026. Active work branch: `feature/aaa-full-production-acceptance`. Draft PR #6 remains open and unmerged; do not merge into `main` before full acceptance.
 
-## Verified CI evidence
+## Verified CI evidence — current checkpoint
 
 | Gate | Latest evidence | Status |
 |---|---|---|
-| Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
-| Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
-| Source and original asset integrity | Blender run #25 generated and hash-validated 80 additive FBXs (64 streamable LOD0 cells, 12 HLOD meshes, 4 terrain colliders); all 11 protected original Blender/FBX sources remained byte-identical. [Run #25](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50378481831) | Passed |
-| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled successfully in source-validation run #678 after the chunk-streaming implementation. [Run #678](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50378481818) | Passed |
-| Godot resource import | The 80 new FBXs are now committed; run #678 began before generation and skipped import of the new chunk scenes. Runtime import of all 64 chunk scenes is the next acceptance check. | Pending |
-| C# smoke suite | Historical **260 passed, 0 failed** in run #50309194282; run #678 compiled current C# but skipped its in-engine suite because the 64 chunk FBXs had not yet been generated. New runtime grid/import assertions are now added. | Pending |
-| Android ARM64 debug export | Historical run #94 only; current source-validation workflow intentionally exports no APK | Historical evidence only |
-| APK package checks | Historical run #94 ZIP/manifest/ABI checks; no new package has been created under the owner’s no-APK instruction | Historical evidence only |
-| Managed C# runtime assembly | `EchoesOfTheRift.dll` found in historical run #94 payload | Historical evidence only |
-| Realme X2 Pro installation | No physical installation evidence | Pending |
-| Device stability and performance | No sustained FPS/frame-time, memory, thermal, battery or crash report | Pending |
+| Godot 4.8 Mono / .NET 10 toolchain | Restore and C# compilation passed in source-validation [run #1641](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51157744026). | Passed |
+| Preserved source and asset integrity | Unity/Blender source migration audit passed; additive region workflow checks the complete 80-FBX batch and verifies protected original-source hashes remain unchanged. | Passed as an integrity/import check; semantic source parity remains partial |
+| Godot resource import | All active Godot resources, including additive region/actor scenes and embedded Arabic font, imported in run #1641. | Passed |
+| Gameplay/save smoke suite | **369 Godot gameplay/save assertions passed; 0 failed** in run #1641. | Passed |
+| Integrated gameplay vertical slice | Verdant Reach loaded with 194 environment meshes, 12 hero meshes, original hero rig, 6 enemies, 1 boss, 5 NPCs, 1 merchant, 18 interactables, HUD and mobile controls. | Headless scene integration passed; final visual/device acceptance pending |
+| Real gameplay interaction loop | The test switched to the original Wildheart FBX form, landed a spear hit that reduced an imported enemy's health, opened/closed original NPC dialogue and opened/closed the merchant ShopService with pause restoration. | Passed for this bounded fixture; not a full combat/campaign playthrough |
+| Gameplay scene teardown | The interaction-complete vertical slice captured **655 nodes** and released all of them; zero survivors were reported. | Passed in this headless fixture |
+| Native resource shutdown | Run #1641 has no ObjectDB-leak summary, RID-leak summary, leaked-instance records or resources-still-in-use summary; **31 orphan StringNames** remain from imported actor/skeleton/bone names. | Improved; not perfectly clean |
+| Android ARM64 APK export | The source-validation workflow explicitly confirms that no APK or Android binary is packaged. | Intentionally not exported |
+| Realme X2 Pro installation and device performance | No accepted phone install, sustained FPS/frame-time, CPU/GPU, RAM, thermal, battery, touch or Android lifecycle report. | Pending |
+| Full-game production release | Final character art, complete region/interior content, bespoke cinematics, final audio/voice, complete campaign, localization-on-device and full playthrough remain open. | Not release-ready |
 
-Run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`.
+Historical run #94 APK SHA-256: `6b5552d36250c50542d2dca7fc7a5fe68da510e358ddc92ecc056776528268fe`. This is not the final game APK.
 
 ## Source and art preservation
 
@@ -183,7 +183,7 @@ Run #31 and #94 remain historical Android artifacts only. Run #135 is the latest
 - BossReady now triggers a localized boss encounter banner and boss score; phase changes reinforce the boss cue, and removing the last boss restores the exploration score.
 - These changes are presentation/system foundations, not final AAA content acceptance. The procedural score is not a substitute for final composed/licensed music and recorded SFX/voice; the five base regions still need authored interiors/props/nav, the narrative needs full quest/story arcs and final cinematic content, and all art/audio/touch/performance must be reviewed on the Realme X2 Pro.
 - Headless shutdown still reports non-fatal EditorSettings/PhysicsServer/renderer/Jolt teardown diagnostics after the 218 passing assertions. They remain tracked; no claim of zero runtime errors or device stability is made.
-- Unity source parity remains **0/86 runtime and 0/9 Editor tools accepted as complete**. The project release manifest still has 16 false gates; no Android APK was exported.
+- Unity source parity remains **7/86 runtime and 1/9 Editor tools accepted as complete**. The project release manifest still has 16 false gates; no Android APK was exported.
 
 
 ## Latest NPC dialogue presentation — run #290 (2026-12-17)
@@ -366,3 +366,105 @@ Run #713: source/compile/import passed; 268 gameplay/save checks passed and the 
 ### Region enable/layer diagnostics (pending #715)
 
 After #714, map active=true, cell sizes matched, map had 1 registered region, and map iteration IDs were nonzero, but map closest point/random point stayed zero. Runtime builder and test now explicitly enable the region and set navigation layer bitmask 1 at the NavigationServer level. The test records RegionGetEnabled, RegionGetNavigationLayers, RegionGetRandomPoint, MapGetClosestPointOwner and map up direction. Route acceptance remains pending.
+
+
+## Additional Unity quest parity closure — December 21, 2026
+
+- Unity `QuestDefinition.cs` and `QuestLog.cs` have been promoted from pending to accepted only after adding Godot runtime assertions for bilingual multi-objective definitions, invalid/null objective filtering, minimum goal counts, reward normalization, Arabic/English journal lines, multi-signal completion, one-time rewards and legacy save recovery.
+- This closes two source-parity rows only. It does not claim the whole narrative, complete campaign, all 86 Unity runtime files, all nine Editor tools or the final release gate is complete.
+
+
+## Quest journal source-parity correction — December 21, 2026
+
+- A bilingual journal runtime assertion found that the Godot implementation omitted each quest's general description. The code now includes title, quest description, objective text/progress and separators in Arabic or English.
+- Quest definition parity is accepted. QuestLog parity remains pending until the engine test verifies the correction; the other quest lifecycle/save checks remain in place.
+
+
+## Verified source parity and imported AAA region batch — December 21, 2026
+
+- Per-file Unity Runtime source parity now has **7/86 accepted** files. Newly accepted rows: `QuestLog.cs` and `WeaponDefinition.cs`; `QuestDefinition.cs` remains accepted. The nine Unity Editor tool rows remain open.
+- Blender Additive Android Region Expansion run #50819325182 generated and preserved an additive 80-FBX region batch: 64 spatial LOD0 chunks, 12 HLOD meshes and four terrain/architecture collision meshes. The workflow verified 11 original Blender/FBX hashes remained unchanged.
+- Godot no-APK source validation run #50822728751 then built C#, imported the region/actor assets (including all 64 chunk PackedScenes), and passed **321 gameplay/save checks with zero failures**. Its Android-binary absence assertion passed. No APK was created.
+- The wider 17 release acceptance gates remain false until all art/audio/campaign/mobile/device requirements have evidence; this successful migration test run is not the final-game release sign-off.
+
+
+## Startup menu and per-file parity acceptance — December 21, 2026
+
+- Accepted Unity parity rows: **7/86 Runtime files** and **1/9 Editor tools**.
+- The Godot startup menu now has a dedicated engine test for save-aware Continue, all eight actions, language event refresh and RTL/LTR direction. The corresponding Unity editor tool `MainMenuSceneBuilder.cs` is accepted.
+- Godot source validation #50824805633 passed **322 tests / 0 failures**, including the menu runtime assertion and the 64 additive streamed region chunk scenes. Android export remains locked and no APK was created.
+- RendererDummy shutdown still reports native ObjectDB/resource/RID allocations; this is tracked and not represented as leak-free device acceptance.
+
+
+## Arabic font asset integrated — December 21, 2026
+
+- Added Noto Sans Arabic from the official Google Fonts `ofl/notosansarabic` source, with its SIL OFL 1.1 license stored alongside the font.
+- Set it as the Godot project Theme default font and updated `LocaleService` to set both `Control.LayoutDirection` and `Control.TextDirection` for Arabic/English.
+- Added a runtime check for Arabic/Latin glyph coverage, non-empty shaped sample bounds and RTL/LTR control direction. Physical-device shaping, clipping, safe-area and all-screen screenshots remain open.
+
+
+## Arabic font source state — December 21, 2026
+
+The premium UI source row is **partial**: Noto Sans Arabic is embedded under SIL OFL 1.1 and tested in Godot, while physical Android shaping, line-wrap, input caret, clipping and safe-area screenshot acceptance remain unverified.
+
+## Regional procedural score signatures — Godot 4.8 Mono runtime verified (December 21, 2026)
+
+- The adaptive score now has five distinct exploration signatures: region-specific four-bar chord-root paths, chord voicings, eight-step melodic contours, motif accents, bass-note movement and exploration tempo.
+- The five signatures are keyed to Verdant Reach, Ember Scar, Frostveil, Drowned Mire and Hollow Citadel. Combat/boss tempo and cinematic state transitions remain independent.
+- The Godot runtime assertion compares tempo, harmonic path and melodic contour uniqueness for all five regions, checks regional accent/bass data and verifies negative-step wrapping.
+- Godot Source Validation run #50847996303 passed **325 gameplay/save assertions / 0 failures**, including the five-region music signature test. The Android-binary absence assertion passed; no APK was created.
+- Scope boundary: this is an original adaptive procedural score layer, not the final recorded/licensed orchestral soundtrack. Composer-authored themes, stems, transitions, mix/master and in-device audio QA remain open.
+- Headless RendererDummy shutdown still reports 1,834 ObjectDB instances and 965 resources in use. The gameplay process exits successfully, but leak-free shutdown and device memory/thermal acceptance remain open.
+
+
+## Active mobile theme, regional score identity and IK — Godot 4.8 Mono run #50847996303
+
+- **325 gameplay/save assertions passed; 0 failed.** The same source-only validation passed repository/source audits, .NET 10 restore and C# compilation, the complete 80-FBX additive region batch check, the Arabic font binary integrity check, Godot resource import, and the explicit assertion that no Android binaries were packaged.
+- The generated active theme is `res://ui/themes/eotr_mobile_theme.tres`. `EotrArtPipelinePlugin.GeneratePremiumMobileTheme()` now loads the bundled Noto Sans Arabic FontFile and assigns it as `Theme.DefaultFont` before saving and activating the mobile theme. Runtime acceptance verifies the effective project theme, that exact embedded font instance, Arabic and Latin/digit glyph coverage, non-empty text bounds, and RTL/LTR layout and text direction on Label, RichTextLabel, Button, LineEdit and TextEdit.
+- The runtime suite now exercises five distinct *procedural* regional score signatures: each region has its own exploration tempo, chord-root path, chord voicing, melodic contour, motif accents and bass pattern. The five-signature engine assertion passed. This is adaptive synthesized score material, **not** the final authored/recorded soundtrack; the complete audio/VFX gate remains open.
+- Both native hand IK chains were tested with the production AnimationTree and pole update active over eight physics frames on all four hero forms. Each measured hand reached its target. The four transformation/weapon/animation checks remained green.
+- The no-APK run still reports RendererDummy process-shutdown allocations: 1,834 ObjectDB instances, 965 resources and the logged dummy renderer RIDs. These are not marked resolved or leak-free; actual renderer/device memory, performance and thermal testing remain open.
+- Physical Android acceptance remains pending: contextual Arabic shaping, mixed-script line wrapping, caret position, clipping, safe areas and screenshots must still be verified on the Realme X2 Pro. No APK was produced and no phone test is claimed.
+- The release manifest remains `release_ready: false`; all 17 master release gates remain open until their own evidence is attached.
+
+
+## NavigationServer bake/path acceptance fixture — Godot 4.8 verified (December 21, 2026)
+
+- Godot source-validation run #50847996303 passed the runtime navigation fixture after the navigation map and region synchronization diagnostics were added.
+- Evidence: NavigationMesh baked 2 walkable polygons; map iteration advanced from 0 to 2; region iteration advanced from 0 to 1; the region RID was registered and enabled on the active World3D map; map rasterizer cell size/height matched the mesh (.50/.25 m); the merged map owned its region sample; a three-point 12 m path was returned; NavigationAgent3D returned a valid three-point path.
+- The fixture passed within the **325/325** Godot gameplay/save assertion run. No APK was exported.
+- Scope boundary: this proves the Godot 4.8 static-geometry bake/map-query/path API contract on a controlled floor. It does not yet accept the five imported world regions, bridges/stairs, cliffs, cave/interior navmeshes, off-mesh links, NPC route quality or navigation-bake cost on Realme X2 Pro. Those remain open under the five-region world gate.
+
+## Latest no-APK validation — 22 December 2026 (run #1549)
+
+- [Godot source-validation run #1549](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51092175500), commit `4e197f2b`, completed successfully.
+- Preserved-source validation, the 86 Unity-runtime / 9 Unity-editor inventory audit, repository regressions, Godot 4.8 Mono / .NET 10 compilation, the 80-FBX additive region check, Arabic-font check and full Godot resource import all passed.
+- **341 Godot gameplay/save assertions passed; 0 failed.** All 28 actor fixture tests now pass: 10 enemy rigs, 5 boss rigs and 13 NPC rigs. The generated actor scene now uses the original Blender FBX Node3D root directly instead of nesting it below an additional wrapper; runtime tests verify the rig is in the SceneTree and the imported subtree is released.
+- Four actor-related Python regressions are now registered inside the unittest class; the `unittest.main()` guard is at the end of the file.
+- The final workflow assertion verified that **no Android binaries or APK were packaged**.
+- Headless process shutdown still reports **615 ObjectDB instances**, 5 Jolt shape RIDs, 10 Jolt body RIDs, 183 DummyRenderer materials, 7 dummy shaders, 32 dummy meshes, 168 dummy textures and 32 renderer scene-cull RIDs, plus orphan StringNames and leaked-instance dependencies. This is not accepted as leak-free teardown.
+- No Realme X2 Pro install, sustained FPS/frame-time, CPU/GPU time, memory, thermal, battery, touch, Android lifecycle or long-session stability result is implied. The game is not release-ready, and all 17 full-game release gates remain open.
+
+## Headless shutdown baseline — 22 December 2026 (run #1629)
+
+- [Godot Source Validation run #1629](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51140799207), commit `d5cae9fb`, completed successfully with **368 gameplay/save assertions passed and 0 failed**.
+- The captured process-exit log for this exact run contains **no ObjectDB-leak summary, no leaked RID allocation summary, no leaked-instance records and no “resources still in use” summary**.
+- Godot still reports **31 unclaimed StringNames**, primarily imported Skeleton3D, actor-rig and bone-name identifiers. This is not described as completely clean shutdown.
+- This run is a baseline for the recursive generated-region-scene disposal change. It predates the later change that attaches temporary imported FBX/collision fixtures to the active physics SceneTree before release; that later lifecycle change still requires its own successful run.
+- The final workflow assertion confirms no APK was exported. No Android device/performance or visual acceptance is implied.
+
+## Latest integrated lifecycle validation — 22 December 2026 (run #1635)
+
+- [Godot source-validation run #1635](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51154596810), commit `ea5e9ad0`, passed C# compilation, repository regressions, the complete 80-FBX region check, embedded Arabic font integrity, Godot resource import and **368 gameplay/save assertions / 0 failures**.
+- The real gameplay scene recorded: Verdant Reach environment ready, 194 environment meshes, 12 hero meshes, original skinned hero rig, six enemies, one boss, five NPCs, one merchant, 18 interactables, HUD, touch controls and adaptive boss music.
+- The gameplay scene captured 624 nodes and reported **0 surviving nodes** after teardown. Each of the five authored region navigation fixtures and the temporary imported FBX/collision fixtures also reported zero remaining nodes, including the five regional Jolt collision scenes after entering and exiting the physics SceneTree.
+- Process shutdown reported no ObjectDB leaks, RID allocation leaks, leaked instances or resources still in use. It still reported **31 orphan StringNames** associated with imported actor rigs, Skeleton3D and bone names; do not claim completely clean shutdown.
+- No APK or Android binary was packaged. This is headless source/import/integration acceptance only; final visual art, physical Android behaviour, measured performance/thermal/battery, final music/voice, complete campaign and 17 release gates remain unaccepted.
+
+## Interaction-complete vertical slice — 22 December 2026 (run #1641)
+
+- [Godot source-validation run #1641](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51157744026), commit `7cdfeaab`, completed successfully with **369 gameplay/save assertions / 0 failures**, after C# compilation, repository/source audits, the complete 80-FBX check, Arabic-font integrity and full resource import.
+- The Verdant Reach gameplay scene passed with 194 environment meshes, 12 hero meshes, the original skinned hero, 6 enemies, 1 boss, 5 NPCs, 1 merchant, 18 interactables, HUD and touch controls.
+- The runtime test executed four real interactions: Wildheart Ascension was switched to and remained the single visible imported form; a `weapon.spear` attack reduced an imported enemy's health; an original NPC dialogue session opened and closed; and a merchant opened and closed ShopService while restoring the game's unpaused state.
+- The scene teardown audit captured **655 nodes; remaining=0**. The run's process-exit log reported no ObjectDB, RID, leaked-instance or resources-still-in-use summaries. **31 orphan StringNames** from imported actor/skeleton/bone names remain.
+- No APK was exported. This verifies one narrow interaction loop in a headless fixture; it is not final movement/feel/boss balance, full story, full campaign or visual/device acceptance. The release manifest remains `release_ready: false`; all 17 gates remain open.

@@ -5,6 +5,7 @@ Godot import, .NET compilation and C# runtime tests remain the real technical ac
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -152,6 +153,70 @@ def main() -> None:
     for relative_path in required_godot_derivatives:
         require((ROOT / relative_path).is_file(),
                 f"Godot-derived art output exists: {relative_path}")
+
+    # Once the additive settlement workflow commits its binary outputs, validate
+    # every region/building/LOD/collision hash. During the Blender generation
+    # window the source pipeline must still be present and release remains locked.
+    settlement_manifest_path = ROOT / "art" / "EOTR_Godot_Settlement_Manifest.json"
+    settlement_generator = repository_root / "Tools" / "Blender" / "generate_settlement_expansions.py"
+    settlement_workflow = repository_root / ".github" / "workflows" / "blender-settlement-expansion.yml"
+    require(settlement_generator.is_file(),
+            "additive five-region furnished settlement Blender generator exists")
+    require(settlement_workflow.is_file(),
+            "verified furnished settlement Blender workflow exists")
+    if settlement_manifest_path.is_file():
+        try:
+            settlement_manifest = json.loads(
+                settlement_manifest_path.read_text(encoding="utf-8")
+            )
+        except (OSError, json.JSONDecodeError) as exc:
+            require(False, f"settlement manifest parses as JSON: {exc}")
+            settlement_manifest = {}
+        expected_regions = {
+            "verdant_reach", "ember_scar", "frostveil",
+            "drowned_mire", "hollow_citadel",
+        }
+        region_records = settlement_manifest.get("regions", [])
+        asset_records = settlement_manifest.get("assets", [])
+        require(
+            {item.get("region_id") for item in region_records} == expected_regions,
+            "all five authored regional settlement records are present",
+        )
+        require(
+            sum(int(item.get("building_count", 0)) for item in region_records) == 25,
+            "all five settlements contain 25 authored buildings",
+        )
+        require(
+            sum(int(item.get("interior_count", 0)) for item in region_records) == 25,
+            "all 25 settlement buildings have furnished interiors",
+        )
+        require(len(asset_records) == 20,
+                "five settlements export 15 visual LODs and five static colliders")
+        for asset in asset_records:
+            relative = Path(str(asset.get("path", "")))
+            asset_path = ROOT / "art" / "regions_aaa" / relative
+            require(asset_path.is_file(),
+                    f"Godot settlement derivative exists: {relative.as_posix()}")
+            if asset_path.is_file():
+                require(
+                    hashlib.sha256(asset_path.read_bytes()).hexdigest() == asset.get("sha256"),
+                    f"Godot settlement derivative hash matches manifest: {relative.as_posix()}",
+                )
+                require(
+                    asset_path.stat().st_size == int(asset.get("bytes", -1)),
+                    f"Godot settlement derivative byte count matches manifest: {relative.as_posix()}",
+                )
+        source_copy = repository_root / "Tools" / "Blender" / "Generated" / "Source" / "EOTR_Regional_Settlement_Expansion_Source.blend"
+        source_record = settlement_manifest.get("source_blend", {})
+        require(source_copy.is_file(),
+                "editable additive settlement Blender source copy exists")
+        if source_copy.is_file():
+            require(
+                hashlib.sha256(source_copy.read_bytes()).hexdigest() == source_record.get("sha256"),
+                "editable additive settlement Blender source copy hash matches manifest",
+            )
+    else:
+        print("PENDING: original settlement generator and verified workflow exist; binary scene import waits for the additive FBX manifest.")
 
     original_blender_tools = {
         "generate_eotr_assets.py": "0ede70cf80865aae4717118f5449ba30bac27f01",

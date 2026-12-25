@@ -282,7 +282,9 @@ public partial class CombatController : Node
                     gravity: CombatTuning.BowProjectileGravity,
                     lifetime: CombatTuning.BowProjectileLifetimeSeconds,
                     knockback: CombatTuning.BowProjectileKnockback,
-                    impactStyle: CurrentWeapon.Style);
+                    source: _owner,
+                    impactStyle: CurrentWeapon.Style,
+                    impactFormId: _owner.ActiveHeroFormId);
             }
             return;
         }
@@ -306,7 +308,8 @@ public partial class CombatController : Node
             CombatImpactFeedback.Spawn(
                 _owner.GetTree().CurrentScene,
                 enemy.GlobalPosition + Vector3.Up * .9f,
-                impactDirection, CurrentWeapon.Style, _attackIsCritical);
+                impactDirection, CurrentWeapon.Style, _attackIsCritical,
+                formId: _owner.ActiveHeroFormId);
             if (_attackIsCritical)
                 CriticalStrikeLanded?.Invoke();
             GameState.Instance.RestoreEnergy(CurrentWeapon.EnergyPerHit);
@@ -324,7 +327,8 @@ public partial class CombatController : Node
             CombatImpactFeedback.Spawn(
                 _owner.GetTree().CurrentScene,
                 destructible.GlobalPosition + Vector3.Up * .55f,
-                impactDirection, CurrentWeapon.Style, _attackIsCritical);
+                impactDirection, CurrentWeapon.Style, _attackIsCritical,
+                formId: _owner.ActiveHeroFormId);
         }
     }
 
@@ -509,7 +513,9 @@ public partial class CombatController : Node
                     Math.Max(1f, ability.ProjectileSpeed * Math.Max(.1f, ability.EffectLifetime)),
                     pierceCount: ability.Behavior == "PiercingProjectile" ? ability.PierceCount : 0,
                     knockback: ability.Knockback,
-                    source: _owner);
+                    source: _owner,
+                    impactStyle: CurrentWeapon.Style,
+                    impactFormId: _owner.ActiveHeroFormId);
                 return true;
             }
 
@@ -542,6 +548,9 @@ public partial class CombatController : Node
     private void BeginDelayedAbilityImpact(
         AbilityDefinition ability, Vector3 center, float damageMultiplier, Vector3 forward)
     {
+        HeroPresentationProfile formIdentity =
+            HeroPresentationProfiles.Get(_owner.ActiveHeroFormId);
+        Color telegraphAccent = formIdentity.PrimaryAccent;
         var warning = new MeshInstance3D
         {
             Name = "AbilityImpactTelegraph_" + ability.Id,
@@ -554,10 +563,11 @@ public partial class CombatController : Node
             },
             MaterialOverride = new StandardMaterial3D
             {
-                AlbedoColor = new Color(.68f, .18f, .94f, .66f),
+                AlbedoColor = new Color(
+                    telegraphAccent.R, telegraphAccent.G, telegraphAccent.B, .66f),
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 EmissionEnabled = true,
-                Emission = new Color(.42f, .08f, .78f),
+                Emission = formIdentity.SecondaryAccent,
                 EmissionEnergyMultiplier = .6f,
                 Roughness = .85f
             }
@@ -613,7 +623,16 @@ public partial class CombatController : Node
             if (fromCenter.LengthSquared() > radius * radius)
                 continue;
 
-            enemy.ReceiveDamage(new DamageInfo(damage, enemy.GlobalPosition, (enemy.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
+            Vector3 impactDirection = fromPlayer.LengthSquared() > .001f
+                ? fromPlayer.Normalized()
+                : forward;
+            enemy.ReceiveDamage(new DamageInfo(
+                damage, enemy.GlobalPosition, impactDirection, _owner));
+            CombatImpactFeedback.Spawn(
+                _owner.GetTree().CurrentScene,
+                enemy.GlobalPosition + Vector3.Up * .9f,
+                impactDirection, CurrentWeapon.Style,
+                formId: _owner.ActiveHeroFormId);
             Vector3 knockback = enemy.GlobalPosition - _owner.GlobalPosition;
             if (knockback.LengthSquared() < .001f)
                 knockback = forward;
@@ -631,7 +650,18 @@ public partial class CombatController : Node
                 continue;
 
             if (destructible.GlobalPosition.DistanceSquaredTo(center) <= radius * radius)
-                destructible.ReceiveDamage(new DamageInfo(damage, destructible.GlobalPosition, (destructible.GlobalPosition - _owner.GlobalPosition).Normalized(), _owner));
+            {
+                Vector3 impactDirection = fromPlayer.LengthSquared() > .001f
+                    ? fromPlayer.Normalized()
+                    : forward;
+                destructible.ReceiveDamage(new DamageInfo(
+                    damage, destructible.GlobalPosition, impactDirection, _owner));
+                CombatImpactFeedback.Spawn(
+                    _owner.GetTree().CurrentScene,
+                    destructible.GlobalPosition + Vector3.Up * .55f,
+                    impactDirection, CurrentWeapon.Style,
+                    formId: _owner.ActiveHeroFormId);
+            }
         }
     }
 

@@ -1,0 +1,983 @@
+{
+  "project": "ECHOES OF THE RIFT",
+  "pipeline": "Preserved AAA regional Blender master -> additive furnished settlements -> FBX LOD/collision -> Godot 4.8",
+  "blender_version": "5.2.5 LTS",
+  "source_master": "Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend",
+  "source_master_modified": false,
+  "unity_sources_modified": false,
+  "regions": [
+    {
+      "region_id": "verdant_reach",
+      "display_name": "VerdantReach",
+      "collection": "EOTR_RegionalSettlement_verdant_reach",
+      "building_count": 5,
+      "interior_count": 5,
+      "life_detail_count": 68,
+      "buildings": [
+        {
+          "id": "WillowHearth",
+          "kind": "hall",
+          "position": [
+            -12,
+            -9,
+            0.04950482651367927
+          ],
+          "dimensions": [
+            7.2,
+            6.3,
+            3.8
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "HerbalistHouse",
+          "kind": "shop",
+          "position": [
+            0,
+            -14,
+            -0.07301161954387017
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "Woodwright",
+          "kind": "workshop",
+          "position": [
+            12,
+            -9,
+            -0.20003516973381852
+          ],
+          "dimensions": [
+            6.3,
+            5.8,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "ElderHome",
+          "kind": "home",
+          "position": [
+            -12,
+            9,
+            -0.07260102718701722
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "CanopyShrine",
+          "kind": "shrine",
+          "position": [
+            12,
+            9,
+            -0.322141023434515
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        }
+      ],
+      "plaza": "open central village square with paving, well, benches, stalls and five lanterns",
+      "landmark": "Rootwell"
+    },
+    {
+      "region_id": "ember_scar",
+      "display_name": "EmberScar",
+      "collection": "EOTR_RegionalSettlement_ember_scar",
+      "building_count": 5,
+      "interior_count": 5,
+      "life_detail_count": 68,
+      "buildings": [
+        {
+          "id": "AshenHall",
+          "kind": "hall",
+          "position": [
+            -12,
+            -9,
+            1.4774966450223044
+          ],
+          "dimensions": [
+            7.2,
+            6.3,
+            3.8
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "CinderMarket",
+          "kind": "shop",
+          "position": [
+            0,
+            -14,
+            -0.7650024483564862
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "ForgeWorkshop",
+          "kind": "workshop",
+          "position": [
+            12,
+            -9,
+            0.6739302694225657
+          ],
+          "dimensions": [
+            6.3,
+            5.8,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "AshfallInn",
+          "kind": "home",
+          "position": [
+            -12,
+            9,
+            -0.19420957067331276
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "EmberShrine",
+          "kind": "shrine",
+          "position": [
+            12,
+            9,
+            2.4058726128156476
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        }
+      ],
+      "plaza": "open central village square with paving, well, benches, stalls and five lanterns",
+      "landmark": "AshfallBeacon"
+    },
+    {
+      "region_id": "frostveil",
+      "display_name": "Frostveil",
+      "collection": "EOTR_RegionalSettlement_frostveil",
+      "building_count": 5,
+      "interior_count": 5,
+      "life_detail_count": 68,
+      "buildings": [
+        {
+          "id": "FrostholmHall",
+          "kind": "hall",
+          "position": [
+            -12,
+            -9,
+            1.9224346043135232
+          ],
+          "dimensions": [
+            7.2,
+            6.3,
+            3.8
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "ProvisionerLodge",
+          "kind": "shop",
+          "position": [
+            0,
+            -14,
+            0.017768254753376206
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "IcewrightWorkshop",
+          "kind": "workshop",
+          "position": [
+            12,
+            -9,
+            1.8428555197904104
+          ],
+          "dimensions": [
+            6.3,
+            5.8,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "SnowboundHome",
+          "kind": "home",
+          "position": [
+            -12,
+            9,
+            3.2744815552055995
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "WindwardShrine",
+          "kind": "shrine",
+          "position": [
+            12,
+            9,
+            3.1949024706824867
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        }
+      ],
+      "plaza": "open central village square with paving, well, benches, stalls and five lanterns",
+      "landmark": "FrostholmBeacon"
+    },
+    {
+      "region_id": "drowned_mire",
+      "display_name": "DrownedMire",
+      "collection": "EOTR_RegionalSettlement_drowned_mire",
+      "building_count": 5,
+      "interior_count": 5,
+      "life_detail_count": 68,
+      "buildings": [
+        {
+          "id": "ReedwaterMarket",
+          "kind": "shop",
+          "position": [
+            18,
+            -4,
+            0.3110922450959265
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "FerryWardens",
+          "kind": "hall",
+          "position": [
+            24,
+            -4,
+            0.3521774349638036
+          ],
+          "dimensions": [
+            7.2,
+            6.3,
+            3.8
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "NetmakerHouse",
+          "kind": "workshop",
+          "position": [
+            18,
+            4,
+            0.104351493673227
+          ],
+          "dimensions": [
+            6.3,
+            5.8,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "MireHerbalist",
+          "kind": "home",
+          "position": [
+            24,
+            4,
+            0.31660507973924473
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "TideShrine",
+          "kind": "shrine",
+          "position": [
+            21,
+            10,
+            -0.029935248380466125
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        }
+      ],
+      "plaza": "open central village square with paving, well, benches, stalls and five lanterns",
+      "landmark": "ReedwaterLantern"
+    },
+    {
+      "region_id": "hollow_citadel",
+      "display_name": "HollowCitadel",
+      "collection": "EOTR_RegionalSettlement_hollow_citadel",
+      "building_count": 5,
+      "interior_count": 5,
+      "life_detail_count": 68,
+      "buildings": [
+        {
+          "id": "LastVigilHall",
+          "kind": "hall",
+          "position": [
+            -12,
+            -11,
+            0.22158660562696947
+          ],
+          "dimensions": [
+            7.2,
+            6.3,
+            3.8
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "Quartermaster",
+          "kind": "shop",
+          "position": [
+            12,
+            -11,
+            0.4947836605721013
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "ArmourerRefuge",
+          "kind": "workshop",
+          "position": [
+            -13,
+            -2,
+            0.4897883186103454
+          ],
+          "dimensions": [
+            6.3,
+            5.8,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "CaretakerHome",
+          "kind": "home",
+          "position": [
+            13,
+            -2,
+            0.713792398525295
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        },
+        {
+          "id": "QuietChapel",
+          "kind": "shrine",
+          "position": [
+            0,
+            -25,
+            0.20580184449069322
+          ],
+          "dimensions": [
+            5.8,
+            5.3,
+            3.35
+          ],
+          "door": "open-and-walkable",
+          "furnished_interior": true
+        }
+      ],
+      "plaza": "open central village square with paving, well, benches, stalls and five lanterns",
+      "landmark": "LastVigilOathstone"
+    }
+  ],
+  "assets": [
+    {
+      "name": "EOTR_VerdantReach_Settlement_Environment_LOD0",
+      "path": "verdant_reach/EOTR_VerdantReach_Settlement_Environment_LOD0.fbx",
+      "type": "settlement-environment",
+      "region": "verdant_reach",
+      "lod": "LOD0",
+      "vertices": 16592,
+      "triangles": 30444,
+      "materials": [
+        "EOTR_VerdantReach_Settlement_CutStone",
+        "EOTR_VerdantReach_Settlement_ForgedMetal",
+        "EOTR_VerdantReach_Settlement_Inlay",
+        "EOTR_VerdantReach_Settlement_LanternGlass",
+        "EOTR_VerdantReach_Settlement_Paving",
+        "EOTR_VerdantReach_Settlement_Roof",
+        "EOTR_VerdantReach_Settlement_Timber",
+        "EOTR_VerdantReach_Settlement_Wall",
+        "EOTR_VerdantReach_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 65154,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 4422124,
+      "sha256": "884dec467f24e1b48750f0eb48ef55594a5ab54247c109657c71060c37b0bfbd",
+      "git_blob_sha1": "b87bd82c488bb466dd6106930cb2ea77ad64560a"
+    },
+    {
+      "name": "EOTR_VerdantReach_Settlement_Environment_LOD1",
+      "path": "verdant_reach/EOTR_VerdantReach_Settlement_Environment_LOD1.fbx",
+      "type": "settlement-environment",
+      "region": "verdant_reach",
+      "lod": "LOD1",
+      "vertices": 10198,
+      "triangles": 17634,
+      "materials": [
+        "EOTR_VerdantReach_Settlement_CutStone",
+        "EOTR_VerdantReach_Settlement_ForgedMetal",
+        "EOTR_VerdantReach_Settlement_Inlay",
+        "EOTR_VerdantReach_Settlement_LanternGlass",
+        "EOTR_VerdantReach_Settlement_Paving",
+        "EOTR_VerdantReach_Settlement_Roof",
+        "EOTR_VerdantReach_Settlement_Timber",
+        "EOTR_VerdantReach_Settlement_Wall",
+        "EOTR_VerdantReach_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 3167500,
+      "sha256": "ad9d2514a2c6b89a87cd801bac0b50f9a15cf3674c7a30647acc1e0c06bb7242",
+      "git_blob_sha1": "5455c03dae23ef69dbf900f265d7dbd4f503bba6"
+    },
+    {
+      "name": "EOTR_VerdantReach_Settlement_Environment_LOD2",
+      "path": "verdant_reach/EOTR_VerdantReach_Settlement_Environment_LOD2.fbx",
+      "type": "settlement-environment",
+      "region": "verdant_reach",
+      "lod": "LOD2",
+      "vertices": 5632,
+      "triangles": 8288,
+      "materials": [
+        "EOTR_VerdantReach_Settlement_CutStone",
+        "EOTR_VerdantReach_Settlement_ForgedMetal",
+        "EOTR_VerdantReach_Settlement_Inlay",
+        "EOTR_VerdantReach_Settlement_LanternGlass",
+        "EOTR_VerdantReach_Settlement_Paving",
+        "EOTR_VerdantReach_Settlement_Roof",
+        "EOTR_VerdantReach_Settlement_Timber",
+        "EOTR_VerdantReach_Settlement_Wall",
+        "EOTR_VerdantReach_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 1964348,
+      "sha256": "d76066948bb87424c3f56b3db57b6c4686acbc199123f1597e901b6eb8945a96",
+      "git_blob_sha1": "bbdf50b3bedda55807d786cadbfbe7d4d0ef23f3"
+    },
+    {
+      "name": "EOTR_VerdantReach_Settlement_TerrainCollision",
+      "path": "verdant_reach/EOTR_VerdantReach_Settlement_TerrainCollision.fbx",
+      "type": "settlement-collider",
+      "region": "verdant_reach",
+      "vertices": 920,
+      "triangles": 1480,
+      "bytes": 283436,
+      "sha256": "7edb742b18b48530eab0e4e175a6724822cb91015be47bb439c846898e1a0831",
+      "git_blob_sha1": "7a0fb6c59f75653b165b671669efca2f7c0f2488"
+    },
+    {
+      "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD0",
+      "path": "ember_scar/EOTR_EmberScar_AAA_Settlement_Environment_LOD0.fbx",
+      "type": "settlement-environment",
+      "region": "ember_scar",
+      "lod": "LOD0",
+      "vertices": 14622,
+      "triangles": 26504,
+      "materials": [
+        "EOTR_EmberScar_Settlement_CutStone",
+        "EOTR_EmberScar_Settlement_ForgedMetal",
+        "EOTR_EmberScar_Settlement_Inlay",
+        "EOTR_EmberScar_Settlement_LanternGlass",
+        "EOTR_EmberScar_Settlement_Paving",
+        "EOTR_EmberScar_Settlement_Roof",
+        "EOTR_EmberScar_Settlement_ShadowStone",
+        "EOTR_EmberScar_Settlement_Timber",
+        "EOTR_EmberScar_Settlement_Wall",
+        "EOTR_EmberScar_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 54114,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 3922652,
+      "sha256": "518873c9bc2b1bdee24403eba9093dc60c5edb7e03546b3c83fdc756b87e3664",
+      "git_blob_sha1": "e8d12793d13afff1b4359e95288235b7f97316dd"
+    },
+    {
+      "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD1",
+      "path": "ember_scar/EOTR_EmberScar_AAA_Settlement_Environment_LOD1.fbx",
+      "type": "settlement-environment",
+      "region": "ember_scar",
+      "lod": "LOD1",
+      "vertices": 9056,
+      "triangles": 15370,
+      "materials": [
+        "EOTR_EmberScar_Settlement_CutStone",
+        "EOTR_EmberScar_Settlement_ForgedMetal",
+        "EOTR_EmberScar_Settlement_Inlay",
+        "EOTR_EmberScar_Settlement_LanternGlass",
+        "EOTR_EmberScar_Settlement_Paving",
+        "EOTR_EmberScar_Settlement_Roof",
+        "EOTR_EmberScar_Settlement_ShadowStone",
+        "EOTR_EmberScar_Settlement_Timber",
+        "EOTR_EmberScar_Settlement_Wall",
+        "EOTR_EmberScar_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 2870892,
+      "sha256": "017fa974edc063b0441c00589093fa6f2426b3509f91e2a564dcbf56500f5ee9",
+      "git_blob_sha1": "842ea86c3b6b4c62b782a3fd05c570289255390d"
+    },
+    {
+      "name": "EOTR_EmberScar_AAA_Settlement_Environment_LOD2",
+      "path": "ember_scar/EOTR_EmberScar_AAA_Settlement_Environment_LOD2.fbx",
+      "type": "settlement-environment",
+      "region": "ember_scar",
+      "lod": "LOD2",
+      "vertices": 5080,
+      "triangles": 7078,
+      "materials": [
+        "EOTR_EmberScar_Settlement_CutStone",
+        "EOTR_EmberScar_Settlement_ForgedMetal",
+        "EOTR_EmberScar_Settlement_Inlay",
+        "EOTR_EmberScar_Settlement_LanternGlass",
+        "EOTR_EmberScar_Settlement_Paving",
+        "EOTR_EmberScar_Settlement_Roof",
+        "EOTR_EmberScar_Settlement_ShadowStone",
+        "EOTR_EmberScar_Settlement_Timber",
+        "EOTR_EmberScar_Settlement_Wall",
+        "EOTR_EmberScar_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 1715276,
+      "sha256": "324876dc1cf23b171eab00fc21dd451ed4ecdc05a2d19e568f7b3f16965950ba",
+      "git_blob_sha1": "ec50e573a2ee83db0c4a4e57c552f8aed2c90a96"
+    },
+    {
+      "name": "EOTR_EmberScar_AAA_Settlement_TerrainCollision",
+      "path": "ember_scar/EOTR_EmberScar_AAA_Settlement_TerrainCollision.fbx",
+      "type": "settlement-collider",
+      "region": "ember_scar",
+      "vertices": 640,
+      "triangles": 960,
+      "bytes": 184332,
+      "sha256": "140bc6dbe8e57a500853ff6c470852b0b52b4fde276243754ae007b118490cc9",
+      "git_blob_sha1": "b3ac55ff5880aaa8a10a54c846484a947c5732f0"
+    },
+    {
+      "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD0",
+      "path": "frostveil/EOTR_Frostveil_AAA_Settlement_Environment_LOD0.fbx",
+      "type": "settlement-environment",
+      "region": "frostveil",
+      "lod": "LOD0",
+      "vertices": 26322,
+      "triangles": 49964,
+      "materials": [
+        "EOTR_Frostveil_Settlement_CutStone",
+        "EOTR_Frostveil_Settlement_ForgedMetal",
+        "EOTR_Frostveil_Settlement_Inlay",
+        "EOTR_Frostveil_Settlement_LanternGlass",
+        "EOTR_Frostveil_Settlement_Paving",
+        "EOTR_Frostveil_Settlement_Roof",
+        "EOTR_Frostveil_Settlement_Timber",
+        "EOTR_Frostveil_Settlement_Wall",
+        "EOTR_Frostveil_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 100734,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 6072716,
+      "sha256": "17148e2bd6aad07d5836c1941eca61b801c2a66262a22c03b55670d1338d2946",
+      "git_blob_sha1": "59fe1f9a5f87398e5f9c1c1636e9c741e19c2589"
+    },
+    {
+      "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD1",
+      "path": "frostveil/EOTR_Frostveil_AAA_Settlement_Environment_LOD1.fbx",
+      "type": "settlement-environment",
+      "region": "frostveil",
+      "lod": "LOD1",
+      "vertices": 15829,
+      "triangles": 28978,
+      "materials": [
+        "EOTR_Frostveil_Settlement_CutStone",
+        "EOTR_Frostveil_Settlement_ForgedMetal",
+        "EOTR_Frostveil_Settlement_Inlay",
+        "EOTR_Frostveil_Settlement_LanternGlass",
+        "EOTR_Frostveil_Settlement_Paving",
+        "EOTR_Frostveil_Settlement_Roof",
+        "EOTR_Frostveil_Settlement_Timber",
+        "EOTR_Frostveil_Settlement_Wall",
+        "EOTR_Frostveil_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 4804700,
+      "sha256": "2d1ba80ea455d9c85d6cffde17d0827046a45e226b4d3eae0ce5a907f68df9b9",
+      "git_blob_sha1": "b4b36da4f7b6a9c830b928c8c57dd0fc60ca2d1f"
+    },
+    {
+      "name": "EOTR_Frostveil_AAA_Settlement_Environment_LOD2",
+      "path": "frostveil/EOTR_Frostveil_AAA_Settlement_Environment_LOD2.fbx",
+      "type": "settlement-environment",
+      "region": "frostveil",
+      "lod": "LOD2",
+      "vertices": 8334,
+      "triangles": 13898,
+      "materials": [
+        "EOTR_Frostveil_Settlement_CutStone",
+        "EOTR_Frostveil_Settlement_ForgedMetal",
+        "EOTR_Frostveil_Settlement_Inlay",
+        "EOTR_Frostveil_Settlement_LanternGlass",
+        "EOTR_Frostveil_Settlement_Paving",
+        "EOTR_Frostveil_Settlement_Roof",
+        "EOTR_Frostveil_Settlement_Timber",
+        "EOTR_Frostveil_Settlement_Wall",
+        "EOTR_Frostveil_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 3484236,
+      "sha256": "9782f8a41d9037cad370fac52ff07b0492bc9a38be001a7a4ea6e0ca5c8eb03e",
+      "git_blob_sha1": "906c5e30313175bbb28f904bdf0162b72dea7447"
+    },
+    {
+      "name": "EOTR_Frostveil_AAA_Settlement_TerrainCollision",
+      "path": "frostveil/EOTR_Frostveil_AAA_Settlement_TerrainCollision.fbx",
+      "type": "settlement-collider",
+      "region": "frostveil",
+      "vertices": 840,
+      "triangles": 1320,
+      "bytes": 254412,
+      "sha256": "8245e2219e9546aaa7e3199b9428cafc6c099c54bb9935e7e6df3598cc3e1e32",
+      "git_blob_sha1": "cfc5fa709fb9784239f502d7a08fb1b9fa75fae8"
+    },
+    {
+      "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD0",
+      "path": "drowned_mire/EOTR_DrownedMire_AAA_Settlement_Environment_LOD0.fbx",
+      "type": "settlement-environment",
+      "region": "drowned_mire",
+      "lod": "LOD0",
+      "vertices": 16522,
+      "triangles": 30144,
+      "materials": [
+        "EOTR_DrownedMire_Settlement_CutStone",
+        "EOTR_DrownedMire_Settlement_ForgedMetal",
+        "EOTR_DrownedMire_Settlement_Inlay",
+        "EOTR_DrownedMire_Settlement_LanternGlass",
+        "EOTR_DrownedMire_Settlement_Paving",
+        "EOTR_DrownedMire_Settlement_Roof",
+        "EOTR_DrownedMire_Settlement_Timber",
+        "EOTR_DrownedMire_Settlement_Wall",
+        "EOTR_DrownedMire_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 60774,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 4562348,
+      "sha256": "4100ffae03defdade964bbb0f4837f7c634a2f369aa6cf2e8bad91ad9bf3343f",
+      "git_blob_sha1": "1af4514e0dbb07a99f5a0996e5347ff1ee782341"
+    },
+    {
+      "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD1",
+      "path": "drowned_mire/EOTR_DrownedMire_AAA_Settlement_Environment_LOD1.fbx",
+      "type": "settlement-environment",
+      "region": "drowned_mire",
+      "lod": "LOD1",
+      "vertices": 10191,
+      "triangles": 17476,
+      "materials": [
+        "EOTR_DrownedMire_Settlement_CutStone",
+        "EOTR_DrownedMire_Settlement_ForgedMetal",
+        "EOTR_DrownedMire_Settlement_Inlay",
+        "EOTR_DrownedMire_Settlement_LanternGlass",
+        "EOTR_DrownedMire_Settlement_Paving",
+        "EOTR_DrownedMire_Settlement_Roof",
+        "EOTR_DrownedMire_Settlement_Timber",
+        "EOTR_DrownedMire_Settlement_Wall",
+        "EOTR_DrownedMire_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 3337100,
+      "sha256": "d60c38aa5462cb58bc2388c78b90c835a42e4ff71a615e43d6ac83669c4a2c0c",
+      "git_blob_sha1": "c3fcd59e1c7457b15f9b58ea5abd0086a60c6968"
+    },
+    {
+      "name": "EOTR_DrownedMire_AAA_Settlement_Environment_LOD2",
+      "path": "drowned_mire/EOTR_DrownedMire_AAA_Settlement_Environment_LOD2.fbx",
+      "type": "settlement-environment",
+      "region": "drowned_mire",
+      "lod": "LOD2",
+      "vertices": 5670,
+      "triangles": 8220,
+      "materials": [
+        "EOTR_DrownedMire_Settlement_CutStone",
+        "EOTR_DrownedMire_Settlement_ForgedMetal",
+        "EOTR_DrownedMire_Settlement_Inlay",
+        "EOTR_DrownedMire_Settlement_LanternGlass",
+        "EOTR_DrownedMire_Settlement_Paving",
+        "EOTR_DrownedMire_Settlement_Roof",
+        "EOTR_DrownedMire_Settlement_Timber",
+        "EOTR_DrownedMire_Settlement_Wall",
+        "EOTR_DrownedMire_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 2099964,
+      "sha256": "a70ebaf45069ca3e4c1085c4e0c01501d1030280b398a3ccd886fd835947075c",
+      "git_blob_sha1": "39df417d0a29ccb400cda64e7b48776cdf171652"
+    },
+    {
+      "name": "EOTR_DrownedMire_AAA_Settlement_TerrainCollision",
+      "path": "drowned_mire/EOTR_DrownedMire_AAA_Settlement_TerrainCollision.fbx",
+      "type": "settlement-collider",
+      "region": "drowned_mire",
+      "vertices": 1340,
+      "triangles": 2180,
+      "bytes": 381852,
+      "sha256": "86ce16800fc776653e2f05c642c5df80133e4613484f83b107555d46e2e49104",
+      "git_blob_sha1": "352015c00c0684ade29250079f883c443ecc3432"
+    },
+    {
+      "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD0",
+      "path": "hollow_citadel/EOTR_HollowCitadel_AAA_Settlement_Environment_LOD0.fbx",
+      "type": "settlement-environment",
+      "region": "hollow_citadel",
+      "lod": "LOD0",
+      "vertices": 15572,
+      "triangles": 28424,
+      "materials": [
+        "EOTR_HollowCitadel_Settlement_CutStone",
+        "EOTR_HollowCitadel_Settlement_ForgedMetal",
+        "EOTR_HollowCitadel_Settlement_Inlay",
+        "EOTR_HollowCitadel_Settlement_LanternGlass",
+        "EOTR_HollowCitadel_Settlement_Paving",
+        "EOTR_HollowCitadel_Settlement_Roof",
+        "EOTR_HollowCitadel_Settlement_ShadowStone",
+        "EOTR_HollowCitadel_Settlement_Timber",
+        "EOTR_HollowCitadel_Settlement_Wall",
+        "EOTR_HollowCitadel_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "UV2_Lightmap",
+      "uv2_loop_count": 59244,
+      "uv2_bounds": [
+        -8.940696716308594e-08,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "uv2_generated_from_uv0": true,
+      "lightmap_static_candidate": true,
+      "bytes": 4141132,
+      "sha256": "88538a6f30f8e6569563a3b93cc290b0a12b1e464bee8bcca06b54c3b7f8cb3a",
+      "git_blob_sha1": "76e68f35d8fae62410123826344203bf8a01eccb"
+    },
+    {
+      "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD1",
+      "path": "hollow_citadel/EOTR_HollowCitadel_AAA_Settlement_Environment_LOD1.fbx",
+      "type": "settlement-environment",
+      "region": "hollow_citadel",
+      "lod": "LOD1",
+      "vertices": 9602,
+      "triangles": 16476,
+      "materials": [
+        "EOTR_HollowCitadel_Settlement_CutStone",
+        "EOTR_HollowCitadel_Settlement_ForgedMetal",
+        "EOTR_HollowCitadel_Settlement_Inlay",
+        "EOTR_HollowCitadel_Settlement_LanternGlass",
+        "EOTR_HollowCitadel_Settlement_Paving",
+        "EOTR_HollowCitadel_Settlement_Roof",
+        "EOTR_HollowCitadel_Settlement_ShadowStone",
+        "EOTR_HollowCitadel_Settlement_Timber",
+        "EOTR_HollowCitadel_Settlement_Wall",
+        "EOTR_HollowCitadel_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 3067820,
+      "sha256": "8e1753dcd4b6ee68ae76c8b55388a0eafdb65c94c140c6f42bf14186db2f623a",
+      "git_blob_sha1": "09fc4726ddf25a0306d4a5870ccff1c8c44bb319"
+    },
+    {
+      "name": "EOTR_HollowCitadel_AAA_Settlement_Environment_LOD2",
+      "path": "hollow_citadel/EOTR_HollowCitadel_AAA_Settlement_Environment_LOD2.fbx",
+      "type": "settlement-environment",
+      "region": "hollow_citadel",
+      "lod": "LOD2",
+      "vertices": 5339,
+      "triangles": 7710,
+      "materials": [
+        "EOTR_HollowCitadel_Settlement_CutStone",
+        "EOTR_HollowCitadel_Settlement_ForgedMetal",
+        "EOTR_HollowCitadel_Settlement_Inlay",
+        "EOTR_HollowCitadel_Settlement_LanternGlass",
+        "EOTR_HollowCitadel_Settlement_Paving",
+        "EOTR_HollowCitadel_Settlement_Roof",
+        "EOTR_HollowCitadel_Settlement_ShadowStone",
+        "EOTR_HollowCitadel_Settlement_Timber",
+        "EOTR_HollowCitadel_Settlement_Wall",
+        "EOTR_HollowCitadel_Settlement_WindowGlass"
+      ],
+      "uv2_layer": "",
+      "uv2_loop_count": 0,
+      "uv2_bounds": [],
+      "uv2_generated_from_uv0": false,
+      "lightmap_static_candidate": false,
+      "bytes": 1925868,
+      "sha256": "69136066521c784a40f52c5cba01b8f7ab2c067b465e2610f6460e3ceb65c43c",
+      "git_blob_sha1": "381c4051e32fb10ef53230baf30b8c9279422671"
+    },
+    {
+      "name": "EOTR_HollowCitadel_AAA_Settlement_TerrainCollision",
+      "path": "hollow_citadel/EOTR_HollowCitadel_AAA_Settlement_TerrainCollision.fbx",
+      "type": "settlement-collider",
+      "region": "hollow_citadel",
+      "vertices": 1000,
+      "triangles": 1560,
+      "bytes": 301004,
+      "sha256": "88ff60d7dc04c6f6362a28cbcb2813e55042f73d10289433cab4e1038c6bb3d7",
+      "git_blob_sha1": "5d2ff1d72e3d2d19522bab60836c040a53091c35"
+    }
+  ],
+  "source_blend": {
+    "path": "Tools/Blender/Generated/Source/EOTR_Regional_Settlement_Expansion_Source.blend",
+    "bytes": 22202514,
+    "sha256": "76ded725289826ae01e2e68dff493d7f93e6193dd3b1d41c29484cd3b834055c"
+  }
+}

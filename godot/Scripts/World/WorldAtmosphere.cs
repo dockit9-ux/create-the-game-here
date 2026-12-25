@@ -4,6 +4,12 @@ using EchoesOfTheRift.Systems;
 
 namespace EchoesOfTheRift.World;
 
+public readonly record struct WeatherSurfaceState(
+    float Wetness,
+    float SnowCoverage,
+    float AshCoverage,
+    float WaterDisturbance);
+
 /// <summary>
 /// Drives time of day and regional atmospheric parameters using the already-imported world.
 /// Weather presentation is lighting/fog only until original weather VFX/audio assets are available.
@@ -25,6 +31,15 @@ public partial class WorldAtmosphere : Node
     private float _smoothedCloudCoverage = .22f;
     private float _targetWeatherFog = 1f;
     private float _smoothedWeatherFog = 1f;
+    private float _targetSunVisibility = 1f;
+    private float _smoothedSunVisibility = 1f;
+    private WeatherSurfaceState _targetSurfaceState = new(.02f, 0f, 0f, .015f);
+    private WeatherSurfaceState _smoothedSurfaceState = new(.02f, 0f, 0f, .015f);
+    private readonly List<(ShaderMaterial Material, string Family)> _weatherMaterials = [];
+    private double _weatherMaterialRescanRemaining;
+    private double _weatherMaterialUpdateRemaining;
+    private bool _weatherMaterialsCached;
+    private bool _weatherSurfaceInitialized;
     private const float WeatherTransitionResponse = 1.2f;
 
     public override void _Ready()
@@ -168,6 +183,7 @@ public partial class WorldAtmosphere : Node
         }
 
         UpdateWeatherTransition((float)delta);
+        UpdateWeatherMaterialSurfaces(delta);
         ApplyTimeOfDay();
     }
 
@@ -181,8 +197,10 @@ public partial class WorldAtmosphere : Node
         float twilight = 1f - Math.Clamp(Math.Abs(hour - 6f) / 2f, 0f, 1f);
         twilight = Math.Max(twilight, 1f - Math.Clamp(Math.Abs(hour - 18f) / 2f, 0f, 1f));
 
+        RegionalLightingProfile lighting = RegionalLightingCatalog.Get(region.Id);
         _environment.BackgroundColor = _nightSky.Lerp(_daySky, daylight);
-        _environment.AmbientLightColor = region.FogColor.Darkened(.2f).Lerp(region.AmbientColor, daylight);
+        Color ambientAtDay = region.FogColor.Darkened(.2f).Lerp(region.AmbientColor, daylight);
+        _environment.AmbientLightColor = lighting.NightAmbientColor.Lerp(ambientAtDay, daylight);
 
         _skyMaterial?.SetShaderParameter("daylight", daylight);
         _skyMaterial?.SetShaderParameter("twilight", twilight);
@@ -200,8 +218,10 @@ public partial class WorldAtmosphere : Node
         {
             _sun.RotationDegrees = new Vector3(-((hour - 6f) / 24f) * 360f, -28f, 0);
             _skyMaterial?.SetShaderParameter("sun_direction", -_sun.GlobalBasis.Z.Normalized());
-            _sun.LightEnergy = .04f + daylight * 1.18f;
-            _sun.ShadowEnabled = daylight > .22f;
+            _sun.LightColor = RegionalLightingCatalog.ResolveSunColor(region.Id, daylight, twilight);
+            _sun.LightEnergy =
+                (.04f + daylight * 1.18f) * lighting.SunEnergyMultiplier * _smoothedSunVisibility;
+            _sun.ShadowEnabled = daylight > .22f && _smoothedSunVisibility > .34f;
         }
     }
 
@@ -236,9 +256,43 @@ public partial class WorldAtmosphere : Node
             _ => 1f
         };
 
+    /// <summary>Maps a live weather profile to bounded per-surface visual response.</summary>
+    public static WeatherSurfaceState ResolveWeatherSurfaceState(
+        string weatherId, string regionId = "")
+    {
+        string region = GameCatalog.NormalizeRegionId(regionId);
+        bool frostRegion = region == "frostveil";
+        bool emberRegion = region == "ember_scar";
+        return NormalizeWeatherId(weatherId) switch
+        {
+            "clear" => new(.02f, 0f, 0f, .015f),
+            "wind" => new(.055f, 0f, 0f, .18f),
+            "heat_haze" => new(.07f, 0f, 0f, .12f),
+            "rain" => new(.94f, 0f, 0f, .62f),
+            "snow" => new(.26f, frostRegion ? .62f : .06f, 0f, .24f),
+            "blizzard" => new(.42f, frostRegion ? .94f : .12f, 0f, .86f),
+            "fog" => new(.26f, 0f, 0f, .08f),
+            "toxic_mist" => new(.38f, 0f, .12f, .12f),
+            "volcanic_ash" => new(.08f, 0f, emberRegion ? .86f : .14f, .32f),
+            "rift_storm" => new(.78f, .08f, .10f, 1f),
+            "eclipse" => new(.10f, 0f, 0f, .06f),
+            _ => new(.04f, 0f, 0f, .04f)
+        };
+    }
+
+    public static WeatherSurfaceState SmoothWeatherSurfaceState(
+        WeatherSurfaceState current,
+        WeatherSurfaceState target,
+        float delta) =>
+        new(
+            SmoothWeatherParameter(current.Wetness, target.Wetness, delta),
+            SmoothWeatherParameter(current.SnowCoverage, target.SnowCoverage, delta),
+            SmoothWeatherParameter(current.AshCoverage, target.AshCoverage, delta),
+            SmoothWeatherParameter(current.WaterDisturbance, target.WaterDisturbance, delta));
+
     /// <summary>
-    /// Frame-rate-independent exponential easing for cloud opacity/fog. Delta is
-    /// bounded so a resume hitch cannot instantly pop the full weather transition.
+    /// Frame-rate-independent easing for weather and surface response. Delta is
+    /// bounded so an Android resume hitch cannot pop the complete transition.
     /// </summary>
     public static float SmoothWeatherParameter(
         float current, float target, float delta, float response = WeatherTransitionResponse)
@@ -272,12 +326,18 @@ public partial class WorldAtmosphere : Node
         _weatherProfile = normalized;
         _targetCloudCoverage = GetTargetCloudCoverage(normalized);
         _targetWeatherFog = GetTargetWeatherFogMultiplier(normalized);
+        _targetSunVisibility = RegionalLightingCatalog.GetWeatherSunVisibility(normalized);
+        _targetSurfaceState = ResolveWeatherSurfaceState(
+            normalized, WorldService.Instance.CurrentRegion.Id);
 
         if (snap || !_weatherProfileInitialized)
         {
             _smoothedCloudCoverage = _targetCloudCoverage;
             _smoothedWeatherFog = _targetWeatherFog;
+            _smoothedSunVisibility = _targetSunVisibility;
+            _smoothedSurfaceState = _targetSurfaceState;
         }
+        _weatherSurfaceInitialized = true;
         _weatherProfileInitialized = true;
     }
 
@@ -292,6 +352,125 @@ public partial class WorldAtmosphere : Node
             _smoothedCloudCoverage, _targetCloudCoverage, delta);
         _smoothedWeatherFog = SmoothWeatherParameter(
             _smoothedWeatherFog, _targetWeatherFog, delta);
+        _smoothedSunVisibility = SmoothWeatherParameter(
+            _smoothedSunVisibility, _targetSunVisibility, delta);
+        _smoothedSurfaceState = SmoothWeatherSurfaceState(
+            _smoothedSurfaceState, _targetSurfaceState, delta);
+    }
+
+    private void UpdateWeatherMaterialSurfaces(double delta)
+    {
+        if (!IsActiveRegion || GetParent() is not WorldBuilder builder ||
+            !builder.EnvironmentReady || !_weatherSurfaceInitialized)
+            return;
+
+        _weatherMaterialRescanRemaining -= delta;
+        if (!_weatherMaterialsCached || _weatherMaterialRescanRemaining <= 0d)
+        {
+            CacheWeatherMaterials(builder);
+            _weatherMaterialRescanRemaining = 1.25d;
+        }
+
+        if (_weatherMaterials.Count == 0)
+            return;
+
+        _weatherMaterialUpdateRemaining -= delta;
+        if (_weatherMaterialUpdateRemaining > 0d)
+            return;
+
+        _weatherMaterialUpdateRemaining = .14d;
+        WeatherSurfaceState state = _smoothedSurfaceState;
+        foreach ((ShaderMaterial material, string family) in _weatherMaterials)
+        {
+            if (!GodotObject.IsInstanceValid(material))
+                continue;
+
+            if (family == "water")
+            {
+                material.SetShaderParameter("weather_disturbance", state.WaterDisturbance);
+                continue;
+            }
+
+            material.SetShaderParameter("weather_wetness", state.Wetness);
+            material.SetShaderParameter("weather_snow_coverage", state.SnowCoverage);
+            material.SetShaderParameter("weather_ash_coverage", state.AshCoverage);
+        }
+    }
+
+    private static string ResolveWeatherMaterialFamily(ShaderMaterial material)
+    {
+        string shaderPath = material.Shader?.ResourcePath ?? "";
+        string resourceName = material.ResourceName ?? "";
+        string identity = shaderPath + " " + resourceName;
+
+        if (identity.Contains("eotr_water.gdshader", StringComparison.OrdinalIgnoreCase) ||
+            identity.Contains("EOTR_River_MobileWater", StringComparison.Ordinal))
+            return "water";
+        if (identity.Contains("eotr_biome_terrain_mobile.gdshader", StringComparison.OrdinalIgnoreCase) ||
+            identity.Contains("EOTR_BiomeTerrain_PBR_", StringComparison.Ordinal))
+            return "terrain";
+        if (identity.Contains("eotr_foliage_wind.gdshader", StringComparison.OrdinalIgnoreCase) ||
+            identity.Contains("EOTR_WindFoliage", StringComparison.Ordinal))
+            return "foliage";
+        if (identity.Contains("eotr_triplanar_pbr.gdshader", StringComparison.OrdinalIgnoreCase) ||
+            identity.Contains("EOTR_PBR_", StringComparison.Ordinal))
+            return "pbr";
+        return "";
+    }
+
+    private void CacheWeatherMaterials(WorldBuilder builder)
+    {
+        _weatherMaterials.Clear();
+        var seen = new HashSet<ulong>();
+        int terrainCount = 0;
+        int pbrCount = 0;
+        int foliageCount = 0;
+        int waterCount = 0;
+
+        // Persistent node groups are an optional diagnostic. Imported PackedScenes
+        // and streamed region chunks can lose editor-only group membership, so
+        // classify the actual ShaderMaterial resource instead of relying on groups.
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(builder))
+        {
+            if (mesh.Mesh is null)
+                continue;
+
+            for (int surface = 0; surface < mesh.Mesh.GetSurfaceCount(); surface++)
+            {
+                Material? source = mesh.GetSurfaceOverrideMaterial(surface) ??
+                    mesh.Mesh.SurfaceGetMaterial(surface);
+                if (source is not ShaderMaterial material ||
+                    !GodotObject.IsInstanceValid(material))
+                    continue;
+
+                string family = ResolveWeatherMaterialFamily(material);
+                if (string.IsNullOrEmpty(family) || !seen.Add(material.GetInstanceId()))
+                    continue;
+
+                _weatherMaterials.Add((material, family));
+                switch (family)
+                {
+                    case "terrain": terrainCount++; break;
+                    case "pbr": pbrCount++; break;
+                    case "foliage": foliageCount++; break;
+                    case "water": waterCount++; break;
+                }
+            }
+        }
+
+        _weatherMaterialsCached = true;
+        GD.Print($"[EOTR][WEATHER_SURFACES] {builder.ActiveRegionId}: " +
+            $"total={_weatherMaterials.Count}, terrain={terrainCount}, pbr={pbrCount}, " +
+            $"foliage={foliageCount}, water={waterCount} materials bound to live weather.");
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(Node root) where T : Node
+    {
+        if (root is T match)
+            yield return match;
+        foreach (Node child in root.GetChildren())
+            foreach (T nested in FindDescendants<T>(child))
+                yield return nested;
     }
 
     public override void _ExitTree()
@@ -299,5 +478,7 @@ public partial class WorldAtmosphere : Node
         if (WorldService.Instance is not null &&
             GodotObject.IsInstanceValid(WorldService.Instance))
             WorldService.Instance.RegionChanged -= OnRegionChanged;
+        _weatherMaterials.Clear();
+        _weatherMaterialsCached = false;
     }
 }

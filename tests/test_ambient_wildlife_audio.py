@@ -37,6 +37,37 @@ class AmbientWildlifeAudioTests(unittest.TestCase):
         self.assertIn("_wildlifeCallStartTime = -1.0", self.audio)
         self.assertIn("_nextWildlifeCallTime = 2.8", self.audio)
 
+    def test_each_region_has_an_independent_adaptive_score_signature(self):
+        audio = self.audio
+        for marker in (
+            "RegionalChordRootOffsets", "RegionalChordVoicings",
+            "RegionalMotifDegrees", "RegionalMotifAccents",
+            "RegionalBassDegrees", "RegionalBassAccents",
+            "RegionalLeadDegrees", "RegionalLeadAccents",
+            "RegionalLeadGateMasks", "RegionalLeadDecay",
+            "RegionalLeadSecondHarmonic", "RegionalLeadThirdHarmonic",
+            "RegionalLeadStereoWidth", "RegionalExploreTempo",
+        ):
+            self.assertIn(marker, audio)
+        self.assertIn("ScoreState.Explore => RegionalExploreTempo[regionIndex]", audio)
+        self.assertIn("RegionalChordVoicings[regionIndex][tone]", audio)
+        self.assertIn("RegionalMotifDegrees[regionIndex][motifStep]", audio)
+        self.assertIn("RegionalMotifAccents[regionIndex][motifStep]", audio)
+        self.assertIn("RegionalLeadDegrees[regionIndex][leadStep]", audio)
+        self.assertIn("RegionalLeadGateMasks[regionIndex]", audio)
+        self.assertIn("RegionalLeadStereoWidth[regionIndex]", audio)
+        self.assertIn("kickEnvelope", audio)
+        self.assertIn("snareEnvelope", audio)
+        self.assertIn("RegionalBassDegrees[regionIndex][bassBeat]", audio)
+        self.assertIn("GetRegionalMusicTempo", audio)
+        self.assertIn("GetRegionalChordRootOffset", audio)
+        self.assertIn("GetRegionalMotifDegree", audio)
+        self.assertIn("five_world_regions_have_distinct_procedural_music_tempo_harmony_melody_lead_gates_and_bass_signatures",
+                      read("godot/Scripts/Tests/TestRunner.cs"))
+        # The current score remains an adaptive procedural layer; final composed
+        # and recorded music is a separate release-acceptance deliverable.
+        self.assertIn("not a substitute for the final authored/licensed soundtrack", audio)
+
     def test_wildlife_calls_reuse_the_existing_ambience_stream_not_new_players(self):
         start = self.audio.index("    private void BeginAmbientWildlifeCall(")
         end = self.audio.index("    private void FillSfxBuffer()", start)

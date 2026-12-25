@@ -15,6 +15,17 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
 {
     private static NpcDialogueController? ActiveSession;
 
+    public static Color ResolveDialogueRegionAccent(string regionId) =>
+        RegionalLightingCatalog.Get(regionId).TwilightSunColor.Lightened(.14f);
+
+    private static string ResolveCurrentDialogueRegionId()
+    {
+        if (WorldService.Instance is not null &&
+            GodotObject.IsInstanceValid(WorldService.Instance))
+            return WorldService.Instance.CurrentRegion.Id;
+        return GameState.Instance.CurrentRegion;
+    }
+
     [Export] public string NpcId { get; set; } = "npc.mira";
 
     private CanvasLayer? _uiLayer;
@@ -33,6 +44,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private bool _usingCompletedQuestDialogue;
     private DialogueLine? _regionalEventReaction;
     private bool _offeringQuest;
+    private bool _offeringNarrativeChoice;
+    private NarrativeChoiceDefinition? _pendingNarrativeChoice;
     private bool _showingResult;
     private bool _treeWasPaused;
     private OriginalActorVisual? _actorVisual;
@@ -41,6 +54,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private Tween? _dialogueTypingTween;
     private bool _dialogueTyping;
     private bool _ambientWalking;
+    private string _ambientRoutineClip = "";
     private SubViewport? _portraitViewport;
     private OriginalActorVisual? _portraitVisual;
 
@@ -96,24 +110,41 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         ProcessMode = simulationEnabled
             ? ProcessModeEnum.Inherit
             : ProcessModeEnum.Disabled;
-        _actorVisual?.SetAlwaysProcess(false);
+        _actorVisual?.SetAlwaysProcess(IsDialogueActive);
     }
 
-    public void SetAmbientMovementAnimation(bool walking)
+    public void SetAmbientMovementAnimation(bool walking) =>
+        SetAmbientRoutineAnimation(walking ? "Walk" : "Idle");
+
+    public void SetAmbientRoutineAnimation(string requestedClip)
     {
         if (IsDialogueActive || _actorVisual is null ||
             !GodotObject.IsInstanceValid(_actorVisual) || !_actorVisual.IsLoaded)
             return;
 
-        if (_ambientWalking == walking &&
-            string.Equals(_actorVisual.CurrentClip, walking ? "Walk" : "Idle",
-                StringComparison.OrdinalIgnoreCase))
+        string clip = requestedClip switch
+        {
+            "Walk" or "Work" or "Interact" or "Talk" or "Idle" => requestedClip,
+            _ => "Idle"
+        };
+        // Every NPC actor FBX is authored with Work/Interact/Talk actions.
+        // If an older imported rig is encountered, fall back to its guaranteed
+        // Idle clip rather than leaving the character frozen on a missing action.
+        if (!_actorVisual.HasClip(clip))
+            clip = "Idle";
+        if (!_actorVisual.HasClip(clip))
             return;
 
-        _ambientWalking = walking;
-        string clip = walking ? "Walk" : "Idle";
-        if (_actorVisual.HasClip(clip))
-            _actorVisual.Play(clip, restart: false);
+        _ambientWalking = string.Equals(clip, "Walk", StringComparison.Ordinal);
+        // Remember the requested ambient state even for one-shot Interact clips:
+        // do not restart that gesture every physics frame after it has completed.
+        if (string.Equals(_ambientRoutineClip, clip, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(_actorVisual.CurrentClip, clip, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _ambientRoutineClip = clip;
+        _actorVisual.SetTalking(string.Equals(clip, "Talk", StringComparison.Ordinal));
+        _actorVisual.Play(clip, restart: false);
     }
 
     public bool CanInteract(PlayerCharacter player) =>
@@ -160,6 +191,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
                 ? npc.DialogueEntryNodeId
                 : "";
         _offeringQuest = false;
+        _offeringNarrativeChoice = false;
+        _pendingNarrativeChoice = null;
         _showingResult = false;
         _treeWasPaused = tree.Paused;
 
@@ -188,6 +221,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             "dialogue_reveal", GlobalPosition + Vector3.Up * 1.35f,
             .7f, maxDistance: 26f, bus: "Dialogue");
         _ambientWalking = false;
+        _actorVisual?.SetTalking(true);
         _actorVisual?.Play("Talk", restart: true);
         _actorVisual?.SetAlwaysProcess(true);
         BuildDialogueInterface();
@@ -204,7 +238,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             if (_regionalEventReaction is not null)
                 return new[] { _regionalEventReaction! };
             if (_usingCompletedQuestDialogue && _currentNpc.CompletionDialogue.Count > 0)
+            {
+                if (NarrativeChoiceCatalog.TryGetRecordedAftermath(
+                    _currentNpc.Id, QuestService.Instance.StoryChoices, out DialogueLine aftermath))
+                    return _currentNpc.CompletionDialogue.Concat(new[] { aftermath }).ToArray();
                 return _currentNpc.CompletionDialogue;
+            }
             return _currentNpc.Dialogue;
         }
     }
@@ -255,7 +294,27 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             return;
         }
 
+        if (TryOfferPendingNarrativeChoice())
+            return;
+
         CloseDialogue();
+    }
+
+    private bool TryOfferPendingNarrativeChoice()
+    {
+        if (_currentNpc is null ||
+            !NarrativeChoiceCatalog.TryGetPending(
+                _currentNpc.Id,
+                QuestService.Instance.CompletedQuests,
+                QuestService.Instance.StoryChoices,
+                out NarrativeChoiceDefinition? pendingChoice) ||
+            pendingChoice is null)
+            return false;
+
+        _pendingNarrativeChoice = pendingChoice;
+        _offeringNarrativeChoice = true;
+        RefreshDialogueInterface();
+        return true;
     }
 
     private void AcceptQuest()
@@ -290,6 +349,16 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             Layer = 40,
             ProcessMode = ProcessModeEnum.Always
         };
+        // Give each live dialogue UI a stable speaker identity. More than one
+        // NPC may open/close a dialogue during a single frame in world streaming
+        // and headless acceptance, so finding the first CanvasLayer by name alone
+        // can accidentally bind the next speaker's test/UI automation to an
+        // already queued dialogue layer.
+        string dialogueRegionId = ResolveCurrentDialogueRegionId();
+        Color regionAccent = ResolveDialogueRegionAccent(dialogueRegionId);
+        _uiLayer.SetMeta("eotr_dialogue_npc_id", _currentNpc?.Id ?? "");
+        _uiLayer.SetMeta("eotr_dialogue_region_id", dialogueRegionId);
+        _uiLayer.SetMeta("eotr_dialogue_region_accent", regionAccent.ToHtml());
         GetTree().Root.AddChild(_uiLayer);
 
         var dimmer = new ColorRect
@@ -316,7 +385,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         var panelStyle = new StyleBoxFlat
         {
             BgColor = new Color(.025f, .045f, .085f, .98f),
-            BorderColor = new Color(.33f, .58f, .78f, .95f)
+            BorderColor = new Color(
+                regionAccent.R, regionAccent.G, regionAccent.B, .95f)
         };
         panelStyle.SetBorderWidthAll(2);
         panelStyle.SetCornerRadiusAll(14);
@@ -372,7 +442,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         _speakerLabel.AddThemeFontSizeOverride("font_size", 24);
-        _speakerLabel.AddThemeColorOverride("font_color", new Color(.80f, .91f, 1f));
+        _speakerLabel.AddThemeColorOverride(
+            "font_color", regionAccent.Lightened(.18f));
         dialogueColumn.AddChild(_speakerLabel);
 
         var separator = new HSeparator();
@@ -430,10 +501,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
+        Color portraitAccent = ResolveDialogueRegionAccent(
+            ResolveCurrentDialogueRegionId());
         var frameStyle = new StyleBoxFlat
         {
             BgColor = new Color(.012f, .028f, .055f, .98f),
-            BorderColor = new Color(.27f, .62f, .82f, .88f)
+            BorderColor = new Color(
+                portraitAccent.R, portraitAccent.G, portraitAccent.B, .88f)
         };
         frameStyle.SetBorderWidthAll(2);
         frameStyle.SetCornerRadiusAll(10);
@@ -491,7 +565,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             Current = true
         };
         stage.AddChild(camera);
-        camera.LookAt(new Vector3(0f, 1.02f, 0f), Vector3.Up);
+        // The complete portrait hierarchy is assembled off-tree before its frame
+        // is attached to the dialogue panel. Use the explicit-position variant so
+        // the preview camera can orient safely before entering its SubViewport tree.
+        camera.LookAtFromPosition(
+            camera.Position,
+            new Vector3(0f, 1.02f, 0f),
+            Vector3.Up);
 
         stage.AddChild(new DirectionalLight3D
         {
@@ -530,6 +610,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         }
 
         _portraitVisual.SetAlwaysProcess(true);
+        _portraitVisual.SetTalking(true);
         _portraitVisual.Play("Talk", restart: true);
         return frame;
     }
@@ -566,6 +647,7 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _dialogueTypingTween = null;
         _dialogueTyping = false;
         _lineLabel.Text = text;
+        ApplyFacialCueFromDialogueText(text);
 
         if (!animate)
         {
@@ -597,6 +679,58 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             _dialogueTyping = false;
             _dialogueTypingTween = null;
         }));
+    }
+
+    private void ApplyFacialCueFromDialogueText(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        string? expression = ContainsAny(text,
+            "anger", "angry", "betray", "traitor", "hate", "revenge",
+            "destroy", "attack", "kill", "غضب", "غاضب", "خيانة", "خائن",
+            "انتقام", "هجوم", "اقتل", "دمّر")
+            ? "Facial_Anger"
+            : ContainsAny(text,
+                "impossible", "suddenly", "unbelievable", "what happened",
+                "really?", "i cannot believe", "danger", "مستحيل", "فجأة",
+                "لا أصدق", "ماذا حدث", "حقاً", "صدمة", "خطر")
+                ? "Facial_Surprise"
+                : ContainsAny(text,
+                    "thank you", "welcome", "hope", "glad", "wonderful", "saved",
+                    "شكراً", "مرحباً", "أمل", "سعيد", "ممتن", "نجوت")
+                    ? "Facial_Happy"
+                    : ContainsAny(text,
+                        "lost", "grief", "miss you", "sorry", "mourning", "dead",
+                        "فقدت", "حزن", "أشتاق", "اشتقت", "أسف", "رحل", "مات")
+                        ? "Facial_Sad"
+                        : ContainsAny(text,
+                            "run", "monster", "terrified", "panic", "hide", "flee",
+                            "اهرب", "وحش", "خائف", "رعب", "اختبئ", "فرّ")
+                            ? "Facial_Fear"
+                            : ContainsAny(text,
+                                "worried", "careful", "please", "be cautious",
+                                "قلق", "انتبه", "احذر", "رجاء", "أرجوك")
+                                ? "Facial_Concern"
+                                : null;
+
+        foreach (OriginalActorVisual? visual in new[] { _actorVisual, _portraitVisual })
+        {
+            if (visual is null || !GodotObject.IsInstanceValid(visual))
+                continue;
+            visual.ClearFacialExpression();
+            if (expression is not null)
+                visual.SetFacialExpression(expression, 1.08f);
+            visual.SetTalking(true);
+        }
+    }
+
+    private static bool ContainsAny(string text, params string[] terms)
+    {
+        foreach (string term in terms)
+            if (text.Contains(term, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
     }
 
     private void FinishDialogueTyping()
@@ -635,6 +769,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             return;
         }
 
+        if (_offeringNarrativeChoice && _pendingNarrativeChoice is not null)
+        {
+            RefreshNarrativeChoice(english);
+            return;
+        }
+
         if (_currentNpc.DialogueGraph is not null &&
             !string.IsNullOrWhiteSpace(_dialogueNodeId))
         {
@@ -657,6 +797,97 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _acceptButton!.Visible = false;
         _declineButton!.Visible = false;
         _closeButton!.Visible = false;
+    }
+
+    private void RefreshNarrativeChoice(bool english)
+    {
+        if (_pendingNarrativeChoice is null ||
+            _choiceContainer is null ||
+            !GodotObject.IsInstanceValid(_choiceContainer))
+        {
+            CloseDialogue();
+            return;
+        }
+
+        NarrativeChoiceDefinition choice = _pendingNarrativeChoice;
+        ShowDialogueLine(
+            english ? choice.PromptEn : choice.PromptAr,
+            animate: true);
+
+        foreach (Node child in _choiceContainer.GetChildren())
+            child.QueueFree();
+        _choiceContainer.Visible = true;
+
+        var firstButton = MakeButton(
+            english ? choice.First.LabelEn : choice.First.LabelAr,
+            () => SelectNarrativeChoice(choice.First.Id));
+        firstButton.Name = "CampaignChoice_" + choice.Id + "_" + choice.First.Id;
+        firstButton.CustomMinimumSize = new Vector2(0, 48);
+        firstButton.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _choiceContainer.AddChild(firstButton);
+
+        var secondButton = MakeButton(
+            english ? choice.Second.LabelEn : choice.Second.LabelAr,
+            () => SelectNarrativeChoice(choice.Second.Id));
+        secondButton.Name = "CampaignChoice_" + choice.Id + "_" + choice.Second.Id;
+        secondButton.CustomMinimumSize = new Vector2(0, 48);
+        secondButton.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _choiceContainer.AddChild(secondButton);
+
+        _nextButton!.Visible = false;
+        _acceptButton!.Visible = false;
+        _declineButton!.Visible = false;
+        _closeButton!.Visible = false;
+    }
+
+    private void SelectNarrativeChoice(string optionId)
+    {
+        if (!IsDialogueActive || !_offeringNarrativeChoice ||
+            _pendingNarrativeChoice is null)
+            return;
+
+        if (!QuestService.Instance.TryRecordStoryChoice(
+            _pendingNarrativeChoice.Id, optionId, out NarrativeChoiceOption? option) ||
+            option is null)
+        {
+            RefreshDialogueInterface();
+            return;
+        }
+
+        foreach (Node node in GetTree().GetNodesInGroup("bosses"))
+            if (node is BossCharacter boss &&
+                GodotObject.IsInstanceValid(boss) &&
+                boss.BossId == "boss.rift_sovereign")
+                boss.RefreshCampaignConsequenceProfile();
+
+        // A saved final-boss victory followed by the fifth choice unlocks the
+        // ending immediately; a live final boss receives the new route profile.
+        QuestService.Instance.NotifyFinalBossDefeated();
+
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        _offeringNarrativeChoice = false;
+        _pendingNarrativeChoice = null;
+
+        if (_choiceContainer is not null && GodotObject.IsInstanceValid(_choiceContainer))
+        {
+            foreach (Node child in _choiceContainer.GetChildren())
+                child.QueueFree();
+            _choiceContainer.Visible = false;
+        }
+
+        ShowDialogueLine(
+            english ? option.AftermathEn : option.AftermathAr,
+            animate: false);
+        _showingResult = true;
+        _nextButton!.Visible = false;
+        _acceptButton!.Visible = false;
+        _declineButton!.Visible = false;
+        _closeButton!.Visible = true;
+        _closeButton.Text = english ? "Close" : "إغلاق";
+
+        AudioManager.Instance.PlaySpatialCue(
+            "quest_complete", GlobalPosition + Vector3.Up * 1.35f,
+            .72f, maxDistance: 26f, bus: "Dialogue");
     }
 
     private void RefreshBranchingDialogue(bool english)
@@ -872,6 +1103,13 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
                 RefreshDialogueInterface();
                 return;
             }
+
+            // Completed chapter quests still need their permanent decision.
+            // Graph-based NPC dialogue used to close here before the shared
+            // narrative-choice path could run.
+            if (TryOfferPendingNarrativeChoice())
+                return;
+
             CloseDialogue();
             return;
         }
@@ -888,11 +1126,15 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         if (!IsDialogueActive) return;
 
         FinishDialogueTyping();
+        _portraitVisual?.SetTalking(false);
+        _portraitVisual?.ClearFacialExpression();
         _portraitVisual?.Stop();
         _portraitVisual?.SetAlwaysProcess(false);
         _portraitVisual = null;
         _portraitViewport = null;
         _ambientWalking = false;
+        _actorVisual?.SetTalking(false);
+        _actorVisual?.ClearFacialExpression();
         _actorVisual?.Play("Idle", restart: true);
         _actorVisual?.SetAlwaysProcess(false);
         _player?.SetDialoguePresentation(false, null);
@@ -910,6 +1152,8 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
         _player = null;
         _lineIndex = 0;
         _offeringQuest = false;
+        _offeringNarrativeChoice = false;
+        _pendingNarrativeChoice = null;
         _showingResult = false;
         _usingCompletedQuestDialogue = false;
         _regionalEventReaction = null;

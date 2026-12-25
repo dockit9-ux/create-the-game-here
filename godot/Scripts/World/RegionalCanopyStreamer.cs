@@ -160,21 +160,19 @@ public partial class RegionalCanopyStreamer : Node3D
             Rings = 2
         };
 
-        _branchMesh = new SphereMesh
+        // Tapered branch geometry replaces the old bead-like sphere branches.
+        _branchMesh = new CylinderMesh
         {
-            Radius = 1f,
-            Height = 2f,
-            RadialSegments = 10,
-            Rings = 7
+            TopRadius = .035f,
+            BottomRadius = .105f,
+            Height = 1f,
+            RadialSegments = 7,
+            Rings = 1
         };
 
-        _broadleafMesh = new SphereMesh
-        {
-            Radius = 1f,
-            Height = 2f,
-            RadialSegments = 13,
-            Rings = 9
-        };
+        // A canopy cluster is now a crossed, layered leaf-card mesh rather than a
+        // solid sphere. It remains one instanced mesh/material draw per cell.
+        _broadleafMesh = BuildBroadleafCanopyMesh();
 
         _coniferMesh = new CylinderMesh
         {
@@ -690,6 +688,83 @@ public partial class RegionalCanopyStreamer : Node3D
             BranchCount = branchInstances,
             CanopyCount = canopyInstances
         };
+    }
+
+    private static ArrayMesh BuildBroadleafCanopyMesh()
+    {
+        var vertices = new List<Vector3>(360);
+        var normals = new List<Vector3>(360);
+        var uv = new List<Vector2>(360);
+
+        for (int leaf = 0; leaf < 12; leaf++)
+        {
+            float angle = Mathf.Tau * leaf / 12f;
+            Vector3 radial = new(MathF.Cos(angle), 0f, MathF.Sin(angle));
+            Vector3 tangent = new(-radial.Z, 0f, radial.X);
+            float tier = .12f + (leaf % 4) * .085f;
+            float reach = .58f + (leaf % 3) * .12f;
+            Vector3 root = radial * .16f + Vector3.Up * (tier - .08f);
+            Vector3 middle = radial * (reach * .56f) +
+                Vector3.Up * (tier + .08f) + tangent * .10f;
+            Vector3 tip = radial * reach + Vector3.Up * (tier + .22f) +
+                tangent * (.12f + (leaf % 2) * .04f);
+            float width = .13f + (leaf % 3) * .025f;
+            Vector3 rootLeft = root - tangent * (width * .36f);
+            Vector3 rootRight = root + tangent * (width * .36f);
+            Vector3 midLeft = middle - tangent * width;
+            Vector3 midRight = middle + tangent * width;
+
+            AddCanopyTriangle(vertices, normals, uv, rootLeft, midLeft, tip,
+                new Vector2(.42f, 0f), new Vector2(.06f, .55f), new Vector2(.5f, 1f));
+            AddCanopyTriangle(vertices, normals, uv, rootRight, tip, midRight,
+                new Vector2(.58f, 0f), new Vector2(.5f, 1f), new Vector2(.94f, .55f));
+            AddCanopyTriangle(vertices, normals, uv, midLeft, middle, midRight,
+                new Vector2(.06f, .55f), new Vector2(.5f, .42f), new Vector2(.94f, .55f));
+
+            // A second crossed surface gives each leaf volume from oblique camera angles.
+            Vector3 crossMid = middle + radial * .035f - Vector3.Up * .025f;
+            Vector3 crossTip = tip + tangent * .075f;
+            AddCanopyTriangle(vertices, normals, uv,
+                root - tangent * .035f, crossMid, crossTip,
+                new Vector2(.46f, 0f), new Vector2(.12f, .52f), new Vector2(.5f, 1f));
+            AddCanopyTriangle(vertices, normals, uv,
+                root + tangent * .035f, crossTip, crossMid,
+                new Vector2(.54f, 0f), new Vector2(.5f, 1f), new Vector2(.88f, .52f));
+        }
+
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = vertices.ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = normals.ToArray();
+        arrays[(int)Mesh.ArrayType.TexUV] = uv.ToArray();
+        var mesh = new ArrayMesh { ResourceName = "EOTR_Instanced_Broadleaf_LeafCluster" };
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return mesh;
+    }
+
+    private static void AddCanopyTriangle(
+        List<Vector3> vertices, List<Vector3> normals, List<Vector2> uv,
+        Vector3 a, Vector3 b, Vector3 c, Vector2 uvA, Vector2 uvB, Vector2 uvC)
+    {
+        Vector3 normal = (b - a).Cross(c - a).Normalized();
+        vertices.Add(a); vertices.Add(b); vertices.Add(c);
+        normals.Add(normal); normals.Add(normal); normals.Add(normal);
+        uv.Add(uvA); uv.Add(uvB); uv.Add(uvC);
+    }
+
+    public static bool ValidateLayeredBroadleafCanopyMesh()
+    {
+        // ArrayMesh is RefCounted in Godot; release the managed reference on
+        // return instead of calling Node.Free() on a shared resource.
+        ArrayMesh mesh = BuildBroadleafCanopyMesh();
+        if (mesh.GetSurfaceCount() != 1)
+            return false;
+
+        Godot.Collections.Array arrays = mesh.SurfaceGetArrays(0);
+        Vector3[] vertices = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+        Vector2[] uv = arrays[(int)Mesh.ArrayType.TexUV].AsVector2Array();
+        return vertices.Length >= 180 && vertices.Length % 3 == 0 &&
+            uv.Length == vertices.Length;
     }
 
     private static void AddBranchInstances(

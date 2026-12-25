@@ -99,6 +99,41 @@ public partial class WorldRegionLoader : Node
     {
         if (WorldService.Instance is not null)
             WorldService.Instance.RegionTransitionRequested -= OnRegionTransitionRequested;
+        PrepareRegionForRelease(_candidateRegionRoot, ownerIsExiting: true);
+        PrepareRegionForRelease(_activeRegionRoot, ownerIsExiting: true);
+    }
+
+    /// <summary>
+    /// Explicitly releases the resident region before the gameplay scene leaves
+    /// the tree. GameplayController's last-child exit coordinator calls this while
+    /// the loader and its region are still live, so NavigationServer/Jolt references
+    /// are detached before the imported FBX root is synchronously destroyed.
+    /// </summary>
+    public bool PrepareForShutdown()
+    {
+        bool released = true;
+
+        if (_candidateRegionRoot is not null &&
+            GodotObject.IsInstanceValid(_candidateRegionRoot))
+        {
+            released &= PrepareRegionForRelease(_candidateRegionRoot);
+            _candidateRegionRoot.QueueFree();
+        }
+        _candidateRegionRoot = null;
+
+        if (_activeRegionRoot is not null &&
+            GodotObject.IsInstanceValid(_activeRegionRoot))
+            released &= PrepareRegionForRelease(_activeRegionRoot);
+        _activeRegionRoot = null;
+
+        _isLoading = false;
+        _initialLoad = false;
+        _pendingRegionId = "";
+        _pendingScenePath = "";
+        SetPlayerLoadingState(false);
+
+        GD.Print($"[EOTR][WORLD_SHUTDOWN] released={released}.");
+        return released;
     }
 
     /// <summary>
@@ -284,7 +319,10 @@ public partial class WorldRegionLoader : Node
         // The requested scene and all of its original meshes/collision are now
         // accepted. Keep the previous region alive until this exact point.
         if (_activeRegionRoot is not null && GodotObject.IsInstanceValid(_activeRegionRoot))
+        {
+            PrepareRegionForRelease(_activeRegionRoot);
             _activeRegionRoot.QueueFree();
+        }
 
         _activeRegionRoot = readyRegion;
         _activeRegionId = destinationRegion;
@@ -361,7 +399,10 @@ public partial class WorldRegionLoader : Node
         string failedRegion = _pendingRegionId;
         if (_candidateRegionRoot is not null &&
             GodotObject.IsInstanceValid(_candidateRegionRoot))
+        {
+            PrepareRegionForRelease(_candidateRegionRoot);
             _candidateRegionRoot.QueueFree();
+        }
         _candidateRegionRoot = null;
 
         ClearPending();
@@ -384,6 +425,33 @@ public partial class WorldRegionLoader : Node
     {
         RegionLoadFailed?.Invoke(GameState.Instance?.CurrentRegion ?? "", reason);
         GD.PushError(reason);
+    }
+
+    private static bool PrepareRegionForRelease(
+        Node3D? regionRoot,
+        bool ownerIsExiting = false)
+    {
+        if (regionRoot is null || !GodotObject.IsInstanceValid(regionRoot))
+            return true;
+
+        bool allNavigationSurfacesDetached = true;
+        if (regionRoot is WorldBuilder worldBuilder)
+            allNavigationSurfacesDetached = ownerIsExiting
+                ? worldBuilder.PrepareForTreeExit()
+                : worldBuilder.PrepareForUnload();
+        else
+        {
+            foreach (RegionalNavigationBuilder builder in Descendants(regionRoot)
+                .OfType<RegionalNavigationBuilder>())
+            {
+                if (GodotObject.IsInstanceValid(builder))
+                    allNavigationSurfacesDetached &= builder.PrepareForRelease();
+            }
+        }
+
+        if (!allNavigationSurfacesDetached)
+            GD.PushWarning($"[EOTR][WORLD_UNLOAD] One or more navigation surfaces could not be detached before releasing '{regionRoot.Name}'.");
+        return allNavigationSurfacesDetached;
     }
 
     private void ClearPending()

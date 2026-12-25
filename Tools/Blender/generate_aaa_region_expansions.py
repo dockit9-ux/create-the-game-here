@@ -20,6 +20,12 @@ import bpy
 from mathutils import Vector
 
 PINNED_BLENDER = (5, 2, 5)
+ARCHITECTURAL_DETAIL_MINIMUMS = {
+    "ember_scar": 70,
+    "frostveil": 70,
+    "drowned_mire": 140,
+    "hollow_citadel": 110,
+}
 REGIONS = (
     ("ember_scar", "EmberScar", "The Ashen Crucible",
      (0.18, 0.035, 0.012, 1), (0.95, 0.18, 0.025, 1),
@@ -224,6 +230,440 @@ def add_path(collection, material, points, width, prefix, height_offset=.18):
     return created
 
 
+
+def add_architectural_detail_pass(region_id, collection, materials, rng, props):
+    """Append authored facade, trim, structural and doorway details per biome.
+
+    The meshes join the existing Blender environment before LOD/chunk export.
+    They are intentionally visual-only: the static collision allowlists below
+    continue to describe only the walkable architecture and terrain.
+    """
+    stone, shadow, energy, metal, accent, _ground = materials
+    if region_id == "frostveil":
+        snow, _ice, deep_ice, crystal, true_metal, _ground = materials
+        stone, shadow, metal, accent = snow, deep_ice, true_metal, crystal
+    elif region_id == "drowned_mire":
+        peat, wood, water, _moss, amber, _ground = materials
+        stone, shadow, energy, metal, accent = peat, wood, water, wood, amber
+    elif region_id == "hollow_citadel":
+        _basalt, citadel_stone, deep_shadow, rune, true_metal, _ground = materials
+        stone, shadow, metal, accent = citadel_stone, deep_shadow, true_metal, rune
+    prefix = "EOTR_VisualDetail_" + region_id + "_"
+    initial_count = len(props)
+
+    def box(label, location, scale, material=stone, bevel=.035, rotation=0.0):
+        obj = primitive_cube(
+            prefix + label, location, scale, material, collection,
+            bevel=bevel, rotation=rotation)
+        props.append(obj)
+        return obj
+
+    def rod(label, start, end, radius, material=metal, top=None, vertices=8):
+        obj = primitive_cylinder(
+            prefix + label, start, end, radius, material, collection,
+            radius_top=top, vertices=vertices)
+        props.append(obj)
+        return obj
+
+    def ring(label, location, major, minor, material=accent, rotation=None):
+        obj = primitive_torus(
+            prefix + label, location, major, minor, material,
+            collection, rotation=rotation)
+        props.append(obj)
+        return obj
+
+    def course(label, x, y, z, width, depth, thickness, material=stone):
+        box(label + "_Front", (x, y - depth * .5, z),
+            (width, thickness, thickness), material, .025)
+        box(label + "_Rear", (x, y + depth * .5, z),
+            (width, thickness, thickness), material, .025)
+        box(label + "_Left", (x - width * .5, y, z),
+            (thickness, depth, thickness), material, .025)
+        box(label + "_Right", (x + width * .5, y, z),
+            (thickness, depth, thickness), material, .025)
+
+    if region_id == "ember_scar":
+        watch_x, watch_y = 38.0, 34.0
+        watch_z = terrain_height(region_id, watch_x, watch_y, 701)
+        # Four Ashwatch pillars: stepped plinths, machined collars and fluting.
+        for column, (sx, sy) in enumerate(
+            ((-4.1, -3.1), (-4.1, 3.1), (4.1, -3.1), (4.1, 3.1))
+        ):
+            x, y = watch_x + sx, watch_y + sy
+            box(f"Ashwatch_ColumnBase_{column}", (x, y, watch_z + .92),
+                (1.18, 1.18, .42), metal, .055)
+            box(f"Ashwatch_ColumnCapital_{column}", (x, y, watch_z + 5.68),
+                (1.22, 1.22, .34), accent, .045)
+            for band, z_offset in enumerate((1.65, 3.4, 5.2)):
+                ring(f"Ashwatch_ColumnBand_{column}_{band}",
+                    (x, y, watch_z + z_offset), .43, .065,
+                    accent if band == 2 else metal)
+            for flute in range(4):
+                angle = flute * math.tau / 4
+                fx, fy = x + math.cos(angle) * .29, y + math.sin(angle) * .29
+                rod(f"Ashwatch_ColumnFlute_{column}_{flute}",
+                    (fx, fy, watch_z + 1.35), (fx, fy, watch_z + 5.48),
+                    .035, shadow, .025, 6)
+        course("Ashwatch_RoofCornice", watch_x, watch_y, watch_z + 6.38,
+               12.15, 9.95, .24, metal)
+        course("Ashwatch_RoofUndercut", watch_x, watch_y, watch_z + 5.84,
+               11.35, 9.25, .18, accent)
+        for side in (-1, 1):
+            for index in range(6):
+                x = watch_x - 4.8 + index * 1.92
+                box(f"Ashwatch_RoofCrenel_{side}_{index}",
+                    (x, watch_y + side * 4.35, watch_z + 6.82),
+                    (1.08, .62, .72), shadow if index % 2 else stone, .045)
+            for index in range(5):
+                y = watch_y - 3.8 + index * 1.9
+                box(f"Ashwatch_SideCrenel_{side}_{index}",
+                    (watch_x + side * 5.35, y, watch_z + 6.82),
+                    (.62, 1.05, .72), stone, .04)
+        ring("Ashwatch_BeaconLowerCollar", (watch_x, watch_y, watch_z + 6.92),
+             1.62, .13, metal)
+        ring("Ashwatch_BeaconUpperCollar", (watch_x, watch_y, watch_z + 7.38),
+             1.42, .075, accent)
+        for index in range(8):
+            angle = index * math.tau / 8
+            x, y = watch_x + math.cos(angle) * 1.47, watch_y + math.sin(angle) * 1.47
+            rod(f"Ashwatch_BeaconBrace_{index}",
+                (x, y, watch_z + 6.55),
+                (watch_x + math.cos(angle) * 1.18,
+                 watch_y + math.sin(angle) * 1.18, watch_z + 7.5),
+                .06, metal, .025, 7)
+
+        # Obsidian Mine: framed portal, segmented warning plates and mine rails.
+        mine_x, mine_y = -40.0, 34.0
+        mine_z = terrain_height(region_id, mine_x, mine_y, 702)
+        for side in (-1, 1):
+            x = mine_x + side * 2.58
+            box(f"Mine_EntranceJamb_{side}", (x, mine_y - .56, mine_z + 2.55),
+                (.34, .24, 4.6), metal, .045)
+            box(f"Mine_JambFoot_{side}", (x, mine_y - .56, mine_z + .42),
+                (.82, .68, .48), shadow, .055)
+            for band in range(3):
+                ring(f"Mine_JambRing_{side}_{band}",
+                     (x, mine_y - .56, mine_z + .9 + band * 1.1),
+                     .27, .055, accent)
+        box("Mine_LintelCap", (mine_x, mine_y - .58, mine_z + 4.98),
+            (8.2, 1.2, .34), metal, .055)
+        box("Mine_LintelKeystone", (mine_x, mine_y - .72, mine_z + 5.18),
+            (1.15, .18, .62), accent, .04)
+        for index in range(5):
+            x = mine_x - 1.9 + index * .95
+            box(f"Mine_DoorRunePlate_{index}",
+                (x, mine_y - .205, mine_z + 2.35),
+                (.48, .055, 1.5), shadow, .025)
+        for side in (-1, 1):
+            rod(f"Mine_Rail_{side}",
+                (mine_x + side * .55, mine_y - 1.0, mine_z + .18),
+                (mine_x + side * .55, mine_y + 4.0, mine_z + .18),
+                .055, metal, .055, 8)
+            for sleeper in range(5):
+                box(f"Mine_RailSleeper_{side}_{sleeper}",
+                    (mine_x + side * .55, mine_y - .65 + sleeper * 1.05, mine_z + .13),
+                    (.22, .42, .12), shadow, .018)
+        for index in range(4):
+            box(f"AshenForge_AnvilFoot_{index}",
+                (-.9 + index * .6, 3.8, 1.74),
+                (.34, 1.0, .12), metal, .025)
+
+    elif region_id == "frostveil":
+        mon_x, mon_y = -39.0, 36.0
+        mon_z = terrain_height(region_id, mon_x, mon_y, 811)
+        course("Monastery_CourtBorder", mon_x, mon_y, mon_z + .68,
+               15.2, 12.2, .24, metal)
+        course("Monastery_RoofCornice", mon_x, mon_y, mon_z + 6.64,
+               13.3, 10.3, .26, shadow)
+        course("Monastery_RoofRidge", mon_x, mon_y, mon_z + 6.98,
+               12.5, .34, .22, accent)
+        for side in (-1, 1):
+            for depth in (-1, 1):
+                x, y = mon_x + side * 5.0, mon_y + depth * 3.6
+                box(f"Monastery_ButtressFoot_{side}_{depth}",
+                    (x, y, mon_z + .83), (1.45, 1.25, .44), shadow, .06)
+                rod(f"Monastery_ButtressShaft_{side}_{depth}",
+                    (x, y, mon_z + .98), (x, y, mon_z + 5.75),
+                    .42, metal, .22, 9)
+                rod(f"Monastery_ButtressBrace_{side}_{depth}",
+                    (x, y, mon_z + 3.8),
+                    (mon_x + side * 3.55, mon_y + depth * 2.55, mon_z + 6.0),
+                    .24, shadow, .09, 8)
+                ring(f"Monastery_ButtressBand_{side}_{depth}",
+                     (x, y, mon_z + 4.95), .46, .08, accent)
+                box(f"Monastery_ButtressCapital_{side}_{depth}",
+                    (x, y, mon_z + 5.88), (1.0, 1.0, .32), metal, .04)
+        for elevation, y in (("Front", mon_y - 5.91), ("Rear", mon_y + 5.91)):
+            for index, x in enumerate((mon_x - 3.3, mon_x, mon_x + 3.3)):
+                box(f"Monastery_{elevation}WindowFrame_{index}",
+                    (x, y, mon_z + 3.5), (1.12, .18, 2.35), shadow, .035)
+                box(f"Monastery_{elevation}WindowGlass_{index}",
+                    (x, y - .10 if elevation == "Front" else y + .10, mon_z + 3.5),
+                    (.72, .055, 1.95), accent, .018)
+                box(f"Monastery_{elevation}WindowSill_{index}",
+                    (x, y, mon_z + 2.32), (1.42, .42, .20), metal, .035)
+                box(f"Monastery_{elevation}WindowLintel_{index}",
+                    (x, y, mon_z + 4.68), (1.42, .42, .20), stone, .035)
+        for step in range(7):
+            y = mon_y - 8.8 + step * .42
+            z = terrain_height(region_id, mon_x, y, 850 + step) + .22
+            box(f"Monastery_ApproachStep_{step}", (mon_x, y, z),
+                (4.25, .48, .20), shadow, .035)
+        for side in (-1, 1):
+            x = mon_x + side * 8.1
+            rod(f"Monastery_ApproachObelisk_{side}",
+                (x, mon_y - 6.3, mon_z + .5), (x, mon_y - 6.3, mon_z + 3.5),
+                .26, metal, .015, 8)
+            ring(f"Monastery_ObeliskRune_{side}",
+                 (x, mon_y - 6.3, mon_z + 2.6), .42, .07, accent)
+
+        obs_x, obs_y = 39.0, -36.0
+        obs_z = terrain_height(region_id, obs_x, obs_y, 830)
+        course("Observatory_DeckCornice", obs_x, obs_y, obs_z + 3.68,
+               9.4, 7.6, .2, metal)
+        for index in range(12):
+            angle = index * math.tau / 12
+            x, y = obs_x + math.cos(angle) * 3.4, obs_y + math.sin(angle) * 3.4
+            rod(f"Observatory_RingPylon_{index}",
+                (x, y, obs_z + 4.2), (x, y, obs_z + 7.7),
+                .10, accent if index % 3 == 0 else metal, .035, 7)
+            rod(f"Observatory_RadialBrace_{index}",
+                (obs_x + math.cos(angle) * 1.0, obs_y + math.sin(angle) * 1.0, obs_z + 3.75),
+                (x, y, obs_z + 7.35), .075, shadow, .025, 7)
+        for index in range(8):
+            angle = index * math.tau / 8
+            x, y = obs_x + math.cos(angle) * 4.0, obs_y + math.sin(angle) * 3.2
+            rod(f"Observatory_DeckRailPost_{index}",
+                (x, y, obs_z + 3.62), (x, y, obs_z + 4.55),
+                .065, metal, .045, 7)
+
+    elif region_id == "drowned_mire":
+        peat, wood, _water, _moss, amber, _ground = materials
+        hut_sites = [
+            (-10.0, 9.0, 0, False), (-5.0, 13.0, 1, False),
+            (5.0, 13.0, 2, False), (10.0, 8.0, 3, False),
+            (-9.0, 17.0, 4, False), (9.0, 18.0, 5, False),
+            (33.2, -29.0, 6, True), (39.0, -27.0, 7, True),
+            (45.0, -29.5, 8, True), (36.0, -43.0, 9, True),
+        ]
+        for x, y, index, outer in hut_sites:
+            z = terrain_height(region_id, x, y, 902 + index) + (1.0 if outer else .65)
+            floor = z + (.19 if outer else .175)
+            width, depth, height = (3.7, 3.0, 2.41) if outer else (3.2, 2.6, 1.925)
+            front_y, rear_y = y - depth * .5, y + depth * .5
+            for wall, face_y in (("Front", front_y - .08), ("Rear", rear_y + .08)):
+                for plank in range(7):
+                    plank_x = x - width * .43 + plank * (width * .143)
+                    box(f"MireHut_{index}_{wall}Cladding_{plank}",
+                        (plank_x, face_y, floor + height * .48),
+                        (.075, .08, height * .82),
+                        wood if plank % 3 else peat, .012)
+                for side in (-1, 1):
+                    jamb_x = x + side * (min(1.02, width * .30) * .5 + .05)
+                    box(f"MireHut_{index}_{wall}DoorJamb_{side}",
+                        (jamb_x, face_y, floor + .78),
+                        (.13, .12, 1.62), amber, .02)
+                box(f"MireHut_{index}_{wall}Sill",
+                    (x, face_y, floor + height * .46),
+                    (width * .72, .18, .12), peat, .02)
+                box(f"MireHut_{index}_{wall}Lintel",
+                    (x, face_y, floor + height * .92),
+                    (width * .72, .20, .14), amber, .02)
+            for side in (-1, 1):
+                face_x = x + side * (width * .5 + .08)
+                for plank in range(5):
+                    plank_y = y - depth * .38 + plank * (depth * .19)
+                    box(f"MireHut_{index}_SideCladding_{side}_{plank}",
+                        (face_x, plank_y, floor + height * .48),
+                        (.08, .065, height * .82), wood, .012)
+                box(f"MireHut_{index}_CornerPost_{side}",
+                    (face_x, y, floor + height * .48),
+                    (.17, .17, height * .95), peat, .025)
+            roof_top = z + (4.1 if outer else 3.25)
+            ring(f"MireHut_{index}_RoofEave",
+                 (x, y, z + (2.60 if outer else 2.10)),
+                 2.02 if outer else 1.75, .075, peat)
+            for rafter in range(8):
+                angle = rafter * math.tau / 8
+                rod(f"MireHut_{index}_RoofRafter_{rafter}",
+                    (x + math.cos(angle) * (1.65 if outer else 1.42),
+                     y + math.sin(angle) * (1.35 if outer else 1.18),
+                     z + (2.45 if outer else 2.02)),
+                    (x + math.cos(angle) * .08,
+                     y + math.sin(angle) * .08, roof_top - .12),
+                    .055, wood, .025, 6)
+            balcony_y = front_y - .72
+            box(f"MireHut_{index}_BalconyDeck",
+                (x, balcony_y, floor + .05), (width * .6, 1.0, .15), wood, .03)
+            for side in (-1, 1):
+                for post in range(3):
+                    post_x = x + side * (width * .29)
+                    post_y = balcony_y - .4 + post * .4
+                    rod(f"MireHut_{index}_BalconyPost_{side}_{post}",
+                        (post_x, post_y, floor + .12), (post_x, post_y, floor + .88),
+                        .045, peat, .028, 6)
+                rod(f"MireHut_{index}_BalconyRail_{side}",
+                    (x + side * width * .29, balcony_y - .4, floor + .84),
+                    (x + side * width * .29, balcony_y + .4, floor + .84),
+                    .03, amber, .03, 6)
+                rod(f"MireHut_{index}_LanternArm_{side}",
+                    (x + side * width * .5, front_y - .18, floor + 1.65),
+                    (x + side * width * .5, front_y - .48, floor + 1.65),
+                    .035, metal, .035, 6)
+                ring(f"MireHut_{index}_LanternHoop_{side}",
+                     (x + side * width * .5, front_y - .50, floor + 1.38),
+                     .19, .035, amber)
+
+        landing_x, landing_y = 39.0, -36.0
+        landing_z = terrain_height(region_id, landing_x, landing_y, 901)
+        for side in (-1, 1):
+            rail_y = landing_y + side * 2.25
+            rod(f"ReedwaterDock_Handrail_{side}",
+                (landing_x - 8.1, rail_y, landing_z + .93),
+                (landing_x + 8.1, rail_y, landing_z + .93),
+                .07, wood, .07, 8)
+            for post in range(9):
+                x = landing_x - 7.8 + post * 1.95
+                rod(f"ReedwaterDock_RailPost_{side}_{post}",
+                    (x, rail_y, landing_z + .68), (x, rail_y, landing_z + 1.02),
+                    .085, peat, .045, 7)
+            for cleat in range(4):
+                x = landing_x - 6.0 + cleat * 4.0
+                box(f"ReedwaterDock_MooringCleat_{side}_{cleat}",
+                    (x, landing_y + side * 1.2, landing_z + .98),
+                    (.46, .22, .20), metal, .035)
+                ring(f"ReedwaterDock_MooringRing_{side}_{cleat}",
+                     (x, landing_y + side * 1.2, landing_z + 1.14),
+                     .17, .035, amber)
+        ferry_x, ferry_y = -40.0, 36.0
+        ferry_z = terrain_height(region_id, ferry_x, ferry_y, 920)
+        for rib in range(7):
+            x = ferry_x - 4.6 + rib * 1.53
+            box(f"SunkenFerry_HullRib_{rib}",
+                (x, ferry_y - .02, ferry_z + .88),
+                (.19, 3.05, .42), wood, .05, rotation=-.12)
+        for side in (-1, 1):
+            rod(f"SunkenFerry_DeckRail_{side}",
+                (ferry_x - 5.3, ferry_y + side * 1.28, ferry_z + 1.72),
+                (ferry_x + 5.3, ferry_y + side * 1.28, ferry_z + 1.72),
+                .065, wood, .045, 7)
+            for post in range(6):
+                x = ferry_x - 4.8 + post * 1.9
+                rod(f"SunkenFerry_RailPost_{side}_{post}",
+                    (x, ferry_y + side * 1.28, ferry_z + .98),
+                    (x, ferry_y + side * 1.28, ferry_z + 1.78),
+                    .052, peat, .032, 6)
+
+    elif region_id == "hollow_citadel":
+        wall_z = 3.6
+        for wall in ("West", "East", "South", "North"):
+            for section in range(4):
+                center = -17.0 + section * 11.3
+                if wall in ("West", "East"):
+                    x, y = (-18.0 if wall == "West" else 18.0), center
+                    course(f"Citadel_{wall}WallCourse_{section}",
+                           x, y, wall_z + 3.52, 2.0, 12.0, .23, shadow)
+                    for crenel in range(5):
+                        cy = center - 4.6 + crenel * 2.3
+                        box(f"Citadel_{wall}Crenel_{section}_{crenel}",
+                            (x, cy, wall_z + 4.1), (2.15, 1.08, 1.0),
+                            stone if crenel % 2 else shadow, .055)
+                        box(f"Citadel_{wall}Machicolation_{section}_{crenel}",
+                            (x + (-.95 if wall == "West" else .95), cy, wall_z + 2.85),
+                            (.42, .45, .42), metal, .035)
+                else:
+                    x, y = center, (-18.0 if wall == "South" else 18.0)
+                    course(f"Citadel_{wall}WallCourse_{section}",
+                           x, y, wall_z + 3.52, 12.0, 2.0, .23, shadow)
+                    for crenel in range(5):
+                        cx = center - 4.6 + crenel * 2.3
+                        box(f"Citadel_{wall}Crenel_{section}_{crenel}",
+                            (cx, y, wall_z + 4.1), (1.08, 2.15, 1.0),
+                            stone if crenel % 2 else shadow, .055)
+                        box(f"Citadel_{wall}Machicolation_{section}_{crenel}",
+                            (cx, y + (-.95 if wall == "South" else .95), wall_z + 2.85),
+                            (.45, .42, .42), metal, .035)
+        for x in (-18, 18):
+            for y in (-18, 18):
+                ring(f"Citadel_TowerFootBand_{x}_{y}", (x, y, 1.15), 2.1, .14, metal)
+                for band, z in enumerate((3.2, 6.0, 8.5, 10.8)):
+                    ring(f"Citadel_TowerBelt_{x}_{y}_{band}",
+                         (x, y, z), 2.02 - band * .11, .095,
+                         accent if band == 3 else shadow)
+                for fin in range(8):
+                    angle = fin * math.tau / 8
+                    fx, fy = x + math.cos(angle) * 1.86, y + math.sin(angle) * 1.86
+                    rod(f"Citadel_TowerCrownRib_{x}_{y}_{fin}",
+                        (fx, fy, 9.5),
+                        (x + math.cos(angle) * 1.6,
+                         y + math.sin(angle) * 1.6, 12.72),
+                        .07, metal, .025, 7)
+        for side in (-1, 1):
+            x = side * 6.0
+            for floor in range(3):
+                z = 4.0 + floor * 3.0
+                box(f"HollowKeep_FrontWindowFrame_{side}_{floor}",
+                    (x, 1.82, z), (1.18, .23, 1.72), shadow, .04)
+                box(f"HollowKeep_FrontWindowGlass_{side}_{floor}",
+                    (x, 1.66, z), (.74, .06, 1.28), metal, .025)
+                box(f"HollowKeep_FrontWindowSill_{side}_{floor}",
+                    (x, 1.52, z - .88), (1.42, .42, .18), metal, .035)
+                box(f"HollowKeep_ButtressPlate_{side}_{floor}",
+                    (side * 6.72, 4.5 + floor * 2.0, 2.8 + floor * 2.1),
+                    (.20, 1.1, .30), accent, .025)
+        box("HollowKeep_GateArchivolt", (0.0, 1.63, 7.25),
+            (4.6, .28, .26), metal, .055)
+        for side in (-1, 1):
+            box(f"HollowKeep_GateJamb_{side}",
+                (side * 2.05, 1.65, 4.7), (.32, .28, 5.1), shadow, .045)
+        ring("HollowKeep_GateSeal", (0.0, 1.50, 5.7), 1.38, .105, accent,
+             rotation=(math.pi / 2, 0, 0))
+
+        oss_x, oss_y = 39.0, 36.0
+        oss_z = terrain_height(region_id, oss_x, oss_y, 1001)
+        for side in (-1, 1):
+            for index in range(4):
+                x, y = oss_x + side * 6.2, oss_y - 4.5 + index * 3.0
+                box(f"Ossuary_ColumnBase_{side}_{index}",
+                    (x, y, oss_z + .72), (1.1, .92, .52), shadow, .05)
+                box(f"Ossuary_ColumnCapital_{side}_{index}",
+                    (x, y, oss_z + 5.55), (.98, .92, .32), metal, .045)
+                for band in range(3):
+                    ring(f"Ossuary_ColumnBand_{side}_{index}_{band}",
+                         (x, y, oss_z + 1.2 + band * 1.28),
+                         .47, .06, accent if band == 2 else shadow)
+        course("Ossuary_LintelCornice", oss_x, oss_y - 4.5,
+               oss_z + 5.86, 14.4, .55, .26, stone)
+        for index in range(12):
+            x = oss_x - 5.5 + (index % 6) * 2.2
+            y = oss_y + 1.2 + (index // 6) * 4.0
+            z = terrain_height(region_id, x, y, 1002 + index)
+            box(f"Ossuary_GraveFrame_{index}",
+                (x, y, z + .23), (.98, .50, .12), shadow, .02)
+            box(f"Ossuary_GraveNamePlate_{index}",
+                (x, y - .18, z + .96), (.48, .035, .38), accent, .012)
+
+        watch_x, watch_y = -40.0, -36.0
+        watch_z = terrain_height(region_id, watch_x, watch_y, 1030)
+        for side in (-1, 1):
+            x = watch_x + side * 3.0
+            ring(f"OuterWatch_PillarFootBand_{side}",
+                 (x, watch_y, watch_z + .9), .68, .09, metal)
+            for band in range(4):
+                ring(f"OuterWatch_PillarBand_{side}_{band}",
+                     (x + side * band * .12, watch_y + band * .06,
+                      watch_z + 2.0 + band * 1.62),
+                     .61 - band * .06, .055, accent if band == 3 else shadow)
+
+    added = len(props) - initial_count
+    if added < 60:
+        raise RuntimeError(
+            f"{region_id} architectural art-detail pass produced too few meshes: {added}.")
+    for obj in props[initial_count:]:
+        obj["eotr_art_role"] = "Authored architectural trim and facade detail"
+        obj["eotr_art_region"] = region_id
+    return added
+
 def build_ember_scar(collection, materials, rng):
     stone, dark, lava, metal, accent, ground = materials
     terrain = build_terrain("ember_scar", collection, ground)
@@ -352,6 +792,7 @@ def build_ember_scar(collection, materials, rng):
         (mine_x, mine_y, mine_z + .18),
     ]
     add_path(collection, metal, ember_mine_route, 1.9, "Ember_ObsidianMine_Route")
+    add_architectural_detail_pass("ember_scar", collection, materials, rng, props)
     return terrain, props, spawn
 
 
@@ -473,6 +914,7 @@ def build_frostveil(collection, materials, rng):
         (obs_x, obs_y, obs_z + .18),
     ]
     add_path(collection, snow, frost_observatory_route, 1.9, "Frostveil_Observatory_Route")
+    add_architectural_detail_pass("frostveil", collection, materials, rng, props)
     return terrain, props, spawn
 
 
@@ -787,6 +1229,7 @@ def build_drowned_mire(collection, materials, rng):
         (ferry_x, ferry_y, ferry_z + .25),
     ]
     add_path(collection, wood, mire_ferry_route, 1.8, "Mire_SunkenFerry_Boardwalk")
+    add_architectural_detail_pass("drowned_mire", collection, materials, rng, props)
     return terrain,props,spawn
 
 
@@ -1056,6 +1499,7 @@ def build_hollow_citadel(collection, materials, rng):
         (watch_x, watch_y, watch_z + .18),
     ]
     add_path(collection, stone, citadel_watch_route, 1.9, "Citadel_OuterWatch_Route")
+    add_architectural_detail_pass("hollow_citadel", collection, materials, rng, props)
     return terrain,props,spawn
 
 
@@ -1243,6 +1687,16 @@ def main():
         collection=make_collection("EOTR_NewRegion_"+short_name)
         materials=region_materials(short_name,base,accent,shadow,glow,metal)
         terrain,props,actual_spawn=build_functions[region_id](collection,materials,rng)
+        # Count authored detail objects before join_region_meshes consumes their
+        # individual Blender object names into the final region environment mesh.
+        architectural_detail_count = sum(
+            1 for obj in props
+            if obj.name.startswith("EOTR_VisualDetail_" + region_id + "_"))
+        detail_minimum = ARCHITECTURAL_DETAIL_MINIMUMS[region_id]
+        if architectural_detail_count < detail_minimum:
+            raise RuntimeError(
+                f"{region_id} authored architectural detail is incomplete: "
+                f"{architectural_detail_count}/{detail_minimum} meshes.")
         asset_prefix=f"EOTR_{short_name}_AAA"
         # Collision FBX remains one additive asset per region. Drowned Mire's
         # collider also carries simplified static hut, dock and boardwalk geometry.
@@ -1441,7 +1895,9 @@ def main():
         source_assets.append({
             "region_id":region_id,"display_name":display_name,
             "collection":collection.name,
-            "spawn_position":list(actual_spawn)
+            "spawn_position":list(actual_spawn),
+            "architectural_detail_components":architectural_detail_count,
+            "architectural_detail_minimum":detail_minimum
         })
         print(
             f"EOTR_REGION_BUILT {region_id}: LOD0/1/2 + terrain collision "

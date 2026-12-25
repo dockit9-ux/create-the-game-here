@@ -71,12 +71,37 @@ public partial class WorldService : Node
         return true;
     }
 
+    public bool CanEnterRegion(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(item => item.Id == id);
+        if (region is null ||
+            !RegionGateCatalog.MeetsLevelRequirement(id, GameState.Instance.Level) ||
+            !HasOriginalEnvironment(id))
+            return false;
+
+        // Preserve previously discovered regions for migrated/older offline
+        // saves, but every newly entered chapter must prove its preceding boss
+        // victory, completed main quest and permanent regional narrative decision.
+        if (DiscoveredRegions.Contains(id))
+            return true;
+
+        QuestService? quests = QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance)
+                ? QuestService.Instance
+                : null;
+        IReadOnlySet<string> completedQuests = quests?.CompletedQuests ??
+            new HashSet<string>(StringComparer.Ordinal);
+        IReadOnlyDictionary<string, string> choices = quests?.StoryChoices ??
+            new Dictionary<string, string>(StringComparer.Ordinal);
+        return RegionGateCatalog.MeetsCampaignRequirement(
+            id, CompletedBosses, completedQuests, choices);
+    }
+
     public bool UnlockRegion(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
-        RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(r => r.Id == id);
-        if (region is null || !HasOriginalEnvironment(id) ||
-            GameState.Instance.Level < region.UnlockLevel) return false;
+        if (!CanEnterRegion(id)) return false;
         bool added = DiscoveredRegions.Add(id);
         if (added) SaveService.Instance.RequestAutosave();
         return added;
@@ -92,9 +117,7 @@ public partial class WorldService : Node
     public bool EnterRegion(string regionId)
     {
         string id = GameCatalog.NormalizeRegionId(regionId);
-        RegionDefinition? region = GameCatalog.Regions.FirstOrDefault(item => item.Id == id);
-        if (region is null || !HasOriginalEnvironment(id) ||
-            GameState.Instance.Level < region.UnlockLevel)
+        if (!CanEnterRegion(id))
             return false;
 
         if (id == GameState.Instance.CurrentRegion)

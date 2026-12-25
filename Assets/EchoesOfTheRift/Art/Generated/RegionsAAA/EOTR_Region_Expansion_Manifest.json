@@ -14,7 +14,9 @@
         -18.0,
         -18.0,
         0.7
-      ]
+      ],
+      "architectural_detail_components": 109,
+      "architectural_detail_minimum": 70
     },
     {
       "region_id": "frostveil",
@@ -24,7 +26,9 @@
         -18.0,
         -17.0,
         0.7
-      ]
+      ],
+      "architectural_detail_components": 103,
+      "architectural_detail_minimum": 70
     },
     {
       "region_id": "drowned_mire",
@@ -34,7 +38,9 @@
         -18.0,
         -17.0,
         0.55
-      ]
+      ],
+      "architectural_detail_components": 617,
+      "architectural_detail_minimum": 140
     },
     {
       "region_id": "hollow_citadel",
@@ -44,7 +50,9 @@
         -18.0,
         -18.0,
         0.8
-      ]
+      ],
+      "architectural_detail_components": 382,
+      "architectural_detail_minimum": 110
     }
   ],
   "assets": [
@@ -67,7 +75,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "179f52a313226e87aa8e516703fbb3560050a0b619a5cffbcbc336a2414ee71d"
+      "sha256": "c194d566800bb6c5f14b74f8c92ffec0d0dc1edb55a645b1c3a27f00d5f53141"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X1_Y0",
@@ -88,7 +96,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "27af83622170cb77085f379aa9ce618faaaf4d997708e24afa5e4fba3d2a49b2"
+      "sha256": "6af997cb6fdf1dd1e0b9f7b23bd3586369efbf19f3c0403bf3ae2154fc28a807"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X2_Y0",
@@ -109,7 +117,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "7d67e704545434fe225851d70278315f6a012e23a801685e950886c5bc3d0749"
+      "sha256": "d50565ce53fbc6f65219db90ab57935dc0edbffda261483d4d5c54115793abea"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X3_Y0",
@@ -130,7 +138,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "61ab99af3c06085384bc63501a094d70834e7e0f99e899a155815fa4eedcf6a3"
+      "sha256": "da1ae3b5e29d056fa78c86cffc886a77b2b220bef26b0ae93443a4a9c30accf2"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X0_Y1",
@@ -151,7 +159,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "4b592030c76957d2a29a20d5590d2c60c57e0245656e10827646f6bafb395c19"
+      "sha256": "d00bdb23ef57761ecd851c2b4c8fdd37a38cb34f27681733576499b80958d8b9"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X1_Y1",
@@ -172,7 +180,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "f2da21a9d692605f347d43c32303854920d5e1b941916e7919b483fbb683db24"
+      "sha256": "63e3fcc3be43da8e7e3c54ce7e43fc536110267ff302ee0268668c176ac1321f"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X2_Y1",
@@ -193,7 +201,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "bd7f0358fe3a7e1a21b93c0d947db2b78c2dd556f200a4fa4d060e74e9f1c0fa"
+      "sha256": "aea6ba9eeedfe463a34434d84f4a0afe04ca274d343287e87ef2587a5436a801"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X3_Y1",
@@ -214,7 +222,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "fe98da2f9f3e4f87fe8ea9d91041c05d7cbe04ba2f49e8d03188d61e51b9eaa0"
+      "sha256": "bd273a7b165542cc3d53672ffded3d70d7097a0732c542d5f9d084fff10391f6"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X0_Y2",
@@ -235,7 +243,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "3d5964352255edc45d60bc76ff866f8d889569d4ee4b4ef2f0cb232ea431a627"
+      "sha256": "df7f7b12232f6865e23c8fd1bb1c60eb2d42e9799ffdfd6649b3473616e8259f"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X1_Y2",
@@ -245,8 +253,8 @@
       "cell_x": 1,
       "cell_y": 2,
       "cell_size_m": 28.0,
-      "vertices": 2678,
-      "triangles": 4908,
+      "vertices": 2694,
+      "triangles": 4932,
       "materials": [
         "EOTR_EmberScar_Accent",
         "EOTR_EmberScar_Energy",
@@ -256,7 +264,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "7e49af0420f7d7c308ec9f83925e1f703756d3a4b201fe161c8153b081b4aa94"
+      "sha256": "a3722f65f4d7333c809fc6007243e94c5f66abec9ee88c76a7bde128a5b3740e"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X2_Y2",
@@ -266,8 +274,8 @@
       "cell_x": 2,
       "cell_y": 2,
       "cell_size_m": 28.0,
-      "vertices": 2591,
-      "triangles": 4774,
+      "vertices": 2607,
+      "triangles": 4798,
       "materials": [
         "EOTR_EmberScar_Accent",
         "EOTR_EmberScar_Energy",
@@ -277,7 +285,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "24619a91f3975e3784b18aed4aa4ce6a4574dff319afc93524472b5877693b36"
+      "sha256": "1339c3559f6ceeb4851f7656f13dec1d923c6f9110ddbdcf79a8603052bf7cb7"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X3_Y2",
@@ -298,7 +306,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "9f2a5041958ea6c5b4258771db07eab74cb9eeb0e346445d1877201973ca71d0"
+      "sha256": "73c89b1e3311b72a4c92c53b256c367be1117dbf7a62e79c4604c4123aacc5aa"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X0_Y3",
@@ -308,8 +316,8 @@
       "cell_x": 0,
       "cell_y": 3,
       "cell_size_m": 28.0,
-      "vertices": 1741,
-      "triangles": 3300,
+      "vertices": 3861,
+      "triangles": 7448,
       "materials": [
         "EOTR_EmberScar_Accent",
         "EOTR_EmberScar_Energy",
@@ -319,7 +327,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "5e7a491d3fffc8800fcee0bc14dab9cc46d66f2116e19c7af6a4a37f861dde23"
+      "sha256": "6491ae73d4536f96ce751663afbb4c3d2b0ecc9592a45997b52dce199d2058f7"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X1_Y3",
@@ -340,7 +348,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "d311bdbb7109295654efae25b2773cd4852d78a8cdeaf60ff0b4ba17dec378c3"
+      "sha256": "7b098d7408d87c6b022d3cb69bc6009d85fd535f3d252983b0ec065b282dff2b"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X2_Y3",
@@ -361,7 +369,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "1705ab45bbab09ecb3644809f411a3b8db0d3f68d0fa499baf648a6048bbdc9c"
+      "sha256": "ea57a378637f515dae2332042e0400a7f170444f7e81fca6bb23d36598b1902e"
     },
     {
       "name": "EOTR_EmberScar_AAA_Chunk_X3_Y3",
@@ -371,8 +379,8 @@
       "cell_x": 3,
       "cell_y": 3,
       "cell_size_m": 28.0,
-      "vertices": 2191,
-      "triangles": 4180,
+      "vertices": 7279,
+      "triangles": 14108,
       "materials": [
         "EOTR_EmberScar_Accent",
         "EOTR_EmberScar_Energy",
@@ -382,7 +390,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "1196320fec2720343a9a06b72dc5f6b3ad7935ca69e0f927ca34c0d045a021a6"
+      "sha256": "428db6213680d27cec70e86b5e8bd2bbe9ec27e15133bc4bb46ae8a0fbec4e4e"
     },
     {
       "name": "EOTR_EmberScar_AAA_Environment_LOD0",
@@ -391,8 +399,8 @@
       "region": "ember_scar",
       "display_name": "The Ashen Crucible",
       "lod": "LOD0",
-      "vertices": 29793,
-      "triangles": 58052,
+      "vertices": 37033,
+      "triangles": 72176,
       "materials": [
         "EOTR_EmberScar_Accent",
         "EOTR_EmberScar_Energy",
@@ -402,7 +410,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "081de299cba49ddc89015367f80cfc6e719c8764f55760b3239f876fb4129a09"
+      "sha256": "ef76c8dae31033ac5154940ae7dafa93131d8cc005946dc0a7e4bc0654309d5f"
     },
     {
       "name": "EOTR_EmberScar_AAA_Environment_LOD1",
@@ -411,8 +419,8 @@
       "region": "ember_scar",
       "display_name": "The Ashen Crucible",
       "lod": "LOD1",
-      "vertices": 16326,
-      "triangles": 31347,
+      "vertices": 20296,
+      "triangles": 38974,
       "materials": [
         "EOTR_EmberScar_Accent",
         "EOTR_EmberScar_Energy",
@@ -422,7 +430,7 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "b31384f8972cdfff412057e73d8a6690c1ebd0117f16ea17fef039382a3c2372"
+      "sha256": "3ce61dc7368fefc3fe6ce76c0173e6a0977f977d9cfd69a170403ef0aad26de5"
     },
     {
       "name": "EOTR_EmberScar_AAA_Environment_LOD2",
@@ -431,8 +439,8 @@
       "region": "ember_scar",
       "display_name": "The Ashen Crucible",
       "lod": "LOD2",
-      "vertices": 8103,
-      "triangles": 15092,
+      "vertices": 10115,
+      "triangles": 18764,
       "materials": [
         "EOTR_EmberScar_Accent",
         "EOTR_EmberScar_Energy",
@@ -442,19 +450,19 @@
         "EOTR_EmberScar_Stone",
         "EOTR_EmberScar_Terrain"
       ],
-      "sha256": "13513687364ae5911faf5ca2c87a58ed8795ca58c4e61498290c98b1f3456b20"
+      "sha256": "68990fa44c0aef5d9fbfa7b78ae123805b4281b60bfe2fcb28080efe4e69b002"
     },
     {
       "name": "EOTR_EmberScar_AAA_TerrainCollision",
       "path": "ember_scar/EOTR_EmberScar_AAA_TerrainCollision.fbx",
       "type": "terrain-collider",
       "region": "ember_scar",
-      "vertices": 28231,
-      "triangles": 55256,
-      "architectural_collision_components": 141,
+      "vertices": 28263,
+      "triangles": 55304,
+      "architectural_collision_components": 145,
       "minimum_architectural_collision_components": 50,
       "collision_scope": "terrain, basalt ribs, obsidian spires, scoria rocks, Ashen Forge, Ashwatch, Obsidian Mine and approach paths",
-      "sha256": "d6d3feea5af55989a64059a3b694894b563e59190b5da6ed87f7884d56965c59"
+      "sha256": "39025e56a4ae7a529c3cf72b0ed016c00873883d848dc8a56e9dac0cddad1790"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X0_Y0",
@@ -475,7 +483,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "d29f08c1ba7690efbc3487b02eddee09960b32a6ecf8460cd47e9c054d885413"
+      "sha256": "4cb8f651fd4ee07d8195d67695113eb3d4713029aed411447470529c399113f3"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X1_Y0",
@@ -496,7 +504,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "524d6f4357d799eed6aa36adcd1902c395bab772de86c4a65c771253e9aeb13f"
+      "sha256": "4e65a143210ee3a03cd5a8cdffacd3c9e4d60d5db04934537367a135fe7a3fd8"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X2_Y0",
@@ -517,7 +525,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "087cdebd926ced644b441d2321876ba01e26e4d85714343a35c87f1b3b84e0b6"
+      "sha256": "ed1ecc9b0cd3d3317be9d5f2188b4137ec47198f026d80a9387fc094c9d6399d"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X3_Y0",
@@ -527,8 +535,8 @@
       "cell_x": 3,
       "cell_y": 0,
       "cell_size_m": 28.0,
-      "vertices": 2201,
-      "triangles": 4224,
+      "vertices": 2681,
+      "triangles": 5040,
       "materials": [
         "EOTR_Frostveil_Accent",
         "EOTR_Frostveil_Energy",
@@ -538,7 +546,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "35347598821ca655c8911d2daacf525c1d1d2092cc26f21c6ad6ad072782229d"
+      "sha256": "65f33a58bcba0cd41cfd040f6cf17e230755668dfca653b32f131502e44958f5"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X0_Y1",
@@ -559,7 +567,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "148a7adb18addeb43956f8f55ffe3d528d511d265ddc0e72fcfebf51c871cc99"
+      "sha256": "1db160bc33051044c25ce1049c1a400ff5a639fb39afea5beaac491fff03611e"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X1_Y1",
@@ -580,7 +588,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "41bbb8a9f08cb066724f9a67c1a4343763b47c98bb5a4ab95efdb76df29be653"
+      "sha256": "89a5984a81861d5669bf1b90c76956a35b812c284446dc7253b5e0072029a81d"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X2_Y1",
@@ -601,7 +609,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "0aa1a39487e710aff9eccf18e78ad36ffcb7d91dc5afcdd4dff094758d211ba7"
+      "sha256": "95bfda14c3568a127e22154c13ca3f6a2cf0d136033c591f5c5b1f11e8510e2d"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X3_Y1",
@@ -622,7 +630,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "a7acd595da557c4e04f43b1ba697f82c816564acd409d4e14103839765574df5"
+      "sha256": "e7248cee77a9efda8ad63b412bcc4fafb5f7750dda8f36659bc55a5f02f863dc"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X0_Y2",
@@ -632,8 +640,8 @@
       "cell_x": 0,
       "cell_y": 2,
       "cell_size_m": 28.0,
-      "vertices": 1849,
-      "triangles": 3528,
+      "vertices": 1869,
+      "triangles": 3554,
       "materials": [
         "EOTR_Frostveil_Accent",
         "EOTR_Frostveil_Energy",
@@ -643,7 +651,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "8dd29cb720ef1b51ae555e42b651dbf6170364cb48f026f15f5fe673754a931b"
+      "sha256": "78e7989dba8a7600a93e6e0ac26cd00480d3baa88ab75f35cafb798c6c967142"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X1_Y2",
@@ -664,7 +672,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "75d1c4f68788842b7360e916812e90c556ef995645f6d00f4404312f0211a6d0"
+      "sha256": "21645bf6b963d3fa7619f0a778bbb937ef03db5bf51d472e617ebefa4c3e4645"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X2_Y2",
@@ -685,7 +693,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "8fcb7a5af22d4dc0b95131d97d4ba5b3872fd3255bb265c25eadeb06172a655a"
+      "sha256": "56ed9928993ce30c81247fc8558f1d1816a7b03e09a6a141e665be77d63d9460"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X3_Y2",
@@ -706,7 +714,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "dcbac7a456fbfea74779abcade17fe5194b2eef17997c885da023d15da06b950"
+      "sha256": "65634bf77df641fe632d9615003dd568710b87ff83880343bbd274185a49fcd7"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X0_Y3",
@@ -716,8 +724,8 @@
       "cell_x": 0,
       "cell_y": 3,
       "cell_size_m": 28.0,
-      "vertices": 3611,
-      "triangles": 6988,
+      "vertices": 6091,
+      "triangles": 11710,
       "materials": [
         "EOTR_Frostveil_Accent",
         "EOTR_Frostveil_Energy",
@@ -727,7 +735,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "3d2a1db774dd920df933c14d51cff25f1fb8eda3ad1e1222f507610d34b44c02"
+      "sha256": "a623979457c5ed8de4d2200cef49ce485ccf4aa39d20a69e91bc3a7497fe5e2a"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X1_Y3",
@@ -748,7 +756,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "0f297187c941ab521d74bf5f9abd5f084d94ee6787812e9d7093261a0bc89e87"
+      "sha256": "be2a7d81a98fdc74488c857062cdc7c77b9dd0dcf91ce8f66dc8018ed066d16e"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X2_Y3",
@@ -769,7 +777,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "7d1606d25bfe5dd9ed8c7cb210b6ea0e85f89a5b8d00865a085f8596e0ab1d48"
+      "sha256": "63bd5002da4dd8c192fdd609f56e8913b7a6fab5e19386a792cf91badba8d8be"
     },
     {
       "name": "EOTR_Frostveil_AAA_Chunk_X3_Y3",
@@ -790,7 +798,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "0e5d047f396a47a45aaa2c0cf8f057535d500fa26b6f50d08ba375f4ff81866c"
+      "sha256": "c8f9003f12d489f95bf444607dc10167d95e4921dff73cb9394758face2f2f8e"
     },
     {
       "name": "EOTR_Frostveil_AAA_Environment_LOD0",
@@ -799,8 +807,8 @@
       "region": "frostveil",
       "display_name": "The Shattered Crown",
       "lod": "LOD0",
-      "vertices": 35003,
-      "triangles": 68288,
+      "vertices": 37979,
+      "triangles": 73852,
       "materials": [
         "EOTR_Frostveil_Accent",
         "EOTR_Frostveil_Energy",
@@ -810,7 +818,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "ae1629ac63ee73186668d6710dc16193a419b75b6fa9ee73123524e6d45b63a3"
+      "sha256": "20f00e150533d3353423c806dd6d741e1adc7c0766cb0a39d69895cf058e0880"
     },
     {
       "name": "EOTR_Frostveil_AAA_Environment_LOD1",
@@ -819,8 +827,8 @@
       "region": "frostveil",
       "display_name": "The Shattered Crown",
       "lod": "LOD1",
-      "vertices": 19146,
-      "triangles": 36875,
+      "vertices": 20837,
+      "triangles": 39880,
       "materials": [
         "EOTR_Frostveil_Accent",
         "EOTR_Frostveil_Energy",
@@ -830,7 +838,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "d41a965db23a50ec9b926a26322519244cbd936458139ccf99834778bdab6724"
+      "sha256": "bec532e2c92468a3a276ae0bc665edc1c11a2fa34134f801eeb7703197f94919"
     },
     {
       "name": "EOTR_Frostveil_AAA_Environment_LOD2",
@@ -839,8 +847,8 @@
       "region": "frostveil",
       "display_name": "The Shattered Crown",
       "lod": "LOD2",
-      "vertices": 9501,
-      "triangles": 17753,
+      "vertices": 10412,
+      "triangles": 19201,
       "materials": [
         "EOTR_Frostveil_Accent",
         "EOTR_Frostveil_Energy",
@@ -850,7 +858,7 @@
         "EOTR_Frostveil_Stone",
         "EOTR_Frostveil_Terrain"
       ],
-      "sha256": "7347cd60c275a7059a73914b2dd2065927deb2a3f32fc9ce6f55f324c4dd60bf"
+      "sha256": "e9f1e55ebb8010169294bf5b44ccbb75e378498192881258d4b7b492c03888ff"
     },
     {
       "name": "EOTR_Frostveil_AAA_TerrainCollision",
@@ -862,7 +870,7 @@
       "architectural_collision_components": 121,
       "minimum_architectural_collision_components": 70,
       "collision_scope": "terrain, glacier peaks, ice arches, pine trunks, altar, Windward Monastery, observatory and paths",
-      "sha256": "cc7e9bda1eaf47a44825800561ccf44b3cf2c29144a727ea01c869cf386c3810"
+      "sha256": "67e8ed84975c5f9634b0bb4565b3ae1f93f7aca20ac9fe14c9af6a4e5cbcda60"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X0_Y0",
@@ -882,7 +890,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "c78c23b4bcc5467833cbed5a14c3e0efe65ea32206eeae01e43813c0514f7b31"
+      "sha256": "c2df5cba21a4aa4d09f75598cf12d072872f454deefebb6c2891e9a9d0493853"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X1_Y0",
@@ -902,7 +910,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "dbdcee70ba807c402c6e0b889938baee697122d491760a0b820293149e0a89fe"
+      "sha256": "eca90200339feda0ba88f2eae6e70ffc985e61d3091a64c7c0632fb54d29ed3b"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X2_Y0",
@@ -922,7 +930,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "1ebee93dbb1ca2493716a4604315e1afcaea67ebaa0b7808890f54fd80fa81bb"
+      "sha256": "fbd9f58d29b98a27c11c23d0ec496364ab116e36d4606176f2ece29fea88a5cb"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X3_Y0",
@@ -932,8 +940,8 @@
       "cell_x": 3,
       "cell_y": 0,
       "cell_size_m": 28.0,
-      "vertices": 5287,
-      "triangles": 9830,
+      "vertices": 13207,
+      "triangles": 24838,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -942,7 +950,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "b67a718519653917f505c7d87ba7e0922de4016268af969c33bdd239ecde69c2"
+      "sha256": "00820d1b0a115084e24359f634699b88484f73ed0fd340348b141953b6baa3d4"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X0_Y1",
@@ -962,7 +970,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "f3c21c5d4933d9f8302c0c4a905c9c0274b76ea3d3e5d3eb362178eb942402e2"
+      "sha256": "bf1830d88e27351b13c985e48354353d8987e760b557ed28c94583e8cc254796"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X1_Y1",
@@ -982,7 +990,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "1eb677271bc2b50d6ed4a1cc446021bd98659ade64d55e42b06b5f8aa6775a07"
+      "sha256": "c2b912eb470c866c869f428afb237839d2b0deb08a38110b752be9865e886cfa"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X2_Y1",
@@ -1002,7 +1010,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "8e56454d7fde08be59b8ba1be8f574f925f9b70a88e704e04edc811d7e6fd7f9"
+      "sha256": "e7d2a7a72e9e7cbfa13aeafeb999dbec379dc7dc4215b8f65ad09c121b790725"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X3_Y1",
@@ -1012,8 +1020,8 @@
       "cell_x": 3,
       "cell_y": 1,
       "cell_size_m": 28.0,
-      "vertices": 2935,
-      "triangles": 5418,
+      "vertices": 3827,
+      "triangles": 6914,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -1022,7 +1030,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "c631a7b9a1e71750d55f8642bedc1528c9ca3fdfdbcd019c34c1ead38b2214b8"
+      "sha256": "0bbd8ba6258ea25e47068cc6ba63b22d17b08e6560b6dd99ed33a3b07ceb1cae"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X0_Y2",
@@ -1042,7 +1050,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "233569e18377397bd2b6f458dd4af8fe8275a4394c851524e818d3dc7709657e"
+      "sha256": "faac4a831fa2a59190f55898f34d4dbef09c1ff9c27e2938351b48245d54c18c"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X1_Y2",
@@ -1052,8 +1060,8 @@
       "cell_x": 1,
       "cell_y": 2,
       "cell_size_m": 28.0,
-      "vertices": 7118,
-      "triangles": 13214,
+      "vertices": 11486,
+      "triangles": 21314,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -1062,7 +1070,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "88c49fa885d4d54f5459ca0ab878271dd0402a4c7d2a07f7809fad0b97306b8d"
+      "sha256": "6f5ba01d1bce7914f4ec81639c574fbd5f6c46700354eb398e482032510386d2"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X2_Y2",
@@ -1072,8 +1080,8 @@
       "cell_x": 2,
       "cell_y": 2,
       "cell_size_m": 28.0,
-      "vertices": 7624,
-      "triangles": 14166,
+      "vertices": 11992,
+      "triangles": 22266,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -1082,7 +1090,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "7a4087db368e256303d3893d921d623ec655389c9d262361d5dc3251f2339787"
+      "sha256": "e173a427dc973c074bdb483fb36a669a88772f17d696f4f431bfb66d32a1ed7e"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X3_Y2",
@@ -1102,7 +1110,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "d2c5da0c8090019388cdb7401e493598f4f45eeb84f9d0a9e9f420d612f70f94"
+      "sha256": "92f1c417b7285f381293bdeb9652eccfdfff44d1359656d8b5530e22ef1f2d5b"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X0_Y3",
@@ -1112,8 +1120,8 @@
       "cell_x": 0,
       "cell_y": 3,
       "cell_size_m": 28.0,
-      "vertices": 1717,
-      "triangles": 3260,
+      "vertices": 1945,
+      "triangles": 3632,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -1122,7 +1130,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "6a25d0f402dab1dd2ff0143d9df4bc11324e3c31cc35fa69679f249873c40b2a"
+      "sha256": "488099a5516e5ddbd65d0e96eb6a6ca103b435a99432f9de665c119a39ca2876"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X1_Y3",
@@ -1142,7 +1150,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "843bf29aad478d2aa1636e0f8f1e9c95c881d89efa9275dcb8276fad560c2fd4"
+      "sha256": "60a3ab3021d29447b0a4102ef4abe7243d4be559fe397d57fb9f2bd87f1890b3"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X2_Y3",
@@ -1162,7 +1170,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "ad82a8bdffdb36a57e9fb760f90f116c2ad8d3c529a3b2210b4234529d4c3703"
+      "sha256": "663b7ee117409997096ace1f4f2cb7356089d483c3fd080f15b72778a015ffac"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Chunk_X3_Y3",
@@ -1182,7 +1190,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "f2237e525db31a22793d1c1b03438e4c25d081097f447f0e148065dda6e1b298"
+      "sha256": "a04057f6c3186d662eefd39cc5c03cf7e7bda3e02202362efa1960ddc337e1b0"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Environment_LOD0",
@@ -1191,8 +1199,8 @@
       "region": "drowned_mire",
       "display_name": "The Drowned Choir",
       "lod": "LOD0",
-      "vertices": 46497,
-      "triangles": 89228,
+      "vertices": 64193,
+      "triangles": 122304,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -1201,7 +1209,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "c172586c1ab4275e16c4342a694bc5b2c4dccaed3b453a2417dc3a6bfeda4ada"
+      "sha256": "70a962011f42578f50ff1aa569bd9702eb36d28c836b9cd4c84bae958bad40ff"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Environment_LOD1",
@@ -1210,8 +1218,8 @@
       "region": "drowned_mire",
       "display_name": "The Drowned Choir",
       "lod": "LOD1",
-      "vertices": 25785,
-      "triangles": 48182,
+      "vertices": 35868,
+      "triangles": 66044,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -1220,7 +1228,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "a62cd10eef37a8f329281563d1bb10222ee8bdfe054544c2ab60798b6726ddc9"
+      "sha256": "53401010ea20a1f7055aa52adfa741fa200e19cc0a2b827a4b789fa19ef043a4"
     },
     {
       "name": "EOTR_DrownedMire_AAA_Environment_LOD2",
@@ -1229,8 +1237,8 @@
       "region": "drowned_mire",
       "display_name": "The Drowned Choir",
       "lod": "LOD2",
-      "vertices": 13236,
-      "triangles": 23156,
+      "vertices": 18694,
+      "triangles": 31238,
       "materials": [
         "EOTR_DrownedMire_Accent",
         "EOTR_DrownedMire_Foliage",
@@ -1239,7 +1247,7 @@
         "EOTR_DrownedMire_Terrain",
         "EOTR_DrownedMire_Water"
       ],
-      "sha256": "a61dcf9587baccba7f6bead0300aa29e4f58e7adfed56b4a73761d00c4bf3cd3"
+      "sha256": "fd8f7d0dd9428ec34c08f0e7b9469168e800175a63163f91d19e6f5bc84d53f1"
     },
     {
       "name": "EOTR_DrownedMire_AAA_TerrainCollision",
@@ -1251,7 +1259,7 @@
       "architectural_collision_components": 139,
       "minimum_architectural_collision_components": 100,
       "collision_scope": "terrain, six village huts, four landing huts, dock, ferry and boardwalks",
-      "sha256": "8c690415bdd74bfb9a45bca4e5ce6fb98907be9543e321c853ade9742385584e"
+      "sha256": "224cb2968936afd644a8ef51762c05bbbfe1f7efe5eeb4712fd8f75d27685c16"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X0_Y0",
@@ -1261,8 +1269,8 @@
       "cell_x": 0,
       "cell_y": 0,
       "cell_size_m": 28.0,
-      "vertices": 1737,
-      "triangles": 3296,
+      "vertices": 4937,
+      "triangles": 9696,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -1273,7 +1281,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "9a8574d2b6f7c964e4ffe361d69b180c26ff524eeb05f2a2a2458cfed6b1ee74"
+      "sha256": "49db607d42a06833b18aa25263069f567c524a6618f3542c323d38fbc654d5c3"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X1_Y0",
@@ -1295,7 +1303,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "608cd1b016134e9e7bf5232acaf7682420b00d141f58db341e4e0fd5b65c418f"
+      "sha256": "60e3f8a635be086a84d8bd1157f87f678dd12c117bf1f62efca15f82a3f9da91"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X2_Y0",
@@ -1317,7 +1325,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "04de18b7c96449104995d52325ba9aed63c0feb572c9f580e7996119baf72d6b"
+      "sha256": "318ce92682e051a00126555735ca5ce04652c97a76c6b7889f3938946837c46b"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X3_Y0",
@@ -1339,7 +1347,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "9ea05fb3bebd941d664e4f17491149ca025df85c8664aa1ae335bf9283a616f4"
+      "sha256": "6ac88b83965d801e50444ed72177eb787fd47c9d4f11ab2523e49b86f191b53f"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X0_Y1",
@@ -1361,7 +1369,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "8596d18ed04d1f98fcaadc35c8a37ad474b67131f7a26ad3b3e91407d7d1a5e1"
+      "sha256": "84c570187c3151caa1fd83608a5b75ca2c673614663e8cfe31979761d5d6bdc0"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X1_Y1",
@@ -1371,8 +1379,8 @@
       "cell_x": 1,
       "cell_y": 1,
       "cell_size_m": 28.0,
-      "vertices": 3829,
-      "triangles": 7018,
+      "vertices": 6005,
+      "triangles": 11082,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -1383,7 +1391,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "4693e10b42370c8538182d42523dee3e7051ad519257ad76756a40125c2a3428"
+      "sha256": "1583f254d66b17cb02617db73305bd25c8200798d53ddc44b38330ccd7f83db8"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X2_Y1",
@@ -1393,8 +1401,8 @@
       "cell_x": 2,
       "cell_y": 1,
       "cell_size_m": 28.0,
-      "vertices": 3805,
-      "triangles": 6978,
+      "vertices": 5981,
+      "triangles": 11042,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -1405,7 +1413,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "aaa810de68e66d28c811b8faf32750381454c8c55c85180883405bb67b228ecf"
+      "sha256": "d8ec4334ed2988628b95f52a15868188c764fc4c1b3f3234cfb312f468b44224"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X3_Y1",
@@ -1427,7 +1435,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "6c6636ff3936e712a970d0a76747e46f9ed5ca933c6a191108339088d7079de2"
+      "sha256": "71fd8fcb8ce96409af879471196b2ca0a24ca482de57d7adfe2ce809227a82f8"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X0_Y2",
@@ -1449,7 +1457,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "d33df4c83c3461352bdf935d6eb0bee0818c3a6e7918bc32e05c8ca6f5c5595c"
+      "sha256": "4c86e63b3fe6abd5681f7d57d9c1b45dbd7ddaa7cfd713637ee7827d03e59e12"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X1_Y2",
@@ -1459,8 +1467,8 @@
       "cell_x": 1,
       "cell_y": 2,
       "cell_size_m": 28.0,
-      "vertices": 2365,
-      "triangles": 4422,
+      "vertices": 4823,
+      "triangles": 8972,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -1471,7 +1479,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "a68413bea660b03b4e90e39932d455a4da5f005e0b0b27b2ddee4531a2e02f22"
+      "sha256": "53889a044cba29b564a2052982410cf7ecd4ef65f27018c8ce63346cf9d4a34d"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X2_Y2",
@@ -1481,8 +1489,8 @@
       "cell_x": 2,
       "cell_y": 2,
       "cell_size_m": 28.0,
-      "vertices": 2341,
-      "triangles": 4382,
+      "vertices": 4799,
+      "triangles": 8932,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -1493,7 +1501,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "720a1cfb72829fc4af9f23755a3000cf3ffac0371bd32fe83ca6e2e9b5f5552e"
+      "sha256": "3ef3766efdbff857c933856d5ad8df7379e9e0dda78009f65c1f34addb4af605"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X3_Y2",
@@ -1515,7 +1523,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "226fce05b9b0e2f7cf388c178dff6b65078bfef768aa1eb4889c090598199cc0"
+      "sha256": "a5520d82bbe7cf6986db111ea8f2776bb7bf8d7bb3c58e1d2c1dc8c219ca2358"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X0_Y3",
@@ -1537,7 +1545,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "72baaaac3639fa0e1557e6c5d0d8eeabfc0ac4a80e27d40ef7dcea976e832bd2"
+      "sha256": "3f496f1c376fc14d8d7ede865c92aec591d5a96fc3d58886c6613d7f8e457e24"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X1_Y3",
@@ -1559,7 +1567,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "afb5ee32ea32dfc5cd85e4063cb22f9cd3b897f299b1b8da464bd21f3e53eb4a"
+      "sha256": "0b86441bd1614bbfb0d4c2a92a4f0d79689453b5f878737c01173bee2131bbd2"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X2_Y3",
@@ -1581,7 +1589,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "f69d7aa250edda7440c3867dad5bc90cc6dcac67a34d1d5c91d37eda4d823103"
+      "sha256": "b5027c9c86cfa6dd4797c97ba998a13b60d97c9734d7cd80b45b921deaae02e1"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Chunk_X3_Y3",
@@ -1591,8 +1599,8 @@
       "cell_x": 3,
       "cell_y": 3,
       "cell_size_m": 28.0,
-      "vertices": 2229,
-      "triangles": 4140,
+      "vertices": 10261,
+      "triangles": 20028,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -1603,7 +1611,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "a3c2e149205ad8ec0b00bcd0668111fcc057ff193baee9f8151c089f44895678"
+      "sha256": "5beab57a91d3bc873a6ceba33ba57c921368abfbfbc1d9077571111ee2d056e6"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Environment_LOD0",
@@ -1612,8 +1620,8 @@
       "region": "hollow_citadel",
       "display_name": "The Hollow Crown",
       "lod": "LOD0",
-      "vertices": 31793,
-      "triangles": 62070,
+      "vertices": 52201,
+      "triangles": 101578,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -1624,7 +1632,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "d41828e2f706d047c751c2ed81096455f5d47cff46edda1bb979396163593e87"
+      "sha256": "e97571b307ac0c80a3334ed3e6ae15ccda6924559591e21f4bb4eb82e03a8178"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Environment_LOD1",
@@ -1633,8 +1641,8 @@
       "region": "hollow_citadel",
       "display_name": "The Hollow Crown",
       "lod": "LOD1",
-      "vertices": 17361,
-      "triangles": 33516,
+      "vertices": 28614,
+      "triangles": 54851,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -1645,7 +1653,7 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "97c318819c9a98d720e413f5b347c1c3a00565838b951352a260bf78aab51421"
+      "sha256": "b5150156a947ac77098f220f46520a556306510048435dc185899a3a83da0fba"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_Environment_LOD2",
@@ -1654,8 +1662,8 @@
       "region": "hollow_citadel",
       "display_name": "The Hollow Crown",
       "lod": "LOD2",
-      "vertices": 8582,
-      "triangles": 16138,
+      "vertices": 14351,
+      "triangles": 26374,
       "materials": [
         "EOTR_HollowCitadel_Accent",
         "EOTR_HollowCitadel_Energy",
@@ -1666,24 +1674,24 @@
         "EOTR_HollowCitadel_Stone",
         "EOTR_HollowCitadel_Terrain"
       ],
-      "sha256": "f17aa2732a1f3de21536d6fc3ab237883e933d5406eedc74247176bd3186d30b"
+      "sha256": "6c89dac93ada093fe7b4e6301ce99d09de05463b0f6da7b77dc7ef3c03aa6dba"
     },
     {
       "name": "EOTR_HollowCitadel_AAA_TerrainCollision",
       "path": "hollow_citadel/EOTR_HollowCitadel_AAA_TerrainCollision.fbx",
       "type": "terrain-collider",
       "region": "hollow_citadel",
-      "vertices": 27497,
-      "triangles": 53852,
-      "architectural_collision_components": 125,
+      "vertices": 27889,
+      "triangles": 54600,
+      "architectural_collision_components": 135,
       "minimum_architectural_collision_components": 80,
       "collision_scope": "terrain, curtain walls, towers, keep, gate, stairs, Rift Gate anchors, Ossuary, watch-post and paths",
-      "sha256": "61d6ba54203014692f374399e9839d364142d1a1822e3e5a6be1525ddbf4f741"
+      "sha256": "3daa976d391d608ebd253d211e04a6ecaebc54cd5bb995227cec2d1c8a0b5015"
     }
   ],
   "source_blend": {
     "path": "Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend",
-    "size_bytes": 12950145,
-    "sha256": "6dabd7e0a6647f16c612c6df69c4d0caf064a0de88ca712ed8c87b19abecd80b"
+    "size_bytes": 15414503,
+    "sha256": "ebedc6e14fcbc9a35d5516663a6ea3184099f3442fe28c43fb9f8aa75d95a748"
   }
 }

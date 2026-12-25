@@ -37,6 +37,10 @@ public partial class GameplayHud : CanvasLayer
     private PanelContainer? _popupPanel;
     private Control? _bossEncounterOverlay;
     private Tween? _bossEncounterTween;
+    private CanvasLayer? _campaignEndingOverlay;
+    private Control? _campaignEndingStage;
+    private Tween? _campaignEndingTween;
+    private bool _campaignEndingWasPaused;
     private readonly HashSet<BossCharacter> _trackedBosses = new();
     private double _refreshClock;
     private string _selectedMapRegionId = "";
@@ -55,12 +59,193 @@ public partial class GameplayHud : CanvasLayer
         _combat.CriticalStrikeLanded += OnCriticalStrikeLanded;
         BossCharacter.BossReady += OnBossReady;
         BossCharacter.BossRemoved += OnBossRemoved;
+        QuestService.Instance.CampaignEndingUnlocked += OnCampaignEndingUnlocked;
         RefreshBars();
         RefreshStatus();
 
         BossCharacter? alreadyPresentBoss = GetTree().GetFirstNodeInGroup("bosses") as BossCharacter;
         if (alreadyPresentBoss is not null && GodotObject.IsInstanceValid(alreadyPresentBoss))
             OnBossReady(alreadyPresentBoss);
+
+        if (WorldService.Instance.HasPersistentFlag("campaign.ending.unlocked") &&
+            !WorldService.Instance.HasPersistentFlag("campaign.ending.presented"))
+        {
+            CampaignConsequenceOutcome outcome =
+                CampaignConsequenceCatalog.Resolve(QuestService.Instance.StoryChoices);
+            if (outcome.HasAllFiveDecisions)
+                ShowCampaignEnding(outcome);
+        }
+    }
+
+    private void OnCampaignEndingUnlocked(CampaignConsequenceOutcome outcome) =>
+        ShowCampaignEnding(outcome);
+
+    private void ShowCampaignEnding(CampaignConsequenceOutcome outcome)
+    {
+        if (!outcome.HasAllFiveDecisions ||
+            outcome.Route == CampaignEndingRoute.Unresolved ||
+            _campaignEndingOverlay is not null)
+            return;
+
+        _campaignEndingWasPaused = GetTree().Paused;
+        GetTree().Paused = true;
+
+        bool english = LocaleService.Instance.CurrentLocale == "en";
+        Vector2 viewport = GetViewport().GetVisibleRect().Size;
+        bool compact = viewport.Y < 620f;
+        Vector2 panelSize = new(
+            Math.Min(760f, viewport.X * .9f),
+            Math.Min(680f, viewport.Y * .9f));
+
+        var layer = new CanvasLayer
+        {
+            Name = "CampaignEndingCinematic",
+            Layer = 90,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        AddChild(layer);
+        _campaignEndingOverlay = layer;
+
+        var cinematicStage = new CampaignEndingCinematicStage
+        {
+            Name = "CampaignEndingOriginalRigStage",
+            Modulate = new Color(1f, 1f, 1f, 0f),
+            ProcessMode = ProcessModeEnum.Always
+        };
+        cinematicStage.Configure(outcome.Route, GameState.Instance.ActiveForm);
+        cinematicStage.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(cinematicStage);
+        _campaignEndingStage = cinematicStage;
+
+        var shade = new ColorRect
+        {
+            Name = "CampaignEndingShade",
+            Color = new Color(.003f, .008f, .024f, 0f),
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(shade);
+
+        var panel = new PanelContainer
+        {
+            Name = "CampaignEndingPanel",
+            Size = panelSize,
+            CustomMinimumSize = panelSize,
+            Position = -panelSize * .5f,
+            ProcessMode = ProcessModeEnum.Always,
+            Modulate = new Color(1f, 1f, 1f, 0f)
+        };
+        panel.SetAnchorsPreset(Control.LayoutPreset.Center);
+        var style = new StyleBoxFlat
+        {
+            // Preserve a cinematic window to the original hero/boss stage behind
+            // the ending copy. The dark tint remains high enough for legibility.
+            BgColor = new Color(.012f, .026f, .058f, .84f),
+            BorderColor = outcome.Route switch
+            {
+                CampaignEndingRoute.Restoration => new Color(.30f, .78f, .58f, .96f),
+                CampaignEndingRoute.Containment => new Color(.62f, .38f, .86f, .96f),
+                _ => new Color(.48f, .68f, .92f, .96f)
+            }
+        };
+        style.SetBorderWidthAll(2);
+        style.SetCornerRadiusAll(18);
+        style.ContentMarginLeft = compact ? 16 : 28;
+        style.ContentMarginRight = compact ? 16 : 28;
+        style.ContentMarginTop = compact ? 14 : 26;
+        style.ContentMarginBottom = compact ? 14 : 24;
+        panel.AddThemeStyleboxOverride("panel", style);
+        layer.AddChild(panel);
+
+        var column = new VBoxContainer
+        {
+            Alignment = BoxContainer.AlignmentMode.Center,
+            ProcessMode = ProcessModeEnum.Always
+        };
+        column.AddThemeConstantOverride("separation", compact ? 8 : 16);
+        panel.AddChild(column);
+
+        var eyebrow = MakeLabel(english ? "ECHOES OF THE RIFT" : "أصداء الصدع", compact ? 13 : 16);
+        eyebrow.HorizontalAlignment = HorizontalAlignment.Center;
+        eyebrow.AddThemeColorOverride("font_color", new Color(.62f, .78f, .96f));
+        column.AddChild(eyebrow);
+
+        var title = MakeLabel(
+            CampaignConsequenceCatalog.GetEndingTitle(outcome.Route, english), compact ? 27 : 34);
+        title.HorizontalAlignment = HorizontalAlignment.Center;
+        title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        title.AddThemeColorOverride("font_color", new Color(.98f, .91f, .72f));
+        column.AddChild(title);
+
+        var body = MakeLabel(
+            CampaignConsequenceCatalog.GetEndingBody(outcome.Route, english), compact ? 16 : 21);
+        body.HorizontalAlignment = HorizontalAlignment.Center;
+        body.VerticalAlignment = VerticalAlignment.Center;
+        body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        body.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        column.AddChild(body);
+
+        var decisionHeading = MakeLabel(
+            english ? "YOUR FIVE DECISIONS" : "قراراتك الخمسة",
+            compact ? 12 : 14);
+        decisionHeading.HorizontalAlignment = HorizontalAlignment.Center;
+        decisionHeading.AddThemeColorOverride("font_color", new Color(.60f, .82f, .94f));
+        column.AddChild(decisionHeading);
+
+        IReadOnlyList<string> decisionRecap =
+            CampaignConsequenceCatalog.GetDecisionRecapLines(
+                QuestService.Instance.StoryChoices, english);
+        var decisionLines = MakeLabel(
+            string.Join("  •  ", decisionRecap), compact ? 12 : 14);
+        decisionLines.HorizontalAlignment = HorizontalAlignment.Center;
+        decisionLines.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        decisionLines.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        decisionLines.AddThemeColorOverride("font_color", new Color(.84f, .88f, .96f));
+        column.AddChild(decisionLines);
+
+        var tally = MakeLabel(
+            CampaignConsequenceCatalog.GetJournalSummary(outcome, english), compact ? 13 : 16);
+        tally.HorizontalAlignment = HorizontalAlignment.Center;
+        tally.AddThemeColorOverride("font_color", new Color(.70f, .82f, .92f));
+        column.AddChild(tally);
+
+        var continueButton = new Button
+        {
+            Name = "CampaignEndingContinue",
+            Text = english ? "Continue" : "متابعة",
+            CustomMinimumSize = new Vector2(220, compact ? 46 : 54),
+            ProcessMode = ProcessModeEnum.Always
+        };
+        continueButton.Pressed += DismissCampaignEnding;
+        column.AddChild(continueButton);
+        LocaleService.Instance.ApplyDirection(panel);
+
+        AudioManager.Instance.PlayOneShot("quest_complete", .95f);
+        _campaignEndingTween?.Kill();
+        Tween tween = CreateTween();
+        tween.SetPauseMode(Tween.TweenPauseMode.Process)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(shade, new NodePath("color:a"), .48f, .85f);
+        tween.Parallel().TweenProperty(cinematicStage, new NodePath("modulate:a"), 1f, 1.35f);
+        tween.Parallel().TweenProperty(panel, new NodePath("modulate:a"), 1f, .95f);
+        tween.Parallel().TweenProperty(panel, new NodePath("scale"), Vector2.One, 1.0f);
+        _campaignEndingTween = tween;
+    }
+
+    private void DismissCampaignEnding()
+    {
+        _campaignEndingTween?.Kill();
+        _campaignEndingTween = null;
+        if (_campaignEndingOverlay is not null &&
+            GodotObject.IsInstanceValid(_campaignEndingOverlay))
+            _campaignEndingOverlay.QueueFree();
+        _campaignEndingOverlay = null;
+        _campaignEndingStage = null;
+
+        WorldService.Instance.SetPersistentFlag("campaign.ending.presented");
+        GetTree().Paused = _campaignEndingWasPaused;
     }
 
     private void OnBossReady(BossCharacter boss)
@@ -443,9 +628,10 @@ public partial class GameplayHud : CanvasLayer
         }
         _interactionPrompt.Visible = !string.IsNullOrWhiteSpace(_interactionPrompt.Text);
 
-        IReadOnlyList<string> journal = QuestService.Instance.GetJournalLines(english);
-        _objective.Text = journal.Count > 0
-            ? string.Join("\n", journal.Take(2))
+        IReadOnlyList<string> campaignObjective =
+            CampaignChapterJournal.BuildHudObjectiveLines(QuestService.Instance, english);
+        _objective.Text = campaignObjective.Count > 0
+            ? string.Join("\n", campaignObjective)
             : LocaleService.Instance.Text("first_objective");
 
         if (string.IsNullOrEmpty(GameState.Instance.ActiveForm))
@@ -523,14 +709,23 @@ public partial class GameplayHud : CanvasLayer
             string name = english ? region.NameEn : region.NameAr;
             string status = isSelected
                 ? (english ? "Current selection" : "الموقع المحدد")
-                : !discovered ? (english ? "Undiscovered" : "غير مكتشفة")
-                : !originalAvailable ? (english ? "Original environment pending" : "أصول البيئة الأصلية غير متوفرة بعد")
-                : (english ? "Discovered" : "مكتشفة");
+                : !originalAvailable
+                    ? (english ? "Original environment unavailable" : "أصول البيئة الأصلية غير متوفرة")
+                    : discovered
+                        ? (english ? "Discovered" : "مكتشفة")
+                        : GameState.Instance.Level < region.UnlockLevel
+                            ? (english
+                                ? $"Locked · Level {region.UnlockLevel}"
+                                : $"مغلقة · المستوى {region.UnlockLevel}")
+                            : (english ? "Undiscovered · Find the regional gate" : "غير مكتشفة · اعثر على بوابة المنطقة");
 
+            // Every authored region can be previewed on the world map. Only
+            // discovered location markers are shown, and fast travel remains
+            // restricted to discovered, activated shrines.
             var regionButton = new Button
             {
                 Text = $"{(isSelected ? "◆ " : "◇ ")}{name} — {status}",
-                Disabled = !discovered
+                Disabled = !originalAvailable
             };
             string selectedId = region.Id;
             regionButton.Pressed += () => OpenWorldMapForRegion(selectedId);
@@ -543,6 +738,19 @@ public partial class GameplayHud : CanvasLayer
         AddSection(column, english
             ? "Discovered sites — " + selectedName
             : "المواقع المكتشفة — " + selectedName);
+
+        if (!WorldService.Instance.DiscoveredRegions.Contains(_selectedMapRegionId) &&
+            selectedRegion is not null)
+        {
+            string accessHint = GameState.Instance.Level < selectedRegion.UnlockLevel
+                ? (english
+                    ? $"Reach level {selectedRegion.UnlockLevel}, then enter through this region's gate from the previous area."
+                    : $"بلغ المستوى {selectedRegion.UnlockLevel}، ثم اعبر بوابة هذه المنطقة من المنطقة السابقة.")
+                : (english
+                    ? "This region is not discovered yet. Find and use its gate in the previous area to reveal its sites."
+                    : "لم تُكتشف هذه المنطقة بعد. اعثر على بوابتها في المنطقة السابقة واعبرها لكشف مواقعها.");
+            column.AddChild(MakeLabel(accessHint, 15));
+        }
 
         foreach (MapLocationDefinition location in GameCatalog.MapLocations
                      .Where(item => item.RegionId == _selectedMapRegionId &&
@@ -1260,6 +1468,9 @@ public partial class GameplayHud : CanvasLayer
             _combat.CriticalStrikeLanded -= OnCriticalStrikeLanded;
         BossCharacter.BossReady -= OnBossReady;
         BossCharacter.BossRemoved -= OnBossRemoved;
+        if (QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance))
+            QuestService.Instance.CampaignEndingUnlocked -= OnCampaignEndingUnlocked;
         foreach (BossCharacter boss in _trackedBosses)
             if (GodotObject.IsInstanceValid(boss))
                 boss.BossPhaseChanged -= OnBossPhaseChanged;
@@ -1267,6 +1478,11 @@ public partial class GameplayHud : CanvasLayer
         _bossEncounterTween?.Kill();
         if (_bossEncounterOverlay is not null && GodotObject.IsInstanceValid(_bossEncounterOverlay))
             _bossEncounterOverlay.QueueFree();
+        _campaignEndingTween?.Kill();
+        if (_campaignEndingOverlay is not null && GodotObject.IsInstanceValid(_campaignEndingOverlay))
+            _campaignEndingOverlay.QueueFree();
+        _campaignEndingOverlay = null;
+        _campaignEndingStage = null;
         if (WorldService.Instance is not null)
         {
             WorldService.Instance.RegionChanged -= OnRegionChanged;

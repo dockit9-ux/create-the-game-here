@@ -147,8 +147,8 @@ class HeroDialoguePresentationTests(unittest.TestCase):
             if item["godot_path"].startswith("godot/art/characters/EOTR_Hero_")
         ]
         self.assertEqual(len(heroes), 4)
-        self.assertEqual(transfer["byte_identical_count"], 49)
-        self.assertEqual(transfer["regenerated_derivative_count"], 8)
+        self.assertEqual(transfer["byte_identical_count"], 16)
+        self.assertEqual(transfer["regenerated_derivative_count"], 41)
         for hero in heroes:
             self.assertEqual(hero["transfer_mode"], "regenerated_godot_derivative")
             self.assertGreater(hero["godot_bytes"], hero["bytes"])
@@ -165,5 +165,41 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("git add godot/art/characters godot/art/verdant_reach", self.asset_workflow)
 
 
+
+
+    def test_npc_dialogue_lines_drive_bilingual_surprise_and_anger_without_interrupting_talk_clip(self):
+        actor = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+        dialogue = self.dialogue
+        self.assertIn("public bool SetFacialExpression(string expression", actor)
+        self.assertIn("public void SetTalking(bool talking)", actor)
+        self.assertIn("ApplyFacialCueFromDialogueText(text)", dialogue)
+        self.assertIn('"Facial_Anger"', dialogue)
+        self.assertIn('"Facial_Surprise"', dialogue)
+        self.assertIn('"خيانة"', dialogue)
+        self.assertIn('"مستحيل"', dialogue)
+        self.assertIn("visual.SetTalking(true)", dialogue)
+        self.assertIn("visual.SetFacialExpression(expression, 1.08f)", dialogue)
+        self.assertIn('_actorVisual?.Play("Talk", restart: true)', dialogue)
+        self.assertIn('_portraitVisual.Play("Talk", restart: true)', dialogue)
+
+    def test_ambient_npc_and_merchant_talk_routines_animate_their_original_faces(self):
+        npc = self.dialogue
+        merchant = read("godot/Scripts/World/ShopkeeperInteractable.cs")
+        self.assertIn('SetTalking(string.Equals(clip, "Talk", StringComparison.Ordinal))', npc)
+        self.assertIn('visual.SetTalking(true)', npc)
+        self.assertIn('_visual.SetTalking(clip is "Talk" or "Trade" or "Present_Goods")', merchant)
+        self.assertIn('SetFacialExpression("Facial_Surprise", .72f)', merchant)
+
+
 if __name__ == "__main__":
     unittest.main()
+
+    def test_cinematic_facial_overlay_runs_during_full_body_transform_and_restores_brow_jaw_pose(self):
+        self.assertIn("ApplyCinematicFacialExpression", self.driver)
+        self.assertIn("UpdateCinematicFacialExpression", self.driver)
+        self.assertIn("CinematicFacialExpressionDuration", self.driver)
+        self.assertIn("_facialExpressionRestRotations", self.driver)
+        self.assertIn("ActiveCinematicFacialExpression", self.driver)
+        self.assertIn("ClearCinematicFacialExpression", self.driver)
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("transformation_facial_cues_overlay_the_full_body_cinematic_and_restore_brow_jaw_pose", runner)

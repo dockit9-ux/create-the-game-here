@@ -11,11 +11,20 @@ uniform vec4 backlight_color : source_color = vec4(0.82, 0.36, 0.25, 1.0);
 uniform float backlight_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 uniform float rim_strength : hint_range(0.0, 1.0, 0.01) = 0.12;
 uniform float rim_tint : hint_range(0.0, 1.0, 0.01) = 0.78;
+uniform vec4 form_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform float form_tint_strength : hint_range(0.0, 0.2, 0.005) = 0.0;
+uniform vec4 form_accent_color : source_color = vec4(0.0, 0.8, 0.9, 1.0);
+uniform float form_accent_strength : hint_range(0.0, 0.7, 0.01) = 0.0;
+uniform float form_accent_emission : hint_range(0.0, 0.5, 0.01) = 0.0;
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_strength : hint_range(0.0, 10.0, 0.05) = 0.0;
 uniform float emission_pulse : hint_range(0.0, 1.0, 0.01) = 0.0;
 uniform float pulse_speed : hint_range(0.1, 8.0, 0.05) = 1.7;
 uniform float instance_phase = 0.0;
+// Optional per-vertex colour channels are reserved for added articulated armour
+// detail meshes. Existing imported FBX surfaces keep their original appearance.
+uniform float vertex_tint_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
+uniform float vertex_emission_strength : hint_range(0.0, 1.0, 0.01) = 0.0;
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_texture : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -53,7 +62,12 @@ void fragment() {
 
     float micro = value_noise(local_position.xy * detail_scale + UV * 7.0);
     float grain = (micro - 0.5) * detail_strength;
-    ALBEDO = base_color.rgb * albedo_texel.rgb * (0.96 + grain);
+    vec3 authored_tint = mix(
+        vec3(1.0), form_tint.rgb, clamp(form_tint_strength, 0.0, 0.2));
+    vec3 vertex_tint = mix(
+        vec3(1.0), COLOR.rgb, clamp(vertex_tint_strength, 0.0, 1.0));
+    ALBEDO = base_color.rgb * authored_tint * albedo_texel.rgb *
+        (0.96 + grain) * vertex_tint;
 
     METALLIC = clamp(orm.b, 0.0, 1.0);
     ROUGHNESS = clamp(orm.g + grain * 0.16, 0.05, 1.0);
@@ -73,7 +87,13 @@ void fragment() {
     RIM_TINT = rim_tint;
 
     float pulse = 1.0 + sin(TIME * pulse_speed + instance_phase) * emission_pulse;
-    float energy_edge = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
+    float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+    float energy_edge = pow(1.0 - facing, 3.0);
+    float form_edge = pow(1.0 - facing, 2.25);
+    float accent_mask = clamp(form_edge * form_accent_strength, 0.0, 0.42);
+    ALBEDO = mix(ALBEDO, form_accent_color.rgb, accent_mask * 0.24);
     EMISSION = emission_color.rgb *
-        (emission_strength * pulse + energy_edge * emission_pulse * 0.16);
+        (emission_strength * pulse + energy_edge * emission_pulse * 0.16) +
+        form_accent_color.rgb * (energy_edge * form_accent_emission) +
+        COLOR.rgb * (clamp(COLOR.a, 0.0, 1.0) * vertex_emission_strength);
 }

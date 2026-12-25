@@ -39,13 +39,15 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     private string _pendingArtScenePath = "";
     private bool _importRequestStarted;
     private bool _compositionComplete;
+    private bool _campaignChoiceEventBound;
     private RegionDefinition _region = null!;
     private Node3D? _originalArtRoot;
     private RegionalNavigationBuilder? _navigationBuilder;
 
     public bool EnvironmentReady { get; private set; }
-    public int MobileReflectionProbeCount => GetChildren().OfType<ReflectionProbe>().Count();
+    public int MobileReflectionProbeCount => FindDescendants<ReflectionProbe>(this).Count();
     public int DrownedMireOcclusionQuadCount { get; private set; }
+    public int RegionalLandmarkOcclusionQuadCount { get; private set; }
     public string EnvironmentLoadFailure { get; private set; } = "";
     public string ActiveRegionId => _region?.Id ?? "";
 
@@ -83,6 +85,107 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
         _importRequestStarted = true;
         SetProcess(true);
+    }
+
+    public override void _ExitTree()
+    {
+        if (_campaignChoiceEventBound &&
+            QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance))
+        {
+            QuestService.Instance.StoryChoiceRecorded -= OnCampaignStoryChoiceRecorded;
+            _campaignChoiceEventBound = false;
+        }
+    }
+
+    /// <summary>
+    /// Detaches all region-local navigation surfaces before the owner queues the
+    /// imported LOD/collision hierarchy for deletion. This is required both for
+    /// successful region swaps and for rejected candidate regions.
+    /// </summary>
+    public bool PrepareForUnload()
+    {
+        EnvironmentReady = false;
+        SetProcess(false);
+        SetPhysicsProcess(false);
+        bool allNavigationSurfacesDetached = true;
+        foreach (RegionalNavigationBuilder builder in FindDescendants<RegionalNavigationBuilder>(this))
+        {
+            if (!GodotObject.IsInstanceValid(builder))
+                continue;
+            allNavigationSurfacesDetached &= builder.PrepareForRelease();
+        }
+
+        // The imported FBX art root owns every original LOD mesh and terrain
+        // collision node. NavigationServer and Jolt references have been
+        // detached above, so dispose the complete owned subtree exactly once.
+        // QueueFree on each nested FBX child before deleting its parents caused
+        // orphaned LOD0/1/2 meshes and terrain collision nodes in headless and
+        // rapid region-unload tests. Match OriginalActorVisual ownership:
+        // detach the topmost imported root, then synchronously free that root.
+        Node3D? importedRoot = _originalArtRoot;
+        _originalArtRoot = null;
+        if (importedRoot is not null && GodotObject.IsInstanceValid(importedRoot))
+            allNavigationSurfacesDetached &= ReleaseImportedArtHierarchy(importedRoot, this);
+        return allNavigationSurfacesDetached;
+    }
+
+    /// <summary>
+    /// Called when the entire region owner is leaving the SceneTree. Detach
+    /// NavigationServer references and disable Jolt collision now, but leave
+    /// imported art parent-owned so Godot releases it with the region subtree.
+    /// Descendant RemoveChild/Free calls are unsafe from the parent's _ExitTree.
+    /// </summary>
+    public bool PrepareForTreeExit()
+    {
+        EnvironmentReady = false;
+        SetProcess(false);
+        SetPhysicsProcess(false);
+
+        bool allNavigationSurfacesDetached = true;
+        foreach (RegionalNavigationBuilder builder in FindDescendants<RegionalNavigationBuilder>(this))
+        {
+            if (!GodotObject.IsInstanceValid(builder))
+                continue;
+            allNavigationSurfacesDetached &= builder.PrepareForRelease();
+        }
+
+        Node3D? importedRoot = _originalArtRoot;
+        _originalArtRoot = null;
+        if (importedRoot is not null && GodotObject.IsInstanceValid(importedRoot))
+        {
+            foreach (CollisionObject3D collision in FindDescendants<CollisionObject3D>(importedRoot))
+            {
+                if (!GodotObject.IsInstanceValid(collision))
+                    continue;
+                collision.CollisionLayer = 0;
+                collision.CollisionMask = 0;
+            }
+
+            allNavigationSurfacesDetached &=
+                ReleaseImportedArtHierarchy(importedRoot, this);
+        }
+
+        return allNavigationSurfacesDetached;
+    }
+
+    private void OnCampaignStoryChoiceRecorded(string choiceId, string optionId)
+    {
+        CampaignChapterDefinition? chapter = CampaignChapterJournal.Chapters.FirstOrDefault(item =>
+            item.RegionId == _region.Id);
+        if (chapter is null || chapter.StoryChoiceId != choiceId ||
+            !EnvironmentReady || !IsInsideTree())
+            return;
+
+        if (!CampaignChoiceWorldConsequenceComposer.TryApply(
+            this, _region.Id, out bool applied, out string failure))
+        {
+            GD.PushWarning("[EOTR][CAMPAIGN_WORLD] " + failure);
+            return;
+        }
+
+        if (applied)
+            GD.Print($"[EOTR][CAMPAIGN_WORLD] {_region.Id} changed immediately after choice '{choiceId}' -> '{optionId}'.");
     }
 
     public override void _Process(double delta)
@@ -130,16 +233,28 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
+        int validatedArtLeaves = ValidateImportedArtHierarchy(artRoot);
         int geometryCount = FindDescendants<GeometryInstance3D>(artRoot).Count();
         int collisionShapeCount = FindDescendants<CollisionShape3D>(artRoot)
             .Count(shape => shape.Shape is not null && !shape.Disabled);
         int staticBodyCount = FindDescendants<StaticBody3D>(artRoot).Count();
 
-        if (geometryCount < 4 || collisionShapeCount <= 0 || staticBodyCount <= 0)
+        // Verdant Reach keeps all three authored LOD levels resident. The four
+        // expanded regions keep HLOD1/HLOD2 in this parent scene while their
+        // sixteen near-field LOD0 chunks stream independently around the player.
+        int minimumResidentGeometry = _region.Id == "verdant_reach" ? 3 : 2;
+        bool nearFieldLodReady = _region.Id == "verdant_reach" ||
+            RegionSceneCatalog.HasSpatialChunks(_region.Id);
+        if (validatedArtLeaves < 3 ||
+            geometryCount < minimumResidentGeometry ||
+            !nearFieldLodReady ||
+            collisionShapeCount <= 0 || staticBodyCount <= 0)
         {
             artRoot.QueueFree();
-            Fail($"Authored region '{_region.Id}' failed geometry/collision validation: " +
-                $"geometry={geometryCount}, staticBodies={staticBodyCount}, collisionShapes={collisionShapeCount}.");
+            Fail($"Authored region '{_region.Id}' failed flat-scene geometry/collision validation: " +
+                $"validated={validatedArtLeaves}, geometry={geometryCount}/{minimumResidentGeometry}, " +
+                $"nearFieldLodReady={nearFieldLodReady}, staticBodies={staticBodyCount}, " +
+                $"collisionShapes={collisionShapeCount}.");
             return;
         }
 
@@ -148,10 +263,21 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         _originalArtRoot = artRoot;
         CreateDrownedMireInteriorAcoustics();
         CreateDrownedMireInteriorOcclusion();
+        CreateRegionalLandmarkOcclusion();
 
-        // The active NavigationRegion3D becomes the parent of the original
-        // imported art root so its baker can parse only the region's static
-        // collision geometry, excluding dynamic actors and foliage streamers.
+        if (!RegionalInteriorComposer.TryCompose(
+            this, _region, out int interiorCount, out string interiorFailure))
+        {
+            Fail(interiorFailure);
+            return;
+        }
+        GD.Print($"[EOTR][INTERIORS] {_region.Id}: {interiorCount} enterable interiors ready; " +
+            $"validated imported leaves={validatedArtLeaves}.");
+
+        // The region navigation builder registers the original art root beneath
+        // its NavigationRegion only after both nodes have entered the SceneTree.
+        // It parses static collision geometry explicitly, excluding runtime actors,
+        // particles and foliage streamers, then bakes the snapshot asynchronously.
         _navigationBuilder = new RegionalNavigationBuilder
         {
             Name = "RegionalNavigationBuilder"
@@ -188,6 +314,21 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         ApplyRuntimeLodScale(artRoot, Math.Clamp(GameState.Instance.LodDetailScale, .65f, 1.5f));
         CreateAuthoredSpawnPoint();
         CreateAuthoredMapInteractions();
+
+        if (!CampaignChoiceWorldConsequenceComposer.TryApply(
+            this, _region.Id, out bool consequenceApplied, out string consequenceFailure))
+        {
+            Fail(consequenceFailure);
+            return;
+        }
+        if (consequenceApplied)
+            GD.Print($"[EOTR][CAMPAIGN_WORLD] Restored saved choice landmark for '{_region.Id}'.");
+        if (QuestService.Instance is not null &&
+            GodotObject.IsInstanceValid(QuestService.Instance))
+        {
+            QuestService.Instance.StoryChoiceRecorded += OnCampaignStoryChoiceRecorded;
+            _campaignChoiceEventBound = true;
+        }
 
         if (!RegionPopulationCatalog.HasCompleteOriginalPopulation(_region.Id, out string[] missingActors))
         {
@@ -243,6 +384,22 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
         if (!_navigationBuilder.IsReady)
             return;
+
+        // A cave/dungeon encounter is only exposed after its own Recast floor
+        // and corridor mesh has synchronized with the same active NavigationMap.
+        RegionalNavigationBuilder[] interiorNavigation = FindDescendants<RegionalNavigationBuilder>(this)
+            .Where(builder => builder.IsInGroup("regional_interior_navigation_builders"))
+            .ToArray();
+        foreach (RegionalNavigationBuilder interiorBuilder in interiorNavigation)
+        {
+            if (!string.IsNullOrWhiteSpace(interiorBuilder.Failure))
+            {
+                Fail("Regional interior navigation failed: " + interiorBuilder.Failure);
+                return;
+            }
+            if (!interiorBuilder.IsReady || interiorBuilder.PolygonCount <= 0)
+                return;
+        }
 
         EnvironmentReady = true;
         SetProcess(false);
@@ -313,7 +470,11 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     private void CreateMobileReflectionProbes()
     {
-        if (MobileReflectionProbeCount > 0)
+        // Interior box probes are owned by the generated region art scene.
+        // Add the two outdoor captures only when they are not already present
+        // as direct WorldBuilder children.
+        if (GetChildren().OfType<ReflectionProbe>().Any(probe =>
+            probe.IsInGroup("world_reflection_probe")))
             return;
 
         // Two static captures keep the active region well below Mobile's limit
@@ -566,6 +727,167 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             $"{DrownedMireOcclusionQuadCount} wall panels; door/window apertures excluded.");
     }
 
+    /// <summary>
+    /// Creates conservative static occluders for authored, opaque landmark
+    /// surfaces in the expanded biomes. The Ember/Frost roofs and sealed
+    /// entrance doors are actual FBX surfaces; walking approaches/open arches
+    /// remain uncovered. Drowned Mire's ten open-sided huts use their own
+    /// sixty-panel wall occluder above.
+    /// </summary>
+    public static ArrayOccluder3D BuildRegionalLandmarkOccluder(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        var vertices = new List<Vector3>();
+        var indices = new List<int>();
+
+        if (id == "ember_scar")
+        {
+            // Ashwatch roof: source Blender (x,y,z) -> Godot (x,z,-y).
+            float roofBase = EmberScarTerrainHeight(38f, 34f) + 6.31f;
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(32.2f, roofBase, -38.7f),
+                new Vector3(43.8f, roofBase, -38.7f),
+                new Vector3(43.8f, roofBase, -29.3f),
+                new Vector3(32.2f, roofBase, -29.3f));
+
+            // The mine's dark entrance is a deliberately sealed opaque portal
+            // surface; its flanking arch and the route in front stay visible.
+            float mineZ = EmberScarTerrainHeight(-40f, 34f);
+            float entrancePlaneZ = -(34f - .10f);
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(-42.35f, mineZ + .30f, entrancePlaneZ),
+                new Vector3(-37.65f, mineZ + .30f, entrancePlaneZ),
+                new Vector3(-37.65f, mineZ + 4.40f, entrancePlaneZ),
+                new Vector3(-42.35f, mineZ + 4.40f, entrancePlaneZ));
+        }
+        else if (id == "frostveil")
+        {
+            // Monastery roof is a solid overhead surface; open courtyard edges
+            // and the approach path are intentionally not part of this mesh.
+            float roofBase = FrostveilTerrainHeight(-39f, 36f) + 6.575f;
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(-45.1f, roofBase, -40.6f),
+                new Vector3(-32.9f, roofBase, -40.6f),
+                new Vector3(-32.9f, roofBase, -31.4f),
+                new Vector3(-45.1f, roofBase, -31.4f));
+
+            // FBX-authored monastery door is a solid, closed metal panel.
+            float monasteryZ = FrostveilTerrainHeight(-39f, 36f);
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(-40.6f, monasteryZ + .1f, -30.18f),
+                new Vector3(-37.4f, monasteryZ + .1f, -30.18f),
+                new Vector3(-37.4f, monasteryZ + 4.5f, -30.18f),
+                new Vector3(-40.6f, monasteryZ + 4.5f, -30.18f));
+        }
+        else if (id == "hollow_citadel")
+        {
+            // Outer Ossuary SealDoor: an authored closed rune slab, not an
+            // inferred wall. The flanking columns/courtyard remain uncovered.
+            float ossuaryZ = HollowCitadelTerrainHeight(39f, 36f);
+            float doorPlaneZ = -(36f - 5.1f);
+            AddOcclusionQuad(
+                vertices, indices,
+                new Vector3(36.8f, ossuaryZ + .2f, doorPlaneZ),
+                new Vector3(41.2f, ossuaryZ + .2f, doorPlaneZ),
+                new Vector3(41.2f, ossuaryZ + 4.8f, doorPlaneZ),
+                new Vector3(36.8f, ossuaryZ + 4.8f, doorPlaneZ));
+        }
+
+        var result = new ArrayOccluder3D();
+        result.SetArrays(vertices.ToArray(), indices.ToArray());
+        return result;
+    }
+
+    public static bool ValidateRegionalLandmarkOccluder(string regionId)
+    {
+        string id = GameCatalog.NormalizeRegionId(regionId);
+        ArrayOccluder3D occluder = BuildRegionalLandmarkOccluder(id);
+        Vector3[] vertices = occluder.Vertices;
+        int expectedQuads = id switch
+        {
+            "ember_scar" or "frostveil" => 2,
+            "hollow_citadel" => 1,
+            _ => 0
+        };
+        if (vertices.Length != expectedQuads * 4 ||
+            occluder.GetIndices().Length != expectedQuads * 6)
+            return false;
+
+        bool PointCovered(Vector3 point) =>
+            Enumerable.Range(0, expectedQuads)
+                .Any(index => IsPointCoveredByOcclusionQuad(vertices.Skip(index * 4).Take(4).ToArray(), point));
+
+        return id switch
+        {
+            "ember_scar" =>
+                PointCovered(new Vector3(38f, EmberScarTerrainHeight(38f, 34f) + 6.31f, -34f)) &&
+                PointCovered(new Vector3(-40f, EmberScarTerrainHeight(-40f, 34f) + 2.35f, -33.9f)) &&
+                !PointCovered(new Vector3(-40f, EmberScarTerrainHeight(-40f, 34f) + 2.35f, -31.5f)),
+            "frostveil" =>
+                PointCovered(new Vector3(-39f, FrostveilTerrainHeight(-39f, 36f) + 6.575f, -36f)) &&
+                PointCovered(new Vector3(-39f, FrostveilTerrainHeight(-39f, 36f) + 2.3f, -30.18f)) &&
+                !PointCovered(new Vector3(-39f, FrostveilTerrainHeight(-39f, 36f) + 2.3f, -27.7f)),
+            "hollow_citadel" =>
+                PointCovered(new Vector3(39f, HollowCitadelTerrainHeight(39f, 36f) + 2.5f, -30.9f)) &&
+                !PointCovered(new Vector3(39f, HollowCitadelTerrainHeight(39f, 36f) + 2.5f, -27.9f)),
+            _ => expectedQuads == 0
+        };
+    }
+
+    private static float EmberScarTerrainHeight(float x, float sourceY)
+    {
+        float ridges = .7f * MathF.Sin(x * .22f) + .42f * MathF.Cos(sourceY * .19f);
+        float volcanic = 2.5f * MathF.Exp(-((x - 11f) * (x - 11f) +
+            (sourceY - 5f) * (sourceY - 5f)) / 105f);
+        volcanic += 1.9f * MathF.Exp(-((x + 13f) * (x + 13f) +
+            (sourceY + 8f) * (sourceY + 8f)) / 125f);
+        float fissure = .85f * MathF.Exp(-(x * x) / 8.5f) *
+            (.75f + .25f * MathF.Sin(sourceY * .28f));
+        return ridges + volcanic - fissure;
+    }
+
+    private static float FrostveilTerrainHeight(float x, float sourceY)
+    {
+        float ridge = 3f * MathF.Exp(-((x - 14f) * (x - 14f)) / 72f) +
+            3.6f * MathF.Exp(-((x + 13f) * (x + 13f)) / 88f);
+        float peaks = 1.1f * MathF.Sin(sourceY * .13f + x * .07f) +
+            .55f * MathF.Cos(x * .22f);
+        float bowl = -.65f * MathF.Exp(-(x * x + sourceY * sourceY) / 160f);
+        return ridge + peaks + bowl;
+    }
+
+    private static float HollowCitadelTerrainHeight(float x, float sourceY)
+    {
+        float fortress = .18f * MathF.Sin(x * .19f) + .16f * MathF.Cos(sourceY * .18f);
+        float plateau = 1.1f * MathF.Exp(-(x * x + sourceY * sourceY) / 410f);
+        float moat = -.42f * MathF.Exp(-((Math.Abs(x) - 15f) *
+            (Math.Abs(x) - 15f)) / 9f);
+        return fortress + plateau + moat;
+    }
+
+    private void CreateRegionalLandmarkOcclusion()
+    {
+        ArrayOccluder3D occluder = BuildRegionalLandmarkOccluder(_region.Id);
+        int quadCount = occluder.GetVertices().Length / 4;
+        if (quadCount == 0)
+            return;
+
+        var instance = new OccluderInstance3D
+        {
+            Name = "RegionalLandmarkStaticOccluder_" + _region.Id,
+            Occluder = occluder,
+            BakeSimplificationDistance = .01f
+        };
+        AddChild(instance);
+        RegionalLandmarkOcclusionQuadCount = quadCount;
+        GD.Print($"[EOTR][OCCLUSION] {_region.Id}: {quadCount} authored static landmark panels; " +
+            "sealed surfaces only, walking approaches remain uncovered.");
+    }
+
     public static float DrownedMireTerrainHeight(
         float x, float sourceY, int seed = 0)
     {
@@ -645,6 +967,73 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
                 });
                 AddChild(shrine);
             }
+
+            // Each authored LockedArea exit is a real world interactable. The
+            // gate catalogue binds it to the next region; the existing level
+            // requirement and async WorldRegionLoader remain the sole entry path.
+            if (location.Kind == MapLocationKind.LockedArea &&
+                RegionGateCatalog.TryGetForRegion(_region.Id, out RegionGateDefinition? gate) &&
+                gate is not null &&
+                gate.LocationId == location.Id)
+            {
+                var regionGate = new WorldInteractable
+                {
+                    Name = "RegionGate_" + location.Id.Replace('.', '_'),
+                    Kind = WorldInteractable.InteractableKind.RegionGate,
+                    Identifier = location.Id,
+                    DestinationRegionId = gate.DestinationRegionId,
+                    Position = location.TravelPosition,
+                    CollisionLayer = 1,
+                    CollisionMask = 1
+                };
+                regionGate.ConfigureRegionGate(GameCatalog.GetRegion(gate.DestinationRegionId));
+                regionGate.AddChild(new CollisionShape3D
+                {
+                    Name = "RegionGateInteractionShape",
+                    Position = new Vector3(0f, 1.6f, 0f),
+                    Shape = new BoxShape3D { Size = new Vector3(3.2f, 3.4f, 1.4f) }
+                });
+                var portalVisual = new RegionGatePortalVisual
+                {
+                    Name = "RegionGatePortalVisual"
+                };
+                portalVisual.Configure(gate.DestinationRegionId);
+                regionGate.AddChild(portalVisual);
+                AddChild(regionGate);
+            }
+
+            // Caves, dungeons and secret sites are separate playable spaces,
+            // not just map markers or outdoor wave spawners. Their deterministic
+            // origin lets the exact player position be restored from an offline save.
+            if (RegionalInteriorCatalog.TryGetForLocation(
+                location.Id, out RegionalInteriorDefinition? interior) &&
+                interior is not null)
+            {
+                var entrance = new WorldInteractable
+                {
+                    Name = "InteriorEntrance_" + location.Id.Replace('.', '_'),
+                    Kind = WorldInteractable.InteractableKind.InteriorEntrance,
+                    Identifier = location.Id,
+                    TeleportDestination = ToGlobal(
+                        interior.Origin + interior.EntrySpawnPosition),
+                    Position = location.MarkerPosition + interior.ExteriorEntranceOffset,
+                    CollisionLayer = WorldInteractionLayers.Interactable,
+                    CollisionMask = 0
+                };
+                entrance.AddChild(new CollisionShape3D
+                {
+                    Name = "InteriorEntranceInteractionShape",
+                    Position = new Vector3(0f, 1.55f, 0f),
+                    Shape = new BoxShape3D { Size = new Vector3(3.0f, 3.2f, 1.4f) }
+                });
+                var entranceVisual = new RegionGatePortalVisual
+                {
+                    Name = "InteriorEntranceVisual"
+                };
+                entranceVisual.Configure(_region.Id);
+                entrance.AddChild(entranceVisual);
+                AddChild(entrance);
+            }
         }
     }
 
@@ -659,6 +1048,135 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             if (end > 0)
                 geometry.VisibilityRangeEnd = end * detailScale;
         }
+    }
+
+    /// <summary>
+    /// Releases the generated region wrapper and every nested imported FBX branch.
+    /// Godot's imported scene roots can leave their immediate MeshInstance/physics
+    /// children orphaned when only the wrapper is freed. Walk every branch
+    /// deepest-first, detach each child from its live parent, and free it before
+    /// freeing that parent. Call only after navigation and Jolt references detach.
+    /// </summary>
+    /// <summary>
+    /// Flattens nested imported FBX visual/collision leaves into the owning region
+    /// art root before that root enters the SceneTree. Original meshes, materials,
+    /// collision shapes, per-geometry LOD ranges and world transforms are retained.
+    /// Only the redundant nested PackedScene wrappers remain as empty containers.
+    /// </summary>
+    /// <summary>
+    /// Establishes one explicit ownership boundary for every original FBX visual
+    /// and collision node before the imported scene enters the SceneTree. The
+    /// imported hierarchy and all local transforms remain untouched: moving
+    /// importer-owned children through Node.Reparent can invalidate Godot's
+    /// child-name table for certain nested FBX subscenes.
+    /// </summary>
+    /// <summary>
+    /// Audits imported mesh and collision nodes without mutating the PackedScene
+    /// hierarchy, parent-name map, ownership or local transforms.
+    /// </summary>
+    public static int ValidateImportedArtHierarchy(Node3D importedRoot)
+    {
+        if (importedRoot is null || !GodotObject.IsInstanceValid(importedRoot))
+            return 0;
+        if (importedRoot.IsInsideTree())
+            throw new InvalidOperationException(
+                "Imported art hierarchy must be validated before entering the SceneTree.");
+
+        Node[] descendants = FindDescendants<Node>(importedRoot).Skip(1).ToArray();
+        int visualAndCollisionNodes = descendants.Count(node =>
+            node is MeshInstance3D || node is StaticBody3D);
+        int nestedVisualMeshes = descendants.Count(node =>
+            node is MeshInstance3D mesh && mesh.GetParent() != importedRoot);
+        int nestedCollisionBodies = descendants.Count(node =>
+            node is StaticBody3D body && body.GetParent() != importedRoot);
+
+        // Godot's FBX importer legitimately keeps render LODs and static collision
+        // inside named wrapper nodes. This is valid content, not a reason to reject
+        // the region. Preserve the source hierarchy exactly; teardown is handled by
+        // the deferred orphan sweep after the imported root has been queued.
+        GD.Print($"[EOTR][ART_VALIDATE] root={importedRoot.Name}; " +
+            $"visualAndCollisionNodes={visualAndCollisionNodes}; " +
+            $"nestedVisualMeshes={nestedVisualMeshes}; " +
+            $"nestedCollisionBodies={nestedCollisionBodies}; hierarchyPreserved=True.");
+        return visualAndCollisionNodes;
+    }
+
+    public static bool ReleaseImportedArtHierarchy(Node3D importedRoot, Node? expectedParent)
+    {
+        if (importedRoot is null || !GodotObject.IsInstanceValid(importedRoot))
+            return true;
+
+        Node? actualParent = importedRoot.GetParent();
+        if (expectedParent is not null && actualParent != expectedParent ||
+            expectedParent is null && actualParent is not null)
+        {
+            GD.PushWarning(
+                $"[EOTR][WORLD_RELEASE] Imported art root '{importedRoot.Name}' " +
+                "was not parented to its expected owner.");
+            return false;
+        }
+
+        Node[] importedDescendants = FindDescendants<Node>(importedRoot)
+            .Skip(1)
+            .ToArray();
+        ulong[] importedNodeIds = importedDescendants
+            .Select(node => node.GetInstanceId())
+            .ToArray();
+        string rootName = importedRoot.Name.ToString();
+
+        // Capture the SceneTree before QueueFree. During parent/scene shutdown,
+        // Godot may detach a queued child immediately; calling GetTree afterwards
+        // can dereference a null native SceneTree even though the node wrapper lives.
+        SceneTree? tree = importedRoot.IsInsideTree() ? importedRoot.GetTree() : null;
+        bool ownerCanRunDeferredSweep = expectedParent is null ||
+            (expectedParent.IsInsideTree() && !expectedParent.IsQueuedForDeletion());
+        bool canScheduleSweep = tree is not null &&
+            GodotObject.IsInstanceValid(tree) &&
+            ownerCanRunDeferredSweep;
+
+        // Delete the complete imported root through Godot's deferred scene-tree
+        // pass. After that pass, clean only descendant nodes that actually became
+        // parentless orphan survivors. Never reparent or manually detach FBX nodes.
+        if (!importedRoot.IsQueuedForDeletion())
+            importedRoot.QueueFree();
+
+        if (canScheduleSweep && tree is not null)
+        {
+            SceneTreeTimer orphanSweep = tree.CreateTimer(.05);
+            orphanSweep.Timeout += () =>
+            {
+                int queuedOrphans = 0;
+                int survivingParentedNodes = 0;
+                foreach (Node importedNode in importedDescendants)
+                {
+                    if (!GodotObject.IsInstanceValid(importedNode))
+                        continue;
+
+                    if (importedNode.GetParent() is not null)
+                    {
+                        survivingParentedNodes++;
+                        continue;
+                    }
+
+                    if (!importedNode.IsQueuedForDeletion())
+                    {
+                        importedNode.QueueFree();
+                        if (importedNode.IsQueuedForDeletion())
+                            queuedOrphans++;
+                    }
+                }
+
+                GD.Print($"[EOTR][WORLD_RELEASE_SWEEP] root={rootName}; " +
+                    $"captured={importedNodeIds.Length}; queuedOrphans={queuedOrphans}; " +
+                    $"stillParented={survivingParentedNodes}.");
+            };
+        }
+
+        bool rootQueued = importedRoot.IsQueuedForDeletion();
+        GD.Print($"[EOTR][WORLD_RELEASE] descendants={importedDescendants.Length}; " +
+            $"rootQueued={rootQueued}; parentOwned={importedRoot.GetParent() == expectedParent}; " +
+            $"orphanSweepScheduled={canScheduleSweep}.");
+        return rootQueued;
     }
 
     private void Fail(string reason)

@@ -1,65 +1,61 @@
 # ECHOES OF THE RIFT — أصداء الصدع
 
-> **Current engine decision (2026-12-14): Godot 4.8 Mono + C# / .NET 10.** The Unity text below is a historical record and migration reference, not the active engine/build instructions. Current Godot development is on `feature/godot-mobile-rendering-foundation`, in draft PR #2 into `migration/godot-4.8-csharp`. The original Unity C# and Blender/FBX sources remain preserved; the complete 86-file Unity runtime has not yet been fully ported.
+A premium 3D open-world action RPG in production for Android.
 
-## Historical Unity development record
+## Active engine and Android target
 
-A Unity 3D mobile action-RPG project for Android.
+- **Engine:** Godot 4.8 Stable Mono.
+- **Gameplay language:** C# / .NET 10.
+- **Renderer:** Godot Mobile renderer, Vulkan on supported Android devices.
+- **Physics:** Godot built-in Jolt integration.
+- **Target:** Android ARM64-v8a, landscape, touch-first.
+- **Reference device:** Realme X2 Pro / Android 11.
+- **Localization:** Arabic first, English available.
+- **Core game:** offline single-player.
 
-## Development status
+The project owner later selected Godot instead of Unity because of Unity cloud-build, credit, storage and cost constraints. The original Unity project, Blender masters, generators, manifests and FBX sources remain preserved as migration references. The migration is not complete; file counts are not treated as semantic source parity.
 
-The active development work lives on `feature/unity-foundation` and is reviewed through draft pull request #1 into `develop`. The default `main` branch remains the stable repository starting point.
+## Active development
 
-The development branch currently contains a broad **source foundation** for third-person movement and camera, mobile touch input, combat, enemy and boss logic, abilities, transformations, progression, quests and dialogue, inventory/crafting/shops, equipment, save slots, region streaming and discovery, shrine fast travel, world interactions, settings, a generated main menu, and a skippable opening sequence. Premium Canvas/RTLTextMeshPro source views now cover the main menu, opening-cinematic captions/skip/loading, gameplay HUD, inventory, quest journal, discovered-content map, crafting, merchant and performance-diagnostics screens. The repository quality gate also checks that legacy IMGUI views immediately stand down whenever their Canvas replacements are active. These are implementation foundations, not a claim that the complete game is finished.
+- **Production branch:** `feature/aaa-full-production-acceptance`.
+- **Draft review:** [PR #6](https://github.com/dockit9-ux/create-the-game-here/pull/6).
+- PR #6 is not merged. The stable/default branch has not been changed by this production work.
+- Keep Unity and Blender source files, original manifests and original FBX content intact. Do not force-push or discard source history.
 
-A first original art-production batch now exists: four distinct Blender-generated, skinned transformation hero forms (20-bone humanoid rigs, 19 animation clips per form), plus a Verdant Reach forest/river/ruins/shrine environment at three LODs and a separate terrain collision mesh. The editable Blender source, per-file SHA-256 manifest, Blender cloud workflow and Unity FBX import/prefab-generation source are committed. Verdant Reach scene generation is wired to use the environment prefab after Unity import. These are stylized production foundations, not final high-resolution sculpted/UV-textured AAA assets; the base hero fallback, enemies and bosses, the other four regions, interiors, water/shaders, final weapon-specific movesets, bespoke cinematics, VFX, music and sound remain in production.
+## Latest verified source checkpoint — 22 December 2026
 
-## Verification status
+[Godot source-validation run #1641](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51157744026) completed successfully on commit `7cdfeaab`:
 
-- Repository source validation and Python integrity tests: **235 tests passing on Quality Gate #972/#973, corrective runs #48926466912/#48926473186, and latest Animator regression runs #48927609042/#48927611476**.
-- Blender 5.2.5 LTS cloud art pipeline: **run #17 succeeded**, generating four hero forms with 19 clips each, three Verdant Reach LODs, a separate terrain collider and editable Blender source.
-- Unity project import and package resolution: **not yet verified**.
-- C# compilation in the pinned Unity Editor: **not yet verified**.
-- Unity EditMode / PlayMode tests: **not yet run**.
-- Android ARM64 IL2CPP APK/AAB: **not built**.
-- Realme X2 Pro installation, frame-time, thermal, memory, battery, and crash profiling: **not tested**.
+- Godot 4.8 Mono / .NET 10 restore and C# compilation passed.
+- Original-source/migration validation, the 86 Unity runtime / 9 Editor / 7 Unity-test inventory audit, repository regressions, the 80-FBX additive region validation, embedded Arabic-font integrity and full Godot resource import passed.
+- **369 Godot gameplay/save assertions passed; 0 failed.**
+- The integrated Verdant Reach scene loaded 194 environment meshes, 12 hero meshes and the original skinned hero rig, plus six enemies, one boss, five NPCs, one merchant, 18 interactables, HUD and touch controls.
+- The test exercised the actual in-scene interaction loop: Wildheart Ascension replaced the hero's visible FBX form; a spear attack reduced an imported enemy's health; an original NPC dialogue session opened and closed; and the merchant opened and closed the ShopService while restoring the unpaused game state.
+- The interaction-complete scene teardown released all **655 captured nodes**; the test recorded **0 survivors**.
+- The exact run's process-exit log has no ObjectDB-leak summary, leaked RID allocation summary, leaked-instance records or resources-still-in-use summary. Godot still reports **31 unclaimed StringNames** associated with imported actor rigs, Skeleton3D and bone names; shutdown is not perfectly clean.
+- The workflow's explicit no-Android-binary / no-APK assertion passed. No APK was exported.
 
-A green source-validation workflow is not proof of Unity compilation or a working Android build. Do not describe the project as a complete game or share a release APK until the full acceptance checklist is satisfied.
+This is a headless source/import/integration result, **not** final visual acceptance, Android export, or device-performance acceptance. The interaction check proves one melee hit, one form switch and open/close of one NPC and one merchant session; it is not a full combat/boss/campaign playthrough. Final character art, PBR/lighting approval, complete five-region interiors and secrets, four finished cinematic sequences, recorded music/SFX/voice, full branching campaign, Android Arabic visual QA, Realme X2 Pro frame-time/FPS/CPU/GPU/memory/thermal/battery/touch/lifecycle tests remain open. The game is not release-ready.
 
-## Verified project rules
+## Production scope still open
 
-- Unity + C# + Universal Render Pipeline (URP).
-- Pinned Editor: Unity 6000.3.30f1 (Unity 6.3 LTS); URP 17.3.0; Input System 1.20.2.
-- Android ARM64 / IL2CPP target; landscape orientation.
-- Arabic-first localization with English available.
-- Offline-first single-player gameplay.
-- Keep `main` stable; integrate accepted work through `develop`.
-- Keep experimental work isolated on feature branches.
-- Never commit signing credentials, tokens, or other secrets.
+The game is not complete. Required work still includes final base-form hero and character art; hand-finished PBR/UV/materials; final locomotion, weapon and boss animation; four distinct transformation cinematics; full weapon/combat and boss encounter acceptance; detailed interiors, props, navigation, life and exploration content across all five regions; complete branching campaign and end-to-end quests; final recorded/licensed music, SFX and voice; full Arabic/English visual acceptance; Android touch/lifecycle QA; and measured CPU/GPU frame time, FPS, memory, heat and battery on the reference phone.
 
-## Development documentation
+The Mobile renderer is selected specifically for Android. Forward+-only features that are unavailable or too expensive in Mobile must use mobile-compatible alternatives.
 
-See `Documentation/` on `feature/unity-foundation` for:
+## Release policy
 
-- `PROJECT_STATUS.md` — implemented source, missing production scope, and hard blockers.
-- `PROMPT_COVERAGE_MATRIX.md` — section-by-section audit of the owner's complete master prompt and release gate.
-- `ACCEPTANCE_TRACKER.md` — milestone status and evidence required for acceptance.
-- `KNOWN_ISSUES.md` — unverified behaviour and open technical gaps.
-- `TOOLCHAIN.md` — pinned Editor, packages, and Android dependencies.
-- `BUILD_HISTORY.md` — source changes, CI results, and explicit Unity/APK status.
-- `CLOUD_BUILD_SETUP.md` — the remaining Unity Build Automation authorization and configuration steps.
-- `ASSET_LICENSES.md` — asset provenance and licensing policy.
+`Documentation/GODOT_RELEASE_ACCEPTANCE.json` contains 17 full-game release gates. They remain closed until each gate has traceable evidence. **Do not export or deliver a new APK merely because source tests pass.** No APK was exported by run #1641. Historical debug APKs are not final-game deliveries.
 
-## Free-only build policy
+No paid services, subscriptions, asset purchases or billing-enabled workarounds are authorized. Preserve the phone-only workflow: the owner should not need to install Godot, Blender, Android Studio, SDKs or local build tools.
 
-- Use Unity Personal where eligible; no subscription, payment card, pay-as-you-go plan, or paid asset is authorized.
-- Use only Unity DevOps' included free monthly usage. Official 2026 allowances list 200 Windows Micro minutes, 100 Mac Standard minutes, 100 Linux Micro minutes, 25 GB shared cloud storage, and 100 GB egress. Verify the account's remaining allowance before every cloud build.
-- Stop cloud builds immediately when a free allowance is exhausted. Never upgrade the machine, add a payment method, enable pay-as-you-go, raise spending limits, or continue using billable overages.
+## Project records
 
-## Delivery policy
-
-No final APK or release claim is made until the project has been imported and compiled by the pinned Unity Editor, the required Unity tests have passed, all five regions and core gameplay systems have met their acceptance criteria, Android ARM64 builds are verified, and device testing has been recorded. Cloud-build access and any paid usage must be explicitly authorized by the repository owner.
-
-## Unity Personal and no-cost cloud build constraint
-
-Unity Personal is free for eligible users, but a free license is not an unlimited hosted build service. A GitHub-hosted Unity CLI experiment installed the pinned Editor and Android modules but stopped at fresh-runner Personal authentication: Unity service-account tokens cannot activate Editor licenses, and Unity 6.3 manual .ulf activation excludes Personal. The experimental CLI workflow was removed rather than repeatedly asking the owner to sign in. The already-connected Unity Build Automation target remains the current phone-only route only while included free DevOps usage remains; it is limited. Never enable paid usage. See `Documentation/FREE_UNITY_CI.md`.
+- `Documentation/GODOT_ACCEPTANCE_TRACKER.md` — verified evidence and acceptance status.
+- `Documentation/GODOT_MASTER_PROMPT_PARITY.md` — section-by-section coverage of the complete creative prompt.
+- `Documentation/GODOT_SOURCE_PORT_LEDGER.md` — Unity-to-Godot behavior and asset migration status.
+- `Documentation/GODOT_FULL_SOURCE_PORT_AUDIT.md` — file-by-file audit of 86 Unity runtime files and nine Editor tools.
+- `Documentation/GODOT_KNOWN_ISSUES.md` — unresolved runtime, visual and device issues.
+- `Documentation/GODOT_RENDERING_AND_TECH_STACK.md` — Android-first rendering choices and technical budgets.
+- `Documentation/GODOT_RELEASE_ACCEPTANCE.json` — fail-closed release gates.
+- `Documentation/ASSET_LICENSES.md` — asset provenance and licensing.

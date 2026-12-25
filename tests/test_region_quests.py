@@ -44,6 +44,15 @@ class RegionalQuestTests(unittest.TestCase):
         self.assertIn("QuestSignalBus.Publish(additionalQuestSignalId, quantity)", resource)
         self.assertIn("objectiveSignalId: objectiveSignal", builder)
 
+    def test_campaign_ending_journal_requires_five_valid_completed_choices(self):
+        journal = read("godot/Scripts/Systems/CampaignChapterJournal.cs")
+        self.assertIn("bool allDecisions = quests.HasAllCompletedCampaignDecisions;", journal)
+        self.assertNotIn("quests.StoryChoices.Count == NarrativeChoiceCatalog.Choices.Count", journal)
+        quest_service = read("godot/Scripts/Systems/QuestService.cs")
+        self.assertIn("NarrativeChoiceCatalog.Choices.All(HasResolvedCampaignChoice)", quest_service)
+        self.assertIn("NarrativeChoiceCatalog.TryResolveOption(", quest_service)
+        self.assertIn("option is not null", quest_service)
+
     def test_active_quests_are_not_offered_again_by_npc_dialogue(self):
         quest_log = read("Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs")
         dialogue = read("Assets/EchoesOfTheRift/Runtime/NPCs/DialogueSession.cs")

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-21",
   "project": "ECHOES OF THE RIFT",
   "policy": "Every preserved Unity runtime/editor C# file is individually inventoried. A Godot target is a mapping lead, not proof of behavior parity. No source item may be marked accepted without test evidence. APK/release remains blocked until every release gate passes. The source counts are live-inventory counts, not parity percentages.",
   "counts": {
@@ -131,42 +131,50 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/EnergyResource.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Core/GameState.cs"
           ],
-          "parity_note": "Unity maximum/current/restore/spend/set-current/set-maximum semantics are ported into GameState, including finite-value rejection and percentage-preserving maximum changes. Engine verification remains deferred.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after direct source/destination comparison and Godot runtime tests covering minimum maximum clamping, normalized ratio preservation, finite-value handling, zero-cost and positive spending, restore, and state notifications.",
+          "next_action": "No further action for this source file; related gameplay callers and platform-specific tuning remain independently tracked.",
           "evidence": [
-            "Godot GameState now provides Energy, MaxEnergy, NormalizedEnergy, CanSpendEnergy, SpendEnergy, RestoreEnergy, SetMaximumEnergy and SetCurrentEnergy.",
-            "Godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts.",
-            "Godot/Scripts/Tests/TestRunner.cs: unity_energy_stamina_and_health_numeric_safety_rejects_nan_and_infinity."
+            "Documentation/PortEvidence/Runtime-Combat-Energy-Stamina-Resources.md",
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_contracts_include_minimum_maximum_ratio_zero_cost_and_continuous_regeneration."
           ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/StaminaResource.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Core/GameState.cs"
           ],
-          "parity_note": "Unity stamina maximum/current/normalized/exhaustion/can-spend/restore/regeneration-delay behavior is represented by GameState, including ratio preservation and zero-cost operations that do not start a regeneration delay. Engine verification remains deferred.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after direct source/destination comparison and Godot runtime tests covering minimum maximum clamping, normalized ratio preservation, finite-value handling, zero-cost spend deadline behavior, 0.85-second post-spend delay, 24/s continuous regeneration, and restore without resetting the delay.",
+          "next_action": "No further action for this source file; related gameplay callers and platform-specific tuning remain independently tracked.",
           "evidence": [
-            "Godot GameState now provides Stamina, MaxStamina, NormalizedStamina, IsStaminaExhausted, CanSpendStamina, SpendStamina, SetMaximumStamina and SetCurrentStamina.",
-            "Godot GameState preserves the 24/sec regeneration rate and 0.85 sec post-spend delay.",
-            "Godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts."
+            "Documentation/PortEvidence/Runtime-Combat-Energy-Stamina-Resources.md",
+            "godot/Scripts/Core/GameState.cs",
+            "godot/Scripts/Tests/TestRunner.cs: unity_energy_and_stamina_contracts_include_minimum_maximum_ratio_zero_cost_and_continuous_regeneration."
           ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Combat/WeaponDefinition.cs",
-          "status": "partial",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Core/GameCatalog.cs",
             "godot/Scripts/Systems/CombatTuning.cs",
             "godot/Scripts/Systems/CombatController.cs"
           ],
-          "parity_note": "Six weapon styles and per-style timing/geometry are represented; all source weapon properties, attack windows and upgrade interactions need acceptance.",
-          "next_action": "Compare public behavior, serialized data, edge cases and lifecycle against the original Unity source; add Godot regression tests before marking accepted."
+          "parity_note": "Accepted after Godot 4.8 Mono runtime tests proved original Unity attack timing defaults and all six finite-value bounds are retained by the Godot factory; existing weapon-specific combat/animation tests validate six weapon styles, attack windows and runtime consumption of per-weapon timing.",
+          "next_action": "No further action for this data-definition source; full combat balance, enemy/boss encounter acceptance and device QA remain separate release gates.",
+          "evidence": [
+            "godot/Scripts/Core/GameCatalog.cs: WeaponDefinition record and CreateSafe factory with six timing parameters",
+            "godot/Scripts/Tests/TestRunner.cs: unity_weapon_definition_uses_original_default_attack_timing_values",
+            "godot/Scripts/Tests/TestRunner.cs: unity_weapon_definition_invalid_configuration_is_clamped_in_godot_data_factory",
+            "tests/test_weapon_definition_parity.py: direct Unity ConfigureAttackTiming vs Godot CreateSafe defaults and bounds",
+            "tests/test_weapon_specific_combat.py and tests/test_godot_weapon_animation_mapping.py: category-specific attack behavior, timing windows and animation resolution",
+            "Godot no-APK CI run 50823995250: GODOT_TESTS_PASSED=321, GODOT_TESTS_FAILED=0, clean process exit"
+          ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Crafting/CraftingRecipeDefinition.cs",
@@ -390,45 +398,50 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestDefinition.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Core/GameCatalog.cs"
           ],
-          "parity_note": "Unity objective and quest definitions are represented as immutable typed Godot records with localized text, multiple signal objectives, required counts and rewards; authored quest catalog validation and completion tests cover the data contract. Engine verification remains deferred.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after Godot 4.8 Mono runtime coverage proved null and invalid objectives are filtered, valid bilingual multi-objective definitions are preserved, required counts normalize to at least one, quest IDs are trimmed, and negative rewards clamp to zero.",
+          "next_action": "No further action for this source file; the remaining quest campaign, progression, world-event and save modules stay independently tracked.",
           "evidence": [
-            "Godot GameCatalog defines QuestObjectiveDefinition and QuestDefinition records plus CreateSafe normalization.",
-            "Godot/Scripts/Tests/TestRunner.cs checks eight-region quest content/objectives, objective signal progress, reward claiming and overflow saturation.",
-            "Python test_quest_save_integrity.py verifies the original quest/save contract against the Godot implementation."
+            "godot/Scripts/Core/GameCatalog.cs: QuestObjectiveDefinition, QuestDefinition.CreateSafe and Goal",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_definition_null_objectives_and_negative_rewards_are_safely_normalized",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_definition_preserves_valid_bilingual_multi_objectives_and_normalizes_required_counts",
+            "tests/test_quest_save_integrity.py"
           ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestLog.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Systems/QuestService.cs"
           ],
-          "parity_note": "The original active/completed quest log, objective progress, localized journal, acceptance and save/restore responsibilities are consolidated into QuestService and QuestSnapshot. Engine verification remains deferred.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after Godot 4.8 Mono runtime tests cover active bilingual quest title/description/objectives with per-objective progress, completion entries in Arabic and English, a localized empty journal, multi-objective signal progression, immediate one-time reward granting, duplicate claim/re-accept rejection and state restoration.",
+          "next_action": "No further action for this source file; full authored campaign length, voice acting, branching playthrough and the broader quest/interactions release gate remain tracked separately.",
           "evidence": [
-            "Godot QuestService provides Accept, IsActive/active dictionary, completed set, AddProgress, AddProgressBySignal, GetJournalLines, Capture, Restore and RestoreLegacy.",
-            "Godot/Scripts/Tests/TestRunner.cs covers objective accumulation, completion, one-time rewards and snapshot restoration.",
-            "Python test_quest_save_integrity.py validates quest state persistence and migrations."
+            "godot/Scripts/Systems/QuestService.cs: Accept, AddProgressBySignal, AddObjectiveProgress, ClaimReward, GetJournalLines, Capture and Restore",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_journal_renders_arabic_and_english_titles_descriptions_and_objectives",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_journal_lists_completed_quests_in_arabic_and_english",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_log_displays_bilingual_empty_state_without_active_or_completed_quests",
+            "godot/Scripts/Tests/TestRunner.cs: multi_objective_completion_auto_claims_and_persists_completed_quest, unity_quest_log_rejects_a_second_manual_reward_claim, completed_quest_cannot_repeat",
+            "Godot no-APK CI run 50823995250: GODOT_TESTS_PASSED=321, GODOT_TESTS_FAILED=0, clean process exit"
           ]
         },
         {
           "source": "Assets/EchoesOfTheRift/Runtime/Quests/QuestSignalBus.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/Systems/QuestSignalBus.cs",
             "godot/Scripts/Systems/QuestService.cs"
           ],
-          "parity_note": "The original static signal bus and publication event are ported as a dedicated typed Godot QuestSignalBus which records into QuestService and preserves signal history across snapshots.",
-          "next_action": "Run the deferred Godot 4.8/.NET 10 C# TestRunner and validate these exact behaviors before promoting this source file to accepted.",
+          "parity_note": "Accepted after direct source/destination comparison and Godot runtime tests proving empty IDs and non-positive amounts are ignored, valid publications reach the QuestService subscriber, and recorded signal history survives QuestSnapshot capture/restore.",
+          "next_action": "No further action for this source file; QuestDefinition, QuestLog and broader quest progression modules remain independently tracked.",
           "evidence": [
-            "Godot/Scripts/Systems/QuestSignalBus.cs preserves static Publish and SignalPublished routing.",
-            "Godot/Scripts/Tests/TestRunner.cs: unity_quest_signal_bus_publish_routes_through_quest_service_and_survives_snapshot_restore.",
-            "Godot/Scripts/Systems/QuestService.cs Capture/Restore preserves SignalHistory."
+            "Documentation/PortEvidence/Runtime-Quests-QuestSignalBus.md",
+            "godot/Scripts/Systems/QuestSignalBus.cs",
+            "godot/Scripts/Systems/QuestService.cs",
+            "godot/Scripts/Tests/TestRunner.cs: unity_quest_signal_bus_publish_routes_through_quest_service_and_survives_snapshot_restore."
           ]
         },
         {
@@ -1070,17 +1083,19 @@
         },
         {
           "source": "Assets/EchoesOfTheRift/Editor/MainMenuSceneBuilder.cs",
-          "status": "ported_pending_engine_verification",
+          "status": "accepted",
           "godot_targets": [
             "godot/Scripts/UI/MainMenuController.cs",
             "godot/scenes/main_menu.tscn"
           ],
-          "parity_note": "Unity startup scene generation/build-index ordering is replaced by authored Godot main_menu.tscn and opening_cinematic.tscn, configured as Godot main scene, with save-slot-aware Continue/Load/New Game and opening cinematic transition.",
-          "next_action": "Run deferred Godot 4.8/.NET 10 scene import and headless TestRunner once the full migration is closed; only then promote to accepted.",
+          "parity_note": "Accepted after the Unity startup-scene builder was replaced by an authored Godot main_menu.tscn and MainMenuController, with runtime validation of Continue/New Game/Load/Save Slot/Settings/Language/Credits/Exit controls, save-aware Continue state, dynamic Arabic/English text refresh, RTL/LTR layout changes, the original 3D hero/region backdrop, and the opening-cinematic scene transition wiring.",
+          "next_action": "No further action for the startup menu builder; final licensed font shaping, complete accessibility checks and physical Android layout acceptance remain under the separate Premium UI/mobile release gates.",
           "evidence": [
-            "tests/test_unity_editor_tool_migration.py::test_main_menu_scene_builder_is_replaced_by_authored_godot_startup_scenes compares Unity startup builder and Godot scene/control routing.",
-            "godot/scenes/main_menu.tscn and godot/scenes/opening_cinematic.tscn are authored scene files.",
-            "MainMenuController routes New Game to opening_cinematic.tscn; OpeningCinematic routes to gameplay.tscn."
+            "godot/scenes/main_menu.tscn and godot/Scripts/UI/MainMenuController.cs",
+            "godot/Scripts/Tests/TestRunner.cs: unity_main_menu_builder_replacement_instantiates_all_save_settings_language_and_navigation_controls",
+            "godot/Scripts/UI/MainMenuBackdrop.cs: original imported Verdant Reach and Rift Awakening menu assets",
+            "tests/test_unity_editor_tool_migration.py::test_main_menu_scene_builder_is_replaced_by_authored_godot_startup_scenes",
+            "Godot no-APK CI run 50824805633: GODOT_TESTS_PASSED=322, GODOT_TESTS_FAILED=0; main-menu runtime assertion passed"
           ]
         },
         {
@@ -1118,13 +1133,20 @@
           "source": "Assets/EchoesOfTheRift/Editor/PremiumUiProjectSetup.cs",
           "status": "partial",
           "godot_targets": [
-            "godot/Scripts/UI/PremiumCanvasUIFactory.cs"
+            "godot/Scripts/UI/PremiumCanvasUIFactory.cs",
+            "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs",
+            "godot/Scripts/Core/LocaleService.cs",
+            "godot/Scripts/Tests/TestRunner.cs"
           ],
-          "parity_note": "Godot Premium Theme, safe-area responsive controls, RTL direction and interface builders replace Unity TextMeshPro UI setup. The repository contains no Arabic-capable font asset; verified shaping/ligature/font coverage is still missing.",
-          "next_action": "Add a licensed redistributable Arabic-capable TTF/OTF font, assign it to the Godot mobile Theme, then verify shaping, mixed RTL/LTR, punctuation, clipping and screenshots on the Android target device.",
+          "parity_note": "Godot has a Theme-backed mobile UI factory, responsive safe-area controls, Arabic/English bidi direction and a bundled SIL OFL 1.1 Noto Sans Arabic variable font. The editor pipeline now places that font into the actual generated active mobile Theme (not only the bootstrap theme). Godot 4.8 runtime checks passed for font identity, Arabic/Latin glyph coverage, shaped sample bounds and RTL/LTR direction on Label, RichTextLabel, Button, LineEdit and TextEdit. Physical Android contextual shaping, line wrapping, input caret, clipping, safe-area screenshots and all-screen acceptance remain open.",
+          "next_action": "Device-test the embedded Noto Sans Arabic font on Realme X2 Pro/target Android: verify contextual shaping, Arabic+Latin mixed direction, punctuation, clipping, line wrapping, caret order, safe areas, HUD/menu/inventory/journal/dialogue/settings screenshots. Do not mark accepted until this evidence exists.",
           "evidence": [
-            "tests/test_unity_editor_tool_migration.py::test_premium_ui_setup_has_a_godot_theme_replacement_but_preserves_open_arabic_font_gap confirms Godot Theme/UI replacement and explicitly scans for absent font binaries.",
-            "Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md records the missing redistributable Arabic font and required physical Android shaping/layout checks."
+            "godot/fonts/NotoSansArabic-Variable.ttf and godot/fonts/licenses/OFL.txt (same immutable upstream font blob as the original variable-font source)",
+            "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs: GeneratePremiumMobileTheme loads NotoSansArabic-Variable.ttf as Theme.DefaultFont for res://ui/themes/eotr_mobile_theme.tres",
+            "godot/Scripts/Core/LocaleService.cs: recursive LayoutDirection and text-control TextDirection switching",
+            "godot/Scripts/Tests/TestRunner.cs: active-theme font instance, Arabic/Latin glyph coverage, shaped bounds and RTL/LTR acceptance",
+            "Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md: active theme and remaining physical-device checklist",
+            "Godot 4.8 Mono run #50847996303: 325/325 gameplay/save assertions passed; no APK exported"
           ]
         },
         {
