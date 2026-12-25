@@ -200,6 +200,24 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         }
 
         _regionAssetsWaitLogged = false;
+
+        string[] requiredInteriorFiles =
+        [
+            "res://art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_AshwatchInterior.fbx",
+            "res://art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_ObsidianMineInterior.fbx",
+            "res://art/regions_aaa/frostveil/EOTR_Frostveil_AAA_WindwardMonasteryInterior.fbx",
+            "res://art/regions_aaa/frostveil/EOTR_Frostveil_AAA_ObservatoryShelterInterior.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_OuterOssuaryInterior.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_OuterWatchInterior.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_HollowKeepThroneHall.fbx"
+        ];
+        if (!requiredInteriorFiles.All(path =>
+            GodotFileAccess.FileExists(path) && ResourceLoader.Exists(path, "PackedScene")))
+        {
+            GD.Print("[EOTR][ART] Waiting for all seven furnished regional interior FBXs.");
+            return false;
+        }
+
         foreach (ActorArtSpec actor in ActorAssets)
         {
             string folder = ActorSourceFolder(actor.Family);
