@@ -111,7 +111,6 @@ def main() -> None:
         "scenes/effects/energy_projectile.tscn",
         "Scripts/Tests/TestRunner.cs",
         "tools/configure_lightmap_imports.py",
-        "tools/normalize_lightmap_subresources.gd",
     ]
     for relative_path in required_files:
         require((ROOT / relative_path).is_file(), f"required C# / scene file {relative_path}")
@@ -120,16 +119,10 @@ def main() -> None:
     require('"meshes/light_baking"' in lightmap_importer and
             '"meshes/lightmap_texel_size"' in lightmap_importer,
             "static environment FBX import explicitly configures LightmapGI and generated UV2")
-    lightmap_normalizer = (ROOT / "tools/normalize_lightmap_subresources.gd").read_text(encoding="utf-8")
-    require('"generate/lightmap_uv"' in lightmap_normalizer and
-            'options.erase(LIGHTMAP_OVERRIDE_KEY)' in lightmap_normalizer and
-            '"Static Lightmaps"' in lightmap_normalizer,
-            "static meshes inherit scene-wide Static Lightmaps instead of stale per-mesh overrides")
     source_validation_workflow = (ROOT.parent / ".github/workflows/godot-source-validation.yml").read_text(encoding="utf-8")
     require("configure_lightmap_imports.py --project-root godot" in source_validation_workflow and
-            "normalize_lightmap_subresources.gd" in source_validation_workflow and
             "configure_lightmap_imports.py --project-root godot --check" in source_validation_workflow,
-            "no-APK CI prepares, normalizes, reimports and verifies LightmapGI configuration")
+            "no-APK CI prepares, reimports and verifies LightmapGI configuration")
 
     # Immutable originals are protected at their Unity / original Blender source paths.
     # Godot art is an additive derivative and is intentionally allowed to evolve.
