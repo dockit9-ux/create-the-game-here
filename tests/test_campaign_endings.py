@@ -124,7 +124,7 @@ class CampaignEndingTests(unittest.TestCase):
 
     def test_campaign_ending_visual_and_music_state_reconcile_on_save_restore(self):
         world = read("godot/Scripts/Systems/WorldService.cs")
-        self.assertIn("private void RefreshCampaignEndingState()", world)
+        self.assertIn("private void RefreshCampaignEndingState(bool playStinger = false)", world)
         self.assertIn("RefreshCampaignEndingState();", world)
         self.assertIn("CampaignEndingCatalog.Resolve(savedEndingFlags)", world)
         self.assertIn("AudioManager.Instance?.SetCampaignEndingMusic(ending.Id)", world)
