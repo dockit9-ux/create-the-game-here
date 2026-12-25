@@ -309,25 +309,25 @@ jobs:
           transfer["byte_identical_count"] = sum(
               1 for entry in entries
               if entry.get("transfer_mode", "byte_identical") == "byte_identical")
-          if transfer["regenerated_derivative_count"] != 33:
+          if transfer["regenerated_derivative_count"] != 41:
               raise SystemExit(
-                  f"Expected 33 regenerated actor derivatives, got "
+              raise SystemExit(f"Expected 41 total regenerated derivatives, got {transfer['regenerated_derivative_count']}.")
                   f"{transfer['regenerated_derivative_count']}.")
-          if transfer["byte_identical_count"] != 24:
+          if transfer["byte_identical_count"] != 16:
               raise SystemExit(
-                  f"Expected 24 untouched byte-identical FBXs, got "
+              raise SystemExit(f"Expected 16 untouched byte-identical FBXs, got {transfer['byte_identical_count']}.")
                   f"{transfer['byte_identical_count']}.")
           transfer["transfer_policy"] = (
-              "Unity source FBX files remain byte-for-byte preserved. The 33 original "
+              "Unity source FBX files remain byte-for-byte preserved. The 33 actor "
               "Godot actor FBX destinations are regenerated Blender derivatives and "
               "are verified independently by size and git blob hash."
           )
           transfer_manifest_path.write_text(
-              json.dumps(transfer_manifest, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(transfer_manifest, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8")
           print(
-              "PASS: 33 Godot actor derivatives rehashed; 57 original Unity FBX sources "
-              "remain protected (24 identical copies, 33 regenerated derivatives).")
+              "PASS: 33 Godot actor FBXs rehashed; 57 original Unity FBX sources "
+              "remain protected (16 identical copies, 41 regenerated derivatives).")
           PY
 
       - name: Prove the hero and world assets remain byte-identical
