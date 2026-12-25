@@ -475,3 +475,21 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 - The asset transfer metadata now records the current hashes and byte sizes for the **eight regenerated Godot derivatives** (four heroes, three Verdant environment LODs and one terrain collider). Original Unity source file sizes and Git blob hashes were left unchanged; the 508-test transfer audit passed.
 - No APK was built. This is import/runtime-source acceptance, **not** final visual approval or physical Android acceptance. No LightmapGIData bake or final baked-light review is claimed. Headless teardown still logs detached-node `get_path` errors and **1,494 resources still in use**; zero-leak cleanup remains unaccepted.
 - Remaining release blockers include final close-up artistic review and animation approval, final baked-light and visual review, original audio/music/VFX delivery, complete five-region campaign playthrough, Arabic shaping on a physical device, Realme X2 Pro performance/thermal/battery tests and final Android packaging. `GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`.
+
+## Latest verified Blender actor visual expansion — 10 enemies and 5 region bosses (2026-12-25)
+
+- Active production branch: `feature/aaa-interiors-five-region-production`; generated asset commit: `2fa94a6d487cebd9778c056991357237e38fe01c`. Work remains isolated from `main`.
+- Blender Rigged Enemy Boss NPC and Merchant Expansion [run #51844569163](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51844569163) completed successfully using Blender 5.2.5 LTS. All **33 original rigged actor FBXs** were regenerated and committed: 10 enemies, 5 bosses, 13 NPCs and 5 merchants.
+- The 10 enemies now contain **18 original sculpted, UV-mapped, closed armour panels each**. Their manifest records 12,212–12,642 vertices and 23,964–24,824 triangles each. Archetype-specific plates include predator ridges, heavy siege shoulders, ranger bracers, wraith shards, arcanist sigils, skyrake scales, lurker carapace, guard crests and corrupted-rift plates.
+- Each of the five bosses now has **24 original sculpted armour panels and two skinned cloth panels**:
+  - Verdant Guardian: root/bark/leaf armour and root drapes.
+  - Ember Tyrant: infernal flame pauldrons, molten ribs, lava armour and ash tabards.
+  - Frost Warden: glacial crystal plates and mantle panels.
+  - Mire Oracle: carapace, oracle scales/fins and veil panels.
+  - Rift Sovereign: void armour, wing-blade plates and void sashes.
+  Boss manifests contain 14,496–15,026 vertices and 28,416–29,492 triangles each.
+- Every sculpted panel is authored in Blender, UV-mapped, closed with recalculated normals and weighted to an existing deform bone. The original 33-actor facial rigs, dialogue/expressions, boss phase clips and gameplay actions are retained by the same source generator.
+- The workflow passed generated mesh/clip/hash validation, recorded new Godot derivative hashes for all 33 actor FBXs, and verified **122 protected hero/world/region source files remained byte-identical**. The 57-entry Unity/Godot FBX transfer inventory remains 16 byte-identical files plus 41 regenerated Godot derivatives, with original Unity source hashes and byte sizes preserved.
+- The first attempt's two new source-test name assertions were stale; they were corrected before the successful Blender run. The successful run used the corrected assertions and its repository regression suite passed.
+- **Godot import acceptance for these newly committed actor FBXs is still pending.** The successful previous Godot run [#51844352578](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51844352578) preceded the actor FBX commit, so it does not prove these new enemy/boss models were imported or tested in-engine. A fresh Godot import/play/save validation is required.
+- No APK was built. This is source-generation and asset-integrity acceptance, not final visual approval or physical Android acceptance. The outstanding LightmapGIData bake/review, zero-leak shutdown (1,494 resources still in use), original audio/music/VFX, full campaign playthrough, Arabic hardware shaping, Realme X2 Pro FPS/thermal/battery tests and Android packaging remain release blockers. `GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`.
