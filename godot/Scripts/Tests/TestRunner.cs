@@ -3679,14 +3679,27 @@ public partial class TestRunner : Node
             int wrongUv2TypeCount = 0;
             int sampleArrayCount = -1;
             int sampleFormat = -1;
+            int collisionOnlyMeshCount = 0;
+            int collisionLightBakeErrors = 0;
+            int visibleCollisionMeshErrors = 0;
             string sampleMeshClass = "none";
 
             foreach (MeshInstance3D mesh in meshes)
             {
+                Mesh source = mesh.Mesh!;
+                if (mesh.HasMeta("eotr_collision_only"))
+                {
+                    collisionOnlyMeshCount++;
+                    if (mesh.Get("gi_mode").AsInt32() != 0)
+                        collisionLightBakeErrors++;
+                    if (mesh.Visible)
+                        visibleCollisionMeshErrors++;
+                    continue;
+                }
+
                 if (mesh.Get("gi_mode").AsInt32() != 1)
                     nonStaticMeshCount++;
 
-                Mesh source = mesh.Mesh!;
                 if (sampleMeshClass == "none")
                     sampleMeshClass = source.GetClass();
 
@@ -3757,16 +3770,19 @@ public partial class TestRunner : Node
                 }
             }
 
-            bool ready = meshes.Length > 0 && surfaceCount > 0 &&
+            bool ready = meshes.Length > collisionOnlyMeshCount && surfaceCount > 0 &&
                 invalidUv2SurfaceCount == 0 && missingUv2FormatCount == 0 &&
-                nonStaticMeshCount == 0;
+                nonStaticMeshCount == 0 && collisionLightBakeErrors == 0 &&
+                visibleCollisionMeshErrors == 0;
             GD.Print(
                 $"[EOTR][LIGHTMAP] {resourcePath}: meshes={meshes.Length}, " +
-                $"surfaces={surfaceCount}, invalidUv2={invalidUv2SurfaceCount}, " +
-                $"shortArrays={shortArraySurfaceCount}, missingUv2Format={missingUv2FormatCount}, " +
-                $"wrongUv2Type={wrongUv2TypeCount}, sampleMesh={sampleMeshClass}, " +
-                $"sampleArrayCount={sampleArrayCount}, sampleFormat={sampleFormat}, " +
-                $"nonStatic={nonStaticMeshCount}, ready={ready}");
+                $"visibleStaticSurfaces={surfaceCount}, collisionOnlyMeshes={collisionOnlyMeshCount}, " +
+                $"collisionLightBakeErrors={collisionLightBakeErrors}, " +
+                $"visibleCollisionMeshes={visibleCollisionMeshErrors}, " +
+                $"invalidUv2={invalidUv2SurfaceCount}, shortArrays={shortArraySurfaceCount}, " +
+                $"missingUv2Format={missingUv2FormatCount}, wrongUv2Type={wrongUv2TypeCount}, " +
+                $"sampleMesh={sampleMeshClass}, sampleArrayCount={sampleArrayCount}, " +
+                $"sampleFormat={sampleFormat}, nonStaticVisible={nonStaticMeshCount}, ready={ready}");
             return ready;
         }
         finally
