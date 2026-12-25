@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-19",
+  "updated_at": "2026-12-25",
   "target": "Godot Android project",
   "source_repository": "dockit9-ux/create-the-game-here",
   "source_commit": "4615201029b494451c5dad21e53a6f3331e48127",
@@ -313,8 +313,8 @@
           "bytes": 3241324,
           "git_blob_sha1": "2f704c3fedb0f25350a7f04895c00a7f27b051ad",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 11684540,
-          "godot_git_blob_sha1": "a852fcf9837a193c3c0ad9949a3bf177070b8dbf"
+          "godot_bytes": 12112444,
+          "godot_git_blob_sha1": "d36d46fc229afeae4b5677ee360685eac5973c80"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftAwakening.fbx",
@@ -322,8 +322,8 @@
           "bytes": 3220188,
           "git_blob_sha1": "48f17baadbcc565779c2aefd06ca147d54c4b2c5",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 11660028,
-          "godot_git_blob_sha1": "a3b51092c84b836fbe4260d676f82105bce6d7fc"
+          "godot_bytes": 12080524,
+          "godot_git_blob_sha1": "ce15da64f8e04e956b342e06f50e483ddb38a28f"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_RiftSovereign.fbx",
@@ -331,8 +331,8 @@
           "bytes": 3239756,
           "git_blob_sha1": "4b0d8950e2cca194176795ad9d9adcfc8971348f",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 11682524,
-          "godot_git_blob_sha1": "ca86a634289583998ce4e5a09ba38b5f61d27674"
+          "godot_bytes": 12108668,
+          "godot_git_blob_sha1": "45b010b168697e0ca204c950a9ebf1edf38822a6"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Characters/EOTR_Hero_WildheartAscension.fbx",
@@ -340,8 +340,8 @@
           "bytes": 3269580,
           "git_blob_sha1": "8399886f998ece186535ce471bf65c642d21a671",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 11712860,
-          "godot_git_blob_sha1": "836fa544fbd3ea45e4668de6f5f51b625cfcaec1"
+          "godot_bytes": 12171692,
+          "godot_git_blob_sha1": "03c72ddd136da2f53b57d28cc4dbc195cef2bbbc"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/Collision/EOTR_VerdantReach_TerrainCollision.fbx",
@@ -350,7 +350,7 @@
           "git_blob_sha1": "71d33134390e20d6d36c9d07b77a7ea866ca90e6",
           "transfer_mode": "regenerated_godot_derivative",
           "godot_bytes": 75596,
-          "godot_git_blob_sha1": "39fc17160644b510e25d25c20f49a87e413c2949"
+          "godot_git_blob_sha1": "4cb42c83217e46acd85c587f78388218300e2aa6"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD0.fbx",
@@ -358,8 +358,8 @@
           "bytes": 577532,
           "git_blob_sha1": "e3fa98e23de73ce389223bf03237b706a87ce6e1",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 577532,
-          "godot_git_blob_sha1": "0bb4746c5965623c3171993137dd0b3814850ff2"
+          "godot_bytes": 584668,
+          "godot_git_blob_sha1": "dce225a85ed589805307e7a6398915f8ca7ad3a9"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD1.fbx",
@@ -367,8 +367,8 @@
           "bytes": 425740,
           "git_blob_sha1": "28f45bb2372fa178fbfd8b16e39b65e95c86374f",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 425740,
-          "godot_git_blob_sha1": "d9479266241416561ca3bb1223390e06b33afdef"
+          "godot_bytes": 428700,
+          "godot_git_blob_sha1": "2747a8578f9ea84a7a6ba914bd01c779ec7c3d94"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Environment/EOTR_VerdantReach_Environment_LOD2.fbx",
@@ -376,8 +376,8 @@
           "bytes": 255660,
           "git_blob_sha1": "deb00a22a5fc9c7cfaf4b7a846debaf54e16728e",
           "transfer_mode": "regenerated_godot_derivative",
-          "godot_bytes": 255660,
-          "godot_git_blob_sha1": "9b3b6f97e2cc9a94cabd2f1e532ad549011704fd"
+          "godot_bytes": 258060,
+          "godot_git_blob_sha1": "f5b2c5fd7b861a2d30331cc701bff6dba38ce7e1"
         },
         {
           "unity_path": "Assets/EchoesOfTheRift/Art/Generated/Regions/drowned_mire/EOTR_DrownedMire_Environment_LOD0.fbx",
@@ -606,5 +606,5 @@
       "target": "godot/metadata/unity-source/EchoesOfTheRift.Runtime.asmdef"
     }
   ],
-  "godot_derivative_update": "2026-12-19 Blender hand-bone metadata regeneration: four 27-bone hero FBXs retain six skinned weapon variants; manifest now documents required left/right hand bindings for every style. Original Unity source hashes remain protected."
+  "godot_derivative_update": "2026-12-25 sculpted hero armour/cloth regeneration: four Blender rigged forms expanded to 22,558–24,708 vertices, 29–30 sculpted armour panels, four authored cloth panels, 33 bones and 44 clips per form. Updated hashes/sizes for regenerated Godot-only hero and Verdant LOD FBX derivatives. Original Unity source byte counts and Git blob hashes were not changed."
 }
