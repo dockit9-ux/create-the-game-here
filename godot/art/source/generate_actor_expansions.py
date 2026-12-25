@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import bmesh
 from mathutils import Vector
 
 PINNED_BLENDER = (5, 2, 5)
@@ -473,6 +474,81 @@ def add_actor_surface_detail_layer(
     return len(parts) - start_count
 
 
+
+def add_actor_sculpted_panel(
+    parts, collection, name, center, width, height, depth, material, bone,
+    taper=0.58, crown=0.024, rows=7, columns=7
+):
+    """Create a closed, curved, UV-mapped Blender plate weighted to an existing bone."""
+    if rows < 3 or columns < 3 or min(width, height, depth) <= 0:
+        raise ValueError("Invalid actor armour panel dimensions: " + name)
+    center = Vector(center)
+    vertices = []
+    point_count = rows * columns
+    for side in (-1, 1):
+        for row in range(rows):
+            v = row / (rows - 1)
+            vertical = taper + (1.0 - taper) * (math.sin(math.pi * v) ** 0.72)
+            z = center.z + (v - 0.5) * height
+            for column in range(columns):
+                u = (column / (columns - 1)) * 2.0 - 1.0
+                lateral = vertical * (1.0 - 0.08 * u * u)
+                x = center.x + u * width * 0.5 * lateral
+                dome = crown * (max(0.0, 1.0 - u * u) ** 1.2) * (
+                    max(0.0, math.sin(math.pi * v)) ** 0.72
+                )
+                y = center.y + side * depth * 0.5 - dome * (1.0 if side < 0 else 0.16)
+                vertices.append((x, y, z))
+    faces = []
+    for row in range(rows - 1):
+        for column in range(columns - 1):
+            a = row * columns + column
+            b = a + 1
+            d = (row + 1) * columns + column
+            c = d + 1
+            faces.append((a, b, c, d))
+            faces.append((point_count + a, point_count + d,
+                          point_count + c, point_count + b))
+    boundary = list(range(columns))
+    boundary.extend(row * columns + columns - 1 for row in range(1, rows))
+    boundary.extend((rows - 1) * columns + column
+                    for column in range(columns - 2, -1, -1))
+    boundary.extend(row * columns for row in range(rows - 2, 0, -1))
+    for index, first in enumerate(boundary):
+        second = boundary[(index + 1) % len(boundary)]
+        faces.append((first, second, point_count + second, point_count + first))
+
+    mesh_data = bpy.data.meshes.new(name + "_Mesh")
+    mesh_data.from_pydata(vertices, [], faces)
+    mesh_data.validate(verbose=False)
+    bm = bmesh.new()
+    bm.from_mesh(mesh_data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh_data)
+    bm.free()
+    mesh_data.update(calc_edges=True)
+    if material:
+        mesh_data.materials.append(material)
+    uv_layer = mesh_data.uv_layers.new(name="ActorArmourUV")
+    for loop in mesh_data.loops:
+        index = loop.vertex_index % point_count
+        row = index // columns
+        column = index % columns
+        uv_layer.data[loop.index].uv = (column / (columns - 1), row / (rows - 1))
+    for polygon in mesh_data.polygons:
+        polygon.use_smooth = True
+
+    obj = bpy.data.objects.new(name, mesh_data)
+    collection.objects.link(obj)
+    group = obj.vertex_groups.new(name=bone)
+    if len(mesh_data.vertices):
+        group.add(list(range(len(mesh_data.vertices))), 1.0, "REPLACE")
+    obj["eotr_actor_sculpted_panel"] = True
+    obj["eotr_actor_panel_bone"] = bone
+    parts.append(obj)
+    return obj
+
+
 def create_actor_collection_actor(name, family, archetype, palette, style, seed):
     rng = random.Random(seed)
     collection = isolated_collection("EOTR_" + name)
@@ -481,6 +557,21 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     parts = []
     rig = art.create_armature("EOTR_" + name)
     move_to_collection(rig, collection)
+    armour_panel_names = []
+    cloth_panel_names = []
+
+    def plate(label, center, width, panel_height, depth, material, bone,
+              taper=.58, crown=.024):
+        add_actor_sculpted_panel(parts, collection, name + "_" + label,
+            center, width, panel_height, depth, material, bone,
+            taper=taper, crown=crown)
+        armour_panel_names.append(label)
+
+    def cloth_panel(label, center, width, panel_height, depth, bone):
+        add_actor_sculpted_panel(parts, collection, name + "_" + label,
+            center, width, panel_height, depth, cloth, bone,
+            taper=.62, crown=.014, rows=9, columns=7)
+        cloth_panel_names.append(label)
 
     # Anatomical silhouette shares the original 20-bone rig but uses unique sculptural proportions.
     width = 0.24
@@ -643,6 +734,153 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
             torus(parts,collection,name+"_SatchelStrap",(0,-.025,1.35*height),.17,.022,trim,"Chest",(0,math.pi/2,0))
         if style in ("blacksmith","potter"):
             cube(parts,collection,name+"_WorkApron",(0,-.22,1.16*height),(.43,.045,.42),cloth,"Hips",.025)
+    if family in ("enemy", "boss"):
+        # Fourteen layered armour plates are fitted to the existing humanoid rig.
+        for side, sign in (("L", -1), ("R", 1)):
+            shoulder_bone = "LeftShoulder" if sign < 0 else "RightShoulder"
+            plate("ChestRibShell_" + side,
+                  (sign*.205*chest_scale, -.252, 1.65*height),
+                  .125*chest_scale, .255*height, .048, armour,
+                  "Chest", taper=.54, crown=.018)
+            plate("PauldronCrown_" + side,
+                  (sign*.405*chest_scale, -.176, 1.835*height),
+                  .30*chest_scale, .205*height, .058,
+                  trim if family == "boss" else armour,
+                  shoulder_bone, taper=.44, crown=.024)
+            plate("ForearmShell_" + side,
+                  (sign*.595*chest_scale, -.132, 1.345*height),
+                  .155*chest_scale, .235*height, .052, armour,
+                  side+"LowerArm", taper=.62, crown=.018)
+            plate("HipTasset_" + side,
+                  (sign*.215, -.165, .895*height), .155, .285*height, .046,
+                  dark if family == "boss" else armour, "Hips",
+                  taper=.46, crown=.016)
+            plate("ThighCrown_" + side,
+                  (sign*.15, -.135, .785*height), .185, .235*height, .05,
+                  armour, side+"UpperLeg", taper=.60, crown=.018)
+            plate("KneeShell_" + side,
+                  (sign*.15, -.175, .565*height), .18, .165*height, .05,
+                  trim, side+"LowerLeg", taper=.42, crown=.018)
+            plate("GreaveShell_" + side,
+                  (sign*.15, -.125, .355*height), .15, .275*height, .05,
+                  dark if family == "boss" else armour, side+"LowerLeg",
+                  taper=.68, crown=.015)
+
+        if family == "enemy":
+            # Small but visible archetype-specific armour, not a palette-only variant.
+            enemy_labels = {
+                "slender": ("RiftSpine", "RiftCrest"),
+                "predator": ("FangPauldron", "HunterRidge"),
+                "heavy": ("SiegeShoulder", "SiegeGreave"),
+                "ranged": ("RangerBracer", "QuiverGuard"),
+                "spectral": ("WraithShard", "WraithRib"),
+                "caster": ("ArcanistSigil", "FocusGuard"),
+                "winged": ("SkyrakeScale", "WingRootPlate"),
+                "burrow": ("LurkerCarapace", "BurrowKnee"),
+                "armoured": ("GuardCrest", "GuardRib"),
+                "corrupted": ("CorruptShard", "RiftClawPlate"),
+            }
+            labels = enemy_labels[style]
+            for side, sign in (("L", -1), ("R", 1)):
+                plate(labels[0] + "_" + side,
+                      (sign*.31, -.17, 1.94*height),
+                      .13, .25*height, .044, energy,
+                      "Chest", taper=.30, crown=.016)
+                plate(labels[1] + "_" + side,
+                      (sign*.18, -.27, 1.52*height),
+                      .105, .22*height, .038, trim,
+                      "Chest", taper=.52, crown=.014)
+            if style in ("spectral", "winged"):
+                for side, sign in (("L", -1), ("R", 1)):
+                    cloth_panel("CreatureMembrane_" + side,
+                                (sign*.52, .20, 1.88), .30, .45, .024, "Chest")
+
+        else:
+            # Each boss receives five signature armour panels on each side and two
+            # original cloth drapes. The names and material treatment are region-specific.
+            boss_specs = {
+                "colossus": {
+                    "prefix": "Verdant",
+                    "panels": [
+                        ("LeafPauldron", (.44,-.19,1.90), .245,.31,.062,"energy","shoulder",.28),
+                        ("BarkRib", (.18,-.27,1.62), .125,.22,.044,"trim","Chest",.46),
+                        ("RootGreave", (.15,-.15,.35), .13,.30,.048,"dark","lower_leg",.70),
+                        ("CrownLeaf", (.13,-.035,2.46), .12,.28,.04,"energy","Head",.24),
+                        ("BackSpine", (.25,.245,1.91), .13,.34,.045,"trim","Chest",.31),
+                    ],
+                    "drape": ("RootDrape", .27,.19,.66,"Chest"),
+                },
+                "infernal": {
+                    "prefix": "Infernal",
+                    "panels": [
+                        ("FlamePauldron", (.43,-.18,1.88), .27,.30,.062,"trim","shoulder",.25),
+                        ("MoltenRib", (.19,-.275,1.63), .13,.25,.046,"energy","Chest",.42),
+                        ("Gauntlet", (.61,-.14,1.34), .15,.28,.054,"dark","lower_arm",.48),
+                        ("ThighLava", (.15,-.15,.78), .19,.28,.05,"trim","upper_leg",.56),
+                        ("CrownHorn", (.16,-.035,2.51), .12,.30,.044,"energy","Head",.20),
+                    ],
+                    "drape": ("AshTabard", .22,.17,.58,"Hips"),
+                },
+                "glacial": {
+                    "prefix": "Glacial",
+                    "panels": [
+                        ("IcePauldron", (.43,-.18,1.89), .26,.30,.06,"energy","shoulder",.25),
+                        ("CrystalRib", (.18,-.274,1.65), .12,.23,.045,"trim","Chest",.38),
+                        ("ShardGreave", (.15,-.15,.34), .15,.31,.05,"armour","lower_leg",.40),
+                        ("FrostTasset", (.22,-.17,.90), .15,.28,.044,"dark","Hips",.31),
+                        ("CrownShard", (.14,-.035,2.47), .12,.30,.042,"trim","Head",.20),
+                    ],
+                    "drape": ("MantlePanel", .31,.22,.65,"Chest"),
+                },
+                "oracle": {
+                    "prefix": "Mire",
+                    "panels": [
+                        ("CarapacePauldron", (.43,-.17,1.87), .27,.29,.064,"dark","shoulder",.34),
+                        ("OracleRibScale", (.18,-.274,1.63), .13,.23,.046,"energy","Chest",.44),
+                        ("OracleForefin", (.60,-.145,1.38), .15,.29,.05,"trim","lower_arm",.26),
+                        ("OracleHipFin", (.25,.12,.92), .20,.42,.036,"energy","Hips",.22),
+                        ("SporeCrown", (.13,-.02,2.46), .13,.28,.045,"trim","Head",.20),
+                    ],
+                    "drape": ("OracleVeil", .31,.22,.72,"Chest"),
+                },
+                "sovereign": {
+                    "prefix": "Sovereign",
+                    "panels": [
+                        ("VoidPauldron", (.45,-.18,1.90), .29,.34,.065,"energy","shoulder",.22),
+                        ("VoidRib", (.18,-.278,1.65), .14,.26,.048,"trim","Chest",.40),
+                        ("WingBlade", (.65,.22,1.98), .32,.64,.052,"dark","Chest",.16),
+                        ("ForearmBlade", (.62,-.15,1.36), .17,.34,.05,"energy","lower_arm",.18),
+                        ("ThighShard", (.16,-.155,.79), .20,.32,.052,"dark","upper_leg",.18),
+                    ],
+                    "drape": ("VoidSash", .30,.20,.70,"Chest"),
+                },
+            }
+            spec = boss_specs[style]
+            prefix = spec["prefix"]
+            for side, sign in (("L", -1), ("R", 1)):
+                for label, point, width, panel_height, depth, mat_key, bone_key, taper in spec["panels"]:
+                    x, y, z = point
+                    if bone_key == "shoulder":
+                        bone = "LeftShoulder" if sign < 0 else "RightShoulder"
+                    elif bone_key == "lower_leg":
+                        bone = side + "LowerLeg"
+                    elif bone_key == "upper_leg":
+                        bone = side + "UpperLeg"
+                    elif bone_key == "lower_arm":
+                        bone = side + "LowerArm"
+                    else:
+                        bone = bone_key
+                    material = {
+                        "armour": armour, "dark": dark, "energy": energy, "trim": trim
+                    }[mat_key]
+                    plate(prefix + label + "_" + side,
+                          (sign*x, y, z), width, panel_height, depth,
+                          material, bone, taper=taper, crown=.018)
+                drape, dx, dw, dh, dbone = spec["drape"]
+                cloth_panel(prefix + drape + "_" + side,
+                            (sign*dx, .18, 1.26 if style != "infernal" else 1.06),
+                            dw, dh, .025, dbone)
+
     surface_detail_pieces = add_actor_surface_detail_layer(
         parts, collection, name, family, style, height, chest_scale,
         armour, dark, energy, trim, cloth)
@@ -676,6 +914,12 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     mesh["eotr_weighted_skin"]=True
     rig["eotr_surface_detail_piece_count"] = surface_detail_pieces
     mesh["eotr_surface_detail_piece_count"] = surface_detail_pieces
+    mesh["eotr_actor_sculpted_armour_panel_count"] = len(armour_panel_names)
+    mesh["eotr_actor_sculpted_armour_panel_names"] = json.dumps(armour_panel_names, separators=(",", ":"))
+    mesh["eotr_actor_sculpted_cloth_panel_count"] = len(cloth_panel_names)
+    mesh["eotr_actor_sculpted_cloth_panel_names"] = json.dumps(cloth_panel_names, separators=(",", ":"))
+    rig["eotr_actor_sculpted_armour_panel_count"] = len(armour_panel_names)
+    rig["eotr_actor_sculpted_cloth_panel_count"] = len(cloth_panel_names)
     return rig,mesh,collection
 
 
@@ -749,10 +993,25 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
         },
         "clips":clips,"style":style,
         "surface_detail_pieces":int(rig.get("eotr_surface_detail_piece_count", 0)),
+        "sculpted_armour_panel_count":int(mesh.get("eotr_actor_sculpted_armour_panel_count", 0)),
+        "sculpted_armour_panel_names":json.loads(mesh.get("eotr_actor_sculpted_armour_panel_names", "[]")),
+        "sculpted_cloth_panel_count":int(mesh.get("eotr_actor_sculpted_cloth_panel_count", 0)),
+        "sculpted_cloth_panel_names":json.loads(mesh.get("eotr_actor_sculpted_cloth_panel_names", "[]")),
         "sha256":sha256(path)
     }
     if record["vertices"]<700 or record["triangles"]<1000 or record["bones"]<20:
         raise RuntimeError(f"Actor asset failed production geometry/rig minimums: {record}")
+    if family == "enemy" and (
+        record["sculpted_armour_panel_count"] < 16 or
+        record["vertices"] < 11000 or record["triangles"] < 22000
+    ):
+        raise RuntimeError(f"Enemy visual expansion failed its sculpted armour threshold: {record}")
+    if family == "boss" and (
+        record["sculpted_armour_panel_count"] < 24 or
+        record["sculpted_cloth_panel_count"] < 2 or
+        record["vertices"] < 13000 or record["triangles"] < 26000
+    ):
+        raise RuntimeError(f"Boss visual expansion failed its signature armour threshold: {record}")
     records.append(record)
     print(f"EOTR_ACTOR_BUILT {family}:{actor_id} vertices={record['vertices']} clips={len(clips)}")
     return rig,mesh,collection

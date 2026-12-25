@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/aaa-main-campaign-five-region-arc
+      - feature/aaa-interiors-five-region-production
     paths:
       - "godot/art/source/generate_actor_expansions.py"
       - ".github/workflows/blender-actor-expansion.yml"
@@ -95,6 +96,17 @@ jobs:
                           required |= {"Boss_Sweep", "Boss_Shockwave",
                                        "Boss_RiftProjectile", "Boss_Enrage"}
                       if actor.get("surface_detail_pieces", 0) < 20:
+                          valid = False
+                      if actor.get("family") == "enemy" and (
+                          actor.get("sculpted_armour_panel_count", 0) < 16 or
+                          actor.get("vertices", 0) < 11000 or actor.get("triangles", 0) < 22000
+                      ):
+                          valid = False
+                      if actor.get("family") == "boss" and (
+                          actor.get("sculpted_armour_panel_count", 0) < 24 or
+                          actor.get("sculpted_cloth_panel_count", 0) < 2 or
+                          actor.get("vertices", 0) < 13000 or actor.get("triangles", 0) < 26000
+                      ):
                           valid = False
                       if not required.issubset(clips):
                           valid = False
@@ -268,6 +280,15 @@ jobs:
               assert actor["vertices"] >= 700, actor
               assert actor["triangles"] >= 1000, actor
               assert actor["surface_detail_pieces"] >= 20, actor
+              assert len(actor.get("sculpted_armour_panel_names", [])) == actor.get("sculpted_armour_panel_count", 0), actor
+              assert len(actor.get("sculpted_cloth_panel_names", [])) == actor.get("sculpted_cloth_panel_count", 0), actor
+              if actor["family"] == "enemy":
+                  assert actor["sculpted_armour_panel_count"] >= 16, actor
+                  assert actor["vertices"] >= 11000 and actor["triangles"] >= 22000, actor
+              if actor["family"] == "boss":
+                  assert actor["sculpted_armour_panel_count"] >= 24, actor
+                  assert actor["sculpted_cloth_panel_count"] >= 2, actor
+                  assert actor["vertices"] >= 13000 and actor["triangles"] >= 26000, actor
               assert actor["bones"] >= 20 and actor["deforming_bones"] >= 19, actor
               assert set(actor["facial_bones"]) >= {
                   "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R",
