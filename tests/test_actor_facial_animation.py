@@ -77,10 +77,10 @@ class ActorFacialAnimationTests(unittest.TestCase):
         self.assertIn('"facial_animation_channels"', self.source)
 
     def test_imported_boss_phase_attacks_are_checked_for_real_facial_animation_tracks(self):
-        visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
-        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
-        boss = read("godot/Scripts/Actors/BossCharacter.cs")
-        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        visual = (ROOT / "godot/Scripts/Actors/OriginalActorVisual.cs").read_text(encoding="utf-8")
+        enemy = (ROOT / "godot/Scripts/Actors/EnemyCharacter.cs").read_text(encoding="utf-8")
+        boss = (ROOT / "godot/Scripts/Actors/BossCharacter.cs").read_text(encoding="utf-8")
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
         self.assertIn("HasAnimatedBoneTrack", visual)
         self.assertIn("TrackGetKeyCount(track) > 0", visual)
         self.assertIn("HasAnimatedBoneTrack(string clip, string boneName)", enemy)
