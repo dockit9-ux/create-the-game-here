@@ -125,10 +125,13 @@ public partial class OriginalActorVisual : Node3D
     public bool HasAnimatedBoneTrack(string canonicalClipName, string boneName)
     {
         if (_animationPlayer is null ||
-            !_clips.TryGetValue(canonicalClipName, out StringName importedName))
+            !_clips.TryGetValue(canonicalClipName, out StringName? importedName) ||
+            importedName is null)
             return false;
 
-        Animation animation = _animationPlayer.GetAnimation(importedName);
+        Animation? animation = _animationPlayer.GetAnimation(importedName);
+        if (animation is null)
+            return false;
         for (int track = 0; track < animation.GetTrackCount(); track++)
         {
             if (animation.TrackGetKeyCount(track) <= 0)
