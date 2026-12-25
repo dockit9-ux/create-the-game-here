@@ -265,7 +265,7 @@ public partial class TestRunner : Node
         Check(audioManager is not null &&
             audioManager.HasProceduralAudio &&
             audioManager.ProceduralAudioReady &&
-            audioManager.AvailableCueCount == 34 &&
+            audioManager.AvailableCueCount == 38 &&
             AudioManager.IsSupportedCue("footstep_grass") &&
             AudioManager.IsSupportedCue("footstep_stone") &&
             AudioManager.IsSupportedCue("footstep_wood") &&
@@ -275,6 +275,14 @@ public partial class TestRunner : Node
             AudioManager.IsSupportedCue("dialogue_advance") &&
             AudioManager.IsSupportedCue("dialogue_reveal") &&
             AudioManager.IsSupportedCue("transformation") &&
+            AudioManager.IsSupportedCue("transformation_rift_awakening") &&
+            AudioManager.IsSupportedCue("transformation_wildheart") &&
+            AudioManager.IsSupportedCue("transformation_astral") &&
+            AudioManager.IsSupportedCue("transformation_sovereign") &&
+            AudioManager.ResolveTransformationCue("rift_awakening") == "transformation_rift_awakening" &&
+            AudioManager.ResolveTransformationCue("wildheart_ascension") == "transformation_wildheart" &&
+            AudioManager.ResolveTransformationCue("astral_ascendant") == "transformation_astral" &&
+            AudioManager.ResolveTransformationCue("rift_sovereign") == "transformation_sovereign" &&
             AudioManager.IsSupportedCue("boss_telegraph") &&
             AudioManager.IsSupportedCue("weather_rain") &&
             AudioManager.IsSupportedCue("weather_snow") &&
