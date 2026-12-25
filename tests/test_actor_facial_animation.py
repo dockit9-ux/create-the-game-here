@@ -91,6 +91,15 @@ class ActorFacialAnimationTests(unittest.TestCase):
         self.assertIn("everyBossHasFaceDrivenPhaseTransitions", runner)
         self.assertIn("every_imported_boss_phase_transition_animates_jaw_and_brows", runner)
 
+    def test_npc_dialogue_animation_finished_signal_is_disconnected_on_exit(self):
+        dialogue = (ROOT / "godot/Scripts/World/NpcDialogueController.cs").read_text(encoding="utf-8")
+        connect = ' _actorAnimationPlayer.AnimationFinished += OnActorAnimationFinished;'
+        disconnect = '_actorAnimationPlayer.AnimationFinished -= OnActorAnimationFinished;'
+        self.assertIn(connect.strip(), dialogue)
+        self.assertIn(disconnect, dialogue)
+        self.assertIn("GodotObject.IsInstanceValid(_actorAnimationPlayer)", dialogue)
+        self.assertIn("_actorAnimationPlayer = null;", dialogue)
+
     def test_generated_boss_exports_record_phase_face_channels_for_all_five_bosses(self):
         manifest_path = ROOT / "godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json"
         self.assertTrue(manifest_path.is_file(), "The generated actor manifest must be committed.")
