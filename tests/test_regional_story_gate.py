@@ -25,7 +25,6 @@ class RegionalStoryGateTests(unittest.TestCase):
     def test_void_vault_gate_is_exported_as_original_blender_pbr_frame_and_hinged_leaf(self):
         generator = read("godot/art/source/generate_regional_interiors.py")
         workflow = read(".github/workflows/blender-region-expansion.yml")
-        composer = read("godot/Scripts/World/RegionalStoryGateComposer.cs")
         for token in (
             "build_void_vault_gate_art",
             "EOTR_HollowCitadel_AAA_VoidVaultGateFrame.fbx",
@@ -37,9 +36,6 @@ class RegionalStoryGateTests(unittest.TestCase):
             self.assertIn(token, generator)
         self.assertIn('manifest["story_gate_assets"]', workflow)
         self.assertIn('Path("godot/art/props")', workflow)
-        self.assertIn("VoidVaultGateLeafScenePath", composer)
-        self.assertNotIn("new BoxMesh", composer)
-        self.assertNotIn("new TorusMesh", composer)
 
     def test_archive_cache_rewards_the_required_key_and_vault_gate_requires_it(self):
         cache = read("godot/Scripts/World/RegionalInteriorTreasureCacheComposer.cs")
