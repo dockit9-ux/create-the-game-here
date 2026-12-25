@@ -101,6 +101,7 @@ public partial class HeroAnimationDriver : Node
     private readonly List<FootIkChain> _footIkChains = [];
 
     public IReadOnlyCollection<string> AvailableClips => _available;
+    public int VisualDetailPieceCount => _visualDetailPieceCount;
     public bool HasHandPlacementIK => _handIkModifiers.Count == 2 &&
         _handIkModifiers.Values.All(modifier =>
             GodotObject.IsInstanceValid(modifier) && modifier.Active);

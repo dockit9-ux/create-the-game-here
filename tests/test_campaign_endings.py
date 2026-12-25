@@ -116,6 +116,16 @@ class CampaignEndingTests(unittest.TestCase):
         self.assertIn("AudioManager.Instance?.SetCampaignEndingMusic(ending.Id)", world)
         self.assertIn('CurrentMusicState.StartsWith("ending"', world)
 
+    def test_every_original_hero_form_receives_the_rig_attached_cloth_detail_layer(self):
+        driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        detail = read("godot/Scripts/Actors/HeroVisualDetailLayer.cs")
+        self.assertIn("VisualDetailPieceCount => _visualDetailPieceCount", driver)
+        self.assertIn("HeroVisualDetailLayer.Apply(", driver)
+        self.assertIn("correctVisualDetailLayer = driver.VisualDetailPieceCount >= 5", runner)
+        self.assertIn("EOTR_AAA_Cloth_Chest", detail)
+        self.assertIn("EOTR_AAA_Cloth_Hips", detail)
+
     def test_runtime_exercises_all_four_transformation_cinematics_and_skip_restore(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         director = read("godot/Scripts/Actors/TransformationCinematicDirector.cs")

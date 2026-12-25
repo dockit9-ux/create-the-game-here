@@ -2706,6 +2706,7 @@ public partial class TestRunner : Node
                 driver.AvailableClips.Contains("Idle") &&
                 driver.AvailableClips.Contains("Walk") &&
                 driver.AvailableClips.Contains(uniqueClips[index]);
+            bool correctVisualDetailLayer = driver.VisualDetailPieceCount >= 5;
             bool invalidFormIsNonDestructive = true;
             if (index == 0)
             {
@@ -2717,7 +2718,8 @@ public partial class TestRunner : Node
                     driver.AvailableClips.Contains(uniqueClips[index]);
             }
             everySwitchUsesOneOriginalRig &= correctModel &&
-                correctAnimationTree && invalidFormIsNonDestructive;
+                correctAnimationTree && correctVisualDetailLayer &&
+                invalidFormIsNonDestructive;
         }
 
         player.QueueFree();
