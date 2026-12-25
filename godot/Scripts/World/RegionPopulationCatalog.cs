@@ -99,8 +99,8 @@ public static class RegionPopulationCatalog
             [
                 new("npc.mira", new(0f, .35f, -3.0f)),
                 new("npc.rami", new(-5.6f, .35f, -4.8f)),
-                new("npc.sahar", new(-2.6f, .35f, -8.5f)),
-                new("npc.nabil", new(2.6f, .35f, -8.5f)),
+                new("npc.sahar", new(-2.6f, .35f, -12.6f)),
+                new("npc.nabil", new(2.6f, .35f, -12.6f)),
                 new("npc.verdant.alen", new(5.7f, .35f, -8.1f))
             ],
             ["ember_scar"] =
