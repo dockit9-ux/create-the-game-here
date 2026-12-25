@@ -199,6 +199,16 @@ jobs:
           assert {item["region_id"] for item in assets} == {
               "verdant_reach", "ember_scar", "frostveil", "drowned_mire", "hollow_citadel"
           }
+          expected_per_region = {
+              "verdant_reach": 2,
+              "ember_scar": 3,
+              "frostveil": 3,
+              "drowned_mire": 2,
+              "hollow_citadel": 5,
+          }
+          for region_id, expected_count in expected_per_region.items():
+              actual_count = sum(item["region_id"] == region_id for item in assets)
+              assert actual_count == expected_count, (region_id, actual_count, expected_count)
           root = Path("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA/Interiors")
           for item in assets:
               path = root / item["path"]
@@ -214,7 +224,7 @@ jobs:
           original = Path(manifest["source_region_master"])
           assert original.is_file()
           assert hashlib.sha256(original.read_bytes()).hexdigest() == manifest["source_region_master_sha256"]
-          print("Validated seven furnished interior FBXs, geometry/material minimums and immutable source hashes.")
+          print("Validated fifteen five-region interior/cave/dungeon FBXs, per-region counts, geometry/material minimums and immutable source hashes.")
           PY
 
       - name: Copy regional interior FBXs and editable Blender source into Godot
