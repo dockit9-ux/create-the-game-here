@@ -518,8 +518,10 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     private float ResolveInteriorGroundHeight(float x, float sourceY)
     {
-        if (GetWorld3D() is null)
-            return 0f;
+        float authoredFallback = RegionalTerrainHeight(_region.Id, x, sourceY);
+        World3D? world = GetWorld3D();
+        if (world is null)
+            return authoredFallback;
 
         var query = PhysicsRayQueryParameters3D.Create(
             new Vector3(x, 96f, -sourceY),
@@ -527,10 +529,57 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             collisionMask: 1);
         query.CollideWithAreas = false;
         query.CollideWithBodies = true;
-        Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+        Godot.Collections.Dictionary hit = world.DirectSpaceState.IntersectRay(query);
         return hit.TryGetValue("position", out Variant value)
             ? value.AsVector3().Y
-            : 0f;
+            : authoredFallback;
+    }
+
+    /// <summary>
+    /// Mirrors Tools/Blender/generate_aaa_region_expansions.py::terrain_height.
+    /// The query uses Blender's source Y coordinate (Godot Z is -sourceY), so
+    /// indoor lights and probes remain correctly placed even before the first
+    /// physics broadphase update can answer a ray query.
+    /// </summary>
+    public static float RegionalTerrainHeight(string regionId, float x, float sourceY)
+    {
+        return GameCatalog.NormalizeRegionId(regionId) switch
+        {
+            "ember_scar" => EmberScarTerrainHeight(x, sourceY),
+            "frostveil" => FrostveilTerrainHeight(x, sourceY),
+            "drowned_mire" => DrownedMireTerrainHeight(x, sourceY),
+            "hollow_citadel" => HollowCitadelTerrainHeight(x, sourceY),
+            _ => 0f
+        };
+    }
+
+    private static float EmberScarTerrainHeight(float x, float y)
+    {
+        float ridges = .7f * MathF.Sin(x * .22f) + .42f * MathF.Cos(y * .19f);
+        float firstVolcanic = 2.5f * MathF.Exp(-(
+            (x - 11f) * (x - 11f) + (y - 5f) * (y - 5f)) / 105f);
+        float secondVolcanic = 1.9f * MathF.Exp(-(
+            (x + 13f) * (x + 13f) + (y + 8f) * (y + 8f)) / 125f);
+        float fissure = .85f * MathF.Exp(-(x * x) / 8.5f) *
+            (.75f + .25f * MathF.Sin(y * .28f));
+        return ridges + firstVolcanic + secondVolcanic - fissure;
+    }
+
+    private static float FrostveilTerrainHeight(float x, float y)
+    {
+        float ridge = 3f * MathF.Exp(-((x - 14f) * (x - 14f)) / 72f) +
+            3.6f * MathF.Exp(-((x + 13f) * (x + 13f)) / 88f);
+        float peaks = 1.1f * MathF.Sin(y * .13f + x * .07f) + .55f * MathF.Cos(x * .22f);
+        float bowl = -.65f * MathF.Exp(-(x * x + y * y) / 160f);
+        return ridge + peaks + bowl;
+    }
+
+    private static float HollowCitadelTerrainHeight(float x, float y)
+    {
+        float fortress = .18f * MathF.Sin(x * .19f) + .16f * MathF.Cos(y * .18f);
+        float plateau = 1.1f * MathF.Exp(-(x * x + y * y) / 410f);
+        float moat = -.42f * MathF.Exp(-((MathF.Abs(x) - 15f) * (MathF.Abs(x) - 15f)) / 9f);
+        return fortress + plateau + moat;
     }
 
     private void CreateInteriorLight(
