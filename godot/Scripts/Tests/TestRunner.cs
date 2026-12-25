@@ -3687,13 +3687,24 @@ public partial class TestRunner : Node
             foreach (MeshInstance3D mesh in meshes)
             {
                 Mesh source = mesh.Mesh!;
-                if (mesh.HasMeta("eotr_collision_only"))
+                // Godot's importer may serialize scene instances without arbitrary
+                // metadata, so also recognize the dedicated source-FBX name. These
+                // nodes are collision-only by asset contract and must never enter
+                // the visible LightmapGI atlas.
+                bool collisionOnly = mesh.HasMeta("eotr_collision_only") ||
+                    mesh.Name.ToString().Contains(
+                        "TerrainCollision", StringComparison.OrdinalIgnoreCase);
+                if (collisionOnly)
                 {
                     collisionOnlyMeshCount++;
                     if (mesh.Get("gi_mode").AsInt32() != 0)
                         collisionLightBakeErrors++;
                     if (mesh.Visible)
                         visibleCollisionMeshErrors++;
+                    GD.Print(
+                        $"[EOTR][LIGHTMAP][COLLISION_ONLY] scene={resourcePath}; " +
+                        $"mesh={mesh.Name}; meta={mesh.HasMeta("eotr_collision_only")}; " +
+                        $"gi={mesh.Get("gi_mode").AsInt32()}; visible={mesh.Visible}");
                     continue;
                 }
 
