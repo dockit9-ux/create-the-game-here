@@ -2316,13 +2316,14 @@ public partial class TestRunner : Node
                 fixture.QueueFree();
         }
 
+        // Let deferred node deletion, physics teardown and renderer resource
+        // release finish on Godot's own frame loop. Do not force managed GC here:
+        // collecting GodotObject wrappers while native scene shutdown is in flight
+        // can run finalizers against signals already disconnected by native teardown.
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
         await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-
-        global::System.GC.Collect();
-        global::System.GC.WaitForPendingFinalizers();
-        global::System.GC.Collect();
+        await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
         await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 
         long managedMemoryBytes = global::System.GC.GetTotalMemory(false);
