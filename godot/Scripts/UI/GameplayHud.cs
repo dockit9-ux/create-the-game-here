@@ -578,9 +578,19 @@ public partial class GameplayHud : CanvasLayer
         if (IsPopupOpen()) { ClosePopup(); return; }
         bool english = LocaleService.Instance.CurrentLocale == "en";
         OpenPanel(english ? "Quest Journal" : "سجل المهام", new Vector2(620,520), out VBoxContainer column);
+
+        // The five-chapter main arc is shown ahead of optional regional quests.
+        // Its progress comes from the existing saved quest/boss milestones.
+        foreach (string line in CampaignProgressionCatalog.GetJournalLines(english))
+            column.AddChild(MakeLabel(line, 16));
+
+        column.AddChild(new HSeparator());
+        column.AddChild(MakeLabel(
+            english ? "SIDE QUESTS & REGIONAL ACTIVITIES" : "المهام الجانبية وأنشطة المناطق", 18));
+
         IReadOnlyList<string> lines = QuestService.Instance.GetJournalLines(english);
         if (lines.Count == 0)
-            column.AddChild(MakeLabel(english ? "No active quests." : "لا توجد مهام نشطة.", 17));
+            column.AddChild(MakeLabel(english ? "No active side quests." : "لا توجد مهام جانبية نشطة.", 17));
         else
             foreach (string line in lines)
                 column.AddChild(MakeLabel(line, 17));
