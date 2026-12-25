@@ -205,16 +205,24 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
         [
             "res://art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_AshwatchInterior.fbx",
             "res://art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_ObsidianMineInterior.fbx",
+            "res://art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_AshenForgeInterior.fbx",
             "res://art/regions_aaa/frostveil/EOTR_Frostveil_AAA_WindwardMonasteryInterior.fbx",
             "res://art/regions_aaa/frostveil/EOTR_Frostveil_AAA_ObservatoryShelterInterior.fbx",
+            "res://art/regions_aaa/frostveil/EOTR_Frostveil_AAA_BlueglassCavernInterior.fbx",
+            "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_SunkenFerryInterior.fbx",
+            "res://art/regions_aaa/drowned_mire/EOTR_DrownedMire_AAA_DrownedChapelInterior.fbx",
             "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_OuterOssuaryInterior.fbx",
             "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_OuterWatchInterior.fbx",
-            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_HollowKeepThroneHall.fbx"
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_HollowKeepThroneHall.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_AshenArchiveInterior.fbx",
+            "res://art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_VoidVaultInterior.fbx",
+            "res://art/regions_aaa/verdant_reach/EOTR_VerdantReach_AAA_RootboundCavernInterior.fbx",
+            "res://art/regions_aaa/verdant_reach/EOTR_VerdantReach_AAA_FallenWatchtowerInterior.fbx"
         ];
         if (!requiredInteriorFiles.All(path =>
             GodotFileAccess.FileExists(path) && ResourceLoader.Exists(path, "PackedScene")))
         {
-            GD.Print("[EOTR][ART] Waiting for all seven furnished regional interior FBXs.");
+            GD.Print("[EOTR][ART] Waiting for all fifteen walk-in, cave and dungeon FBXs across the five regions.");
             return false;
         }
 
