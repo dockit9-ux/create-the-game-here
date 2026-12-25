@@ -1416,6 +1416,13 @@ public partial class TestRunner : Node
                 World.ActorSceneCatalog.NpcScenePath(npcId), npcClips),
                 "original_npc_rig_skin_and_dialogue_clips_" + npcId.Replace('.', '_'));
         }
+        foreach (string merchantId in World.RegionPopulationCatalog.AllMerchantIds)
+        {
+            Check(await TestOriginalRiggedActorScene(
+                World.ActorSceneCatalog.MerchantScenePath(merchantId),
+                ["Idle", "Walk", "Talk", "Trade", "Present_Goods", "Restock"]),
+                "original_merchant_rig_skin_and_shop_clips_" + merchantId.Replace('.', '_'));
+        }
         Check(GameCatalog.NpcById.Keys.All(World.NpcDialogueController.HasOriginalNpcPortrait),
             "every_dialogue_character_has_an_original_rigged_3d_portrait_scene");
 
@@ -5542,6 +5549,41 @@ public partial class TestRunner : Node
             visual.Play("Idle", restart: true) &&
             visual.CurrentClip == "Idle";
 
+        bool facialPerformanceAccepted = false;
+        if (valid)
+        {
+            Skeleton3D? faceSkeleton = FindDescendants<Skeleton3D>(visual).FirstOrDefault();
+            int jawIndex = faceSkeleton?.FindBone("Jaw") ?? -1;
+            int browIndex = faceSkeleton?.FindBone("Brow_L") ?? -1;
+            if (faceSkeleton is not null && jawIndex >= 0 && browIndex >= 0)
+            {
+                Quaternion jawRest = faceSkeleton.GetBonePoseRotation(jawIndex);
+                Quaternion browRest = faceSkeleton.GetBonePoseRotation(browIndex);
+                bool cueAccepted = visual.SetFacialExpression("Facial_Surprise", 1.25f);
+                visual.SetTalking(true);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+                Quaternion jawTalking = faceSkeleton.GetBonePoseRotation(jawIndex);
+                Quaternion browEmoted = faceSkeleton.GetBonePoseRotation(browIndex);
+                bool jawMoved = !jawTalking.IsEqualApprox(jawRest);
+                bool browMoved = !browEmoted.IsEqualApprox(browRest);
+
+                visual.SetTalking(false);
+                visual.ClearFacialExpression();
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                Quaternion jawReturned = faceSkeleton.GetBonePoseRotation(jawIndex);
+                Quaternion browReturned = faceSkeleton.GetBonePoseRotation(browIndex);
+                bool faceRestored = jawReturned.IsEqualApprox(jawRest) &&
+                    browReturned.IsEqualApprox(browRest);
+                facialPerformanceAccepted = cueAccepted && jawMoved && browMoved && faceRestored;
+                GD.Print($"[EOTR][ACTOR_FACE_PERFORMANCE] {resourcePath}: " +
+                    $"cue={cueAccepted}; jawTalk={jawMoved}; browEmotion={browMoved}; " +
+                    $"restored={faceRestored}.");
+            }
+        }
+
+        valid &= facialPerformanceAccepted;
         if (!valid)
         {
             GD.PushError($"Original actor runtime acceptance failed: {resourcePath}; " +
