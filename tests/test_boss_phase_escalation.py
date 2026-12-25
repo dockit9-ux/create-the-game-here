@@ -63,13 +63,20 @@ class BossPhaseEscalationTests(unittest.TestCase):
         self.assertIn("boss_phase_transition_vfx_nodes_are_released", self.runner)
         self.assertIn("transitionsCleaned", self.runner)
 
-    def test_headless_test_runner_has_time_to_finish_async_vfx_cleanup_checks(self):
+    def test_headless_test_runner_finishes_async_cleanup_without_forced_native_wrapper_gc(self):
         workflow = read(".github/workflows/godot-source-validation.yml")
         self.assertIn("--import --quit-after 600", workflow)
         self.assertIn("res://scenes/test_runner.tscn --quit-after 1200", workflow)
         self.assertIn("tree.Quit(_failed == 0 ? 0 : 1)", self.runner)
         self.assertIn("FinishTestRunnerAfterCleanup", self.runner)
-        self.assertIn("global::System.GC.WaitForPendingFinalizers()", self.runner)
+        cleanup = self.runner[
+            self.runner.index("private async void FinishTestRunnerAfterCleanup"):
+            self.runner.index("private async Task<bool> TestWorkerThreadSaveRoundTrip")
+        ]
+        self.assertGreaterEqual(cleanup.count("SceneTree.SignalName.ProcessFrame"), 3)
+        self.assertIn("SceneTree.SignalName.PhysicsFrame", cleanup)
+        self.assertNotIn("global::System.GC.Collect()", cleanup)
+        self.assertNotIn("global::System.GC.WaitForPendingFinalizers()", cleanup)
 
 
 if __name__ == "__main__":
