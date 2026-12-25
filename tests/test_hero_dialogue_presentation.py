@@ -84,6 +84,20 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("ProcessModeEnum.Always", self.driver)
         self.assertIn("new Vector3(.27f, 1.16f, -.12f)", self.player)
 
+    def test_branching_npc_dialogue_uses_emotional_face_clips_and_returns_to_talk(self):
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        dialogue = self.dialogue
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn('string Emotion = "neutral"', catalog)
+        self.assertIn('"concerned"', catalog)
+        self.assertIn('"surprised"', catalog)
+        self.assertIn("ResolveDialogueEmotionClip", dialogue)
+        self.assertIn('visual.AnimationPlayer.AnimationFinished += OnActorAnimationFinished', dialogue)
+        self.assertIn('emotion: line.Emotion', dialogue)
+        self.assertIn('emotion: node.Line.Emotion', dialogue)
+        self.assertIn('Play("Talk", restart: true)', dialogue)
+        self.assertIn("branching_npc_dialogue_uses_authored_facial_emotions_and_returns_to_live_talk", runner)
+
     def test_runtime_acceptance_drives_both_hand_ik_chains_and_clears_targets(self):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         driver = read("godot/Scripts/Actors/HeroAnimationDriver.cs")
@@ -147,8 +161,11 @@ class HeroDialoguePresentationTests(unittest.TestCase):
             if item["godot_path"].startswith("godot/art/characters/EOTR_Hero_")
         ]
         self.assertEqual(len(heroes), 4)
-        self.assertEqual(transfer["byte_identical_count"], 49)
-        self.assertEqual(transfer["regenerated_derivative_count"], 8)
+        actor_manifest_path = ROOT / "godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json"
+        expected_identical = 16 if actor_manifest_path.is_file() else 49
+        expected_regenerated = 41 if actor_manifest_path.is_file() else 8
+        self.assertEqual(transfer["byte_identical_count"], expected_identical)
+        self.assertEqual(transfer["regenerated_derivative_count"], expected_regenerated)
         for hero in heroes:
             self.assertEqual(hero["transfer_mode"], "regenerated_godot_derivative")
             self.assertGreater(hero["godot_bytes"], hero["bytes"])
