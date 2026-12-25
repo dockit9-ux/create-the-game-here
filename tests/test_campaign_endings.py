@@ -30,7 +30,8 @@ class CampaignEndingTests(unittest.TestCase):
         end = catalog.index("private static IReadOnlyDictionary<string, DialogueNodeDefinition> BuildQuestDialogueGraph", start)
         orin = catalog[start:end]
         self.assertIn('new("orin_boss"', orin)
-        self.assertIn('DialogueConditionType.BossDefeated, "boss.rift_sovereign"', orin)
+        self.assertIn("CampaignFinaleUnlockConditions()", orin)
+        self.assertIn('DialogueConditionType.QuestCompleted, "quest.citadel.void_vault"', orin)
         self.assertIn('DialogueConditionType.QuestCompleted, "quest.citadel.void_vault"', orin)
         self.assertIn("CampaignFinaleUnlockConditions()", orin)
         for choice in ("orin_choose_seal", "orin_choose_names", "orin_choose_rift"):

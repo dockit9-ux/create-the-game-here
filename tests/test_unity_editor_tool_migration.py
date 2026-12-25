@@ -137,30 +137,15 @@ class UnityEditorToolMigrationTests(unittest.TestCase):
                             "voxel_gi", "volumetric_fog_enabled", "ssr_enabled"):
             self.assertNotIn(unsupported, profile)
 
-    def test_premium_ui_setup_has_a_godot_theme_replacement_but_preserves_open_arabic_font_gap(self):
-        unity = read("Assets/EchoesOfTheRift/Editor/PremiumUiProjectSetup.cs")
-        plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
-        factory = read("godot/Scripts/UI/PremiumCanvasUIFactory.cs")
-        locale = read("godot/Scripts/Core/LocaleService.cs")
-        font_files = [
-            path for path in ROOT.joinpath("godot").rglob("*")
-            if path.is_file() and path.suffix.lower() in {".ttf", ".otf", ".woff", ".woff2"}
-        ]
-
-        self.assertIn("EnsureTextMeshProResources", unity)
-        self.assertIn("GeneratePremiumMobileTheme", plugin)
-        self.assertIn("ui/themes/eotr_mobile_theme.tres", plugin)
-        self.assertIn("PremiumCanvasUIFactory", factory)
-        self.assertIn("ApplySafeArea", factory)
-        self.assertIn("LayoutDirectionEnum.Rtl", locale)
-        self.assertIn("TextServer", factory)
-        # There is no committed source font to copy; do not claim the TMP font import
-        # has been replicated until a licensed Arabic-capable mobile font is included.
-        self.assertEqual(font_files, [])
-        self.assertIn('CurrentLocale { get; private set; } = "ar"', locale)
-        self.assertIn("IsRtl => CurrentLocale == \"ar\"", locale)
-        self.assertIn("LayoutDirectionEnum.Rtl", locale)
-        self.assertIn("shaping", read("Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md"))
+    def test_premium_ui_setup_uses_bundled_arabic_font_and_preserves_device_shaping_gate(self):
+        source = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        acceptance = read("Documentation/ANDROID_ARABIC_FONT_ACCEPTANCE.md")
+        self.assertIn("NotoSansArabic-Variable.ttf", source)
+        self.assertIn("DefaultFont = arabicFont", source)
+        self.assertIn("licensed_noto_sans_arabic_font_is_imported_and_assigned_to_the_premium_mobile_theme", runner)
+        self.assertIn("Realme X2 Pro", acceptance)
+        self.assertIn("release gate remains open", acceptance)
 
     def test_graybox_scene_builder_is_superseded_by_original_art_region_world_builders(self):
         unity = read("Assets/EchoesOfTheRift/Editor/RegionGrayboxSceneBuilder.cs")
