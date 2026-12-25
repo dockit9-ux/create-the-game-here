@@ -122,6 +122,37 @@ public partial class OriginalActorVisual : Node3D
     public bool HasClip(string canonicalName) =>
         _clips.ContainsKey(canonicalName);
 
+    public bool HasAnimatedBoneTrack(string canonicalClipName, string boneName)
+    {
+        if (_animationPlayer is null ||
+            !_clips.TryGetValue(canonicalClipName, out StringName importedName))
+            return false;
+
+        Animation animation = _animationPlayer.GetAnimation(importedName);
+        for (int track = 0; track < animation.GetTrackCount(); track++)
+        {
+            if (animation.TrackGetKeyCount(track) <= 0)
+                continue;
+
+            string[] pathSegments = animation.TrackGetPath(track)
+                .ToString()
+                .Split(':', StringSplitOptions.RemoveEmptyEntries);
+
+            foreach (string rawSegment in pathSegments)
+            {
+                string segment = rawSegment.Trim();
+                int slash = segment.LastIndexOf('/');
+                int pipe = segment.LastIndexOf('|');
+                int separator = Math.Max(slash, pipe);
+                string leaf = separator >= 0 ? segment[(separator + 1)..] : segment;
+                if (string.Equals(leaf, boneName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     public bool Play(string canonicalName, bool restart = false, float speed = 1f)
     {
         if (_animationPlayer is null ||
