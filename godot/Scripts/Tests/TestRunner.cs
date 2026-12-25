@@ -1560,11 +1560,11 @@ public partial class TestRunner : Node
                 "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
 
-            // Stop every imported AnimationPlayer while the skeletons are still
-            // inside the SceneTree. QueueFree then lets Godot run orderly exit
-            // notifications before the next region is composed.
+            // Clear every imported AnimationPlayer's cached node paths while the
+            // skeletons are still attached. The _ExitTree override remains an
+            // idempotent fallback for runtime region unloads outside this test.
             foreach (Actors.OriginalActorVisual visual in FindDescendants<Actors.OriginalActorVisual>(populationHost))
-                visual.Stop();
+                visual.ReleaseForSceneTeardown();
             populationHost.QueueFree();
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
@@ -4945,9 +4945,9 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        // Stop clip writers before queuing the imported rig for orderly _ExitTree
-        // cleanup, where OriginalActorVisual clears animation path caches.
-        visual.Stop();
+        // Release animation path caches while every rig node is still inside
+        // the SceneTree; _ExitTree remains safe to call again during deletion.
+        visual.ReleaseForSceneTeardown();
         host.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;
