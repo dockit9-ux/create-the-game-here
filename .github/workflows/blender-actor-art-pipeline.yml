@@ -1,0 +1,210 @@
+name: Blender Rigged Enemy Boss and Settlement Actor Detail Pipeline
+
+on:
+  push:
+    branches:
+      - feature/aaa-hero-actor-detail-pass
+    paths:
+      - "Tools/Blender/generate_actor_expansions.py"
+      - ".github/workflows/blender-actor-art-pipeline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eotr-actor-art-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  regenerate-actors:
+    name: Regenerate 33 additive rigged actors and Godot FBX derivatives
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout current art branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Verify immutable original Blender source masters
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Tools/Blender/Generated/Source/EOTR_Art_Source.blend
+          test -s Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+
+          paths = [
+              Path("Tools/Blender/Generated/Source/EOTR_Art_Source.blend"),
+              Path("Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend"),
+          ]
+          for path in paths:
+              print(f"PROTECTED_SOURCE {path} {hashlib.sha256(path.read_bytes()).hexdigest()}")
+          PY
+
+      - name: Snapshot original Blender and Unity art hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            sha256sum Tools/Blender/Generated/Source/EOTR_Art_Source.blend
+            sha256sum Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
+            find Assets/EchoesOfTheRift/Art/Generated -type f \\
+              \\( -name '*.blend' -o -name '*.fbx' -o -name '*.json' \\) \\
+              ! -path '*/Actors/*' -print0 | sort -z | xargs -0 -r sha256sum
+          } > "$RUNNER_TEMP/protected-original-art.sha256"
+
+      - name: Install Blender 5.2.5 LTS and verify official checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="5.2.5"
+          WORK="$RUNNER_TEMP/eotr-actor-blender"
+          ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
+          mkdir -p "$WORK"
+          DOWNLOADED=false
+          for BASE in \\
+            "https://mirror.blender.org/release/Blender5.2" \\
+            "https://download.blender.org/release/Blender5.2"; do
+            rm -f "$WORK/$ARCHIVE" "$WORK/blender-$VERSION.sha256"
+            if curl --fail --location --retry 2 --retry-delay 2 \\
+                 "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE" && \\
+               curl --fail --location --retry 2 --retry-delay 2 \\
+                 "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"; then
+              DOWNLOADED=true
+              break
+            fi
+          done
+          if [ "$DOWNLOADED" != "true" ]; then
+            echo "Unable to download and checksum official Blender 5.2.5."
+            exit 1
+          fi
+          grep -F "$ARCHIVE" "$WORK/blender-$VERSION.sha256" | head -n 1 > "$WORK/selected.sha256"
+          test -s "$WORK/selected.sha256"
+          (cd "$WORK" && sha256sum --check selected.sha256)
+          tar -xf "$WORK/$ARCHIVE" -C "$WORK"
+          BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
+          test -x "$BLENDER_BIN"
+          "$BLENDER_BIN" --version | head -n 1 | grep -F "Blender $VERSION"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+
+      - name: Generate original-rig enemy boss NPC and merchant detail pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile Tools/Blender/generate_actor_expansions.py
+          "$BLENDER_BIN" --background \\
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \\
+            --python-exit-code 1 \\
+            --python Tools/Blender/generate_actor_expansions.py -- \\
+            --output-dir Assets/EchoesOfTheRift/Art/Generated/Actors \\
+            --source-dir Tools/Blender/Generated/Source
+
+      - name: Validate 33 rigged actor exports and original animation libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("Assets/EchoesOfTheRift/Art/Generated/Actors")
+          manifest_path = root / "EOTR_Actor_Expansion_Manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert manifest["blender_version"].startswith("5.2.5")
+          actors = manifest["actors"]
+          assert len(actors) == 33, len(actors)
+          expected = {"enemy": 10, "boss": 5, "npc": 13, "merchant": 5}
+          assert manifest["counts"] == {
+              "enemies": 10, "bosses": 5, "npcs": 13, "merchants": 5
+          }
+          counts = {family: sum(actor["family"] == family for actor in actors)
+                    for family in expected}
+          assert counts == expected, counts
+
+          for actor in actors:
+              output = root / actor["path"]
+              assert output.is_file() and output.stat().st_size > 4096, output
+              assert hashlib.sha256(output.read_bytes()).hexdigest() == actor["sha256"], output
+              assert actor["vertices"] >= 700, actor
+              assert actor["triangles"] >= 1000, actor
+              assert actor["bones"] >= 20, actor
+              clips = set(actor["clips"])
+              assert {"Idle", "Walk", "Run", "HitReact", "Victory", "Defeat"} <= clips, actor
+              if actor["family"] in ("npc", "merchant"):
+                  assert {"Talk", "Work"} <= clips, actor
+              if actor["family"] == "merchant":
+                  assert {"Trade", "Present_Goods", "Restock"} <= clips, actor
+              if actor["family"] == "boss":
+                  assert {"Boss_Sweep", "Boss_Shockwave", "Boss_RiftProjectile"} <= clips, actor
+
+          source_blend = Path(manifest["source_blend"]["path"])
+          assert source_blend.is_file() and source_blend.stat().st_size > 4096, source_blend
+          assert hashlib.sha256(source_blend.read_bytes()).hexdigest() == manifest["source_blend"]["sha256"]
+          print("EOTR_RIGGED_ACTOR_DETAIL_PASS_OK=33")
+          print("Families:", counts)
+          PY
+
+      - name: Copy only additive rigged actors into Godot art folders
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import shutil
+          from pathlib import Path
+
+          source_root = Path("Assets/EchoesOfTheRift/Art/Generated/Actors")
+          manifest = json.loads((source_root / "EOTR_Actor_Expansion_Manifest.json").read_text())
+          folders = {
+              "enemy": "enemies",
+              "boss": "bosses",
+              "npc": "npcs",
+              "merchant": "merchants",
+          }
+          for actor in manifest["actors"]:
+              source = source_root / actor["path"]
+              destination = Path("godot/art") / folders[actor["family"]] / source.name
+              destination.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, destination)
+
+          print("Copied 33 additive rigged FBX actors into Godot without touching Unity or hero master assets.")
+          PY
+
+      - name: Run repository source and regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_repo.py
+          python3 -m unittest discover -s tests -v
+
+      - name: Verify protected Unity and Blender master assets remain byte-identical
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check "$RUNNER_TEMP/protected-original-art.sha256"
+          git diff --exit-code -- Tools/Blender/Generated/Source/EOTR_Art_Source.blend \\
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
+
+      - name: Commit only additive actor FBX and derived Blender outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/EchoesOfTheRift/Art/Generated/Actors \\
+            Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend \\
+            godot/art/enemies godot/art/bosses godot/art/npcs godot/art/merchants
+          if git diff --cached --quiet; then
+            echo "Actor FBX derivatives already match the generated detail pass."
+            exit 0
+          fi
+          git commit -m "art: regenerate 33 rigged enemy boss and settlement actors with detail pass"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
