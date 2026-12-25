@@ -82,6 +82,31 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("Mathf.DegToRad(safeEuler.Z)", source)
         self.assertIn("Quaternion.FromEuler(safeEulerRadians)", source)
 
+    def test_four_expanded_regions_export_detailed_interior_architecture_and_furnished_huts(self):
+        source = read("godot/art/source/generate_region_expansions.py")
+        required_interior_assets = (
+            "AshenForge_Interior_Floor",
+            "AshenForge_Interior_FurnaceBase",
+            "AshenForge_Interior_WorkbenchTop_",
+            "Frostveil_Sanctuary_Floor",
+            "Frostveil_Sanctuary_ScriptureShelf_",
+            "Frostveil_Sanctuary_ArchiveVolume_",
+            "MireHut_Interior_BedBase_",
+            "MireHut_Interior_StorageChest_",
+            "MireHut_Interior_LanternBody_",
+            "HollowKeep_Interior_Floor",
+            "HollowKeep_Interior_ThroneSeat",
+            "HollowKeep_Interior_ArchiveShelf_",
+        )
+        for asset in required_interior_assets:
+            self.assertIn(asset, source)
+        self.assertIn("hut_sites = (", source)
+        self.assertIn("(33.2, -29)", source)
+        self.assertIn("(36, -43)", source)
+        self.assertIn("EOTR_DrownedMire_TerrainCollision", source)
+        self.assertIn("join_region_meshes(collection,objects", source)
+        self.assertIn("export_fbx(filepath,lod_obj)", source)
+
     def test_region_catalogue_keeps_all_five_regions(self):
         catalogue = read("Assets/EchoesOfTheRift/Editor/GameDataBootstrapper.cs")
         for region in ("VerdantReach", "EmberScar", "Frostveil", "DrownedMire", "HollowCitadel"):
