@@ -266,6 +266,48 @@ jobs:
               f"{len(pbr_lines)} tileable ASTC material-family sets across all five biomes."
           )
           PY
+      - name: Configure static environment FBXs for LightmapGI UV2 baking
+        if: steps.region-art.outputs.ready == 'true'
+        run: python3 godot/tools/configure_lightmap_imports.py --project-root godot
+
+      - name: Reimport static environment assets with generated UV2 atlases
+        if: steps.region-art.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set +e
+          "$GODOT_BIN" --headless --editor --path godot --import --quit-after 600 2>&1 | tee "$RUNNER_TEMP/godot-lightmap-import.log"
+          GODOT_IMPORT_EXIT=${PIPESTATUS[0]}
+          set -e
+
+          python3 - "$RUNNER_TEMP/godot-lightmap-import.log" "$GODOT_IMPORT_EXIT" <<'PY'
+          import sys
+          from pathlib import Path
+
+          log = Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          exit_code = int(sys.argv[2])
+          errors = [line for line in log if "ERROR:" in line]
+          allowed = {
+              'ERROR: EditorSettings not instantiated yet when getting setting "export/android/android_sdk_path".',
+              'ERROR: EditorSettings not instantiated yet when getting setting "export/android/shutdown_adb_on_exit".',
+          }
+          unexpected = [line for line in errors if line not in allowed]
+          duplicates = [message for message in allowed if errors.count(message) > 1]
+          if unexpected or duplicates:
+              raise SystemExit(
+                  f"Lightmap FBX reimport emitted unexpected errors or duplicate diagnostics: "
+                  f"unexpected={unexpected}, duplicates={duplicates}, all={errors}"
+              )
+          if exit_code != 0 and not errors:
+              raise SystemExit(
+                  f"Lightmap FBX reimport exited {exit_code} without an isolated known EditorSettings diagnostic."
+              )
+          print("Godot completed the static-lightmap FBX reimport.")
+          PY
+
+      - name: Verify LightmapGI import settings are retained after reimport
+        if: steps.region-art.outputs.ready == 'true'
+        run: python3 godot/tools/configure_lightmap_imports.py --project-root godot --check
+
       - name: Run Godot C# gameplay and save smoke tests (no APK)
         if: steps.region-art.outputs.ready == 'true'
         shell: bash
