@@ -30,6 +30,15 @@ public partial class TestRunner : Node
         Check(await TestRegionalWorldActivityComposition(),
             "regional_world_activities_compose_into_all_five_biomes_with_weather_gated_village_events");
 
+        Check(
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(5f) == AmbientRoutinePhase.Night &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(6f) == AmbientRoutinePhase.Morning &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(9f) == AmbientRoutinePhase.Work &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(17f) == AmbientRoutinePhase.Evening &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(20f) == AmbientRoutinePhase.Night &&
+            AmbientVillagerWanderBehaviour.ResolvePhaseForHour(24f) == AmbientRoutinePhase.Night,
+            "village_npc_daily_schedule_switches_at_morning_work_evening_and_night_boundaries");
+
         bool regionalActivitiesValid = RegionalActivityCatalog.Validate(out string[] activityIssues);
         Check(regionalActivitiesValid && RegionalActivityCatalog.Total >= 19 &&
             GameCatalog.Regions.All(region =>
@@ -960,8 +969,20 @@ public partial class TestRunner : Node
                 spawnedShopkeepers.All(actor => actor.HasOriginalActorVisual);
             bool everyMerchantHasShopAnimations = spawnedShopkeepers.All(
                 actor => actor.HasCompleteShopAnimationLibrary);
+            bool everyNpcHasDailySchedule = spawnedNpcs.All(actor =>
+            {
+                AmbientVillagerWanderBehaviour[] routines =
+                    FindDescendants<AmbientVillagerWanderBehaviour>(actor).ToArray();
+                return routines.Length == 1 &&
+                    routines[0].HasCompleteDailySchedule &&
+                    actor.HasAmbientWorkAnimation;
+            });
+            bool everyMerchantHasDailyActivityClip = spawnedShopkeepers.All(
+                actor => actor.AmbientRoutineClip == "Idle" &&
+                    actor.HasActiveAmbientRoutineClip);
 
-            Check(populationMatches && everyActorUsesOriginalRig && everyMerchantHasShopAnimations,
+            Check(populationMatches && everyActorUsesOriginalRig && everyMerchantHasShopAnimations &&
+                everyNpcHasDailySchedule && everyMerchantHasDailyActivityClip,
                 "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
             populationHost.Free();
