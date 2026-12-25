@@ -1260,7 +1260,14 @@ public partial class TestRunner : Node
                 everyNpcHasDailySchedule && everyMerchantHasDailyActivityClip,
                 "live_region_population_spawns_rigged_enemy_boss_npc_and_shopkeeper_actors_" + region.Id +
                 (string.IsNullOrWhiteSpace(populationFailure) ? "" : "_failure_" + populationFailure.Replace(' ', '_')));
-            populationHost.Free();
+
+            // Stop every imported AnimationPlayer while the skeletons are still
+            // inside the SceneTree. QueueFree then lets Godot run orderly exit
+            // notifications before the next region is composed.
+            foreach (Actors.OriginalActorVisual visual in FindDescendants<Actors.OriginalActorVisual>(populationHost))
+                visual.Stop();
+            populationHost.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
         string[] enemyClips =
@@ -1282,19 +1289,19 @@ public partial class TestRunner : Node
 
         foreach (string enemyId in GameCatalog.Enemies.Keys.OrderBy(value => value, StringComparer.Ordinal))
         {
-            Check(TestOriginalRiggedActorScene(
+            Check(await TestOriginalRiggedActorScene(
                 World.ActorSceneCatalog.EnemyScenePath(enemyId), enemyClips),
                 "original_enemy_rig_skin_and_combat_clips_" + enemyId);
         }
         foreach (BossDefinition bossDefinition in GameCatalog.Bosses)
         {
-            Check(TestOriginalRiggedActorScene(
+            Check(await TestOriginalRiggedActorScene(
                 World.ActorSceneCatalog.BossScenePath(bossDefinition.Id), bossClips),
                 "original_boss_rig_skin_and_signature_clips_" + bossDefinition.Id.Replace('.', '_'));
         }
         foreach (string npcId in GameCatalog.NpcById.Keys.OrderBy(value => value, StringComparer.Ordinal))
         {
-            Check(TestOriginalRiggedActorScene(
+            Check(await TestOriginalRiggedActorScene(
                 World.ActorSceneCatalog.NpcScenePath(npcId), npcClips),
                 "original_npc_rig_skin_and_dialogue_clips_" + npcId.Replace('.', '_'));
         }
@@ -4564,7 +4571,9 @@ public partial class TestRunner : Node
         return requestWasRaised && saveStateWasNotMutated;
     }
 
-    private bool TestOriginalRiggedActorScene(string resourcePath, IReadOnlyList<string> requiredClips)
+    private async Task<bool> TestOriginalRiggedActorScene(
+        string resourcePath,
+        IReadOnlyList<string> requiredClips)
     {
         var host = new Node3D { Name = "OriginalActorRuntimeAcceptanceHost" };
         AddChild(host);
@@ -4594,7 +4603,12 @@ public partial class TestRunner : Node
                 $"clips={visual.AnimationCount}; missing=[{string.Join(", ", requiredClips.Where(name => !visual.HasClip(name)))}].");
         }
 
-        host.Free();
+        // Stop animation tracks before the imported skeleton leaves the tree.
+        // QueueFree plus a process frame prevents AnimationPlayer from resolving
+        // node paths after the imported rig has already been detached.
+        visual.Stop();
+        host.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;
     }
 

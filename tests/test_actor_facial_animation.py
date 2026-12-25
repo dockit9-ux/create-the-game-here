@@ -100,6 +100,14 @@ class ActorFacialAnimationTests(unittest.TestCase):
         self.assertIn("GodotObject.IsInstanceValid(_actorAnimationPlayer)", dialogue)
         self.assertIn("_actorAnimationPlayer = null;", dialogue)
 
+    def test_runtime_actor_acceptance_stops_animation_before_queued_scene_teardown(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("foreach (Actors.OriginalActorVisual visual in FindDescendants<Actors.OriginalActorVisual>(populationHost))", runner)
+        self.assertIn("visual.Stop();\n            populationHost.QueueFree();", runner)
+        self.assertIn("private async Task<bool> TestOriginalRiggedActorScene(", runner)
+        self.assertIn("visual.Stop();\n        host.QueueFree();", runner)
+        self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame)", runner)
+
     def test_all_33_actors_receive_weighted_surface_finish_and_profession_gear(self):
         source = self.source
         self.assertIn("def add_actor_surface_detail_layer(", source)
