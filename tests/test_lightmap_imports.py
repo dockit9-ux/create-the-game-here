@@ -84,6 +84,9 @@ class LightmapImportProfileTests(unittest.TestCase):
         collision_configuration = art_pipeline.index("ConfigureCollisionOnlyMeshes(root)")
         scene_pack = art_pipeline.index("packed.Pack(root)", collision_configuration)
         self.assertLess(collision_configuration, scene_pack)
+        self.assertIn("hiddenEmbeddedCollisionSourceCount++", runner)
+        self.assertIn("if (hasCollisionMetadata)", runner)
+        self.assertIn("taggedCollisionMeshCount > 0", runner)
         self.assertIn("collisionLightBakeErrors == 0", runner)
         self.assertIn("visibleCollisionMeshErrors == 0", runner)
 
