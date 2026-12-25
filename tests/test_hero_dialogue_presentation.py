@@ -179,7 +179,8 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn('"مستحيل"', dialogue)
         self.assertIn("visual.SetTalking(true)", dialogue)
         self.assertIn("visual.SetFacialExpression(expression, 1.08f)", dialogue)
-        self.assertIn('visual.Play("Talk", restart: true)', dialogue)
+        self.assertIn('_actorVisual?.Play("Talk", restart: true)', dialogue)
+        self.assertIn('_portraitVisual.Play("Talk", restart: true)', dialogue)
 
     def test_ambient_npc_and_merchant_talk_routines_animate_their_original_faces(self):
         npc = self.dialogue
