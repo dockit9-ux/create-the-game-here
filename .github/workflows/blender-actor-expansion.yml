@@ -256,6 +256,80 @@ jobs:
           print("Validated 33 original rigged actors with facial dialogue and expression clips.")
           PY
 
+      - name: Record regenerated actor FBXs as verified Godot derivatives
+        if: steps.existing_actors.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import subprocess
+          from pathlib import Path
+
+          actor_manifest_path = Path("godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json")
+          transfer_manifest_path = Path("godot/metadata/GODOT_ASSET_TRANSFER.json")
+          actor_manifest = json.loads(actor_manifest_path.read_text(encoding="utf-8"))
+          transfer_manifest = json.loads(transfer_manifest_path.read_text(encoding="utf-8"))
+          transfer = transfer_manifest["verified_binary_assets"]["fbx"]
+          entries = transfer["assets"]
+          by_destination = {entry["godot_path"]: entry for entry in entries}
+          regenerated = set()
+
+          for actor in actor_manifest["actors"]:
+              godot_path = "godot/art/" + actor["path"].replace("\\", "/")
+              path = Path(godot_path)
+              if not path.is_file():
+                  raise SystemExit(f"Generated actor FBX is missing: {godot_path}")
+              entry = by_destination.get(godot_path)
+              if entry is None:
+                  raise SystemExit(
+                      "Generated actor FBX has no preserved Unity source mapping: " + godot_path)
+              unity_source = Path(entry["unity_path"])
+              if not unity_source.is_file():
+                  raise SystemExit(f"Original Unity FBX is missing: {unity_source}")
+              source_hash = subprocess.run(
+                  ["git", "hash-object", str(unity_source)],
+                  check=True, capture_output=True, text=True).stdout.strip()
+              if source_hash != entry["git_blob_sha1"] or unity_source.stat().st_size != entry["bytes"]:
+                  raise SystemExit(
+                      f"Original Unity FBX changed; refusing to update derivative mapping: {unity_source}")
+
+              derivative_hash = subprocess.run(
+                  ["git", "hash-object", str(path)],
+                  check=True, capture_output=True, text=True).stdout.strip()
+              entry["transfer_mode"] = "regenerated_godot_derivative"
+              entry["godot_bytes"] = path.stat().st_size
+              entry["godot_git_blob_sha1"] = derivative_hash
+              regenerated.add(godot_path)
+
+          transfer["regenerated_derivative_count"] = sum(
+              1 for entry in entries
+              if entry.get("transfer_mode") == "regenerated_godot_derivative")
+          transfer["byte_identical_count"] = sum(
+              1 for entry in entries
+              if entry.get("transfer_mode", "byte_identical") == "byte_identical")
+          if transfer["regenerated_derivative_count"] != 33:
+              raise SystemExit(
+                  f"Expected 33 regenerated actor derivatives, got "
+                  f"{transfer['regenerated_derivative_count']}.")
+          if transfer["byte_identical_count"] != 24:
+              raise SystemExit(
+                  f"Expected 24 untouched byte-identical FBXs, got "
+                  f"{transfer['byte_identical_count']}.")
+          transfer["transfer_policy"] = (
+              "Unity source FBX files remain byte-for-byte preserved. The 33 original "
+              "Godot actor FBX destinations are regenerated Blender derivatives and "
+              "are verified independently by size and git blob hash."
+          )
+          transfer_manifest_path.write_text(
+              json.dumps(transfer_manifest, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8")
+          print(
+              "PASS: 33 Godot actor derivatives rehashed; 57 original Unity FBX sources "
+              "remain protected (24 identical copies, 33 regenerated derivatives).")
+          PY
+
       - name: Prove the hero and world assets remain byte-identical
         shell: bash
         run: |
@@ -300,7 +374,8 @@ jobs:
             godot/art/npcs \
             godot/art/merchants \
             godot/art/source/EOTR_Actor_Expansion_Godot_Source.blend \
-            godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json
+            godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json \
+            godot/metadata/GODOT_ASSET_TRANSFER.json
 
           if git diff --cached --quiet; then
             echo "Actor exports are already current."
