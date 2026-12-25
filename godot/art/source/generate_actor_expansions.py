@@ -312,7 +312,10 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
         width = 0.20
         chest_scale = .88
     if style in ("burrow", "predator"):
-        height = .82
+        # Keep the mesh in the imported 20-bone rig's canonical proportions.
+        # Archetypes retain their own silhouette through chest width, horns,
+        # claws and mantle geometry rather than unscaled vertex-height offsets.
+        height = 1.0
         chest_scale = .86
 
     sphere(parts, collection, name+"_Pelvis", (0,0,.99), (.23*chest_scale,.17,.17), body, "Hips")
