@@ -20,7 +20,8 @@ class DailyNpcLifeSourceContracts(unittest.TestCase):
             "EveningWaypoints",
             "NightWaypoints",
             "HasCompleteDailySchedule",
-            "SetAmbientWorkAnimation(true)",
+            "_npc?.SetAmbientWorkAnimation(working)",
+            "SetWorking(true)",
         ):
             self.assertIn(required, routine)
 
