@@ -1,0 +1,71 @@
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(relative: str) -> str:
+    return (ROOT / relative).read_text(encoding="utf-8")
+
+
+class CampaignEndingTests(unittest.TestCase):
+    def test_three_bilingual_endings_have_unique_persistent_flags_and_epilogues(self):
+        source = read("godot/Scripts/Core/CampaignEndingCatalog.cs")
+        self.assertIn('public const string SealRestoredFlag = "campaign.ending.seal_restored"', source)
+        self.assertIn('public const string NamesFreedFlag = "campaign.ending.names_freed"', source)
+        self.assertIn('public const string RiftBoundFlag = "campaign.ending.rift_bound"', source)
+        self.assertIn('"ending.seal_restored"', source)
+        self.assertIn('"ending.names_freed"', source)
+        self.assertIn('"ending.rift_bound"', source)
+        self.assertIn("TitleArabic", source)
+        self.assertIn("TitleEnglish", source)
+        self.assertIn("EpilogueArabic", source)
+        self.assertIn("EpilogueEnglish", source)
+        self.assertIn("Definitions.Count != 3", source)
+
+    def test_orin_unlocks_three_distinct_final_choices_after_the_last_boss(self):
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        start = catalog.index("private static readonly IReadOnlyDictionary<string, DialogueNodeDefinition> OrinDialogueGraph")
+        end = catalog.index("private static IReadOnlyDictionary<string, DialogueNodeDefinition> BuildQuestDialogueGraph", start)
+        orin = catalog[start:end]
+        self.assertIn('new("orin_boss"', orin)
+        self.assertIn('DialogueConditionType.BossDefeated, "boss.rift_sovereign"', orin)
+        for choice in ("orin_choose_seal", "orin_choose_names", "orin_choose_rift"):
+            self.assertIn(f'new("{choice}"', orin)
+        for outcome_flag in (
+            "CampaignEndingCatalog.SealRestoredFlag",
+            "CampaignEndingCatalog.NamesFreedFlag",
+            "CampaignEndingCatalog.RiftBoundFlag",
+        ):
+            self.assertIn(outcome_flag, orin)
+        self.assertIn('CampaignEndingChoiceConditions("story.orin.shared_record")', orin)
+        self.assertIn('CampaignEndingChoiceConditions("story.orin.forbidden_ledger")', orin)
+
+    def test_each_ending_is_saved_and_the_matching_epilogue_can_be_revisited(self):
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        for node in ("orin_ending_seal", "orin_ending_names", "orin_ending_rift"):
+            self.assertIn(f'new("{node}"', catalog)
+        for method in ("CampaignEndingChoiceConditions", "RecordedCampaignEndingConditions"):
+            self.assertIn(method, catalog)
+        self.assertIn("DialogueConditionType.PersistentFlagNotSet", catalog)
+        self.assertIn("DialogueConditionType.PersistentFlagSet", catalog)
+
+    def test_campaign_journal_shows_the_saved_ending_in_arabic_and_english(self):
+        campaign = read("godot/Scripts/Core/CampaignProgressionCatalog.cs")
+        self.assertIn("CampaignEndingCatalog.Resolve(persistentFlags)", campaign)
+        self.assertIn("ending.TitleArabic", campaign)
+        self.assertIn("ending.TitleEnglish", campaign)
+        self.assertIn("ending.EpilogueArabic", campaign)
+        self.assertIn("ending.EpilogueEnglish", campaign)
+        self.assertIn("Final choice unlocked: speak with Orin", campaign)
+
+    def test_runtime_acceptance_checks_mutually_exclusive_ending_save_flags(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("CampaignEndingCatalog.Validate", runner)
+        self.assertIn("CampaignEndingCatalog.Resolve(conflictingEndingFlags) is null", runner)
+        self.assertIn("campaign_ending_choice_is_persistent_exclusive_and_conflicting_save_flags_fail_closed", runner)
+
+
+if __name__ == "__main__":
+    unittest.main()
