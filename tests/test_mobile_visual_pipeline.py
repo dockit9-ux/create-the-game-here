@@ -319,7 +319,12 @@ class MobileVisualPipelineTests(unittest.TestCase):
         self.assertIn('"cloth" => (.85f, .88f, .01f, .075f)', factory)
         self.assertIn('"skin" or "cloth"', factory)
         self.assertIn('EotrProceduralPbrTextureFactory.Get("verdant_reach", textureFamily, 512)', importer)
-        self.assertIn('isBody ? "skin" : isEnergy ? "crystal" : "metal"', importer)
+        self.assertIn('isCloth = !isBody && !isEnergy', importer)
+        self.assertIn('isCloth ? "cloth" : "metal"', importer)
+        self.assertIn('Mathf.Clamp(standard.Metallic, 0f, .08f)', importer)
+        self.assertIn('Math.Max(standard.Roughness, .72f)', importer)
+        self.assertIn('Get("verdant_reach", textureFamily, 512)', importer)
+        self.assertIn('eotr_character_material_family', importer)
         for channel in ("albedo_texture", "orm_texture", "normal_texture"):
             self.assertIn(f'SetShaderParameter("{channel}"', importer)
         for flag in ("use_albedo_texture", "use_orm_texture", "use_normal_texture"):
@@ -833,7 +838,9 @@ class MobileVisualPipelineTests(unittest.TestCase):
 
         self.assertIn("ApplyOriginalCharacterMaterials(scene)", importer)
         self.assertIn("eotr_character_pbr_mobile.gdshader", importer)
-        self.assertIn('string materialCategory = isBody ? "Body" : isEnergy ? "Energy" : "Armour"', importer)
+        self.assertIn('isCloth ? "Cloth" : "Armour"', importer)
+        self.assertIn('eotr_character_cloth_surfaces', importer)
+        self.assertIn('cloth={clothSurfaces}', importer)
         self.assertIn('$"EOTR_Character_{materialCategory}_{sourceMaterialName}"', importer)
         for source_channel in ("AlbedoTexture", "OrmTexture", "NormalTexture"):
             self.assertIn(source_channel, importer)
