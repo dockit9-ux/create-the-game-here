@@ -22,6 +22,8 @@ class RegionalStoryGateTests(unittest.TestCase):
         self.assertIn("ApplyStoryGateAssetProfile(scene, profile)", importer)
         self.assertIn("ApplyOriginalEnvironmentShaders(", importer)
         self.assertIn("mobilePbrSurfaceCount", importer)
+        self.assertIn("classifyWindFoliage: false", importer)
+        self.assertIn("bool isWindFoliage = classifyWindFoliage &&", importer)
         self.assertIn("eotr_story_gate_original_geometry", importer)
         catalog = read("godot/Scripts/Core/GameCatalog.cs")
         self.assertIn("world.item_acquired.item.vault_seal_key", catalog)

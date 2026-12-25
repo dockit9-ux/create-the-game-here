@@ -512,7 +512,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         };
 
     private static void ApplyOriginalEnvironmentShaders(
-        Node root, bool validateBiomeCoverage = true, int textureResolution = 512)
+        Node root, bool validateBiomeCoverage = true, int textureResolution = 512,
+        bool classifyWindFoliage = true)
     {
         Shader? waterShader = GD.Load<Shader>("res://shaders/eotr_water.gdshader");
         Shader? foliageShader = GD.Load<Shader>("res://shaders/eotr_foliage_wind.gdshader");
@@ -562,12 +563,13 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     identity.Contains("Water", StringComparison.OrdinalIgnoreCase);
                 bool isRiftPortal = identity.Contains("RiftPortal", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("PortalSurface", StringComparison.OrdinalIgnoreCase);
-                bool isWindFoliage = meshLooksLikeFoliage ||
+                bool isWindFoliage = classifyWindFoliage &&
+                    (meshLooksLikeFoliage ||
                     identity.Contains("Deep_Foliage", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Forest_Canopy", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Fern_Green", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Foliage", StringComparison.OrdinalIgnoreCase) ||
-                    identity.Contains("Leaf", StringComparison.OrdinalIgnoreCase);
+                    identity.Contains("Leaf", StringComparison.OrdinalIgnoreCase));
 
                 if (isRiftPortal)
                 {
@@ -946,7 +948,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     private static void ApplyStoryGateAssetProfile(Node root, string profile)
     {
         ApplyOriginalEnvironmentShaders(
-            root, validateBiomeCoverage: false, textureResolution: 512);
+            root, validateBiomeCoverage: false, textureResolution: 512,
+            classifyWindFoliage: false);
 
         MeshInstance3D[] meshes = Descendants<MeshInstance3D>(root)
             .Where(mesh => mesh.Mesh is not null)
