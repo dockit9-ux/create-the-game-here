@@ -5,6 +5,8 @@ The additive AAA region Blender copy is the only input. The protected master
 scene and previously committed hero/region/actor FBXs are never rewritten.
 Each output is a separate visible FBX with a single joined mesh; Godot's
 post-import profile derives a static trimesh collider without hiding geometry.
+The same additive source also authors the Hollow Citadel's static PBR portal
+frame and separately hinged Void Vault seal leaf as production FBX props.
 """
 from __future__ import annotations
 
