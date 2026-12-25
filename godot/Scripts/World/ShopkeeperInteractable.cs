@@ -24,6 +24,10 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
     private uint _streamCollisionMask;
 
     public bool HasOriginalActorVisual => _visual?.IsLoaded == true;
+    public bool HasFacialDialogueAnimations =>
+        _visual is not null &&
+        _visual.HasCompleteFacialPresentation &&
+        _visual.HasClip("Talk");
     public string AmbientRoutineClip => _ambientRoutineClip;
     public bool HasActiveAmbientRoutineClip =>
         _visual is not null && _visual.HasClip(_ambientRoutineClip);
