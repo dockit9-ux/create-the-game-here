@@ -574,6 +574,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
                 lod.Name = $"LOD{index}_Original";
                 ApplyLodRange(lod, ranges[index].begin, ranges[index].end);
+                RemoveEmbeddedTerrainCollisionMeshes(lod);
                 root.AddChild(lod);
                 SetOwnerRecursively(lod, root);
             }
@@ -643,6 +644,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
                 lod.Name = $"LOD{index}_Original";
                 ApplyLodRange(lod, ranges[index].begin, ranges[index].end);
+                RemoveEmbeddedTerrainCollisionMeshes(lod);
                 root.AddChild(lod);
                 SetOwnerRecursively(lod, root);
             }
@@ -715,6 +717,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
                 {
                     chunk.Name = stem;
                     ApplyLodRange(chunk, 0f, 42f);
+                    RemoveEmbeddedTerrainCollisionMeshes(chunk);
                     SetOwnerRecursively(chunk, chunk);
                     string destination = folder + stem + ".tscn";
                     if (!SaveDerivedScene(chunk, destination))
@@ -827,6 +830,33 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
         foreach (Node child in node.GetChildren())
             ApplyLodRange(child, begin, end);
+    }
+
+    private static int RemoveEmbeddedTerrainCollisionMeshes(Node root)
+    {
+        MeshInstance3D[] duplicates = FindDescendants<MeshInstance3D>(root)
+            .Where(mesh => mesh.Mesh is not null &&
+                mesh.Name.ToString().Contains(
+                    "TerrainCollision", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        foreach (MeshInstance3D duplicate in duplicates)
+        {
+            Node? parent = duplicate.GetParent();
+            if (parent is null)
+                continue;
+
+            // LOD FBXs sometimes carry a second hidden terrain-collision mesh.
+            // The separate original TerrainCollision FBX is the authoritative
+            // source of physical trimesh colliders, so keep render LOD scenes
+            // free of duplicated collision geometry and its duplicate bodies.
+            parent.RemoveChild(duplicate);
+            duplicate.Free();
+        }
+
+        if (duplicates.Length > 0)
+            GD.Print($"[EOTR][ART] Removed {duplicates.Length} duplicated TerrainCollision mesh(es) from render LOD '{root.Name}'.");
+        return duplicates.Length;
     }
 
     private static int ConfigureCollisionOnlyMeshes(Node root)
