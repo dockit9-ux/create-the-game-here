@@ -110,7 +110,7 @@ public static class RegionPopulationCatalog
             ["ember_scar"] =
             [
                 new("npc.ember.marek", new(38f, 2.2f, -34f)),
-                new("npc.ember.baran", new(4.8f, .55f, 4.6f))
+                new("npc.ember.baran", new(6f, 2.2f, 3f))
             ],
             ["frostveil"] =
             [
@@ -119,8 +119,8 @@ public static class RegionPopulationCatalog
             ],
             ["drowned_mire"] =
             [
-                new("npc.mire.salim", new(-4.0f, .3f, 3.0f)),
-                new("npc.mire.sada", new(4.5f, .3f, 4.5f))
+                new("npc.mire.salim", new(-40f, 2.2f, 36f)),
+                new("npc.mire.sada", new(8f, 2.2f, 16f))
             ],
             ["hollow_citadel"] =
             [
