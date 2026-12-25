@@ -62,6 +62,20 @@ class ActorFacialAnimationTests(unittest.TestCase):
         self.assertIn('"Jaw"', self.source)
         self.assertIn('eye_bone = "Eye_" + side', self.source)
 
+    def test_boss_phase_transition_attacks_drive_the_boss_face_with_the_body(self):
+        boss = self.source[
+            self.source.index('if family == "boss":'):
+            self.source.index("def create_actor_collection_actor")
+        ]
+        for clip in ("Boss_Shockwave", "Boss_RiftProjectile"):
+            start = boss.index(f'art.add_action(rig, "{clip}"')
+            end = boss.index("])", start) + 2
+            action = boss[start:end]
+            self.assertIn('"Jaw":', action)
+            self.assertIn('"Brow_L":', action)
+            self.assertIn('"Brow_R":', action)
+        self.assertIn('"facial_animation_channels"', self.source)
+
     def test_bosses_receive_a_dedicated_enrage_face_and_attack_performance(self):
         self.assertIn('art.add_action(rig, "Boss_Enrage"', self.source)
         self.assertIn('"Jaw":(15,0,0)', self.source)
