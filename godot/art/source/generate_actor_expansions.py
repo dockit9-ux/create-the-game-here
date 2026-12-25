@@ -493,8 +493,14 @@ def main():
         raise RuntimeError(f"Expected Blender {PINNED_BLENDER}, got {tuple(bpy.app.version)}")
     root=Path.cwd().resolve()
     current=Path(bpy.data.filepath).resolve()
-    if current.name!="EOTR_Region_Expansion_Godot_Source.blend" or not current.is_file():
-        raise RuntimeError("Run this expansion from the region-expanded Blender source, never an empty scene.")
+    accepted_region_sources = {
+        "EOTR_Region_Expansion_Source.blend",
+        "EOTR_Region_Expansion_Godot_Source.blend",
+    }
+    if current.name not in accepted_region_sources or not current.is_file():
+        raise RuntimeError(
+            "Run this expansion from the preserved region-expanded Blender source "
+            "(EOTR_Region_Expansion_Source.blend), never an empty scene.")
     sys.path.insert(0,str((root/"godot/art/source").resolve()))
     global art
     import generate_eotr_assets as art
