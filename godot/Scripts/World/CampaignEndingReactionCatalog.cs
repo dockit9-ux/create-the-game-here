@@ -89,7 +89,7 @@ public static class CampaignEndingReactionCatalog
                 "The water hears the Rift beating inside you. I will keep the boats ready, though I hope we never need them to flee from you.")),
         new("npc.citadel.veyra", "hollow_citadel", "ending.rift_bound",
             new("سأحرس الناجين وأراقب العرش. اخترت أن تحمل الصدع، وعليك أن تثبت كل يوم أن الحماية لن تتحول إلى سيطرة.",
-                "I will guard the survivors and watch the throne. You chose to bear the Rift, and must prove each day that protection will not become control."))
+                "I will guard the survivors and watch the throne. You chose to bear the Rift, and must prove each day that protection will not become control.")),
 
         // Additional Verdant Reach residents.
         new("npc.rami", "verdant_reach", "ending.seal_restored",
