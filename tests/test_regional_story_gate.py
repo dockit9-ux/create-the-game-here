@@ -27,8 +27,9 @@ class RegionalStoryGateTests(unittest.TestCase):
         workflow = read(".github/workflows/blender-region-expansion.yml")
         for token in (
             "build_void_vault_gate_art",
-            "EOTR_HollowCitadel_AAA_VoidVaultGateFrame.fbx",
-            "EOTR_HollowCitadel_AAA_VoidVaultGateLeaf.fbx",
+            '"VoidVaultGateFrame"',
+            '"VoidVaultGateLeaf"',
+            'file_name = f"EOTR_HollowCitadel_AAA_{asset_id}.fbx"',
             '"origin": "left_hinge"',
             '"story_gate_assets": gate_records',
             "eotr_story_gate_original_geometry",
