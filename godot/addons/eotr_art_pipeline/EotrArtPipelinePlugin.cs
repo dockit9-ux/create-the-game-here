@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.World;
 using GodotFileAccess = global::Godot.FileAccess;
 
 namespace EchoesOfTheRift.Editor;
