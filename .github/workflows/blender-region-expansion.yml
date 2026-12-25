@@ -6,6 +6,7 @@ on:
       - feature/full-source-parity-no-apk
       - feature/aaa-animation-tree-and-four-tier-mobile-quality
       - feature/aaa-main-campaign-five-region-arc
+      - feature/aaa-interiors-five-region-production
     paths:
       - "Tools/Blender/generate_region_expansions.py"
       - "Tools/Blender/generate_aaa_region_expansions.py"
@@ -23,7 +24,7 @@ concurrency:
 
 jobs:
   expand-original-regions:
-    name: Generate four additive region kits while preserving original character assets
+    name: Generate five-region environments, Willowhaven and fifteen furnished interiors
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -162,7 +163,7 @@ jobs:
           test -s godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx
           test -s godot/art/source/EOTR_WillowhavenElderHall_Manifest.json
 
-      - name: Generate seven furnished walk-in regional interiors from the additive Blender source
+      - name: Generate fifteen furnished walk-in interiors, caves and story dungeons
         shell: bash
         run: |
           set -euo pipefail
@@ -227,7 +228,7 @@ jobs:
           print("Validated fifteen five-region interior/cave/dungeon FBXs, per-region counts, geometry/material minimums and immutable source hashes.")
           PY
 
-      - name: Copy regional interior FBXs and editable Blender source into Godot
+      - name: Copy all regional interior, cave and dungeon FBXs and editable Blender source into Godot
         shell: bash
         run: |
           set -euo pipefail
