@@ -493,3 +493,19 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 - The first attempt's two new source-test name assertions were stale; they were corrected before the successful Blender run. The successful run used the corrected assertions and its repository regression suite passed.
 - **Godot import acceptance for these newly committed actor FBXs is still pending.** The successful previous Godot run [#51844352578](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51844352578) preceded the actor FBX commit, so it does not prove these new enemy/boss models were imported or tested in-engine. A fresh Godot import/play/save validation is required.
 - No APK was built. This is source-generation and asset-integrity acceptance, not final visual approval or physical Android acceptance. The outstanding LightmapGIData bake/review, zero-leak shutdown (1,494 resources still in use), original audio/music/VFX, full campaign playthrough, Arabic hardware shaping, Realme X2 Pro FPS/thermal/battery tests and Android packaging remain release blockers. `GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`.
+
+## Latest verified Godot import/runtime acceptance — all 33 expanded actors (2026-12-25)
+
+- Active production branch: `feature/aaa-interiors-five-region-production`; validated actor asset commit: `2fa94a6d487cebd9778c056991357237e38fe01c`. The subsequent acceptance-record commit is separate; neither is merged into `main`.
+- Repository Quality Gate [run #51846583764](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51846583764) passed.
+- Godot Source Validation [run #51846583717](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51846583717) passed the 508+ repository regression suite, Godot 4.8 Mono / .NET 10 C# build, 80-FBX five-region batch checks, full resource import, LightmapGI UV2 preparation/reimport, importer setting retention and per-mesh UV override diagnostics.
+- Godot's real FBX post-import policy accepted **all 33 newly regenerated actors**:
+  - 10 enemy FBXs: each reported 33 bones and 20 clips.
+  - 5 boss FBXs: each reported 33 bones and 24 clips.
+  - 13 NPC FBXs: each reported 33 bones and 12 clips.
+  - 5 merchant FBXs: each reported 33 bones and 15 clips.
+- Runtime gameplay/save smoke suite: **345 passed / 0 failed**. Each regional boss also passed the in-game face-driven phase-transition check for jaw and brows in all five regions.
+- The 33 new actor FBXs were committed through the branch-local Blender pipeline, and the transfer manifest was updated. All 122 protected original hero/world/region source files remained byte-identical in the Blender workflow; the original Unity FBX source entries remain intact (16 byte-identical Godot copies, 41 regenerated derivatives).
+- No Android APK was exported. This is headless import and gameplay-source acceptance, not final visual/art approval, physical Android acceptance or a complete campaign playthrough.
+- **Shutdown cleanup remains unaccepted:** this run reports detached-node `get_path` errors and **1,500 resources still in use at exit**. The count is six higher than the previous 1,494-resource report after expanding the actor meshes/material surfaces. Resource/RID ownership must be traced and cleaned before release acceptance.
+- Remaining blockers include final close-up character/boss visual approval, actual LightmapGIData bake and baked-light review, original SFX/music/VFX production, full start-to-end five-region campaign playthrough, Arabic shaping on a physical device, Realme X2 Pro FPS/frame-time/memory/thermal/battery testing, zero-leak cleanup and final Android packaging. `GODOT_RELEASE_ACCEPTANCE.json` remains `release_ready: false`.
