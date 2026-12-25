@@ -10,6 +10,7 @@ namespace EchoesOfTheRift.Tests;
 
 public partial class TestRunner : Node
 {
+    private static int _actorVisualsReleasedBeforeFixtureDeletion;
     private int _passed;
     private int _failed;
 
@@ -2804,13 +2805,18 @@ public partial class TestRunner : Node
     {
         SceneTree tree = GetTree();
         Node[] fixtures = GetChildren().ToArray();
-        int releasedActorVisuals = 0;
         foreach (Node fixture in fixtures)
         {
             if (!GodotObject.IsInstanceValid(fixture))
                 continue;
-            releasedActorVisuals += QueueFreeTestFixture(fixture);
+            QueueFreeTestFixture(fixture);
         }
+
+        // A few tests create runtime activities under the current scene instead of
+        // a direct TestRunner child. Walk the complete root once more before process
+        // shutdown so no imported FBX rig is left with live animation node paths.
+        int actorVisualsReleasedAtShutdown =
+            PrepareActorVisualsForFixtureTeardown(tree.Root);
 
         // Let deferred node deletion, physics teardown and renderer resource
         // release finish on Godot's own frame loop. Do not force managed GC here:
@@ -2825,8 +2831,10 @@ public partial class TestRunner : Node
         int releasedPbrSets = Editor.EotrProceduralPbrTextureFactory.ClearCachedTextureSets();
         long managedMemoryBytes = global::System.GC.GetTotalMemory(false);
         GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
-            $"actorVisualsReleased={releasedActorVisuals}; remaining={GetChildCount()}; " +
-            $"pbrTextureSetsReleased={releasedPbrSets}; managedMemory={managedMemoryBytes} bytes.");
+            $"actorVisualsReleasedBeforeDeletion={_actorVisualsReleasedBeforeFixtureDeletion}; " +
+            $"actorVisualsReleasedAtShutdown={actorVisualsReleasedAtShutdown}; " +
+            $"remaining={GetChildCount()}; pbrTextureSetsReleased={releasedPbrSets}; " +
+            $"managedMemory={managedMemoryBytes} bytes.");
         tree.Quit(_failed == 0 ? 0 : 1);
     }
 
@@ -5059,6 +5067,7 @@ public partial class TestRunner : Node
                 continue;
             visual.ReleaseForSceneTeardown();
             released++;
+            _actorVisualsReleasedBeforeFixtureDeletion++;
         }
         return released;
     }
