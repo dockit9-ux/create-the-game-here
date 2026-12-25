@@ -233,6 +233,7 @@ public partial class TestRunner : Node
             acousticProbe.Name == "AudioAcceptanceProbeZone" &&
             acousticProbe.ReverbBusEnabled &&
             acousticProbe.ReverbBusName == "InteriorReverb" &&
+            acousticProbe.IsInGroup("world_interior_reverb") &&
             acousticProbe.Position.DistanceTo(acousticProbeParent.ToLocal(acousticProbeCenter)) < .001f &&
             acousticProbe.GetChildCount() == 1 &&
             acousticProbe.GetChild(0) is CollisionShape3D acousticShape &&
@@ -750,6 +751,12 @@ public partial class TestRunner : Node
 
         Check(typeof(World.IWorldRegionScene).IsAssignableFrom(typeof(World.WorldBuilder)),
             "world_builder_implements_authored_region_readiness_contract");
+        Check(World.WorldBuilder.GetRegionalInteriorProfileCount("drowned_mire") == 10 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("ember_scar") == 1 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("frostveil") == 1 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("hollow_citadel") == 2 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 0,
+            "regional_interior_audio_light_and_reflection_profiles_match_the_authored_walk_in_room_kits");
         Check(World.RegionSceneCatalog.TryGetScenePath("verdant_reach", out string verdantScenePath) &&
             verdantScenePath == "res://scenes/regions/verdant_reach.tscn" &&
             ResourceLoader.Exists(verdantScenePath, "PackedScene"),
