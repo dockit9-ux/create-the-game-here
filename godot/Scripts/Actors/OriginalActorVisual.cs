@@ -197,14 +197,18 @@ public partial class OriginalActorVisual : Node3D
             _animationPlayer.ClearCaches();
         }
 
-        // The imported FBX is a separate child subtree. Queue its root explicitly
-        // before dropping the controller reference so a detached actor cannot leave
-        // its skeleton, BoneAttachment3D nodes, meshes or AnimationPlayer orphaned.
+        // Detach and synchronously free the complete imported FBX subtree while
+        // its controller still owns it. A deferred root deletion can outlive a
+        // region/test teardown and leave skeletons, BoneAttachments, meshes and
+        // AnimationPlayers outside the SceneTree until the process exits.
         if (importedRoot is not null &&
             GodotObject.IsInstanceValid(importedRoot) &&
             !importedRoot.IsQueuedForDeletion())
         {
-            importedRoot.QueueFree();
+            Node? parent = importedRoot.GetParent();
+            if (parent is not null)
+                parent.RemoveChild(importedRoot);
+            importedRoot.Free();
         }
 
         _clips.Clear();
