@@ -2,6 +2,7 @@ extends SceneTree
 
 const LIGHTMAP_OVERRIDE_KEY := "generate/lightmap_uv"
 const LIGHTMAP_IMPORT_KEY := "meshes/light_baking"
+const STATIC_LIGHTMAP_LABEL := "Static Lightmaps"
 
 var _asset_count := 0
 var _mesh_count := 0
@@ -20,6 +21,11 @@ func _initialize() -> void:
             continue
         _asset_count += 1
         _normalize_sidecar(asset_path + ".import")
+
+    if _asset_count == 0:
+        _errors.append("No static environment FBX sidecars were found under res://art.")
+    if _mesh_count == 0:
+        _errors.append("No per-mesh subresources were found; refusing to claim UV override normalization.")
 
     var override_summary := JSON.stringify(_override_values)
     if not _errors.is_empty():
@@ -111,7 +117,7 @@ func _normalize_sidecar(sidecar_path: String) -> void:
     )
     if light_baking_value == null or int(light_baking_value) != 1:
         _errors.append(
-            "Static Lightmaps must be set before mesh override normalization: " +
+            STATIC_LIGHTMAP_LABEL + " must be set before mesh override normalization: " +
             sidecar_path
         )
         return
@@ -131,7 +137,6 @@ func _normalize_sidecar(sidecar_path: String) -> void:
     var modified := false
 
     for mesh_id_variant in meshes.keys():
-        var mesh_id := str(mesh_id_variant)
         var options_value: Variant = meshes[mesh_id_variant]
         if typeof(options_value) != TYPE_DICTIONARY:
             continue
