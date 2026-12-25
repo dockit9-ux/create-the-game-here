@@ -216,6 +216,41 @@ public partial class TestRunner : Node
         Check(endingsResolveIndividually && conflictingEndingsFailClosed,
             "campaign_ending_choice_is_persistent_exclusive_and_conflicting_save_flags_fail_closed");
 
+        IReadOnlyList<string> namesEvidence =
+            CampaignEndingCatalog.RequiredStoryEvidence("ending.names_freed");
+        IReadOnlyList<string> riftEvidence =
+            CampaignEndingCatalog.RequiredStoryEvidence("ending.rift_bound");
+        bool endingEvidenceStartsLocked =
+            !CampaignEndingCatalog.HasRequiredStoryEvidence("ending.names_freed", noEndingFlags) &&
+            !CampaignEndingCatalog.HasRequiredStoryEvidence("ending.rift_bound", noEndingFlags);
+        HashSet<string> completeNamesEvidence = namesEvidence.ToHashSet(StringComparer.Ordinal);
+        HashSet<string> completeRiftEvidence = riftEvidence.ToHashSet(StringComparer.Ordinal);
+        bool endingEvidenceUnlocksDistinctPaths =
+            namesEvidence.Count == 5 && riftEvidence.Count == 4 &&
+            CampaignEndingCatalog.CountCollectedStoryEvidence(
+                "ending.names_freed", completeNamesEvidence) == 5 &&
+            CampaignEndingCatalog.CountCollectedStoryEvidence(
+                "ending.rift_bound", completeRiftEvidence) == 4 &&
+            CampaignEndingCatalog.HasRequiredStoryEvidence("ending.names_freed", completeNamesEvidence) &&
+            CampaignEndingCatalog.HasRequiredStoryEvidence("ending.rift_bound", completeRiftEvidence) &&
+            CampaignEndingCatalog.HasRequiredStoryEvidence("ending.seal_restored", noEndingFlags);
+        completeNamesEvidence.Remove("story.veyra.seal_fragment");
+        completeRiftEvidence.Remove("story.helia.wind_map");
+        bool aMissingWitnessKeepsTheEndingLocked =
+            !CampaignEndingCatalog.HasRequiredStoryEvidence("ending.names_freed", completeNamesEvidence) &&
+            !CampaignEndingCatalog.HasRequiredStoryEvidence("ending.rift_bound", completeRiftEvidence);
+        Check(endingEvidenceStartsLocked && endingEvidenceUnlocksDistinctPaths &&
+            aMissingWitnessKeepsTheEndingLocked,
+            "three_campaign_endings_require_their_own_persistent_regional_witness_evidence");
+
+        string[] missingEndingEvidence = namesEvidence.Concat(riftEvidence)
+            .Distinct(StringComparer.Ordinal)
+            .Where(flag => !WorldService.Instance.HasPersistentFlag(flag))
+            .ToArray();
+        Check(missingEndingEvidence.Length == namesEvidence.Count + riftEvidence.Count -
+            namesEvidence.Intersect(riftEvidence, StringComparer.Ordinal).Count(),
+            "secret_campaign_endings_track_every_distinct_witness_flag_without_duplicate_requirements");
+
         string[] endingMusicStates = CampaignEndingCatalog.All
             .Select(ending => AudioManager.ResolveCampaignEndingMusicState(ending.Id))
             .ToArray();

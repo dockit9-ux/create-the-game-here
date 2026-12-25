@@ -202,6 +202,18 @@ public static class CampaignProgressionCatalog
                 lines.Add(english
                     ? "Final choice unlocked: speak with Orin in the Hollow Citadel."
                     : "انفتح الاختيار الأخير: تحدث مع أورين في القلعة الجوفاء.");
+
+                foreach (CampaignEndingDefinition path in CampaignEndingCatalog.All)
+                {
+                    int found = CampaignEndingCatalog.CountCollectedStoryEvidence(
+                        path.Id, persistentFlags);
+                    int total = CampaignEndingCatalog.RequiredStoryEvidence(path.Id).Count;
+                    bool unlocked = CampaignEndingCatalog.HasRequiredStoryEvidence(
+                        path.Id, persistentFlags);
+                    lines.Add(english
+                        ? $"ENDING PATH • {path.TitleEnglish} • Evidence {found}/{total} • {(unlocked ? "Available" : "Locked")}"
+                        : $"مسار النهاية • {path.TitleArabic} • الأدلة {found}/{total} • {(unlocked ? "متاح" : "مقفل")}");
+                }
             }
         }
         else
