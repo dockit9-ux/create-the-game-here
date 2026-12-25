@@ -1035,7 +1035,7 @@ public partial class TestRunner : Node
             World.WorldBuilder.GetRegionalInteriorProfileCount("ember_scar") == 3 &&
             World.WorldBuilder.GetRegionalInteriorProfileCount("frostveil") == 3 &&
             World.WorldBuilder.GetRegionalInteriorProfileCount("hollow_citadel") == 5 &&
-            World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 2,
+            World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 3,
             "regional_interior_audio_light_and_reflection_profiles_cover_all_five_regions_and_story_dungeons");
         Check(await TestWillowhavenElderHallRuntime(),
             "willowhaven_elder_hall_builds_walk_in_architecture_furnished_rooms_and_static_collision");
