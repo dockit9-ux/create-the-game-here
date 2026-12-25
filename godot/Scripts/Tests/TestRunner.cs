@@ -1101,12 +1101,34 @@ public partial class TestRunner : Node
         Check(allFiveRegionsHavePersistentTreasureCaches,
             "sixteen_preserved_and_additive_interiors_have_region_reward_chests_with_unique_saved_ids");
 
-        // The Hollow Citadel's Void Vault is gated by a unique story key found in
-        // the Ashen Archive chest. The physical leaf is deliberately not part of
-        // the static art-root navigation bake and persists through world saves.
+        // The Hollow Citadel's main quest remains active until the Ashen Archive key
+        // is recovered and the physical Void Vault gate is opened.
         const string vaultSealDoorId = "door.citadel.void_vault_seal";
+        const string vaultQuestId = "quest.citadel.void_vault";
         WorldObjectSnapshot vaultDoorWorldBefore = WorldPersistentState.Instance.Capture();
+        WorldSnapshot vaultQuestWorldBefore = WorldService.Instance.Capture();
         InventorySnapshot vaultDoorInventoryBefore = InventoryService.Instance.Capture();
+        QuestSnapshot vaultQuestBefore = QuestService.Instance.Capture();
+        ProgressionSnapshot vaultProgressionBefore = ProgressionService.Instance.Capture();
+        int vaultLevelBefore = GameState.Instance.Level;
+        long vaultExperienceBefore = GameState.Instance.Experience;
+        int vaultCurrencyBefore = GameState.Instance.Currency;
+        WorldService.Instance.DiscoveredLocations.Remove("loc.citadel.ashen_archive");
+        WorldService.Instance.DiscoveredLocations.Remove("loc.citadel.void_vault");
+        QuestService.Instance.ActiveQuests.Remove(vaultQuestId);
+        QuestService.Instance.CompletedQuests.Remove(vaultQuestId);
+        QuestService.Instance.SignalHistory = new(StringComparer.Ordinal);
+        bool vaultQuestAccepted = QuestService.Instance.Accept(vaultQuestId);
+        QuestService.Instance.AddProgressBySignal("world.resource_gathered.region.citadel.item.rift_shard");
+        QuestService.Instance.AddProgressBySignal("world.location_discovered.loc.citadel.ashen_archive");
+        QuestService.Instance.AddProgressBySignal("world.item_acquired.item.vault_seal_key");
+        QuestService.Instance.AddProgressBySignal("world.location_discovered.loc.citadel.void_vault");
+        bool vaultQuestWaitsForTheGate = vaultQuestAccepted &&
+            QuestService.Instance.ActiveQuests.TryGetValue(vaultQuestId, out QuestProgress? vaultQuestProgress) &&
+            !vaultQuestProgress.Completed &&
+            vaultQuestProgress.ObjectiveProgress.GetValueOrDefault("citadel.open_vault") == 0;
+        WorldPersistentState.Instance.OpenedDoorIds.Remove(vaultSealDoorId);
+        InventoryService.Instance.Items.Remove("item.vault_seal_key");
         WorldPersistentState.Instance.OpenedDoorIds.Remove(vaultSealDoorId);
         InventoryService.Instance.Items.Remove("item.vault_seal_key");
         var vaultGateRoot = new Node3D { Name = "VaultStoryGateTestRoot" };
@@ -1137,6 +1159,9 @@ public partial class TestRunner : Node
             WorldPersistentState.Instance.IsDoorOpened(vaultSealDoorId) &&
             vaultGate!.GetNodeOrNull<CollisionShape3D>("VoidVaultDoorCollision")?.Disabled == true &&
             Math.Abs(vaultGate.Rotation.Y) > .5f;
+        bool citadelQuestCompletesOnlyAfterDoorOpens = vaultQuestWaitsForTheGate &&
+            QuestService.Instance.CompletedQuests.Contains(vaultQuestId) &&
+            !QuestService.Instance.ActiveQuests.ContainsKey(vaultQuestId);
         vaultGateRoot.Free();
 
         var restoredVaultGateRoot = new Node3D { Name = "RestoredVaultStoryGateTestRoot" };
@@ -1150,10 +1175,18 @@ public partial class TestRunner : Node
         restoredVaultGateRoot.Free();
         InventoryService.Instance.Restore(vaultDoorInventoryBefore);
         WorldPersistentState.Instance.Restore(vaultDoorWorldBefore);
+        WorldService.Instance.Restore(vaultQuestWorldBefore);
+        QuestService.Instance.Restore(vaultQuestBefore);
+        ProgressionService.Instance.Restore(vaultProgressionBefore);
+        GameState.Instance.Level = vaultLevelBefore;
+        GameState.Instance.Experience = vaultExperienceBefore;
+        GameState.Instance.Currency = vaultCurrencyBefore;
+        GameState.Instance.EmitSignal(GameState.SignalName.StateChanged);
         SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot);
         Check(vaultStartsSealed && archiveChestGrantsSealKey && nonCitadelHasNoStoryGate &&
-            gateOpensWithStoryKey && vaultDoorStateSaved && vaultDoorRestoreIsOpen,
-            "ashen_archive_seal_key_unlocks_the_physical_void_vault_gate_and_saved_open_state_restores");
+            gateOpensWithStoryKey && vaultDoorStateSaved && vaultDoorRestoreIsOpen &&
+            citadelQuestCompletesOnlyAfterDoorOpens,
+            "ashen_archive_key_opens_the_persistent_vault_gate_and_completes_veyra_quest_only_after_the_door_is_open");
 
         bool regionalNavigationRejectsDisconnectedInteriorFloors =
             typeof(World.RegionalNavigationBuilder).GetProperty(
@@ -1895,6 +1928,13 @@ public partial class TestRunner : Node
         Check(GameCatalog.Items.TryGetValue("item.vault_seal_key", out ItemDefinition? vaultSealKey) &&
             vaultSealKey.Kind == InventoryKind.KeyItem && vaultSealKey.MaximumStack == 1,
             "void_vault_seal_key_is_a_unique_persistent_key_item");
+        Check(GameCatalog.Quests.TryGetValue("quest.citadel.void_vault", out QuestDefinition? voidVaultQuest) &&
+            voidVaultQuest.Objectives.Length == 5 &&
+            voidVaultQuest.Objectives.Any(objective =>
+                objective.SignalId == "world.item_acquired.item.vault_seal_key") &&
+            voidVaultQuest.Objectives.Any(objective =>
+                objective.SignalId == "world.door_opened.door.citadel.void_vault_seal"),
+            "citadel_main_quest_requires_the_ash_archive_key_and_opened_vault_gate");
         Check(GameState.Instance.Health == GameState.Instance.MaxHealth, "initial_health");
         Check(Math.Abs(GameState.StaminaRegenerationRate - 24f) < .001f &&
             Math.Abs(GameState.StaminaRegenerationDelay - .85f) < .001f,

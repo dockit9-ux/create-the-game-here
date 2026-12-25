@@ -21,19 +21,6 @@ public readonly record struct RegionalInteriorCacheProfile(
 /// </summary>
 public static class RegionalInteriorTreasureCacheComposer
 {
-    public static string GetBonusItemId(string? interiorName)
-    {
-        string name = interiorName ?? "";
-        if (name.Contains("AshenArchive", StringComparison.Ordinal))
-            return "item.vault_seal_key";
-        if (name.Contains("VoidVault", StringComparison.Ordinal))
-            return "item.ancient_key";
-        return "";
-    }
-
-    public static int GetBonusItemQuantity(string? interiorName) =>
-        string.IsNullOrWhiteSpace(GetBonusItemId(interiorName)) ? 0 : 1;
-
     public static int Attach(
         Node3D artRoot,
         string regionId,
@@ -79,8 +66,12 @@ public static class RegionalInteriorTreasureCacheComposer
         };
         int regionTier = Math.Max(0, Array.FindIndex(
             GameCatalog.Regions.ToArray(), region => region.Id == profile.RegionId));
-        string bonusItem = GetBonusItemId(profile.Name);
-        int bonusQuantity = GetBonusItemQuantity(profile.Name);
+        string bonusItem = profile.Name.Contains("AshenArchive", StringComparison.Ordinal)
+            ? "item.vault_seal_key"
+            : profile.Name.Contains("VoidVault", StringComparison.Ordinal)
+                ? "item.ancient_key"
+                : "";
+        int bonusQuantity = string.IsNullOrWhiteSpace(bonusItem) ? 0 : 1;
 
         Color woodColor;
         Color metalColor;
