@@ -70,8 +70,8 @@ class LightmapImportProfileTests(unittest.TestCase):
             self.assertIn("meshes/light_baking=2", sidecar.read_text(encoding="utf-8"))
 
     def test_hidden_terrain_collision_meshes_are_excluded_from_static_lightmaps(self):
-        importer = self.read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
-        runner = self.read("godot/Scripts/Tests/TestRunner.cs")
+        importer = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+        runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
 
         self.assertIn('mesh.SetMeta("eotr_collision_only", true)', importer)
         self.assertIn('mesh.Set("gi_mode", 0)', importer)
