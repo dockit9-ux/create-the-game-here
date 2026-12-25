@@ -435,7 +435,8 @@ public static class GameCatalog
             ["item.greater_healing_herb"] = new("item.greater_healing_herb", "جرعة الشفاء الكبرى", "Greater Healing Draught", InventoryKind.Consumable, 10, 80, 0),
             ["item.riftsteel_ingot"] = new("item.riftsteel_ingot", "سبيكة فولاذ الصدع", "Riftsteel Ingot", InventoryKind.Material, 99, 0, 0),
             ["item.rift_elixir"] = new("item.rift_elixir", "إكسير الصدع", "Rift Elixir", InventoryKind.Consumable, 10, 45, 45),
-            ["item.ancient_key"] = new("item.ancient_key", "مفتاح الأطلال القديم", "Ancient Ruins Key", InventoryKind.KeyItem, 1, 0, 0)
+            ["item.ancient_key"] = new("item.ancient_key", "مفتاح الأطلال القديم", "Ancient Ruins Key", InventoryKind.KeyItem, 1, 0, 0),
+            ["item.vault_seal_key"] = new("item.vault_seal_key", "مفتاح ختم قبو الفراغ", "Void Vault Seal Key", InventoryKind.KeyItem, 1, 0, 0)
         });
 
     public static readonly IReadOnlyDictionary<string, CraftingRecipe> Recipes =

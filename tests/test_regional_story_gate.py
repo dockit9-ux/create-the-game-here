@@ -1,0 +1,46 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read(path: str) -> str:
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class RegionalStoryGateTests(unittest.TestCase):
+    def test_void_vault_gate_is_a_separate_persistent_story_prop(self):
+        composer = read("godot/Scripts/World/RegionalStoryGateComposer.cs")
+        builder = read("godot/Scripts/World/WorldBuilder.cs")
+        self.assertIn('"door.citadel.void_vault_seal"', composer)
+        self.assertIn('"item.vault_seal_key"', composer)
+        self.assertIn("RegionalStoryGateComposer.Attach(this, _region.Id)", builder)
+        self.assertNotIn("new BoxMesh", builder)
+
+    def test_archive_cache_rewards_the_required_key_and_vault_gate_requires_it(self):
+        cache = read("godot/Scripts/World/RegionalInteriorTreasureCacheComposer.cs")
+        gate = read("godot/Scripts/World/RegionalStoryGateComposer.cs")
+        interactable = read("godot/Scripts/World/WorldInteractable.cs")
+        catalog = read("godot/Scripts/Core/GameCatalog.cs")
+        self.assertIn('"item.vault_seal_key"', cache)
+        self.assertIn('"item.vault_seal_key"', gate)
+        self.assertIn('InventoryKind.KeyItem, 1, 0, 0', catalog)
+        self.assertIn("GetLockedDoorPrompt(english)", interactable)
+        self.assertIn("Kind is InteractableKind.Chest or InteractableKind.LockedDoor", interactable)
+        self.assertIn("SetDoorSolidCollisionEnabled(false)", interactable)
+
+    def test_runtime_gate_acceptance_covers_missing_key_unlock_and_saved_restore(self):
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        for token in (
+            "vaultStartsSealed",
+            "archiveChestGrantsSealKey",
+            "gateOpensWithStoryKey",
+            "vaultDoorStateSaved",
+            "vaultDoorRestoreIsOpen",
+            "ashen_archive_seal_key_unlocks_the_physical_void_vault_gate_and_saved_open_state_restores",
+        ):
+            self.assertIn(token, runner)
+
+
+if __name__ == "__main__":
+    unittest.main()

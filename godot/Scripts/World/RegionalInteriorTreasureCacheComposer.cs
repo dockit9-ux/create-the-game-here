@@ -66,9 +66,11 @@ public static class RegionalInteriorTreasureCacheComposer
         };
         int regionTier = Math.Max(0, Array.FindIndex(
             GameCatalog.Regions.ToArray(), region => region.Id == profile.RegionId));
-        string bonusItem = profile.Name.Contains("VoidVault", StringComparison.Ordinal)
-            ? "item.ancient_key"
-            : "";
+        string bonusItem = profile.Name.Contains("AshenArchive", StringComparison.Ordinal)
+            ? "item.vault_seal_key"
+            : profile.Name.Contains("VoidVault", StringComparison.Ordinal)
+                ? "item.ancient_key"
+                : "";
         int bonusQuantity = string.IsNullOrWhiteSpace(bonusItem) ? 0 : 1;
 
         Color woodColor;

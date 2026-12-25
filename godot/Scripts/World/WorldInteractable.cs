@@ -60,7 +60,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
         // queryable by the dedicated interaction ray. Other interactables
         // retain their non-blocking interaction-only layer.
         CollisionLayer = WorldInteractionLayers.Interactable |
-            (Kind == InteractableKind.Chest ? 1u : 0u);
+            (Kind is InteractableKind.Chest or InteractableKind.LockedDoor ? 1u : 0u);
         CollisionMask = 0;
         AddToGroup("interactables");
         if (Kind == InteractableKind.Chest)
@@ -154,9 +154,7 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
                 : "اجمع: " + ResourceNameArabic,
             InteractableKind.Campfire => GetCampfirePrompt(english),
             InteractableKind.LockedDoor when WorldPersistentState.Instance.IsDoorOpened(Identifier) => "",
-            InteractableKind.LockedDoor when InventoryService.Instance.Count(GameCatalog.NormalizeItemId(RequiredKeyItemId)) <= 0 =>
-                english ? "Sealed door — requires the Ancient Ruins Key" : "باب مختوم — يحتاج مفتاح الأطلال",
-            InteractableKind.LockedDoor => english ? "Use the Ancient Key to open the door" : "استخدم مفتاح الأطلال لفتح الباب",
+            InteractableKind.LockedDoor => GetLockedDoorPrompt(english),
             InteractableKind.Lever when _leverMoving || WorldPersistentState.Instance.IsMechanismActivated(Identifier) => "",
             InteractableKind.Lever => english ? "Activate mechanism" : "فعّل الآلية",
             InteractableKind.RegionGate => GetRegionGatePrompt(english),
@@ -164,6 +162,30 @@ public partial class WorldInteractable : StaticBody3D, IWorldInteractable
             InteractableKind.Shopkeeper => ShopPrompt(english),
             _ => ""
         };
+    }
+
+    private string GetLockedDoorPrompt(bool english)
+    {
+        bool hasKey = InventoryService.Instance.Count(
+            GameCatalog.NormalizeItemId(RequiredKeyItemId)) > 0;
+        if (GameCatalog.NormalizeItemId(RequiredKeyItemId) == "item.vault_seal_key")
+        {
+            if (!hasKey)
+                return english
+                    ? "Void Vault sealed — find the Seal Key in the Ashen Archive"
+                    : "قبو الفراغ مختوم — اعثر على مفتاح الختم في الأرشيف الرمادي";
+            return english
+                ? "Unlock the Void Vault with the Seal Key"
+                : "افتح قبو الفراغ بمفتاح الختم";
+        }
+
+        if (!hasKey)
+            return english
+                ? "Sealed door — requires the Ancient Ruins Key"
+                : "باب مختوم — يحتاج مفتاح الأطلال";
+        return english
+            ? "Use the Ancient Key to open the door"
+            : "استخدم مفتاح الأطلال لفتح الباب";
     }
 
     private bool NeedsCampfireRest() =>

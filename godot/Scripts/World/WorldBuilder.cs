@@ -239,6 +239,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         }
 
         CreateRegionalInteriorTreasureCaches(artRoot);
+        CreateRegionalInteriorStoryGate();
 
         // The active NavigationRegion3D becomes the parent of the original
         // imported art root so its baker can parse only the region's static
@@ -648,6 +649,19 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     /// cache. It uses the existing transactional inventory, persistent-world and
     /// save-slot systems and is part of static collision navigation baking.
     /// </summary>
+    /// <summary>
+    /// Adds the physical, persistent Void Vault seal gate as a gameplay prop.
+    /// It remains outside the imported art root so the sealed leaf does not cut a
+    /// permanent hole in the region navigation bake; the leaf collision is enabled
+    /// until the player finds the Ashen Archive seal key and opens it.
+    /// </summary>
+    private void CreateRegionalInteriorStoryGate()
+    {
+        WorldInteractable? gate = RegionalStoryGateComposer.Attach(this, _region.Id);
+        if (gate is not null)
+            GD.Print($"[EOTR][STORY_GATE] {_region.Id}: persistent Void Vault seal gate is ready.");
+    }
+
     private void CreateRegionalInteriorTreasureCaches(Node3D artRoot)
     {
         RegionalInteriorCacheProfile[] specifications = RegionalInteriorProfiles

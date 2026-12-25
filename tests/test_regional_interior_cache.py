@@ -23,7 +23,7 @@ class RegionalInteriorTreasureCacheTests(unittest.TestCase):
             "cache.interior.", "world_interior_treasure_cache",
             "ChestLid", "ChestRiftSigil", "ChestLidFrontIron",
             "item.healing_herb", "item.ember_core", "item.frost_essence",
-            "item.rift_shard", "item.ancient_key",
+            "item.rift_shard", "item.ancient_key", "item.vault_seal_key",
             "ConfigureTreasureCache", "CollisionShape3D",
         ):
             self.assertIn(token, composer)

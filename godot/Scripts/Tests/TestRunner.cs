@@ -1101,6 +1101,60 @@ public partial class TestRunner : Node
         Check(allFiveRegionsHavePersistentTreasureCaches,
             "sixteen_preserved_and_additive_interiors_have_region_reward_chests_with_unique_saved_ids");
 
+        // The Hollow Citadel's Void Vault is gated by a unique story key found in
+        // the Ashen Archive chest. The physical leaf is deliberately not part of
+        // the static art-root navigation bake and persists through world saves.
+        const string vaultSealDoorId = "door.citadel.void_vault_seal";
+        WorldObjectSnapshot vaultDoorWorldBefore = WorldPersistentState.Instance.Capture();
+        InventorySnapshot vaultDoorInventoryBefore = InventoryService.Instance.Capture();
+        WorldPersistentState.Instance.OpenedDoorIds.Remove(vaultSealDoorId);
+        InventoryService.Instance.Items.Remove("item.vault_seal_key");
+        var vaultGateRoot = new Node3D { Name = "VaultStoryGateTestRoot" };
+        AddChild(vaultGateRoot);
+        WorldInteractable? vaultGate = RegionalStoryGateComposer.Attach(
+            vaultGateRoot, "hollow_citadel");
+        bool vaultStartsSealed = vaultGate is not null &&
+            vaultGate.Identifier == vaultSealDoorId &&
+            vaultGate.RequiredKeyItemId == "item.vault_seal_key" &&
+            !vaultGate.CanInteract(null!) &&
+            (vaultGate.GetPrompt().Contains("مفتاح الختم", StringComparison.Ordinal) ||
+             vaultGate.GetPrompt().Contains("Seal Key", StringComparison.Ordinal)) &&
+            vaultGate.GetNodeOrNull<CollisionShape3D>("VoidVaultDoorCollision")?.Shape is BoxShape3D;
+        bool archiveChestGrantsSealKey =
+            RegionalInteriorTreasureCacheComposer.GetBonusItemId("EOTR_AshenArchiveInterior") ==
+                "item.vault_seal_key" &&
+            RegionalInteriorTreasureCacheComposer.GetBonusItemQuantity("EOTR_AshenArchiveInterior") == 1;
+        bool nonCitadelHasNoStoryGate =
+            RegionalStoryGateComposer.Attach(vaultGateRoot, "verdant_reach") is null;
+        bool sealKeyAdded = InventoryService.Instance.AddItem("item.vault_seal_key", 1);
+        if (vaultGate is not null)
+            vaultGate.DoorOpenDuration = .12f;
+        bool gateOpensWithStoryKey = sealKeyAdded && vaultGate is not null &&
+            vaultGate.CanInteract(null!) && vaultGate.Interact(null!);
+        if (gateOpensWithStoryKey)
+            await ToSignal(GetTree().CreateTimer(.20), SceneTreeTimer.SignalName.Timeout);
+        bool vaultDoorStateSaved = gateOpensWithStoryKey &&
+            WorldPersistentState.Instance.IsDoorOpened(vaultSealDoorId) &&
+            vaultGate!.GetNodeOrNull<CollisionShape3D>("VoidVaultDoorCollision")?.Disabled == true &&
+            Math.Abs(vaultGate.Rotation.Y) > .5f;
+        vaultGateRoot.Free();
+
+        var restoredVaultGateRoot = new Node3D { Name = "RestoredVaultStoryGateTestRoot" };
+        AddChild(restoredVaultGateRoot);
+        WorldInteractable? restoredVaultGate = RegionalStoryGateComposer.Attach(
+            restoredVaultGateRoot, "hollow_citadel");
+        bool vaultDoorRestoreIsOpen = restoredVaultGate is not null &&
+            !restoredVaultGate.CanInteract(null!) &&
+            restoredVaultGate.GetNodeOrNull<CollisionShape3D>("VoidVaultDoorCollision")?.Disabled == true &&
+            Math.Abs(restoredVaultGate.Rotation.Y) > .5f;
+        restoredVaultGateRoot.Free();
+        InventoryService.Instance.Restore(vaultDoorInventoryBefore);
+        WorldPersistentState.Instance.Restore(vaultDoorWorldBefore);
+        SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot);
+        Check(vaultStartsSealed && archiveChestGrantsSealKey && nonCitadelHasNoStoryGate &&
+            gateOpensWithStoryKey && vaultDoorStateSaved && vaultDoorRestoreIsOpen,
+            "ashen_archive_seal_key_unlocks_the_physical_void_vault_gate_and_saved_open_state_restores");
+
         bool regionalNavigationRejectsDisconnectedInteriorFloors =
             typeof(World.RegionalNavigationBuilder).GetProperty(
                 nameof(World.RegionalNavigationBuilder.AllInteriorFloorsAreNavigable)) is not null &&
@@ -1838,6 +1892,9 @@ public partial class TestRunner : Node
         Check(GameCatalog.Weapons.ContainsKey("weapon.training_sword"), "starter_training_sword_data");
         Check(GameCatalog.Armours.ContainsKey("armour.traveler"), "starter_armour_data");
         Check(GameCatalog.Items.ContainsKey("item.ancient_key"), "ancient_key_item_data");
+        Check(GameCatalog.Items.TryGetValue("item.vault_seal_key", out ItemDefinition? vaultSealKey) &&
+            vaultSealKey.Kind == InventoryKind.KeyItem && vaultSealKey.MaximumStack == 1,
+            "void_vault_seal_key_is_a_unique_persistent_key_item");
         Check(GameState.Instance.Health == GameState.Instance.MaxHealth, "initial_health");
         Check(Math.Abs(GameState.StaminaRegenerationRate - 24f) < .001f &&
             Math.Abs(GameState.StaminaRegenerationDelay - .85f) < .001f,
