@@ -28,7 +28,9 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
             "LeftLowerArm", "RightLowerArm",
             "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot",
         ):
-            self.assertIn(f'Attachment("{bone}")', self.layer)
+            self.assertIn(f'"{bone}"', self.layer)
+        self.assertIn("BoneAttachment3D? Attachment(string bone)", self.layer)
+        self.assertIn("CreateAttachment(skeleton, bone, \"EOTR_AAA_Armor_\" + bone)", self.layer)
         self.assertIn("public static int ApplyArmor(", self.layer)
         self.assertIn("eotr_aaa_armor_detail_piece_count", self.layer)
         self.assertIn("AddNeckRing()", self.layer)
