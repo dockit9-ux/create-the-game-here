@@ -267,6 +267,94 @@ def build_ember_scar(collection, materials, rng):
     props.append(primitive_cube("AshenForge_Lintel", (0, 8, 4.7), (8.7, 1.0, .65), dark, collection))
     props.append(primitive_torus("AshenForge_BrokenRiftRing", (0, 7.35, 3.1), 1.35, .11, accent, collection, (math.pi / 2, 0, 0)))
     props.append(primitive_cube("AshenForge_Anvil", (0, 3.8, 1.2), (2.2, 1.4, 1.2), metal, collection))
+
+    # Ashen Forge cutaway hall: an open-front working interior with a real
+    # floor, side/rear walls, overhead rafters, hot furnace and fitted benches.
+    # The open entrance keeps the interior readable from the player approach.
+    forge_floor = terrain_height("ember_scar", 0, 8, 0) + .18
+    props.append(primitive_cube(
+        "AshenForge_Interior_Floor", (0, 8.2, forge_floor),
+        (10.0, 7.8, .28), dark, collection, .10))
+    props.append(primitive_cube(
+        "AshenForge_Interior_RearWall", (0, 11.95, forge_floor + 2.75),
+        (10.0, .42, 5.3), stone, collection, .08))
+    for sign in (-1, 1):
+        props.append(primitive_cube(
+            f"AshenForge_Interior_SideWall_{sign}",
+            (sign * 4.82, 8.2, forge_floor + 2.55),
+            (.38, 7.4, 4.9), dark, collection, .07))
+        props.append(primitive_cube(
+            f"AshenForge_Interior_Rafter_{sign}",
+            (sign * 2.45, 8.4, forge_floor + 5.0),
+            (.24, 7.0, .28), metal, collection, .035))
+        props.append(primitive_cylinder(
+            f"AshenForge_Interior_Pillar_{sign}",
+            (sign * 3.95, 6.5, forge_floor + .12),
+            (sign * 3.95, 6.5, forge_floor + 4.6),
+            .24, stone, collection, .18, 10))
+
+    # Hearth and ember-fed smelter at the back of the hall.
+    props.append(primitive_cube(
+        "AshenForge_Interior_FurnaceBase", (0, 10.7, forge_floor + .68),
+        (2.55, 1.75, 1.25), dark, collection, .12))
+    props.append(primitive_cube(
+        "AshenForge_Interior_FurnaceMouth", (0, 9.78, forge_floor + .88),
+        (1.35, .10, .78), lava, collection, .045))
+    props.append(primitive_torus(
+        "AshenForge_Interior_FurnaceRim", (0, 9.68, forge_floor + .92),
+        .66, .10, accent, collection, (math.pi / 2, 0, 0)))
+    props.append(primitive_cylinder(
+        "AshenForge_Interior_Flue", (0, 11.0, forge_floor + 1.25),
+        (0, 11.0, forge_floor + 4.75), .48, metal, collection, .28, 10))
+    props.append(primitive_ico(
+        "AshenForge_Interior_HeatCore", (0, 9.70, forge_floor + .92),
+        (.38, .10, .30), lava, collection, 2))
+
+    # Fitted smithing benches, tool racks, quench trough and ingot storage.
+    for index, x in enumerate((-3.0, 3.0)):
+        props.append(primitive_cube(
+            f"AshenForge_Interior_WorkbenchTop_{index}",
+            (x, 7.1, forge_floor + 1.05), (2.35, 1.05, .18), metal, collection, .06))
+        for leg in range(4):
+            lx = x + (-.95 if leg % 2 == 0 else .95)
+            ly = 7.1 + (-.36 if leg < 2 else .36)
+            props.append(primitive_cube(
+                f"AshenForge_Interior_WorkbenchLeg_{index}_{leg}",
+                (lx, ly, forge_floor + .53), (.16, .16, 1.0), dark, collection, .025))
+        props.append(primitive_cube(
+            f"AshenForge_Interior_ToolRack_{index}",
+            (x, 11.55, forge_floor + 2.4), (2.5, .24, .22), metal, collection, .035))
+        for tool in range(3):
+            tx = x - .72 + tool * .72
+            props.append(primitive_cylinder(
+                f"AshenForge_Interior_HangingTool_{index}_{tool}",
+                (tx, 11.38, forge_floor + 1.65),
+                (tx, 11.38, forge_floor + 2.37), .055, accent, collection, .035, 8))
+            props.append(primitive_cube(
+                f"AshenForge_Interior_ToolHandle_{index}_{tool}",
+                (tx, 11.38, forge_floor + 1.52), (.12, .12, .28), metal, collection, .02))
+    props.append(primitive_cube(
+        "AshenForge_Interior_QuenchTrough", (-2.7, 9.4, forge_floor + .48),
+        (1.55, .72, .62), metal, collection, .07))
+    props.append(primitive_cube(
+        "AshenForge_Interior_QuenchWater", (-2.7, 9.4, forge_floor + .81),
+        (1.28, .48, .035), lava, collection, .01))
+    for index in range(4):
+        x = 2.15 + (index % 2) * .52
+        y = 10.0 + (index // 2) * .52
+        props.append(primitive_cube(
+            f"AshenForge_Interior_Ingot_{index}", (x, y, forge_floor + .24 + index * .07),
+            (.42, .30, .16), metal, collection, .025))
+    # Wall-mounted rune plates and low-storage crates complete the work hall.
+    for sign in (-1, 1):
+        props.append(primitive_torus(
+            f"AshenForge_Interior_WallRune_{sign}",
+            (sign * 4.56, 9.95, forge_floor + 3.0), .72, .085, accent, collection,
+            (0, math.pi / 2, 0)))
+        props.append(primitive_cube(
+            f"AshenForge_Interior_StorageCrate_{sign}",
+            (sign * 3.65, 5.4, forge_floor + .48), (.9, .8, .78), dark, collection, .07))
+
     # Rock clusters give readable foreground framing at multiple scales.
     for index in range(70):
         x, y = rng.uniform(-25, 25), rng.uniform(-25, 25)
@@ -326,14 +414,92 @@ def build_frostveil(collection, materials, rng):
                 (x,y,tier_z+.95*tier_scale), .86*tier_scale, snow if tier%2 else deep_ice,
                 collection, .015, 7))
     # Shattered crown altar and a ring of blue crystals.
-    props.append(primitive_cube("Frostveil_Altar_Base", (0, 12, .65), (5.8, 3.4, .65), deep_ice, collection))
-    props.append(primitive_cube("Frostveil_Altar_Top", (0, 12, 1.15), (3.8, 2.5, .35), snow, collection))
-    props.append(primitive_torus("Frostveil_Crown_Ring", (0, 11.8, 3.6), 1.6, .12, crystal, collection, (math.pi/2,0,0)))
+    sanctuary_floor = terrain_height("frostveil", 0, 12, 0) + .16
+    props.append(primitive_cube(
+        "Frostveil_Altar_Base", (0, 12, sanctuary_floor + .34),
+        (5.8, 3.4, .65), deep_ice, collection))
+    props.append(primitive_cube(
+        "Frostveil_Altar_Top", (0, 12, sanctuary_floor + .84),
+        (3.8, 2.5, .35), snow, collection))
+    props.append(primitive_torus(
+        "Frostveil_Crown_Ring", (0, 11.8, sanctuary_floor + 3.28),
+        1.6, .12, crystal, collection, (math.pi/2,0,0)))
     for index in range(12):
         angle = index * math.tau / 12
         x, y = math.cos(angle)*3.7, 12+math.sin(angle)*3.1
         z = terrain_height("frostveil",x,y,index)
-        props.append(primitive_ico(f"Crown_Crystal_{index}", (x,y,z+1.2), (.35,.35,1.5), crystal, collection, 1))
+        props.append(primitive_ico(
+            f"Crown_Crystal_{index}", (x,y,z+1.2),
+            (.35,.35,1.5), crystal, collection, 1))
+
+    # Windward sanctuary interior: a cutaway ice hall that can be read from
+    # the approach, with layered seating, scripture shelves, crystal windows
+    # and a raised lectern around the crown altar.
+    props.append(primitive_cube(
+        "Frostveil_Sanctuary_Floor", (0, 12.4, sanctuary_floor),
+        (14.8, 11.2, .30), deep_ice, collection, .12))
+    props.append(primitive_cube(
+        "Frostveil_Sanctuary_RearWall", (0, 17.8, sanctuary_floor + 2.75),
+        (14.8, .44, 5.3), ice, collection, .08))
+    for sign in (-1, 1):
+        props.append(primitive_cube(
+            f"Frostveil_Sanctuary_SideWall_{sign}",
+            (sign * 7.15, 12.4, sanctuary_floor + 2.5),
+            (.42, 10.5, 4.8), deep_ice, collection, .08))
+        props.append(primitive_cylinder(
+            f"Frostveil_Sanctuary_Column_{sign}",
+            (sign * 5.8, 10.5, sanctuary_floor + .15),
+            (sign * 5.8, 10.5, sanctuary_floor + 4.8),
+            .30, snow, collection, .25, 10))
+        props.append(primitive_torus(
+            f"Frostveil_Sanctuary_ColumnBand_{sign}",
+            (sign * 5.8, 10.5, sanctuary_floor + 3.65),
+            .38, .075, crystal, collection))
+    # Exposed rafters and an open front keep the shrine visible without a
+    # roof occluding the third-person camera.
+    for index, x in enumerate((-5.0, -2.5, 0.0, 2.5, 5.0)):
+        props.append(primitive_cube(
+            f"Frostveil_Sanctuary_Rafter_{index}",
+            (x, 12.7, sanctuary_floor + 5.0),
+            (.18, 9.8, .22), snow, collection, .025))
+    for side in (-1, 1):
+        for row in range(2):
+            y = 9.4 + row * 1.35
+            props.append(primitive_cube(
+                f"Frostveil_Sanctuary_Bench_{side}_{row}",
+                (side * 3.9, y, sanctuary_floor + .62),
+                (3.2, .62, .18), snow, collection, .06))
+            for leg in (-1, 1):
+                props.append(primitive_cube(
+                    f"Frostveil_Sanctuary_BenchLeg_{side}_{row}_{leg}",
+                    (side * 3.9 + leg * 1.25, y, sanctuary_floor + .31),
+                    (.16, .48, .58), deep_ice, collection, .025))
+    props.append(primitive_cube(
+        "Frostveil_Sanctuary_Lectern", (0, 7.6, sanctuary_floor + .95),
+        (1.15, .85, 1.85), deep_ice, collection, .08))
+    props.append(primitive_ico(
+        "Frostveil_Sanctuary_LecternCrystal",
+        (0, 7.45, sanctuary_floor + 2.05), (.34, .24, .48), crystal, collection, 2))
+    for index, x in enumerate((-4.2, 4.2)):
+        props.append(primitive_cube(
+            f"Frostveil_Sanctuary_ScriptureShelf_{index}",
+            (x, 16.9, sanctuary_floor + 1.5), (2.1, .52, 2.7), deep_ice, collection, .07))
+        for shelf in range(3):
+            props.append(primitive_cube(
+                f"Frostveil_Sanctuary_ShelfBoard_{index}_{shelf}",
+                (x, 16.52, sanctuary_floor + .62 + shelf * .72),
+                (2.0, .65, .12), snow, collection, .025))
+            for book in range(3):
+                props.append(primitive_cube(
+                    f"Frostveil_Sanctuary_ArchiveVolume_{index}_{shelf}_{book}",
+                    (x - .62 + book * .58, 16.42, sanctuary_floor + .85 + shelf * .72),
+                    (.32, .28, .36), crystal if book == 1 else ice, collection, .025))
+    for index in range(6):
+        x = -5.4 + index * 2.15
+        props.append(primitive_ico(
+            f"Frostveil_Sanctuary_WindowShard_{index}",
+            (x, 17.53, sanctuary_floor + 3.55),
+            (.48, .12, 1.05), crystal, collection, 2))
     spawn=(-18.0,-17.0,.7)
     add_path(collection, snow, [(-18,-17,1),(-12,-12,1.4),(-7,-5,1.0),(0,2,.7)], 2.1, "Frostveil_Path")
     return terrain, props, spawn
@@ -371,16 +537,75 @@ def build_drowned_mire(collection, materials, rng):
                 (x+math.cos(angle)*.8,y+math.sin(angle)*.8,z+h*.82),
                 (1.2,1.0,.8),moss,collection,2))
     # Stilt village: clustered huts, stilts, raised platforms and walkways.
-    for index,(x,y) in enumerate(((-10,9),(-5,13),(5,13),(10,8),(-9,17),(9,18))):
-        z=terrain_height("drowned_mire",x,y,index)+.65
-        props.append(primitive_cube(f"MireHut_Platform_{index}",(x,y,z),(4.1,3.5,.35),wood,collection,.06))
+    hut_sites = (
+        (-10, 9), (-5, 13), (5, 13), (10, 8), (-9, 17), (9, 18),
+        (33.2, -29), (39, -27), (45, -29.5), (36, -43),
+    )
+    for index, (x, y) in enumerate(hut_sites):
+        z = terrain_height("drowned_mire", x, y, index) + .65
+        props.append(primitive_cube(
+            f"MireHut_Platform_{index}", (x,y,z), (4.1,3.5,.35), wood, collection, .06))
         for post in range(4):
             sx=x+(-1.55 if post%2==0 else 1.55)
             sy=y+(-1.2 if post<2 else 1.2)
-            props.append(primitive_cylinder(f"MireHut_Stilt_{index}_{post}",(sx,sy,z-2.4),(sx,sy,z),.12,wood,collection,.10,8))
-        props.append(primitive_cube(f"MireHut_Wall_{index}",(x,y,z+1.1),(3.2,2.6,2.2),peat,collection,.08))
-        props.append(primitive_cylinder(f"MireHut_Roof_{index}",(x,y,z+2.1),(x,y,z+3.25),1.9,wood,collection,0,6))
-        props.append(primitive_cube(f"MireHut_Door_{index}",(x,y-1.32,z+.65),(.8,.08,1.3),amber,collection,.025))
+            props.append(primitive_cylinder(
+                f"MireHut_Stilt_{index}_{post}", (sx,sy,z-2.4), (sx,sy,z),
+                .12, wood, collection, .10, 8))
+        props.append(primitive_cube(
+            f"MireHut_Wall_{index}", (x,y,z+1.1), (3.2,2.6,2.2), peat, collection, .08))
+        props.append(primitive_cylinder(
+            f"MireHut_Roof_{index}", (x,y,z+2.1), (x,y,z+3.25),
+            1.9, wood, collection, 0, 6))
+        props.append(primitive_cube(
+            f"MireHut_Door_{index}", (x,y-1.32,z+.65), (.8,.08,1.3), amber, collection, .025))
+
+        # Furnished hut interiors: sleeping platform, woven table, stools,
+        # storage chest, wall shelves, utensils and a warm hanging lantern.
+        props.append(primitive_cube(
+            f"MireHut_Interior_Rug_{index}", (x,y+.05,z+.205),
+            (2.15,1.65,.035), moss, collection, .015))
+        props.append(primitive_cube(
+            f"MireHut_Interior_BedBase_{index}", (x-1.0,y+.55,z+.47),
+            (1.1,1.45,.42), peat, collection, .045))
+        props.append(primitive_cube(
+            f"MireHut_Interior_BedMat_{index}", (x-1.0,y+.48,z+.70),
+            (1.02,1.28,.10), moss, collection, .035))
+        props.append(primitive_cube(
+            f"MireHut_Interior_Pillow_{index}", (x-1.0,y+1.05,z+.79),
+            (.72,.32,.12), amber, collection, .035))
+        props.append(primitive_cube(
+            f"MireHut_Interior_TableTop_{index}", (x+.82,y+.32,z+.78),
+            (.95,.82,.15), wood, collection, .045))
+        for leg in range(4):
+            lx=x+.82+(-.36 if leg%2==0 else .36)
+            ly=y+.32+(-.28 if leg<2 else .28)
+            props.append(primitive_cylinder(
+                f"MireHut_Interior_TableLeg_{index}_{leg}",
+                (lx,ly,z+.22),(lx,ly,z+.73),.055,wood,collection,.045,7))
+        props.append(primitive_cube(
+            f"MireHut_Interior_Stool_{index}", (x+.72,y-.52,z+.43),
+            (.52,.48,.16), peat, collection, .05))
+        props.append(primitive_cube(
+            f"MireHut_Interior_StorageChest_{index}", (x-.15,y-.88,z+.48),
+            (.78,.58,.50), wood, collection, .06))
+        props.append(primitive_torus(
+            f"MireHut_Interior_ChestHandle_{index}", (x-.15,y-1.19,z+.52),
+            .11,.035,amber,collection,(math.pi/2,0,0)))
+        props.append(primitive_cube(
+            f"MireHut_Interior_WallShelf_{index}", (x+.95,y+1.08,z+1.32),
+            (.78,.30,.12), wood, collection, .025))
+        for jar in range(3):
+            props.append(primitive_cylinder(
+                f"MireHut_Interior_Jar_{index}_{jar}",
+                (x+.68+jar*.25,y+1.04,z+1.42),
+                (x+.68+jar*.25,y+1.04,z+1.68),.085,amber,collection,.075,8))
+        props.append(primitive_cylinder(
+            f"MireHut_Interior_LanternBody_{index}",
+            (x+.98,y-.92,z+1.45),(x+.98,y-.92,z+1.80),
+            .16,amber,collection,.11,10))
+        props.append(primitive_torus(
+            f"MireHut_Interior_LanternHalo_{index}",
+            (x+.98,y-.92,z+1.73),.24,.045,amber,collection))
     # Reed fields and bioluminescent fungi.
     for index in range(75):
         x,y=rng.uniform(-24,24),rng.uniform(-24,24)
@@ -417,8 +642,95 @@ def build_hollow_citadel(collection, materials, rng):
             props.append(primitive_torus("Citadel_Tower_Rune",(x,y,7.8),1.5,.10,rune,collection))
     # Inner keep with stepped plinth, towers, gate and buttresses.
     props.append(primitive_cube("HollowKeep_Base",(0,7,1.2),(19,14,2.4),shadow,collection,.12))
-    props.append(primitive_cube("HollowKeep_Main",(0,7,6.2),(13,10,8.2),basalt,collection,.12))
-    props.append(primitive_cube("HollowKeep_Gate",(0,1.85,4.6),(3.4,.25,5.8),metal,collection,.05))
+
+    # Replace the former solid keep block with a true hollow cutaway shell.
+    # The open front and exposed ceiling rafters make the throne hall visible
+    # during third-person exploration while retaining readable interior walls.
+    keep_floor = 2.48
+    keep_center_z = keep_floor + 3.95
+    props.append(primitive_cube(
+        "HollowKeep_Interior_Floor", (0,7,keep_floor),
+        (12.4,9.5,.20), stone, collection, .08))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_WestWall", (-6.2,7,keep_center_z),
+        (.78,10,7.9), basalt, collection, .09))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_EastWall", (6.2,7,keep_center_z),
+        (.78,10,7.9), basalt, collection, .09))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_RearWall", (0,11.8,keep_center_z),
+        (13,.78,7.9), basalt, collection, .09))
+    for sign in (-1,1):
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_EntranceWing_{sign}",
+            (sign*4.65,2.0,keep_center_z), (3.1,.78,7.9),
+            basalt, collection, .08))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_GateLintel", (0,2.0,keep_floor+7.45),
+        (6.3,.82,.82), shadow, collection, .06))
+    for index, x in enumerate((-4.4,-1.5,1.5,4.4)):
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_CeilingRafter_{index}",
+            (x,7.1,keep_floor+7.85), (.24,9.2,.32), stone, collection, .035))
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_Column_{index}",
+            (x,10.3,keep_floor+3.7), (.72,.72,7.2), shadow, collection, .05))
+        props.append(primitive_torus(
+            f"HollowKeep_Interior_ColumnBand_{index}",
+            (x,10.3,keep_floor+5.75),.52,.09,rune,collection))
+    props.append(primitive_cube(
+        "HollowKeep_Gate",(0,1.85,4.6),(3.4,.25,5.8),metal,collection,.05))
+
+    # Throne dais, broken regalia, archive alcoves and ritual furniture.
+    props.append(primitive_cube(
+        "HollowKeep_Interior_ThroneDais",(0,8.9,keep_floor+.34),
+        (5.2,3.25,.48),shadow,collection,.10))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_ThroneSeat",(0,9.35,keep_floor+1.05),
+        (2.5,1.4,.42),metal,collection,.08))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_ThroneBack",(0,10.05,keep_floor+2.2),
+        (2.5,.32,2.55),basalt,collection,.09))
+    for sign in (-1,1):
+        props.append(primitive_cylinder(
+            f"HollowKeep_Interior_ThroneArm_{sign}",
+            (sign*1.35,9.25,keep_floor+.70),
+            (sign*1.35,9.25,keep_floor+1.45),.22,rune,collection,.16,10))
+    props.append(primitive_torus(
+        "HollowKeep_Interior_ThroneCrown",(0,9.9,keep_floor+3.65),
+        1.28,.11,rune,collection,(math.pi/2,0,0)))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_RitualTable",(0,5.3,keep_floor+.78),
+        (3.0,1.55,.18),stone,collection,.06))
+    for leg in (-1,1):
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_RitualTableLeg_{leg}",
+            (leg*1.18,5.3,keep_floor+.38),(.22,1.2,.75),metal,collection,.035))
+    props.append(primitive_torus(
+        "HollowKeep_Interior_FloorSigil",(0,5.3,keep_floor+.115),
+        1.0,.075,rune,collection))
+    for side in (-1,1):
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_ArchiveShelf_{side}",
+            (side*4.95,7.7,keep_floor+1.9),(.42,3.25,3.3),shadow,collection,.06))
+        for shelf in range(4):
+            props.append(primitive_cube(
+                f"HollowKeep_Interior_ArchiveBoard_{side}_{shelf}",
+                (side*4.68,7.7,keep_floor+.72+shelf*.72),
+                (.70,3.15,.12),stone,collection,.025))
+            for volume in range(3):
+                props.append(primitive_cube(
+                    f"HollowKeep_Interior_ArchiveVolume_{side}_{shelf}_{volume}",
+                    (side*4.48,6.55+volume*.78,keep_floor+.93+shelf*.72),
+                    (.28,.58,.34),rune if volume==1 else metal,collection,.025))
+    for index, x in enumerate((-5.0,5.0)):
+        props.append(primitive_cylinder(
+            f"HollowKeep_Interior_Sconce_{index}",
+            (x,3.05,keep_floor+3.3),(x,3.05,keep_floor+4.2),
+            .12,metal,collection,.09,8))
+        props.append(primitive_ico(
+            f"HollowKeep_Interior_SconceCrystal_{index}",
+            (x,3.05,keep_floor+4.3),(.22,.22,.38),rune,collection,2))
     for sign in (-1,1):
         props.append(primitive_cylinder("HollowKeep_Tower",(sign*6,7,8),(sign*6,7,15),1.55,stone,collection,1.15,12))
         props.append(primitive_cylinder("HollowKeep_Spire",(sign*6,7,14.5),(sign*6,7,18),1.25,shadow,collection,.015,9))
