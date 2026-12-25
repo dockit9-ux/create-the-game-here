@@ -201,6 +201,18 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
 
         _regionAssetsWaitLogged = false;
 
+        string[] requiredStoryGateAssets =
+        [
+            RegionalStoryGateComposer.FrameAssetPath,
+            RegionalStoryGateComposer.LeafAssetPath
+        ];
+        if (!requiredStoryGateAssets.All(path =>
+            GodotFileAccess.FileExists(path) && ResourceLoader.Exists(path, "PackedScene")))
+        {
+            GD.Print("[EOTR][ART] Waiting for the two original Blender Void Vault gate FBXs.");
+            return false;
+        }
+
         string[] requiredInteriorFiles =
         [
             "res://art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_AshwatchInterior.fbx",

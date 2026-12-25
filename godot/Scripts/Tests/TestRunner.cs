@@ -1132,6 +1132,17 @@ public partial class TestRunner : Node
         AddChild(vaultGateRoot);
         WorldInteractable? vaultGate = RegionalStoryGateComposer.Attach(
             vaultGateRoot, "hollow_citadel");
+        Node3D? vaultGateAssembly =
+            vaultGateRoot.GetNodeOrNull<Node3D>("EOTR_VoidVaultStoryGate");
+        Node3D? authoredGateFrame =
+            vaultGateAssembly?.GetNodeOrNull<Node3D>("VoidVaultAuthoredFrame");
+        Node3D? authoredGateLeaf =
+            vaultGate?.GetNodeOrNull<Node3D>("VoidVaultAuthoredLeafVisual");
+        bool gateUsesOriginalBlenderAssets =
+            RegionalStoryGateComposer.HasOriginalBlenderGeometry(authoredGateFrame) &&
+            RegionalStoryGateComposer.HasOriginalBlenderGeometry(authoredGateLeaf) &&
+            GD.Load<PackedScene>(RegionalStoryGateComposer.FrameAssetPath) is not null &&
+            GD.Load<PackedScene>(RegionalStoryGateComposer.LeafAssetPath) is not null;
         bool vaultStartsSealed = vaultGate is not null &&
             vaultGate.Identifier == vaultSealDoorId &&
             vaultGate.RequiredKeyItemId == "item.vault_seal_key" &&
@@ -1237,12 +1248,13 @@ public partial class TestRunner : Node
         GameState.Instance.Currency = vaultCurrencyBefore;
         GameState.Instance.EmitSignal(GameState.SignalName.StateChanged);
         SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot);
-        Check(vaultStartsSealed && archiveChestGrantsSealKey && nonCitadelHasNoStoryGate &&
+        Check(vaultStartsSealed && gateUsesOriginalBlenderAssets &&
+            archiveChestGrantsSealKey && nonCitadelHasNoStoryGate &&
             archiveKeyCacheOpened && archiveKeyWasClaimed && vaultQuestWaitsForTheGate && gateOpensWithStoryKey && vaultDoorStateSaved && vaultDoorRestoreIsOpen &&
             citadelQuestCompletesOnlyAfterDoorOpens &&
             legacyVaultBackfillUsesOnlyUnambiguousSavedEvidence &&
             legacyVaultQuestCompletesAfterRegionResourceEvidence,
-            "ashen_archive_key_opens_the_persistent_vault_gate_and_legacy_backfill_preserves_region_resource_provenance");
+            "ashen_archive_key_opens_the_original_blender_pbr_gate_and_legacy_backfill_preserves_region_resource_provenance");
 
         bool regionalNavigationRejectsDisconnectedInteriorFloors =
             typeof(World.RegionalNavigationBuilder).GetProperty(

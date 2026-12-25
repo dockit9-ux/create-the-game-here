@@ -96,6 +96,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 scene, validateBiomeCoverage: false, textureResolution: 512);
             ApplyRegionalInteriorCollisionProfile(scene);
         }
+        else if (profile.StartsWith("story_gate_", StringComparison.Ordinal))
+            ApplyStoryGateAssetProfile(scene, profile);
         else if (profile.StartsWith("actor_", StringComparison.Ordinal))
         {
             ApplyOriginalCharacterMaterials(scene);
@@ -147,6 +149,15 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 return "region_lod2";
             if (fileName.EndsWith("_TerrainCollision", StringComparison.OrdinalIgnoreCase))
                 return "terrain_collision";
+        }
+
+        if (sourcePath.StartsWith("res://art/props/", StringComparison.Ordinal))
+        {
+            string fileName = Path.GetFileNameWithoutExtension(sourcePath);
+            if (fileName == "EOTR_HollowCitadel_AAA_VoidVaultGateFrame")
+                return "story_gate_frame";
+            if (fileName == "EOTR_HollowCitadel_AAA_VoidVaultGateLeaf")
+                return "story_gate_leaf";
         }
 
         if (sourcePath.StartsWith("res://art/enemies/", StringComparison.Ordinal))
@@ -930,6 +941,36 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         else
             GD.Print(
                 "[EOTR][IMPORT] Furnished regional interior retained its visible Blender FBX and received one static trimesh collider.");
+    }
+
+    private static void ApplyStoryGateAssetProfile(Node root, string profile)
+    {
+        MeshInstance3D[] meshes = Descendants<MeshInstance3D>(root)
+            .Where(mesh => mesh.Mesh is not null)
+            .ToArray();
+        int surfaceCount = meshes.Sum(mesh => mesh.Mesh!.GetSurfaceCount());
+        bool accepted = meshes.Length == 1 && surfaceCount >= 4;
+
+        root.SetMeta("eotr_story_gate_original_geometry", accepted);
+        root.SetMeta("eotr_story_gate_asset_profile", profile);
+        root.SetMeta("eotr_story_gate_mesh_count", meshes.Length);
+        root.SetMeta("eotr_story_gate_material_surface_count", surfaceCount);
+
+        foreach (MeshInstance3D mesh in meshes)
+        {
+            mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+            mesh.SetMeta("eotr_story_gate_original_geometry", true);
+        }
+
+        if (!accepted)
+            GD.PushError(
+                $"[EOTR][IMPORT] Original Void Vault gate asset '{profile}' failed import acceptance: " +
+                $"joined meshes={meshes.Length}, PBR material surfaces={surfaceCount}.");
+        else
+            GD.Print(
+                $"[EOTR][IMPORT] Original Blender Void Vault {profile} retained: " +
+                $"joined meshes={meshes.Length}, PBR material surfaces={surfaceCount}; " +
+                "no runtime geometry or collision was substituted.");
     }
 
     private static void ApplyTerrainCollisionProfile(Node root)

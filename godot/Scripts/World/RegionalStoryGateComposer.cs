@@ -4,11 +4,10 @@ using EchoesOfTheRift.Core;
 namespace EchoesOfTheRift.World;
 
 /// <summary>
-/// Composes the Hollow Citadel's story-locked Void Vault entry gate. The original
-/// Blender room remains authoritative for architecture; this file adds only the
-/// animated interaction prop and its frame details. The gate is parented outside
-/// the imported NavigationRegion source so its closed collision can be removed at
-/// runtime without permanently disconnecting the vault floor from the baked map.
+/// Connects the Hollow Citadel's persistent, story-locked Void Vault entry to
+/// the original authored Blender PBR portal and separately hinged door leaf.
+/// Runtime owns only placement, collision, interaction, animation and persistence;
+/// it never substitutes primitive geometry when an authored import is missing.
 /// </summary>
 public static class RegionalStoryGateComposer
 {
@@ -16,6 +15,31 @@ public static class RegionalStoryGateComposer
     public const string VaultSealKeyId = "item.vault_seal_key";
     public const float VaultDoorWidth = 2.04f;
     public const float VaultDoorHeight = 2.88f;
+
+    public const string FrameAssetPath =
+        "res://art/props/EOTR_HollowCitadel_AAA_VoidVaultGateFrame.fbx";
+    public const string LeafAssetPath =
+        "res://art/props/EOTR_HollowCitadel_AAA_VoidVaultGateLeaf.fbx";
+
+    public static bool HasOriginalBlenderGeometry(Node? root)
+    {
+        if (root is null || !GodotObject.IsInstanceValid(root) ||
+            !root.HasMeta("eotr_story_gate_original_geometry") ||
+            !root.GetMeta("eotr_story_gate_original_geometry").AsBool())
+            return false;
+
+        int joinedMeshCount = 0;
+        int materialSurfaceCount = 0;
+        foreach (MeshInstance3D mesh in DescendantMeshes(root))
+        {
+            if (mesh.Mesh is null || !mesh.Visible)
+                continue;
+            joinedMeshCount++;
+            materialSurfaceCount += mesh.Mesh.GetSurfaceCount();
+        }
+
+        return joinedMeshCount == 1 && materialSurfaceCount >= 4;
+    }
 
     public static WorldInteractable? Attach(Node3D parent, string regionId)
     {
@@ -28,6 +52,33 @@ public static class RegionalStoryGateComposer
         if (existingAssembly?.GetNodeOrNull<WorldInteractable>("VoidVaultSealDoor") is
             WorldInteractable existing && GodotObject.IsInstanceValid(existing))
             return existing;
+
+        PackedScene? framePacked = GD.Load<PackedScene>(FrameAssetPath);
+        PackedScene? leafPacked = GD.Load<PackedScene>(LeafAssetPath);
+        if (framePacked is null || leafPacked is null)
+        {
+            GD.PushError(
+                $"[EOTR][STORY_GATE] Required original Blender assets are missing. " +
+                $"Frame='{FrameAssetPath}' loaded={framePacked is not null}; " +
+                $"leaf='{LeafAssetPath}' loaded={leafPacked is not null}. " +
+                "The game will not replace them with primitive placeholders.");
+            return null;
+        }
+
+        Node frameNode = framePacked.Instantiate();
+        Node leafNode = leafPacked.Instantiate();
+        if (frameNode is not Node3D frameVisual ||
+            leafNode is not Node3D leafVisual ||
+            !HasOriginalBlenderGeometry(frameVisual) ||
+            !HasOriginalBlenderGeometry(leafVisual))
+        {
+            frameNode.Free();
+            leafNode.Free();
+            GD.PushError(
+                "[EOTR][STORY_GATE] Imported Void Vault gate FBXs did not retain " +
+                "their authored one-mesh PBR geometry/import metadata.");
+            return null;
+        }
 
         const float sourceX = 7f;
         const float sourceY = -14f;
@@ -42,50 +93,9 @@ public static class RegionalStoryGateComposer
             Position = new Vector3(sourceX, floor, frontZ)
         };
 
-        var voidstone = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(.055f, .032f, .095f),
-            Metallic = .72f,
-            Roughness = .34f
-        };
-        var silver = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(.46f, .39f, .62f),
-            Metallic = .91f,
-            Roughness = .24f
-        };
-        var riftGlass = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(.24f, .055f, .40f),
-            Metallic = .48f,
-            Roughness = .20f,
-            EmissionEnabled = true,
-            Emission = new Color(.48f, .10f, .92f),
-            EmissionEnergyMultiplier = .9f
-        };
-        var sealGlow = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            AlbedoColor = new Color(.64f, .24f, 1f),
-            EmissionEnabled = true,
-            Emission = new Color(.56f, .12f, 1f),
-            EmissionEnergyMultiplier = 2.2f
-        };
-
-        // Carved portal frame: static decorative side posts and lintel remain in place
-        // when the animated leaf swings open.
-        AddBox(assembly, "VoidVaultFrame_Left",
-            new Vector3(.24f, 3.12f, .38f),
-            new Vector3(-VaultDoorWidth * .5f - .13f, 1.56f, 0f), voidstone);
-        AddBox(assembly, "VoidVaultFrame_Right",
-            new Vector3(.24f, 3.12f, .38f),
-            new Vector3(VaultDoorWidth * .5f + .13f, 1.56f, 0f), voidstone);
-        AddBox(assembly, "VoidVaultFrame_Lintel",
-            new Vector3(VaultDoorWidth + .50f, .28f, .44f),
-            new Vector3(0f, 3.08f, 0f), silver);
-        AddBox(assembly, "VoidVaultFrame_Threshold",
-            new Vector3(VaultDoorWidth + .30f, .12f, .54f),
-            new Vector3(0f, .04f, .03f), silver);
+        frameVisual.Name = "VoidVaultAuthoredFrame";
+        frameVisual.Position = Vector3.Zero;
+        assembly.AddChild(frameVisual);
 
         var door = new WorldInteractable
         {
@@ -98,6 +108,7 @@ public static class RegionalStoryGateComposer
         door.ConfigurePersistentDoor(VaultDoorId, VaultSealKeyId);
         door.AddToGroup("regional_story_gate");
         door.SetMeta("eotr_story_gate", "void_vault");
+        door.SetMeta("eotr_story_gate_hinged_leaf", true);
         door.AddChild(new CollisionShape3D
         {
             Name = "VoidVaultDoorCollision",
@@ -107,60 +118,28 @@ public static class RegionalStoryGateComposer
                 Size = new Vector3(VaultDoorWidth, VaultDoorHeight, .20f)
             }
         });
-        AddBox(door, "VoidVaultDoor_ObsidianLeaf",
-            new Vector3(VaultDoorWidth, VaultDoorHeight, .16f),
-            new Vector3(VaultDoorWidth * .5f, VaultDoorHeight * .5f, 0f), voidstone);
-        AddBox(door, "VoidVaultDoor_SilverBorder_Top",
-            new Vector3(VaultDoorWidth - .12f, .095f, .055f),
-            new Vector3(VaultDoorWidth * .5f, VaultDoorHeight - .12f, .11f), silver);
-        AddBox(door, "VoidVaultDoor_SilverBorder_Bottom",
-            new Vector3(VaultDoorWidth - .12f, .095f, .055f),
-            new Vector3(VaultDoorWidth * .5f, .12f, .11f), silver);
-        AddBox(door, "VoidVaultDoor_SilverBorder_Left",
-            new Vector3(.09f, VaultDoorHeight - .20f, .055f),
-            new Vector3(.10f, VaultDoorHeight * .5f, .11f), silver);
-        AddBox(door, "VoidVaultDoor_SilverBorder_Right",
-            new Vector3(.09f, VaultDoorHeight - .20f, .055f),
-            new Vector3(VaultDoorWidth - .10f, VaultDoorHeight * .5f, .11f), silver);
-        AddBox(door, "VoidVaultDoor_RiftInlay",
-            new Vector3(.16f, 1.52f, .075f),
-            new Vector3(VaultDoorWidth * .5f, 1.72f, .12f), riftGlass);
 
-        var sigil = new MeshInstance3D
-        {
-            Name = "VoidVaultDoor_SealSigil",
-            Mesh = new TorusMesh
-            {
-                InnerRadius = .27f,
-                OuterRadius = .34f,
-                Rings = 40,
-                RingSegments = 12
-            },
-            Position = new Vector3(VaultDoorWidth * .5f, 1.72f, .17f),
-            RotationDegrees = new Vector3(90f, 0f, 0f),
-            MaterialOverride = sealGlow,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
-        };
-        door.AddChild(sigil);
-        AddBox(door, "VoidVaultDoor_KeySlot",
-            new Vector3(.07f, .22f, .035f),
-            new Vector3(VaultDoorWidth * .5f, 1.72f, .205f), silver);
+        leafVisual.Name = "VoidVaultAuthoredLeafVisual";
+        leafVisual.Position = Vector3.Zero;
+        door.AddChild(leafVisual);
 
         assembly.AddChild(door);
         parent.AddChild(assembly);
+        GD.Print(
+            "[EOTR][STORY_GATE] Original Blender PBR portal frame and hinged leaf " +
+            "loaded; runtime collision, seal key, door animation and saved state attached.");
         return door;
     }
 
-    private static void AddBox(
-        Node parent, string name, Vector3 size, Vector3 position, Material material)
+    private static IEnumerable<MeshInstance3D> DescendantMeshes(Node root)
     {
-        parent.AddChild(new MeshInstance3D
+        if (root is MeshInstance3D mesh)
+            yield return mesh;
+
+        foreach (Node child in root.GetChildren())
         {
-            Name = name,
-            Mesh = new BoxMesh { Size = size },
-            Position = position,
-            MaterialOverride = material,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.On
-        });
+            foreach (MeshInstance3D descendant in DescendantMeshes(child))
+                yield return descendant;
+        }
     }
 }

@@ -15,11 +15,21 @@ class RegionalStoryGateTests(unittest.TestCase):
         self.assertIn('"door.citadel.void_vault_seal"', composer)
         self.assertIn('"item.vault_seal_key"', composer)
         self.assertIn("RegionalStoryGateComposer.Attach(this, _region.Id)", builder)
+        pipeline = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+        self.assertIn("RegionalStoryGateComposer.FrameAssetPath", pipeline)
+        self.assertIn("RegionalStoryGateComposer.LeafAssetPath", pipeline)
+        importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        self.assertIn("ApplyStoryGateAssetProfile(scene, profile)", importer)
+        self.assertIn("eotr_story_gate_original_geometry", importer)
         catalog = read("godot/Scripts/Core/GameCatalog.cs")
         self.assertIn("world.item_acquired.item.vault_seal_key", catalog)
         self.assertIn("world.door_opened.door.citadel.void_vault_seal", catalog)
         self.assertIn("الأرشيف الرمادي يحفظ مفتاح ختم القبو", catalog)
         self.assertNotIn("new BoxMesh", builder)
+        self.assertNotIn("new BoxMesh", composer)
+        self.assertNotIn("new TorusMesh", composer)
+        self.assertIn("GD.Load<PackedScene>(FrameAssetPath)", composer)
+        self.assertIn("GD.Load<PackedScene>(LeafAssetPath)", composer)
 
 
     def test_void_vault_gate_is_exported_as_original_blender_pbr_frame_and_hinged_leaf(self):
@@ -60,6 +70,7 @@ class RegionalStoryGateTests(unittest.TestCase):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         for token in (
             "vaultStartsSealed",
+            "gateUsesOriginalBlenderAssets",
             "archiveChestGrantsSealKey",
             "archiveKeyCacheOpened",
             "archiveKeyWasClaimed",
@@ -72,7 +83,7 @@ class RegionalStoryGateTests(unittest.TestCase):
             "legacyVaultBackfillUsesOnlyUnambiguousSavedEvidence",
             "legacyVaultQuestCompletesAfterRegionResourceEvidence",
             "world.door_opened.door.citadel.void_vault_seal",
-            "ashen_archive_key_opens_the_persistent_vault_gate_and_legacy_backfill_preserves_region_resource_provenance",
+            "ashen_archive_key_opens_the_original_blender_pbr_gate_and_legacy_backfill_preserves_region_resource_provenance",
         ):
             self.assertIn(token, runner)
 
