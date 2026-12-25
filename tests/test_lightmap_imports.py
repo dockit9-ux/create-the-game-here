@@ -18,7 +18,7 @@ class LightmapImportProfileTests(unittest.TestCase):
             sidecar = Path(directory) / "Environment.fbx.import"
             sidecar.write_text(
                 "[remap]\nimporter=scene\n\n[params]\n"
-                "meshes/light_baking=1\n"
+                "meshes/light_baking=2\n"
                 "meshes/lightmap_texel_size=0.4\n",
                 encoding="utf-8",
             )
@@ -30,7 +30,7 @@ class LightmapImportProfileTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             sidecar = Path(directory) / "Environment.fbx.import"
             sidecar.write_text(
-                "[params]\nmeshes/light_baking=1\n"
+                "[params]\nmeshes/light_baking=2\n"
                 "meshes/lightmap_texel_size=0.5\n",
                 encoding="utf-8",
             )
@@ -51,7 +51,7 @@ class LightmapImportProfileTests(unittest.TestCase):
             output = sidecar.read_text(encoding="utf-8")
             self.assertTrue(changed)
             self.assertIn("nodes/root_type=\"Node3D\"", output)
-            self.assertIn("meshes/light_baking=1", output)
+            self.assertIn("meshes/light_baking=2", output)
             self.assertIn("meshes/lightmap_texel_size=0.18", output)
 
     def test_per_mesh_override_normalizer_preserves_global_static_lightmaps(self):
