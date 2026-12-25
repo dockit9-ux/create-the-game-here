@@ -41,10 +41,12 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private Tween? _dialogueTypingTween;
     private bool _dialogueTyping;
     private bool _ambientWalking;
+    private bool _ambientWorking;
     private SubViewport? _portraitViewport;
     private OriginalActorVisual? _portraitVisual;
 
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
+    public bool HasAmbientWorkAnimation => _actorVisual?.HasClip("Work") == true;
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
 
     public bool AttachOriginalVisual(string scenePath)
@@ -105,13 +107,33 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
             !GodotObject.IsInstanceValid(_actorVisual) || !_actorVisual.IsLoaded)
             return;
 
-        if (_ambientWalking == walking &&
+        if (_ambientWalking == walking && !_ambientWorking &&
             string.Equals(_actorVisual.CurrentClip, walking ? "Walk" : "Idle",
                 StringComparison.OrdinalIgnoreCase))
             return;
 
         _ambientWalking = walking;
+        _ambientWorking = false;
         string clip = walking ? "Walk" : "Idle";
+        if (_actorVisual.HasClip(clip))
+            _actorVisual.Play(clip, restart: false);
+    }
+
+    public void SetAmbientWorkAnimation(bool working)
+    {
+        if (IsDialogueActive || _actorVisual is null ||
+            !GodotObject.IsInstanceValid(_actorVisual) || !_actorVisual.IsLoaded)
+            return;
+
+        bool useWorkClip = working && _actorVisual.HasClip("Work");
+        if (_ambientWorking == useWorkClip && !_ambientWalking &&
+            string.Equals(_actorVisual.CurrentClip, useWorkClip ? "Work" : "Idle",
+                StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _ambientWalking = false;
+        _ambientWorking = useWorkClip;
+        string clip = useWorkClip ? "Work" : "Idle";
         if (_actorVisual.HasClip(clip))
             _actorVisual.Play(clip, restart: false);
     }
