@@ -18,7 +18,7 @@ class RegionalStoryGateTests(unittest.TestCase):
         catalog = read("godot/Scripts/Core/GameCatalog.cs")
         self.assertIn("world.item_acquired.item.vault_seal_key", catalog)
         self.assertIn("world.door_opened.door.citadel.void_vault_seal", catalog)
-        self.assertIn("أرشيف الرماد يحفظ مفتاح ختم القبو", catalog)
+        self.assertIn("الأرشيف الرمادي يحفظ مفتاح ختم القبو", catalog)
         self.assertNotIn("new BoxMesh", builder)
 
     def test_archive_cache_rewards_the_required_key_and_vault_gate_requires_it(self):
@@ -48,7 +48,7 @@ class RegionalStoryGateTests(unittest.TestCase):
             "vaultDoorRestoreIsOpen",
             "citadelQuestCompletesOnlyAfterDoorOpens",
             "world.door_opened.door.citadel.void_vault_seal",
-            "ashen_archive_seal_key_unlocks_the_physical_void_vault_gate_and_saved_open_state_restores",
+            "ashen_archive_key_opens_the_persistent_vault_gate_and_completes_veyra_quest_only_after_the_door_is_open",
         ):
             self.assertIn(token, runner)
 
