@@ -97,6 +97,22 @@ jobs:
                           valid = False
                       if not facial_bones.issubset(set(actor.get("weighted_facial_bones", []))):
                           valid = False
+                      face_channels = actor.get("facial_animation_channels", {})
+                      required_face_channels = {
+                          "Facial_Blink": {"Eyelid_L", "Eyelid_R"},
+                          "Facial_Anger": {"Jaw", "Brow_L", "Brow_R"},
+                          "Facial_Concerned": {"Brow_L", "Brow_R"},
+                          "Facial_Surprise": {"Jaw", "Brow_L", "Brow_R"},
+                      }
+                      if actor.get("family") in {"npc", "merchant"}:
+                          required_face_channels["Talk"] = {"Jaw", "Brow_L", "Brow_R"}
+                      if actor.get("family") == "boss":
+                          required_face_channels["Boss_Shockwave"] = {"Jaw", "Brow_L", "Brow_R"}
+                          required_face_channels["Boss_RiftProjectile"] = {"Jaw", "Brow_L", "Brow_R"}
+                          required_face_channels["Boss_Enrage"] = {"Jaw", "Brow_L", "Brow_R"}
+                      for clip_name, required_bones in required_face_channels.items():
+                          if not required_bones.issubset(set(face_channels.get(clip_name, []))):
+                              valid = False
                       path = Path("godot/art") / actor["path"]
                       if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != actor.get("sha256"):
                           valid = False
@@ -251,6 +267,21 @@ jobs:
                   "Jaw", "Eye_L", "Eye_R", "Brow_L", "Brow_R",
                   "Eyelid_L", "Eyelid_R"
               }, actor
+              face_channels = actor["facial_animation_channels"]
+              required_face_channels = {
+                  "Facial_Blink": {"Eyelid_L", "Eyelid_R"},
+                  "Facial_Anger": {"Jaw", "Brow_L", "Brow_R"},
+                  "Facial_Concerned": {"Brow_L", "Brow_R"},
+                  "Facial_Surprise": {"Jaw", "Brow_L", "Brow_R"},
+              }
+              if actor["family"] in {"npc", "merchant"}:
+                  required_face_channels["Talk"] = {"Jaw", "Brow_L", "Brow_R"}
+              if actor["family"] == "boss":
+                  required_face_channels["Boss_Shockwave"] = {"Jaw", "Brow_L", "Brow_R"}
+                  required_face_channels["Boss_RiftProjectile"] = {"Jaw", "Brow_L", "Brow_R"}
+                  required_face_channels["Boss_Enrage"] = {"Jaw", "Brow_L", "Brow_R"}
+              for clip_name, required_bones in required_face_channels.items():
+                  assert required_bones.issubset(set(face_channels.get(clip_name, []))), actor
               clips = set(actor["clips"])
               required = {
                   "Idle", "Walk", "Run", "Facial_Blink",
