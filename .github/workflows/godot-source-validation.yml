@@ -161,7 +161,9 @@ jobs:
               Path("godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_OuterWatchInterior.fbx"),
               Path("godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_HollowKeepThroneHall.fbx"),
               Path("godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_AshenArchiveInterior.fbx"),
-              Path("godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_VoidVaultInterior.fbx")
+              Path("godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_VoidVaultInterior.fbx"),
+              Path("godot/art/props/EOTR_HollowCitadel_AAA_VoidVaultGateFrame.fbx"),
+              Path("godot/art/props/EOTR_HollowCitadel_AAA_VoidVaultGateLeaf.fbx")
           ]
           for region_id, prefix in regions.items():
               root = Path("godot/art/regions_aaa") / region_id

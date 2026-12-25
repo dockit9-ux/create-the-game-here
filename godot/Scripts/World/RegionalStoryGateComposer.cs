@@ -21,6 +21,10 @@ public static class RegionalStoryGateComposer
     public const string LeafAssetPath =
         "res://art/props/EOTR_HollowCitadel_AAA_VoidVaultGateLeaf.fbx";
 
+    public static bool HasOriginalArtAssets =>
+        ResourceLoader.Exists(FrameAssetPath, "PackedScene") &&
+        ResourceLoader.Exists(LeafAssetPath, "PackedScene");
+
     public static bool HasOriginalBlenderGeometry(Node? root)
     {
         if (root is null || !GodotObject.IsInstanceValid(root) ||
@@ -124,11 +128,48 @@ public static class RegionalStoryGateComposer
         door.AddChild(leafVisual);
 
         assembly.AddChild(door);
+        AddPortalFrameColliders(assembly);
         parent.AddChild(assembly);
         GD.Print(
             "[EOTR][STORY_GATE] Original Blender PBR portal frame and hinged leaf " +
             "loaded; runtime collision, seal key, door animation and saved state attached.");
         return door;
+    }
+
+    private static void AddPortalFrameColliders(Node3D assembly)
+    {
+        var frameBody = new StaticBody3D
+        {
+            Name = "VoidVaultFrameCollision",
+            CollisionLayer = 1u,
+            CollisionMask = 0u
+        };
+
+        AddPortalFrameCollider(
+            frameBody, "VoidVaultFrame_LeftJambCollider",
+            new Vector3(.34f, 3.04f, .52f),
+            new Vector3(-1.17f, 1.52f, 0f));
+        AddPortalFrameCollider(
+            frameBody, "VoidVaultFrame_RightJambCollider",
+            new Vector3(.34f, 3.04f, .52f),
+            new Vector3(1.17f, 1.52f, 0f));
+        AddPortalFrameCollider(
+            frameBody, "VoidVaultFrame_LintelCollider",
+            new Vector3(2.80f, .34f, .62f),
+            new Vector3(0f, 3.10f, 0f));
+
+        assembly.AddChild(frameBody);
+    }
+
+    private static void AddPortalFrameCollider(
+        StaticBody3D body, string name, Vector3 size, Vector3 position)
+    {
+        body.AddChild(new CollisionShape3D
+        {
+            Name = name,
+            Position = position,
+            Shape = new BoxShape3D { Size = size }
+        });
     }
 
     private static IEnumerable<MeshInstance3D> DescendantMeshes(Node root)

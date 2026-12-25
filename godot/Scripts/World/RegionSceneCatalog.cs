@@ -157,7 +157,10 @@ public static class RegionSceneCatalog
             ResourceLoader.Exists(
                 "res://art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx",
                 "PackedScene");
+        bool citadelStoryGatePresent = definition.Id != "hollow_citadel" ||
+            RegionalStoryGateComposer.HasOriginalArtAssets;
         return baseAssetsPresent && willowhavenHallPresent &&
+            citadelStoryGatePresent &&
             (definition.Id == "verdant_reach" || HasSpatialChunks(definition.Id));
     }
 }

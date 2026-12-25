@@ -20,16 +20,26 @@ class RegionalStoryGateTests(unittest.TestCase):
         self.assertIn("RegionalStoryGateComposer.LeafAssetPath", pipeline)
         importer = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
         self.assertIn("ApplyStoryGateAssetProfile(scene, profile)", importer)
+        self.assertIn("ApplyOriginalEnvironmentShaders(", importer)
+        self.assertIn("mobilePbrSurfaceCount", importer)
         self.assertIn("eotr_story_gate_original_geometry", importer)
         catalog = read("godot/Scripts/Core/GameCatalog.cs")
         self.assertIn("world.item_acquired.item.vault_seal_key", catalog)
         self.assertIn("world.door_opened.door.citadel.void_vault_seal", catalog)
         self.assertIn("الأرشيف الرمادي يحفظ مفتاح ختم القبو", catalog)
+        self.assertIn("RegionalStoryGateComposer.HasOriginalArtAssets", read("godot/Scripts/World/RegionSceneCatalog.cs"))
+        self.assertIn("VoidVaultGateFrame.fbx", read("godot/tools/validate_project.py"))
+        self.assertIn("VoidVaultGateLeaf.fbx", read("godot/tools/validate_project.py"))
         self.assertNotIn("new BoxMesh", builder)
         self.assertNotIn("new BoxMesh", composer)
         self.assertNotIn("new TorusMesh", composer)
         self.assertIn("GD.Load<PackedScene>(FrameAssetPath)", composer)
         self.assertIn("GD.Load<PackedScene>(LeafAssetPath)", composer)
+        self.assertIn("AddPortalFrameColliders(assembly)", composer)
+        self.assertIn("VoidVaultFrame_LeftJambCollider", composer)
+        self.assertIn("VoidVaultFrame_RightJambCollider", composer)
+        self.assertIn("VoidVaultFrame_LintelCollider", composer)
+        self.assertIn("HasOriginalArtAssets", composer)
 
 
     def test_void_vault_gate_is_exported_as_original_blender_pbr_frame_and_hinged_leaf(self):
@@ -47,6 +57,8 @@ class RegionalStoryGateTests(unittest.TestCase):
             self.assertIn(token, generator)
         self.assertIn('manifest["story_gate_assets"]', workflow)
         self.assertIn('Path("godot/art/props")', workflow)
+        self.assertIn("EOTR_HollowCitadel_AAA_VoidVaultGateFrame.fbx", read(".github/workflows/godot-source-validation.yml"))
+        self.assertIn("EOTR_HollowCitadel_AAA_VoidVaultGateLeaf.fbx", read(".github/workflows/godot-source-validation.yml"))
 
     def test_archive_cache_rewards_the_required_key_and_vault_gate_requires_it(self):
         cache = read("godot/Scripts/World/RegionalInteriorTreasureCacheComposer.cs")
@@ -71,6 +83,10 @@ class RegionalStoryGateTests(unittest.TestCase):
         for token in (
             "vaultStartsSealed",
             "gateUsesOriginalBlenderAssets",
+            "authoredFrameMobilePbrSurfaces",
+            "authoredLeafMobilePbrSurfaces",
+            "portalFrameCollision",
+            "portalFrameColliderCount",
             "archiveChestGrantsSealKey",
             "archiveKeyCacheOpened",
             "archiveKeyWasClaimed",

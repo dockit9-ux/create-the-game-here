@@ -1138,9 +1138,25 @@ public partial class TestRunner : Node
             vaultGateAssembly?.GetNodeOrNull<Node3D>("VoidVaultAuthoredFrame");
         Node3D? authoredGateLeaf =
             vaultGate?.GetNodeOrNull<Node3D>("VoidVaultAuthoredLeafVisual");
+        int authoredFrameMobilePbrSurfaces = authoredGateFrame is null
+            ? 0
+            : authoredGateFrame.GetMeta("eotr_story_gate_mobile_pbr_surface_count", 0).AsInt32();
+        int authoredLeafMobilePbrSurfaces = authoredGateLeaf is null
+            ? 0
+            : authoredGateLeaf.GetMeta("eotr_story_gate_mobile_pbr_surface_count", 0).AsInt32();
+        StaticBody3D? portalFrameCollision =
+            vaultGateAssembly?.GetNodeOrNull<StaticBody3D>("VoidVaultFrameCollision");
+        int portalFrameColliderCount = portalFrameCollision is null
+            ? 0
+            : FindDescendants<CollisionShape3D>(portalFrameCollision).Count();
         bool gateUsesOriginalBlenderAssets =
             RegionalStoryGateComposer.HasOriginalBlenderGeometry(authoredGateFrame) &&
             RegionalStoryGateComposer.HasOriginalBlenderGeometry(authoredGateLeaf) &&
+            authoredFrameMobilePbrSurfaces >= 4 &&
+            authoredLeafMobilePbrSurfaces >= 4 &&
+            portalFrameCollision is not null &&
+            (portalFrameCollision.CollisionLayer & 1u) != 0 &&
+            portalFrameColliderCount >= 3 &&
             GD.Load<PackedScene>(RegionalStoryGateComposer.FrameAssetPath) is not null &&
             GD.Load<PackedScene>(RegionalStoryGateComposer.LeafAssetPath) is not null;
         bool vaultStartsSealed = vaultGate is not null &&

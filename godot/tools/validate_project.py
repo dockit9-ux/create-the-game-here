@@ -109,6 +109,8 @@ def main() -> None:
         "Scripts/UI/GameplayHud.cs", "Scripts/UI/MainMenuController.cs",
         "Scripts/UI/PerformanceDiagnosticsOverlay.cs",
         "scenes/effects/energy_projectile.tscn",
+        "art/props/EOTR_HollowCitadel_AAA_VoidVaultGateFrame.fbx",
+        "art/props/EOTR_HollowCitadel_AAA_VoidVaultGateLeaf.fbx",
         "Scripts/Tests/TestRunner.cs",
         "tools/configure_lightmap_imports.py",
     ]

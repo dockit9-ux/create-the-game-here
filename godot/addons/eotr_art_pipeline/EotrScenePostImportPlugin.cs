@@ -945,16 +945,25 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
     private static void ApplyStoryGateAssetProfile(Node root, string profile)
     {
+        ApplyOriginalEnvironmentShaders(
+            root, validateBiomeCoverage: false, textureResolution: 512);
+
         MeshInstance3D[] meshes = Descendants<MeshInstance3D>(root)
             .Where(mesh => mesh.Mesh is not null)
             .ToArray();
         int surfaceCount = meshes.Sum(mesh => mesh.Mesh!.GetSurfaceCount());
-        bool accepted = meshes.Length == 1 && surfaceCount >= 4;
+        int mobilePbrSurfaceCount = meshes.Sum(mesh =>
+            Enumerable.Range(0, mesh.Mesh?.GetSurfaceCount() ?? 0)
+                .Count(surface => mesh.GetSurfaceOverrideMaterial(surface) is ShaderMaterial));
+        bool accepted = meshes.Length == 1 &&
+            surfaceCount >= 4 &&
+            mobilePbrSurfaceCount >= 4;
 
         root.SetMeta("eotr_story_gate_original_geometry", accepted);
         root.SetMeta("eotr_story_gate_asset_profile", profile);
         root.SetMeta("eotr_story_gate_mesh_count", meshes.Length);
         root.SetMeta("eotr_story_gate_material_surface_count", surfaceCount);
+        root.SetMeta("eotr_story_gate_mobile_pbr_surface_count", mobilePbrSurfaceCount);
 
         foreach (MeshInstance3D mesh in meshes)
         {
@@ -965,12 +974,13 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         if (!accepted)
             GD.PushError(
                 $"[EOTR][IMPORT] Original Void Vault gate asset '{profile}' failed import acceptance: " +
-                $"joined meshes={meshes.Length}, PBR material surfaces={surfaceCount}.");
+                $"joined meshes={meshes.Length}, source surfaces={surfaceCount}, " +
+                $"mobile PBR surfaces={mobilePbrSurfaceCount}.");
         else
             GD.Print(
                 $"[EOTR][IMPORT] Original Blender Void Vault {profile} retained: " +
-                $"joined meshes={meshes.Length}, PBR material surfaces={surfaceCount}; " +
-                "no runtime geometry or collision was substituted.");
+                $"joined meshes={meshes.Length}, mobile PBR surfaces={mobilePbrSurfaceCount}; " +
+                "no runtime visible geometry or collision was substituted.");
     }
 
     private static void ApplyTerrainCollisionProfile(Node root)
