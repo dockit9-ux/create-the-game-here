@@ -5,6 +5,7 @@ on:
     branches:
       - feature/aaa-animation-tree-and-four-tier-mobile-quality
       - feature/aaa-hero-actor-detail-pass
+      - feature/aaa-hero-actor-detail-pass
     paths:
       - "godot/art/source/generate_eotr_assets.py"
       - ".github/workflows/blender-godot-hero-animation.yml"
