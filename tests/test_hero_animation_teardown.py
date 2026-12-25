@@ -58,7 +58,7 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("Cache.Clear()", factory)
         self.assertIn("EotrProceduralPbrTextureFactory.ClearCachedTextureSets()", runner)
         self.assertIn("PrepareActorVisualsForFixtureTeardown(tree.Root)", runner)
-        self.assertIn("actorVisualsReleasedBeforeFixtureDeletion={_actorVisualsReleasedBeforeFixtureDeletion}", runner)
+        self.assertIn("actorVisualsReleasedBeforeDeletion={_actorVisualsReleasedBeforeFixtureDeletion}", runner)
         self.assertIn("private static int PrepareActorVisualsForFixtureTeardown(Node root)", runner)
         self.assertIn("private static int QueueFreeTestFixture(Node root)", runner)
         self.assertIn("private static int FreeTestFixture(Node root)", runner)
@@ -70,7 +70,7 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertNotRegex(cleanup_helpers, r"\b[A-Za-z_][A-Za-z0-9_.]*\.(?:QueueFree|Free)\(\);")
         self.assertIn("FindDescendants<Actors.OriginalActorVisual>(root).ToArray()", runner)
         self.assertIn("visual.ReleaseForSceneTeardown();", runner)
-        self.assertIn("actorVisualsReleased={releasedActorVisuals}", runner)
+        self.assertIn("actorVisualsReleasedAtShutdown={actorVisualsReleasedAtShutdown}", runner)
         self.assertIn("pbrTextureSetsReleased={releasedPbrSets}", runner)
 
     def test_enemy_boss_and_merchant_hosts_release_owned_original_visuals_on_exit(self):
