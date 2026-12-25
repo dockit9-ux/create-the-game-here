@@ -147,7 +147,7 @@ def test_all_33_actor_facial_rig_acceptance_loads_avoid_persisting_imported_fbx_
         "private static bool TestRegionalSettlementScenes", 1
     )[0]
     assert "scenes.Count != 33" in sweep
-    assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in sweep
+    assert "LoadUncachedTestScene(path)" in sweep
     assert "ResourceLoader.Load<PackedScene>(path);" not in sweep
 
 def test_all_test_runner_packed_scene_fixtures_use_ignore_deep_and_do_not_populate_global_cache():
