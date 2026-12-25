@@ -46,6 +46,10 @@ public partial class NpcDialogueController : Area3D, IWorldInteractable, IRegion
     private OriginalActorVisual? _portraitVisual;
 
     public bool HasOriginalActorVisual => _actorVisual?.IsLoaded == true;
+    public bool HasFacialDialogueAnimations =>
+        _actorVisual is not null &&
+        _actorVisual.HasCompleteFacialPresentation &&
+        _actorVisual.HasClip("Talk");
     public bool HasAmbientWorkAnimation => _actorVisual?.HasClip("Work") == true;
     public bool IsDialogueActive => _uiLayer is not null && GodotObject.IsInstanceValid(_uiLayer);
 
