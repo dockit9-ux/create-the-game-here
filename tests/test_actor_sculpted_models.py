@@ -17,18 +17,25 @@ class ActorSculptedModelTests(unittest.TestCase):
     def test_enemy_archetypes_have_real_sculpted_shells_and_a_quality_floor(self):
         source = (ROOT / "godot/art/source/generate_actor_expansions.py").read_text(encoding="utf-8")
         for name in ("ChestRibShell_", "PauldronCrown_", "ForearmShell_", "HipTasset_",
-                     "ThighCrown_", "KneeShell_", "GreaveShell_", "PredatorRidge_",
-                     "HeavyShoulderWing_", "WingMembraneRoot_", "RiftConduit_", "CombatSigil_"):
+                     "ThighCrown_", "KneeShell_", "GreaveShell_", "FangPauldron",
+                     "HunterRidge", "SiegeShoulder", "SiegeGreave", "RangerBracer",
+                     "QuiverGuard", "WraithShard", "WraithRib", "ArcanistSigil",
+                     "FocusGuard", "SkyrakeScale", "WingRootPlate", "LurkerCarapace",
+                     "BurrowKnee", "GuardCrest", "GuardRib", "CorruptShard",
+                     "RiftClawPlate"):
             self.assertIn(name, source)
         self.assertIn('record["sculpted_armour_panel_count"] < 16', source)
         self.assertIn('record["vertices"] < 11000', source)
 
     def test_five_bosses_have_region_specific_armour_and_original_cloth_panels(self):
         source = (ROOT / "godot/art/source/generate_actor_expansions.py").read_text(encoding="utf-8")
-        for name in ("VerdantLeafPauldron_", "VerdantRootDrape_", "InfernalFlamePauldron_",
-                     "InfernalAshTabard_", "GlacialIcePauldron_", "GlacialMantlePanel_",
-                     "MireCarapacePauldron_", "MireOracleVeil_", "SovereignVoidPauldron_",
-                     "SovereignWingBlade_"):
+        for name in (
+            '"prefix": "Verdant"', '"LeafPauldron"', '"RootGreave"', '"RootDrape"',
+            '"prefix": "Infernal"', '"FlamePauldron"', '"AshTabard"',
+            '"prefix": "Glacial"', '"IcePauldron"', '"MantlePanel"',
+            '"prefix": "Mire"', '"CarapacePauldron"', '"OracleVeil"',
+            '"prefix": "Sovereign"', '"VoidPauldron"', '"WingBlade"', '"VoidSash"'
+        ):
             self.assertIn(name, source)
         self.assertIn('record["sculpted_armour_panel_count"] < 24', source)
         self.assertIn('record["sculpted_cloth_panel_count"] < 2', source)
