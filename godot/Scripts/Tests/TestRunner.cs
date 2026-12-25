@@ -3770,6 +3770,8 @@ public partial class TestRunner : Node
 
                 bool hasWindDrivenVisualDetailLayer =
                     animationDriver.VisualDetailPieceCount >= 5;
+                bool hasBoneAttachedArmourDetailLayer =
+                    animationDriver.ArmorDetailPieceCount >= 14;
 
                 animationTreeReady = hasOriginalTree && hasLocomotionBlend &&
                     hasUpperBodyLayer && hasRequiredStates && hasBaseClips && hasOriginalFootIk &&
@@ -3779,7 +3781,7 @@ public partial class TestRunner : Node
                     handIkTargetsDriveBothArms && handIkClearsWithoutResidualInfluence &&
                     hasCinematicAwakeningClip && cinematicActionUsesFullBodyLayer &&
                     hasFormSpecificTransformationClipSet && formTransformationsUseFullBodyLayer &&
-                    hasWindDrivenVisualDetailLayer &&
+                    hasWindDrivenVisualDetailLayer && hasBoneAttachedArmourDetailLayer &&
                     hairSpringChainsConfigured && hairSpringRespondsToExternalForce &&
                     completeWeaponClipSet && weaponResolversMatch && hasCompleteWeaponVisualSet &&
                     everyWeaponVisualCanBeEquipped && defaultWeaponVisualRestored &&
@@ -3806,6 +3808,7 @@ public partial class TestRunner : Node
                     $"formTransformClips={hasFormSpecificTransformationClipSet}; " +
                     $"formTransformFullBody={formTransformationsUseFullBodyLayer}; " +
                     $"windClothPieces={animationDriver.VisualDetailPieceCount}; " +
+                    $"armourDetailPieces={animationDriver.ArmorDetailPieceCount}; " +
                     $"hairSpring={hairSpringChainsConfigured}/{hairSpringRespondsToExternalForce}; " +
                     $"handIk={hasHandPlacementIK}/{animationDriver.HandIkChainCount}; " +
                     $"weaponVisuals={hasCompleteWeaponVisualSet}/{animationDriver.AvailableWeaponVisualCount}; " +

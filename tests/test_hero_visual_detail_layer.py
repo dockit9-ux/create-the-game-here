@@ -16,10 +16,31 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
         cls.shader = read("godot/shaders/eotr_hero_cloth_wind.gdshader")
         cls.weather = read("godot/Scripts/World/RegionalWeatherFx.cs")
 
-    def test_detail_layer_attaches_only_to_original_chest_and_hips_bones(self):
+    def test_cloth_detail_layer_attaches_to_original_chest_and_hips_bones(self):
         self.assertIn("new BoneAttachment3D", self.layer)
         self.assertIn('CreateAttachment(skeleton, "Chest"', self.layer)
         self.assertIn('CreateAttachment(skeleton, "Hips"', self.layer)
+
+    def test_armour_inlay_layer_uses_only_bones_from_the_preserved_hero_rig(self):
+        for bone in (
+            "Head", "Neck", "Chest", "Hips",
+            "LeftShoulder", "RightShoulder",
+            "LeftLowerArm", "RightLowerArm",
+            "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot",
+        ):
+            self.assertIn(f'Attachment("{bone}")', self.layer)
+        self.assertIn("public static int ApplyArmor(", self.layer)
+        self.assertIn("eotr_aaa_armor_detail_piece_count", self.layer)
+        self.assertIn("AddNeckRing()", self.layer)
+        self.assertIn("AAA_ArmorDetail_ArticulatedNeckRing", self.layer)
+        self.assertIn("CastShadow = GeometryInstance3D.ShadowCastingSetting.Off", self.layer)
+
+    def test_armour_inlay_layer_has_a_bounded_mobile_detail_budget(self):
+        driver = self.driver
+        self.assertIn("ArmorDetailPieceCount", driver)
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("animationDriver.ArmorDetailPieceCount >= 14", runner)
+        self.assertIn("hasBoneAttachedArmourDetailLayer", runner)
 
     def test_layer_does_not_duplicate_existing_blender_face_and_armour(self):
         for duplicate in ("AAA_EyeSclera_", "AAA_EyeIris_", "AAA_OuterPauldron_",
@@ -60,9 +81,11 @@ class HeroVisualDetailLayerTests(unittest.TestCase):
 
     def test_animation_driver_keeps_original_tree_and_adds_details(self):
         self.assertIn("HeroVisualDetailLayer.Apply", self.driver)
+        self.assertIn("HeroVisualDetailLayer.ApplyArmor", self.driver)
         self.assertIn("BuildAnimationTree(originalModel)", self.driver)
         self.assertIn("SetupFootPlacementIK(originalModel)", self.driver)
         self.assertIn("public int VisualDetailPieceCount", self.driver)
+        self.assertIn("public int ArmorDetailPieceCount", self.driver)
 
     def test_visual_layer_does_not_destroy_or_replace_original_actor_resources(self):
         self.assertNotIn("QueueFree", self.layer)

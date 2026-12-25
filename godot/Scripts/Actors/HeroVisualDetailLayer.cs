@@ -285,6 +285,187 @@ public static class HeroVisualDetailLayer
         surface.AddVertex(position);
     }
 
+    /// <summary>
+    /// Adds a small, bounded set of form-coloured armour inlays to the preserved
+    /// Blender skeleton. It does not replace or rebuild the source armour; it
+    /// adds edge plates and trim on the original anatomical bones only.
+    /// </summary>
+    public static int ApplyArmor(Skeleton3D skeleton, string importedModelName)
+    {
+        ArgumentNullException.ThrowIfNull(skeleton);
+        if (!GodotObject.IsInstanceValid(skeleton) || !skeleton.IsInsideTree())
+            return 0;
+        if (skeleton.GetChildren().Any(child =>
+            child.Name.ToString().StartsWith("EOTR_AAA_Armor_", StringComparison.Ordinal)))
+            return 0;
+
+        string form = CanonicalForm(importedModelName);
+        Palette palette = GetPalette(form);
+        StandardMaterial3D armour = CreateTrimMaterial(palette);
+        var darkMetal = new StandardMaterial3D
+        {
+            AlbedoColor = palette.Cloth.Lerp(new Color(.025f, .03f, .045f), .28f),
+            Metallic = .64f,
+            Roughness = .36f
+        };
+        var energyInlay = new StandardMaterial3D
+        {
+            AlbedoColor = palette.Energy,
+            Metallic = .42f,
+            Roughness = .24f,
+            EmissionEnabled = true,
+            Emission = palette.Energy,
+            EmissionEnergyMultiplier = .82f
+        };
+
+        var attachments = new Dictionary<string, BoneAttachment3D>(StringComparer.Ordinal);
+        BoneAttachment3D? Attachment(string bone)
+        {
+            if (attachments.TryGetValue(bone, out BoneAttachment3D? existing))
+                return existing;
+            BoneAttachment3D? created = CreateAttachment(
+                skeleton, bone, "EOTR_AAA_Armor_" + bone);
+            if (created is null)
+                return null;
+            skeleton.AddChild(created);
+            attachments.Add(bone, created);
+            return created;
+        }
+
+        int pieces = 0;
+        void AddBox(string bone, string name, Vector3 position,
+            Vector3 size, Material material, Vector3? rotation = null)
+        {
+            BoneAttachment3D? parent = Attachment(bone);
+            if (parent is null)
+                return;
+            var detail = new MeshInstance3D
+            {
+                Name = "AAA_ArmorDetail_" + name,
+                Mesh = new BoxMesh { Size = size },
+                MaterialOverride = material,
+                Position = position,
+                Rotation = rotation ?? Vector3.Zero,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            detail.SetMeta("eotr_hero_armor_detail", true);
+            parent.AddChild(detail);
+            pieces++;
+        }
+
+        void AddSphere(string bone, string name, Vector3 position,
+            Vector3 scale, Material material)
+        {
+            BoneAttachment3D? parent = Attachment(bone);
+            if (parent is null)
+                return;
+            var detail = new MeshInstance3D
+            {
+                Name = "AAA_ArmorDetail_" + name,
+                Mesh = new SphereMesh
+                {
+                    Radius = .5f,
+                    Height = 1f,
+                    RadialSegments = 12,
+                    Rings = 8
+                },
+                MaterialOverride = material,
+                Position = position,
+                Scale = scale,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            detail.SetMeta("eotr_hero_armor_detail", true);
+            parent.AddChild(detail);
+            pieces++;
+        }
+
+        void AddNeckRing()
+        {
+            BoneAttachment3D? parent = Attachment("Neck");
+            if (parent is null)
+                return;
+            var detail = new MeshInstance3D
+            {
+                Name = "AAA_ArmorDetail_ArticulatedNeckRing",
+                Mesh = new TorusMesh
+                {
+                    InnerRadius = .078f,
+                    OuterRadius = .108f,
+                    Rings = 8,
+                    RingSegments = 20
+                },
+                MaterialOverride = armour,
+                Position = new Vector3(0f, 0f, -.015f),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            detail.SetMeta("eotr_hero_armor_detail", true);
+            parent.AddChild(detail);
+            pieces++;
+        }
+
+        // A narrow brow crest frames the original face rather than covering it.
+        AddBox("Head", "ForeheadCrest",
+            new Vector3(0f, .105f, -.105f),
+            new Vector3(.235f, .042f, .046f), armour);
+
+        AddNeckRing();
+
+        // Segmented chest edging follows the imported chest bone and leaves
+        // the original Rift core, chestplate and face unobstructed.
+        AddBox("Chest", "ChestLowerEdge",
+            new Vector3(0f, -.125f, -.135f),
+            new Vector3(.34f, .034f, .035f), armour);
+        AddBox("Chest", "ChestLeftRibInlay",
+            new Vector3(-.158f, -.015f, -.142f),
+            new Vector3(.035f, .205f, .035f), energyInlay);
+        AddBox("Chest", "ChestRightRibInlay",
+            new Vector3(.158f, -.015f, -.142f),
+            new Vector3(.035f, .205f, .035f), energyInlay);
+
+        // The clasp is an inset detail on the existing hip belt, not a second belt.
+        AddBox("Hips", "BeltClaspFrame",
+            new Vector3(0f, -.018f, -.145f),
+            new Vector3(.165f, .105f, .042f), armour);
+        AddSphere("Hips", "BeltClaspGem",
+            new Vector3(0f, -.018f, -.172f),
+            new Vector3(.048f, .055f, .028f), energyInlay);
+
+        // One low-poly pauldron inset per side, kept inside the original
+        // shoulder silhouette so it does not interfere with hand/foot IK.
+        AddSphere("LeftShoulder", "LeftPauldronInset",
+            new Vector3(-.015f, .005f, -.018f),
+            new Vector3(.205f, .145f, .16f), armour);
+        AddSphere("RightShoulder", "RightPauldronInset",
+            new Vector3(.015f, .005f, -.018f),
+            new Vector3(.205f, .145f, .16f), armour);
+
+        AddBox("LeftLowerArm", "LeftForearmInlay",
+            new Vector3(-.005f, -.035f, -.064f),
+            new Vector3(.105f, .19f, .045f), armour);
+        AddBox("RightLowerArm", "RightForearmInlay",
+            new Vector3(.005f, -.035f, -.064f),
+            new Vector3(.105f, .19f, .045f), armour);
+
+        AddBox("LeftLowerLeg", "LeftGreaveInlay",
+            new Vector3(-.005f, -.045f, -.071f),
+            new Vector3(.125f, .205f, .045f), darkMetal);
+        AddBox("RightLowerLeg", "RightGreaveInlay",
+            new Vector3(.005f, -.045f, -.071f),
+            new Vector3(.125f, .205f, .045f), darkMetal);
+
+        AddBox("LeftFoot", "LeftToeGuard",
+            new Vector3(0f, -.075f, -.035f),
+            new Vector3(.155f, .082f, .052f), armour);
+        AddBox("RightFoot", "RightToeGuard",
+            new Vector3(0f, -.075f, -.035f),
+            new Vector3(.155f, .082f, .052f), armour);
+
+        skeleton.SetMeta("eotr_aaa_armor_detail_piece_count", pieces);
+        skeleton.SetMeta("eotr_aaa_armor_detail_form", form);
+        GD.Print($"[EOTR][HERO_ARMOUR] {form}: added {pieces} bone-attached armour inlays.");
+        return pieces;
+    }
+
     private static void AddMantleBindings(BoneAttachment3D chest,
         Palette palette, string form)
     {
