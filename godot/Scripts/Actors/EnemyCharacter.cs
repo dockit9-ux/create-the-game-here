@@ -1062,4 +1062,18 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
             Roughness = .74f
         };
     }
+
+    public override void _ExitTree()
+    {
+        if (_actorVisual is not null && GodotObject.IsInstanceValid(_actorVisual))
+        {
+            _actorVisual.Stop();
+            _actorVisual.ReleaseForSceneTeardown();
+        }
+
+        _actorVisual = null;
+        _navigation = null;
+        _visual = null;
+        Target = null;
+    }
 }

@@ -53,6 +53,16 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("EotrProceduralPbrTextureFactory.ClearCachedTextureSets()", runner)
         self.assertIn("pbrTextureSetsReleased={releasedPbrSets}", runner)
 
+    def test_enemy_boss_and_merchant_hosts_release_owned_original_visuals_on_exit(self):
+        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+        boss = read("godot/Scripts/Actors/BossCharacter.cs")
+        merchant = read("godot/Scripts/World/ShopkeeperInteractable.cs")
+        for source in (enemy, merchant):
+            self.assertIn("public override void _ExitTree()", source)
+            self.assertIn("ReleaseForSceneTeardown()", source)
+            self.assertIn(".Stop()", source)
+        self.assertIn("base._ExitTree()", boss)
+
 
 if __name__ == "__main__":
     unittest.main()

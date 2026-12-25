@@ -402,5 +402,7 @@ public partial class BossCharacter : EnemyCharacter
             _announcedReady = false;
             BossRemoved?.Invoke(this);
         }
+
+        base._ExitTree();
     }
 }

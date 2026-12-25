@@ -221,4 +221,12 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             : 9f;
         SetAmbientRoutineClip(ResolveDailyRoutineClip(hour));
     }
+
+    public override void _ExitTree()
+    {
+        _talking = false;
+        _visual?.Stop();
+        _visual?.ReleaseForSceneTeardown();
+        _visual = null;
+    }
 }
