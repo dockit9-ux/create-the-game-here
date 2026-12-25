@@ -15,6 +15,18 @@ public partial class OriginalActorVisual : Node3D
     private Node3D? _importedRoot;
     private MeshInstance3D[] _meshes = [];
     private bool _animationTargetsReleased;
+    private Skeleton3D? _faceSkeleton;
+    private readonly Dictionary<int, Quaternion> _facialExpressionRestRotations = [];
+    private readonly Dictionary<int, Quaternion> _eyelidRestRotations = [];
+    private string _activeFacialExpression = "";
+    private float _facialExpressionElapsed;
+    private float _facialExpressionDuration = .96f;
+    private bool _isTalking;
+    private float _talkElapsed;
+    private float _blinkTimer = 2.8f;
+    private float _blinkElapsed;
+    private bool _blinkActive;
+    private const float AutomaticBlinkDuration = .16f;
 
     public string SourceScenePath { get; private set; } = "";
     public string CurrentClip { get; private set; } = "";
@@ -63,6 +75,8 @@ public partial class OriginalActorVisual : Node3D
             .Where(mesh => mesh.Mesh is not null)
             .ToArray();
         _animationPlayer = FindDescendants<AnimationPlayer>(root).FirstOrDefault();
+        CacheFacialRig(root);
+        ProcessPriority = 100;
         _clips.Clear();
 
         if (_animationPlayer is not null)
@@ -94,6 +108,187 @@ public partial class OriginalActorVisual : Node3D
             $"skinned={SkinCount}, clips={_clips.Count}.");
         Play("Idle");
         return true;
+    }
+
+    private void CacheFacialRig(Node3D root)
+    {
+        _faceSkeleton = FindDescendants<Skeleton3D>(root).FirstOrDefault();
+        _facialExpressionRestRotations.Clear();
+        _eyelidRestRotations.Clear();
+        _activeFacialExpression = "";
+        _isTalking = false;
+        _talkElapsed = 0f;
+        _blinkTimer = 2.8f + GD.Randf() * 1.8f;
+        _blinkElapsed = 0f;
+        _blinkActive = false;
+
+        if (_faceSkeleton is null)
+            return;
+
+        foreach (string name in new[] { "Brow_L", "Brow_R", "Jaw" })
+        {
+            int index = _faceSkeleton.FindBone(name);
+            if (index >= 0)
+                _facialExpressionRestRotations[index] =
+                    _faceSkeleton.GetBonePoseRotation(index);
+        }
+
+        foreach (string name in new[] { "Eyelid_L", "Eyelid_R" })
+        {
+            int index = _faceSkeleton.FindBone(name);
+            if (index >= 0)
+                _eyelidRestRotations[index] = _faceSkeleton.GetBonePoseRotation(index);
+        }
+    }
+
+    /// <summary>
+    /// Keeps mouth performance independent from the body AnimationPlayer. This
+    /// lets daily Talk routines and quest dialogue move the jaw while locomotion
+    /// and hand gestures continue playing on their original clips.
+    /// </summary>
+    public void SetTalking(bool talking)
+    {
+        _isTalking = talking;
+        if (!talking)
+            _talkElapsed = 0f;
+    }
+
+    /// <summary>Apply a short procedural brow/jaw reaction over the active body clip.</summary>
+    public bool SetFacialExpression(string expression, float duration = .96f)
+    {
+        if (!string.Equals(expression, "Facial_Anger", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(expression, "Facial_Surprise", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (_faceSkeleton is null ||
+            !GodotObject.IsInstanceValid(_faceSkeleton) ||
+            _facialExpressionRestRotations.Count != 3)
+            return false;
+
+        _activeFacialExpression = expression;
+        _facialExpressionElapsed = 0f;
+        _facialExpressionDuration = Math.Clamp(duration, .25f, 2.4f);
+        UpdateFacialPerformance(0f);
+        return true;
+    }
+
+    public void ClearFacialExpression()
+    {
+        _activeFacialExpression = "";
+        _facialExpressionElapsed = 0f;
+        if (_faceSkeleton is null || !GodotObject.IsInstanceValid(_faceSkeleton))
+            return;
+
+        foreach ((int bone, Quaternion rest) in _facialExpressionRestRotations)
+            _faceSkeleton.SetBonePoseRotation(bone, rest);
+    }
+
+    public string ActiveFacialExpression => _activeFacialExpression;
+    public bool IsTalking => _isTalking;
+
+    public override void _Process(double delta)
+    {
+        UpdateFacialPerformance((float)Math.Max(0d, delta));
+    }
+
+    private void UpdateFacialPerformance(float delta)
+    {
+        Skeleton3D? skeleton = _faceSkeleton;
+        if (skeleton is null || !GodotObject.IsInstanceValid(skeleton) ||
+            !skeleton.IsInsideTree() || delta < 0f)
+            return;
+
+        UpdateAutomaticBlink(skeleton, delta);
+
+        if (_isTalking)
+            _talkElapsed += delta;
+
+        float expressionWeight = 0f;
+        bool anger = string.Equals(
+            _activeFacialExpression, "Facial_Anger", StringComparison.OrdinalIgnoreCase);
+        if (!string.IsNullOrEmpty(_activeFacialExpression))
+        {
+            _facialExpressionElapsed += delta;
+            float fadeIn = Mathf.Clamp(_facialExpressionElapsed / .12f, 0f, 1f);
+            float fadeOut = Mathf.Clamp(
+                (_facialExpressionDuration - _facialExpressionElapsed) / .20f, 0f, 1f);
+            float fade = Math.Min(fadeIn, fadeOut);
+            expressionWeight = fade * fade * (3f - 2f * fade);
+        }
+
+        if (_facialExpressionRestRotations.Count == 3)
+        {
+            foreach ((int boneIndex, Quaternion rest) in _facialExpressionRestRotations)
+            {
+                string name = skeleton.GetBoneName(boneIndex).ToString();
+                Quaternion offset;
+                if (name.StartsWith("Brow_", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool left = name.EndsWith("_L", StringComparison.OrdinalIgnoreCase);
+                    offset = anger
+                        ? new Quaternion(Vector3.Forward, left ? .15f : -.15f) *
+                          new Quaternion(Vector3.Right, .035f)
+                        : new Quaternion(Vector3.Right, -.14f);
+                }
+                else
+                {
+                    float reaction = anger ? .035f : .15f;
+                    offset = new Quaternion(Vector3.Right, reaction * expressionWeight);
+                }
+
+                if (name.Equals("Jaw", StringComparison.OrdinalIgnoreCase) && _isTalking)
+                {
+                    float speech = (.5f + .5f * MathF.Sin(_talkElapsed * 13.2f)) * .105f;
+                    Quaternion talkOffset = new(Vector3.Right, speech);
+                    offset *= talkOffset;
+                }
+                skeleton.SetBonePoseRotation(
+                    boneIndex, rest.Slerp(rest * offset, expressionWeight));
+            }
+        }
+
+        if (!string.IsNullOrEmpty(_activeFacialExpression) &&
+            _facialExpressionElapsed >= _facialExpressionDuration)
+            ClearFacialExpression();
+    }
+
+    private void UpdateAutomaticBlink(Skeleton3D skeleton, float delta)
+    {
+        if (_eyelidRestRotations.Count != 2 || delta <= 0f)
+            return;
+
+        if (!_blinkActive)
+        {
+            _blinkTimer -= delta;
+            if (_blinkTimer > 0f)
+                return;
+            _blinkActive = true;
+            _blinkElapsed = 0f;
+        }
+
+        _blinkElapsed += delta;
+        float normalized = Mathf.Clamp(
+            _blinkElapsed / AutomaticBlinkDuration, 0f, 1f);
+        float curve = normalized < .5f
+            ? SmoothFaceCurve(normalized * 2f)
+            : 1f - SmoothFaceCurve((normalized - .5f) * 2f);
+        Quaternion close = new(Vector3.Right, Mathf.DegToRad(26f));
+        foreach ((int bone, Quaternion rest) in _eyelidRestRotations)
+            skeleton.SetBonePoseRotation(bone, rest.Slerp(rest * close, curve));
+
+        if (normalized >= 1f)
+        {
+            _blinkActive = false;
+            _blinkElapsed = 0f;
+            _blinkTimer = 3.4f + GD.Randf() * 2.6f;
+            foreach ((int bone, Quaternion rest) in _eyelidRestRotations)
+                skeleton.SetBonePoseRotation(bone, rest);
+        }
+    }
+
+    private static float SmoothFaceCurve(float value)
+    {
+        float safe = Mathf.Clamp(value, 0f, 1f);
+        return safe * safe * (3f - 2f * safe);
     }
 
     public void SetAlwaysProcess(bool always)
@@ -204,6 +399,12 @@ public partial class OriginalActorVisual : Node3D
         _importedRoot = null;
         _meshes = [];
         _clips.Clear();
+        _faceSkeleton = null;
+        _facialExpressionRestRotations.Clear();
+        _eyelidRestRotations.Clear();
+        _activeFacialExpression = "";
+        _isTalking = false;
+        _talkElapsed = 0f;
         CurrentClip = "";
         SourceScenePath = "";
     }
