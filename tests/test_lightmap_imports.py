@@ -71,6 +71,7 @@ class LightmapImportProfileTests(unittest.TestCase):
 
     def test_hidden_terrain_collision_meshes_are_excluded_from_static_lightmaps(self):
         importer = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
+        art_pipeline = (ROOT / "godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs").read_text(encoding="utf-8")
         runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
 
         self.assertIn('mesh.SetMeta("eotr_collision_only", true)', importer)
@@ -78,6 +79,11 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn("mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off", importer)
         self.assertIn("mesh.HasMeta(\"eotr_collision_only\")", runner)
         self.assertIn('"TerrainCollision", StringComparison.OrdinalIgnoreCase', runner)
+        self.assertIn("ConfigureCollisionOnlyMeshes(root)", art_pipeline)
+        self.assertIn('mesh.Set("gi_mode", 0)', art_pipeline)
+        collision_configuration = art_pipeline.index("ConfigureCollisionOnlyMeshes(root)")
+        scene_pack = art_pipeline.index("packed.Pack(root)", collision_configuration)
+        self.assertLess(collision_configuration, scene_pack)
         self.assertIn("collisionLightBakeErrors == 0", runner)
         self.assertIn("visibleCollisionMeshErrors == 0", runner)
 
