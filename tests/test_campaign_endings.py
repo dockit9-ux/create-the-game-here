@@ -41,8 +41,22 @@ class CampaignEndingTests(unittest.TestCase):
             "CampaignEndingCatalog.RiftBoundFlag",
         ):
             self.assertIn(outcome_flag, orin)
-        self.assertIn('CampaignEndingChoiceConditions("story.orin.shared_record")', orin)
-        self.assertIn('CampaignEndingChoiceConditions("story.orin.forbidden_ledger")', orin)
+        self.assertIn('CampaignEndingChoiceConditions("ending.names_freed")', orin)
+        self.assertIn('CampaignEndingChoiceConditions("ending.rift_bound")', orin)
+        ending_source = read("godot/Scripts/Core/CampaignEndingCatalog.cs")
+        self.assertIn("RequiredStoryEvidence", ending_source)
+        for witness_flag in (
+            "story.orin.shared_record",
+            "story.sahar.sample_examined",
+            "story.eira.blueglass_research",
+            "story.salim.chapel_route",
+            "story.veyra.seal_fragment",
+            "story.orin.forbidden_ledger",
+            "story.marek.forge_oath",
+            "story.baran.ember_clay",
+            "story.helia.wind_map",
+        ):
+            self.assertIn(witness_flag, ending_source)
 
     def test_each_ending_is_saved_and_the_matching_epilogue_can_be_revisited(self):
         catalog = read("godot/Scripts/Core/GameCatalog.cs")
