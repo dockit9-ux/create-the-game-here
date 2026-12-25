@@ -788,12 +788,49 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     {
         return GameCatalog.NormalizeRegionId(regionId) switch
         {
+            "verdant_reach" => VerdantReachTerrainHeight(x, sourceY),
             "ember_scar" => EmberScarTerrainHeight(x, sourceY),
             "frostveil" => FrostveilTerrainHeight(x, sourceY),
             "drowned_mire" => DrownedMireTerrainHeight(x, sourceY),
             "hollow_citadel" => HollowCitadelTerrainHeight(x, sourceY),
             _ => 0f
         };
+    }
+
+    private static float VerdantReachTerrainHeight(float x, float y)
+    {
+        float height = MathF.Sin(x * .31f) * .22f +
+            MathF.Cos(y * .27f) * .18f +
+            MathF.Sin((x + y) * .18f) * .11f;
+        float corridor = Math.Max(0f, 1f - MathF.Abs(x) / 3.6f) * .65f;
+        return height * (1f - corridor);
+    }
+
+    /// <summary>
+    /// Interior residents are authored at a profile's world X/Z anchor. Resolve
+    /// their standing height from the same Blender-matched terrain and floor
+    /// offset used by the imported walk-in interior, rather than ray-hitting a
+    /// table, roof beam, prop or upper ledge in the joined architectural mesh.
+    /// </summary>
+    public static bool TryResolveInteriorSpawnPosition(
+        string regionId, Vector3 requested, out Vector3 resolved)
+    {
+        string normalized = GameCatalog.NormalizeRegionId(regionId);
+        foreach (RegionalInteriorProfile profile in RegionalInteriorProfiles)
+        {
+            if (profile.RegionId != normalized ||
+                !Mathf.IsEqualApprox(profile.X, requested.X) ||
+                !Mathf.IsEqualApprox(-profile.SourceY, requested.Z))
+                continue;
+
+            float floor = RegionalTerrainHeight(
+                profile.RegionId, profile.X, profile.SourceY) + profile.FloorOffset;
+            resolved = new Vector3(requested.X, floor + .12f, requested.Z);
+            return true;
+        }
+
+        resolved = requested;
+        return false;
     }
 
     private static float EmberScarTerrainHeight(float x, float y)
