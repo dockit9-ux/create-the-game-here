@@ -3691,7 +3691,7 @@ public partial class TestRunner : Node
                 {
                     Godot.Collections.Array arrays = source.SurfaceGetArrays(surfaceIndex);
                     int format = source is ArrayMesh arrayMesh
-                        ? arrayMesh.SurfaceGetFormat(surfaceIndex)
+                        ? (int)arrayMesh.SurfaceGetFormat(surfaceIndex)
                         : -1;
                     if (sampleArrayCount < 0)
                     {
