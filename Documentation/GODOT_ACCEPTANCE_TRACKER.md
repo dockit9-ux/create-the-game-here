@@ -382,3 +382,16 @@ After #714, map active=true, cell sizes matched, map had 1 registered region, an
 - No APK was exported. Realme X2 Pro installation, sustained FPS/frame time, GPU/CPU, memory, thermal, battery, touch, pause/force-stop and full playthrough acceptance remain pending.
 - Headless shutdown still reports ObjectDB/RendererDummy/Jolt teardown diagnostics: **2,557 ObjectDB instances** and **1,494 resources still in use at exit**, with Jolt and DummyRenderer RID allocations. Cleanup is not accepted as zero-leak and remains open.
 - The 17 release gates in `GODOT_RELEASE_ACCEPTANCE.json` remain false until their actual acceptance evidence is recorded.
+
+
+## Run #51807108123 — Willowhaven Elder Hall FBX imported and runtime collision passed
+
+- Blender Additive Android Region Expansion [run #51806685579](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51806685579) passed on Blender 5.2.5 LTS.
+- The additive Willowhaven Elder Hall FBX is committed at `godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx`.
+- Manifest records 257 authored components before joining, 13,174 vertices, 25,344 triangles, 10 materials and a 2.15 m clear doorway. The input `EOTR_AAA_Region_Expansion_Source.blend` was not modified.
+- Godot 4.8 Mono validation [run #51807108123](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51807108123) passed source validation, C# compilation, import of all regional FBX resources, static-environment UV2 reimport and gameplay/save tests.
+- The Willowhaven import log confirms the Blender FBX remains visible and receives exactly one static trimesh collider. Runtime acceptance: `importedMeshes=1; pbrSurfaces=10; staticBodies=1; collisionShapes=1; visible=True; trimesh=True`.
+- Gameplay/save test suite: **331 passed / 0 failed**. No Android APK was produced.
+- Release acceptance gate `original_blender_and_asset_integrity` is now recorded as passed with workflow and manifest evidence.
+- Important remaining limitation: headless Godot shutdown still reports 2,557 ObjectDB instances, 1,494 resources, six Jolt shapes, five Jolt bodies and DummyRenderer RID allocations in use at exit. Zero-leak closure is not accepted.
+- Navigation across the five regions, final LightmapGI bake/visual approval, final base hero/transform models, complete cinematic/audio delivery, full playthrough, Arabic shaping on hardware, Realme X2 Pro performance/thermal/battery, device acceptance and final Android packaging remain open. `release_ready` remains `false`.
