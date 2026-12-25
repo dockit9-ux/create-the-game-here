@@ -1187,6 +1187,30 @@ public partial class TestRunner : Node
             World.RegionPopulationCatalog.TotalShopkeeperSpawns == 5,
             "all_five_regions_have_catalogued_enemy_boss_and_npc_population");
 
+        static bool HasNpcInteriorAnchor(string regionId, string npcId, float x, float z) =>
+            World.RegionPopulationCatalog.NpcsFor(regionId).Any(spawn =>
+                spawn.NpcId == npcId &&
+                Mathf.IsEqualApprox(spawn.Position.X, x) &&
+                Mathf.IsEqualApprox(spawn.Position.Z, z));
+
+        static bool HasMerchantInteriorAnchor(string regionId, string merchantId, float x, float z) =>
+            World.RegionPopulationCatalog.ShopkeepersFor(regionId).Any(spawn =>
+                spawn.MerchantId == merchantId &&
+                Mathf.IsEqualApprox(spawn.Position.X, x) &&
+                Mathf.IsEqualApprox(spawn.Position.Z, z));
+
+        bool namedResidentsOccupyTheirWalkInBuildings =
+            HasNpcInteriorAnchor("ember_scar", "npc.ember.marek", 38f, -34f) &&
+            HasNpcInteriorAnchor("frostveil", "npc.frost.eira", -39f, -36f) &&
+            HasNpcInteriorAnchor("frostveil", "npc.frost.helia", 27.2f, 36f) &&
+            HasNpcInteriorAnchor("hollow_citadel", "npc.citadel.veyra", 39f, -36f) &&
+            HasNpcInteriorAnchor("hollow_citadel", "npc.citadel.orin", -40f, 36f) &&
+            HasMerchantInteriorAnchor("ember_scar", "merchant.ember.tarek", 38f, -34f) &&
+            HasMerchantInteriorAnchor("frostveil", "merchant.frost.edda", 27.2f, 36f) &&
+            HasMerchantInteriorAnchor("hollow_citadel", "merchant.citadel.khal", -40f, 36f);
+        Check(namedResidentsOccupyTheirWalkInBuildings,
+            "named_residents_and_regional_merchants_are_staged_inside_their_authored_walk_in_interiors");
+
         foreach (RegionDefinition region in GameCatalog.Regions)
         {
             bool populationAvailable = World.RegionPopulationCatalog.HasCompleteOriginalPopulation(
