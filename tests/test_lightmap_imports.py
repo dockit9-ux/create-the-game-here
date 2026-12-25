@@ -54,6 +54,29 @@ class LightmapImportProfileTests(unittest.TestCase):
             self.assertIn("meshes/light_baking=1", output)
             self.assertIn("meshes/lightmap_texel_size=0.18", output)
 
+    def test_per_mesh_override_normalizer_preserves_global_static_lightmaps(self):
+        normalizer = (ROOT / "godot" / "tools" / "normalize_lightmap_subresources.gd").read_text(
+            encoding="utf-8"
+        )
+        for required in (
+            '"generate/lightmap_uv"',
+            '"meshes/light_baking"',
+            'options.erase(LIGHTMAP_OVERRIDE_KEY)',
+            'config.set_value("params", "_subresources", subresources)',
+            'verify.load(sidecar_path)',
+            '"/characters/"',
+            '"/actors/"',
+            '"/weapons/"',
+            '"/collision/"',
+        ):
+            self.assertIn(required, normalizer)
+
+        workflow = (ROOT / ".github" / "workflows" / "godot-source-validation.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("normalize_lightmap_subresources.gd", workflow)
+        self.assertIn("reimport static environment assets with generated UV2 atlases", workflow.lower())
+
     def test_static_environment_filter_excludes_characters_and_collision_only_meshes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
