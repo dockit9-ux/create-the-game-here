@@ -20,6 +20,25 @@ class AdditiveRegionInteriorTests(unittest.TestCase):
         self.assertIn('Ember_ObsidianMine_CrystalLamp_', source)
         self.assertNotIn('Ember_ObsidianMine_DarkEntrance', source)
 
+    def test_hollow_keep_is_a_walk_in_throne_hall_with_static_shell_collision(self):
+        source = read("Tools/Blender/generate_aaa_region_expansions.py")
+        for token in (
+            "HollowKeep_Interior_Floor",
+            "HollowKeep_Interior_RoofWing_",
+            "HollowKeep_Interior_EntryThreshold",
+            "HollowKeep_Interior_ThroneDais",
+            "HollowKeep_Interior_ThroneSeat",
+            "HollowKeep_Interior_ArchiveShelf_",
+            "HollowKeep_Interior_ArchiveVolume_",
+            "HollowKeep_Interior_MapTable",
+            "HollowKeep_Interior_RuneBanner_",
+        ):
+            self.assertIn(token, source)
+        self.assertNotIn('primitive_cube("HollowKeep_Main"', source)
+        self.assertNotIn('primitive_cube("HollowKeep_Gate"', source)
+        self.assertIn('"HollowKeep_Interior_FrontWall_"', source)
+        self.assertIn('"HollowKeep_Interior_OpenDoorLeaf"', source)
+
     def test_frostveil_observatory_has_a_furnished_enterable_shelter(self):
         source = read("Tools/Blender/generate_aaa_region_expansions.py")
         for token in (

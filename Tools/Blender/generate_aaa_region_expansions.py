@@ -594,11 +594,12 @@ def build_frostveil(collection, materials, rng):
 def add_stilt_hut_interior(
     props, prefix, x, y, floor_z, width, depth, height,
     wall_material, wood_material, trim_material, accent_material,
-    collection, variant=0
+    collection, variant=0, door_width_override=None
 ):
-    """Build a dressed stilt hut with a real doorway gap and an open rear window."""
+    """Build a dressed interior shell with a usable doorway and an open rear window."""
     thickness = 0.14
-    door_width = min(1.02, width * 0.30)
+    requested_door_width = 1.02 if door_width_override is None else float(door_width_override)
+    door_width = min(max(.8, requested_door_width), width * 0.40)
     door_height = min(1.72, height * 0.74)
     front_y = y - depth * 0.5
     back_y = y + depth * 0.5
@@ -937,15 +938,121 @@ def build_hollow_citadel(collection, materials, rng):
             props.append(primitive_cylinder("Citadel_CornerTower",(x,y,0),(x,y,10.5),2.0,basalt,collection,1.65,12))
             props.append(primitive_cylinder("Citadel_TowerCap",(x,y,10.3),(x,y,12.8),2.2,shadow,collection,0,8))
             props.append(primitive_torus("Citadel_Tower_Rune",(x,y,7.8),1.5,.10,rune,collection))
-    # Inner keep with stepped plinth, towers, gate and buttresses.
-    props.append(primitive_cube("HollowKeep_Base",(0,7,1.2),(19,14,2.4),shadow,collection,.12))
-    props.append(primitive_cube("HollowKeep_Main",(0,7,6.2),(13,10,8.2),basalt,collection,.12))
-    props.append(primitive_cube("HollowKeep_Gate",(0,1.85,4.6),(3.4,.25,5.8),metal,collection,.05))
-    for sign in (-1,1):
-        props.append(primitive_cylinder("HollowKeep_Tower",(sign*6,7,8),(sign*6,7,15),1.55,stone,collection,1.15,12))
-        props.append(primitive_cylinder("HollowKeep_Spire",(sign*6,7,14.5),(sign*6,7,18),1.25,shadow,collection,.015,9))
+    # Inner keep: a real walk-in throne hall replaces the former solid
+    # main cube and sealed gate slab. The shell is segmented around a broad
+    # entry opening, with a split roof and upper skylight for readable interiors.
+    props.append(primitive_cube(
+        "HollowKeep_Base", (0, 7, 1.2), (19, 14, 2.4),
+        shadow, collection, .12))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_Floor", (0, 7, 2.58), (12.1, 9.2, .24),
+        basalt, collection, .035))
+    add_stilt_hut_interior(
+        props, "HollowKeep_Interior",
+        0.0, 7.0, 2.70,
+        11.6, 8.8, 6.25,
+        basalt, stone, metal, rune, collection,
+        variant=7, door_width_override=2.65)
+    # The twin roof wings leave a high central skylight above the throne aisle.
+    for sign in (-1, 1):
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_RoofWing_{sign}",
+            (sign * 3.35, 7.0, 9.22),
+            (6.15, 9.8, .48), shadow, collection, .07))
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_RoofGutter_{sign}",
+            (sign * .38, 7.0, 9.20),
+            (.22, 9.55, .40), metal, collection, .025))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_EntryThreshold",
+        (0, 2.18, 2.83), (3.35, .82, .18), metal, collection, .025))
+    # A stepped basalt dais, an elevated throne and a split archive flank the hall.
+    props.append(primitive_cube(
+        "HollowKeep_Interior_ThroneDais",
+        (0, 10.05, 3.05), (5.3, 2.55, .55), shadow, collection, .08))
+    for step in range(3):
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_ThroneStep_{step}",
+            (0, 8.45 + step * .52, 2.82 + step * .20),
+            (4.7 - step * .42, .56, .25), stone, collection, .035))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_ThroneSeat",
+        (0, 10.55, 3.82), (1.85, 1.2, .48), metal, collection, .055))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_ThroneBack",
+        (0, 11.02, 4.72), (2.05, .34, 2.05), basalt, collection, .07))
+    props.append(primitive_torus(
+        "HollowKeep_Interior_ThroneCrown",
+        (0, 10.79, 5.62), .94, .115, rune, collection))
+    for side in (-1, 1):
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_ThroneArm_{side}",
+            (side * 1.12, 10.52, 4.14), (.34, 1.05, .58),
+            stone, collection, .04))
+        # Archive shelves are built into the side bays, away from the entry route.
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_ArchiveShelf_{side}",
+            (side * 4.75, 7.35, 3.96), (.48, 5.4, 2.75),
+            shadow, collection, .045))
+        for shelf in range(4):
+            props.append(primitive_cube(
+                f"HollowKeep_Interior_ArchiveBoard_{side}_{shelf}",
+                (side * 4.48, 7.35, 3.0 + shelf * .66),
+                (.12, 5.05, .09), metal, collection, .018))
+            for volume in range(5):
+                props.append(primitive_cube(
+                    f"HollowKeep_Interior_ArchiveVolume_{side}_{shelf}_{volume}",
+                    (side * 4.40, 5.40 + volume *  .82,
+                     3.18 + shelf * .66),
+                    (.16, .48, .46),
+                    rune if (volume + shelf) % 3 == 0 else stone,
+                    collection, .018))
+        props.append(primitive_cylinder(
+            f"HollowKeep_Interior_RunePillar_{side}",
+            (side * 3.1, 9.25, 2.78),
+            (side * 3.1, 9.25, 8.65),
+            .24, stone, collection, .20, 10))
+        props.append(primitive_torus(
+            f"HollowKeep_Interior_RuneCollar_{side}",
+            (side * 3.1, 9.25, 7.55), .52, .09, rune, collection))
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_RuneBanner_{side}",
+            (side * 3.1, 10.65, 6.82),
+            (1.15, .10, 2.65), rune, collection, .025))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_MapTable",
+        (0, 6.45, 3.22), (3.25, 2.15, .22), metal, collection, .055))
+    props.append(primitive_cube(
+        "HollowKeep_Interior_MapRelief",
+        (0, 6.45, 3.36), (2.75, 1.68, .055), rune, collection, .018))
+    for index in range(7):
+        x = -2.7 + index * .9
+        props.append(primitive_cube(
+            f"HollowKeep_Interior_MapRoute_{index}",
+            (x, 6.45 + math.sin(index * .7) * .44, 3.40),
+            (.055, .88, .025), metal, collection, .008))
+    for side in (-1, 1):
+        props.append(primitive_cylinder(
+            f"HollowKeep_Interior_BrazierStem_{side}",
+            (side * 4.65, 4.15, 2.85),
+            (side * 4.65, 4.15, 4.5),
+            .18, metal, collection, .13, 9))
+        props.append(primitive_ico(
+            f"HollowKeep_Interior_RiftFlame_{side}",
+            (side * 4.65, 4.15, 4.78), (.23, .23, .52),
+            rune, collection, 2))
+    for sign in (-1, 1):
+        props.append(primitive_cylinder(
+            "HollowKeep_Tower", (sign * 6, 7, 8),
+            (sign * 6, 7, 15), 1.55, stone, collection, 1.15, 12))
+        props.append(primitive_cylinder(
+            "HollowKeep_Spire", (sign * 6, 7, 14.5),
+            (sign * 6, 7, 18), 1.25, shadow, collection, .015, 9))
         for level in range(4):
-            props.append(primitive_cube("HollowKeep_Buttress",(sign*6.6,4+level*2,2.5+level*2.2),(.8,1.0,2.3),stone,collection,.05))
+            props.append(primitive_cube(
+                "HollowKeep_Buttress",
+                (sign * 6.6, 4 + level * 2, 2.5 + level * 2.2),
+                (.8, 1.0, 2.3), stone, collection, .05))
     # Central Abyss Seal and the monumental Rift Gate.
     # The ground seal anchors the scene; the broken vertical ring becomes the
     # dominant skyline landmark visible from the approach and region overview.
@@ -1476,7 +1583,14 @@ def main():
                 "Citadel_WestWall_", "Citadel_EastWall_",
                 "Citadel_SouthWall_", "Citadel_NorthWall_",
                 "Citadel_CornerTower", "Citadel_TowerCap",
-                "HollowKeep_Base", "HollowKeep_Main", "HollowKeep_Gate",
+                "HollowKeep_Base", "HollowKeep_Interior_Floor",
+                "HollowKeep_Interior_RoofWing_", "HollowKeep_Interior_RoofGutter_",
+                "HollowKeep_Interior_EntryThreshold",
+                "HollowKeep_Interior_FrontWall_", "HollowKeep_Interior_SideWall_",
+                "HollowKeep_Interior_RearWall_", "HollowKeep_Interior_DoorHeader",
+                "HollowKeep_Interior_RearWindowSill", "HollowKeep_Interior_RearWindowLintel",
+                "HollowKeep_Interior_DoorJamb_", "HollowKeep_Interior_OpenDoorLeaf",
+                "HollowKeep_Interior_WindowFrame",
                 "HollowKeep_Tower", "HollowKeep_Spire", "HollowKeep_Buttress",
                 "Citadel_RiftGate_BasaltArc_", "Citadel_RiftGate_Anchor_",
                 "Citadel_RiftGate_Foundation_", "Citadel_Stair_",
