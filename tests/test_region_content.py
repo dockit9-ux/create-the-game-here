@@ -103,7 +103,9 @@ class RegionContentTests(unittest.TestCase):
         self.assertIn("hut_sites = (", source)
         self.assertIn("(33.2, -29)", source)
         self.assertIn("(36, -43)", source)
-        self.assertIn("EOTR_DrownedMire_TerrainCollision", source)
+        self.assertIn('collision.name=f"EOTR_{short_name}_TerrainCollision"', source)
+        self.assertIn('collision_path=region_dir/f"EOTR_{short_name}_TerrainCollision.fbx"', source)
+        self.assertIn('("drowned_mire", "DrownedMire"', source)
         self.assertIn("join_region_meshes(collection,objects", source)
         self.assertIn("export_fbx(filepath,lod_obj)", source)
 
