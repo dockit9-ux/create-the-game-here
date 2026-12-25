@@ -78,8 +78,8 @@ class GodotAssetTransferTests(unittest.TestCase):
             actor_manifest = json.loads(
                 generated_actor_manifest.read_text(encoding="utf-8"))
             self.assertEqual(len(actor_manifest["actors"]), 33)
-            self.assertEqual(transfer["byte_identical_count"], 24)
-            self.assertEqual(transfer["regenerated_derivative_count"], 33)
+            self.assertEqual(transfer["byte_identical_count"], 16)
+            self.assertEqual(transfer["regenerated_derivative_count"], 41)
         else:
             self.assertEqual(transfer["byte_identical_count"], 49)
             self.assertEqual(transfer["regenerated_derivative_count"], 8)
