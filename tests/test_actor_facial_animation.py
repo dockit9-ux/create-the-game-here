@@ -52,6 +52,12 @@ class ActorFacialAnimationTests(unittest.TestCase):
         self.assertIn('"facial_bones"', self.source)
         self.assertIn('"Eyelid_L"', self.source)
 
+    def test_predator_and_burrow_meshes_keep_the_canonical_skinned_rig_height(self):
+        self.assertIn('height = 1.0', self.source)
+        self.assertNotIn('height = .82', self.source)
+        self.assertIn('"Jaw"', self.source)
+        self.assertIn('eye_bone = "Eye_" + side', self.source)
+
     def test_bosses_receive_a_dedicated_enrage_face_and_attack_performance(self):
         self.assertIn('art.add_action(rig, "Boss_Enrage"', self.source)
         self.assertIn('"Jaw":(15,0,0)', self.source)
