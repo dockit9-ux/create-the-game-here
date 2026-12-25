@@ -35,6 +35,9 @@ class ActorArtisanDetailPassTests(unittest.TestCase):
         self.assertIn('else:\n        # Civilian and merchant craftsmanship', generator)
         for family in ('"enemy"', '"boss"', '"npc"', '"merchant"'):
             self.assertIn(f'export_actor(actor_id,display,{family}', generator)
+        npc_actions_start = generator.index('if family in ("npc", "merchant"):')
+        npc_actions_end = generator.index('if family == "merchant":', npc_actions_start)
+        self.assertIn('"HitReact"', generator[npc_actions_start:npc_actions_end])
 
     def test_detail_geometry_uses_original_actor_bones_and_keeps_actor_asset_counts(self):
         generator = read("Tools/Blender/generate_actor_expansions_aaa_detail_pass.py")
