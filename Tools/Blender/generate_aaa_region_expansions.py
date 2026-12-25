@@ -1632,7 +1632,7 @@ def main():
             "ember_scar": "terrain, basalt ribs, obsidian spires, scoria rocks, Ashen Forge, Ashwatch furnished interior, open Obsidian Mine with furnished interior and approach paths",
             "frostveil": "terrain, glacier peaks, ice arches, pine trunks, altar, furnished Windward Monastery, observatory shelter interior and linked ridge paths",
             "drowned_mire": "terrain, six village huts, four landing huts, dock, ferry and boardwalks",
-            "hollow_citadel": "terrain, curtain walls, towers, keep, gate, stairs, Rift Gate anchors, furnished Ossuary and watch-post interiors, and paths",
+            "hollow_citadel": "terrain, curtain walls, towers, throne hall interior, stairs, Rift Gate anchors, furnished Ossuary and watch-post interiors, and paths",
         }
         collision_exclude_tokens = (
             "Rune", "Crystal", "Energy", "Flame", "PortalSurface",

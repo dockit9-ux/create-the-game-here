@@ -54,6 +54,12 @@ class AdditiveRegionInteriorTests(unittest.TestCase):
         ):
             self.assertIn(token, source)
 
+    def test_citadel_collision_scope_describes_the_open_throne_hall(self):
+        source = read("Tools/Blender/generate_aaa_region_expansions.py")
+        self.assertIn('"HollowKeep_Interior_EntryThreshold"', source)
+        self.assertIn('"HollowKeep_Interior_ThroneDais"', source)
+        self.assertIn('"hollow_citadel": "terrain, curtain walls, towers, throne hall interior', source)
+
     def test_new_static_room_shells_are_in_the_region_collision_allowlists(self):
         source = read("Tools/Blender/generate_aaa_region_expansions.py")
         for token in (
