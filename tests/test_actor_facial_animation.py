@@ -35,6 +35,23 @@ class ActorFacialAnimationTests(unittest.TestCase):
         self.assertIn('"Brow_L"', talk)
         self.assertIn('"Brow_R"', talk)
 
+    def test_visible_face_geometry_is_weighted_to_independent_jaw_eye_brow_and_lid_bones(self):
+        face = self.source[
+            self.source.index('sphere(parts, collection, name+"_Head"'):
+            self.source.index("# Layered shoulder/arm segments")
+        ]
+        for identifier in (
+            'name+"_Jaw"', '"Jaw"',
+            'name+"_EyeSclera_"+side', "eye_bone",
+            'name+"_EyeIris_"+side', 'name+"_EyePupil_"+side',
+            'name+"_UpperEyelid_"+side', "lid_bone",
+            'name+"_BrowRidge_"+side', "brow_bone",
+            'name+"_MouthLine"', 'name+"_LowerLip"'
+        ):
+            self.assertIn(identifier, face)
+        self.assertIn('"facial_bones"', self.source)
+        self.assertIn('"Eyelid_L"', self.source)
+
     def test_bosses_receive_a_dedicated_enrage_face_and_attack_performance(self):
         self.assertIn('art.add_action(rig, "Boss_Enrage"', self.source)
         self.assertIn('"Jaw":(15,0,0)', self.source)
