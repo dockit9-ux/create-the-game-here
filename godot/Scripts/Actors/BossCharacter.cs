@@ -24,6 +24,11 @@ public partial class BossCharacter : EnemyCharacter
     public BossDefinition? Definition => _definition;
     public float HealthFraction => MaxHealth > 0 ? Health / MaxHealth : 0;
     public bool IsDefeated => _phaseIndex >= 3 || Health <= 0;
+    public bool HasFaceDrivenPhaseTransitions =>
+        new[] { "Jaw", "Brow_L", "Brow_R" }.All(bone =>
+            HasAnimatedBoneTrack("Boss_Shockwave", bone) &&
+            HasAnimatedBoneTrack("Boss_RiftProjectile", bone) &&
+            HasAnimatedBoneTrack("Boss_Enrage", bone));
 
     public override void _Ready()
     {
