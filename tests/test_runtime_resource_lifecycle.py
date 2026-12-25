@@ -61,12 +61,13 @@ def test_exclusive_hero_forms_load_fbx_deep_subresources_without_persisting_glob
     assert 'ResourceLoader.Load<PackedScene>(' in player
     assert 'resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in player
     assert "GD.Load<PackedScene>(resourcePath)" not in player
-    assert 'ResourceLoader.Load<PackedScene>(' in runner
-    assert 'resourcePath, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in runner
+    assert "LoadUncachedTestScene(resourcePath)" in runner
+    assert "private static PackedScene? LoadUncachedTestScene(string path)" in runner
+    assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in runner
     assert "bool heroSceneNotCached = !ResourceLoader.HasCached(resourcePath)" in runner
     assert "deepCacheDisabled={heroSceneNotCached}" in runner
     assert "heroSceneNotCached;" in runner
-    assert 'ResourceLoader.CacheMode.IgnoreDeep' in runner.split("private bool TestGeneratedHeroScene(string resourcePath)", 1)[1].split("private async Task<bool> TestGeneratedRegionArt", 1)[0]
+    assert "LoadUncachedTestScene(resourcePath)" in runner.split("private bool TestGeneratedHeroScene(string resourcePath)", 1)[1].split("private async Task<bool> TestGeneratedRegionArt", 1)[0]
 
 def test_every_hero_fbx_loader_uses_ignore_deep_cache_mode_across_gameplay_menu_and_cinematics():
     player = read("godot/Scripts/Actors/PlayerCharacter.cs")
@@ -148,3 +149,20 @@ def test_all_33_actor_facial_rig_acceptance_loads_avoid_persisting_imported_fbx_
     assert "scenes.Count != 33" in sweep
     assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in sweep
     assert "ResourceLoader.Load<PackedScene>(path);" not in sweep
+
+def test_all_test_runner_packed_scene_fixtures_use_ignore_deep_and_do_not_populate_global_cache():
+    runner = read("godot/Scripts/Tests/TestRunner.cs")
+    assert "private static PackedScene? LoadUncachedTestScene(string path)" in runner
+    helper = runner.split("private static PackedScene? LoadUncachedTestScene", 1)[1].split(
+        "private static bool HasSingleImportedHero", 1
+    )[0]
+    assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in helper
+    assert "GD.Load<PackedScene>" not in runner
+    direct_loads = [
+        line for line in runner.splitlines()
+        if "ResourceLoader.Load<PackedScene>" in line and "LoadUncachedTestScene" not in line
+    ]
+    assert len(direct_loads) == 1
+    assert "ResourceLoader.Load<PackedScene>(" in helper
+    assert runner.count("LoadUncachedTestScene(") >= 16
+
