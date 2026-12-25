@@ -323,11 +323,39 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     sphere(parts, collection, name+"_HeartCore", (0,-.276,1.64*height), (.075,.035,.075), energy, "Chest", 16, 10)
     torus(parts, collection, name+"_HeartRing", (0,-.28,1.64*height), .115, .013, trim, "Chest", (math.pi/2,0,0))
     cylinder(parts, collection, name+"_Neck", (0,0,1.83*height), (0,0,2.04*height), .09, body, "Neck", .075, 10)
-    sphere(parts, collection, name+"_Head", (0,0,2.17*height), (.19,.17,.23*height), body, "Head", 24, 16)
-    sphere(parts, collection, name+"_Jaw", (0,-.07,2.05*height), (.16,.12,.075), armour, "Head")
-    sphere(parts, collection, name+"_Eye_L", (-.073,-.156,2.18*height), (.032,.022,.021), energy, "Head", 12, 8)
-    sphere(parts, collection, name+"_Eye_R", (.073,-.156,2.18*height), (.032,.022,.021), energy, "Head", 12, 8)
-    cube(parts, collection, name+"_Brow", (0,-.166,2.23*height), (.29,.035,.043), dark, "Head", .012)
+    sphere(parts, collection, name+"_Head", (0,0,2.17), (.19,.17,.23), body, "Head", 28, 18)
+    # Face pieces are separately skinned to real facial control bones. A Talk,
+    # blink or emotion clip therefore moves the corresponding visible feature;
+    # the geometry is not merely parented to the head as a static decoration.
+    sphere(parts, collection, name+"_Jaw", (0,-.075,2.055), (.155,.115,.078), armour, "Jaw", 24, 14)
+    cylinder(parts, collection, name+"_NoseBridge", (0,-.155,2.205), (0,-.205,2.135),
+             .021, body, "Head", .011, 10)
+    sphere(parts, collection, name+"_NoseTip", (0,-.207,2.13), (.024,.019,.018), trim, "Head", 16, 10)
+    cylinder(parts, collection, name+"_MouthLine", (-.042,-.171,2.075), (.042,-.171,2.075),
+             .005, dark, "Jaw", .005, 10)
+    sphere(parts, collection, name+"_LowerLip", (0,-.164,2.062), (.031,.011,.008), trim, "Jaw", 16, 8)
+    for side, sign in (("L",-1),("R",1)):
+        x = sign * .078
+        eye_bone = "Eye_" + side
+        lid_bone = "Eyelid_" + side
+        brow_bone = "Brow_" + side
+        sphere(parts, collection, name+"_EyeSocket_"+side, (x,-.154,2.18),
+               (.062,.028,.044), dark, "Head", 20, 12)
+        sphere(parts, collection, name+"_EyeSclera_"+side, (x,-.176,2.18),
+               (.041,.020,.029), body, eye_bone, 22, 14)
+        sphere(parts, collection, name+"_EyeIris_"+side, (x,-.193,2.18),
+               (.020,.011,.022), energy, eye_bone, 18, 12)
+        sphere(parts, collection, name+"_EyePupil_"+side, (x,-.202,2.18),
+               (.009,.006,.013), dark, eye_bone, 14, 10)
+        sphere(parts, collection, name+"_EyeGlint_"+side, (x-.005,-.208,2.188),
+               (.004,.003,.005), trim, eye_bone, 10, 8)
+        sphere(parts, collection, name+"_UpperEyelid_"+side, (x,-.184,2.205),
+               (.047,.015,.012), body, lid_bone, 18, 10)
+        sphere(parts, collection, name+"_LowerEyelid_"+side, (x,-.181,2.152),
+               (.044,.012,.009), armour, "Head", 18, 10)
+        cylinder(parts, collection, name+"_BrowRidge_"+side,
+                 (x-sign*.047,-.164,2.234), (x+sign*.047,-.164,2.239),
+                 .014, dark, brow_bone, .009, 10)
 
     # Layered shoulder/arm segments, forearm guards and hand/claw silhouettes.
     for side, sign in (("Left",-1),("Right",1)):
@@ -478,6 +506,10 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
         "triangles":sum(len(poly.vertices)-2 for poly in mesh.data.polygons),
         "bones":len(rig.data.bones),
         "deforming_bones":sum(1 for bone in rig.data.bones if bone.use_deform),
+        "facial_bones":sorted(
+            bone.name for bone in rig.data.bones
+            if bone.name in {"Jaw","Eye_L","Eye_R","Brow_L","Brow_R","Eyelid_L","Eyelid_R"}
+        ),
         "clips":clips,"style":style,"sha256":sha256(path)
     }
     if record["vertices"]<700 or record["triangles"]<1000 or record["bones"]<20:
