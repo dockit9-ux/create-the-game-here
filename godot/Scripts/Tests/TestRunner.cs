@@ -3643,6 +3643,12 @@ public partial class TestRunner : Node
             int surfaceCount = 0;
             int invalidUv2SurfaceCount = 0;
             int nonStaticMeshCount = 0;
+            int shortArraySurfaceCount = 0;
+            int missingUv2FormatCount = 0;
+            int wrongUv2TypeCount = 0;
+            int sampleArrayCount = -1;
+            int sampleFormat = -1;
+            string sampleMeshClass = "none";
 
             foreach (MeshInstance3D mesh in meshes)
             {
@@ -3650,21 +3656,41 @@ public partial class TestRunner : Node
                     nonStaticMeshCount++;
 
                 Mesh source = mesh.Mesh!;
+                if (sampleMeshClass == "none")
+                    sampleMeshClass = source.GetClass();
+
                 for (int surfaceIndex = 0; surfaceIndex < source.GetSurfaceCount(); surfaceIndex++)
                 {
                     Godot.Collections.Array arrays = source.SurfaceGetArrays(surfaceIndex);
+                    int format = source.SurfaceGetFormat(surfaceIndex);
+                    if (sampleArrayCount < 0)
+                    {
+                        sampleArrayCount = arrays.Count;
+                        sampleFormat = format;
+                    }
+
+                    bool formatHasUv2 = (format & 32) != 0;
+                    if (!formatHasUv2)
+                        missingUv2FormatCount++;
+
                     if (arrays.Count <= 5)
+                    {
+                        invalidUv2SurfaceCount++;
+                        shortArraySurfaceCount++;
+                        continue;
+                    }
+
+                    Variant verticesValue = arrays[(int)Mesh.ArrayType.Vertex];
+                    Variant uv2Value = arrays[(int)Mesh.ArrayType.TexUv2];
+                    if (verticesValue.VariantType != Variant.Type.PackedVector3Array)
                     {
                         invalidUv2SurfaceCount++;
                         continue;
                     }
-
-                    Variant verticesValue = arrays[0];
-                    Variant uv2Value = arrays[5];
-                    if (verticesValue.VariantType != Variant.Type.PackedVector3Array ||
-                        uv2Value.VariantType != Variant.Type.PackedVector2Array)
+                    if (uv2Value.VariantType != Variant.Type.PackedVector2Array)
                     {
                         invalidUv2SurfaceCount++;
+                        wrongUv2TypeCount++;
                         continue;
                     }
 
@@ -3682,10 +3708,14 @@ public partial class TestRunner : Node
             }
 
             bool ready = meshes.Length > 0 && surfaceCount > 0 &&
-                invalidUv2SurfaceCount == 0 && nonStaticMeshCount == 0;
+                invalidUv2SurfaceCount == 0 && missingUv2FormatCount == 0 &&
+                nonStaticMeshCount == 0;
             GD.Print(
                 $"[EOTR][LIGHTMAP] {resourcePath}: meshes={meshes.Length}, " +
                 $"surfaces={surfaceCount}, invalidUv2={invalidUv2SurfaceCount}, " +
+                $"shortArrays={shortArraySurfaceCount}, missingUv2Format={missingUv2FormatCount}, " +
+                $"wrongUv2Type={wrongUv2TypeCount}, sampleMesh={sampleMeshClass}, " +
+                $"sampleArrayCount={sampleArrayCount}, sampleFormat={sampleFormat}, " +
                 $"nonStatic={nonStaticMeshCount}, ready={ready}");
             return ready;
         }
