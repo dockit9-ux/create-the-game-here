@@ -20,8 +20,8 @@ public static class CampaignEndingCatalog
     public const string RiftBoundFlag = "campaign.ending.rift_bound";
 
     private static readonly IReadOnlyList<CampaignEndingDefinition> Definitions =
-        Array.AsReadOnly(
-        [
+        Array.AsReadOnly(new CampaignEndingDefinition[]
+        {
             new(
                 "ending.seal_restored",
                 SealRestoredFlag,
@@ -43,7 +43,7 @@ public static class CampaignEndingCatalog
                 "Sovereign of the Rift",
                 "اخترت حمل قوة الصدع بدلاً من دفنها. أصبحت قادراً على توجيهها، لكن العالم سيظل يراقبك خشية أن تتحول الحماية إلى حكم لا ينتهي.",
                 "You chose to bear the Rift's power instead of burying it. You can now direct its force, but the world will watch you closely, fearing that protection may become an endless reign.")
-        ]);
+        });
 
     public static IReadOnlyList<CampaignEndingDefinition> All => Definitions;
     public static int Count => Definitions.Count;
