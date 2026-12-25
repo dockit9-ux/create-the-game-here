@@ -209,3 +209,16 @@ def test_runtime_facial_performance_is_exercised_for_all_original_actor_families
     assert "original_merchant_rig_skin_and_shop_clips_" in runner
     assert "SetFacialExpression(\"Facial_Surprise\", 1.25f)" in runner
     assert "visual.SetTalking(true);" in runner
+
+def test_editor_art_pipeline_never_deep_caches_original_fbx_or_previous_lightmap_scenes():
+    plugin = read("godot/addons/eotr_art_pipeline/EotrArtPipelinePlugin.cs")
+    source_loader = plugin.split(
+        "private static bool TryLoadOriginalScene", 1
+    )[1].split("private static void ApplyLodRange", 1)[0]
+    assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in source_loader
+    previous_bake = plugin.split(
+        "private static void PreserveMatchingBakedLightmapData", 1
+    )[1].split("private static bool SaveDerivedScene", 1)[0]
+    assert 'path, "PackedScene", ResourceLoader.CacheMode.IgnoreDeep' in previous_bake
+    assert "ResourceLoader.Load<PackedScene>(path);" not in plugin
+    assert "never fabricate LightmapGIData" in plugin
