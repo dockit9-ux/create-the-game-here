@@ -74,11 +74,11 @@ class CampaignEndingTests(unittest.TestCase):
         for ending in ("ending.seal_restored", "ending.names_freed", "ending.rift_bound"):
             self.assertIn(ending, source)
         for npc in (
-            "npc.mira",
-            "npc.ember.marek",
-            "npc.frost.eira",
-            "npc.mire.salim",
-            "npc.citadel.veyra",
+            "npc.mira", "npc.rami", "npc.sahar", "npc.nabil", "npc.verdant.alen",
+            "npc.ember.marek", "npc.ember.baran",
+            "npc.frost.eira", "npc.frost.helia",
+            "npc.mire.salim", "npc.mire.sada",
+            "npc.citadel.veyra", "npc.citadel.orin",
         ):
             self.assertIn(npc, source)
         self.assertIn("Reactions.Count == CampaignEndingCatalog.Count * NpcIds.Count", source)
@@ -105,8 +105,8 @@ class CampaignEndingTests(unittest.TestCase):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("CampaignEndingReactionCatalog.Validate", runner)
         self.assertIn("CampaignEndingReactionCatalog.RequiredNpcIds", runner)
-        self.assertIn("each_campaign_ending_unlocks_fifteen_bilingual_resident_reactions_once_per_saved_character", runner)
-        self.assertIn("uniqueEndingReactionFlags.Count == 15", runner)
+        self.assertIn("all_thirteen_settlement_residents_have_three_one_time_bilingual_ending_reactions", runner)
+        self.assertIn("uniqueEndingReactionFlags.Count == 39", runner)
 
 if __name__ == "__main__":
     unittest.main()

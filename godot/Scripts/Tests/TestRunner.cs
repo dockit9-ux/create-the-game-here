@@ -252,8 +252,8 @@ public partial class TestRunner : Node
         }
         WorldService.Instance.Restore(endingReactionWorldBefore);
         Check(endingReactionsCatalogValid && endingReactionsUnlockAndPersist &&
-            uniqueEndingReactionFlags.Count == 15,
-            "each_campaign_ending_unlocks_fifteen_bilingual_resident_reactions_once_per_saved_character");
+            uniqueEndingReactionFlags.Count == 39,
+            "all_thirteen_settlement_residents_have_three_one_time_bilingual_ending_reactions");
 
         const string dialogueStoryFlag = "test.dialogue.story_flag_roundtrip";
         WorldService.Instance.SetPersistentFlag(dialogueStoryFlag, false);
