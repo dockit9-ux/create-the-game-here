@@ -153,6 +153,35 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("zone.Position = parent.ToLocal(worldCenter)", audio)
         self.assertIn("interior_reverb_zone_enters_tree_with_local_transform_and_box_volume", runner)
 
+    def test_willowhaven_has_a_walk_in_elder_hall_with_furnished_interior_and_live_population(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        catalogue = read("godot/Scripts/Core/GameCatalog.cs")
+        population = read("godot/Scripts/World/RegionPopulationCatalog.cs")
+        self.assertIn("BuildWillowhavenElderHall(float groundHeight)", world_builder)
+        for token in (
+            "Willowhaven_StoneFoundation",
+            "Willowhaven_TimberFloor",
+            "Willowhaven_OpenDoor_Left",
+            "Willowhaven_OpenDoor_Right",
+            "Willowhaven_RoofShingle_",
+            "Willowhaven_RootMapBoard",
+            "Willowhaven_ArchiveVolume_",
+            "Willowhaven_HearthFire",
+            "Willowhaven_BedMattress",
+            "Willowhaven_ProvisionChest",
+            "Willowhaven_HangingHerbLeaf_",
+            "Willowhaven_HerbPlanter_",
+            "Willowhaven_ApproachStone_",
+        ):
+            self.assertIn(token, world_builder)
+        self.assertIn('new("verdant_reach", "EOTR_WillowhavenElderHall"', world_builder)
+        self.assertIn('loc.verdant.willowhaven","verdant_reach"', catalogue)
+        self.assertIn('new(0,.45f,-3.35f)', catalogue)
+        for npc in ("npc.mira", "npc.rami", "npc.sahar", "npc.nabil", "npc.verdant.alen"):
+            self.assertIn(npc, population)
+        self.assertIn('new("npc.mira", new(0f, .35f, -3.0f))', population)
+        self.assertIn('new("npc.sahar", new(-2.6f, .35f, -8.5f))', population)
+
     def test_new_mine_observatory_and_throne_hall_receive_audio_light_and_reflection_profiles(self):
         world_builder = read("godot/Scripts/World/WorldBuilder.cs")
         for profile in (

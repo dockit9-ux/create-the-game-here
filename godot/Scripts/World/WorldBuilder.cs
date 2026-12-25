@@ -30,6 +30,8 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     // source. The dimensions deliberately stop short of the door and window trim.
     private static readonly RegionalInteriorProfile[] RegionalInteriorProfiles =
     [
+        new("verdant_reach", "EOTR_WillowhavenElderHall", 0f, 8f, .65f,
+            8.8f, 7.4f, 3.4f, .46f, .82f, new Color(.92f, .66f, .31f), 1.22f, 11f),
         new("ember_scar", "EOTR_AshwatchInterior", 38f, 34f, .73f,
             7f, 5.9f, 4.55f, .34f, .76f, new Color(1f, .43f, .19f), 1.35f, 9f),
         new("ember_scar", "EOTR_ObsidianMineInterior", -40f, 34f, .68f,
@@ -188,6 +190,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         artRoot.Name = "OriginalRegionArt";
         AddChild(artRoot);
         _originalArtRoot = artRoot;
+        CreateWillowhavenElderHall();
         CreateDrownedMireInteriorAcoustics();
         CreateDrownedMireInteriorOcclusion();
         CreateRegionalInteriorPresentation();
@@ -444,6 +447,504 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     /// Reverb volumes follow the Blender-authored Drowned Mire hut positions.
     /// Blender Z-up converts to Godot (X, Y-up, -source-Y).
     /// </summary>
+    private void CreateWillowhavenElderHall()
+    {
+        if (_region.Id != "verdant_reach" || _originalArtRoot is null ||
+            !GodotObject.IsInstanceValid(_originalArtRoot))
+            return;
+
+        float ground = ResolveInteriorGroundHeight(0f, 8f);
+        Node3D hall = BuildWillowhavenElderHall(ground);
+        _originalArtRoot.AddChild(hall);
+        GD.Print("[EOTR][INTERIOR] Verdant Reach: Willowhaven Elder Hall, furnished interior and garden are ready.");
+    }
+
+    /// <summary>
+    /// Builds Willowhaven's walk-in timber hall as additive source-authored
+    /// geometry. It is not a gray-box: the full shell, open door, windows,
+    /// roof shingles, furniture, archive, hearth, lanterns and garden are
+    /// individually authored and share a bounded static collision body.
+    /// </summary>
+    public static Node3D BuildWillowhavenElderHall(float groundHeight)
+    {
+        if (!float.IsFinite(groundHeight))
+            throw new ArgumentOutOfRangeException(nameof(groundHeight));
+
+        var root = new Node3D
+        {
+            Name = "WillowhavenElderHall",
+            Position = new Vector3(0f, groundHeight, -8f)
+        };
+        root.AddToGroup("region_interior");
+        root.SetMeta("eotr_region_interior", "willowhaven_elder_hall");
+        root.SetMeta("eotr_authored_structure", true);
+
+        var wood = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(.24f, .105f, .047f),
+            Metallic = .025f,
+            Roughness = .84f
+        };
+        var lightWood = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(.46f, .235f, .095f),
+            Metallic = .015f,
+            Roughness = .78f
+        };
+        var darkWood = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(.105f, .047f, .027f),
+            Metallic = .025f,
+            Roughness = .91f
+        };
+        var stone = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(.22f, .29f, .24f),
+            Metallic = .08f,
+            Roughness = .9f
+        };
+        var bronze = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(.57f, .36f, .13f),
+            Metallic = .72f,
+            Roughness = .31f
+        };
+        var leaf = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(.15f, .36f, .12f),
+            Metallic = .015f,
+            Roughness = .94f
+        };
+        var leafLight = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(.28f, .48f, .16f),
+            Metallic = .01f,
+            Roughness = .89f
+        };
+        var cloth = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(.30f, .20f, .105f),
+            Metallic = .015f,
+            Roughness = .96f
+        };
+        var warmGlow = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(1f, .43f, .12f),
+            Roughness = .24f,
+            EmissionEnabled = true,
+            Emission = new Color(1f, .28f, .065f),
+            EmissionEnergyMultiplier = 1.5f
+        };
+        var glass = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(.20f, .51f, .53f, .42f),
+            Roughness = .15f,
+            Metallic = .12f,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.PerPixel
+        };
+
+        var staticBody = new StaticBody3D
+        {
+            Name = "WillowhavenFixedArchitectureCollision",
+            CollisionLayer = 1,
+            CollisionMask = 0
+        };
+        root.AddChild(staticBody);
+
+        void AddCollision(Vector3 position, Vector3 size, string name)
+        {
+            staticBody.AddChild(new CollisionShape3D
+            {
+                Name = name + "_Collision",
+                Position = position,
+                Shape = new BoxShape3D { Size = size }
+            });
+        }
+
+        MeshInstance3D AddBox(
+            string name, Vector3 position, Vector3 size,
+            Material material, bool collidable = false,
+            Vector3? rotation = null)
+        {
+            var mesh = new MeshInstance3D
+            {
+                Name = name,
+                Mesh = new BoxMesh { Size = size },
+                MaterialOverride = material,
+                Position = position,
+                Rotation = rotation ?? Vector3.Zero,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+            };
+            root.AddChild(mesh);
+            if (collidable)
+                AddCollision(position, size, name);
+            return mesh;
+        }
+
+        MeshInstance3D AddCylinder(
+            string name, Vector3 position, float radius, float height,
+            Material material, bool collidable = false, int segments = 12)
+        {
+            var mesh = new MeshInstance3D
+            {
+                Name = name,
+                Mesh = new CylinderMesh
+                {
+                    TopRadius = radius,
+                    BottomRadius = radius,
+                    Height = height,
+                    RadialSegments = segments,
+                    Rings = 1
+                },
+                MaterialOverride = material,
+                Position = position,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+            };
+            root.AddChild(mesh);
+            if (collidable)
+            {
+                staticBody.AddChild(new CollisionShape3D
+                {
+                    Name = name + "_Collision",
+                    Position = position,
+                    Shape = new CylinderShape3D { Radius = radius, Height = height }
+                });
+            }
+            return mesh;
+        }
+
+        MeshInstance3D AddSphere(
+            string name, Vector3 position, Vector3 scale,
+            Material material, int segments = 12, int rings = 8)
+        {
+            var mesh = new MeshInstance3D
+            {
+                Name = name,
+                Mesh = new SphereMesh
+                {
+                    Radius = .5f,
+                    Height = 1f,
+                    RadialSegments = segments,
+                    Rings = rings
+                },
+                MaterialOverride = material,
+                Position = position,
+                Scale = scale,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+            };
+            root.AddChild(mesh);
+            return mesh;
+        }
+
+        MeshInstance3D AddTorus(
+            string name, Vector3 position, float inner, float outer,
+            Material material, Vector3 rotation)
+        {
+            var mesh = new MeshInstance3D
+            {
+                Name = name,
+                Mesh = new TorusMesh
+                {
+                    InnerRadius = inner,
+                    OuterRadius = outer,
+                    Rings = 8,
+                    RingSegments = 20
+                },
+                MaterialOverride = material,
+                Position = position,
+                Rotation = rotation,
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off
+            };
+            root.AddChild(mesh);
+            return mesh;
+        }
+
+        // Elevated stone plinth and timber floor.
+        AddBox("Willowhaven_StoneFoundation",
+            new Vector3(0f, .29f, 0f), new Vector3(9.7f, .58f, 8.3f),
+            stone, true);
+        AddBox("Willowhaven_TimberFloor",
+            new Vector3(0f, .66f, 0f), new Vector3(8.95f, .16f, 7.55f),
+            lightWood, true);
+        for (int plank = 0; plank < 13; plank++)
+        {
+            float x = -4.12f + plank * .687f;
+            AddBox($"Willowhaven_FloorBoard_{plank:00}",
+                new Vector3(x, .755f, 0f), new Vector3(.62f, .045f, 7.35f),
+                plank % 3 == 0 ? wood : lightWood, false);
+        }
+
+        // Four carved timber supports and two living tree trunks frame the hall.
+        foreach (float x in new[] { -4.12f, 4.12f })
+        foreach (float z in new[] { -3.32f, 3.32f })
+        {
+            AddCylinder(
+                $"Willowhaven_CornerPost_{x}_{z}",
+                new Vector3(x, 2.65f, z), .19f, 3.9f, wood, true, 10);
+            AddBox(
+                $"Willowhaven_PostBase_{x}_{z}",
+                new Vector3(x, .93f, z), new Vector3(.58f, .34f, .58f),
+                stone, true);
+            AddBox(
+                $"Willowhaven_PostCapital_{x}_{z}",
+                new Vector3(x, 4.52f, z), new Vector3(.48f, .28f, .48f),
+                bronze, false);
+        }
+        foreach (float x in new[] { -5.25f, 5.25f })
+        {
+            AddCylinder(
+                $"Willowhaven_LivingTreeTrunk_{x}",
+                new Vector3(x, 3.6f, -.15f), .43f, 7.2f, darkWood, true, 10);
+            AddSphere(
+                $"Willowhaven_LivingCanopy_{x}_A",
+                new Vector3(x, 7.55f, -.15f), new Vector3(2.3f, 1.35f, 2.0f),
+                leaf, 12, 8);
+            AddSphere(
+                $"Willowhaven_LivingCanopy_{x}_B",
+                new Vector3(x + (x < 0 ? -.65f : .65f), 7.15f, 1.0f),
+                new Vector3(1.65f, 1.1f, 1.7f), leafLight, 12, 8);
+        }
+
+        // Side and rear room shell; the front remains a broad walk-in doorway.
+        AddBox("Willowhaven_RearWall_Left",
+            new Vector3(-2.55f, 2.4f, -3.68f), new Vector3(3.7f, 3.45f, .18f),
+            wood, true);
+        AddBox("Willowhaven_RearWall_Right",
+            new Vector3(2.55f, 2.4f, -3.68f), new Vector3(3.7f, 3.45f, .18f),
+            wood, true);
+        AddBox("Willowhaven_RearWindowSill",
+            new Vector3(0f, 1.48f, -3.68f), new Vector3(1.42f, .18f, .20f),
+            lightWood, true);
+        AddBox("Willowhaven_RearWindowLintel",
+            new Vector3(0f, 3.48f, -3.68f), new Vector3(1.52f, .18f, .20f),
+            lightWood, true);
+        AddBox("Willowhaven_RearWindowGlass",
+            new Vector3(0f, 2.48f, -3.67f), new Vector3(1.3f, 1.75f, .045f),
+            glass, false);
+        foreach (float x in new[] { -4.34f, 4.34f })
+        {
+            AddBox($"Willowhaven_SideWall_{x}",
+                new Vector3(x, 2.4f, 0f), new Vector3(.18f, 3.45f, 7.15f),
+                wood, true);
+            for (int window = 0; window < 2; window++)
+            {
+                float z = -.9f + window * 2.0f;
+                AddBox($"Willowhaven_SideWindowSill_{x}_{window}",
+                    new Vector3(x, 1.75f, z), new Vector3(.22f, .14f, .95f),
+                    lightWood, true);
+                AddBox($"Willowhaven_SideWindowLintel_{x}_{window}",
+                    new Vector3(x, 3.17f, z), new Vector3(.22f, .14f, .95f),
+                    lightWood, true);
+                AddBox($"Willowhaven_SideWindowGlass_{x}_{window}",
+                    new Vector3(x, 2.46f, z), new Vector3(.035f, 1.15f, .78f),
+                    glass, false);
+            }
+        }
+
+        // Front wall panels are separated around a 2.15 m doorway.
+        AddBox("Willowhaven_FrontWall_Left",
+            new Vector3(-2.82f, 2.4f, 3.68f), new Vector3(3.0f, 3.45f, .18f),
+            wood, true);
+        AddBox("Willowhaven_FrontWall_Right",
+            new Vector3(2.82f, 2.4f, 3.68f), new Vector3(3.0f, 3.45f, .18f),
+            wood, true);
+        AddBox("Willowhaven_DoorHeader",
+            new Vector3(0f, 4.04f, 3.68f), new Vector3(2.45f, .42f, .24f),
+            darkWood, true);
+        AddBox("Willowhaven_DoorFrame_Left",
+            new Vector3(-1.12f, 2.33f, 3.62f), new Vector3(.18f, 3.30f, .22f),
+            bronze, true);
+        AddBox("Willowhaven_DoorFrame_Right",
+            new Vector3(1.12f, 2.33f, 3.62f), new Vector3(.18f, 3.30f, .22f),
+            bronze, true);
+
+        // Two open door leaves sit at the jambs; they never seal the passage.
+        AddBox("Willowhaven_OpenDoor_Left",
+            new Vector3(-1.04f, 2.25f, 3.18f), new Vector3(.92f, 2.55f, .11f),
+            darkWood, false, new Vector3(0f, -.78f, 0f));
+        AddBox("Willowhaven_OpenDoor_Right",
+            new Vector3(1.04f, 2.25f, 3.18f), new Vector3(.92f, 2.55f, .11f),
+            darkWood, false, new Vector3(0f, .78f, 0f));
+        AddBox("Willowhaven_DoorBronzePlaque",
+            new Vector3(0f, 3.18f, 3.105f), new Vector3(.55f, .22f, .035f),
+            bronze, false);
+
+        // Split canopy roof, ridge beam, rafters and hand-laid shingle courses.
+        AddBox("Willowhaven_RoofWing_Left",
+            new Vector3(-2.28f, 4.72f, 0f), new Vector3(4.95f, .30f, 8.05f),
+            darkWood, true, new Vector3(0f, 0f, -.235f));
+        AddBox("Willowhaven_RoofWing_Right",
+            new Vector3(2.28f, 4.72f, 0f), new Vector3(4.95f, .30f, 8.05f),
+            darkWood, true, new Vector3(0f, 0f, .235f));
+        AddBox("Willowhaven_RoofRidge",
+            new Vector3(0f, 5.27f, 0f), new Vector3(.34f, .36f, 8.2f),
+            bronze, true);
+        for (int side = -1; side <= 1; side += 2)
+        for (int row = 0; row < 3; row++)
+        for (int tile = 0; tile < 5; tile++)
+        {
+            float x = side * (1.0f + row * 1.05f);
+            float z = -3.05f + tile * 1.5f;
+            AddBox($"Willowhaven_RoofShingle_{side}_{row}_{tile}",
+                new Vector3(x, 4.86f - row * .34f, z),
+                new Vector3(1.03f, .075f, 1.38f),
+                (row + tile) % 3 == 0 ? lightWood : wood,
+                false, new Vector3(0f, 0f, side * -.235f));
+        }
+        for (float z in new[] { -2.6f, 0f, 2.6f })
+        {
+            AddBox($"Willowhaven_Rafter_Left_{z}",
+                new Vector3(-2.15f, 4.42f, z), new Vector3(.16f, .18f, .16f),
+                bronze, false, new Vector3(0f, 0f, -.235f));
+            AddBox($"Willowhaven_Rafter_Right_{z}",
+                new Vector3(2.15f, 4.42f, z), new Vector3(.16f, .18f, .16f),
+                bronze, false, new Vector3(0f, 0f, .235f));
+        }
+
+        // Interior furnishings: elder's table, benches, archive, bed, chest,
+        // hearth, hanging herb bundles and a glowing root-map.
+        AddBox("Willowhaven_ElderTable",
+            new Vector3(1.6f, 1.42f, -.4f), new Vector3(2.25f, .17f, 1.45f),
+            darkWood, false);
+        foreach (float x in new[] { .8f, 2.4f })
+        foreach (float z in new[] { -1.0f, .2f })
+            AddBox($"Willowhaven_ElderTableLeg_{x}_{z}",
+                new Vector3(x, 1.02f, z), new Vector3(.16f, .78f, .16f),
+                wood, false);
+        AddBox("Willowhaven_RootMapBoard",
+            new Vector3(1.6f, 1.53f, -.4f), new Vector3(1.75f, .025f, 1.0f),
+            cloth, false);
+        for (int route = 0; route < 6; route++)
+            AddBox($"Willowhaven_RootMapRoute_{route}",
+                new Vector3(.92f + route * .26f, 1.55f, -.62f + MathF.Sin(route * .7f) * .22f),
+                new Vector3(.035f, .012f, .58f), bronze, false);
+
+        AddBox("Willowhaven_ArchiveCabinet",
+            new Vector3(-3.35f, 2.05f, -2.05f), new Vector3(.72f, 2.45f, 1.35f),
+            darkWood, false);
+        for (int shelf = 0; shelf < 4; shelf++)
+        {
+            float y = 1.2f + shelf * .52f;
+            AddBox($"Willowhaven_ArchiveShelf_{shelf}",
+                new Vector3(-2.94f, y, -2.05f), new Vector3(.09f, .06f, 1.15f),
+                bronze, false);
+            for (int book = 0; book < 4; book++)
+                AddBox($"Willowhaven_ArchiveVolume_{shelf}_{book}",
+                    new Vector3(-2.86f, y + .16f, -2.45f + book * .26f),
+                    new Vector3(.14f, .32f, .20f),
+                    book % 2 == 0 ? cloth : leaf, false);
+        }
+
+        AddBox("Willowhaven_HearthStone",
+            new Vector3(0f, 1.12f, -2.95f), new Vector3(2.25f, .85f, .60f),
+            stone, false);
+        AddBox("Willowhaven_HearthMantle",
+            new Vector3(0f, 2.40f, -2.95f), new Vector3(2.45f, .18f, .72f),
+            darkWood, false);
+        AddBox("Willowhaven_HearthFire",
+            new Vector3(0f, 1.65f, -2.58f), new Vector3(.65f, .12f, .12f),
+            warmGlow, false);
+        for (int log = 0; log < 3; log++)
+            AddCylinder("Willowhaven_HearthLog_" + log,
+                new Vector3(-.34f + log * .24f, 1.45f, -2.62f),
+                .065f, .72f, darkWood, false, 8);
+
+        AddBox("Willowhaven_BedBase",
+            new Vector3(-2.5f, 1.04f, .2f), new Vector3(2.4f, .35f, 1.45f),
+            darkWood, false);
+        AddBox("Willowhaven_BedMattress",
+            new Vector3(-2.5f, 1.29f, .2f), new Vector3(2.22f, .16f, 1.30f),
+            cloth, false);
+        AddBox("Willowhaven_BedHeadboard",
+            new Vector3(-2.5f, 1.57f, -.52f), new Vector3(2.35f, .66f, .14f),
+            lightWood, false);
+        AddBox("Willowhaven_BedCover",
+            new Vector3(-2.5f, 1.41f, .32f), new Vector3(2.1f, .10f, .9f),
+            leaf, false);
+
+        AddBox("Willowhaven_ProvisionChest",
+            new Vector3(3.28f, 1.18f, -2.55f), new Vector3(.92f, .76f, .90f),
+            darkWood, false);
+        AddBox("Willowhaven_ProvisionChestLid",
+            new Vector3(3.28f, 1.60f, -2.55f), new Vector3(.98f, .13f, .94f),
+            lightWood, false);
+        AddBox("Willowhaven_ProvisionChestClasp",
+            new Vector3(3.28f, 1.45f, -3.035f), new Vector3(.17f, .28f, .045f),
+            bronze, false);
+
+        for (int herb = 0; herb < 5; herb++)
+        {
+            float x = -1.7f + herb * .7f;
+            AddCylinder("Willowhaven_HangingHerbStem_" + herb,
+                new Vector3(x, 3.95f, 2.4f), .035f, .60f,
+                leaf, false, 6);
+            AddSphere("Willowhaven_HangingHerbLeaf_" + herb,
+                new Vector3(x, 3.73f, 2.4f),
+                new Vector3(.19f, .34f, .12f),
+                herb % 2 == 0 ? leafLight : leaf, 10, 7);
+        }
+
+        // Porch, stair treads and a low garden wall invite the player into the hall.
+        AddBox("Willowhaven_FrontPorch",
+            new Vector3(0f, .50f, 4.38f), new Vector3(5.1f, .30f, 2.35f),
+            lightWood, true);
+        for (int step = 0; step < 4; step++)
+            AddBox($"Willowhaven_PorchStep_{step}",
+                new Vector3(0f, .39f - step * .09f, 5.45f + step * .56f),
+                new Vector3(3.8f - step * .22f, .18f, .55f),
+                step % 2 == 0 ? stone : wood, true);
+        foreach (float x in new[] { -2.4f, 2.4f })
+        {
+            AddBox($"Willowhaven_PorchRailPost_{x}",
+                new Vector3(x, .98f, 5.0f), new Vector3(.16f, .9f, .16f),
+                wood, true);
+            AddBox($"Willowhaven_PorchRail_{x}",
+                new Vector3(x, 1.30f, 5.0f), new Vector3(.16f, .14f, 1.9f),
+                bronze, false);
+        }
+
+        // A compact herb garden and rune totems create a lived-in village edge.
+        for (int planter = 0; planter < 3; planter++)
+        {
+            float x = -5.2f + planter * 1.0f;
+            AddBox("Willowhaven_HerbPlanter_" + planter,
+                new Vector3(x, .40f, -3.2f),
+                new Vector3(.75f, .36f, 1.15f), darkWood, true);
+            for (int leafIndex = 0; leafIndex < 3; leafIndex++)
+                AddSphere($"Willowhaven_HerbPlant_{planter}_{leafIndex}",
+                    new Vector3(x - .2f + leafIndex * .2f, .83f, -3.2f),
+                    new Vector3(.15f, .42f, .17f), leafLight, 10, 7);
+        }
+        for (int marker = 0; marker < 3; marker++)
+        {
+            float x = 4.9f + marker * .42f;
+            AddCylinder("Willowhaven_GardenRunePost_" + marker,
+                new Vector3(x, 1.2f, -2.0f), .085f, 2.4f, stone, true, 8);
+            AddTorus("Willowhaven_GardenRuneRing_" + marker,
+                new Vector3(x, 1.75f, -2.0f), .11f, .15f, bronze,
+                new Vector3(Mathf.Pi / 2f, 0f, 0f));
+        }
+
+        // Shallow stepping-stone route points back to the village marker.
+        for (int stoneIndex = 0; stoneIndex < 8; stoneIndex++)
+        {
+            float z = 6.75f + stoneIndex * .78f;
+            float x = MathF.Sin(stoneIndex * .56f) * .62f;
+            AddBox($"Willowhaven_ApproachStone_{stoneIndex}",
+                new Vector3(x, .10f, z),
+                new Vector3(1.10f, .18f, .68f),
+                stone, true);
+        }
+
+        root.SetMeta("eotr_static_collision_shape_count",
+            staticBody.GetChildCount());
+        root.SetMeta("eotr_visual_mesh_count",
+            root.GetChildren().OfType<MeshInstance3D>().Count());
+        root.SetMeta("eotr_walk_in_door_width_m", 2.15f);
+        return root;
+    }
+
     private void CreateDrownedMireInteriorAcoustics()
     {
         if (_region.Id != "drowned_mire")

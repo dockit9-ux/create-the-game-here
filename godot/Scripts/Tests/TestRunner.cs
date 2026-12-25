@@ -951,8 +951,8 @@ public partial class TestRunner : Node
             World.WorldBuilder.GetRegionalInteriorProfileCount("ember_scar") == 2 &&
             World.WorldBuilder.GetRegionalInteriorProfileCount("frostveil") == 2 &&
             World.WorldBuilder.GetRegionalInteriorProfileCount("hollow_citadel") == 3 &&
-            World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 0,
-            "regional_interior_audio_light_and_reflection_profiles_match_all_walk_in_room_kits");
+            World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 1,
+            "regional_interior_audio_light_and_reflection_profiles_match_all_five_region_walk_in_room_kits");
         bool regionalInteriorHeightsFinite =
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("ember_scar", 38f, 34f)) &&
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("frostveil", -39f, 36f)) &&

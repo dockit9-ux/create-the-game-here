@@ -1106,7 +1106,7 @@ public static class GameCatalog
         new("loc.mire.drowned_chapel","drowned_mire","معبد الماء الغارق","Drowned Chapel",MapLocationKind.Dungeon,new(8,.45f,16),new(8,.06f,16),false),
         new("loc.citadel.ashen_archive","hollow_citadel","أرشيف الرماد","Ashen Archive",MapLocationKind.Dungeon,new(-7,.45f,14),new(-7,.06f,14),false),
         new("loc.citadel.void_vault","hollow_citadel","قبو الفراغ","Void Vault",MapLocationKind.Secret,new(7,.45f,14),new(7,.06f,14),false),
-        new("loc.verdant.willowhaven","verdant_reach","قرية ويلوهيفن","Willowhaven Village",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
+        new("loc.verdant.willowhaven","verdant_reach","قرية ويلوهيفن","Willowhaven Village",MapLocationKind.Village,new(0,.45f,-3.35f),new(0,.06f,-3.35f),false),
         new("loc.ember.ashfall_camp","ember_scar","مخيم آشْفول","Ashfall Camp",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
         new("loc.frost.frostholm_refuge","frostveil","ملاذ فروستهولم","Frostholm Refuge",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),
         new("loc.mire.reedwater_landing","drowned_mire","مرسى ريدووتر","Reedwater Landing",MapLocationKind.Village,new(-3,.45f,-.5f),new(-3,.06f,-.5f),false),

@@ -97,11 +97,11 @@ public static class RegionPopulationCatalog
         {
             ["verdant_reach"] =
             [
-                new("npc.mira", new(-2.5f, .35f, 1.2f)),
-                new("npc.rami", new(-5.2f, .35f, 2.4f)),
-                new("npc.sahar", new(-1.4f, .35f, 4.0f)),
-                new("npc.nabil", new(2.5f, .35f, 2.3f)),
-                new("npc.verdant.alen", new(6.5f, .35f, -3.5f))
+                new("npc.mira", new(0f, .35f, -3.0f)),
+                new("npc.rami", new(-5.6f, .35f, -4.8f)),
+                new("npc.sahar", new(-2.6f, .35f, -8.5f)),
+                new("npc.nabil", new(2.6f, .35f, -8.5f)),
+                new("npc.verdant.alen", new(5.7f, .35f, -8.1f))
             ],
             ["ember_scar"] =
             [
@@ -130,7 +130,7 @@ public static class RegionPopulationCatalog
         {
             ["verdant_reach"] =
             [
-                new("merchant.verdant.lina", "herbalist", "لينا العشّابة", "Lina, Herbalist", new(1.1f, .45f, -.4f))
+                new("merchant.verdant.lina", "herbalist", "لينا العشّابة", "Lina, Herbalist", new(5.3f, .45f, -4.0f))
             ],
             ["ember_scar"] =
             [
