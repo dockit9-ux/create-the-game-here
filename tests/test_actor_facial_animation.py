@@ -76,6 +76,20 @@ class ActorFacialAnimationTests(unittest.TestCase):
             self.assertIn('"Brow_R":', action)
         self.assertIn('"facial_animation_channels"', self.source)
 
+    def test_imported_boss_phase_attacks_are_checked_for_real_facial_animation_tracks(self):
+        visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+        enemy = read("godot/Scripts/Actors/EnemyCharacter.cs")
+        boss = read("godot/Scripts/Actors/BossCharacter.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("HasAnimatedBoneTrack", visual)
+        self.assertIn("TrackGetKeyCount(track) > 0", visual)
+        self.assertIn("HasAnimatedBoneTrack(string clip, string boneName)", enemy)
+        self.assertIn("HasFaceDrivenPhaseTransitions", boss)
+        self.assertIn('HasAnimatedBoneTrack("Boss_Shockwave", bone)', boss)
+        self.assertIn('HasAnimatedBoneTrack("Boss_RiftProjectile", bone)', boss)
+        self.assertIn("everyBossHasFaceDrivenPhaseTransitions", runner)
+        self.assertIn("every_imported_boss_phase_transition_animates_jaw_and_brows", runner)
+
     def test_bosses_receive_a_dedicated_enrage_face_and_attack_performance(self):
         self.assertIn('art.add_action(rig, "Boss_Enrage"', self.source)
         self.assertIn('"Jaw":(15,0,0)', self.source)
