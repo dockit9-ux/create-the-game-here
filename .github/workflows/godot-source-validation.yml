@@ -146,7 +146,14 @@ jobs:
               "hollow_citadel": "HollowCitadel",
           }
           required = [
-              Path("godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx")
+              Path("godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx"),
+              Path("godot/art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_AshwatchInterior.fbx"),
+              Path("godot/art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_ObsidianMineInterior.fbx"),
+              Path("godot/art/regions_aaa/frostveil/EOTR_Frostveil_AAA_WindwardMonasteryInterior.fbx"),
+              Path("godot/art/regions_aaa/frostveil/EOTR_Frostveil_AAA_ObservatoryShelterInterior.fbx"),
+              Path("godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_OuterOssuaryInterior.fbx"),
+              Path("godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_OuterWatchInterior.fbx"),
+              Path("godot/art/regions_aaa/hollow_citadel/EOTR_HollowCitadel_AAA_HollowKeepThroneHall.fbx")
           ]
           for region_id, prefix in regions.items():
               root = Path("godot/art/regions_aaa") / region_id
