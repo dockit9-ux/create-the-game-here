@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/aaa-animation-tree-and-four-tier-mobile-quality
+      - feature/aaa-hero-actor-detail-pass
     paths:
       - "godot/art/source/generate_eotr_assets.py"
       - ".github/workflows/blender-godot-hero-animation.yml"
@@ -13,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: godot-hero-animation-art
+  group: godot-hero-animation-art-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -25,7 +26,7 @@ jobs:
       - name: Checkout active Android-first branch
         uses: actions/checkout@v4
         with:
-          ref: feature/aaa-animation-tree-and-four-tier-mobile-quality
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - name: Restore Blender 5.2.5 LTS archive cache
@@ -248,6 +249,6 @@ jobs:
             exit 0
           fi
           git commit -m "art: rebuild Godot hero clips with complete bone keyframes"
-          git fetch origin feature/aaa-animation-tree-and-four-tier-mobile-quality
+          git fetch origin "$GITHUB_REF_NAME"
           git rebase "origin/$GITHUB_REF_NAME"
-          git push origin HEAD:feature/aaa-animation-tree-and-four-tier-mobile-quality
+          git push origin "HEAD:$GITHUB_REF_NAME"
