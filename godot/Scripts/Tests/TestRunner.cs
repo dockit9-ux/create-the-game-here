@@ -1953,7 +1953,7 @@ public partial class TestRunner : Node
             vaultSealKey.Kind == InventoryKind.KeyItem && vaultSealKey.MaximumStack == 1,
             "void_vault_seal_key_is_a_unique_persistent_key_item");
         Check(GameCatalog.Quests.TryGetValue("quest.citadel.void_vault", out QuestDefinition? voidVaultQuest) &&
-            voidVaultQuest.Objectives.Length == 5 &&
+            voidVaultQuest.Objectives.Count == 5 &&
             voidVaultQuest.Objectives.Any(objective =>
                 objective.SignalId == "world.item_acquired.item.vault_seal_key") &&
             voidVaultQuest.Objectives.Any(objective =>

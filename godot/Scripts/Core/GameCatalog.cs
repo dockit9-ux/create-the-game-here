@@ -1154,7 +1154,8 @@ public static class GameCatalog
             ["herb"] = "item.healing_herb", ["health_potion"] = "item.healing_herb",
             ["energy_potion"] = "item.rift_elixir", ["rift_shard"] = "item.rift_shard",
             ["iron_ore"] = "item.iron_ore", ["frost_essence"] = "item.frost_essence",
-            ["ember_core"] = "item.ember_core", ["ancient_key"] = "item.ancient_key"
+            ["ember_core"] = "item.ember_core", ["ancient_key"] = "item.ancient_key",
+            ["vault_seal_key"] = "item.vault_seal_key"
         });
     private static readonly IReadOnlyDictionary<string, string> FormAliases =
         new ReadOnlyDictionary<string, string>(new Dictionary<string, string>
