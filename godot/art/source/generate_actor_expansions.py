@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Append original rigged enemy, boss and NPC character kits to the EOTR Blender source.
 
-Input: Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
+Input: godot/art/source/EOTR_Region_Expansion_Source.blend
 Output: 33 separately rigged enemy, boss, NPC and merchant FBX actors plus a new editable Blender source copy.
 This script imports the original hero rig/mesh/action helpers and never rewrites the
 original hero master or the already-exported region assets.
@@ -203,7 +203,7 @@ def add_facial_expression_actions(rig):
     art.add_action(rig, "Facial_Surprise", [
         (1, {"Jaw": (0,0,0), "Brow_L": (0,0,0), "Brow_R": (0,0,0)}),
         (6, {"Jaw": (18,0,0), "Brow_L": (0,0,-9), "Brow_R": (0,0,9)}),
-        (12, {"Jaw": (0,0,0), "Brow_L": (0,0,0), "Brow_R": (0,0,0)}])
+        (12, {"Jaw": (0,0,0), "Brow_L": (0,0,0), "Brow_R": (0,0,0)})])
 
 
 def create_actor_actions(rig, family, flying=False):
@@ -532,7 +532,7 @@ def main():
         "project":"ECHOES OF THE RIFT",
         "pipeline":"Existing Blender region source -> rigged actors -> FBX -> Godot 4.8",
         "blender_version":bpy.app.version_string,
-        "source_region_master":"godot/art/source/EOTR_Region_Expansion_Godot_Source.blend",
+        "source_region_master":"godot/art/source/EOTR_Region_Expansion_Source.blend",
         "source_region_master_modified":False,
         "license":"Original procedural rigged character geometry authored for this repository.",
         "counts":{"enemies":len(ENEMIES),"bosses":len(BOSSES),"npcs":len(NPCS),"merchants":len(MERCHANTS)},
