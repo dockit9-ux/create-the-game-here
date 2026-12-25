@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "project": "ECHOES OF THE RIFT",
-  "updated": "2026-12-16",
+  "updated": "2026-12-25",
   "release_ready": false,
   "policy": "A debug APK is not a finished game. Do not export or deliver an APK until every required master-prompt gate is accepted with traceable evidence.",
   "gates": {
@@ -16,9 +16,13 @@
       "notes": "All nine Unity editor tools must be ported, deliberately superseded with documented equivalent workflows, or explicitly dispositioned."
     },
     "original_blender_and_asset_integrity": {
-      "passed": false,
-      "evidence": [],
-      "notes": "Preserve original .blend, scripts, manifests and FBX files byte-for-byte; verify all required imports and materials."
+      "passed": true,
+      "evidence": [
+        "GitHub Actions run 51806685579: Blender 5.2.5 LTS regenerated and validated all 80 additive regional FBX sources plus Willowhaven Elder Hall; immutable original Blender/FBX source hashes remained unchanged; all 488 repository/source tests passed. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51806685579",
+        "GitHub Actions run 51807108123: Godot 4.8 Mono/.NET 10 C# build, full resource import, static-environment UV2 reimport and gameplay/save tests passed; 331 passed, 0 failed. https://github.com/dockit9-ux/create-the-game-here/actions/runs/51807108123",
+        "Willowhaven manifest: EOTR_VerdantReach_WillowhavenElderHall.fbx SHA-256 795500e656dbd550ee241c5c051d1c1b7537ffbcf2c27dab58b7e6af2c1b783a; 257 authored components before join, 13,174 vertices, 25,344 triangles, 10 materials; Blender source unmodified."
+      ],
+      "notes": "Passed for the preserved original Blender/FBX source set and current additive regional assets. Other release gates remain independently required; headless shutdown still reports ObjectDB/RendererDummy/Jolt teardown allocations and is not accepted as zero-leak."
     },
     "complete_hero_and_character_art": {
       "passed": false,
