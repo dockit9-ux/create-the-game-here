@@ -1212,14 +1212,20 @@ public partial class TestRunner : Node
             InventoryService.Instance.AddItem("item.rift_shard", 1);
         WorldPersistentState.Instance.OpenedDoorIds.Add(vaultSealDoorId);
         bool legacyVaultQuestAccepted = QuestService.Instance.Accept(vaultQuestId);
-        bool legacyVaultQuestBackfillsFromSavedState = legacyVaultQuestAccepted &&
+        bool legacyVaultBackfillUsesOnlyUnambiguousSavedEvidence = legacyVaultQuestAccepted &&
             QuestService.Instance.ActiveQuests.TryGetValue(vaultQuestId, out QuestProgress? legacyVaultProgress) &&
-            legacyVaultProgress.Completed &&
-            legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.collect_shard") == 1 &&
+            !legacyVaultProgress.Completed &&
+            legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.collect_shard") == 0 &&
             legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.find_archive") == 1 &&
             legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.obtain_seal_key") == 1 &&
             legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.find_vault") == 1 &&
             legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.open_vault") == 1;
+        int legacyResourceSignalApplied = QuestService.Instance.AddProgressBySignal(
+            "world.resource_gathered.region.citadel.item.rift_shard");
+        bool legacyVaultQuestCompletesAfterRegionResourceEvidence =
+            legacyVaultBackfillUsesOnlyUnambiguousSavedEvidence && legacyResourceSignalApplied > 0 &&
+            QuestService.Instance.CompletedQuests.Contains(vaultQuestId) &&
+            !QuestService.Instance.ActiveQuests.ContainsKey(vaultQuestId);
 
         InventoryService.Instance.Restore(vaultDoorInventoryBefore);
         WorldPersistentState.Instance.Restore(vaultDoorWorldBefore);
@@ -1233,8 +1239,10 @@ public partial class TestRunner : Node
         SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot);
         Check(vaultStartsSealed && archiveChestGrantsSealKey && nonCitadelHasNoStoryGate &&
             archiveKeyCacheOpened && archiveKeyWasClaimed && vaultQuestWaitsForTheGate && gateOpensWithStoryKey && vaultDoorStateSaved && vaultDoorRestoreIsOpen &&
-            citadelQuestCompletesOnlyAfterDoorOpens && legacyVaultQuestBackfillsFromSavedState,
-            "ashen_archive_key_opens_the_persistent_vault_gate_completes_veyra_quest_and_legacy_state_backfills");
+            citadelQuestCompletesOnlyAfterDoorOpens &&
+            legacyVaultBackfillUsesOnlyUnambiguousSavedEvidence &&
+            legacyVaultQuestCompletesAfterRegionResourceEvidence,
+            "ashen_archive_key_opens_the_persistent_vault_gate_and_legacy_backfill_preserves_region_resource_provenance");
 
         bool regionalNavigationRejectsDisconnectedInteriorFloors =
             typeof(World.RegionalNavigationBuilder).GetProperty(

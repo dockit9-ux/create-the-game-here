@@ -33,7 +33,7 @@ class RegionalStoryGateTests(unittest.TestCase):
         quest_service = read("godot/Scripts/Systems/QuestService.cs")
         self.assertIn("world.item_acquired.", quest_service)
         self.assertIn("world.door_opened.", quest_service)
-        self.assertIn("world.resource_gathered.region.", quest_service)
+        self.assertNotIn("world.resource_gathered.region.", quest_service)
         self.assertIn("Kind is InteractableKind.Chest or InteractableKind.LockedDoor", interactable)
         self.assertIn("SetDoorSolidCollisionEnabled(false)", interactable)
         self.assertIn('"world.item_acquired." + bonusId', interactable)
@@ -52,9 +52,10 @@ class RegionalStoryGateTests(unittest.TestCase):
             "vaultDoorRestoreIsOpen",
             "citadelQuestCompletesOnlyAfterDoorOpens",
             "legacyVaultQuestAccepted",
-            "legacyVaultQuestBackfillsFromSavedState",
+            "legacyVaultBackfillUsesOnlyUnambiguousSavedEvidence",
+            "legacyVaultQuestCompletesAfterRegionResourceEvidence",
             "world.door_opened.door.citadel.void_vault_seal",
-            "ashen_archive_key_opens_the_persistent_vault_gate_completes_veyra_quest_and_legacy_state_backfills",
+            "ashen_archive_key_opens_the_persistent_vault_gate_and_legacy_backfill_preserves_region_resource_provenance",
         ):
             self.assertIn(token, runner)
 
