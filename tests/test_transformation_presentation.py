@@ -27,10 +27,22 @@ class TransformationPresentationTests(unittest.TestCase):
             self.assertIn(f'"{cue}"', audio)
             self.assertIn(f'_cueSamples["{cue}"] =', audio)
         self.assertIn("ResolveTransformationCue(string formId)", audio)
+        self.assertIn('"wildheart_ascension" => "transformation_wildheart"', audio)
+        self.assertIn('"astral_ascendant" => "transformation_astral"', audio)
+        self.assertIn('"rift_sovereign" => "transformation_sovereign"', audio)
+        self.assertIn("_ => \"transformation_rift_awakening\"", audio)
         self.assertIn('BeginTransformationCinematic(target, 6f)', player)
         self.assertIn('PlayOneShot("transformation", .24f)', audio)
-        for cue in cue_ids:
-            self.assertIn(f'PlayOneShot(ResolveTransformationCue(formId), .96f)', audio)
+        self.assertIn('PlayOneShot(ResolveTransformationCue(formId), .96f)', audio)
+        signatures = (
+            "CreateSweep(1.42f, 46f, 980f, .76f, .32f, .92f)",
+            "CreateSweep(1.58f, 72f, 440f, .62f, .56f, .88f)",
+            "CreateSweep(1.64f, 880f, 1320f, .72f, .10f, .86f)",
+            "CreateSweep(1.86f, 32f, 1160f, .84f, .46f, .96f)",
+        )
+        for signature in signatures:
+            self.assertIn(signature, audio)
+        self.assertEqual(len(set(signatures)), 4)
 
     def test_activation_and_deactivation_call_the_presentation_hook(self):
         source = (ROOT / "Assets/EchoesOfTheRift/Runtime/Transformations/TransformationController.cs").read_text(encoding="utf-8")
