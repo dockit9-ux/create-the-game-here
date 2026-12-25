@@ -108,6 +108,14 @@ class CampaignEndingTests(unittest.TestCase):
         self.assertIn("all_thirteen_settlement_residents_have_three_one_time_bilingual_ending_reactions", runner)
         self.assertIn("uniqueEndingReactionFlags.Count == 39", runner)
 
+    def test_campaign_ending_visual_and_music_state_reconcile_on_save_restore(self):
+        world = read("godot/Scripts/Systems/WorldService.cs")
+        self.assertIn("private void RefreshCampaignEndingState()", world)
+        self.assertIn("RefreshCampaignEndingState();", world)
+        self.assertIn("CampaignEndingCatalog.Resolve(savedEndingFlags)", world)
+        self.assertIn("AudioManager.Instance?.SetCampaignEndingMusic(ending.Id)", world)
+        self.assertIn('CurrentMusicState.StartsWith("ending"', world)
+
     def test_campaign_endings_select_three_distinct_procedural_music_motifs(self):
         audio = read("godot/Scripts/Systems/AudioManager.cs")
         world = read("godot/Scripts/Systems/WorldService.cs")

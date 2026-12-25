@@ -69,27 +69,42 @@ public partial class WorldService : Node
 
         SaveService.Instance.RequestAutosave();
 
-        if (flagId.StartsWith("campaign.ending.", StringComparison.Ordinal) &&
-            IsInsideTree())
-        {
-            foreach (Node node in GetTree().GetNodesInGroup("world_region_builder"))
-            {
-                if (node is WorldBuilder builder)
-                    builder.RefreshCampaignEndingPresentation();
-            }
-
-            HashSet<string> savedEndingFlags = PersistentFlags
-                .Where(pair => pair.Value)
-                .Select(pair => pair.Key)
-                .ToHashSet(StringComparer.Ordinal);
-            CampaignEndingDefinition? ending = CampaignEndingCatalog.Resolve(savedEndingFlags);
-            if (ending is not null)
-                AudioManager.Instance?.SetCampaignEndingMusic(ending.Id);
-            else
-                AudioManager.Instance?.SetMusicState("explore", 2.2f);
-        }
+        if (flagId.StartsWith("campaign.ending.", StringComparison.Ordinal))
+            RefreshCampaignEndingState();
 
         return true;
+    }
+
+    /// <summary>
+    /// Keeps the live regional environment and adaptive score in sync with the
+    /// single saved ending. Called both for new choices and save-slot restoration.
+    /// </summary>
+    private void RefreshCampaignEndingState()
+    {
+        if (!IsInsideTree())
+            return;
+
+        foreach (Node node in GetTree().GetNodesInGroup("world_region_builder"))
+        {
+            if (node is WorldBuilder builder)
+                builder.RefreshCampaignEndingPresentation();
+        }
+
+        HashSet<string> savedEndingFlags = PersistentFlags
+            .Where(pair => pair.Value)
+            .Select(pair => pair.Key)
+            .ToHashSet(StringComparer.Ordinal);
+        CampaignEndingDefinition? ending = CampaignEndingCatalog.Resolve(savedEndingFlags);
+        if (ending is not null)
+        {
+            AudioManager.Instance?.SetCampaignEndingMusic(ending.Id);
+        }
+        else if (AudioManager.Instance is not null &&
+            GodotObject.IsInstanceValid(AudioManager.Instance) &&
+            AudioManager.Instance.CurrentMusicState.StartsWith("ending", StringComparison.Ordinal))
+        {
+            AudioManager.Instance.SetMusicState("explore", 2.2f);
+        }
     }
 
     public bool UnlockRegion(string regionId)
@@ -373,6 +388,7 @@ public partial class WorldService : Node
         CurrentWeather = snapshot.CurrentWeather;
         WorldTimeHours = (float)(((snapshot.WorldTimeHours % 24) + 24) % 24);
         ReconcileBossTransformationUnlocks();
+        RefreshCampaignEndingState();
     }
 
     public void RestoreLegacy(string[] regions, string[] locations, string[] completedBosses)
