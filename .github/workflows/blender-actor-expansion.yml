@@ -1,0 +1,304 @@
+name: Blender Rigged Enemy Boss NPC and Merchant Expansion
+
+on:
+  push:
+    branches:
+      - feature/aaa-main-campaign-five-region-arc
+    paths:
+      - "godot/art/source/generate_actor_expansions.py"
+      - ".github/workflows/blender-actor-expansion.yml"
+  workflow_dispatch:
+    inputs:
+      regenerate:
+        description: "Regenerate all 33 rigged actor exports even if the committed batch is valid"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: eotr-actor-expansion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-rigged-actors:
+    name: Generate 10 enemies, 5 bosses, 13 NPCs and 5 merchants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout active campaign branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Verify region-expanded source and detect stale actor exports
+        id: existing_actors
+        shell: bash
+        env:
+          REGENERATE_ACTORS: ${{ github.event.inputs.regenerate || 'false' }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          source_manifest_path = Path("godot/art/source/EOTR_Region_Expansion_Manifest.json")
+          source_manifest = json.loads(source_manifest_path.read_text(encoding="utf-8"))
+          source_entry = source_manifest["source_blend"]
+          source_path = Path(source_entry["path"])
+          assert source_path.as_posix() == "Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend"
+          assert source_path.is_file() and source_path.stat().st_size > 4096
+          assert hashlib.sha256(source_path.read_bytes()).hexdigest() == source_entry["sha256"]
+
+          manifest_path = Path("godot/art/source/EOTR_Actor_Expansion_Manifest.json")
+          force = os.environ.get("REGENERATE_ACTORS", "false").lower() == "true"
+          valid = False
+          if manifest_path.is_file():
+              try:
+                  manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                  actors = manifest.get("actors", [])
+                  expected_counts = {
+                      "enemy": 10,
+                      "boss": 5,
+                      "npc": 13,
+                      "merchant": 5,
+                  }
+                  actual_counts = {
+                      family: sum(1 for actor in actors if actor.get("family") == family)
+                      for family in expected_counts
+                  }
+                  valid = actual_counts == expected_counts and len(actors) == 33
+                  for actor in actors:
+                      clips = set(actor.get("clips", []))
+                      required = {"Idle", "Walk", "Run", "Facial_Blink",
+                                  "Facial_Anger", "Facial_Concerned", "Facial_Surprise"}
+                      if actor.get("family") in {"npc", "merchant"}:
+                          required |= {"Talk", "Work"}
+                      if actor.get("family") == "boss":
+                          required |= {"Boss_Sweep", "Boss_Shockwave",
+                                       "Boss_RiftProjectile", "Boss_Enrage"}
+                      if not required.issubset(clips):
+                          valid = False
+                      path = Path("godot/art") / actor["path"]
+                      if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != actor.get("sha256"):
+                          valid = False
+                          break
+                  blend = Path(manifest["source_blend"]["path"])
+                  valid = valid and blend.is_file()
+                  if valid:
+                      valid = hashlib.sha256(blend.read_bytes()).hexdigest() == manifest["source_blend"]["sha256"]
+              except (OSError, ValueError, KeyError, TypeError):
+                  valid = False
+
+          skip = valid and not force
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("skip=%s\n" % ("true" if skip else "false"))
+          print("Rigged actor batch is complete, hash-verified and contains the facial animation clips."
+                if skip else "Actor generation is required.")
+          PY
+
+      - name: Snapshot immutable hero, original world and region sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/eotr-immutable-assets.json" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          roots = [
+              Path("godot/art/characters"),
+              Path("godot/art/verdant_reach"),
+              Path("godot/art/regions_aaa"),
+          ]
+          files = []
+          for root in roots:
+              if root.exists():
+                  files.extend(path for path in root.rglob("*") if path.is_file() and path.suffix.lower() in {".fbx", ".blend"})
+          files.extend([
+              Path("Tools/Blender/Generated/Source/EOTR_Art_Source.blend"),
+              Path("Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend"),
+          ])
+          hashes = {}
+          for path in sorted(set(files)):
+              if not path.is_file():
+                  raise SystemExit(f"Required immutable source missing: {path}")
+              hashes[path.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+          Path(sys.argv[1]).write_text(json.dumps(hashes, indent=2) + "\n", encoding="utf-8")
+          print(f"Recorded {len(hashes)} immutable hero, world and region assets.")
+          PY
+
+      - name: Restore verified Blender 5.2.5 LTS archive cache
+        if: steps.existing_actors.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/eotr-blender/blender-5.2.5-linux-x64.tar.xz
+          key: eotr-blender-5.2.5-linux-x64-archive
+
+      - name: Download and verify official Blender 5.2.5 LTS
+        if: steps.existing_actors.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="5.2.5"
+          ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
+          WORK="$RUNNER_TEMP/eotr-blender"
+          mkdir -p "$WORK"
+
+          if [ ! -s "$WORK/$ARCHIVE" ]; then
+            DOWNLOADED=false
+            for BASE in \
+              "https://mirror.blender.org/release/Blender5.2" \
+              "https://download.blender.org/release/Blender5.2"; do
+              rm -f "$WORK/$ARCHIVE"
+              if curl --fail --location --retry 2 --retry-delay 2 \
+                  "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE"; then
+                DOWNLOADED=true
+                break
+              fi
+            done
+            test "$DOWNLOADED" = "true"
+          fi
+
+          CHECKSUM_DOWNLOADED=false
+          for BASE in \
+            "https://mirror.blender.org/release/Blender5.2" \
+            "https://download.blender.org/release/Blender5.2"; do
+            rm -f "$WORK/blender-$VERSION.sha256"
+            if curl --fail --location --retry 2 --retry-delay 2 \
+                "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"; then
+              CHECKSUM_DOWNLOADED=true
+              break
+            fi
+          done
+          test "$CHECKSUM_DOWNLOADED" = "true"
+          grep -F "$ARCHIVE" "$WORK/blender-$VERSION.sha256" | head -n 1 > "$WORK/selected.sha256"
+          test -s "$WORK/selected.sha256"
+          (cd "$WORK" && sha256sum --check selected.sha256)
+
+          tar -xf "$WORK/$ARCHIVE" -C "$WORK"
+          BLENDER_BIN="$(find "$WORK" -type f -path '*/blender' -executable | head -n 1)"
+          test -x "$BLENDER_BIN"
+          "$BLENDER_BIN" --version | head -n 1 | grep -F "Blender $VERSION"
+          echo "BLENDER_BIN=$BLENDER_BIN" >> "$GITHUB_ENV"
+
+      - name: Regenerate rigged actors from preserved region-expanded source
+        if: steps.existing_actors.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile godot/art/source/generate_actor_expansions.py
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            --python-exit-code 1 \
+            --python godot/art/source/generate_actor_expansions.py -- \
+            --output-dir godot/art \
+            --source-dir godot/art/source
+
+      - name: Validate all actor meshes, animation clips and binary hashes
+        if: steps.existing_actors.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          root = Path("godot/art")
+          manifest_path = root / "source" / "EOTR_Godot_Actor_Expansion_Manifest.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          expected_counts = {"enemy": 10, "boss": 5, "npc": 13, "merchant": 5}
+          actual_counts = {
+              family: sum(1 for actor in manifest["actors"] if actor.get("family") == family)
+              for family in expected_counts
+          }
+          assert actual_counts == expected_counts, actual_counts
+          assert len(manifest["actors"]) == 33
+
+          for actor in manifest["actors"]:
+              path = root / actor["path"]
+              assert path.is_file() and path.stat().st_size > 4096, path
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == actor["sha256"]
+              assert actor["vertices"] >= 700, actor
+              assert actor["triangles"] >= 1000, actor
+              assert actor["bones"] >= 20 and actor["deforming_bones"] >= 19, actor
+              clips = set(actor["clips"])
+              required = {
+                  "Idle", "Walk", "Run", "Facial_Blink",
+                  "Facial_Anger", "Facial_Concerned", "Facial_Surprise"
+              }
+              if actor["family"] in {"npc", "merchant"}:
+                  required.update({"Talk", "Work"})
+              if actor["family"] == "boss":
+                  required.update({"Boss_Sweep", "Boss_Shockwave",
+                                   "Boss_RiftProjectile", "Boss_Enrage"})
+              assert required.issubset(clips), (actor["id"], required - clips)
+
+          source = Path(manifest["source_blend"]["path"])
+          assert source.is_file() and source.stat().st_size > 4096
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == manifest["source_blend"]["sha256"]
+          print("Validated 33 original rigged actors with facial dialogue and expression clips.")
+          PY
+
+      - name: Prove the hero and world assets remain byte-identical
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/eotr-immutable-assets.json" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          expected = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          changed = []
+          for name, digest in expected.items():
+              path = Path(name)
+              actual = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
+              if actual != digest:
+                  changed.append((name, digest, actual))
+          if changed:
+              for name, old, new in changed:
+                  print(f"IMMUTABLE SOURCE CHANGED: {name} expected={old} actual={new}")
+              raise SystemExit("Actor generation modified an original hero or world asset.")
+          print(f"PASS: all {len(expected)} original hero and world assets remain byte-identical.")
+          PY
+
+      - name: Run repository and regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/validate_repo.py
+          python3 -m unittest discover -s tests -v
+
+      - name: Commit only generated enemies, bosses, NPCs and merchants
+        if: steps.existing_actors.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            godot/art/enemies \
+            godot/art/bosses \
+            godot/art/npcs \
+            godot/art/merchants \
+            godot/art/source/EOTR_Actor_Expansion_Godot_Source.blend \
+            godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json
+
+          if git diff --cached --quiet; then
+            echo "Actor exports are already current."
+            exit 0
+          fi
+
+          git commit -m "art: regenerate rigged actors with facial dialogue and expression animation"
+          git fetch origin "$GITHUB_REF_NAME"
+          git rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
