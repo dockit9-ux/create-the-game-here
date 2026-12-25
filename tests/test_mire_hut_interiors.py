@@ -85,7 +85,11 @@ class MireHutInteriorSourceTests(unittest.TestCase):
             "ember_scar": (50, "Ember_Ashwatch_Platform", "Ember_ObsidianMine_Foundation"),
             "frostveil": (70, "Frostveil_WindwardMonastery_Court", "Frostveil_WindwardObservatory_Base"),
             "drowned_mire": (100, "MireHut_Platform_", "Mire_ReedwaterLanding_MainDock"),
-            "hollow_citadel": (80, "Citadel_WestWall_", "HollowKeep_Main"),
+            "hollow_citadel": (
+                80, "Citadel_WestWall_",
+                "HollowKeep_Interior_Floor",
+                "HollowKeep_Interior_ThroneDais",
+            ),
         }
         self.assertIn("collision_name_tokens_by_region = {", self.generator)
         for region, (minimum, *tokens) in profiles.items():
