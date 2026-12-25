@@ -50,19 +50,53 @@ public partial class QuestService : Node
         // Backfill one-shot events from world state for saves created before
         // SignalHistory was introduced. New events are always reconciled above.
         const string discoveredPrefix = "world.location_discovered.";
+        const string acquiredItemPrefix = "world.item_acquired.";
+        const string openedDoorPrefix = "world.door_opened.";
+        const string gatheredResourcePrefix = "world.resource_gathered.region.";
         foreach (QuestObjectiveDefinition objective in definition.Objectives)
         {
-            if (objective.SignalId.StartsWith(discoveredPrefix, StringComparison.Ordinal))
+            string signalId = objective.SignalId;
+            int current = progress.ObjectiveProgress.GetValueOrDefault(objective.Id);
+            if (signalId.StartsWith(discoveredPrefix, StringComparison.Ordinal))
             {
-                string locationId = objective.SignalId[discoveredPrefix.Length..];
+                string locationId = signalId[discoveredPrefix.Length..];
                 if (WorldService.Instance.DiscoveredLocations.Contains(locationId))
                     progress.ObjectiveProgress[objective.Id] = objective.RequiredCount;
             }
-            else if (objective.SignalId == "world.mechanism_activated" &&
+            else if (signalId.StartsWith(acquiredItemPrefix, StringComparison.Ordinal))
+            {
+                string itemId = GameCatalog.NormalizeItemId(signalId[acquiredItemPrefix.Length..]);
+                int held = InventoryService.Instance.Count(itemId);
+                if (held > 0)
+                    progress.ObjectiveProgress[objective.Id] = Math.Max(
+                        current, Math.Min(objective.RequiredCount, held));
+            }
+            else if (signalId.StartsWith(openedDoorPrefix, StringComparison.Ordinal))
+            {
+                string doorId = signalId[openedDoorPrefix.Length..];
+                if (WorldPersistentState.Instance.IsDoorOpened(doorId))
+                    progress.ObjectiveProgress[objective.Id] = objective.RequiredCount;
+            }
+            else if (signalId.StartsWith(gatheredResourcePrefix, StringComparison.Ordinal))
+            {
+                // Older saves may have the gathered material but predate the
+                // durable quest-signal journal. Reconcile only the material named
+                // by this objective, never an unrelated inventory item.
+                int itemMarker = signalId.LastIndexOf(".item.", StringComparison.Ordinal);
+                if (itemMarker >= gatheredResourcePrefix.Length)
+                {
+                    string itemId = GameCatalog.NormalizeItemId(
+                        "item." + signalId[(itemMarker + ".item.".Length)..]);
+                    int held = InventoryService.Instance.Count(itemId);
+                    if (held > 0)
+                        progress.ObjectiveProgress[objective.Id] = Math.Max(
+                            current, Math.Min(objective.RequiredCount, held));
+                }
+            }
+            else if (signalId == "world.mechanism_activated" &&
                 WorldPersistentState.Instance.ActivatedMechanismIds.Count > 0)
             {
-                progress.ObjectiveProgress[objective.Id] = Math.Max(
-                    progress.ObjectiveProgress.GetValueOrDefault(objective.Id), 1);
+                progress.ObjectiveProgress[objective.Id] = Math.Max(current, 1);
             }
         }
 

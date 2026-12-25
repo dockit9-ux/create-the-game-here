@@ -1197,6 +1197,30 @@ public partial class TestRunner : Node
             restoredVaultGate.GetNodeOrNull<CollisionShape3D>("VoidVaultDoorCollision")?.Disabled == true &&
             Math.Abs(restoredVaultGate.Rotation.Y) > .5f;
         restoredVaultGateRoot.Free();
+
+        // Older saves may not contain QuestService.SignalHistory. Existing
+        // inventory, discovery and opened-door state must still complete the
+        // same objective set when the player first speaks with Veyra.
+        QuestService.Instance.ActiveQuests.Remove(vaultQuestId);
+        QuestService.Instance.CompletedQuests.Remove(vaultQuestId);
+        QuestService.Instance.SignalHistory.Clear();
+        WorldService.Instance.DiscoveredLocations.Add("loc.citadel.ashen_archive");
+        WorldService.Instance.DiscoveredLocations.Add("loc.citadel.void_vault");
+        if (InventoryService.Instance.Count("item.vault_seal_key") == 0)
+            InventoryService.Instance.AddItem("item.vault_seal_key", 1);
+        if (InventoryService.Instance.Count("item.rift_shard") == 0)
+            InventoryService.Instance.AddItem("item.rift_shard", 1);
+        WorldPersistentState.Instance.OpenedDoorIds.Add(vaultSealDoorId);
+        bool legacyVaultQuestAccepted = QuestService.Instance.Accept(vaultQuestId);
+        bool legacyVaultQuestBackfillsFromSavedState = legacyVaultQuestAccepted &&
+            QuestService.Instance.ActiveQuests.TryGetValue(vaultQuestId, out QuestProgress? legacyVaultProgress) &&
+            legacyVaultProgress.Completed &&
+            legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.collect_shard") == 1 &&
+            legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.find_archive") == 1 &&
+            legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.obtain_seal_key") == 1 &&
+            legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.find_vault") == 1 &&
+            legacyVaultProgress.ObjectiveProgress.GetValueOrDefault("citadel.open_vault") == 1;
+
         InventoryService.Instance.Restore(vaultDoorInventoryBefore);
         WorldPersistentState.Instance.Restore(vaultDoorWorldBefore);
         WorldService.Instance.Restore(vaultQuestWorldBefore);
@@ -1209,8 +1233,8 @@ public partial class TestRunner : Node
         SaveService.Instance.SaveSlot(SaveService.Instance.ActiveSlot);
         Check(vaultStartsSealed && archiveChestGrantsSealKey && nonCitadelHasNoStoryGate &&
             archiveKeyCacheOpened && archiveKeyWasClaimed && vaultQuestWaitsForTheGate && gateOpensWithStoryKey && vaultDoorStateSaved && vaultDoorRestoreIsOpen &&
-            citadelQuestCompletesOnlyAfterDoorOpens,
-            "ashen_archive_key_opens_the_persistent_vault_gate_and_completes_veyra_quest_only_after_the_door_is_open");
+            citadelQuestCompletesOnlyAfterDoorOpens && legacyVaultQuestBackfillsFromSavedState,
+            "ashen_archive_key_opens_the_persistent_vault_gate_completes_veyra_quest_and_legacy_state_backfills");
 
         bool regionalNavigationRejectsDisconnectedInteriorFloors =
             typeof(World.RegionalNavigationBuilder).GetProperty(

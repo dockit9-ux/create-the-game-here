@@ -30,6 +30,10 @@ class RegionalStoryGateTests(unittest.TestCase):
         self.assertIn('"item.vault_seal_key"', gate)
         self.assertIn('InventoryKind.KeyItem, 1, 0, 0', catalog)
         self.assertIn("GetLockedDoorPrompt(english)", interactable)
+        quest_service = read("godot/Scripts/Systems/QuestService.cs")
+        self.assertIn("world.item_acquired.", quest_service)
+        self.assertIn("world.door_opened.", quest_service)
+        self.assertIn("world.resource_gathered.region.", quest_service)
         self.assertIn("Kind is InteractableKind.Chest or InteractableKind.LockedDoor", interactable)
         self.assertIn("SetDoorSolidCollisionEnabled(false)", interactable)
         self.assertIn('"world.item_acquired." + bonusId', interactable)
@@ -47,8 +51,10 @@ class RegionalStoryGateTests(unittest.TestCase):
             "vaultDoorStateSaved",
             "vaultDoorRestoreIsOpen",
             "citadelQuestCompletesOnlyAfterDoorOpens",
+            "legacyVaultQuestAccepted",
+            "legacyVaultQuestBackfillsFromSavedState",
             "world.door_opened.door.citadel.void_vault_seal",
-            "ashen_archive_key_opens_the_persistent_vault_gate_and_completes_veyra_quest_only_after_the_door_is_open",
+            "ashen_archive_key_opens_the_persistent_vault_gate_completes_veyra_quest_and_legacy_state_backfills",
         ):
             self.assertIn(token, runner)
 
