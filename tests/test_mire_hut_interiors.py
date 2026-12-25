@@ -135,7 +135,13 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("Vector3 center = new(hut.X, centerHeight, -hut.SourceY)", world_builder)
         self.assertIn("EOTR_MireHutInteriorReverb_05", world_builder)
         self.assertIn("EOTR_ReedwaterHutInteriorReverb_03", world_builder)
-        self.assertEqual(world_builder.count("CreateInteriorReverbZone("), 1)
+        # One call site serves the ten Drowned Mire hut volumes; a second serves
+        # the newly authored Ashwatch, monastery and Citadel interior profiles.
+        self.assertEqual(world_builder.count("CreateInteriorReverbZone("), 2)
+        self.assertIn("RegionalInteriorProfiles", world_builder)
+        self.assertIn("CreateRegionalInteriorPresentation();", world_builder)
+        self.assertIn("CreateInteriorReflectionProbe(", world_builder)
+        self.assertIn("CreateInteriorLight(", world_builder)
         self.assertIn("DrownedMireHutProfiles.Length", world_builder)
         self.assertIn("DrownedMireHutProfiles", world_builder)
         audio = read("godot/Scripts/Systems/AudioManager.cs")
