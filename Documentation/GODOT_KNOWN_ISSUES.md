@@ -168,3 +168,13 @@ Updated: 2026-12-17. Active branch: `feature/full-source-parity-no-apk`.
 - Remaining verified issue: headless shutdown reports 866 resources still in use and renderer dummy RIDs (352 materials, 2 shaders, 33 meshes, 90 scene instances). This is not hidden or whitelisted. Inspect verbose shutdown details and identify the owning scene/resource lifetime before claiming zero leaks.
 - Not yet verified: Realme X2 Pro install, Vulkan driver behavior, touch/safe-area comfort, actual GPU frame time, 30/60-FPS consistency, memory/thermal/battery behavior and Android pause/force-stop recovery. Release acceptance remains blocked and no APK is to be exported.
 
+
+
+## Latest no-APK run — 2026-12-25 (run #51790417719)
+
+- [Repository Quality Gate #51790417710](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51790417710) and [Godot Source Validation #51790417719](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51790417719) passed.
+- Godot 4.8 Mono/.NET 10 compile, 80-FBX validation/import, static-environment UV2 generation/reimport and LightmapGI importer settings all passed. No actual LightmapGIData bake is recorded.
+- Runtime suite: **326 passed / 0 failed**. This includes three persistent bilingual campaign endings, final quest/boss unlock conditions, exclusive outcome flags, bundled Noto Sans Arabic font/theme verification and 15 one-time bilingual post-ending reactions across five regions.
+- No APK was exported; no Realme X2 Pro installation, touch test, Arabic screenshot review, FPS/thermal/memory/battery profiling or full playthrough was performed.
+- **Open teardown diagnostics:** 2,557 ObjectDB instances leaked at exit; 1,494 resources still in use; 5 JoltShape3D and 5 JoltBody3D RIDs, 535 DummyMaterial, 7 DummyShader, 65 DummyMesh, 267 DummyTexture and 111 RendererSceneCull instance RIDs reported. Do not suppress/whitelist or describe as fixed without root-cause evidence and a clean rerun.
+- The 17 release gates remain closed.

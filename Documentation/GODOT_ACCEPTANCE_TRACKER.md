@@ -1,6 +1,6 @@
 # ECHOES OF THE RIFT — Godot acceptance tracker
 
-Updated: 2026-12-18. Active work branch: `feature/aaa-animation-tree-and-four-tier-mobile-quality`. Historical draft PR #2 remains open on the earlier migration branch and is not merged.
+Updated: 2026-12-25. Active work branch: `feature/aaa-main-campaign-five-region-arc`. The changes described here are on this feature branch; they are not merged into the stable `main` branch.
 
 ## Verified CI evidence
 
@@ -9,9 +9,10 @@ Updated: 2026-12-18. Active work branch: `feature/aaa-animation-tree-and-four-ti
 | Godot 4.8 Mono / .NET 10 toolchain | Official editor and Mono template checksums verified in Actions | Passed |
 | Android SDK / JDK / NDK setup | Android platform 36, Build Tools 36.1.0, JDK 17 and NDK 29 installed in CI | Passed |
 | Source and original asset integrity | Blender run #25 generated and hash-validated 80 additive FBXs (64 streamable LOD0 cells, 12 HLOD meshes, 4 terrain colliders); all 11 protected original Blender/FBX sources remained byte-identical. [Run #25](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50378481831) | Passed |
-| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled successfully in source-validation run #678 after the chunk-streaming implementation. [Run #678](https://github.com/dockit9-ux/create-the-game-here/actions/runs/50378481818) | Passed |
-| Godot resource import | The 80 new FBXs are now committed; run #678 began before generation and skipped import of the new chunk scenes. Runtime import of all 64 chunk scenes is the next acceptance check. | Pending |
-| C# smoke suite | Historical **260 passed, 0 failed** in run #50309194282; run #678 compiled current C# but skipped its in-engine suite because the 64 chunk FBXs had not yet been generated. New runtime grid/import assertions are now added. | Pending |
+| C# solution build | Godot 4.8 Mono / .NET 10 solution compiled successfully in [source-validation run #51790417719](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51790417719), commit `880b39abe01d14a871709e75f878389a6779a3aa`. | Passed |
+| Godot resource import | [Run #51790417719](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51790417719) imported the committed 80-FBX additive AAA region batch, generated/reimported UV2 for static environment assets, retained LightmapGI importer settings and passed the per-mesh UV override diagnostic. This is bake preparation, not a LightmapGIData bake. | Passed for import/preparation; bake and visual acceptance pending |
+| C# smoke suite | [Run #51790417719](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51790417719) passed **326 Godot C# gameplay/save assertions / 0 failures**, including campaign endings, exclusive save flags, Arabic font/theme import and 15 one-time bilingual post-ending resident reactions. | Passed in headless CI; device and playthrough acceptance pending |
+| Arabic font resource | Noto Sans Arabic variable font (`godot/assets/fonts/NotoSansArabic-Variable.ttf`) and its SIL OFL 1.1 licence are bundled; the generated mobile Theme loads it as `DefaultFont`, and run #51790417719 verifies the imported font and Theme reference. | Passed in CI; physical-device shaping/layout review pending |
 | Android ARM64 debug export | Historical run #94 only; current source-validation workflow intentionally exports no APK | Historical evidence only |
 | APK package checks | Historical run #94 ZIP/manifest/ABI checks; no new package has been created under the owner’s no-APK instruction | Historical evidence only |
 | Managed C# runtime assembly | `EchoesOfTheRift.dll` found in historical run #94 payload | Historical evidence only |
@@ -366,3 +367,18 @@ Run #713: source/compile/import passed; 268 gameplay/save checks passed and the 
 ### Region enable/layer diagnostics (pending #715)
 
 After #714, map active=true, cell sizes matched, map had 1 registered region, and map iteration IDs were nonzero, but map closest point/random point stayed zero. Runtime builder and test now explicitly enable the region and set navigation layer bitmask 1 at the NavigationServer level. The test records RegionGetEnabled, RegionGetNavigationLayers, RegionGetRandomPoint, MapGetClosestPointOwner and map up direction. Route acceptance remains pending.
+
+
+## Latest verified no-APK acceptance — campaign endings, regional epilogues and Arabic font (2026-12-25)
+
+- Active branch head: `880b39abe01d14a871709e75f878389a6779a3aa` on `feature/aaa-main-campaign-five-region-arc`. These changes are committed to the feature branch and are not merged to `main`.
+- Repository Quality Gate [run #51790417710](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51790417710) passed.
+- Godot source validation [run #51790417719](https://github.com/dockit9-ux/create-the-game-here/actions/runs/51790417719) passed Godot 4.8 Mono/.NET 10 compilation, preserved Unity/Godot source audit, the additive 80-FBX region batch check, full Godot resource import, static-environment UV2 generation/reimport and LightmapGI importer-setting diagnostics.
+- Godot runtime smoke tests: **326 passed / 0 failed**. New tests verify three distinct bilingual persistent campaign endings, the final boss + quest unlock condition, conflict-safe outcome flags, Noto Sans Arabic import/theme assignment and exactly 15 unique, one-time bilingual resident reactions (five regions × three endings).
+- Orin's finale choices require defeating `boss.rift_sovereign` and completing `quest.citadel.void_vault`. The selected ending is recorded as one of three persistent flags and its bilingual epilogue appears in the campaign journal.
+- Each of five central residents has a different Arabic/English response for each ending. Each of the 15 responses has a separate persistent “seen” flag. Existing regional event and quest reactions remain separate.
+- Noto Sans Arabic variable font and the SIL Open Font License are included in the repository. The generated Godot mobile Theme assigns this font as `DefaultFont`; physical-device Arabic shaping, bidi, clipping and layout acceptance remain pending.
+- Static environment FBX import settings and UV2 atlas generation/reimport passed. **No LightmapGIData bake or final baked-light visual approval is claimed.**
+- No APK was exported. Realme X2 Pro installation, sustained FPS/frame time, GPU/CPU, memory, thermal, battery, touch, pause/force-stop and full playthrough acceptance remain pending.
+- Headless shutdown still reports ObjectDB/RendererDummy/Jolt teardown diagnostics: **2,557 ObjectDB instances** and **1,494 resources still in use at exit**, with Jolt and DummyRenderer RID allocations. Cleanup is not accepted as zero-leak and remains open.
+- The 17 release gates in `GODOT_RELEASE_ACCEPTANCE.json` remain false until their actual acceptance evidence is recorded.
