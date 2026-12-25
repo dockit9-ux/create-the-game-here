@@ -77,6 +77,7 @@ class LightmapImportProfileTests(unittest.TestCase):
         self.assertIn('mesh.Set("gi_mode", 0)', importer)
         self.assertIn("mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off", importer)
         self.assertIn("mesh.HasMeta(\"eotr_collision_only\")", runner)
+        self.assertIn('"TerrainCollision", StringComparison.OrdinalIgnoreCase', runner)
         self.assertIn("collisionLightBakeErrors == 0", runner)
         self.assertIn("visibleCollisionMeshErrors == 0", runner)
 
