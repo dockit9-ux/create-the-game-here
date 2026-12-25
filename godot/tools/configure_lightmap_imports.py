@@ -10,6 +10,7 @@ that LightmapGIData has already been baked or approved.
 from __future__ import annotations
 
 import argparse
+import math
 import re
 from pathlib import Path
 
@@ -85,10 +86,26 @@ def update_import_sidecar(sidecar: Path, texel_size: str, check_only: bool) -> b
         if matches:
             first = matches[0]
             replacement = f"{key}={value}"
-            if params_lines[first].strip() != replacement:
+            actual_value = params_lines[first].split("=", 1)[1].strip()
+            equivalent = actual_value == value
+            if key == LIGHTMAP_TEXEL_SIZE:
+                try:
+                    equivalent = math.isclose(
+                        float(actual_value),
+                        float(value),
+                        rel_tol=0.0,
+                        abs_tol=1e-7,
+                    )
+                except ValueError:
+                    equivalent = False
+
+            # Godot serializes floating-point importer values canonically (for
+            # example 0.40 becomes 0.4). Compare numeric settings numerically so
+            # --check verifies the actual value rather than its textual spelling.
+            if not equivalent:
                 if check_only:
                     raise ValueError(
-                        f"{sidecar} has {params_lines[first].strip()!r}; expected {replacement!r}"
+                        f"{sidecar} has {actual_value!r}; expected numeric value {value!r}"
                     )
                 params_lines[first] = replacement
                 changed = True
