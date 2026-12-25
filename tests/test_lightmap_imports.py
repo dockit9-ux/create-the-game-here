@@ -64,7 +64,7 @@ class LightmapImportProfileTests(unittest.TestCase):
         # does not generate UV2; value 2 is required for LightmapGI baking.
         with tempfile.TemporaryDirectory() as directory:
             sidecar = Path(directory) / "Environment.fbx.import"
-            sidecar.write_text("[params]\\nmeshes/light_baking=1\\n", encoding="utf-8")
+            sidecar.write_text("[params]\nmeshes/light_baking=1\n", encoding="utf-8")
             changed = LIGHTMAP.update_import_sidecar(sidecar, "0.40", check_only=False)
             self.assertTrue(changed)
             self.assertIn("meshes/light_baking=2", sidecar.read_text(encoding="utf-8"))
