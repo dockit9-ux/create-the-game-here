@@ -308,6 +308,39 @@ jobs:
         if: steps.region-art.outputs.ready == 'true'
         run: python3 godot/tools/configure_lightmap_imports.py --project-root godot --check
 
+      - name: Diagnose per-mesh Lightmap UV import overrides
+        if: steps.region-art.outputs.ready == 'true'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          candidates = [
+              Path("godot/art/verdant_reach/EOTR_VerdantReach_Environment_LOD0.fbx.import"),
+              Path("godot/art/regions_aaa/ember_scar/EOTR_EmberScar_AAA_Chunk_X0_Y0.fbx.import"),
+              Path("godot/art/regions_aaa/frostveil/EOTR_Frostveil_AAA_Environment_LOD0.fbx.import"),
+          ]
+          for path in candidates:
+              if not path.is_file():
+                  print(f"[EOTR][LIGHTMAP_IMPORT] missing sidecar: {path}")
+                  continue
+              print(f"[EOTR][LIGHTMAP_IMPORT] --- {path} ---")
+              lines = path.read_text(encoding="utf-8").splitlines()
+              for index, line in enumerate(lines):
+                  if any(token in line for token in (
+                      "meshes/light_baking",
+                      "meshes/lightmap_texel_size",
+                      "generate/lightmap_uv",
+                      "lightmap_uv",
+                      "_subresources",
+                  )):
+                      start = max(0, index - 1)
+                      end = min(len(lines), index + 3)
+                      for snippet in lines[start:end]:
+                          print(snippet)
+              print("[EOTR][LIGHTMAP_IMPORT] --- end ---")
+          PY
+
       - name: Run Godot C# gameplay and save smoke tests (no APK)
         if: steps.region-art.outputs.ready == 'true'
         shell: bash
