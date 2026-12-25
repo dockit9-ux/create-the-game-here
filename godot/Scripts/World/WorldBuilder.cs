@@ -202,6 +202,13 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             return;
         }
 
+        if (!TryAttachRegionalInteriorAssets(artRoot, out string regionalInteriorFailure))
+        {
+            artRoot.QueueFree();
+            Fail(regionalInteriorFailure);
+            return;
+        }
+
         // The active NavigationRegion3D becomes the parent of the original
         // imported art root so its baker can parse only the region's static
         // collision geometry, excluding dynamic actors and foliage streamers.
@@ -511,6 +518,92 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             $"[EOTR][INTERIOR] Willowhaven Elder Hall imported from Blender FBX: " +
             $"{meshes.Length} visible mesh(es), {surfaceCount} PBR surface(s), " +
             $"{staticBodies} static body/bodies and {collisionShapes} collision shape(s).");
+        return true;
+    }
+
+    private static string RegionalInteriorAssetPath(RegionalInteriorProfile profile)
+    {
+        string shortName = profile.RegionId switch
+        {
+            "ember_scar" => "EmberScar",
+            "frostveil" => "Frostveil",
+            "hollow_citadel" => "HollowCitadel",
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(profile), profile.RegionId, "This region uses a dedicated interior asset path.")
+        };
+
+        string interiorName = profile.Name.StartsWith("EOTR_", StringComparison.Ordinal)
+            ? profile.Name["EOTR_".Length..]
+            : profile.Name;
+        return $"res://art/regions_aaa/{profile.RegionId}/EOTR_{shortName}_AAA_{interiorName}.fbx";
+    }
+
+    private bool TryAttachRegionalInteriorAssets(Node3D regionRoot, out string failure)
+    {
+        failure = "";
+        RegionalInteriorProfile[] requiredProfiles = RegionalInteriorProfiles
+            .Where(profile => profile.RegionId == _region.Id &&
+                profile.RegionId is not ("verdant_reach" or "drowned_mire"))
+            .ToArray();
+
+        foreach (RegionalInteriorProfile profile in requiredProfiles)
+        {
+            string resourcePath = RegionalInteriorAssetPath(profile);
+            if (!ResourceLoader.Exists(resourcePath, "PackedScene"))
+            {
+                failure = $"Required furnished interior FBX is missing or has not been imported: {resourcePath}.";
+                return false;
+            }
+
+            PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+            if (packed is null)
+            {
+                failure = $"Required furnished interior failed to import as a PackedScene: {resourcePath}.";
+                return false;
+            }
+
+            Node? instance = packed.Instantiate();
+            if (instance is not Node3D interior)
+            {
+                instance?.QueueFree();
+                failure = $"Regional interior must expose a Node3D root: {resourcePath}.";
+                return false;
+            }
+
+            interior.Name = profile.Name;
+            interior.AddToGroup("region_interior");
+            regionRoot.AddChild(interior);
+
+            MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(interior)
+                .Where(mesh => mesh.Mesh is not null)
+                .ToArray();
+            int surfaceCount = meshes.Sum(mesh => mesh.Mesh!.GetSurfaceCount());
+            int staticBodies = FindDescendants<StaticBody3D>(interior).Count(body =>
+                body.IsInGroup("world_interior_collision"));
+            int collisionShapes = FindDescendants<CollisionShape3D>(interior)
+                .Count(shape => shape.Shape is not null && !shape.Disabled);
+            bool importedCollision = interior.HasMeta("eotr_regional_interior_collision_count") &&
+                interior.GetMeta("eotr_regional_interior_collision_count").AsInt32() == 1;
+
+            if (meshes.Length == 0 || surfaceCount < 8 ||
+                staticBodies != 1 || collisionShapes != 1 || !importedCollision)
+            {
+                interior.QueueFree();
+                failure = $"Furnished interior failed visible-geometry/static-collision acceptance: " +
+                    $"{profile.Name}; meshes={meshes.Length}, surfaces={surfaceCount}, " +
+                    $"staticBodies={staticBodies}, collisionShapes={collisionShapes}, importedCollision={importedCollision}.";
+                return false;
+            }
+
+            interior.SetMeta("eotr_regional_interior_id", profile.Name);
+            GD.Print(
+                $"[EOTR][INTERIOR] {profile.Name} imported as a walk-in furnished interior: " +
+                $"{meshes.Length} visible mesh(es), {surfaceCount} PBR surface(s), " +
+                "one static architecture collider.");
+        }
+
+        GD.Print(
+            $"[EOTR][INTERIOR] {_region.Id}: attached {requiredProfiles.Length} additive furnished interior(s).");
         return true;
     }
 
