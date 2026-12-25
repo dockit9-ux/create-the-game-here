@@ -533,6 +533,22 @@ public partial class TestRunner : Node
             "opening_cinematic_uses_original_imported_hero_and_verdant_reach_environment_assets");
         Check(UI.MainMenuBackdrop.HasCinematicMenuAssets(),
             "main_menu_has_original_imported_hero_and_verdant_reach_environment_assets");
+        IReadOnlyDictionary<string, DialogueNodeDefinition>? miraDialogueGraph =
+            GameCatalog.NpcById.TryGetValue("npc.mira", out NpcDefinition? miraNpc)
+                ? miraNpc.DialogueGraph
+                : null;
+        bool storyDialogueHasAuthoredEmotions =
+            miraDialogueGraph is not null &&
+            miraDialogueGraph.Values.Any(node =>
+                node.Line.Emotion is "concerned" or "surprised");
+        Check(
+            World.NpcDialogueController.ResolveDialogueEmotionClip("angry") == "Facial_Anger" &&
+            World.NpcDialogueController.ResolveDialogueEmotionClip("concerned") == "Facial_Concerned" &&
+            World.NpcDialogueController.ResolveDialogueEmotionClip("surprised") == "Facial_Surprise" &&
+            World.NpcDialogueController.ResolveDialogueEmotionClip("neutral") == "Talk" &&
+            storyDialogueHasAuthoredEmotions,
+            "branching_npc_dialogue_uses_authored_facial_emotions_and_returns_to_live_talk");
+
         Check(
             World.NpcDialogueController.CalculateTypewriterDuration(0) >= .35f &&
             World.NpcDialogueController.CalculateTypewriterDuration(10) <= 2.2f &&
