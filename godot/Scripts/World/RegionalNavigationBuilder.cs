@@ -1,4 +1,5 @@
 using Godot;
+using EchoesOfTheRift.Core;
 
 namespace EchoesOfTheRift.World;
 
