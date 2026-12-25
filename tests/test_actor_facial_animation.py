@@ -100,6 +100,33 @@ class ActorFacialAnimationTests(unittest.TestCase):
         self.assertIn("GodotObject.IsInstanceValid(_actorAnimationPlayer)", dialogue)
         self.assertIn("_actorAnimationPlayer = null;", dialogue)
 
+    def test_all_33_actors_receive_weighted_surface_finish_and_profession_gear(self):
+        source = self.source
+        self.assertIn("def add_actor_surface_detail_layer(", source)
+        self.assertIn("surface_detail_pieces = add_actor_surface_detail_layer(", source)
+        self.assertIn('"eotr_surface_detail_piece_count"', source)
+        self.assertIn('"surface_detail_pieces"', source)
+        for family_detail in (
+            "Finish_ChestLowerRim",
+            "Finish_ForearmCuff_",
+            "Finish_KneeRivet_",
+            "Finish_BeltPouch_",
+            "Finish_CollarRing",
+            "Finish_BossRune_",
+            "Finish_FieldJournal",
+            "Finish_TradeVial_",
+            "Finish_TradeToolHead",
+            "Finish_RopeOrUtilityCoil",
+        ):
+            self.assertIn(family_detail, source)
+
+    def test_actor_manifest_is_invalidated_when_the_blender_generator_changes(self):
+        workflow = (ROOT / ".github/workflows/blender-actor-expansion.yml").read_text(encoding="utf-8")
+        self.assertIn('"source_generator"', source := self.source)
+        self.assertIn('generator.get("sha256")', workflow)
+        self.assertIn('actor.get("surface_detail_pieces", 0) < 20', workflow)
+        self.assertIn('assert actor["surface_detail_pieces"] >= 20', workflow)
+
     def test_generated_boss_exports_record_phase_face_channels_for_all_five_bosses(self):
         manifest_path = ROOT / "godot/art/source/EOTR_Godot_Actor_Expansion_Manifest.json"
         self.assertTrue(manifest_path.is_file(), "The generated actor manifest must be committed.")

@@ -308,6 +308,171 @@ def create_actor_actions(rig, family, flying=False):
             (16, {"Chest":(0,0,0),"Jaw":(0,0,0),"Brow_L":(0,0,0),"Brow_R":(0,0,0)})])
 
 
+def add_actor_surface_detail_layer(
+    parts, collection, name, family, style, height, chest_scale,
+    armour, dark, energy, trim, cloth
+):
+    """Append mobile-bounded, bone-weighted finish details to every rigged actor."""
+    start_count = len(parts)
+
+    # Shared production finish: inset breastplate edging, rivets, articulated
+    # arm cuffs, knee/greave marks, belt fastenings and boot guards. Every piece
+    # is parented to an existing deform bone by the Blender source helpers.
+    cube(parts, collection, name+"_Finish_ChestLowerRim",
+         (0, -.258, 1.475*height), (.39*chest_scale, .026, .038*height),
+         trim, "Chest", .012)
+    cube(parts, collection, name+"_Finish_ChestSpineInlay",
+         (0, -.263, 1.66*height), (.045, .024, .235*height),
+         dark, "Chest", .012)
+    for side, sign in (("L", -1), ("R", 1)):
+        ico(parts, collection, name+"_Finish_ChestRivet_"+side,
+            (sign*.205*chest_scale, -.265, 1.77*height),
+            (.034, .022, .034), trim, "Chest", 1)
+        ico(parts, collection, name+"_Finish_ChestLowerRivet_"+side,
+            (sign*.16*chest_scale, -.263, 1.49*height),
+            (.024, .018, .024), energy, "Chest", 1)
+        cube(parts, collection, name+"_Finish_ShoulderEdge_"+side,
+             (sign*.405*chest_scale, -.115, 1.86*height),
+             (.16, .026, .045), trim,
+             "LeftShoulder" if sign < 0 else "RightShoulder", .012)
+        ico(parts, collection, name+"_Finish_ShoulderBolt_"+side,
+            (sign*.425*chest_scale, -.14, 1.84*height),
+            (.035, .025, .035), energy,
+            "LeftShoulder" if sign < 0 else "RightShoulder", 1)
+        cylinder(parts, collection, name+"_Finish_ForearmCuff_"+side,
+                 (sign*.615*chest_scale, -.01, 1.275*height),
+                 (sign*.645*chest_scale, -.01, 1.235*height),
+                 .086, trim, side+"LowerArm", .078, 10)
+        cube(parts, collection, name+"_Finish_ForearmStripe_"+side,
+             (sign*.584*chest_scale, -.069, 1.395*height),
+             (.062, .024, .11), dark, side+"LowerArm", .012)
+        ico(parts, collection, name+"_Finish_KneeRivet_"+side,
+            (sign*.15, -.169, .57*height),
+            (.032, .018, .032), trim, side+"LowerLeg", 1)
+        cube(parts, collection, name+"_Finish_GreaveSpine_"+side,
+             (sign*.15, -.091, .34*height),
+             (.035, .024, .16*height), energy, side+"LowerLeg", .01)
+        cube(parts, collection, name+"_Finish_BootToeStripe_"+side,
+             (sign*.15, -.222, .165*height),
+             (.16, .028, .035), trim, side+"Foot", .01)
+        # Two separate belt pouches give NPCs and combat actors a readable
+        # utility silhouette; their fasteners use the Hips bone.
+        cube(parts, collection, name+"_Finish_BeltPouch_"+side,
+             (sign*.255, -.155, 1.075*height),
+             (.12, .065, .15), dark, "Hips", .018)
+        cube(parts, collection, name+"_Finish_BeltPouchFlap_"+side,
+             (sign*.255, -.194, 1.105*height),
+             (.115, .018, .055), trim, "Hips", .01)
+
+    torus(parts, collection, name+"_Finish_BeltSeal",
+          (0, -.184, 1.075*height), .082, .012, energy,
+          "Hips", (math.pi/2, 0, 0))
+    ico(parts, collection, name+"_Finish_BeltSealCore",
+        (0, -.198, 1.075*height), (.035, .018, .035), trim, "Hips", 1)
+
+    # A compact collar fastener gives the head/torso transition a deliberate
+    # silhouette without changing the existing skeleton or facial controls.
+    torus(parts, collection, name+"_Finish_CollarRing",
+          (0, -.012, 1.91*height), .105, .014, trim, "Neck",
+          (math.pi/2, 0, 0))
+    ico(parts, collection, name+"_Finish_ThroatGem",
+        (0, -.105, 1.90*height), (.034, .022, .05), energy, "Neck", 1)
+
+    if family == "boss":
+        # Boss finish is visibly ceremonial and larger, not another generic
+        # plate: segmented rune studs, collar seal and reinforced shoulder rims.
+        torus(parts, collection, name+"_Finish_BossCollarSeal",
+              (0, -.025, 1.80), .205, .024, energy, "Chest",
+              (math.pi/2, 0, 0))
+        for index in range(7):
+            angle = math.tau * index / 7
+            x = math.cos(angle) * .26
+            z = 1.64 + math.sin(angle) * .23
+            ico(parts, collection, name+f"_Finish_BossRune_{index}",
+                (x, -.286, z), (.036, .02, .036),
+                energy if index % 2 else trim, "Chest", 1)
+        for side, sign in (("L", -1), ("R", 1)):
+            cylinder(parts, collection, name+"_Finish_BossShoulderRidge_"+side,
+                     (sign*.30, -.04, 1.88), (sign*.49, -.04, 1.78),
+                     .055, energy,
+                     "LeftShoulder" if sign < 0 else "RightShoulder",
+                     .012, 8)
+
+    elif family == "enemy":
+        # Combat archetypes receive serrated forearm and shin details while
+        # preserving their individually modelled horns, wings, claws and weapons.
+        for side, sign in (("L", -1), ("R", 1)):
+            cylinder(parts, collection, name+"_Finish_CombatBracer_"+side,
+                     (sign*.52, -.018, 1.47), (sign*.66, -.018, 1.22),
+                     .116, armour, side+"LowerArm", .062, 8)
+            if style in ("predator", "corrupted", "heavy", "armoured"):
+                ico(parts, collection, name+"_Finish_ElbowSpur_"+side,
+                    (sign*.54, .015, 1.48), (.09, .11, .11),
+                    energy if style == "corrupted" else trim,
+                    side+"LowerArm", 1)
+        if style in ("predator", "burrow", "winged", "spectral"):
+            for index in range(3):
+                cylinder(parts, collection, name+f"_Finish_BackSpine_{index}",
+                         (-.18+index*.18, .18, 1.68+index*.09),
+                         (-.27+index*.27, .31, 1.96+index*.12),
+                         .052, energy, "Chest", .006, 7)
+
+    else:
+        # Civilian and merchant role props are readable at conversational
+        # camera distance and differ by profession, rather than a palette-only
+        # change. Props are attached to Hips/Chest/Hand deform bones.
+        if style in ("cartographer", "scholar", "scribe"):
+            cube(parts, collection, name+"_Finish_FieldJournal",
+                 (-.28, -.205, 1.22*height), (.17, .065, .22),
+                 dark, "Hips", .018)
+            cube(parts, collection, name+"_Finish_JournalSpine",
+                 (-.285, -.244, 1.22*height), (.18, .012, .024),
+                 trim, "Hips", .006)
+            for index in range(3):
+                cube(parts, collection, name+f"_Finish_MapPage_{index}",
+                     (-.28, -.252, (1.17+index*.045)*height),
+                     (.13, .008, .008), energy if index == 0 else trim,
+                     "Hips", .003)
+        elif style in ("herbalist", "lantern", "weaver"):
+            for index in range(3):
+                x = -.28 + index*.09
+                cylinder(parts, collection, name+f"_Finish_TradeVial_{index}",
+                         (x, -.205, 1.08*height), (x, -.205, 1.22*height),
+                         .026, energy if index == 1 else trim,
+                         "Hips", .018, 8)
+                ico(parts, collection, name+f"_Finish_TradeVialStopper_{index}",
+                    (x, -.205, 1.225*height), (.032, .024, .025),
+                    dark, "Hips", 1)
+        elif style in ("blacksmith", "potter", "trader"):
+            cube(parts, collection, name+"_Finish_TradeToolPouch",
+                 (.28, -.18, 1.12*height), (.15, .075, .18),
+                 dark, "Hips", .018)
+            cylinder(parts, collection, name+"_Finish_TradeToolHandle",
+                     (.28, -.22, 1.17*height), (.28, -.22, 1.42*height),
+                     .024, trim, "Hips", .018, 8)
+            cube(parts, collection, name+"_Finish_TradeToolHead",
+                 (.28, -.22, 1.43*height), (.13, .055, .07),
+                 armour, "Hips", .012)
+        elif style in ("hunter", "ferryman", "watcher"):
+            torus(parts, collection, name+"_Finish_RopeOrUtilityCoil",
+                  (-.29, .11, 1.28*height), .12, .025,
+                  trim, "Hips", (math.pi/2, 0, 0))
+            cube(parts, collection, name+"_Finish_UtilityCase",
+                 (-.29, -.13, 1.09*height), (.16, .08, .18),
+                 dark, "Hips", .018)
+        else:
+            # Keepers, herbalists and other story residents share one small
+            # pendant, but their colour and material palette is character-specific.
+            torus(parts, collection, name+"_Finish_StoryPendant",
+                  (0, -.267, 1.62*height), .082, .018,
+                  energy, "Chest", (math.pi/2, 0, 0))
+            ico(parts, collection, name+"_Finish_StoryPendantCore",
+                (0, -.284, 1.62*height), (.035, .018, .045),
+                trim, "Chest", 1)
+
+    return len(parts) - start_count
+
+
 def create_actor_collection_actor(name, family, archetype, palette, style, seed):
     rng = random.Random(seed)
     collection = isolated_collection("EOTR_" + name)
@@ -478,6 +643,10 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
             torus(parts,collection,name+"_SatchelStrap",(0,-.025,1.35*height),.17,.022,trim,"Chest",(0,math.pi/2,0))
         if style in ("blacksmith","potter"):
             cube(parts,collection,name+"_WorkApron",(0,-.22,1.16*height),(.43,.045,.42),cloth,"Hips",.025)
+    surface_detail_pieces = add_actor_surface_detail_layer(
+        parts, collection, name, family, style, height, chest_scale,
+        armour, dark, energy, trim, cloth)
+
     # Combat actors receive visible weapons; civilians carry tools, satchels or lanterns.
     if family not in ("npc", "merchant"):
         cylinder(parts,collection,name+"_WeaponGrip",(.72,-.02,1.18),(.75,-.02,1.38),.032,dark,"RightHand",.03,8)
@@ -505,6 +674,8 @@ def create_actor_collection_actor(name, family, archetype, palette, style, seed)
     rig["eotr_actor_id"]=archetype
     rig["eotr_unique_style"]=style
     mesh["eotr_weighted_skin"]=True
+    rig["eotr_surface_detail_piece_count"] = surface_detail_pieces
+    mesh["eotr_surface_detail_piece_count"] = surface_detail_pieces
     return rig,mesh,collection
 
 
@@ -576,7 +747,9 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
                 "Boss_Enrage": ["Jaw", "Brow_L", "Brow_R"]
             } if family == "boss" else {})
         },
-        "clips":clips,"style":style,"sha256":sha256(path)
+        "clips":clips,"style":style,
+        "surface_detail_pieces":int(rig.get("eotr_surface_detail_piece_count", 0)),
+        "sha256":sha256(path)
     }
     if record["vertices"]<700 or record["triangles"]<1000 or record["bones"]<20:
         raise RuntimeError(f"Actor asset failed production geometry/rig minimums: {record}")
@@ -632,6 +805,10 @@ def main():
         "blender_version":bpy.app.version_string,
         "source_region_master":"godot/art/source/EOTR_Region_Expansion_Source.blend",
         "source_region_master_modified":False,
+        "source_generator":{
+            "path":"godot/art/source/generate_actor_expansions.py",
+            "sha256":sha256(Path(__file__).resolve())
+        },
         "license":"Original procedural rigged character geometry authored for this repository.",
         "counts":{"enemies":len(ENEMIES),"bosses":len(BOSSES),"npcs":len(NPCS),"merchants":len(MERCHANTS)},
         "actors":records,
