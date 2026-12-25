@@ -10,8 +10,8 @@
       "path": "characters/EOTR_Hero_RiftAwakening.fbx",
       "type": "skinned-character",
       "form": "RiftAwakening",
-      "vertices": 15938,
-      "triangles": 31372,
+      "vertices": 17710,
+      "triangles": 34788,
       "bones": 33,
       "deforming_bones": 32,
       "rig_bones": [
@@ -1779,15 +1779,15 @@
         "Hair_Back_R_02",
         "Hair_Back_R_03"
       ],
-      "sha256": "28ad2d17542b8d4466c48d4333870644c71528eefd9b404638ef7a2669afe472"
+      "sha256": "aed36d893dfea24693a6ae4655c5be071f925cd0c57f16056813ee246246b544"
     },
     {
       "name": "EOTR_Hero_WildheartAscension",
       "path": "characters/EOTR_Hero_WildheartAscension.fbx",
       "type": "skinned-character",
       "form": "WildheartAscension",
-      "vertices": 17368,
-      "triangles": 34212,
+      "vertices": 19140,
+      "triangles": 37628,
       "bones": 33,
       "deforming_bones": 32,
       "rig_bones": [
@@ -3556,15 +3556,15 @@
         "Hair_Back_R_02",
         "Hair_Back_R_03"
       ],
-      "sha256": "77902dee7132aa1b617dc8b10e2a819da695008e24d7ce5297a38991400e1f67"
+      "sha256": "3863e9d498d9e763c4b9d3eecc4cc1bf6312fbea161669ff6eae36d4e7c5dcda"
     },
     {
       "name": "EOTR_Hero_AstralAscendant",
       "path": "characters/EOTR_Hero_AstralAscendant.fbx",
       "type": "skinned-character",
       "form": "AstralAscendant",
-      "vertices": 16460,
-      "triangles": 32404,
+      "vertices": 18232,
+      "triangles": 35820,
       "bones": 33,
       "deforming_bones": 32,
       "rig_bones": [
@@ -5333,15 +5333,15 @@
         "Hair_Back_R_02",
         "Hair_Back_R_03"
       ],
-      "sha256": "c5ed4b9e7a06fb43e055218a8859d126fc8ec2e231b72f6e00d9771b5c305743"
+      "sha256": "056de91cf2b9a3caff1862f00c9f1f6b5a0ebec538efd3e3ca1cda896962bb2a"
     },
     {
       "name": "EOTR_Hero_RiftSovereign",
       "path": "characters/EOTR_Hero_RiftSovereign.fbx",
       "type": "skinned-character",
       "form": "RiftSovereign",
-      "vertices": 16466,
-      "triangles": 32388,
+      "vertices": 18238,
+      "triangles": 35804,
       "bones": 33,
       "deforming_bones": 32,
       "rig_bones": [
@@ -7110,7 +7110,7 @@
         "Hair_Back_R_02",
         "Hair_Back_R_03"
       ],
-      "sha256": "16869f58bbc094249d24f8890a92c4ebb97f2d35d7961615eb0ac4c34177a64f"
+      "sha256": "3a57a26af601fd4739c26fab7bc1a4663c84231c93a7e213c822124ec5110519"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD0",
@@ -7132,7 +7132,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "3075b03c0f0421c1f4f10688b122d5eb0f249b1d21be3d6d1378092496e26058"
+      "sha256": "869eb833bc5eba3dced56b8aca2eb09397002e0adb56bb1e2b2d8c497e15afef"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD1",
@@ -7154,7 +7154,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "3ce455da2ce1d0adaf98ee62312193547216d90b6131b372a80cb206d586d196"
+      "sha256": "f87e79d1d6e4260a7c79328139f323242d9c3b090941000695dcaa241a91394d"
     },
     {
       "name": "EOTR_VerdantReach_Environment_LOD2",
@@ -7176,7 +7176,7 @@
         "EOTR_Ruin_Shadow_Stone",
         "EOTR_Verdant_Terrain"
       ],
-      "sha256": "502bc1d59ca2a9234ce577acfe0e4dead911be1e0f467dad6cd9aeb86e5061d8"
+      "sha256": "3399a683b033afd69696d4ab0db5d0198456a8f858af094b6f051a61d6b61e7d"
     },
     {
       "name": "EOTR_VerdantReach_TerrainCollision",
@@ -7184,12 +7184,12 @@
       "type": "terrain-collider",
       "vertices": 2025,
       "triangles": 3872,
-      "sha256": "51e7b29a5539bced314657b193325aac7e2234566379467ba3adc3a853fc6026"
+      "sha256": "fbf6e76877a2bd847bfa50308ee830d1eff7ce65ed6dcbc68801007c3cde4109"
     }
   ],
   "source_blend": {
     "path": "godot/art/source/EOTR_Art_Godot_Derived_Source.blend",
-    "size_bytes": 3840443,
-    "sha256": "35b86bfdbf23ac1f1b5ef1e2df584dba8bf76a6d3e6cbdf21d5b027d75a4f99a"
+    "size_bytes": 4028846,
+    "sha256": "eca7dd7105220ebfe095174beb8c8ebab1f146619f4cd918268692de50f98f26"
   }
 }
