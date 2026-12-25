@@ -138,7 +138,8 @@ public partial class TestRunner : Node
 
         WorldSnapshot npcReactionWorldBefore = WorldService.Instance.Capture();
         RegionalNpcReaction? reactionProbe = RegionalNpcReactionCatalog.All.FirstOrDefault(
-            reaction => reaction.RegionId == GameState.Instance.CurrentRegion);
+            reaction => reaction.RegionId == GameState.Instance.CurrentRegion &&
+                string.IsNullOrWhiteSpace(reaction.UnlockBossId));
         bool reactionHiddenBeforeOutcome = reactionProbe is not null &&
             !RegionalNpcReactionCatalog.TryGetCompletedReaction(
                 reactionProbe.NpcId, out _);
@@ -158,6 +159,38 @@ public partial class TestRunner : Node
         WorldService.Instance.Restore(npcReactionWorldBefore);
         Check(reactionHiddenBeforeOutcome && reactionAppearsAfterOutcome && reactionIsOneTime,
             "settlement_npc_epilogue_unlocks_after_protection_once_then_returns_to_normal_dialogue");
+
+        WorldSnapshot bossEpilogueWorldBefore = WorldService.Instance.Capture();
+        RegionalNpcReaction? bossEpilogueProbe = RegionalNpcReactionCatalog.All.FirstOrDefault(
+            reaction => reaction.RegionId == GameState.Instance.CurrentRegion &&
+                !string.IsNullOrWhiteSpace(reaction.UnlockBossId));
+        bool bossEpilogueHiddenBeforeOutcome = bossEpilogueProbe is not null;
+        bool bossEpilogueAppearsAfterDefeat = false;
+        bool bossEpilogueIsOneTime = false;
+        if (bossEpilogueProbe is not null)
+        {
+            WorldService.Instance.CompletedBosses.Remove(bossEpilogueProbe.UnlockBossId);
+            WorldService.Instance.SetPersistentFlag(
+                RegionalNpcReactionCatalog.SeenReactionFlag(bossEpilogueProbe.NpcId), false);
+            bossEpilogueHiddenBeforeOutcome =
+                !RegionalNpcReactionCatalog.TryGetCompletedReaction(
+                    bossEpilogueProbe.NpcId, out _);
+
+            WorldService.Instance.CompletedBosses.Add(bossEpilogueProbe.UnlockBossId);
+            bossEpilogueAppearsAfterDefeat =
+                RegionalNpcReactionCatalog.TryGetCompletedReaction(
+                    bossEpilogueProbe.NpcId, out DialogueLine bossEpilogue) &&
+                !string.IsNullOrWhiteSpace(bossEpilogue.Arabic) &&
+                !string.IsNullOrWhiteSpace(bossEpilogue.English);
+            bossEpilogueIsOneTime =
+                RegionalNpcReactionCatalog.MarkReactionSeen(bossEpilogueProbe.NpcId) &&
+                !RegionalNpcReactionCatalog.TryGetCompletedReaction(
+                    bossEpilogueProbe.NpcId, out _);
+        }
+        WorldService.Instance.Restore(bossEpilogueWorldBefore);
+        Check(bossEpilogueProbe is not null && bossEpilogueHiddenBeforeOutcome &&
+            bossEpilogueAppearsAfterDefeat && bossEpilogueIsOneTime,
+            "main_quest_givers_deliver_bilingual_saved_one_time_epilogues_after_their_regional_boss_is_defeated");
 
         RegionDifficultyProfile[] difficultyCurve = GameCatalog.Regions
             .Select(region => RegionPopulationCatalog.DifficultyFor(region.Id))
