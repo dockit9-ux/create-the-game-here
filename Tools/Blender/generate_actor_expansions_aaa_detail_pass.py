@@ -197,6 +197,11 @@ def create_actor_actions(rig, family, flying=False):
             (1, {"Spine":(8,0,0),"RightUpperArm":(-28,0,-30),"RightLowerArm":(-35,0,5)}),
             (8, {"Spine":(17,0,0),"RightUpperArm":(-48,0,-20),"RightLowerArm":(-20,0,8)}),
             (15, neutral)])
+        art.add_action(rig, "HitReact", [
+            (1, {"Spine":(-16,0,0), "Chest":(-12,0,0), "Head":(4,0,0),
+                 "LeftUpperArm":(-12,0,-8), "RightUpperArm":(-12,0,8)}),
+            (5, {"Spine":(-9,0,0), "Chest":(-7,0,0), "Head":(2,0,0)}),
+            (12, neutral)])
         art.add_action(rig, "Victory", [(1, {"RightUpperArm":(-24,0,35)}),(9,{"RightUpperArm":(-78,0,22)}),(18,neutral)])
         art.add_action(rig, "Defeat", [(1,neutral),(10,{"Hips":(36,0,0),"Spine":(24,0,0)}),(18,{"Hips":(52,0,0),"Spine":(36,0,0)})])
         if family == "merchant":
