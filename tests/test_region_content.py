@@ -280,7 +280,7 @@ class RegionContentTests(unittest.TestCase):
         runner = read("godot/Scripts/Tests/TestRunner.cs")
         visual = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         self.assertIn("private async Task<bool> TestOriginalRiggedActorScene(", runner)
-        self.assertEqual(runner.count("Check(await TestOriginalRiggedActorScene("), 3)
+        self.assertEqual(runner.count("Check(await TestOriginalRiggedActorScene("), 4)
         start = runner.index("private async Task<bool> TestOriginalRiggedActorScene(")
         end = runner.index("private bool TestGeneratedHeroScene", start)
         method = runner[start:end]
