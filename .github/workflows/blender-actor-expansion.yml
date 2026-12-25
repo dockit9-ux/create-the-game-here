@@ -55,6 +55,11 @@ jobs:
           assert source_path.is_file() and source_path.stat().st_size > 4096
           assert hashlib.sha256(source_path.read_bytes()).hexdigest() == source_entry["sha256"]
 
+          # The Godot-visible copy must be byte-identical to the preserved source master.
+          godot_copy = Path("godot/art/source/EOTR_Region_Expansion_Source.blend")
+          assert godot_copy.is_file() and godot_copy.stat().st_size > 4096
+          assert hashlib.sha256(godot_copy.read_bytes()).hexdigest() == source_entry["sha256"]
+
           manifest_path = Path("godot/art/source/EOTR_Actor_Expansion_Manifest.json")
           force = os.environ.get("REGENERATE_ACTORS", "false").lower() == "true"
           valid = False
@@ -195,7 +200,7 @@ jobs:
           set -euo pipefail
           python3 -m py_compile godot/art/source/generate_actor_expansions.py
           "$BLENDER_BIN" --background \
-            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            godot/art/source/EOTR_Region_Expansion_Source.blend \
             --python-exit-code 1 \
             --python godot/art/source/generate_actor_expansions.py -- \
             --output-dir godot/art \
