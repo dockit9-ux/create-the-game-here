@@ -165,6 +165,31 @@ class HeroDialoguePresentationTests(unittest.TestCase):
         self.assertIn("git add godot/art/characters godot/art/verdant_reach", self.asset_workflow)
 
 
+
+
+    def test_npc_dialogue_lines_drive_bilingual_surprise_and_anger_without_interrupting_talk_clip(self):
+        actor = read("godot/Scripts/Actors/OriginalActorVisual.cs")
+        dialogue = self.dialogue
+        self.assertIn("public bool SetFacialExpression(string expression", actor)
+        self.assertIn("public void SetTalking(bool talking)", actor)
+        self.assertIn("ApplyFacialCueFromDialogueText(text)", dialogue)
+        self.assertIn('"Facial_Anger"', dialogue)
+        self.assertIn('"Facial_Surprise"', dialogue)
+        self.assertIn('"خيانة"', dialogue)
+        self.assertIn('"مستحيل"', dialogue)
+        self.assertIn("visual.SetTalking(true)", dialogue)
+        self.assertIn("visual.SetFacialExpression(expression, 1.08f)", dialogue)
+        self.assertIn('visual.Play("Talk", restart: true)', dialogue)
+
+    def test_ambient_npc_and_merchant_talk_routines_animate_their_original_faces(self):
+        npc = self.dialogue
+        merchant = read("godot/Scripts/World/ShopkeeperInteractable.cs")
+        self.assertIn('SetTalking(string.Equals(clip, "Talk", StringComparison.Ordinal))', npc)
+        self.assertIn('visual.SetTalking(true)', npc)
+        self.assertIn('_visual.SetTalking(clip is "Talk" or "Trade" or "Present_Goods")', merchant)
+        self.assertIn('SetFacialExpression("Facial_Surprise", .72f)', merchant)
+
+
 if __name__ == "__main__":
     unittest.main()
 
