@@ -344,6 +344,7 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         int bodySurfaces = 0;
         int armourSurfaces = 0;
         int energySurfaces = 0;
+        int clothSurfaces = 0;
         int untouchedSurfaces = 0;
 
         foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root))
@@ -369,8 +370,15 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                     identity.Contains("Aura", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("Glow", StringComparison.OrdinalIgnoreCase) ||
                     identity.Contains("RiftCore", StringComparison.OrdinalIgnoreCase);
-                bool isArmour = !isBody && !isEnergy;
-                string materialCategory = isBody ? "Body" : isEnergy ? "Energy" : "Armour";
+                bool isCloth = !isBody && !isEnergy &&
+                    (identity.Contains("Cloth", StringComparison.OrdinalIgnoreCase) ||
+                     identity.Contains("Apron", StringComparison.OrdinalIgnoreCase) ||
+                     identity.Contains("Mantle", StringComparison.OrdinalIgnoreCase) ||
+                     identity.Contains("WingMembrane", StringComparison.OrdinalIgnoreCase) ||
+                     identity.Contains("Satchel", StringComparison.OrdinalIgnoreCase));
+                bool isArmour = !isBody && !isEnergy && !isCloth;
+                string materialCategory = isBody ? "Body" :
+                    isEnergy ? "Energy" : isCloth ? "Cloth" : "Armour";
                 string sourceMaterialName = string.IsNullOrWhiteSpace(materialName)
                     ? "Surface_" + surface
                     : materialName;
@@ -383,19 +391,25 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
                 material.SetShaderParameter("base_color", standard.AlbedoColor);
                 material.SetShaderParameter("surface_metallic",
-                    Mathf.Clamp(standard.Metallic, 0f, 1f));
+                    isCloth
+                        ? Mathf.Clamp(standard.Metallic, 0f, .08f)
+                        : Mathf.Clamp(standard.Metallic, 0f, 1f));
                 material.SetShaderParameter("surface_roughness",
-                    Mathf.Clamp(standard.Roughness, .12f, 1f));
+                    isCloth
+                        ? Mathf.Clamp(Math.Max(standard.Roughness, .72f), .65f, 1f)
+                        : Mathf.Clamp(standard.Roughness, .12f, 1f));
                 material.SetShaderParameter("detail_scale",
-                    isBody ? 4.4f : isEnergy ? 9.2f : 7.4f);
+                    isBody ? 4.4f : isEnergy ? 9.2f : isCloth ? 5.6f : 7.4f);
                 material.SetShaderParameter("detail_strength",
-                    isBody ? .055f : isEnergy ? .12f : .10f);
+                    isBody ? .055f : isEnergy ? .12f : isCloth ? .14f : .10f);
                 material.SetShaderParameter("normal_strength",
-                    standard.NormalEnabled ? .34f : isBody ? .25f : isEnergy ? .46f : .34f);
+                    standard.NormalEnabled ? .34f :
+                    isBody ? .25f : isEnergy ? .46f : isCloth ? .30f : .34f);
                 material.SetShaderParameter("backlight_color",
                     isBody ? new Color(.92f, .46f, .34f) : standard.AlbedoColor.Lightened(.12f));
                 material.SetShaderParameter("backlight_strength", isBody ? .18f : 0f);
-                material.SetShaderParameter("rim_strength", isEnergy ? .34f : isBody ? .10f : .16f);
+                material.SetShaderParameter("rim_strength",
+                    isEnergy ? .34f : isBody ? .10f : isCloth ? .09f : .16f);
                 material.SetShaderParameter("rim_tint", isBody ? .74f : .92f);
                 material.SetShaderParameter("emission_color",
                     standard.EmissionEnabled ? standard.Emission : standard.AlbedoColor);
@@ -416,7 +430,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 // the deterministic, tileable hero PBR library: skin pores, forged metal
                 // grain or crystal-energy facets. This remains an additive Godot import
                 // derivative; no original Blender or Unity material source is rewritten.
-                string textureFamily = isBody ? "skin" : isEnergy ? "crystal" : "metal";
+                string textureFamily = isBody ? "skin" :
+                    isEnergy ? "crystal" : isCloth ? "cloth" : "metal";
                 EotrProceduralPbrTextureFactory.ProceduralPbrTextureSet textureSet =
                     EotrProceduralPbrTextureFactory.Get("verdant_reach", textureFamily, 512);
                 Texture2D albedoTexture = standard.AlbedoTexture ?? textureSet.Albedo;
@@ -433,11 +448,13 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 material.SetShaderParameter("use_orm_texture", true);
                 material.SetShaderParameter("use_normal_texture", true);
                 material.SetMeta("eotr_pbr_texture_set", "hero/" + textureFamily + "/512");
+                material.SetMeta("eotr_character_material_family", textureFamily);
                 material.SetMeta("eotr_orm_channel_layout", "R=AO;G=Roughness;B=Metallic");
 
                 mesh.SetSurfaceOverrideMaterial(surface, material);
                 if (isBody) bodySurfaces++;
                 else if (isEnergy) energySurfaces++;
+                else if (isCloth) clothSurfaces++;
                 else if (isArmour) armourSurfaces++;
             }
         }
@@ -445,13 +462,14 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         root.SetMeta("eotr_character_body_surfaces", bodySurfaces);
         root.SetMeta("eotr_character_armour_surfaces", armourSurfaces);
         root.SetMeta("eotr_character_energy_surfaces", energySurfaces);
+        root.SetMeta("eotr_character_cloth_surfaces", clothSurfaces);
         root.SetMeta("eotr_character_material_surfaces_untouched", untouchedSurfaces);
 
-        if (bodySurfaces + armourSurfaces + energySurfaces == 0)
+        if (bodySurfaces + armourSurfaces + energySurfaces + clothSurfaces == 0)
             GD.PushWarning("[EOTR][CHARACTER_MATERIAL] No StandardMaterial3D source surfaces were converted.");
         else
             GD.Print($"[EOTR][CHARACTER_MATERIAL] Mobile character PBR assigned: " +
-                $"body={bodySurfaces}, armour={armourSurfaces}, energy={energySurfaces}, " +
+                $"body={bodySurfaces}, armour={armourSurfaces}, energy={energySurfaces}, cloth={clothSurfaces}, " +
                 $"unsupported-source={untouchedSurfaces}.");
     }
 
