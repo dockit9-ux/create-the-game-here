@@ -197,6 +197,9 @@ public partial class EnemyCharacter : CharacterBody3D, IDamageable, IRegionStrea
     protected bool PlayActorAnimation(string clip, bool restart = false, float speed = 1f) =>
         _actorVisual?.Play(clip, restart, speed) ?? false;
 
+    public bool HasAnimatedBoneTrack(string clip, string boneName) =>
+        _actorVisual?.HasAnimatedBoneTrack(clip, boneName) == true;
+
     private void UpdateActorLocomotionAnimation()
     {
         if (_actorVisual is null || _telegraphClock > 0 || RecoveryRemaining > 0)
