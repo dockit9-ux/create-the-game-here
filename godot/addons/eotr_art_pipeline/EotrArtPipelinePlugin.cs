@@ -829,8 +829,34 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             ApplyLodRange(child, begin, end);
     }
 
+    private static int ConfigureCollisionOnlyMeshes(Node root)
+    {
+        int configured = 0;
+        foreach (MeshInstance3D mesh in FindDescendants<MeshInstance3D>(root))
+        {
+            if (mesh.Mesh is null ||
+                !mesh.Name.ToString().Contains("TerrainCollision", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            // Some original environment LOD FBXs contain a hidden collision-only
+            // mesh in addition to the dedicated TerrainCollision FBX. Configure
+            // every such node before packing the final resident scene, not just
+            // the separate collision source tree.
+            mesh.SetMeta("eotr_collision_only", true);
+            mesh.Set("gi_mode", 0);
+            mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            mesh.Visible = false;
+            configured++;
+        }
+
+        return configured;
+    }
+
     private static bool SaveDerivedScene(Node3D root, string path)
     {
+        int collisionOnlyMeshes = ConfigureCollisionOnlyMeshes(root);
+        GD.Print(
+            $"[EOTR][ART] Final scene '{path}' marks {collisionOnlyMeshes} terrain collision-only meshes GI-disabled.");
         var packed = new PackedScene();
         Error packError = packed.Pack(root);
         if (packError != Error.Ok)
