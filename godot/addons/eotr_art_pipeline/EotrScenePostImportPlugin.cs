@@ -90,6 +90,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 scene, validateBiomeCoverage: false, textureResolution: 512);
             ApplyWillowhavenInteriorCollisionProfile(scene);
         }
+        else if (profile == "regional_interior")
+        {
+            ApplyOriginalEnvironmentShaders(
+                scene, validateBiomeCoverage: false, textureResolution: 512);
+            ApplyRegionalInteriorCollisionProfile(scene);
+        }
         else if (profile.StartsWith("actor_", StringComparison.Ordinal))
         {
             ApplyOriginalCharacterMaterials(scene);
@@ -129,6 +135,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
             sourcePath.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
         {
             string fileName = Path.GetFileNameWithoutExtension(sourcePath);
+            if (fileName.EndsWith("Interior", StringComparison.OrdinalIgnoreCase))
+                return "regional_interior";
             if (fileName.Contains("_Chunk_X", StringComparison.OrdinalIgnoreCase))
                 return "region_chunk_lod0";
             if (fileName.EndsWith("_Environment_LOD0", StringComparison.OrdinalIgnoreCase))
@@ -872,6 +880,56 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
         else
             GD.Print(
                 "[EOTR][IMPORT] Willowhaven Elder Hall retained its visible Blender FBX and received one static trimesh collider.");
+    }
+
+    private static void ApplyRegionalInteriorCollisionProfile(Node root)
+    {
+        int generated = 0;
+        foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root).ToArray())
+        {
+            if (mesh.Mesh is null ||
+                !mesh.Name.ToString().EndsWith("_Interior_Geometry", StringComparison.Ordinal))
+                continue;
+
+            ConcavePolygonShape3D? trimesh = mesh.Mesh.CreateTrimeshShape();
+            if (trimesh is null)
+                continue;
+
+            if (mesh.Owner is null)
+                mesh.Owner = root;
+
+            var body = new StaticBody3D
+            {
+                Name = "RegionalInteriorStaticCollision",
+                CollisionLayer = 1,
+                CollisionMask = 1
+            };
+            body.SetMeta("eotr_regional_interior_collision", true);
+            body.AddToGroup("world_interior_collision");
+
+            var shape = new CollisionShape3D
+            {
+                Name = "RegionalInteriorArchitectureTrimesh",
+                Shape = trimesh
+            };
+
+            // The joined Blender mesh remains visible; the trimesh is physics-only.
+            mesh.AddChild(body);
+            body.Owner = root;
+            body.AddChild(shape);
+            shape.Owner = root;
+            mesh.SetMeta("eotr_regional_interior_collision_source", true);
+            generated++;
+        }
+
+        root.SetMeta("eotr_regional_interior_collision_count", generated);
+        root.SetMeta("eotr_regional_interior_collision_present", generated == 1);
+        if (generated != 1)
+            GD.PushError(
+                $"Regional interior FBX must contain exactly one joined interior geometry mesh; colliders created={generated}.");
+        else
+            GD.Print(
+                "[EOTR][IMPORT] Furnished regional interior retained its visible Blender FBX and received one static trimesh collider.");
     }
 
     private static void ApplyTerrainCollisionProfile(Node root)
