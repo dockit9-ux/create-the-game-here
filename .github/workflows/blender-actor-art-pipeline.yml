@@ -5,7 +5,7 @@ on:
     branches:
       - feature/aaa-hero-actor-detail-pass
     paths:
-      - "Tools/Blender/generate_actor_expansions.py"
+      - "Tools/Blender/generate_actor_expansions_aaa_detail_pass.py"
       - ".github/workflows/blender-actor-art-pipeline.yml"
   workflow_dispatch:
 
@@ -96,11 +96,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile Tools/Blender/generate_actor_expansions.py
+          python3 -m py_compile Tools/Blender/generate_actor_expansions_aaa_detail_pass.py
           "$BLENDER_BIN" --background \
             Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
             --python-exit-code 1 \
-            --python Tools/Blender/generate_actor_expansions.py -- \
+            --python Tools/Blender/generate_actor_expansions_aaa_detail_pass.py -- \
             --output-dir Assets/EchoesOfTheRift/Art/Generated/Actors \
             --source-dir Tools/Blender/Generated/Source
 
