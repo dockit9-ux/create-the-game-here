@@ -3747,6 +3747,8 @@ public partial class TestRunner : Node
             int sampleArrayCount = -1;
             int sampleFormat = -1;
             int collisionOnlyMeshCount = 0;
+            int taggedCollisionMeshCount = 0;
+            int hiddenEmbeddedCollisionSourceCount = 0;
             int collisionLightBakeErrors = 0;
             int visibleCollisionMeshErrors = 0;
             string sampleMeshClass = "none";
@@ -3764,13 +3766,27 @@ public partial class TestRunner : Node
                 if (collisionOnly)
                 {
                     collisionOnlyMeshCount++;
-                    if (mesh.Get("gi_mode").AsInt32() != 0)
-                        collisionLightBakeErrors++;
+                    bool hasCollisionMetadata = mesh.HasMeta("eotr_collision_only");
+                    if (hasCollisionMetadata)
+                    {
+                        taggedCollisionMeshCount++;
+                        if (mesh.Get("gi_mode").AsInt32() != 0)
+                            collisionLightBakeErrors++;
+                    }
+                    else
+                    {
+                        // Some original LOD FBXs embed a hidden TerrainCollision
+                        // source mesh. Hidden source geometry cannot enter the
+                        // static lightmap atlas; the separately tagged collision
+                        // copy remains required to use GI_MODE_DISABLED.
+                        hiddenEmbeddedCollisionSourceCount++;
+                    }
+
                     if (mesh.Visible)
                         visibleCollisionMeshErrors++;
                     GD.Print(
                         $"[EOTR][LIGHTMAP][COLLISION_ONLY] scene={resourcePath}; " +
-                        $"mesh={mesh.Name}; meta={mesh.HasMeta("eotr_collision_only")}; " +
+                        $"mesh={mesh.Name}; meta={hasCollisionMetadata}; " +
                         $"gi={mesh.Get("gi_mode").AsInt32()}; visible={mesh.Visible}");
                     continue;
                 }
@@ -3849,12 +3865,15 @@ public partial class TestRunner : Node
             }
 
             bool ready = meshes.Length > collisionOnlyMeshCount && surfaceCount > 0 &&
+                collisionOnlyMeshCount > 0 && taggedCollisionMeshCount > 0 &&
                 invalidUv2SurfaceCount == 0 && missingUv2FormatCount == 0 &&
                 nonStaticMeshCount == 0 && collisionLightBakeErrors == 0 &&
                 visibleCollisionMeshErrors == 0;
             GD.Print(
                 $"[EOTR][LIGHTMAP] {resourcePath}: meshes={meshes.Length}, " +
                 $"visibleStaticSurfaces={surfaceCount}, collisionOnlyMeshes={collisionOnlyMeshCount}, " +
+                $"taggedCollisionMeshes={taggedCollisionMeshCount}, " +
+                $"hiddenEmbeddedCollisionSources={hiddenEmbeddedCollisionSourceCount}, " +
                 $"collisionLightBakeErrors={collisionLightBakeErrors}, " +
                 $"visibleCollisionMeshes={visibleCollisionMeshErrors}, " +
                 $"invalidUv2={invalidUv2SurfaceCount}, shortArrays={shortArraySurfaceCount}, " +
