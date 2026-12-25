@@ -30,6 +30,11 @@ class HeroAnimationTeardownTests(unittest.TestCase):
     def test_original_actor_visual_clears_animation_path_caches_before_tree_detach(self):
         source = read("godot/Scripts/Actors/OriginalActorVisual.cs")
         self.assertIn("public void ReleaseForSceneTeardown()", source)
+        self.assertIn("TeardownRootFreeAttempts", source)
+        self.assertIn("TeardownRootsAlreadyQueued", source)
+        self.assertIn("TeardownRootsStillValidAfterFree", source)
+        self.assertIn("TeardownAnimationPlayersStillValidAfterFree", source)
+        self.assertIn("importedRoot.Free();", source)
         self.assertIn("_animationPlayer.ClearCaches()", source)
         self.assertIn("_animationPlayer.ClearQueue()", source)
         self.assertIn("_clips.Clear()", source)
@@ -65,6 +70,9 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("QueueFreeTestFixture(fixture);", runner)
         self.assertIn("PrepareActorVisualsForFixtureTeardown(tree.Root)", runner)
         self.assertIn("actorVisualsReleasedAtShutdown={actorVisualsReleasedAtShutdown}", runner)
+        self.assertIn("actorRootFreeAttempts={Actors.OriginalActorVisual.TeardownRootFreeAttempts}", runner)
+        self.assertIn("actorRootsStillValidAfterFree={Actors.OriginalActorVisual.TeardownRootsStillValidAfterFree}", runner)
+        self.assertIn("actorPlayersStillValidAfterFree={Actors.OriginalActorVisual.TeardownAnimationPlayersStillValidAfterFree}", runner)
         self.assertIn("_actorVisualsReleasedBeforeFixtureDeletion++", runner)
         cleanup_helpers = runner[:runner.index("private static int PrepareActorVisualsForFixtureTeardown(Node root)")]
         self.assertNotRegex(cleanup_helpers, r"\b[A-Za-z_][A-Za-z0-9_.]*\.(?:QueueFree|Free)\(\);")

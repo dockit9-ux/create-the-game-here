@@ -16,6 +16,7 @@ public partial class TestRunner : Node
 
     public override async void _Ready()
     {
+        Actors.OriginalActorVisual.ResetTeardownDiagnostics();
         Check(Editor.MobileProjectConfigurationValidator.GetIssues().Length == 0,
             "mobile_renderer_jolt_physics_input_map_and_android_project_settings_validate");
 
@@ -2833,6 +2834,10 @@ public partial class TestRunner : Node
         GD.Print($"[EOTR][TEST_CLEANUP] queued={fixtures.Length}; " +
             $"actorVisualsReleasedBeforeDeletion={_actorVisualsReleasedBeforeFixtureDeletion}; " +
             $"actorVisualsReleasedAtShutdown={actorVisualsReleasedAtShutdown}; " +
+            $"actorRootFreeAttempts={Actors.OriginalActorVisual.TeardownRootFreeAttempts}; " +
+            $"actorRootsAlreadyQueued={Actors.OriginalActorVisual.TeardownRootsAlreadyQueued}; " +
+            $"actorRootsStillValidAfterFree={Actors.OriginalActorVisual.TeardownRootsStillValidAfterFree}; " +
+            $"actorPlayersStillValidAfterFree={Actors.OriginalActorVisual.TeardownAnimationPlayersStillValidAfterFree}; " +
             $"remaining={GetChildCount()}; pbrTextureSetsReleased={releasedPbrSets}; " +
             $"managedMemory={managedMemoryBytes} bytes.");
         tree.Quit(_failed == 0 ? 0 : 1);

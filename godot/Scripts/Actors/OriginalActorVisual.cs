@@ -9,6 +9,19 @@ namespace EchoesOfTheRift.Actors;
 /// </summary>
 public partial class OriginalActorVisual : Node3D
 {
+    public static int TeardownRootFreeAttempts { get; private set; }
+    public static int TeardownRootsAlreadyQueued { get; private set; }
+    public static int TeardownRootsStillValidAfterFree { get; private set; }
+    public static int TeardownAnimationPlayersStillValidAfterFree { get; private set; }
+
+    public static void ResetTeardownDiagnostics()
+    {
+        TeardownRootFreeAttempts = 0;
+        TeardownRootsAlreadyQueued = 0;
+        TeardownRootsStillValidAfterFree = 0;
+        TeardownAnimationPlayersStillValidAfterFree = 0;
+    }
+
     private readonly Dictionary<string, StringName> _clips =
         new(StringComparer.OrdinalIgnoreCase);
     private AnimationPlayer? _animationPlayer;
@@ -189,26 +202,39 @@ public partial class OriginalActorVisual : Node3D
     public void ReleaseForSceneTeardown()
     {
         Node3D? importedRoot = _importedRoot;
-        if (_animationPlayer is not null &&
-            GodotObject.IsInstanceValid(_animationPlayer))
+        AnimationPlayer? animationPlayer = _animationPlayer;
+        if (animationPlayer is not null &&
+            GodotObject.IsInstanceValid(animationPlayer))
         {
-            _animationPlayer.Stop();
-            _animationPlayer.ClearQueue();
-            _animationPlayer.ClearCaches();
+            animationPlayer.Stop();
+            animationPlayer.ClearQueue();
+            animationPlayer.ClearCaches();
         }
 
-        // Detach and synchronously free the complete imported FBX subtree while
-        // its controller still owns it. A deferred root deletion can outlive a
-        // region/test teardown and leave skeletons, BoneAttachments, meshes and
-        // AnimationPlayers outside the SceneTree until the process exits.
+        // Measure whether Godot invalidates the imported subtree synchronously.
+        // The counters are test diagnostics only; they help separate leaked native
+        // nodes from ResourceLoader-cached resources during headless shutdown.
         if (importedRoot is not null &&
-            GodotObject.IsInstanceValid(importedRoot) &&
-            !importedRoot.IsQueuedForDeletion())
+            GodotObject.IsInstanceValid(importedRoot))
         {
-            Node? parent = importedRoot.GetParent();
-            if (parent is not null)
-                parent.RemoveChild(importedRoot);
-            importedRoot.Free();
+            if (importedRoot.IsQueuedForDeletion())
+            {
+                TeardownRootsAlreadyQueued++;
+            }
+            else
+            {
+                TeardownRootFreeAttempts++;
+                Node? parent = importedRoot.GetParent();
+                if (parent is not null)
+                    parent.RemoveChild(importedRoot);
+                importedRoot.Free();
+
+                if (GodotObject.IsInstanceValid(importedRoot))
+                    TeardownRootsStillValidAfterFree++;
+                if (animationPlayer is not null &&
+                    GodotObject.IsInstanceValid(animationPlayer))
+                    TeardownAnimationPlayersStillValidAfterFree++;
+            }
         }
 
         _clips.Clear();
