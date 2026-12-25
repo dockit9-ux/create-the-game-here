@@ -488,7 +488,7 @@ public partial class TestRunner : Node
             acousticBox.Size.DistanceTo(new Vector3(4f, 2.5f, 3f)) < .001f;
         Check(acousticZoneReady,
             "interior_reverb_zone_enters_tree_with_local_transform_and_box_volume");
-        acousticProbeParent.QueueFree();
+        QueueFreeTestFixture(acousticProbeParent);
 
         ArrayOccluder3D mireOcclusionProbe = WorldBuilder.BuildDrownedMireInteriorOccluder();
         Check(ProjectSettings.GetSetting(
@@ -636,7 +636,7 @@ public partial class TestRunner : Node
             cacheGoldGlow is not null &&
             cacheGoldGlow.LightEnergy > 0f &&
             !cacheGoldGlow.ShadowEnabled;
-        cacheFxProbe.QueueFree();
+        QueueFreeTestFixture(cacheFxProbe);
 
         WorldPersistentState.Instance.Restore(mireWorldBeforeRebind);
         GD.Print(
@@ -644,7 +644,7 @@ public partial class TestRunner : Node
             $"boundNodes={boundMireCaches.Length}, positions={mireCachePositionsCorrect}, " +
             $"stations={totalBoundMireStations}/{mireCraftingStationBound}, " +
             $"openedRestore={mireOpenedStateRestored}.");
-        mireRegionSpace.QueueFree();
+        QueueFreeTestFixture(mireRegionSpace);
 
         Check(allMireCachesBound && mireCachePositionsCorrect &&
             mireCraftingStationBound && mireOpenedStateRestored,
@@ -693,7 +693,7 @@ public partial class TestRunner : Node
             Math.Abs(audioSettingsProbe.DialogueVolume - .53f) < .001f &&
             Math.Abs(audioSettingsProbe.EffectsVolume - .64f) < .001f &&
             Math.Abs(audioSettingsProbe.AmbienceVolume - .75f) < .001f;
-        audioSettingsProbe.Free();
+        FreeTestFixture(audioSettingsProbe);
         Check(audioChannelsPersist,
             "master_music_dialogue_sfx_and_ambience_settings_survive_player_snapshot_round_trip");
 
@@ -762,7 +762,7 @@ public partial class TestRunner : Node
             performanceProfileProbe.QualityPreset == "medium";
         bool invalidPresetRejected =
             !MobilePerformanceProfile.ConfigurePreset(performanceProfileProbe, "cinematic");
-        performanceProfileProbe.Free();
+        FreeTestFixture(performanceProfileProbe);
         Check(lowConfigured && mediumConfigured && highConfigured && ultraConfigured &&
             legacyAliasesPreserved && invalidPresetRejected,
             "four_mobile_quality_tiers_apply_distinct_render_shadow_aa_texture_and_anisotropic_profiles_and_preserve_fps_cap");
@@ -773,7 +773,7 @@ public partial class TestRunner : Node
         settingsSignalProbe.NotifySettingsChanged();
         settingsSignalProbe.EmitSignal(GameState.SignalName.StateChanged);
         bool settingsSignalsAreSeparated = settingsNotificationCount == 1;
-        settingsSignalProbe.Free();
+        FreeTestFixture(settingsSignalProbe);
         Check(settingsSignalsAreSeparated,
             "render_profile_listens_only_to_settings_notifications_not_frequent_gameplay_state_changes");
 
@@ -870,7 +870,7 @@ public partial class TestRunner : Node
             UI.PremiumCanvasUIFactory.Localized("عربي", "English") ==
                 (LocaleService.Instance.IsRtl ? "عربي" : "English"),
             "premium_ui_factory_sets_progress_and_localizes_arabic_english");
-        uiFactoryHost.Free();
+        FreeTestFixture(uiFactoryHost);
 
         var weatherHost = new Node3D { Name = "RegionalWeatherFxTestHost" };
         AddChild(weatherHost);
@@ -924,7 +924,7 @@ public partial class TestRunner : Node
             WorldAtmosphere.GetTargetCloudCoverage("rift_storm") >
                 WorldAtmosphere.GetTargetCloudCoverage("rain"),
             "weather_cloud_and_fog_profiles_transition_smoothly_without_visual_pops");
-        weatherHost.Free();
+        FreeTestFixture(weatherHost);
 
         var invalidDamage = new DamageInfo(
             float.NaN,
@@ -1006,7 +1006,7 @@ public partial class TestRunner : Node
         Check(energyMaximumPreservesRatio && energySetCurrentAndCanSpend &&
             staminaMaximumPreservesRatio && staminaSetCurrentAndCanSpend,
             "unity_energy_and_stamina_normalized_can_spend_set_current_and_maximum_ratio_contracts");
-        numericResourceProbe.Free();
+        FreeTestFixture(numericResourceProbe);
 
         Check(typeof(IDamageable).IsAssignableFrom(typeof(Actors.PlayerCharacter)) &&
             typeof(IDamageable).IsAssignableFrom(typeof(Actors.EnemyCharacter)) &&
@@ -1024,14 +1024,14 @@ public partial class TestRunner : Node
         Check(creatureBlockout.IsBuilt && creatureBlockout.GetChildCount() == 1 &&
             creatureBlockout.GetChild(0).GetChildCount() >= 8,
             "unity_rift_creature_blockout_port_builds_validation_mesh_rig");
-        creatureBlockout.QueueFree();
+        QueueFreeTestFixture(creatureBlockout);
 
         var warriorBlockout = new Validation.ProceduralStickWarriorBlockout { Enabled = true };
         AddChild(warriorBlockout);
         Check(warriorBlockout.IsBuilt && warriorBlockout.GetChildCount() == 1 &&
             warriorBlockout.GetChild(0).GetChildCount() >= 11,
             "unity_stick_warrior_blockout_port_builds_validation_mesh_rig");
-        warriorBlockout.QueueFree();
+        QueueFreeTestFixture(warriorBlockout);
 
         Check(typeof(World.IWorldRegionScene).IsAssignableFrom(typeof(World.WorldBuilder)),
             "world_builder_implements_authored_region_readiness_contract");
@@ -1199,7 +1199,7 @@ public partial class TestRunner : Node
             !vaultQuestProgress.Completed &&
             vaultQuestProgress.ObjectiveProgress.GetValueOrDefault("citadel.obtain_seal_key") == 1 &&
             vaultQuestProgress.ObjectiveProgress.GetValueOrDefault("citadel.open_vault") == 0;
-        archiveKeyChestTest.Free();
+        FreeTestFixture(archiveKeyChestTest);
         if (vaultGate is not null)
             vaultGate.DoorOpenDuration = .12f;
         bool gateOpensWithStoryKey = archiveKeyWasClaimed && vaultGate is not null &&
@@ -1213,7 +1213,7 @@ public partial class TestRunner : Node
         bool citadelQuestCompletesOnlyAfterDoorOpens = vaultQuestWaitsForTheGate &&
             QuestService.Instance.CompletedQuests.Contains(vaultQuestId) &&
             !QuestService.Instance.ActiveQuests.ContainsKey(vaultQuestId);
-        vaultGateRoot.Free();
+        FreeTestFixture(vaultGateRoot);
 
         var restoredVaultGateRoot = new Node3D { Name = "RestoredVaultStoryGateTestRoot" };
         AddChild(restoredVaultGateRoot);
@@ -1223,7 +1223,7 @@ public partial class TestRunner : Node
             !restoredVaultGate.CanInteract(null!) &&
             restoredVaultGate.GetNodeOrNull<CollisionShape3D>("VoidVaultDoorCollision")?.Disabled == true &&
             Math.Abs(restoredVaultGate.Rotation.Y) > .5f;
-        restoredVaultGateRoot.Free();
+        FreeTestFixture(restoredVaultGateRoot);
 
         // Older saves may not contain QuestService.SignalHistory. Existing
         // inventory, discovery and opened-door state must still complete the
@@ -1565,7 +1565,7 @@ public partial class TestRunner : Node
             // idempotent fallback for runtime region unloads outside this test.
             foreach (Actors.OriginalActorVisual visual in FindDescendants<Actors.OriginalActorVisual>(populationHost))
                 visual.ReleaseForSceneTeardown();
-            populationHost.QueueFree();
+            QueueFreeTestFixture(populationHost);
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
@@ -1654,8 +1654,8 @@ public partial class TestRunner : Node
             criticalDamageNumber.NoDepthTest,
             "critical_hits_create_high_visibility_billboard_damage_feedback");
         if (criticalDamageNumber is not null && GodotObject.IsInstanceValid(criticalDamageNumber))
-            criticalDamageNumber.QueueFree();
-        damageTestParent.Free();
+            QueueFreeTestFixture(criticalDamageNumber);
+        FreeTestFixture(damageTestParent);
 
         Check(GameCatalog.Regions.Count == 5, "five_world_regions");
         Check(GameCatalog.Weapons.Count == 7, "six_weapon_types_plus_training_weapon");
@@ -1758,8 +1758,8 @@ public partial class TestRunner : Node
             Math.Abs(corruptedProfile.MaxHealth - GameCatalog.Enemies["rift_hunter"].Health * 1.18f) < .01f &&
             Math.Abs(corruptedProfile.CorruptedRegenerationPerSecond - 2.6f) < .001f,
             "rift_corrupted_enemy_regeneration_profile");
-        fastProfile.Free(); heavyProfile.Free(); rangedProfile.Free(); flyingProfile.Free();
-        magicProfile.Free(); ambushProfile.Free(); roamingProfile.Free(); eliteProfile.Free(); corruptedProfile.Free();
+        FreeTestFixture(fastProfile); FreeTestFixture(heavyProfile); FreeTestFixture(rangedProfile); FreeTestFixture(flyingProfile);
+        FreeTestFixture(magicProfile); FreeTestFixture(ambushProfile); FreeTestFixture(roamingProfile); FreeTestFixture(eliteProfile); FreeTestFixture(corruptedProfile);
         Check(GameCatalog.Bosses.Count == 5, "five_regional_bosses");
 
         Check(Math.Abs(Actors.BossTuning.DamageMultiplier(0) - 1f) < .001f &&
@@ -1800,7 +1800,7 @@ public partial class TestRunner : Node
                 boss.BossPhaseCount == 3 && boss.CurrentPhase == 1 &&
                 boss.BossId == definition.Id &&
                 boss.XpReward == definition.ExperienceReward;
-            boss.Free();
+            FreeTestFixture(boss);
             return valid;
         }), "all_five_original_bosses_configure_from_preserved_definitions");
         Check(GameCatalog.Bosses.All(b => b.AttackPatterns.Count == 3),
@@ -1850,23 +1850,23 @@ public partial class TestRunner : Node
         var spawnConfigureProbe = new World.RegionSpawnPoint();
         spawnConfigureProbe.Configure("EmberScar");
         bool spawnConfigurationParity = spawnConfigureProbe.RegionId == "ember_scar";
-        spawnConfigureProbe.Free();
+        FreeTestFixture(spawnConfigureProbe);
         var regionDiscoveryConfigureProbe = new World.RegionDiscoveryTrigger();
         regionDiscoveryConfigureProbe.Configure("Frostveil");
         bool regionTriggerConfigurationParity = regionDiscoveryConfigureProbe.RegionId == "frostveil";
-        regionDiscoveryConfigureProbe.Free();
+        FreeTestFixture(regionDiscoveryConfigureProbe);
         MapLocationDefinition? configuredMapLocation = GameCatalog.MapLocations.FirstOrDefault();
         var mapDiscoveryConfigureProbe = new World.WorldLocationTrigger();
         mapDiscoveryConfigureProbe.Configure(configuredMapLocation);
         bool mapTriggerConfigurationParity = configuredMapLocation is not null &&
             mapDiscoveryConfigureProbe.LocationId == configuredMapLocation.Id;
-        mapDiscoveryConfigureProbe.Free();
+        FreeTestFixture(mapDiscoveryConfigureProbe);
 
         var explicitMapDiscoveryConfigureProbe = new World.WorldLocationTrigger();
         explicitMapDiscoveryConfigureProbe.Configure(configuredMapLocation, WorldService.Instance);
         bool explicitMapTriggerConfigurationParity = configuredMapLocation is not null &&
             explicitMapDiscoveryConfigureProbe.LocationId == configuredMapLocation.Id;
-        explicitMapDiscoveryConfigureProbe.Free();
+        FreeTestFixture(explicitMapDiscoveryConfigureProbe);
         Check(spawnConfigurationParity && regionTriggerConfigurationParity &&
             mapTriggerConfigurationParity && explicitMapTriggerConfigurationParity,
             "unity_region_spawn_and_discovery_components_preserve_runtime_configure_contracts");
@@ -2027,7 +2027,7 @@ public partial class TestRunner : Node
         Check(Math.Abs(dodgeDefaults.DodgeSpeed - 8f) < .001f &&
             Math.Abs(dodgeDefaults.DodgeDuration - .2f) < .001f,
             "dodge_motion_matches_original_unity_timing_and_speed");
-        dodgeDefaults.Free();
+        FreeTestFixture(dodgeDefaults);
         Check(Math.Abs(CombatTuning.BlockStaminaPerSecond - 7f) < .001f &&
             Math.Abs(CombatTuning.PerfectParryWindowSeconds - .22f) < .001f,
             "block_and_perfect_parry_match_original_unity_timing");
@@ -2102,7 +2102,7 @@ public partial class TestRunner : Node
         Check(WorldService.Instance.HasOriginalEnvironment("ember_scar") &&
             !regionGate.CanInteract(null!),
             "region_gate_stays_level_locked_when_original_region_art_is_available");
-        regionGate.Free();
+        FreeTestFixture(regionGate);
 
         var authoredSpawn = new World.RegionSpawnPoint
         {
@@ -2114,7 +2114,7 @@ public partial class TestRunner : Node
         Check(WorldService.Instance.RegionSpawnPosition("verdant_reach")
                 .IsEqualApprox(new Vector3(4, 2, 5)),
             "world_region_spawn_prefers_authored_marker_over_fallback");
-        authoredSpawn.Free();
+        FreeTestFixture(authoredSpawn);
         Check(SaveService.SlotCount == 3, "three_save_slots");
         Check(GameCatalog.Recipes.Count == 3, "ported_original_crafting_recipe_catalogue");
         Check(!CraftingService.Instance.CanCraft("recipe.missing", out _),
@@ -2161,7 +2161,7 @@ public partial class TestRunner : Node
             !configuredCache.CanInteract(null!) &&
             string.IsNullOrEmpty(configuredCache.GetPrompt()),
             "unity_treasure_cache_configure_preserves_reward_and_starts_opened_contract");
-        configuredCache.Free();
+        FreeTestFixture(configuredCache);
 
         var configuredResource = new World.WorldInteractable { Kind = World.WorldInteractable.InteractableKind.Resource };
         configuredResource.ConfigureResource(
@@ -2177,7 +2177,7 @@ public partial class TestRunner : Node
             configuredResource.Identifier == "frost.resource.crystal" &&
             configuredResource.AdditionalQuestSignalId == "quest.frost.crystal_gathered",
             "unity_resource_node_configure_preserves_locale_quantity_persistence_and_extra_quest_signal");
-        configuredResource.Free();
+        FreeTestFixture(configuredResource);
 
         var configuredDestructible = new World.WorldDestructible();
         configuredDestructible.Configure(
@@ -2189,7 +2189,7 @@ public partial class TestRunner : Node
             configuredDestructible.LootQuantity == 2 &&
             configuredDestructible.PersistentId == "ember.prop.forge_crystal",
             "unity_destructible_world_object_configure_preserves_loot_and_stable_identity");
-        configuredDestructible.Free();
+        FreeTestFixture(configuredDestructible);
 
         var startedOpenedCache = new World.WorldInteractable
         {
@@ -2201,7 +2201,7 @@ public partial class TestRunner : Node
         Check(!startedOpenedCache.CanInteract(null!) &&
             string.IsNullOrEmpty(startedOpenedCache.GetPrompt()),
             "unity_treasure_cache_starts_opened_disables_interaction_without_a_persistent_id");
-        startedOpenedCache.Free();
+        FreeTestFixture(startedOpenedCache);
 
         float savedHealth = GameState.Instance.Health;
         float savedEnergy = GameState.Instance.Energy;
@@ -2219,7 +2219,7 @@ public partial class TestRunner : Node
         GameState.Instance.Health = savedHealth;
         GameState.Instance.Energy = savedEnergy;
         GameState.Instance.Stamina = savedStamina;
-        worldDefaults.Free();
+        FreeTestFixture(worldDefaults);
 
         WorldSnapshot worldBeforeShrineTest = WorldService.Instance.Capture();
         MapLocationDefinition shrineDefinition = GameCatalog.MapLocations
@@ -2260,7 +2260,7 @@ public partial class TestRunner : Node
             Math.Abs(GameState.Instance.Stamina - Math.Max(1, savedStamina * .3f)) < .001f,
             "shrine_does_not_replace_campfire_rest_behavior");
         WorldService.Instance.MapOpenRequested -= CaptureShrineMapRequest;
-        shrineInteractable.Free();
+        FreeTestFixture(shrineInteractable);
         WorldService.Instance.Restore(worldBeforeShrineTest);
         GameState.Instance.Health = savedHealth;
         GameState.Instance.Energy = savedEnergy;
@@ -2290,7 +2290,7 @@ public partial class TestRunner : Node
         AddChild(restoredLever);
         Check(Math.Abs(linkedBridge.Position.Y - 3.45f) < .001f,
             "saved_lever_mechanism_restores_linked_bridge_transform");
-        restoredLever.Free();
+        FreeTestFixture(restoredLever);
         WorldPersistentState.Instance.Restore(persistentBeforeLeverTest);
 
         WorldObjectSnapshot persistentBeforeDoorTest = WorldPersistentState.Instance.Capture();
@@ -2319,7 +2319,7 @@ public partial class TestRunner : Node
         AddChild(restoredDoor);
         Check(solidDoorShape.Disabled && !triggerShape.Disabled,
             "opened_door_disables_solid_collision_but_preserves_trigger_area");
-        restoredDoor.Free();
+        FreeTestFixture(restoredDoor);
         WorldPersistentState.Instance.Restore(persistentBeforeDoorTest);
 
         var temporaryResource = new World.WorldInteractable
@@ -2345,7 +2345,7 @@ public partial class TestRunner : Node
         temporaryResource._Process(151);
         Check(resourceMesh.Visible && !resourceCollider.Disabled,
             "temporary_resource_respawns_after_original_delay");
-        temporaryResource.Free();
+        FreeTestFixture(temporaryResource);
 
         const string persistentDropId = "test_persistent_world_drop";
         var persistentResource = new World.WorldInteractable
@@ -2365,7 +2365,7 @@ public partial class TestRunner : Node
         bool persistentGathered = persistentResource.Interact(null!);
         Check(persistentGathered && WorldPersistentState.Instance.IsWorldDropCollected(persistentDropId),
             "persistent_resource_drop_is_saved_to_world_state");
-        persistentResource.Free();
+        FreeTestFixture(persistentResource);
 
         var restoredPersistentResource = new World.WorldInteractable
         {
@@ -2382,7 +2382,7 @@ public partial class TestRunner : Node
         restoredPersistentResource._Ready();
         Check(!restoredPersistentMesh.Visible && restoredPersistentCollider.Disabled,
             "persistent_world_drop_stays_collected_after_scene_reload");
-        restoredPersistentResource.Free();
+        FreeTestFixture(restoredPersistentResource);
 
         var destructible = new World.WorldDestructible
         {
@@ -2420,8 +2420,8 @@ public partial class TestRunner : Node
             "destructible_loot_is_granted_only_when_collected");
 
         if (generatedDrop is not null && GodotObject.IsInstanceValid(generatedDrop))
-            generatedDrop.Free();
-        destructible.Free();
+            FreeTestFixture(generatedDrop);
+        FreeTestFixture(destructible);
         var restoredDestructible = new World.WorldDestructible
         {
             Name = "RestoredDestructibleTest",
@@ -2435,7 +2435,7 @@ public partial class TestRunner : Node
             .Any(node => node.Identifier == generatedDropId);
         Check(restoredDestructible.IsBroken && !duplicateDropCreated,
             "destroyed_object_does_not_duplicate_collected_drop_after_reload");
-        restoredDestructible.Free();
+        FreeTestFixture(restoredDestructible);
 
         var slowTestPlayer = new Actors.PlayerCharacter();
         slowTestPlayer.ApplyEnvironmentalSlow("test_hazard_a", .65f);
@@ -2448,7 +2448,7 @@ public partial class TestRunner : Node
         slowTestPlayer.ClearEnvironmentalSlow("test_hazard_a");
         Check(Math.Abs(slowTestPlayer.EnvironmentalSpeedMultiplier - 1f) < .001f,
             "environmental_slow_returns_to_normal_after_all_exits");
-        slowTestPlayer.Free();
+        FreeTestFixture(slowTestPlayer);
         var hazardDefaults = new World.EnvironmentalHazard();
         bool hazardDefaultInterval = Math.Abs(hazardDefaults.TickInterval - .75f) < .001f;
         hazardDefaults.Configure(8f, .75f);
@@ -2463,7 +2463,7 @@ public partial class TestRunner : Node
         bool nonFiniteHazardConfigurationSanitized =
             Math.Abs(hazardDefaults.DamagePerTick) < .001f &&
             Math.Abs(hazardDefaults.TickInterval - .75f) < .001f;
-        hazardDefaults.Free();
+        FreeTestFixture(hazardDefaults);
         Check(hazardDefaultInterval && unityHazardConfiguration &&
             invalidHazardConfigurationClamped && nonFiniteHazardConfigurationSanitized,
             "environmental_hazard_matches_unity_entry_tick_configuration_trigger_layers_and_numeric_clamps");
@@ -2809,21 +2809,7 @@ public partial class TestRunner : Node
         {
             if (!GodotObject.IsInstanceValid(fixture))
                 continue;
-
-            // Tests create imported actors inside different region/activity
-            // fixtures. Release every imported rig before queuing its owner,
-            // rather than relying on each individual test to remember teardown.
-            foreach (Actors.OriginalActorVisual visual in
-                FindDescendants<Actors.OriginalActorVisual>(fixture).ToArray())
-            {
-                if (!GodotObject.IsInstanceValid(visual))
-                    continue;
-                visual.ReleaseForSceneTeardown();
-                releasedActorVisuals++;
-            }
-
-            if (!fixture.IsQueuedForDeletion())
-                fixture.QueueFree();
+            releasedActorVisuals += QueueFreeTestFixture(fixture);
         }
 
         // Let deferred node deletion, physics teardown and renderer resource
@@ -3130,7 +3116,7 @@ public partial class TestRunner : Node
                 invalidFormIsNonDestructive;
         }
 
-        player.QueueFree();
+        QueueFreeTestFixture(player);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         GameState.Instance.Restore(stateSnapshot);
         return originalBaseRigIsActive && everySwitchUsesOneOriginalRig;
@@ -3182,7 +3168,7 @@ public partial class TestRunner : Node
         {
             locale.SetLanguage(savedLocale);
             locale.ApplyDirection(root);
-            root.Free();
+            FreeTestFixture(root);
         }
     }
 
@@ -3262,7 +3248,7 @@ public partial class TestRunner : Node
             Mathf.IsEqualApprox(sun.LightEnergy, 1.05f);
 
         WorldService.Instance.Restore(originalWorld);
-        root.QueueFree();
+        QueueFreeTestFixture(root);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return everyEndingBuildsAndRefreshes && restoredBaseline;
     }
@@ -3340,11 +3326,11 @@ public partial class TestRunner : Node
                     "TransformationPresentation_", StringComparison.Ordinal));
 
             everyFormRestores &= effectBuilt && restoredImmediately && effectRemoved;
-            director.QueueFree();
-            pivot.QueueFree();
+            QueueFreeTestFixture(director);
+            QueueFreeTestFixture(pivot);
         }
 
-        root.QueueFree();
+        QueueFreeTestFixture(root);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return everyFormRestores;
     }
@@ -3363,7 +3349,7 @@ public partial class TestRunner : Node
         Node? instance = packed.Instantiate();
         if (instance is not Node3D hall)
         {
-            instance?.QueueFree();
+            if (instance is not null) QueueFreeTestFixture(instance);
             return false;
         }
 
@@ -3398,7 +3384,7 @@ public partial class TestRunner : Node
             $"collisionShapes={collisions.Length}; visible={visibleArchitecture}; " +
             $"trimesh={staticTrimesh}.");
 
-        hall.QueueFree();
+        QueueFreeTestFixture(hall);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return meshes.Length >= 1 && materialSurfaces >= 8 &&
             visibleArchitecture && importedCollision && staticTrimesh &&
@@ -3455,7 +3441,7 @@ public partial class TestRunner : Node
 
         await ToSignal(GetTree().CreateTimer(.36), SceneTreeTimer.SignalName.Timeout);
         bool effectsCleaned = parent.GetChildCount() == 0;
-        parent.QueueFree();
+        QueueFreeTestFixture(parent);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return normalReady && resourceCacheReused && criticalReady &&
             criticalColorCorrect && effectsCleaned;
@@ -3660,7 +3646,7 @@ public partial class TestRunner : Node
         GameState.Instance.Restore(weatherPlayerSnapshot);
         InventoryService.Instance.Restore(weatherInventorySnapshot);
         ProgressionService.Instance.Restore(weatherProgressionSnapshot);
-        parent.QueueFree();
+        QueueFreeTestFixture(parent);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         bool parentReleased = !GodotObject.IsInstanceValid(parent);
         return interactionSitesReady && cinematicReady &&
@@ -3719,7 +3705,7 @@ public partial class TestRunner : Node
 
         await ToSignal(GetTree().CreateTimer(1.35), SceneTreeTimer.SignalName.Timeout);
         bool transitionsCleaned = parent.GetChildCount() == 0;
-        parent.QueueFree();
+        QueueFreeTestFixture(parent);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         Check(transitionsCleaned,
             "boss_phase_transition_vfx_nodes_are_released_after_their_presentation_lifetime");
@@ -4033,7 +4019,7 @@ public partial class TestRunner : Node
                             leftEyeRest.AngleTo(heroSkeleton.GetBonePoseRotation(leftEyeBone)) < .04f &&
                             rightEyeRest.AngleTo(heroSkeleton.GetBonePoseRotation(rightEyeBone)) < .04f;
                         eyeGazeRespondsAndRestores = bothEyesFollowTarget && eyesReturnToRest;
-                        gazeTarget.QueueFree();
+                        QueueFreeTestFixture(gazeTarget);
                     }
                 }
 
@@ -4368,13 +4354,13 @@ public partial class TestRunner : Node
 
                 if (model.IsInsideTree())
                 {
-                    model.QueueFree();
+                    QueueFreeTestFixture(model);
                     await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
                     await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame);
                 }
                 else
                 {
-                    model.Free();
+                    FreeTestFixture(model);
                 }
             }
         }
@@ -4403,7 +4389,7 @@ public partial class TestRunner : Node
         }
         finally
         {
-            instance.QueueFree();
+            QueueFreeTestFixture(instance);
         }
     }
 
@@ -4451,7 +4437,7 @@ public partial class TestRunner : Node
         }
         finally
         {
-            model.Free();
+            FreeTestFixture(model);
         }
     }
 
@@ -4511,7 +4497,7 @@ public partial class TestRunner : Node
             }
             finally
             {
-                root.Free();
+                FreeTestFixture(root);
             }
         }
 
@@ -4553,7 +4539,7 @@ public partial class TestRunner : Node
         }
         finally
         {
-            root.Free();
+            FreeTestFixture(root);
         }
     }
 
@@ -4720,7 +4706,7 @@ public partial class TestRunner : Node
         }
         finally
         {
-            root.Free();
+            FreeTestFixture(root);
         }
     }
 
@@ -4742,7 +4728,7 @@ public partial class TestRunner : Node
         }
         finally
         {
-            model.Free();
+            FreeTestFixture(model);
         }
     }
 
@@ -4913,7 +4899,7 @@ public partial class TestRunner : Node
         world.RegionTransitionRequested -= observer;
 
         state.Level = originalLevel;
-        authoredMarker.Free();
+        FreeTestFixture(authoredMarker);
 
         Quaternion expectedRotation = authoredTransform.Basis.GetRotationQuaternion();
         bool requestWasRaised = accepted &&
@@ -4964,7 +4950,7 @@ public partial class TestRunner : Node
         // Release animation path caches while every rig node is still inside
         // the SceneTree; _ExitTree remains safe to call again during deletion.
         visual.ReleaseForSceneTeardown();
-        host.QueueFree();
+        QueueFreeTestFixture(host);
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return valid;
     }
@@ -5058,6 +5044,43 @@ public partial class TestRunner : Node
                 yield return descendant;
     }
 
+    private static int PrepareActorVisualsForFixtureTeardown(Node root)
+    {
+        if (!GodotObject.IsInstanceValid(root))
+            return 0;
+
+        int released = 0;
+        // Materialize before release because freeing an imported FBX subtree
+        // modifies the root's descendants while this test fixture is still live.
+        foreach (Actors.OriginalActorVisual visual in
+            FindDescendants<Actors.OriginalActorVisual>(root).ToArray())
+        {
+            if (!GodotObject.IsInstanceValid(visual))
+                continue;
+            visual.ReleaseForSceneTeardown();
+            released++;
+        }
+        return released;
+    }
+
+    private static int QueueFreeTestFixture(Node root)
+    {
+        if (!GodotObject.IsInstanceValid(root) || root.IsQueuedForDeletion())
+            return 0;
+        int released = PrepareActorVisualsForFixtureTeardown(root);
+        root.QueueFree();
+        return released;
+    }
+
+    private static int FreeTestFixture(Node root)
+    {
+        if (!GodotObject.IsInstanceValid(root))
+            return 0;
+        int released = PrepareActorVisualsForFixtureTeardown(root);
+        root.Free();
+        return released;
+    }
+
     private static string CanonicalClipName(string clipName)
     {
         int separator = Math.Max(clipName.LastIndexOf('|'),
@@ -5072,7 +5095,7 @@ public partial class TestRunner : Node
         var template = new Node3D { Name = "DelayedPoolLeaseTest" };
         var packed = new PackedScene();
         Error packResult = packed.Pack(template);
-        template.Free();
+        FreeTestFixture(template);
         if (packResult != Error.Ok)
             return false;
 
@@ -5082,7 +5105,7 @@ public partial class TestRunner : Node
         Node3D? first = pool.Rent<Node3D>("tests/old-lease-safe", packed, parent);
         if (first is null)
         {
-            parent.QueueFree();
+            QueueFreeTestFixture(parent);
             return false;
         }
 
@@ -5093,7 +5116,7 @@ public partial class TestRunner : Node
         Node3D? reused = pool.Rent<Node3D>("tests/old-lease-safe", packed, parent);
         if (reused is null)
         {
-            parent.QueueFree();
+            QueueFreeTestFixture(parent);
             return false;
         }
 
@@ -5110,7 +5133,7 @@ public partial class TestRunner : Node
             pool.ActiveCount > 0;
 
         pool.Return(reused);
-        parent.QueueFree();
+        QueueFreeTestFixture(parent);
         return released && sameInstanceAndNewLease &&
             !staleReleaseResult && currentLeaseStillActive;
     }
@@ -5183,7 +5206,7 @@ public partial class TestRunner : Node
             !Actors.PlayerCharacter.CommitExclusiveImportedForm(root, wildheart) &&
             wildheart.Visible;
 
-        root.QueueFree();
+        QueueFreeTestFixture(root);
         return baseRigIsExclusive && placeholdersHidden &&
             oldRigHidden && selectedRigExclusive &&
             missingFormLeavesCurrentRig && alreadyParentedModelRejected;
@@ -5396,7 +5419,7 @@ public partial class TestRunner : Node
             .OfType<Actors.EnergyProjectile>().SingleOrDefault();
         if (first is null)
         {
-            parent.QueueFree();
+            QueueFreeTestFixture(parent);
             return false;
         }
 
@@ -5423,7 +5446,7 @@ public partial class TestRunner : Node
 
         if (reused is not null)
             RuntimeObjectPool.Instance.Return(reused);
-        parent.QueueFree();
+        QueueFreeTestFixture(parent);
 
         return originalSceneReady && returned &&
             samePooledNode && componentAndActivationRestored;
@@ -5609,7 +5632,7 @@ public partial class TestRunner : Node
         {
             if (GodotObject.IsInstanceValid(region) && region.IsInsideTree())
             {
-                region.QueueFree();
+                QueueFreeTestFixture(region);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
         }
@@ -5620,7 +5643,7 @@ public partial class TestRunner : Node
         var template = new Node3D { Name = "PoolLeaseTest" };
         var packed = new PackedScene();
         Error packResult = packed.Pack(template);
-        template.Free();
+        FreeTestFixture(template);
         if (packResult != Error.Ok) return false;
 
         var parent = new Node3D { Name = "PoolTestParent" };
@@ -5629,7 +5652,7 @@ public partial class TestRunner : Node
         Node3D? first = pool.Rent<Node3D>("tests/pool-lease", packed, parent);
         if (first is null)
         {
-            parent.QueueFree();
+            QueueFreeTestFixture(parent);
             return false;
         }
 
@@ -5643,7 +5666,7 @@ public partial class TestRunner : Node
             pool.GetLeaseId(second) != firstLease;
 
         if (second is not null) pool.Return(second);
-        parent.QueueFree();
+        QueueFreeTestFixture(parent);
         return returned && reused;
     }
 
@@ -5688,7 +5711,7 @@ public partial class TestRunner : Node
             {
                 // _ExitTree waits for all outstanding WorkerThreadPool jobs; freeing
                 // the parent then recursively releases every uploaded MultiMesh cell.
-                streamer.Free();
+                FreeTestFixture(streamer);
             }
 
             state.CurrentRegion = previousRegion;

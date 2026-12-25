@@ -58,6 +58,12 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("Cache.Clear()", factory)
         self.assertIn("EotrProceduralPbrTextureFactory.ClearCachedTextureSets()", runner)
         self.assertIn("int releasedActorVisuals = 0;", runner)
+        self.assertIn("private static int PrepareActorVisualsForFixtureTeardown(Node root)", runner)
+        self.assertIn("private static int QueueFreeTestFixture(Node root)", runner)
+        self.assertIn("private static int FreeTestFixture(Node root)", runner)
+        self.assertIn("releasedActorVisuals += QueueFreeTestFixture(fixture);", runner)
+        cleanup_helpers = runner[:runner.index("private static int PrepareActorVisualsForFixtureTeardown(Node root)")]
+        self.assertNotRegex(cleanup_helpers, r"\\b[A-Za-z_][A-Za-z0-9_.]*\\.(?:QueueFree|Free)\\(\\);")
         self.assertIn("FindDescendants<Actors.OriginalActorVisual>(fixture).ToArray()", runner)
         self.assertIn("visual.ReleaseForSceneTeardown();", runner)
         self.assertIn("actorVisualsReleased={releasedActorVisuals}", runner)
