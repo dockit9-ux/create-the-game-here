@@ -92,6 +92,10 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     public int MobileReflectionProbeCount => GetChildren().OfType<ReflectionProbe>().Count();
     public int InteriorReflectionProbeCount => GetChildren().OfType<ReflectionProbe>()
         .Count(probe => probe.IsInGroup("regional_interior_reflection_probe"));
+    public int InteriorNavigationAnchorCount =>
+        _navigationBuilder?.InteriorNavigationAnchorCount ?? 0;
+    public int ConnectedInteriorNavigationAnchorCount =>
+        _navigationBuilder?.ConnectedInteriorNavigationAnchorCount ?? 0;
     public int InteriorLightingCount => GetChildren().OfType<OmniLight3D>()
         .Count(light => light.IsInGroup("world_interior_light"));
     public int InteriorAcousticZoneCount => GetChildren().OfType<Area3D>()
@@ -816,6 +820,31 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     /// offset used by the imported walk-in interior, rather than ray-hitting a
     /// table, roof beam, prop or upper ledge in the joined architectural mesh.
     /// </summary>
+    /// <summary>
+    /// Returns one walkable floor sample just inside the main doorway of every
+    /// authored room in this region. RegionalNavigationBuilder uses these samples
+    /// as a hard readiness gate, so a visually imported cave or building cannot
+    /// pass region loading unless its actual floor joined the baked Recast mesh.
+    /// Includes the preserved Willowhaven Elder Hall and all fifteen additive
+    /// interior/cave/dungeon kits.
+    /// </summary>
+    public static Vector3[] GetRegionalInteriorNavigationAnchors(string regionId)
+    {
+        string normalized = GameCatalog.NormalizeRegionId(regionId);
+        return RegionalInteriorProfiles
+            .Where(profile => profile.RegionId == normalized)
+            .Select(profile =>
+            {
+                float floor = RegionalTerrainHeight(
+                    profile.RegionId, profile.X, profile.SourceY) + profile.FloorOffset;
+                return new Vector3(
+                    profile.X,
+                    floor + .14f,
+                    -profile.SourceY + profile.Depth * .25f);
+            })
+            .ToArray();
+    }
+
     public static bool TryResolveInteriorSpawnPosition(
         string regionId, Vector3 requested, out Vector3 resolved)
     {
