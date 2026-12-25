@@ -103,9 +103,11 @@ class ActorFacialAnimationTests(unittest.TestCase):
     def test_runtime_actor_acceptance_stops_animation_before_queued_scene_teardown(self):
         runner = (ROOT / "godot/Scripts/Tests/TestRunner.cs").read_text(encoding="utf-8")
         self.assertIn("foreach (Actors.OriginalActorVisual visual in FindDescendants<Actors.OriginalActorVisual>(populationHost))", runner)
-        self.assertIn("visual.ReleaseForSceneTeardown();\n            populationHost.QueueFree();", runner)
+        self.assertIn("visual.ReleaseForSceneTeardown();", runner)
+        self.assertIn("QueueFreeTestFixture(populationHost);", runner)
         self.assertIn("private async Task<bool> TestOriginalRiggedActorScene(", runner)
-        self.assertIn("visual.ReleaseForSceneTeardown();\n        host.QueueFree();", runner)
+        self.assertIn("visual.ReleaseForSceneTeardown();", runner)
+        self.assertIn("QueueFreeTestFixture(host);", runner)
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame)", runner)
 
     def test_all_33_actors_receive_weighted_surface_finish_and_profession_gear(self):

@@ -11,7 +11,9 @@ class GodotTestRunnerShutdownTests(unittest.TestCase):
             runner.index("private async void FinishTestRunnerAfterCleanup"):
             runner.index("private async Task<bool> TestWorkerThreadSaveRoundTrip")
         ]
-        self.assertIn("fixture.QueueFree()", cleanup)
+        self.assertIn("releasedActorVisuals += QueueFreeTestFixture(fixture);", cleanup)
+        self.assertIn("private static int QueueFreeTestFixture(Node root)", runner)
+        self.assertIn("private static int FreeTestFixture(Node root)", runner)
         self.assertIn("SceneTree.SignalName.PhysicsFrame", cleanup)
         self.assertGreaterEqual(cleanup.count("SceneTree.SignalName.ProcessFrame"), 3)
         self.assertNotIn("GC.Collect()", cleanup)

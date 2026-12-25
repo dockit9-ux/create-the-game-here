@@ -22,7 +22,7 @@ class HeroAnimationTeardownTests(unittest.TestCase):
     def test_hero_acceptance_waits_for_deferred_fbx_scene_detachment(self):
         source = read("godot/Scripts/Tests/TestRunner.cs")
         self.assertIn("animationDriver.StopForSceneTeardown()", source)
-        self.assertIn("model.QueueFree()", source)
+        self.assertIn("QueueFreeTestFixture(model)", source)
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame)", source)
         self.assertIn("await ToSignal(GetTree(), SceneTree.SignalName.PhysicsFrame)", source)
         self.assertNotIn("            model.Free();\n        }\n    }\n\n    private bool TestPlayerSceneDependencies()", source)
@@ -40,8 +40,8 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("parent.RemoveChild(importedRoot);", source)
         self.assertIn("importedRoot.Free();", source)
         self.assertIn("AnimationPlayers outside the SceneTree", source)
-        self.assertIn("visual.ReleaseForSceneTeardown();\n            populationHost.QueueFree();", read("godot/Scripts/Tests/TestRunner.cs"))
-        self.assertIn("visual.ReleaseForSceneTeardown();\n        host.QueueFree();", read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("QueueFreeTestFixture(populationHost);", read("godot/Scripts/Tests/TestRunner.cs"))
+        self.assertIn("QueueFreeTestFixture(host);", read("godot/Scripts/Tests/TestRunner.cs"))
         self.assertIn("_actorVisual?.ReleaseForSceneTeardown()", read("godot/Scripts/World/NpcDialogueController.cs"))
         self.assertIn("_portraitVisual?.ReleaseForSceneTeardown()", read("godot/Scripts/World/NpcDialogueController.cs"))
 
@@ -63,7 +63,7 @@ class HeroAnimationTeardownTests(unittest.TestCase):
         self.assertIn("private static int FreeTestFixture(Node root)", runner)
         self.assertIn("releasedActorVisuals += QueueFreeTestFixture(fixture);", runner)
         cleanup_helpers = runner[:runner.index("private static int PrepareActorVisualsForFixtureTeardown(Node root)")]
-        self.assertNotRegex(cleanup_helpers, r"\\b[A-Za-z_][A-Za-z0-9_.]*\\.(?:QueueFree|Free)\\(\\);")
+        self.assertNotRegex(cleanup_helpers, r"\b[A-Za-z_][A-Za-z0-9_.]*\.(?:QueueFree|Free)\(\);")
         self.assertIn("FindDescendants<Actors.OriginalActorVisual>(fixture).ToArray()", runner)
         self.assertIn("visual.ReleaseForSceneTeardown();", runner)
         self.assertIn("actorVisualsReleased={releasedActorVisuals}", runner)
