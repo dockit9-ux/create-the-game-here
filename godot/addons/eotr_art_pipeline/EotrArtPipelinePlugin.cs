@@ -241,7 +241,7 @@ public partial class EotrArtPipelinePlugin : EditorPlugin
             .Count(mesh => mesh.HasMeta("eotr_lightmap_static_candidate") &&
                 mesh.Mesh is not null && HasValidLightmapUv2(mesh.Mesh));
         int staticLights = FindDescendants<Light3D>(root)
-            .Count(light => light.Get("light_bake_mode").AsInt32() == (int)Light3D.BakeMode.BakeStatic);
+            .Count(light => light.Get("light_bake_mode").AsInt32() == 1);
         int reflectionProbes = FindDescendants<ReflectionProbe>(root)
             .Count(probe => probe.HasMeta("eotr_settlement_building_id"));
         int bakedUsers = lightmap.LightData?.GetUserCount() ?? 0;
