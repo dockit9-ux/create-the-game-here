@@ -53,8 +53,8 @@ jobs:
           {
             sha256sum Tools/Blender/Generated/Source/EOTR_Art_Source.blend
             sha256sum Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
-            find Assets/EchoesOfTheRift/Art/Generated -type f \\
-              \\( -name '*.blend' -o -name '*.fbx' -o -name '*.json' \\) \\
+            find Assets/EchoesOfTheRift/Art/Generated -type f \
+              \( -name '*.blend' -o -name '*.fbx' -o -name '*.json' \) \
               ! -path '*/Actors/*' -print0 | sort -z | xargs -0 -r sha256sum
           } > "$RUNNER_TEMP/protected-original-art.sha256"
 
@@ -67,13 +67,13 @@ jobs:
           ARCHIVE="blender-$VERSION-linux-x64.tar.xz"
           mkdir -p "$WORK"
           DOWNLOADED=false
-          for BASE in \\
-            "https://mirror.blender.org/release/Blender5.2" \\
+          for BASE in \
+            "https://mirror.blender.org/release/Blender5.2" \
             "https://download.blender.org/release/Blender5.2"; do
             rm -f "$WORK/$ARCHIVE" "$WORK/blender-$VERSION.sha256"
-            if curl --fail --location --retry 2 --retry-delay 2 \\
-                 "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE" && \\
-               curl --fail --location --retry 2 --retry-delay 2 \\
+            if curl --fail --location --retry 2 --retry-delay 2 \
+                 "$BASE/$ARCHIVE" -o "$WORK/$ARCHIVE" && \
+               curl --fail --location --retry 2 --retry-delay 2 \
                  "$BASE/blender-$VERSION.sha256" -o "$WORK/blender-$VERSION.sha256"; then
               DOWNLOADED=true
               break
@@ -97,11 +97,11 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m py_compile Tools/Blender/generate_actor_expansions.py
-          "$BLENDER_BIN" --background \\
-            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \\
-            --python-exit-code 1 \\
-            --python Tools/Blender/generate_actor_expansions.py -- \\
-            --output-dir Assets/EchoesOfTheRift/Art/Generated/Actors \\
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend \
+            --python-exit-code 1 \
+            --python Tools/Blender/generate_actor_expansions.py -- \
+            --output-dir Assets/EchoesOfTheRift/Art/Generated/Actors \
             --source-dir Tools/Blender/Generated/Source
 
       - name: Validate 33 rigged actor exports and original animation libraries
@@ -188,7 +188,7 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check "$RUNNER_TEMP/protected-original-art.sha256"
-          git diff --exit-code -- Tools/Blender/Generated/Source/EOTR_Art_Source.blend \\
+          git diff --exit-code -- Tools/Blender/Generated/Source/EOTR_Art_Source.blend \
             Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
 
       - name: Commit only additive actor FBX and derived Blender outputs
@@ -197,8 +197,8 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Assets/EchoesOfTheRift/Art/Generated/Actors \\
-            Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend \\
+          git add Assets/EchoesOfTheRift/Art/Generated/Actors \
+            Tools/Blender/Generated/Source/EOTR_Actor_Expansion_Source.blend \
             godot/art/enemies godot/art/bosses godot/art/npcs godot/art/merchants
           if git diff --cached --quiet; then
             echo "Actor FBX derivatives already match the generated detail pass."
