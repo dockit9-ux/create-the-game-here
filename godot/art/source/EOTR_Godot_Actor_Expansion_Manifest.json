@@ -40,6 +40,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -63,7 +83,7 @@
         "Walk"
       ],
       "style": "slender",
-      "sha256": "c20240e61438fcb656a46e882122432e7fd40785aa7047618430d0b842f2fff1"
+      "sha256": "2244c1c92b5331e4bd3a567027bb2a0ab5bc1ff6afae08e29da24fd09b9be577"
     },
     {
       "id": "stalker",
@@ -93,6 +113,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -116,7 +156,7 @@
         "Walk"
       ],
       "style": "predator",
-      "sha256": "6fb5605677a3a645bb227a70bd02325d6eb3abb069f912de048044b3ad596afb"
+      "sha256": "b22bf4589ecef9d18673c6f722c3cc7bca46e929ac550eeb4aea56a99ec86734"
     },
     {
       "id": "brute",
@@ -146,6 +186,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -169,7 +229,7 @@
         "Walk"
       ],
       "style": "heavy",
-      "sha256": "613b2531e361acb26272496f6b80d9f19690c03e2e7a3e96120a0341e81a0303"
+      "sha256": "27f823d0994cb6ca4dc8142983197303d445dce0ce785784ab3f116ff590468e"
     },
     {
       "id": "ranger",
@@ -199,6 +259,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -222,7 +302,7 @@
         "Walk"
       ],
       "style": "ranged",
-      "sha256": "15590d91fd499d7ae07e5fdc261857120ccb2a8870146e62a44b1bba2badc260"
+      "sha256": "b3097810919dcd6205634476c5c25c63822da042ab3905812cad5de1e1acbd3c"
     },
     {
       "id": "wraith",
@@ -252,6 +332,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -275,7 +375,7 @@
         "Walk"
       ],
       "style": "spectral",
-      "sha256": "1131bdf7676995938f10c2240b888421013002fde54248870fbd8f15017c3063"
+      "sha256": "375dbf3b3e3617331eabd70b2efb12e598b022440fea8b1fd447d023e82ae6c7"
     },
     {
       "id": "arcanist",
@@ -305,6 +405,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -328,7 +448,7 @@
         "Walk"
       ],
       "style": "caster",
-      "sha256": "974ee8f306556fcd95650ca786f1334dbdd8b650da67a4a218146f1abaff3909"
+      "sha256": "162ee8c57af9f077b22fcf109ea368919ed95dcc77381e379a04fcabd66b5738"
     },
     {
       "id": "skyrake",
@@ -358,6 +478,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -381,7 +521,7 @@
         "Walk"
       ],
       "style": "winged",
-      "sha256": "69a16b2267c704972136610176598d5e8ee1b58f40238b08cab4ba274e8d6f02"
+      "sha256": "9f733c6c78714adf267f5702128390600c555f5c32749ba00426b092a6648778"
     },
     {
       "id": "lurker",
@@ -411,6 +551,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -434,7 +594,7 @@
         "Walk"
       ],
       "style": "burrow",
-      "sha256": "eece8aa4fb7aaeda59fa6dc02f9ed6f018768253d3253cc9f5744dcfb0907934"
+      "sha256": "880b0bd0048bdbc8cf55c82dcc0a360f5d5d774294f985679fc89a81c91132e0"
     },
     {
       "id": "elite_guard",
@@ -464,6 +624,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -487,7 +667,7 @@
         "Walk"
       ],
       "style": "armoured",
-      "sha256": "6a9963a40a66d3abe5c267ae6423ef2b25700bc7f6033f3f7050379c1f7a637d"
+      "sha256": "0dff744bea6693994523314359879cff5191fb9e65d8f009204fe00f285db217"
     },
     {
       "id": "rift_hunter",
@@ -517,6 +697,26 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -540,7 +740,7 @@
         "Walk"
       ],
       "style": "corrupted",
-      "sha256": "6c8064f688da54311036ae622bc58b81bdfe60fc713ab17efeb7af1c520b1145"
+      "sha256": "6fc3ccac4f09f1b539219aa7a8dcb67f6a22b40ca2a019b5c305b30bfaffc389"
     },
     {
       "id": "boss.verdant_guardian",
@@ -570,6 +770,41 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Shockwave": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_RiftProjectile": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Enrage": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -597,7 +832,7 @@
         "Walk"
       ],
       "style": "colossus",
-      "sha256": "be301f178b3365bce23f76d6913d20230d9a030db1d2ba1a0f83df4198512eac"
+      "sha256": "0bc0355e7e3bdcb08d3ac4dba8cef326a01b328254280a0cf98a8f1d802c5af0"
     },
     {
       "id": "boss.ember_tyrant",
@@ -627,6 +862,41 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Shockwave": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_RiftProjectile": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Enrage": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -654,7 +924,7 @@
         "Walk"
       ],
       "style": "infernal",
-      "sha256": "7fa85e56479d43cbc13c62049ad8f3c6838ff07e0bedfbfa145bcd0795767c8d"
+      "sha256": "1c73932310b3826eb99bee9481486dafd7a7c8931446cf16be8a323a183c148c"
     },
     {
       "id": "boss.frost_warden",
@@ -684,6 +954,41 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Shockwave": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_RiftProjectile": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Enrage": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -711,7 +1016,7 @@
         "Walk"
       ],
       "style": "glacial",
-      "sha256": "725b0f65a8e39c8f68f9894ac78ab3bfb0b230c7e61833d0b4b7ea3054a70f43"
+      "sha256": "23c76858c306b29e74044114da49f823cdfddde66a7b07666d56ee97c22e071b"
     },
     {
       "id": "boss.mire_oracle",
@@ -741,6 +1046,41 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Shockwave": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_RiftProjectile": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Enrage": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -768,7 +1108,7 @@
         "Walk"
       ],
       "style": "oracle",
-      "sha256": "6f84a3cdd31ce02faa42813fb2250416e34496f1bf28e975fd9bec2e64d43f5d"
+      "sha256": "22d555b686999e3e6f7c39f23dab397550ec0b379475827ec12f53763428a27e"
     },
     {
       "id": "boss.rift_sovereign",
@@ -798,6 +1138,41 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Shockwave": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_RiftProjectile": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Boss_Enrage": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Attack_Heavy",
         "Attack_Light",
@@ -825,7 +1200,7 @@
         "Walk"
       ],
       "style": "sovereign",
-      "sha256": "50b392e4315de9737ba1c4c0d76c28917e2bda1f4b7a6df015bc525fbb73d4c2"
+      "sha256": "d72d6bd9676f660e955023bca311ea9cc824b40b3c8beab65dc8e7c18871efc2"
     },
     {
       "id": "npc.mira",
@@ -855,6 +1230,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -870,7 +1270,7 @@
         "Work"
       ],
       "style": "keeper",
-      "sha256": "ab7d855c8c25421ff1ad0ca16480a175f17aaf175aba8974b43734834b0b9daa"
+      "sha256": "a845b4e7ae6e41ccb5cf7993feaceb926a8f8a7b12772640983dcdd8021fa535"
     },
     {
       "id": "npc.rami",
@@ -900,6 +1300,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -915,7 +1340,7 @@
         "Work"
       ],
       "style": "hunter",
-      "sha256": "8465e5be5c26ad0553b754cfe19bc99016c2ccae742bdc41020044228310e41c"
+      "sha256": "1d5a437d7e39f3b0ba2749a7947ffc5548e0890a1f814a9467e1a4c9274dba36"
     },
     {
       "id": "npc.sahar",
@@ -945,6 +1370,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -960,7 +1410,7 @@
         "Work"
       ],
       "style": "scholar",
-      "sha256": "f13b3c15f47097540ff434851680bca91b07f358620afe21b4754dffd588b1b9"
+      "sha256": "c296b786e699e62a783de7778b89cb372119a6bd988fedc9364e93999abf6bf2"
     },
     {
       "id": "npc.nabil",
@@ -990,6 +1440,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1005,7 +1480,7 @@
         "Work"
       ],
       "style": "cartographer",
-      "sha256": "6aa456d2c9c5eba1d5940c72e67aa2b624d6c6fb57e28e5139ac13903438940b"
+      "sha256": "a20d7f89bdad4c55a83618d9c6986724b5ae1f2f30491036417aedbc25280394"
     },
     {
       "id": "npc.ember.marek",
@@ -1035,6 +1510,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1050,7 +1550,7 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "2348dd06ce113e8a7e33ded2c8ad5881b7a24b5d23bdb5cf1773b03597126eb3"
+      "sha256": "afd89c6002fc4d3d11d13ea959c4f68b47fdbf7d8281c73d447ca13891f72d6d"
     },
     {
       "id": "npc.frost.eira",
@@ -1080,6 +1580,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1095,7 +1620,7 @@
         "Work"
       ],
       "style": "watcher",
-      "sha256": "d79198923e474c881871c04eab5828f27b13ddc5956cf17d85b0ad64ccf60435"
+      "sha256": "30b6616887141c49dbabeca962bab75ca8646e371c62c8eb8a8a7f5b4fe5e831"
     },
     {
       "id": "npc.mire.salim",
@@ -1125,6 +1650,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1140,7 +1690,7 @@
         "Work"
       ],
       "style": "ferryman",
-      "sha256": "28066e19c38fe5e306d489a994aa8d424dbdc46e3f81633cc4051472f1e49d89"
+      "sha256": "6e99aae09cfbb97de76c1b7b873a56cd2b3a412407a2dfefffd9d03bc96cec28"
     },
     {
       "id": "npc.citadel.veyra",
@@ -1170,6 +1720,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1185,7 +1760,7 @@
         "Work"
       ],
       "style": "keeper",
-      "sha256": "dce51f661c8577474a2d1bb34654caef1f47cd226ac876377b3bc7c802341199"
+      "sha256": "2c95bc9e2e0a04f5df8a87c7be9af72eb1042c254b401acdeb922c62d0c653ba"
     },
     {
       "id": "npc.verdant.alen",
@@ -1215,6 +1790,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1230,7 +1830,7 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "73703e6221f249bcc5ca49ea99ade7a20437c523d3732d9a5c406021881150de"
+      "sha256": "514d06361836deda7778183d54afbc99b6ddb6ef7a1877a3bdd2e84e8b3a3c92"
     },
     {
       "id": "npc.ember.baran",
@@ -1260,6 +1860,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1275,7 +1900,7 @@
         "Work"
       ],
       "style": "potter",
-      "sha256": "15f4dbca3cc06f7770a23c26f10ce003ea48bdb47c9c57341f5977cb70953d6c"
+      "sha256": "3c7d8008b95b9c61302a8ff17bb1227b57c26051033929f22e3956f59db58108"
     },
     {
       "id": "npc.frost.helia",
@@ -1305,6 +1930,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1320,7 +1970,7 @@
         "Work"
       ],
       "style": "weaver",
-      "sha256": "4461a83eec522cdf5fc2e72984ad67792f0257c0b43b5493f40e595e3dde07a4"
+      "sha256": "3f78b644c514f0111d44804519f123ca908772886187bd5b12ad8246f5881cb9"
     },
     {
       "id": "npc.mire.sada",
@@ -1350,6 +2000,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1365,7 +2040,7 @@
         "Work"
       ],
       "style": "lantern",
-      "sha256": "3c196747edc5616a5a6ff466c8be563491e63d66e931602ecd70447dfcd8909f"
+      "sha256": "0502b99d6f56b7d654f77a857bc2a778c7f70d5a1ff363e961702c93f357fadb"
     },
     {
       "id": "npc.citadel.orin",
@@ -1395,6 +2070,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1410,7 +2110,7 @@
         "Work"
       ],
       "style": "scribe",
-      "sha256": "0435888fdecf3cdef1aad3b7953f43cd9f166c4d573427f81fb59e86817c6ee3"
+      "sha256": "e29598cdc9eaad8f82b533fdb90ddf9123a3088e8c92a486922f7500c83b33de"
     },
     {
       "id": "merchant.verdant.lina",
@@ -1440,6 +2140,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1458,7 +2183,7 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "0712f4c523eb52b3b905ed8d0e85847030585091cb303e3cd9cd331117213af6"
+      "sha256": "2e171e19515b94a6546154d4e3081ec8e2c9e1021bb62838c08ff198c1075b28"
     },
     {
       "id": "merchant.ember.tarek",
@@ -1488,6 +2213,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1506,7 +2256,7 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "61ce710a0e1ac1dd79c39c7035ecc61c522b9a4d0bfae6192bbe6bcf6e7ff9a0"
+      "sha256": "c953641bb8a5d9ed8c0dc15291dd20f6952c2407ff1f8f1f9b70199b1a463c87"
     },
     {
       "id": "merchant.frost.edda",
@@ -1536,6 +2286,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1554,7 +2329,7 @@
         "Work"
       ],
       "style": "trader",
-      "sha256": "a75321991d6c54956bcc26aeebfeeb2a1a13f11e2b64850149b5ca10d0b2ed9b"
+      "sha256": "12e9a583b31c456ce8653f1f2a714e0e9828166464d7b77556b2c8e46b415900"
     },
     {
       "id": "merchant.mire.nour",
@@ -1584,6 +2359,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1602,7 +2402,7 @@
         "Work"
       ],
       "style": "herbalist",
-      "sha256": "3c33fd8dbc2cd861e23d52d74c1411b43add8bbf8412ad7f47004e85a61b988e"
+      "sha256": "2ce9b8e7532ab87e964e2bffd6dfade5984663f23a0c7e5513a077dca64873ae"
     },
     {
       "id": "merchant.citadel.khal",
@@ -1632,6 +2432,31 @@
         "Eyelid_R",
         "Jaw"
       ],
+      "facial_animation_channels": {
+        "Facial_Blink": [
+          "Eyelid_L",
+          "Eyelid_R"
+        ],
+        "Facial_Anger": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Concerned": [
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Facial_Surprise": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ],
+        "Talk": [
+          "Jaw",
+          "Brow_L",
+          "Brow_R"
+        ]
+      },
       "clips": [
         "Defeat",
         "Facial_Anger",
@@ -1650,12 +2475,12 @@
         "Work"
       ],
       "style": "blacksmith",
-      "sha256": "0b2df5b583f3001ba62d3ba658b41cab2d8592106ec7c46b8b2adee32f33f42a"
+      "sha256": "db942745603621055a3fcf8451853528968d1ec9a34d57d6d7a90045a49531a0"
     }
   ],
   "source_blend": {
     "path": "godot/art/source/EOTR_Actor_Expansion_Godot_Source.blend",
-    "size_bytes": 14993107,
-    "sha256": "e407d3dc025de8bd49e2afddb68dfdc719e6bdd5114186e846411695ff4cbf40"
+    "size_bytes": 15001080,
+    "sha256": "2d10d3d4b446c1000be3549237097a8e6f43396b1c684c2883291c69c7e8ebe2"
   }
 }
