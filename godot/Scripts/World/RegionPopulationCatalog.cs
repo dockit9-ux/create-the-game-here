@@ -92,6 +92,10 @@ public static class RegionPopulationCatalog
             ]
         };
 
+    // Several named residents and service NPCs now live inside the additive,
+    // Blender-authored walk-in buildings. Their positions use Godot (X, Y-up, Z),
+    // matching Blender (X, Z-up, -source-Y). The others remain outside to keep
+    // plazas, routes and village life populated.
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<NpcSpawnSpec>> NpcSpawns =
         new Dictionary<string, IReadOnlyList<NpcSpawnSpec>>(StringComparer.Ordinal)
         {
@@ -105,13 +109,13 @@ public static class RegionPopulationCatalog
             ],
             ["ember_scar"] =
             [
-                new("npc.ember.marek", new(-3.5f, .55f, 2.8f)),
+                new("npc.ember.marek", new(38f, 2.2f, -34f)),
                 new("npc.ember.baran", new(4.8f, .55f, 4.6f))
             ],
             ["frostveil"] =
             [
-                new("npc.frost.eira", new(-3.5f, .45f, 3.0f)),
-                new("npc.frost.helia", new(4.5f, .45f, 4.6f))
+                new("npc.frost.eira", new(-39f, 2.2f, -36f)),
+                new("npc.frost.helia", new(27.2f, 2.2f, 36f))
             ],
             ["drowned_mire"] =
             [
@@ -120,11 +124,13 @@ public static class RegionPopulationCatalog
             ],
             ["hollow_citadel"] =
             [
-                new("npc.citadel.veyra", new(-3.5f, .6f, 4.0f)),
-                new("npc.citadel.orin", new(4.5f, .6f, 5.0f))
+                new("npc.citadel.veyra", new(39f, 2.4f, -36f)),
+                new("npc.citadel.orin", new(-40f, 2.2f, 36f))
             ]
         };
 
+    // Regional merchants are staged inside their matching walk-in service
+    // buildings; their original rig, shop service and interaction radius remain.
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<ShopkeeperSpawnSpec>> ShopkeeperSpawns =
         new Dictionary<string, IReadOnlyList<ShopkeeperSpawnSpec>>(StringComparer.Ordinal)
         {
@@ -134,11 +140,11 @@ public static class RegionPopulationCatalog
             ],
             ["ember_scar"] =
             [
-                new("merchant.ember.tarek", "blacksmith", "طارق حدّاد الرماد", "Tarek, Ashfall Blacksmith", new(1.1f, .45f, -.4f))
+                new("merchant.ember.tarek", "blacksmith", "طارق حدّاد الرماد", "Tarek, Ashfall Blacksmith", new(38f, 2.2f, -34f))
             ],
             ["frostveil"] =
             [
-                new("merchant.frost.edda", "trader", "إدّا تاجرة الصقيع", "Edda, Frostholm Trader", new(1.1f, .45f, -.4f))
+                new("merchant.frost.edda", "trader", "إدّا تاجرة الصقيع", "Edda, Frostholm Trader", new(27.2f, 2.2f, 36f))
             ],
             ["drowned_mire"] =
             [
@@ -146,7 +152,7 @@ public static class RegionPopulationCatalog
             ],
             ["hollow_citadel"] =
             [
-                new("merchant.citadel.khal", "blacksmith", "خال حدّاد الحراسة", "Khal, Last Vigil Blacksmith", new(1.1f, .45f, -.4f))
+                new("merchant.citadel.khal", "blacksmith", "خال حدّاد الحراسة", "Khal, Last Vigil Blacksmith", new(-40f, 2.2f, 36f))
             ]
         };
 
