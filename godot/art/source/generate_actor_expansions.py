@@ -284,8 +284,24 @@ def create_actor_actions(rig, family, flying=False):
 
     if family == "boss":
         art.add_action(rig, "Boss_Sweep", [(1,{"Chest":(-18,-20,0),"RightUpperArm":(24,0,48)}),(10,{"Chest":(22,26,0),"RightUpperArm":(-35,0,-88),"LeftUpperArm":(-24,0,36)}),(18,neutral)])
-        art.add_action(rig, "Boss_Shockwave", [(1,{"Hips":(-14,0,0),"Chest":(-20,0,0),"LeftUpperArm":(-42,0,-35),"RightUpperArm":(-42,0,35)}),(10,{"Hips":(20,0,0),"Chest":(28,0,0),"LeftUpperArm":(26,0,-72),"RightUpperArm":(26,0,72)}),(18,neutral)])
-        art.add_action(rig, "Boss_RiftProjectile", [(1,{"Chest":(-12,0,0),"LeftUpperArm":(-30,0,-45),"RightUpperArm":(-30,0,45)}),(10,{"Chest":(8,0,0),"LeftUpperArm":(-65,0,-15),"RightUpperArm":(-65,0,15)}),(18,neutral)])
+        # Phase-transition performance combines the full-body attack with a readable
+        # angry facial beat so the boss face is animated during the actual gameplay event.
+        art.add_action(rig, "Boss_Shockwave", [
+            (1, {"Hips":(-14,0,0),"Chest":(-20,0,0),
+                 "LeftUpperArm":(-42,0,-35),"RightUpperArm":(-42,0,35),
+                 "Jaw":(0,0,0),"Brow_L":(0,0,0),"Brow_R":(0,0,0)}),
+            (10, {"Hips":(20,0,0),"Chest":(28,0,0),
+                  "LeftUpperArm":(26,0,-72),"RightUpperArm":(26,0,72),
+                  "Jaw":(15,0,0),"Brow_L":(0,0,16),"Brow_R":(0,0,-16)}),
+            (18, neutral)])
+        art.add_action(rig, "Boss_RiftProjectile", [
+            (1, {"Chest":(-12,0,0),"LeftUpperArm":(-30,0,-45),
+                 "RightUpperArm":(-30,0,45),
+                 "Jaw":(0,0,0),"Brow_L":(0,0,0),"Brow_R":(0,0,0)}),
+            (10, {"Chest":(8,0,0),"LeftUpperArm":(-65,0,-15),
+                  "RightUpperArm":(-65,0,15),
+                  "Jaw":(12,0,0),"Brow_L":(0,0,12),"Brow_R":(0,0,-12)}),
+            (18, neutral)])
         art.add_action(rig, "Boss_Enrage", [
             (1, {"Chest":(-5,0,0),"Jaw":(0,0,0),"Brow_L":(0,0,0),"Brow_R":(0,0,0)}),
             (8, {"Chest":(12,0,0),"Jaw":(15,0,0),"Brow_L":(0,0,16),"Brow_R":(0,0,-16)}),
@@ -548,6 +564,18 @@ def export_actor(actor_id, display, family, palette, style, output_dir, seed, re
         "deforming_bones":sum(1 for bone in rig.data.bones if bone.use_deform),
         "facial_bones":weighted_facial_bones,
         "weighted_facial_bones":weighted_facial_bones,
+        "facial_animation_channels": {
+            "Facial_Blink": ["Eyelid_L", "Eyelid_R"],
+            "Facial_Anger": ["Jaw", "Brow_L", "Brow_R"],
+            "Facial_Concerned": ["Brow_L", "Brow_R"],
+            "Facial_Surprise": ["Jaw", "Brow_L", "Brow_R"],
+            **({"Talk": ["Jaw", "Brow_L", "Brow_R"]} if family in ("npc", "merchant") else {}),
+            **({
+                "Boss_Shockwave": ["Jaw", "Brow_L", "Brow_R"],
+                "Boss_RiftProjectile": ["Jaw", "Brow_L", "Brow_R"],
+                "Boss_Enrage": ["Jaw", "Brow_L", "Brow_R"]
+            } if family == "boss" else {})
+        },
         "clips":clips,"style":style,"sha256":sha256(path)
     }
     if record["vertices"]<700 or record["triangles"]<1000 or record["bones"]<20:
