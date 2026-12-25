@@ -153,7 +153,11 @@ public static class RegionSceneCatalog
         bool baseAssetsPresent = required.All(name =>
             ResourceLoader.Exists(definition.SourceFolder + name)) &&
             ResourceLoader.Exists(definition.ArtScenePath, "PackedScene");
-        return baseAssetsPresent &&
+        bool willowhavenHallPresent = definition.Id != "verdant_reach" ||
+            ResourceLoader.Exists(
+                "res://art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx",
+                "PackedScene");
+        return baseAssetsPresent && willowhavenHallPresent &&
             (definition.Id == "verdant_reach" || HasSpatialChunks(definition.Id));
     }
 }

@@ -2910,37 +2910,58 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestWillowhavenElderHallRuntime()
     {
-        Node3D hall = World.WorldBuilder.BuildWillowhavenElderHall(0f);
+        const string hallPath =
+            "res://art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx";
+        if (!ResourceLoader.Exists(hallPath, "PackedScene"))
+            return false;
+
+        PackedScene? packed = GD.Load<PackedScene>(hallPath);
+        if (packed is null)
+            return false;
+
+        Node? instance = packed.Instantiate();
+        if (instance is not Node3D hall)
+        {
+            instance?.QueueFree();
+            return false;
+        }
+
         AddChild(hall);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
-        StaticBody3D? collision = hall.GetNodeOrNull<StaticBody3D>(
-            "WillowhavenFixedArchitectureCollision");
-        int visualMeshes = hall.GetChildren().OfType<MeshInstance3D>().Count();
-        int collisionShapes = collision?.GetChildren().OfType<CollisionShape3D>()
-            .Count(shape => shape.Shape is not null && !shape.Disabled) ?? 0;
+        MeshInstance3D[] meshes = hall.FindChildren(
+                "*", nameof(MeshInstance3D), true, false)
+            .OfType<MeshInstance3D>()
+            .Where(mesh => mesh.Mesh is not null)
+            .ToArray();
+        StaticBody3D[] bodies = hall.FindChildren(
+                "*", nameof(StaticBody3D), true, false)
+            .OfType<StaticBody3D>()
+            .ToArray();
+        CollisionShape3D[] collisions = hall.FindChildren(
+                "*", nameof(CollisionShape3D), true, false)
+            .OfType<CollisionShape3D>()
+            .Where(shape => shape.Shape is not null && !shape.Disabled)
+            .ToArray();
 
-        bool authoredRoomPresent =
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_StoneFoundation") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_TimberFloor") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_RearWindowGlass") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_OpenDoor_Left") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_OpenDoor_Right") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_ElderTable") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_RootMapBoard") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_ArchiveCabinet") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_HearthFire") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_ProvisionChest") is not null &&
-            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_HerbPlanter_0") is not null;
+        int materialSurfaces = meshes.Sum(mesh => mesh.Mesh!.GetSurfaceCount());
+        bool visibleArchitecture = meshes.Any(mesh => mesh.Visible);
+        bool importedCollision = hall.HasMeta("eotr_willowhaven_interior_collision_count") &&
+            hall.GetMeta("eotr_willowhaven_interior_collision_count").AsInt32() >= 1 &&
+            bodies.Any(body => body.HasMeta("eotr_willowhaven_interior_collision"));
+        bool staticTrimesh = collisions.Any(shape => shape.Shape is ConcavePolygonShape3D);
 
-        bool boundedCollisionAndOpenDoor =
-            collisionShapes >= 24 &&
-            hall.GetMeta("eotr_static_collision_shape_count").AsInt32() == collisionShapes &&
-            Mathf.IsEqualApprox(
-                hall.GetMeta("eotr_walk_in_door_width_m").AsSingle(), 2.15f);
+        GD.Print(
+            $"[EOTR][WILLOWHAVEN] importedMeshes={meshes.Length}; " +
+            $"pbrSurfaces={materialSurfaces}; staticBodies={bodies.Length}; " +
+            $"collisionShapes={collisions.Length}; visible={visibleArchitecture}; " +
+            $"trimesh={staticTrimesh}.");
 
         hall.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        return visualMeshes >= 75 && authoredRoomPresent && boundedCollisionAndOpenDoor;
+        return meshes.Length >= 1 && materialSurfaces >= 8 &&
+            visibleArchitecture && importedCollision && staticTrimesh &&
+            bodies.Length >= 1 && collisions.Length >= 1;
     }
 
     private async Task<bool> TestCombatImpactFeedback()

@@ -9,6 +9,7 @@ on:
     paths:
       - "Tools/Blender/generate_region_expansions.py"
       - "Tools/Blender/generate_aaa_region_expansions.py"
+      - "godot/art/source/generate_willowhaven_elder_hall.py"
       - ".github/workflows/blender-region-expansion.yml"
   workflow_dispatch:
 
@@ -148,6 +149,18 @@ jobs:
             --output-dir Assets/EchoesOfTheRift/Art/Generated/RegionsAAA \
             --source-dir Tools/Blender/Generated/Source
 
+      - name: Generate Willowhaven Elder Hall from the additive Blender source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile godot/art/source/generate_willowhaven_elder_hall.py
+          "$BLENDER_BIN" --background \
+            Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
+            --python-exit-code 1 \
+            --python godot/art/source/generate_willowhaven_elder_hall.py
+          test -s godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx
+          test -s godot/art/source/EOTR_WillowhavenElderHall_Manifest.json
+
       - name: Validate all 80 additive FBX assets, regions and hashes
         shell: bash
         run: |
@@ -211,6 +224,39 @@ jobs:
           print("Validated 80 additive FBX exports: 64 streamed LOD0 chunks, 12 HLOD meshes and 4 terrain+architecture colliders; original Blender sources remain immutable.")
           PY
 
+      - name: Verify Willowhaven hall geometry, materials and immutable Blender source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path(
+              "godot/art/source/EOTR_WillowhavenElderHall_Manifest.json"
+          ).read_text(encoding="utf-8"))
+          output = Path(manifest["path"])
+          source = Path(manifest["source_blend"])
+          assert output.is_file() and output.stat().st_size > 4096
+          assert hashlib.sha256(output.read_bytes()).hexdigest() == manifest["sha256"]
+          assert source.is_file()
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == manifest["source_blend_sha256"]
+          assert manifest["source_blend_modified"] is False
+          assert manifest["region"] == "verdant_reach"
+          assert manifest["component_count_before_join"] >= 100
+          assert manifest["vertices"] >= 1800 and manifest["triangles"] >= 1200
+          assert manifest["material_count"] >= 8
+          assert manifest["door_clear_width_m"] == 2.15
+          assert manifest["collision_policy"].startswith("visible FBX geometry retained")
+          print(
+              "Validated Willowhaven FBX: "
+              f"{manifest['component_count_before_join']} authored components, "
+              f"{manifest['vertices']} vertices, {manifest['triangles']} triangles, "
+              f"{manifest['material_count']} PBR materials; source hash unchanged."
+          )
+          PY
+
       - name: Recheck immutable original Blender and FBX hashes
         shell: bash
         run: |
@@ -272,13 +318,15 @@ jobs:
             Assets/EchoesOfTheRift/Art/Generated/RegionsAAA \
             Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
             godot/art/regions_aaa
+            godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx \
+            godot/art/source/EOTR_WillowhavenElderHall_Manifest.json
 
           if git diff --cached --quiet; then
             echo "All additive regional exports are already current."
             exit 0
           fi
 
-          git commit -m "art: add four additive Android region environment kits"
+          git commit -m "art: add four Android region kits and Willowhaven elder hall FBX"
           git fetch origin "$GITHUB_REF_NAME"
           git rebase "origin/$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"

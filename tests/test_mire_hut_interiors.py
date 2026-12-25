@@ -164,11 +164,11 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("collisionShapes >= 24", runner)
         self.assertIn("willowhaven_elder_hall_builds_walk_in_architecture_furnished_rooms_and_static_collision", runner)
 
-    def test_willowhaven_has_a_walk_in_elder_hall_with_furnished_interior_and_live_population(self):
+    def test_willowhaven_has_a_blender_authored_walk_in_hall_with_furnished_interior_and_live_population(self):
         world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        generator = read("godot/art/source/generate_willowhaven_elder_hall.py")
         catalogue = read("godot/Scripts/Core/GameCatalog.cs")
         population = read("godot/Scripts/World/RegionPopulationCatalog.cs")
-        self.assertIn("BuildWillowhavenElderHall(float groundHeight)", world_builder)
         for token in (
             "Willowhaven_StoneFoundation",
             "Willowhaven_TimberFloor",
@@ -184,14 +184,49 @@ class MireHutInteriorSourceTests(unittest.TestCase):
             "Willowhaven_HerbPlanter_",
             "Willowhaven_ApproachStone_",
         ):
-            self.assertIn(token, world_builder)
+            self.assertIn(token, generator)
+        self.assertIn("EOTR_VerdantReach_WillowhavenElderHall.fbx", generator)
+        self.assertIn("EOTR_AAA_Region_Expansion_Source.blend", generator)
+        self.assertIn("TryAttachWillowhavenElderHall", world_builder)
+        self.assertIn("GD.Load<PackedScene>(WillowhavenInteriorScenePath)", world_builder)
+        self.assertNotIn("BuildWillowhavenElderHall", world_builder)
         self.assertIn('new("verdant_reach", "EOTR_WillowhavenElderHall"', world_builder)
         self.assertIn('loc.verdant.willowhaven","verdant_reach"', catalogue)
         self.assertIn('new(0,.45f,-3.35f)', catalogue)
         for npc in ("npc.mira", "npc.rami", "npc.sahar", "npc.nabil", "npc.verdant.alen"):
             self.assertIn(npc, population)
         self.assertIn('new("npc.mira", new(0f, .35f, -3.0f))', population)
-        self.assertIn('new("npc.sahar", new(-2.6f, .35f, -8.5f))', population)
+        self.assertIn('new("npc.sahar", new(-5.6f, .35f, -11.2f))', population)
+        self.assertIn('new("npc.nabil", new(5.6f, .35f, -11.2f))', population)
+
+    def test_willowhaven_fbx_import_keeps_visible_art_and_builds_a_trimesh_collider(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        post_import = read("godot/addons/eotr_art_pipeline/EotrScenePostImportPlugin.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        workflow = read(".github/workflows/blender-region-expansion.yml")
+        self.assertIn('return "willowhaven_interior";', post_import)
+        self.assertIn("ApplyWillowhavenInteriorCollisionProfile(scene)", post_import)
+        self.assertIn("mesh.Mesh.CreateTrimeshShape()", post_import)
+        self.assertIn("eotr_willowhaven_interior_collision_count", post_import)
+        self.assertIn("WillowhavenInteriorScenePath", world_builder)
+        self.assertIn("collisionShapes < 1", world_builder)
+        self.assertIn("visibleArchitecture", runner)
+        self.assertIn("eotr_willowhaven_interior_collision_count", runner)
+        self.assertIn("ConcavePolygonShape3D", runner)
+        self.assertIn("generate_willowhaven_elder_hall.py", workflow)
+        self.assertIn("EOTR_VerdantReach_WillowhavenElderHall.fbx", workflow)
+
+    def test_willowhaven_hall_has_a_runtime_imported_mesh_collision_acceptance_check(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("TryAttachWillowhavenElderHall", world_builder)
+        self.assertIn('ResourceLoader.Exists(WillowhavenInteriorScenePath, "PackedScene")', world_builder)
+        self.assertIn("surfaces < 8", world_builder)
+        self.assertIn("collisionShapes < 1", world_builder)
+        self.assertIn("TestWillowhavenElderHallRuntime()", runner)
+        self.assertIn("materialSurfaces >= 8", runner)
+        self.assertIn("staticTrimesh", runner)
+        self.assertIn("bodies.Length >= 1", runner)
 
     def test_new_mine_observatory_and_throne_hall_receive_audio_light_and_reflection_profiles(self):
         world_builder = read("godot/Scripts/World/WorldBuilder.cs")

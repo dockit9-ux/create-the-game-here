@@ -13,6 +13,8 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
     private const string HeroPrefix = "res://art/characters/EOTR_Hero_";
     private const string EnvironmentPrefix = "res://art/verdant_reach/EOTR_VerdantReach_Environment_";
     private const string TerrainCollisionPath = "res://art/verdant_reach/EOTR_VerdantReach_TerrainCollision.fbx";
+    private const string WillowhavenInteriorPath =
+        "res://art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx";
     private const string RegionPrefix = "res://art/regions_aaa/";
 
     private static readonly string[] RequiredBoneNames =
@@ -82,6 +84,12 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
                 validateBiomeCoverage: profile != "region_chunk_lod0",
                 textureResolution: textureResolution);
         }
+        else if (profile == "willowhaven_interior")
+        {
+            ApplyOriginalEnvironmentShaders(
+                scene, validateBiomeCoverage: false, textureResolution: 512);
+            ApplyWillowhavenInteriorCollisionProfile(scene);
+        }
         else if (profile.StartsWith("actor_", StringComparison.Ordinal))
         {
             ApplyOriginalCharacterMaterials(scene);
@@ -93,6 +101,9 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
     private static string ResolveProfile(string sourcePath)
     {
+        if (string.Equals(sourcePath, WillowhavenInteriorPath, StringComparison.Ordinal))
+            return "willowhaven_interior";
+
         if (sourcePath.StartsWith(HeroPrefix, StringComparison.Ordinal) &&
             sourcePath.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
         {
@@ -810,6 +821,57 @@ public partial class EotrScenePostImportPlugin : EditorScenePostImportPlugin
 
         root.SetMeta("eotr_lod_begin", begin);
         root.SetMeta("eotr_lod_end", end);
+    }
+
+    private static void ApplyWillowhavenInteriorCollisionProfile(Node root)
+    {
+        int generated = 0;
+        foreach (MeshInstance3D mesh in Descendants<MeshInstance3D>(root).ToArray())
+        {
+            if (mesh.Mesh is null ||
+                !mesh.Name.ToString().Contains(
+                    "WillowhavenElderHall_Geometry", StringComparison.Ordinal))
+                continue;
+
+            ConcavePolygonShape3D? trimesh = mesh.Mesh.CreateTrimeshShape();
+            if (trimesh is null)
+                continue;
+
+            if (mesh.Owner is null)
+                mesh.Owner = root;
+
+            var body = new StaticBody3D
+            {
+                Name = "WillowhavenInteriorStaticCollision",
+                CollisionLayer = 1,
+                CollisionMask = 1
+            };
+            body.SetMeta("eotr_willowhaven_interior_collision", true);
+            body.AddToGroup("world_interior_collision");
+
+            var shape = new CollisionShape3D
+            {
+                Name = "WillowhavenImportedArchitectureTrimesh",
+                Shape = trimesh
+            };
+
+            // The Blender FBX mesh remains visible. Only physics is derived here.
+            mesh.AddChild(body);
+            body.Owner = root;
+            body.AddChild(shape);
+            shape.Owner = root;
+            mesh.SetMeta("eotr_willowhaven_collision_source", true);
+            generated++;
+        }
+
+        root.SetMeta("eotr_willowhaven_interior_collision_count", generated);
+        root.SetMeta("eotr_willowhaven_interior_collision_present", generated == 1);
+        if (generated != 1)
+            GD.PushError(
+                $"Willowhaven FBX must contain exactly one joined hall geometry mesh; colliders created={generated}.");
+        else
+            GD.Print(
+                "[EOTR][IMPORT] Willowhaven Elder Hall retained its visible Blender FBX and received one static trimesh collider.");
     }
 
     private static void ApplyTerrainCollisionProfile(Node root)

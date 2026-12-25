@@ -181,6 +181,7 @@ def main() -> None:
         "generate_eotr_assets.py",
         "generate_region_expansions.py",
         "generate_actor_expansions.py",
+        "generate_willowhaven_elder_hall.py",
     }
     for filename in adapted_tools:
         godot_tool = ROOT / "art/source" / filename
@@ -213,6 +214,15 @@ def main() -> None:
     require("CreateTemporaryFloorCollision" not in world_builder, "no fallback world collision")
     require("new BoxMesh" not in world_builder and "new SphereMesh" not in world_builder,
             "world does not generate substitute environment art")
+    require(
+        "GD.Load<PackedScene>(WillowhavenInteriorScenePath)" in world_builder and
+        "TryAttachWillowhavenElderHall" in world_builder,
+        "Willowhaven is loaded from a dedicated Blender-authored FBX scene",
+    )
+    require(
+        (ROOT / "art/source/generate_willowhaven_elder_hall.py").is_file(),
+        "Willowhaven Blender FBX authoring source is preserved",
+    )
 
     print("GODOT_CSHARP_PROJECT_VALIDATION=PASSED")
 
