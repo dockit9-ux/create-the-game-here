@@ -21,6 +21,25 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         float X, float SourceY, float FloorOffset,
         float Width, float Depth, float Height, string Name);
 
+    private readonly record struct RegionalInteriorProfile(
+        string RegionId, string Name, float X, float SourceY, float FloorOffset,
+        float Width, float Depth, float Height, float ReverbWet,
+        float ReverbUniformity, Color LightColor, float LightEnergy, float LightRange);
+
+    // These bounds match the walk-in Blender interior kits in the additive region
+    // source. The dimensions deliberately stop short of the door and window trim.
+    private static readonly RegionalInteriorProfile[] RegionalInteriorProfiles =
+    [
+        new("ember_scar", "EOTR_AshwatchInterior", 38f, 34f, .73f,
+            7f, 5.9f, 4.55f, .34f, .76f, new Color(1f, .43f, .19f), 1.35f, 9f),
+        new("frostveil", "EOTR_WindwardMonasteryInterior", -39f, 36f, .595f,
+            8.7f, 7f, 5.25f, .28f, .72f, new Color(.48f, .76f, 1f), 1.10f, 10f),
+        new("hollow_citadel", "EOTR_OuterOssuaryInterior", 39f, 36f, .575f,
+            10.8f, 8.5f, 4.5f, .48f, .84f, new Color(.54f, .34f, 1f), 1.25f, 12f),
+        new("hollow_citadel", "EOTR_OuterWatchInterior", -40f, -36f, .725f,
+            5.7f, 4.8f, 4f, .38f, .78f, new Color(.46f, .34f, .88f), .95f, 7f)
+    ];
+
     private static readonly MireHutProfile[] DrownedMireHutProfiles =
     [
         new(-10f, 9f, .825f, 3.2f, 2.6f, 1.925f, "EOTR_MireHutInteriorReverb_00"),
@@ -45,6 +64,22 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
 
     public bool EnvironmentReady { get; private set; }
     public int MobileReflectionProbeCount => GetChildren().OfType<ReflectionProbe>().Count();
+    public int InteriorReflectionProbeCount => GetChildren().OfType<ReflectionProbe>()
+        .Count(probe => probe.IsInGroup("regional_interior_reflection_probe"));
+    public int InteriorLightingCount => GetChildren().OfType<OmniLight3D>()
+        .Count(light => light.IsInGroup("world_interior_light"));
+    public int InteriorAcousticZoneCount => GetChildren().OfType<Area3D>()
+        .Count(zone => zone.IsInGroup("world_interior_reverb"));
+
+    public static int GetRegionalInteriorProfileCount(string regionId)
+    {
+        string normalized = GameCatalog.NormalizeRegionId(regionId);
+        return normalized switch
+        {
+            "drowned_mire" => DrownedMireHutProfiles.Length,
+            _ => RegionalInteriorProfiles.Count(profile => profile.RegionId == normalized)
+        };
+    }
     public int DrownedMireOcclusionQuadCount { get; private set; }
     public string EnvironmentLoadFailure { get; private set; } = "";
     public string ActiveRegionId => _region?.Id ?? "";
@@ -148,6 +183,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         _originalArtRoot = artRoot;
         CreateDrownedMireInteriorAcoustics();
         CreateDrownedMireInteriorOcclusion();
+        CreateRegionalInteriorPresentation();
 
         // The active NavigationRegion3D becomes the parent of the original
         // imported art root so its baker can parse only the region's static
@@ -394,6 +430,145 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         }
 
         GD.Print($"[EOTR][AUDIO] {_region.Id}: {DrownedMireHutProfiles.Length} authored hut interior reverb volumes registered.");
+    }
+
+
+    /// <summary>
+    /// Gives authored interiors a local acoustic response, a bounded mobile light
+    /// source and one static reflection capture. The warm/cold lantern meshes are
+    /// authored in Blender; these lights are the real-time Android fill while baked
+    /// LightmapGI data is prepared and visually accepted separately.
+    /// </summary>
+    private void CreateRegionalInteriorPresentation()
+    {
+        if (_region.Id == "drowned_mire")
+        {
+            // Three lights cover the two stilt-village clusters and Reedwater Landing
+            // without paying for ten simultaneously visible point lights.
+            int[] lightHuts = [2, 5, 7];
+            foreach (int index in lightHuts)
+            {
+                MireHutProfile hut = DrownedMireHutProfiles[index];
+                float floor = DrownedMireTerrainHeight(hut.X, hut.SourceY) + hut.FloorOffset;
+                Vector3 center = new(hut.X, floor + hut.Height - .73f, -hut.SourceY + .08f);
+                CreateInteriorLight(
+                    "MireLanternFill_" + index, center,
+                    new Color(.48f, .88f, .62f), 1.0f, 6.2f);
+            }
+
+            CreateInteriorReflectionProbe(
+                "MireVillageInteriorReflection", new Vector3(-5f, 1.9f, -13f),
+                new Vector3(3.2f, 2f, 2.6f), 7f);
+            CreateInteriorReflectionProbe(
+                "ReedwaterInteriorReflection", new Vector3(39f, 2.35f, 27f),
+                new Vector3(3.7f, 2.4f, 3f), 8f);
+            GD.Print($"[EOTR][INTERIOR] {_region.Id}: " +
+                $"{InteriorLightingCount} clustered lantern fills, " +
+                $"{InteriorReflectionProbeCount} interior reflection captures.");
+            return;
+        }
+
+        foreach (RegionalInteriorProfile profile in RegionalInteriorProfiles.Where(
+                     item => item.RegionId == _region.Id))
+        {
+            float ground = ResolveInteriorGroundHeight(profile.X, profile.SourceY);
+            float floor = ground + profile.FloorOffset;
+            Vector3 center = new(
+                profile.X,
+                floor + profile.Height * .5f,
+                -profile.SourceY);
+            Vector3 volume = new(
+                profile.Width - .34f,
+                profile.Height - .22f,
+                profile.Depth - .34f);
+
+            if (AudioManager.Instance is not null &&
+                GodotObject.IsInstanceValid(AudioManager.Instance))
+            {
+                Area3D zone = AudioManager.Instance.CreateInteriorReverbZone(
+                    this, center, volume,
+                    wetAmount: profile.ReverbWet,
+                    uniformity: profile.ReverbUniformity,
+                    zoneName: profile.Name + "_Reverb");
+                zone.AddToGroup("world_interior_reverb");
+            }
+
+            // Blender's hanging lantern is positioned at floor + height - 0.73 m.
+            // A shadowless fill avoids adding shadow-map cost to every room.
+            Vector3 lightPosition = new(
+                profile.X,
+                floor + profile.Height - .73f,
+                -profile.SourceY + .08f);
+            CreateInteriorLight(
+                profile.Name + "_LanternFill", lightPosition,
+                profile.LightColor, profile.LightEnergy, profile.LightRange);
+
+            CreateInteriorReflectionProbe(
+                profile.Name + "_Reflection",
+                center,
+                new Vector3(profile.Width, profile.Height, profile.Depth),
+                Math.Max(profile.Width, profile.Depth) * 1.8f);
+        }
+
+        GD.Print($"[EOTR][INTERIOR] {_region.Id}: " +
+            $"{InteriorAcousticZoneCount} acoustic rooms, " +
+            $"{InteriorLightingCount} local mobile lights, " +
+            $"{InteriorReflectionProbeCount} local reflection captures.");
+    }
+
+    private float ResolveInteriorGroundHeight(float x, float sourceY)
+    {
+        if (GetWorld3D() is null)
+            return 0f;
+
+        var query = PhysicsRayQueryParameters3D.Create(
+            new Vector3(x, 96f, -sourceY),
+            new Vector3(x, -64f, -sourceY),
+            collisionMask: 1);
+        query.CollideWithAreas = false;
+        query.CollideWithBodies = true;
+        Godot.Collections.Dictionary hit = GetWorld3D().DirectSpaceState.IntersectRay(query);
+        return hit.TryGetValue("position", out Variant value)
+            ? value.AsVector3().Y
+            : 0f;
+    }
+
+    private void CreateInteriorLight(
+        string lightName, Vector3 position, Color color, float energy, float range)
+    {
+        var light = new OmniLight3D
+        {
+            Name = lightName,
+            Position = position,
+            LightColor = color,
+            LightEnergy = Math.Clamp(energy, .1f, 2f),
+            OmniRange = Math.Clamp(range, 3f, 14f),
+            OmniAttenuation = 1.15f,
+            ShadowEnabled = false
+        };
+        light.AddToGroup("world_interior_light");
+        AddChild(light);
+    }
+
+    private void CreateInteriorReflectionProbe(
+        string probeName, Vector3 center, Vector3 size, float maxDistance)
+    {
+        var probe = new ReflectionProbe
+        {
+            Name = probeName,
+            Position = center,
+            Size = new Vector3(
+                Math.Max(2f, size.X),
+                Math.Max(2f, size.Y),
+                Math.Max(2f, size.Z)),
+            Intensity = .82f,
+            MaxDistance = Math.Clamp(maxDistance, 6f, 24f),
+            UpdateMode = ReflectionProbe.UpdateModeEnum.Once,
+            EnableShadows = false,
+            MeshLodThreshold = 1.35f
+        };
+        probe.AddToGroup("regional_interior_reflection_probe");
+        AddChild(probe);
     }
 
 
