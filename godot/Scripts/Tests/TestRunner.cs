@@ -1053,6 +1053,13 @@ public partial class TestRunner : Node
                 spawnedBosses.All(actor => actor.HasOriginalActorVisual) &&
                 spawnedNpcs.All(actor => actor.HasOriginalActorVisual) &&
                 spawnedShopkeepers.All(actor => actor.HasOriginalActorVisual);
+            bool everyActorHasImportedFacialControlsAndExpressions =
+                spawnedEnemies.All(actor => actor.HasFacialExpressionAnimations) &&
+                spawnedBosses.All(actor => actor.HasFacialExpressionAnimations) &&
+                spawnedNpcs.All(actor => actor.HasFacialDialogueAnimations) &&
+                spawnedShopkeepers.All(actor => actor.HasFacialDialogueAnimations);
+            Check(everyActorHasImportedFacialControlsAndExpressions,
+                "every_imported_enemy_boss_npc_and_merchant_has_facial_controls_and_expression_clips_" + region.Id);
             bool everyMerchantHasShopAnimations = spawnedShopkeepers.All(
                 actor => actor.HasCompleteShopAnimationLibrary);
             bool everyNpcHasDailySchedule = spawnedNpcs.All(actor =>
