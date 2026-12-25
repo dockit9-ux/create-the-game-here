@@ -399,6 +399,8 @@ jobs:
           git add \
             Assets/EchoesOfTheRift/Art/Generated/RegionsAAA \
             Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend \
+            Tools/Blender/Generated/Source/EOTR_AAA_Regional_Interior_Source.blend \
+            Tools/Blender/Generated/Source/EOTR_Regional_Interior_Manifest.json \
             godot/art/regions_aaa \
             godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx \
             godot/art/source/EOTR_WillowhavenElderHall_Manifest.json \
@@ -410,7 +412,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "art: add four Android region kits and Willowhaven elder hall FBX"
+          git commit -m "art: add regional environment kits and seven furnished walk-in interiors"
           git fetch origin "$GITHUB_REF_NAME"
           git rebase "origin/$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
