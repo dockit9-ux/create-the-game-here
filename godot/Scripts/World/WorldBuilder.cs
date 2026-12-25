@@ -558,8 +558,12 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
     private bool TryAttachRegionalInteriorAssets(Node3D regionRoot, out string failure)
     {
         failure = "";
+        // Willowhaven Elder Hall is the pre-existing preserved interior and
+        // is attached by TryAttachWillowhavenElderHall above. Only the fifteen
+        // additive AAA interior FBXs use the RegionsAAA import path here.
         RegionalInteriorProfile[] requiredProfiles = RegionalInteriorProfiles
-            .Where(profile => profile.RegionId == _region.Id)
+            .Where(profile => profile.RegionId == _region.Id &&
+                profile.Name != "EOTR_WillowhavenElderHall")
             .ToArray();
 
         foreach (RegionalInteriorProfile profile in requiredProfiles)
