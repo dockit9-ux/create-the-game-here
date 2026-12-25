@@ -2820,7 +2820,7 @@ public partial class TestRunner : Node
 
     private async Task<bool> TestTransformationCinematicPlaySkipRestoration()
     {
-        const string[] forms =
+        string[] forms =
         [
             "rift_awakening",
             "wildheart_ascension",
