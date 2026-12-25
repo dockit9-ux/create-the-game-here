@@ -8,6 +8,7 @@ on:
     paths:
       - "godot/art/source/generate_actor_expansions.py"
       - ".github/workflows/blender-actor-expansion.yml"
+      - "tests/test_actor_sculpted_models.py"
   workflow_dispatch:
     inputs:
       regenerate:
