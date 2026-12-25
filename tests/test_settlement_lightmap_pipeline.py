@@ -99,7 +99,7 @@ def test_editor_lightmap_assistant_opens_and_selects_the_saved_lightmap_node_for
     assert "bakedUsers={bakedUsers}; status={status}" in plugin
     assert "Select Bake Lightmaps in the 3D editor toolbar" in plugin
     assert "LightmapGIEditorPlugin" not in plugin
-    assert "Call(\\"_bake\\"" not in plugin
+    assert 'Call("_bake"' not in plugin
 
 
 def test_lightmap_bake_documentation_lists_exact_five_scene_paths_and_reload_validation():
