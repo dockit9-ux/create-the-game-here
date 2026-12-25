@@ -1015,12 +1015,12 @@ public partial class TestRunner : Node
 
         Check(typeof(World.IWorldRegionScene).IsAssignableFrom(typeof(World.WorldBuilder)),
             "world_builder_implements_authored_region_readiness_contract");
-        Check(World.WorldBuilder.GetRegionalInteriorProfileCount("drowned_mire") == 10 &&
-            World.WorldBuilder.GetRegionalInteriorProfileCount("ember_scar") == 2 &&
-            World.WorldBuilder.GetRegionalInteriorProfileCount("frostveil") == 2 &&
-            World.WorldBuilder.GetRegionalInteriorProfileCount("hollow_citadel") == 3 &&
-            World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 1,
-            "regional_interior_audio_light_and_reflection_profiles_match_all_five_region_walk_in_room_kits");
+        Check(World.WorldBuilder.GetRegionalInteriorProfileCount("drowned_mire") == 12 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("ember_scar") == 3 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("frostveil") == 3 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("hollow_citadel") == 5 &&
+            World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 2,
+            "regional_interior_audio_light_and_reflection_profiles_cover_all_five_regions_and_story_dungeons");
         Check(await TestWillowhavenElderHallRuntime(),
             "willowhaven_elder_hall_builds_walk_in_architecture_furnished_rooms_and_static_collision");
 
@@ -1031,7 +1031,13 @@ public partial class TestRunner : Node
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", 39f, 36f)) &&
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("ember_scar", -40f, 34f)) &&
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("frostveil", 27.2f, -36f)) &&
-            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", 0f, 7f));
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", 0f, 7f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("ember_scar", 6f, -3f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("frostveil", -8f, -15f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("drowned_mire", -40f, -36f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("drowned_mire", 8f, -16f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", -7f, -14f)) &&
+            float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("hollow_citadel", 7f, -14f));
         Check(regionalInteriorHeightsFinite,
             "regional_interior_lights_use_finite_blender_matched_terrain_height_fallbacks");
 
@@ -1050,7 +1056,15 @@ public partial class TestRunner : Node
             MapLocationAt("loc.frost.windward_observatory", "frostveil", 27.2f, 36f) &&
             MapLocationAt("loc.citadel.outer_ossuary", "hollow_citadel", 39f, -36f) &&
             MapLocationAt("loc.citadel.outer_watch", "hollow_citadel", -40f, 36f) &&
-            MapLocationAt("loc.citadel.throne_hall", "hollow_citadel", 0f, -7f);
+            MapLocationAt("loc.citadel.throne_hall", "hollow_citadel", 0f, -7f) &&
+            MapLocationAt("loc.verdant.rootbound_cavern", "verdant_reach", -8f, 16f) &&
+            MapLocationAt("loc.verdant.watchtower", "verdant_reach", 8f, 16f) &&
+            MapLocationAt("loc.ember.ashen_forge", "ember_scar", 6f, 3f) &&
+            MapLocationAt("loc.frost.blueglass_cavern", "frostveil", -8f, 15f) &&
+            MapLocationAt("loc.mire.sunken_ferry", "drowned_mire", -40f, 36f) &&
+            MapLocationAt("loc.mire.drowned_chapel", "drowned_mire", 8f, 16f) &&
+            MapLocationAt("loc.citadel.ashen_archive", "hollow_citadel", -7f, 14f) &&
+            MapLocationAt("loc.citadel.void_vault", "hollow_citadel", 7f, 14f);
         Check(regionalInteriorPinsMatchImportedBlenderCoordinates,
             "regional_interior_map_markers_and_travel_targets_match_imported_blender_mesh_origins");
         Check(World.RegionSceneCatalog.TryGetScenePath("verdant_reach", out string verdantScenePath) &&
