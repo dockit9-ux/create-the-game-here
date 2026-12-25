@@ -1,0 +1,31 @@
+{
+  "project": "ECHOES OF THE RIFT",
+  "asset": "Willowhaven Elder Hall",
+  "region": "verdant_reach",
+  "path": "godot/art/verdant_reach/EOTR_VerdantReach_WillowhavenElderHall.fbx",
+  "sha256": "795500e656dbd550ee241c5c051d1c1b7537ffbcf2c27dab58b7e6af2c1b783a",
+  "bytes": 438524,
+  "blender_version": "5.2.5 LTS",
+  "source_blend": "Tools/Blender/Generated/Source/EOTR_AAA_Region_Expansion_Source.blend",
+  "source_blend_sha256": "b1ba1b19ba15753034864573cfa79afbae3252ad713ef72c3e59290d4af9d451",
+  "source_blend_modified": false,
+  "component_count_before_join": 257,
+  "vertices": 13174,
+  "triangles": 25344,
+  "material_count": 10,
+  "materials": [
+    "Willowhaven_Bronze_Metal",
+    "Willowhaven_Cloth",
+    "Willowhaven_Crystal_Ember",
+    "Willowhaven_DarkWood_Bark",
+    "Willowhaven_Glass",
+    "Willowhaven_Leaf_Foliage",
+    "Willowhaven_Leaf_Foliage_Light",
+    "Willowhaven_LightWood",
+    "Willowhaven_Stone_Terrain",
+    "Willowhaven_Wood_Bark"
+  ],
+  "door_clear_width_m": 2.15,
+  "import_profile": "willowhaven_interior",
+  "collision_policy": "visible FBX geometry retained; Godot derives one static trimesh collider"
+}
