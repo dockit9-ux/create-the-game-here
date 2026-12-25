@@ -61,7 +61,7 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             ? ProcessModeEnum.Always
             : ProcessModeEnum.Disabled;
         // Inherit the merchant state so distant AnimationPlayers stop ticking.
-        _visual?.SetAlwaysProcess(false);
+        _visual?.SetAlwaysProcess(_talking);
     }
 
     public bool AttachOriginalVisual()
@@ -130,6 +130,7 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
         string clip = !string.IsNullOrWhiteSpace(requestedClip) && _visual.HasClip(requestedClip)
             ? requestedClip
             : "Idle";
+        _visual.SetTalking(clip is "Talk" or "Trade" or "Present_Goods");
         return _visual.Play(clip);
     }
 
@@ -143,6 +144,9 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
             return false;
 
         _talking = true;
+        _visual?.SetAlwaysProcess(true);
+        _visual?.SetTalking(true);
+        _visual?.SetFacialExpression("Facial_Surprise", .72f);
         _visual?.Play("Trade", restart: true);
         return true;
     }
@@ -152,7 +156,10 @@ public partial class ShopkeeperInteractable : Area3D, IWorldInteractable, IRegio
         if (_talking && !ShopService.Instance.IsOpen)
         {
             _talking = false;
+            _visual?.SetTalking(false);
+            _visual?.ClearFacialExpression();
             _visual?.Play("Idle", restart: true);
+            _visual?.SetAlwaysProcess(false);
         }
     }
 }
