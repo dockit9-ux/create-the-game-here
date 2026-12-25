@@ -811,13 +811,16 @@ public partial class TestRunner : Node
         Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn", "hollow_citadel"),
             "generated_hollow_citadel_keeps_far_hlod_and_streams_near_lod0");
 
-        bool residentRegionLightmapReady =
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn") &&
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn") &&
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn") &&
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn") &&
-            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn");
-        Check(residentRegionLightmapReady,
+        bool[] residentRegionLightmapResults =
+        [
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn"),
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn"),
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn"),
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn"),
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn")
+        ];
+        Check(residentRegionLightmapResults.Length == 5 &&
+            residentRegionLightmapResults.All(result => result),
             "all_five_resident_region_environment_scenes_have_uv2_and_static_gi_meshes");
 
         string[] expandedRegionIds =
@@ -3707,6 +3710,11 @@ public partial class TestRunner : Node
                     {
                         invalidUv2SurfaceCount++;
                         shortArraySurfaceCount++;
+                        GD.Print(
+                            $"[EOTR][LIGHTMAP][SURFACE_MISSING] scene={resourcePath}; " +
+                            $"mesh={mesh.Name}; surface={surfaceIndex}; format={format}; " +
+                            $"arrays={arrays.Count}; water={mesh.HasMeta("eotr_animated_water")}; " +
+                            $"foliage={mesh.HasMeta("eotr_dynamic_wind")}");
                         continue;
                     }
 
@@ -3721,6 +3729,18 @@ public partial class TestRunner : Node
                     {
                         invalidUv2SurfaceCount++;
                         wrongUv2TypeCount++;
+                        string materialName = (
+                            mesh.GetSurfaceOverrideMaterial(surfaceIndex) ??
+                            source.SurfaceGetMaterial(surfaceIndex))?.ResourceName ?? "none";
+                        int vertexCount = verticesValue.VariantType == Variant.Type.PackedVector3Array
+                            ? verticesValue.AsVector3Array().Length
+                            : 0;
+                        GD.Print(
+                            $"[EOTR][LIGHTMAP][SURFACE_MISSING] scene={resourcePath}; " +
+                            $"mesh={mesh.Name}; surface={surfaceIndex}; material={materialName}; " +
+                            $"format={format}; vertices={vertexCount}; uv2Type={uv2Value.VariantType}; " +
+                            $"water={mesh.HasMeta("eotr_animated_water")}; " +
+                            $"foliage={mesh.HasMeta("eotr_dynamic_wind")}");
                         continue;
                     }
 
