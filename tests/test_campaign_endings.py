@@ -117,6 +117,9 @@ class CampaignEndingTests(unittest.TestCase):
         self.assertIn("profile.ParticleCount", source)
         self.assertIn("GpuParticles3D", source)
         self.assertIn("CampaignEndingWorldPresentation.TryApply(this, _region, environment, sun)", world_builder)
+        self.assertIn("RefreshCampaignEndingPresentation()", world_builder)
+        self.assertIn('AddToGroup("world_region_builder")', world_builder)
+        self.assertIn('flagId.StartsWith("campaign.ending."', read("godot/Scripts/Systems/WorldService.cs"))
 
     def test_every_ending_region_world_profile_is_checked_for_mobile_bounds(self):
         source = read("godot/Scripts/World/CampaignEndingWorldPresentation.cs")

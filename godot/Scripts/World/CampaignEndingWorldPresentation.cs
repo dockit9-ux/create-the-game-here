@@ -98,10 +98,23 @@ public static class CampaignEndingWorldPresentation
         if (!GodotObject.IsInstanceValid(regionRoot) ||
             !GodotObject.IsInstanceValid(environment) ||
             !GodotObject.IsInstanceValid(sun) ||
-            regionRoot.GetNodeOrNull<Node3D>(PresentationNodeName) is not null ||
             WorldService.Instance is null ||
             !GodotObject.IsInstanceValid(WorldService.Instance))
             return false;
+
+        Node3D? previousPresentation = regionRoot.GetNodeOrNull<Node3D>(PresentationNodeName);
+        if (previousPresentation is not null)
+        {
+            regionRoot.RemoveChild(previousPresentation);
+            previousPresentation.QueueFree();
+        }
+
+        // Restore the authored region palette before applying the newly saved ending.
+        environment.AmbientLightColor = region.AmbientColor;
+        environment.FogLightColor = region.FogColor;
+        environment.FogDensity = region.FogDensity;
+        sun.LightColor = Colors.White;
+        sun.LightEnergy = 1.05f;
 
         HashSet<string> flags = WorldService.Instance.PersistentFlags
             .Where(pair => pair.Value)
@@ -109,7 +122,7 @@ public static class CampaignEndingWorldPresentation
             .ToHashSet(StringComparer.Ordinal);
         CampaignEndingDefinition? ending = CampaignEndingCatalog.Resolve(flags);
         if (ending is null)
-            return false;
+            return previousPresentation is not null;
 
         CampaignEndingWorldProfile? profile = ResolveProfile(region, ending.Id);
         if (profile is null)

@@ -99,6 +99,7 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             : _configuredRegionId;
 
         _region = GameCatalog.GetRegion(requestedRegion);
+        AddToGroup("world_region_builder");
         if (!RegionSceneCatalog.TryGetArtScenePath(_region.Id, out _pendingArtScenePath) ||
             !RegionSceneCatalog.HasOriginalAssets(_region.Id))
         {
@@ -297,6 +298,28 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             $"{population.Enemies} enemies, {population.Bosses} active boss, " +
             $"{population.Npcs} NPCs and {population.Shopkeepers} shopkeepers.");
         return true;
+    }
+
+    /// <summary>Refreshes the active region immediately after a saved campaign ending changes.</summary>
+    public bool RefreshCampaignEndingPresentation()
+    {
+        if (!IsInsideTree() || _region is null)
+            return false;
+
+        WorldEnvironment? worldEnvironment = GetChildren()
+            .OfType<WorldEnvironment>()
+            .FirstOrDefault();
+        DirectionalLight3D? sun = GetChildren()
+            .OfType<DirectionalLight3D>()
+            .FirstOrDefault(light => light.IsInGroup("world_sun"));
+
+        if (worldEnvironment?.Environment is null || sun is null ||
+            !GodotObject.IsInstanceValid(worldEnvironment) ||
+            !GodotObject.IsInstanceValid(sun))
+            return false;
+
+        return CampaignEndingWorldPresentation.TryApply(
+            this, _region, worldEnvironment.Environment, sun);
     }
 
     private void CreateRegionEnvironment()

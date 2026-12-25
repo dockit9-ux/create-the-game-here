@@ -68,6 +68,17 @@ public partial class WorldService : Node
             PersistentFlags.Remove(flagId);
 
         SaveService.Instance.RequestAutosave();
+
+        if (flagId.StartsWith("campaign.ending.", StringComparison.Ordinal) &&
+            IsInsideTree())
+        {
+            foreach (Node node in GetTree().GetNodesInGroup("world_region_builder"))
+            {
+                if (node is WorldBuilder builder)
+                    builder.RefreshCampaignEndingPresentation();
+            }
+        }
+
         return true;
     }
 
