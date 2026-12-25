@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Append original rigged enemy, boss and NPC character kits to the EOTR Blender source.
 
-Input: godot/art/source/EOTR_Region_Expansion_Godot_Source.blend
+Input: Tools/Blender/Generated/Source/EOTR_Region_Expansion_Source.blend
 Output: 33 separately rigged enemy, boss, NPC and merchant FBX actors plus a new editable Blender source copy.
 This script imports the original hero rig/mesh/action helpers and never rewrites the
 original hero master or the already-exported region assets.
@@ -162,10 +162,48 @@ def make_material_set(prefix, base, accent, metal):
 
 
 def pose_idle(rig):
+    # Longer three-second idle cycle gives the face time to breathe and blink
+    # naturally without an exaggerated one-second repeated eye closure.
     art.add_action(rig, "Idle", [
-        (1, {"Spine": (1,0,0), "Chest": (-1,0,0), "LeftUpperArm": (0,0,-2), "RightUpperArm": (0,0,2)}),
-        (13, {"Spine": (-1,0,0), "Chest": (1,0,0), "LeftUpperArm": (0,0,2), "RightUpperArm": (0,0,-2)}),
-        (25, {"Spine": (1,0,0), "Chest": (-1,0,0), "LeftUpperArm": (0,0,-2), "RightUpperArm": (0,0,2)})], cyclic=True)
+        (1, {"Spine": (1,0,0), "Chest": (-1,0,0),
+             "LeftUpperArm": (0,0,-2), "RightUpperArm": (0,0,2),
+             "Jaw": (0,0,0), "Eyelid_L": (0,0,0), "Eyelid_R": (0,0,0)}),
+        (24, {"Spine": (-1,0,0), "Chest": (1,0,0),
+              "LeftUpperArm": (0,0,2), "RightUpperArm": (0,0,-2)}),
+        (35, {"Spine": (1,0,0), "Chest": (-1,0,0),
+              "LeftUpperArm": (0,0,-2), "RightUpperArm": (0,0,2),
+              "Eyelid_L": (0,0,0), "Eyelid_R": (0,0,0)}),
+        (37, {"Eyelid_L": (25,0,0), "Eyelid_R": (25,0,0)}),
+        (39, {"Eyelid_L": (0,0,0), "Eyelid_R": (0,0,0)}),
+        (48, {"Spine": (-1,0,0), "Chest": (1,0,0),
+              "LeftUpperArm": (0,0,2), "RightUpperArm": (0,0,-2)}),
+        (70, {"Spine": (1,0,0), "Chest": (-1,0,0),
+              "LeftUpperArm": (0,0,-2), "RightUpperArm": (0,0,2)}),
+        (72, {"Spine": (1,0,0), "Chest": (-1,0,0),
+              "LeftUpperArm": (0,0,-2), "RightUpperArm": (0,0,2),
+              "Eyelid_L": (0,0,0), "Eyelid_R": (0,0,0)})], cyclic=True)
+
+
+def add_facial_expression_actions(rig):
+    # Shared face-control actions are exported with each NPC, merchant, enemy and
+    # boss. Dialogue uses Talk directly; the other clips are available to story
+    # moments, boss phases and emotional dialogue beats.
+    art.add_action(rig, "Facial_Blink", [
+        (1, {"Eyelid_L": (0,0,0), "Eyelid_R": (0,0,0)}),
+        (3, {"Eyelid_L": (25,0,0), "Eyelid_R": (25,0,0)}),
+        (5, {"Eyelid_L": (0,0,0), "Eyelid_R": (0,0,0)})])
+    art.add_action(rig, "Facial_Anger", [
+        (1, {"Brow_L": (0,0,0), "Brow_R": (0,0,0), "Jaw": (0,0,0)}),
+        (6, {"Brow_L": (0,0,13), "Brow_R": (0,0,-13), "Jaw": (4,0,0)}),
+        (12, {"Brow_L": (0,0,0), "Brow_R": (0,0,0), "Jaw": (0,0,0)})])
+    art.add_action(rig, "Facial_Concerned", [
+        (1, {"Brow_L": (0,0,0), "Brow_R": (0,0,0), "Jaw": (0,0,0)}),
+        (7, {"Brow_L": (0,0,-8), "Brow_R": (0,0,8), "Head": (2,0,0)}),
+        (14, {"Brow_L": (0,0,0), "Brow_R": (0,0,0), "Head": (0,0,0)})])
+    art.add_action(rig, "Facial_Surprise", [
+        (1, {"Jaw": (0,0,0), "Brow_L": (0,0,0), "Brow_R": (0,0,0)}),
+        (6, {"Jaw": (18,0,0), "Brow_L": (0,0,-9), "Brow_R": (0,0,9)}),
+        (12, {"Jaw": (0,0,0), "Brow_L": (0,0,0), "Brow_R": (0,0,0)}])
 
 
 def create_actor_actions(rig, family, flying=False):
@@ -184,11 +222,21 @@ def create_actor_actions(rig, family, flying=False):
         (19, {"Spine":(7,0,0),"LeftUpperArm":(0,0,-28),"RightUpperArm":(0,0,28),"LeftUpperLeg":(0,0,34),"RightUpperLeg":(0,0,-34)}),
         (25, {"Spine":(7,0,0),"LeftUpperArm":(0,0,-38),"RightUpperArm":(0,0,38),"LeftUpperLeg":(0,0,42),"RightUpperLeg":(0,0,-42)})], cyclic=True)
 
+    add_facial_expression_actions(rig)
+
     if family in ("npc", "merchant"):
         art.add_action(rig, "Talk", [
-            (1, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0)}),
-            (8, {"Spine":(-2,0,0),"RightUpperArm":(-36,0,-24),"RightLowerArm":(-32,0,6)}),
-            (16, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0)})], cyclic=True)
+            (1, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0),
+                 "Jaw":(0,0,0),"Brow_L":(0,0,-1),"Brow_R":(0,0,1)}),
+            (5, {"Spine":(-2,0,0),"RightUpperArm":(-36,0,-24),"RightLowerArm":(-32,0,6),
+                 "Jaw":(12,0,0),"Head":(1.5,0,0),
+                 "Brow_L":(-1.5,0,-2),"Brow_R":(-1.5,0,2)}),
+            (9, {"Spine":(1,0,0),"RightUpperArm":(-26,0,-18),"RightLowerArm":(-22,0,4),
+                 "Jaw":(3,0,0),"Head":(0,0,0)}),
+            (13, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0),
+                  "Jaw":(9,0,0),"Brow_L":(1,0,-1),"Brow_R":(1,0,1)}),
+            (17, {"Spine":(4,0,0),"RightUpperArm":(-20,0,-12),"RightLowerArm":(-14,0,0),
+                  "Jaw":(0,0,0),"Brow_L":(0,0,-1),"Brow_R":(0,0,1)})], cyclic=True)
         art.add_action(rig, "Work", [
             (1, {"Spine":(18,0,0),"RightUpperArm":(-36,0,-18),"LeftUpperArm":(-25,0,18)}),
             (8, {"Spine":(9,0,0),"RightUpperArm":(-62,0,-6),"LeftUpperArm":(-42,0,12)}),
@@ -238,6 +286,10 @@ def create_actor_actions(rig, family, flying=False):
         art.add_action(rig, "Boss_Sweep", [(1,{"Chest":(-18,-20,0),"RightUpperArm":(24,0,48)}),(10,{"Chest":(22,26,0),"RightUpperArm":(-35,0,-88),"LeftUpperArm":(-24,0,36)}),(18,neutral)])
         art.add_action(rig, "Boss_Shockwave", [(1,{"Hips":(-14,0,0),"Chest":(-20,0,0),"LeftUpperArm":(-42,0,-35),"RightUpperArm":(-42,0,35)}),(10,{"Hips":(20,0,0),"Chest":(28,0,0),"LeftUpperArm":(26,0,-72),"RightUpperArm":(26,0,72)}),(18,neutral)])
         art.add_action(rig, "Boss_RiftProjectile", [(1,{"Chest":(-12,0,0),"LeftUpperArm":(-30,0,-45),"RightUpperArm":(-30,0,45)}),(10,{"Chest":(8,0,0),"LeftUpperArm":(-65,0,-15),"RightUpperArm":(-65,0,15)}),(18,neutral)])
+        art.add_action(rig, "Boss_Enrage", [
+            (1, {"Chest":(-5,0,0),"Jaw":(0,0,0),"Brow_L":(0,0,0),"Brow_R":(0,0,0)}),
+            (8, {"Chest":(12,0,0),"Jaw":(15,0,0),"Brow_L":(0,0,16),"Brow_R":(0,0,-16)}),
+            (16, {"Chest":(0,0,0),"Jaw":(0,0,0),"Brow_L":(0,0,0),"Brow_R":(0,0,0)})])
 
 
 def create_actor_collection_actor(name, family, archetype, palette, style, seed):
