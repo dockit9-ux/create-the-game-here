@@ -50,6 +50,10 @@ class ActorFacialAnimationTests(unittest.TestCase):
         ):
             self.assertIn(identifier, face)
         self.assertIn('"facial_bones"', self.source)
+        self.assertIn('"weighted_facial_bones"', self.source)
+        self.assertIn("def validate_facial_weighting(rig, mesh, actor_id):", self.source)
+        self.assertIn("weighted_group_indices", self.source)
+        self.assertIn('assignment.weight > 0.0001', self.source)
         self.assertIn('"Eyelid_L"', self.source)
 
     def test_predator_and_burrow_meshes_keep_the_canonical_skinned_rig_height(self):
