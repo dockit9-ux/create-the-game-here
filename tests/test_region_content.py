@@ -116,7 +116,7 @@ class RegionContentTests(unittest.TestCase):
         start = runner.index("private async Task<bool> TestGameplayVerticalSliceScene()")
         end = runner.index("private async Task<bool> TestCinematicMainMenuScene()", start)
         test = runner[start:end]
-        self.assertIn('GD.Load<PackedScene>("res://scenes/gameplay.tscn")', test)
+        self.assertIn('LoadUncachedTestScene("res://scenes/gameplay.tscn")', test)
         self.assertIn("stateBefore = state.Capture()", test)
         self.assertIn("worldBefore = world.Capture()", test)
         self.assertIn("questsBefore = quests.Capture()", test)
@@ -181,7 +181,7 @@ class RegionContentTests(unittest.TestCase):
         start = runner.index("private async Task<bool> TestCinematicMainMenuScene()")
         end = runner.index("private async Task<bool> TestMainMenuControllerRuntime()", start)
         test = runner[start:end]
-        self.assertIn('GD.Load<PackedScene>("res://scenes/main_menu.tscn")', test)
+        self.assertIn('LoadUncachedTestScene("res://scenes/main_menu.tscn")', test)
         self.assertIn("OriginalVerdantReachMenuEnvironment", test)
         self.assertIn("OriginalRiftAwakeningHero", test)
         self.assertIn("FindDescendants<Camera3D>(backdrop)", test)
