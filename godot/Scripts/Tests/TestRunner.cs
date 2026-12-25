@@ -953,6 +953,9 @@ public partial class TestRunner : Node
             World.WorldBuilder.GetRegionalInteriorProfileCount("hollow_citadel") == 3 &&
             World.WorldBuilder.GetRegionalInteriorProfileCount("verdant_reach") == 1,
             "regional_interior_audio_light_and_reflection_profiles_match_all_five_region_walk_in_room_kits");
+        Check(await TestWillowhavenElderHallRuntime(),
+            "willowhaven_elder_hall_builds_walk_in_architecture_furnished_rooms_and_static_collision");
+
         bool regionalInteriorHeightsFinite =
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("ember_scar", 38f, 34f)) &&
             float.IsFinite(World.WorldBuilder.RegionalTerrainHeight("frostveil", -39f, 36f)) &&
@@ -2903,6 +2906,41 @@ public partial class TestRunner : Node
         root.QueueFree();
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         return everyFormRestores;
+    }
+
+    private async Task<bool> TestWillowhavenElderHallRuntime()
+    {
+        Node3D hall = World.WorldBuilder.BuildWillowhavenElderHall(0f);
+        AddChild(hall);
+
+        StaticBody3D? collision = hall.GetNodeOrNull<StaticBody3D>(
+            "WillowhavenFixedArchitectureCollision");
+        int visualMeshes = hall.GetChildren().OfType<MeshInstance3D>().Count();
+        int collisionShapes = collision?.GetChildren().OfType<CollisionShape3D>()
+            .Count(shape => shape.Shape is not null && !shape.Disabled) ?? 0;
+
+        bool authoredRoomPresent =
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_StoneFoundation") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_TimberFloor") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_RearWindowGlass") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_OpenDoor_Left") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_OpenDoor_Right") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_ElderTable") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_RootMapBoard") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_ArchiveCabinet") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_HearthFire") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_ProvisionChest") is not null &&
+            hall.GetNodeOrNull<MeshInstance3D>("Willowhaven_HerbPlanter_0") is not null;
+
+        bool boundedCollisionAndOpenDoor =
+            collisionShapes >= 24 &&
+            hall.GetMeta("eotr_static_collision_shape_count").AsInt32() == collisionShapes &&
+            Mathf.IsEqualApprox(
+                hall.GetMeta("eotr_walk_in_door_width_m").AsSingle(), 2.15f);
+
+        hall.QueueFree();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        return visualMeshes >= 75 && authoredRoomPresent && boundedCollisionAndOpenDoor;
     }
 
     private async Task<bool> TestCombatImpactFeedback()

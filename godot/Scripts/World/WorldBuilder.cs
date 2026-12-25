@@ -190,10 +190,10 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         artRoot.Name = "OriginalRegionArt";
         AddChild(artRoot);
         _originalArtRoot = artRoot;
-        CreateWillowhavenElderHall();
         CreateDrownedMireInteriorAcoustics();
         CreateDrownedMireInteriorOcclusion();
         CreateRegionalInteriorPresentation();
+        CreateWillowhavenElderHall();
 
         // The active NavigationRegion3D becomes the parent of the original
         // imported art root so its baker can parse only the region's static
@@ -552,12 +552,13 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
         };
         root.AddChild(staticBody);
 
-        void AddCollision(Vector3 position, Vector3 size, string name)
+        void AddCollision(Vector3 position, Vector3 size, string name, Vector3? rotation = null)
         {
             staticBody.AddChild(new CollisionShape3D
             {
                 Name = name + "_Collision",
                 Position = position,
+                Rotation = rotation ?? Vector3.Zero,
                 Shape = new BoxShape3D { Size = size }
             });
         }
@@ -578,7 +579,10 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
             };
             root.AddChild(mesh);
             if (collidable)
-                AddCollision(position, size, name);
+                AddCollision(position, size, name, rotation);
+            mesh.CastShadow = collidable
+                ? GeometryInstance3D.ShadowCastingSetting.On
+                : GeometryInstance3D.ShadowCastingSetting.Off;
             return mesh;
         }
 
@@ -599,7 +603,9 @@ public partial class WorldBuilder : Node3D, IWorldRegionScene
                 },
                 MaterialOverride = material,
                 Position = position,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.On
+                CastShadow = collidable
+                    ? GeometryInstance3D.ShadowCastingSetting.On
+                    : GeometryInstance3D.ShadowCastingSetting.Off
             };
             root.AddChild(mesh);
             if (collidable)

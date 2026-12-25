@@ -153,6 +153,17 @@ class MireHutInteriorSourceTests(unittest.TestCase):
         self.assertIn("zone.Position = parent.ToLocal(worldCenter)", audio)
         self.assertIn("interior_reverb_zone_enters_tree_with_local_transform_and_box_volume", runner)
 
+    def test_willowhaven_hall_has_a_runtime_mesh_collision_and_open_door_acceptance_check(self):
+        world_builder = read("godot/Scripts/World/WorldBuilder.cs")
+        runner = read("godot/Scripts/Tests/TestRunner.cs")
+        self.assertIn("BuildWillowhavenElderHall(float groundHeight)", world_builder)
+        self.assertIn("CollisionShape3D", world_builder)
+        self.assertIn("Rotation = rotation ?? Vector3.Zero", world_builder)
+        self.assertIn("TestWillowhavenElderHallRuntime()", runner)
+        self.assertIn("visualMeshes >= 75", runner)
+        self.assertIn("collisionShapes >= 24", runner)
+        self.assertIn("willowhaven_elder_hall_builds_walk_in_architecture_furnished_rooms_and_static_collision", runner)
+
     def test_willowhaven_has_a_walk_in_elder_hall_with_furnished_interior_and_live_population(self):
         world_builder = read("godot/Scripts/World/WorldBuilder.cs")
         catalogue = read("godot/Scripts/Core/GameCatalog.cs")
