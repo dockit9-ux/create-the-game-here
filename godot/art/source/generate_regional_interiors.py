@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Author seven walk-in, furnished regional interiors for ECHOES OF THE RIFT.
+"""Author fifteen walk-in, furnished regional interiors, caves and story dungeons for ECHOES OF THE RIFT.
 
 The additive AAA region Blender copy is the only input. The protected master
 scene and previously committed hero/region/actor FBXs are never rewritten.
@@ -19,6 +19,7 @@ import bpy
 
 PINNED_BLENDER = (5, 2, 5)
 PROFILES = (
+    # Existing village/service buildings and the final citadel throne room.
     ("ember_scar", "EmberScar", "AshwatchInterior", 38.0, 34.0, 0.73, 7.0, 5.9, 4.55, "ashwatch"),
     ("ember_scar", "EmberScar", "ObsidianMineInterior", -40.0, 34.0, 0.68, 7.0, 5.2, 3.65, "mine"),
     ("frostveil", "Frostveil", "WindwardMonasteryInterior", -39.0, 36.0, 0.595, 8.7, 7.0, 5.25, "monastery"),
@@ -26,6 +27,15 @@ PROFILES = (
     ("hollow_citadel", "HollowCitadel", "OuterOssuaryInterior", 39.0, 36.0, 0.575, 10.8, 8.5, 4.5, "ossuary"),
     ("hollow_citadel", "HollowCitadel", "OuterWatchInterior", -40.0, -36.0, 0.725, 5.7, 4.8, 4.0, "watch"),
     ("hollow_citadel", "HollowCitadel", "HollowKeepThroneHall", 0.0, 7.0, 1.555, 11.6, 8.8, 6.25, "throne"),
+    # Story caves, dungeons and secrets; sourceY is Blender Y, Godot Z is -sourceY.
+    ("verdant_reach", "VerdantReach", "RootboundCavernInterior", -8.0, -16.0, 0.34, 9.2, 7.2, 5.2, "root_cavern"),
+    ("verdant_reach", "VerdantReach", "FallenWatchtowerInterior", 8.0, -16.0, 0.18, 6.5, 6.5, 6.0, "watchtower"),
+    ("ember_scar", "EmberScar", "AshenForgeInterior", 6.0, -3.0, 0.62, 8.4, 7.2, 4.8, "forge"),
+    ("frostveil", "Frostveil", "BlueglassCavernInterior", -8.0, -15.0, 0.50, 9.5, 7.6, 4.2, "blueglass"),
+    ("drowned_mire", "DrownedMire", "SunkenFerryInterior", -40.0, -36.0, 1.10, 9.6, 6.2, 4.0, "ferry"),
+    ("drowned_mire", "DrownedMire", "DrownedChapelInterior", 8.0, -16.0, 0.42, 10.0, 8.0, 4.5, "chapel"),
+    ("hollow_citadel", "HollowCitadel", "AshenArchiveInterior", -7.0, -14.0, 0.46, 8.4, 7.2, 4.6, "archive"),
+    ("hollow_citadel", "HollowCitadel", "VoidVaultInterior", 7.0, -14.0, 0.46, 8.4, 7.4, 4.8, "vault"),
 )
 
 
@@ -69,11 +79,43 @@ def main():
         if bpy.data.collections.get(collection_name) is not None:
             raise RuntimeError("Refusing duplicate Blender collection: " + collection_name)
         collection = region_art.make_collection(collection_name)
-        ground = region_art.terrain_height(region_id, x, source_y, 260611)
+        if region_id == "verdant_reach":
+            # Matches the original Verdant Reach Blender terrain mesh generator.
+            ground = (
+                math.sin(x * .31) * .22 +
+                math.cos(source_y * .27) * .18 +
+                math.sin((x + source_y) * .18) * .11
+            )
+            corridor = max(0.0, 1.0 - abs(x) / 3.6) * .65
+            ground *= 1.0 - corridor
+        else:
+            ground = region_art.terrain_height(region_id, x, source_y, 260611)
         floor = ground + floor_offset
         objects = []
 
-        if region_id == "ember_scar":
+        if region_id == "verdant_reach":
+            stone = region_art.pbr_material(interior_id + "_RootStone", (.18, .25, .17, 1), .10, .91)
+            trim = region_art.pbr_material(interior_id + "_OldBronze", (.46, .31, .14, 1), .68, .34)
+            wood = region_art.pbr_material(interior_id + "_LivingRootWood", (.16, .085, .04, 1), .02, .94)
+            cloth = region_art.pbr_material(interior_id + "_MossCloth", (.15, .25, .12, 1), .01, .96)
+            glow = region_art.pbr_material(interior_id + "_RootMemoryGlow", (.16, .86, .54, 1), 0, .20,
+                emission=(.06, .62, .28, 1), emission_strength=2.0)
+            accent = region_art.pbr_material(interior_id + "_LeafBronze", (.31, .50, .18, 1), .32, .42)
+            glass = region_art.pbr_material(interior_id + "_Dewglass", (.28, .65, .54, .44), .10, .14)
+            inlay = region_art.pbr_material(interior_id + "_MossStoneInlay", (.10, .18, .11, 1), .04, .92)
+            rune = glow
+        elif region_id == "drowned_mire":
+            stone = region_art.pbr_material(interior_id + "_SiltStone", (.12, .22, .20, 1), .14, .94)
+            trim = region_art.pbr_material(interior_id + "_SaltedIron", (.29, .42, .39, 1), .72, .38)
+            wood = region_art.pbr_material(interior_id + "_WaterloggedTimber", (.085, .12, .10, 1), .015, .98)
+            cloth = region_art.pbr_material(interior_id + "_MireCanvas", (.18, .27, .20, 1), .0, .98)
+            glow = region_art.pbr_material(interior_id + "_MarshLantern", (.20, .95, .70, 1), 0, .18,
+                emission=(.05, .65, .43, 1), emission_strength=2.25)
+            accent = region_art.pbr_material(interior_id + "_PatinaBronze", (.34, .49, .37, 1), .57, .39)
+            glass = region_art.pbr_material(interior_id + "_Fogglass", (.17, .46, .43, .42), .12, .13)
+            inlay = region_art.pbr_material(interior_id + "_ReedInlay", (.20, .31, .18, 1), .02, .94)
+            rune = glow
+        elif region_id == "ember_scar":
             stone = region_art.pbr_material(interior_id + "_Basalt", (.095, .075, .071, 1), .18, .88)
             trim = region_art.pbr_material(interior_id + "_ForgedIron", (.19, .22, .25, 1), .82, .29)
             wood = region_art.pbr_material(interior_id + "_CharredOak", (.105, .052, .028, 1), .025, .9)
@@ -358,6 +400,166 @@ def main():
                     -depth * .20 + weapon * .24, 1.45, .12, .12, 1.45, trim, .012)
                 box(interior_id + f"_RackBlade_{weapon}", -width * .40 + .20,
                     -depth * .20 + weapon * .24, 1.75, .07, .07, 1.2, accent, .008)
+        elif style == "root_cavern":
+            # Ancient living roots form a vaulted cave around the memory spring.
+            for root_index in range(7):
+                px = -width * .43 + root_index * width * .14
+                bend = math.sin(root_index * .8) * .75
+                cylinder(interior_id + f"_LivingRootPillar_{root_index}",
+                    px, bend, .16, wall_h + .55, .20, wood, 10, .075)
+                ico(interior_id + f"_RootKnot_{root_index}", px, bend, wall_h * .75,
+                    .40, .34, .42, accent, 2)
+            for crystal in range(11):
+                angle = crystal * math.tau / 11
+                ico(interior_id + f"_RootMemoryCrystal_{crystal}",
+                    math.cos(angle) * 2.15, math.sin(angle) * 1.65,
+                    .60 + (crystal % 4) * .21, .18, .16, .44,
+                    glow if crystal % 2 == 0 else accent, 2)
+            cylinder(interior_id + "_MemorySpringStone", 0, depth * .17,
+                .10, .45, 1.15, stone, 20, .92)
+            torus(interior_id + "_MemorySpringRune", 0, depth * .17, .48,
+                .88, .075, rune)
+            for mushroom in range(8):
+                px = -width * .39 + (mushroom % 4) * width * .25
+                py = -depth * .28 + (mushroom // 4) * depth * .45
+                cylinder(interior_id + f"_CaveMushroomStem_{mushroom}",
+                    px, py, .10, .34, .07, cloth, 8)
+                ico(interior_id + f"_CaveMushroomCap_{mushroom}",
+                    px, py, .40, .25, .21, .12, glow, 2)
+        elif style == "watchtower":
+            # The watch tower has a raised lookout deck and visible climbable stair run.
+            box(interior_id + "_LowerWatchDesk", 0, depth * .25, .78,
+                width * .42, .82, .18, wood, .03)
+            for step in range(9):
+                box(interior_id + f"_TowerStair_{step}",
+                    -width * .34 + step * .34,
+                    -depth * .25 + step * .28,
+                    .18 + step * .22,
+                    .86, .52, .14, stone if step % 2 else accent, .02)
+            box(interior_id + "_UpperLookoutDeck", width * .23, depth * .20,
+                2.35, width * .43, depth * .40, .22, wood, .04)
+            for slit in range(4):
+                px = -width * .32 + slit * width * .21
+                box(interior_id + f"_ArrowSlit_{slit}", px, depth * .45,
+                    wall_h * .70, .18, .12, 1.25, glass, .01)
+            cylinder(interior_id + "_SignalBrazier", -width * .28, -depth * .27,
+                .25, 1.55, .20, trim, 10, .08)
+            ico(interior_id + "_SignalFlame", -width * .28, -depth * .27,
+                1.68, .24, .24, .36, glow, 2)
+        elif style == "forge":
+            box(interior_id + "_AshenForgeFurnace", -width * .30, depth * .23, 1.20,
+                2.1, 1.45, 1.9, stone, .07)
+            box(interior_id + "_ForgeFireMouth", -width * .30, depth * .23 - .75, 1.48,
+                1.0, .08, .86, glow, .025)
+            for bar in range(7):
+                cylinder(interior_id + f"_ForgeGrate_{bar}",
+                    -width * .30 - .40 + bar * .13, depth * .23 - .81,
+                    1.06, 1.68, .028, trim, 8)
+            box(interior_id + "_ForgeAnvil", width * .29, depth * .20, .86,
+                1.35, .90, .30, trim, .06)
+            ico(interior_id + "_ForgeAnvilHorn", width * .29 + .60, depth * .20,
+                1.05, .46, .20, .22, accent, 2)
+            for ore in range(12):
+                ico(interior_id + f"_ForgeOreStack_{ore}",
+                    -width * .40 + (ore % 4) * .28,
+                    -depth * .30 + (ore // 4) * .46, .28,
+                    .18, .16, .14, glow if ore % 3 == 0 else accent, 1)
+            box(interior_id + "_MoltenRunoffChannel", 0, -depth * .13, .20,
+                .42, depth * .72, .09, glow, .018)
+        elif style == "blueglass":
+            for spike in range(14):
+                angle = spike * math.tau / 14
+                px = math.cos(angle) * (width * .39)
+                py = math.sin(angle) * (depth * .37)
+                cylinder(interior_id + f"_IceStalactite_{spike}",
+                    px, py, wall_h * .55, wall_h + .42, .18, glow, 8, .015)
+                ico(interior_id + f"_IceStalagmite_{spike}",
+                    px * .82, py * .82, .40, .22, .22, .68, accent, 2)
+            box(interior_id + "_FrozenWatcherMemorial", 0, depth * .24, 1.0,
+                1.9, .72, 1.7, stone, .05)
+            ico(interior_id + "_BlueglassHeart", 0, depth * .24,
+                2.05, .34, .28, .58, glow, 2)
+            for crystal in range(5):
+                px = -width * .30 + crystal * width * .15
+                ico(interior_id + f"_BlueglassCrystalCluster_{crystal}",
+                    px, -depth * .26, .65, .25, .18, .82, glow, 2)
+        elif style == "ferry":
+            # A timber ferry cabin with keel ribs, wheel, cargo and mooring gear.
+            box(interior_id + "_FerryDeck", 0, 0, .16, width * .88, depth * .78, .18, wood, .04)
+            for rib in range(7):
+                px = -width * .40 + rib * width * .13
+                box(interior_id + f"_FerryHullRib_{rib}", px, 0, .56,
+                    .13, depth * .74, .80, trim, .025)
+            box(interior_id + "_FerryCaptainConsole", 0, depth * .28, 1.05,
+                width * .38, .55, .18, accent, .03)
+            cylinder(interior_id + "_FerryWheelPost", 0, depth * .28,
+                1.08, 2.05, .09, wood, 10)
+            torus(interior_id + "_FerryHelmWheel", 0, depth * .28, 2.05,
+                .52, .045, trim)
+            for barrel in range(5):
+                px = -width * .34 + barrel * width * .17
+                cylinder(interior_id + f"_FerryCargoBarrel_{barrel}",
+                    px, -depth * .24, .18, .78, .26, cloth, 10, .20)
+                torus(interior_id + f"_FerryBarrelHoop_{barrel}",
+                    px, -depth * .24, .45, .24, .028, accent)
+            for rope in (-1, 1):
+                cylinder(interior_id + f"_FerryMooringPost_{rope}",
+                    rope * width * .40, -depth * .33, .15, 1.75, .08, wood, 8)
+        elif style == "chapel":
+            box(interior_id + "_DrownedChapelAltar", 0, depth * .25, .88,
+                width * .42, 1.1, .44, stone, .05)
+            for column in (-1, 1):
+                px = column * width * .34
+                cylinder(interior_id + f"_ChapelPillar_{column}", px, depth * .25,
+                    .15, wall_h + .25, .22, trim, 12)
+                torus(interior_id + f"_ChapelPillarHalo_{column}", px, depth * .25,
+                    wall_h * .62, .34, .05, glow)
+            box(interior_id + "_ChapelWaterBasin", 0, -depth * .20, .24,
+                width * .55, 1.15, .12, glass, .02)
+            torus(interior_id + "_ChapelWaterRune", 0, -depth * .20, .32,
+                1.65, .07, rune)
+            for candle in range(8):
+                px = -width * .38 + candle * width * .108
+                cylinder(interior_id + f"_ChapelCandle_{candle}",
+                    px, depth * .12, .15, .62, .035, accent, 8)
+                ico(interior_id + f"_ChapelCandleGlow_{candle}",
+                    px, depth * .12, .76, .06, .06, .12, glow, 1)
+        elif style == "archive":
+            for shelf in range(5):
+                px = -width * .40 + shelf * width * .20
+                box(interior_id + f"_ArchiveBookcase_{shelf}", px, depth * .34,
+                    wall_h * .47, .86, .48, wall_h * .78, wood, .025)
+                for level in range(4):
+                    for book in range(4):
+                        by = depth * .34 - .255 + level * .0
+                        bz = .48 + level * .50
+                        box(interior_id + f"_ArchiveVolume_{shelf}_{level}_{book}",
+                            px - .30 + book * .20, by, bz,
+                            .13, .18, .36, cloth if (shelf + book) % 2 else accent, .008)
+            box(interior_id + "_ArchiveResearchDesk", 0, -depth * .18, .88,
+                width * .38, 1.0, .16, stone, .025)
+            for scroll in range(6):
+                cylinder(interior_id + f"_ArchiveScroll_{scroll}",
+                    -width * .15 + scroll * width * .06, -depth * .18,
+                    1.0, 1.18, .055, cloth, 8)
+        elif style == "vault":
+            box(interior_id + "_VoidVaultDais", 0, 0, .25,
+                width * .52, depth * .52, .34, stone, .06)
+            cylinder(interior_id + "_VoidRelicPedestal", 0, 0, .42, 1.48,
+                .55, accent, 16, .38)
+            ico(interior_id + "_VoidRelic", 0, 0, 2.05,
+                .48, .38, .78, glow, 2)
+            for ring in range(3):
+                torus(interior_id + f"_VaultConcentricRune_{ring}", 0, 0,
+                    .48 + ring * .08, 1.55 + ring * .38, .045, rune)
+            for obelisk in range(4):
+                angle = obelisk * math.pi * .5
+                px = math.cos(angle) * width * .38
+                py = math.sin(angle) * depth * .34
+                cylinder(interior_id + f"_VaultObelisk_{obelisk}",
+                    px, py, .15, wall_h + .50, .23, trim, 10, .09)
+                ico(interior_id + f"_VaultObeliskGem_{obelisk}",
+                    px, py, wall_h * .64, .18, .18, .32, glow, 2)
         elif style == "throne":
             box(interior_id + "_ThroneDais_Lower", 0, depth * .30, .22,
                 width * .52, depth * .27, .30, stone, .06)
@@ -463,8 +665,8 @@ def main():
     manifest_path = root / args.source_dir / "EOTR_Regional_Interior_Manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    if len(records) != 7:
-        raise RuntimeError(f"Expected seven regional interiors, got {len(records)}.")
+    if len(records) != 15:
+        raise RuntimeError(f"Expected fifteen regional interiors and story dungeons, got {len(records)}.")
     for item in records:
         path = output / item["path"]
         if not path.is_file() or sha256(path) != item["sha256"]:
@@ -472,7 +674,7 @@ def main():
     if sha256(opened_source) != source_hash:
         raise RuntimeError("The additive region source was modified during interior generation.")
 
-    print("EOTR_REGIONAL_INTERIORS_OK=7")
+    print("EOTR_REGIONAL_INTERIORS_OK=15")
     print("EOTR_REGIONAL_INTERIOR_COMPONENTS=" + str(sum(x["component_count_before_join"] for x in records)))
     print("EOTR_REGIONAL_INTERIOR_VERTICES=" + str(sum(x["vertices"] for x in records)))
     print("EOTR_REGIONAL_INTERIOR_SOURCE=" + str(source_copy))
