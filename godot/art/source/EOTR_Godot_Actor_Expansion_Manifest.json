@@ -6,7 +6,7 @@
   "source_region_master_modified": false,
   "source_generator": {
     "path": "godot/art/source/generate_actor_expansions.py",
-    "sha256": "64cc7cf483992755cd916713d1a3f2609d559d822422e678f85fc35ad0ec33f4"
+    "sha256": "5c9e973d210a99a8e1817bf43284e878b25a8be8bed231ead0944a8801dd0c19"
   },
   "license": "Original procedural rigged character geometry authored for this repository.",
   "counts": {
@@ -22,8 +22,8 @@
       "display": "Riftling",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_riftling.fbx",
-      "vertices": 10016,
-      "triangles": 19644,
+      "vertices": 12212,
+      "triangles": 23964,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -88,7 +88,30 @@
       ],
       "style": "slender",
       "surface_detail_pieces": 30,
-      "sha256": "cae752ee540aa430522072766134cccdb51a891ae3fe87d2db01cc1af0ae9d6d"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "RiftSpine_L",
+        "RiftCrest_L",
+        "RiftSpine_R",
+        "RiftCrest_R"
+      ],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "1d549e2c0518c9e69722b03bcb6f9d9f16e7bf6c5fe140a39c662768f789b493"
     },
     {
       "id": "stalker",
@@ -96,8 +119,8 @@
       "display": "Stalker",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_stalker.fbx",
-      "vertices": 10250,
-      "triangles": 20080,
+      "vertices": 12446,
+      "triangles": 24400,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -162,7 +185,30 @@
       ],
       "style": "predator",
       "surface_detail_pieces": 35,
-      "sha256": "a8427ed9a7db391b5ffe8bf4f9f79b30f6d677bbe65baa0bfae1fbf77e92c141"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "FangPauldron_L",
+        "HunterRidge_L",
+        "FangPauldron_R",
+        "HunterRidge_R"
+      ],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "74f24c63688e338b7b737db7ea3b7d064b46ac91b8e17b8a354e81c1527d856c"
     },
     {
       "id": "brute",
@@ -170,8 +216,8 @@
       "display": "Brute",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_brute.fbx",
-      "vertices": 10120,
-      "triangles": 19844,
+      "vertices": 12316,
+      "triangles": 24164,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -236,7 +282,30 @@
       ],
       "style": "heavy",
       "surface_detail_pieces": 32,
-      "sha256": "c86ff05de82e15318e7df7c9a7f23d2ea1582b14143b76d4a471c6c8db0902c7"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "SiegeShoulder_L",
+        "SiegeGreave_L",
+        "SiegeShoulder_R",
+        "SiegeGreave_R"
+      ],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "517cf147f95f0fd3942021803e654e06d699af65d6be3d5c0a218b4ffc6c32d1"
     },
     {
       "id": "ranger",
@@ -244,8 +313,8 @@
       "display": "Ranger",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_ranger.fbx",
-      "vertices": 10080,
-      "triangles": 19764,
+      "vertices": 12276,
+      "triangles": 24084,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -310,7 +379,30 @@
       ],
       "style": "ranged",
       "surface_detail_pieces": 30,
-      "sha256": "c62d957b06e6b8ab5731a59afd4282a70e2a022d2307f0245648b2662b83063e"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "RangerBracer_L",
+        "QuiverGuard_L",
+        "RangerBracer_R",
+        "QuiverGuard_R"
+      ],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "7bc9798587b7b982cf8bca9ba92b3668ca4170e32b050703732be240c44126f8"
     },
     {
       "id": "wraith",
@@ -318,8 +410,8 @@
       "display": "Wraith",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_wraith.fbx",
-      "vertices": 10094,
-      "triangles": 19768,
+      "vertices": 12542,
+      "triangles": 24584,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -384,7 +476,33 @@
       ],
       "style": "spectral",
       "surface_detail_pieces": 33,
-      "sha256": "868806340151958829b6fe0845adf911e4ec65f4963b45ffd00c90dc76e5f0f9"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "WraithShard_L",
+        "WraithRib_L",
+        "WraithShard_R",
+        "WraithRib_R"
+      ],
+      "sculpted_cloth_panel_count": 2,
+      "sculpted_cloth_panel_names": [
+        "CreatureMembrane_L",
+        "CreatureMembrane_R"
+      ],
+      "sha256": "f8d25c937977e4d80dc0d504a3e9a0dff1b00bfb630e83660441c386075f133f"
     },
     {
       "id": "arcanist",
@@ -392,8 +510,8 @@
       "display": "Arcanist",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_arcanist.fbx",
-      "vertices": 10302,
-      "triangles": 20216,
+      "vertices": 12642,
+      "triangles": 24824,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -458,7 +576,30 @@
       ],
       "style": "caster",
       "surface_detail_pieces": 30,
-      "sha256": "d71e0a810b6bfef216e1c8d818f2f157548d886175ed8e11e8674a6f8128bd82"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "ArcanistSigil_L",
+        "FocusGuard_L",
+        "ArcanistSigil_R",
+        "FocusGuard_R"
+      ],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "20f3e10108b53a1f04220468532a79ea706adb70626de4ab315012a848a15b06"
     },
     {
       "id": "skyrake",
@@ -466,8 +607,8 @@
       "display": "Skyrake",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_skyrake.fbx",
-      "vertices": 10094,
-      "triangles": 19768,
+      "vertices": 12542,
+      "triangles": 24584,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -532,7 +673,33 @@
       ],
       "style": "winged",
       "surface_detail_pieces": 33,
-      "sha256": "df90217c62f857c8942e497d412e4f4de72639424cfd50ab83c2a0db09f08510"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "SkyrakeScale_L",
+        "WingRootPlate_L",
+        "SkyrakeScale_R",
+        "WingRootPlate_R"
+      ],
+      "sculpted_cloth_panel_count": 2,
+      "sculpted_cloth_panel_names": [
+        "CreatureMembrane_L",
+        "CreatureMembrane_R"
+      ],
+      "sha256": "e12f8b573c29c074bc76896970e19d512d8af5c887d945bdae0672398c813747"
     },
     {
       "id": "lurker",
@@ -540,8 +707,8 @@
       "display": "Lurker",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_lurker.fbx",
-      "vertices": 10194,
-      "triangles": 19984,
+      "vertices": 12390,
+      "triangles": 24304,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -606,7 +773,30 @@
       ],
       "style": "burrow",
       "surface_detail_pieces": 33,
-      "sha256": "e4fa1610b484a9d0025837987d391483db7bd9709c2024aa4c6a7e73956ecb2a"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "LurkerCarapace_L",
+        "BurrowKnee_L",
+        "LurkerCarapace_R",
+        "BurrowKnee_R"
+      ],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "d985e9e5dfd3900a2f5d486a62c4a15ffde07756118f8fb946dcb65122dba0e2"
     },
     {
       "id": "elite_guard",
@@ -614,8 +804,8 @@
       "display": "EliteGuard",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_elite_guard.fbx",
-      "vertices": 10120,
-      "triangles": 19844,
+      "vertices": 12316,
+      "triangles": 24164,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -680,7 +870,30 @@
       ],
       "style": "armoured",
       "surface_detail_pieces": 32,
-      "sha256": "d20611cb5509a2a4b8afeecd3815208573446c974dac72f4f8c5f98c6e617643"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "GuardCrest_L",
+        "GuardRib_L",
+        "GuardCrest_R",
+        "GuardRib_R"
+      ],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "49679eba0de4233959f1d126659b9b0cb36d9fb814ea963f54afbf39dfbe41f8"
     },
     {
       "id": "rift_hunter",
@@ -688,8 +901,8 @@
       "display": "RiftHunter",
       "family": "enemy",
       "path": "enemies/EOTR_Enemy_rift_hunter.fbx",
-      "vertices": 10040,
-      "triangles": 19684,
+      "vertices": 12236,
+      "triangles": 24004,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -754,7 +967,30 @@
       ],
       "style": "corrupted",
       "surface_detail_pieces": 32,
-      "sha256": "bcdb0a867a85e15c684d1de87a38ce33384e05954348474a0f628fb3251191c2"
+      "sculpted_armour_panel_count": 18,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "CorruptShard_L",
+        "RiftClawPlate_L",
+        "CorruptShard_R",
+        "RiftClawPlate_R"
+      ],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "08f72d744b2c63a28599f259fe399491180bd1a4924c06912d148030385d31b8"
     },
     {
       "id": "boss.verdant_guardian",
@@ -762,8 +998,8 @@
       "display": "VerdantGuardian",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_verdant_guardian.fbx",
-      "vertices": 11072,
-      "triangles": 21692,
+      "vertices": 14540,
+      "triangles": 28524,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -847,7 +1083,39 @@
       ],
       "style": "colossus",
       "surface_detail_pieces": 38,
-      "sha256": "fb7c45bd96c6750686a3073c1e5fef310dea43d43cc3733c2856588c16c242d3"
+      "sculpted_armour_panel_count": 24,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "VerdantLeafPauldron_L",
+        "VerdantBarkRib_L",
+        "VerdantRootGreave_L",
+        "VerdantCrownLeaf_L",
+        "VerdantBackSpine_L",
+        "VerdantLeafPauldron_R",
+        "VerdantBarkRib_R",
+        "VerdantRootGreave_R",
+        "VerdantCrownLeaf_R",
+        "VerdantBackSpine_R"
+      ],
+      "sculpted_cloth_panel_count": 2,
+      "sculpted_cloth_panel_names": [
+        "VerdantRootDrape_L",
+        "VerdantRootDrape_R"
+      ],
+      "sha256": "70e3f99345d45661eee0706eb44abfc84b16d212516e856c436901342d4e9feb"
     },
     {
       "id": "boss.ember_tyrant",
@@ -855,8 +1123,8 @@
       "display": "EmberTyrant",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_ember_tyrant.fbx",
-      "vertices": 11072,
-      "triangles": 21692,
+      "vertices": 14540,
+      "triangles": 28524,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -940,7 +1208,39 @@
       ],
       "style": "infernal",
       "surface_detail_pieces": 38,
-      "sha256": "974710ba3adb6eb4eb8bf8725df9e33e6c82302e2d1157d26538bddb0bd6d552"
+      "sculpted_armour_panel_count": 24,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "InfernalFlamePauldron_L",
+        "InfernalMoltenRib_L",
+        "InfernalGauntlet_L",
+        "InfernalThighLava_L",
+        "InfernalCrownHorn_L",
+        "InfernalFlamePauldron_R",
+        "InfernalMoltenRib_R",
+        "InfernalGauntlet_R",
+        "InfernalThighLava_R",
+        "InfernalCrownHorn_R"
+      ],
+      "sculpted_cloth_panel_count": 2,
+      "sculpted_cloth_panel_names": [
+        "InfernalAshTabard_L",
+        "InfernalAshTabard_R"
+      ],
+      "sha256": "7bb8b36ee2ec84f9d1aa8da5639365ad26adbe1bf265c3f030f6688716f5d409"
     },
     {
       "id": "boss.frost_warden",
@@ -948,8 +1248,8 @@
       "display": "FrostWarden",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_frost_warden.fbx",
-      "vertices": 11040,
-      "triangles": 21636,
+      "vertices": 14508,
+      "triangles": 28468,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1033,7 +1333,39 @@
       ],
       "style": "glacial",
       "surface_detail_pieces": 38,
-      "sha256": "82a6ab91e7ff2f36f1e6790403a5d7596df7d2d5f85813f5b69699d851f1f26b"
+      "sculpted_armour_panel_count": 24,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "GlacialIcePauldron_L",
+        "GlacialCrystalRib_L",
+        "GlacialShardGreave_L",
+        "GlacialFrostTasset_L",
+        "GlacialCrownShard_L",
+        "GlacialIcePauldron_R",
+        "GlacialCrystalRib_R",
+        "GlacialShardGreave_R",
+        "GlacialFrostTasset_R",
+        "GlacialCrownShard_R"
+      ],
+      "sculpted_cloth_panel_count": 2,
+      "sculpted_cloth_panel_names": [
+        "GlacialMantlePanel_L",
+        "GlacialMantlePanel_R"
+      ],
+      "sha256": "198bb58ce95091929ef5b5abefeaf5273977a63564a976ab07102a695c381f67"
     },
     {
       "id": "boss.mire_oracle",
@@ -1041,8 +1373,8 @@
       "display": "MireOracle",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_mire_oracle.fbx",
-      "vertices": 11414,
-      "triangles": 22372,
+      "vertices": 15026,
+      "triangles": 29492,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1126,7 +1458,39 @@
       ],
       "style": "oracle",
       "surface_detail_pieces": 38,
-      "sha256": "63502106a48351d533e523f205228ad60fd71139ef8e316beeb5c37c517bd1f8"
+      "sculpted_armour_panel_count": 24,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "MireCarapacePauldron_L",
+        "MireOracleRibScale_L",
+        "MireOracleForefin_L",
+        "MireOracleHipFin_L",
+        "MireSporeCrown_L",
+        "MireCarapacePauldron_R",
+        "MireOracleRibScale_R",
+        "MireOracleForefin_R",
+        "MireOracleHipFin_R",
+        "MireSporeCrown_R"
+      ],
+      "sculpted_cloth_panel_count": 2,
+      "sculpted_cloth_panel_names": [
+        "MireOracleVeil_L",
+        "MireOracleVeil_R"
+      ],
+      "sha256": "a2959928305c646bf81a0bb0dc38e8136dd5871b9dd02ea03a833a657516d061"
     },
     {
       "id": "boss.rift_sovereign",
@@ -1134,8 +1498,8 @@
       "display": "RiftSovereignBoss",
       "family": "boss",
       "path": "bosses/EOTR_Boss_boss_rift_sovereign.fbx",
-      "vertices": 11028,
-      "triangles": 21584,
+      "vertices": 14496,
+      "triangles": 28416,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1219,7 +1583,39 @@
       ],
       "style": "sovereign",
       "surface_detail_pieces": 38,
-      "sha256": "1ccd307743097b53e40f1c845d1863541af87cf39ab17269ed1c73f0b25d0d3c"
+      "sculpted_armour_panel_count": 24,
+      "sculpted_armour_panel_names": [
+        "ChestRibShell_L",
+        "PauldronCrown_L",
+        "ForearmShell_L",
+        "HipTasset_L",
+        "ThighCrown_L",
+        "KneeShell_L",
+        "GreaveShell_L",
+        "ChestRibShell_R",
+        "PauldronCrown_R",
+        "ForearmShell_R",
+        "HipTasset_R",
+        "ThighCrown_R",
+        "KneeShell_R",
+        "GreaveShell_R",
+        "SovereignVoidPauldron_L",
+        "SovereignVoidRib_L",
+        "SovereignWingBlade_L",
+        "SovereignForearmBlade_L",
+        "SovereignThighShard_L",
+        "SovereignVoidPauldron_R",
+        "SovereignVoidRib_R",
+        "SovereignWingBlade_R",
+        "SovereignForearmBlade_R",
+        "SovereignThighShard_R"
+      ],
+      "sculpted_cloth_panel_count": 2,
+      "sculpted_cloth_panel_names": [
+        "SovereignVoidSash_L",
+        "SovereignVoidSash_R"
+      ],
+      "sha256": "89d456de8f6254e9fdd49169ab7a936de6a523092484181916f2dfb200ba9b50"
     },
     {
       "id": "npc.mira",
@@ -1227,8 +1623,8 @@
       "display": "Mira",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_mira.fbx",
-      "vertices": 10750,
-      "triangles": 21128,
+      "vertices": 11470,
+      "triangles": 22568,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1290,7 +1686,11 @@
       ],
       "style": "keeper",
       "surface_detail_pieces": 30,
-      "sha256": "73ff05cc2039ef3eab0682225e938f0f78b840af793948ee5d1d27cdaf26217e"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "56f40eedec2901fe83ad80d2eb07dc2c30fcea39d231d03b42c8cc3b35e1af53"
     },
     {
       "id": "npc.rami",
@@ -1298,8 +1698,8 @@
       "display": "Rami",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_rami.fbx",
-      "vertices": 10630,
-      "triangles": 20872,
+      "vertices": 11206,
+      "triangles": 22024,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1361,7 +1761,11 @@
       ],
       "style": "hunter",
       "surface_detail_pieces": 30,
-      "sha256": "81a834f75fd819801631882ac3dfe856a66bc4c797bdd27949b45b40f9cb5ae9"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "392e6e93c418f1157bcfb444fe3a7eaf967e4cab028d4ff3c2e8435e18735f5b"
     },
     {
       "id": "npc.sahar",
@@ -1369,8 +1773,8 @@
       "display": "Sahar",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_sahar.fbx",
-      "vertices": 10826,
-      "triangles": 21252,
+      "vertices": 11402,
+      "triangles": 22404,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1432,7 +1836,11 @@
       ],
       "style": "scholar",
       "surface_detail_pieces": 33,
-      "sha256": "b58965eba950c670c1961b934b055c44a105b3c76b15f2502f2b16198de6a0d8"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "ac9f3cdf41b7b165ed7cd5761a1c9beba43a61f150b76b75857f381f3087ac9e"
     },
     {
       "id": "npc.nabil",
@@ -1440,8 +1848,8 @@
       "display": "Nabil",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_nabil.fbx",
-      "vertices": 10598,
-      "triangles": 20792,
+      "vertices": 11030,
+      "triangles": 21656,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1503,7 +1911,11 @@
       ],
       "style": "cartographer",
       "surface_detail_pieces": 33,
-      "sha256": "6f7ddfba4d478485b23502f4de6c4728acb492c63e7ccf1f27456ff787cf9d3b"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "6f570dc01aba75df8cbf8c82799bc4ae40f602ca2aac4e5c85d5c90562bad5dc"
     },
     {
       "id": "npc.ember.marek",
@@ -1511,8 +1923,8 @@
       "display": "Marek",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_ember_marek.fbx",
-      "vertices": 10724,
-      "triangles": 21048,
+      "vertices": 11156,
+      "triangles": 21912,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1574,7 +1986,11 @@
       ],
       "style": "blacksmith",
       "surface_detail_pieces": 31,
-      "sha256": "6ee857be6d1d98ab1c924f88acb6752040e6f8c1de4fa433b41400864220f8fd"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "e1060caabbe6a5bda9c179f7d914df89bdae9513c00d941da7b7ac9c6c1d5648"
     },
     {
       "id": "npc.frost.eira",
@@ -1582,8 +1998,8 @@
       "display": "Eira",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_frost_eira.fbx",
-      "vertices": 10796,
-      "triangles": 21216,
+      "vertices": 11516,
+      "triangles": 22656,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1645,7 +2061,11 @@
       ],
       "style": "watcher",
       "surface_detail_pieces": 30,
-      "sha256": "45126bf3d567df91b32c2fd3b5ab6245324d3d681ff1c473397ace6fd2d37e28"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "77f2ffbc571d72167fae7e0ab2ec8036a613d04d2675790b4cc98e2bd8926867"
     },
     {
       "id": "npc.mire.salim",
@@ -1653,8 +2073,8 @@
       "display": "Salim",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_mire_salim.fbx",
-      "vertices": 10708,
-      "triangles": 21028,
+      "vertices": 11284,
+      "triangles": 22180,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1716,7 +2136,11 @@
       ],
       "style": "ferryman",
       "surface_detail_pieces": 30,
-      "sha256": "782b4b9c4effaaf43014a2c8dab7dcff39e72c1320b636e6ba41f9fdacef10eb"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "a271ab7471b5e3a6dfc8a1d6c5b5950d5eef72f3a7067db2cdbdb13b645d8ff3"
     },
     {
       "id": "npc.citadel.veyra",
@@ -1724,8 +2148,8 @@
       "display": "Veyra",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_citadel_veyra.fbx",
-      "vertices": 10750,
-      "triangles": 21128,
+      "vertices": 11470,
+      "triangles": 22568,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1787,7 +2211,11 @@
       ],
       "style": "keeper",
       "surface_detail_pieces": 30,
-      "sha256": "1ed8e579728ffbcd2b163321ac4e1df07fe309fb9505449ccca30035bbea8893"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "d8197d089759045dfdd806bf16b8cdc0b94b492db5b341c5e9d86fa775d397c7"
     },
     {
       "id": "npc.verdant.alen",
@@ -1795,8 +2223,8 @@
       "display": "Alen",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_verdant_alen.fbx",
-      "vertices": 10566,
-      "triangles": 20740,
+      "vertices": 11142,
+      "triangles": 21892,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1858,7 +2286,11 @@
       ],
       "style": "herbalist",
       "surface_detail_pieces": 34,
-      "sha256": "a7d054c12053d21681db584d885caeb5d6e0fe2c3ceae3df379c923d18ab28f3"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "53388062339a2aa1c3e8c61d283a787ccb92806abb966d286e82ce022aed56b3"
     },
     {
       "id": "npc.ember.baran",
@@ -1866,8 +2298,8 @@
       "display": "Baran",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_ember_baran.fbx",
-      "vertices": 10724,
-      "triangles": 21048,
+      "vertices": 11156,
+      "triangles": 21912,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -1929,7 +2361,11 @@
       ],
       "style": "potter",
       "surface_detail_pieces": 31,
-      "sha256": "438e879e926b0a8f88c82f1a55b0ad2eb0b71066a40ad4e2ce9a9629e1b65dd7"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "076b265188ed4303bc1f1cf20b8b58106f529ef9e39805229876f239141359bd"
     },
     {
       "id": "npc.frost.helia",
@@ -1937,8 +2373,8 @@
       "display": "Helia",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_frost_helia.fbx",
-      "vertices": 10566,
-      "triangles": 20740,
+      "vertices": 11142,
+      "triangles": 21892,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2000,7 +2436,11 @@
       ],
       "style": "weaver",
       "surface_detail_pieces": 34,
-      "sha256": "038a8f487fd08c0c4473efd49a9cbadfe16f418efe2dc373d3abe7af39716b6e"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "4f5650cc012c88c15fe16a500e916a5754d825cce5e38d5a7844b882e28dc4e6"
     },
     {
       "id": "npc.mire.sada",
@@ -2008,8 +2448,8 @@
       "display": "Sada",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_mire_sada.fbx",
-      "vertices": 10568,
-      "triangles": 20740,
+      "vertices": 11144,
+      "triangles": 21892,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2071,7 +2511,11 @@
       ],
       "style": "lantern",
       "surface_detail_pieces": 34,
-      "sha256": "ec900f64b99d67a555db4413de5292223a040c1854572955a72178c0bdcf572b"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "51f8a4d292720e6089e86e3e61af6e1cb5f0c96eaab88d930dac6e49e529374f"
     },
     {
       "id": "npc.citadel.orin",
@@ -2079,8 +2523,8 @@
       "display": "Orin",
       "family": "npc",
       "path": "npcs/EOTR_Npc_npc_citadel_orin.fbx",
-      "vertices": 11082,
-      "triangles": 21764,
+      "vertices": 11802,
+      "triangles": 23204,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2142,7 +2586,11 @@
       ],
       "style": "scribe",
       "surface_detail_pieces": 33,
-      "sha256": "958514a1272c78c784d9ea351c759b033e393c8ad856d244bdb60c718cb8deb0"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "993c852d6e612e558d56dd641f5efcf0d89beb8dd3ca03bfb21220c64e66fb70"
     },
     {
       "id": "merchant.verdant.lina",
@@ -2150,8 +2598,8 @@
       "display": "Lina",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_verdant_lina.fbx",
-      "vertices": 10566,
-      "triangles": 20740,
+      "vertices": 11142,
+      "triangles": 21892,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2216,7 +2664,11 @@
       ],
       "style": "herbalist",
       "surface_detail_pieces": 34,
-      "sha256": "1001a13248d7ebd727873a1a96f599a2068bc11d93068b9bd955dd1e30c7d071"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "02bcd0996926c966ec67163d02e55001080eb803cc85fdead27a6b3be3b4f0ed"
     },
     {
       "id": "merchant.ember.tarek",
@@ -2224,8 +2676,8 @@
       "display": "Tarek",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_ember_tarek.fbx",
-      "vertices": 10724,
-      "triangles": 21048,
+      "vertices": 11156,
+      "triangles": 21912,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2290,7 +2742,11 @@
       ],
       "style": "blacksmith",
       "surface_detail_pieces": 31,
-      "sha256": "a6a78ac06365c8fc832f5d549974ae08bc7214b589e6d354597d5a21e50df879"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "940e9783c59ff320b2ac857269833aed0733f662d2c97bf82ea64ec5c9aecd01"
     },
     {
       "id": "merchant.frost.edda",
@@ -2298,8 +2754,8 @@
       "display": "Edda",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_frost_edda.fbx",
-      "vertices": 10354,
-      "triangles": 20328,
+      "vertices": 10786,
+      "triangles": 21192,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2364,7 +2820,11 @@
       ],
       "style": "trader",
       "surface_detail_pieces": 31,
-      "sha256": "e04185e8e1adfb21704e20180a98b2d8f768d48bc6fc13db7a4044bc01f382e7"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "79fde10068503a54dd3df8906ecf1dd75bf588b3062da4b9d3102e0ea4020b68"
     },
     {
       "id": "merchant.mire.nour",
@@ -2372,8 +2832,8 @@
       "display": "Nour",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_mire_nour.fbx",
-      "vertices": 10566,
-      "triangles": 20740,
+      "vertices": 11142,
+      "triangles": 21892,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2438,7 +2898,11 @@
       ],
       "style": "herbalist",
       "surface_detail_pieces": 34,
-      "sha256": "cc2456026dd1ba665d48e29aab005f0574a989710f9e95b79d243e9221337573"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "8fab2f4404c1a6b90071ed5e5743568d3655747ea9d22f1e38c81b9df1997159"
     },
     {
       "id": "merchant.citadel.khal",
@@ -2446,8 +2910,8 @@
       "display": "Khal",
       "family": "merchant",
       "path": "merchants/EOTR_Merchant_merchant_citadel_khal.fbx",
-      "vertices": 10724,
-      "triangles": 21048,
+      "vertices": 11156,
+      "triangles": 21912,
       "bones": 33,
       "deforming_bones": 32,
       "facial_bones": [
@@ -2512,12 +2976,16 @@
       ],
       "style": "blacksmith",
       "surface_detail_pieces": 31,
-      "sha256": "f57efb942aa471f0964b2218e5530b02ad6aed7473ba56ca00afaef66460a14b"
+      "sculpted_armour_panel_count": 0,
+      "sculpted_armour_panel_names": [],
+      "sculpted_cloth_panel_count": 0,
+      "sculpted_cloth_panel_names": [],
+      "sha256": "59e8143a8e1202d515a98818d15db3206368344ecb30aeaa81f905ac8c5ea81f"
     }
   ],
   "source_blend": {
     "path": "godot/art/source/EOTR_Actor_Expansion_Godot_Source.blend",
-    "size_bytes": 16943704,
-    "sha256": "5b58619c1ff655b6f405737087fb6f5782248aab35122d3842870cf6eb5f49b7"
+    "size_bytes": 18494817,
+    "sha256": "f6b4e0836770e421b203769ade3c61219e3bc4bc7ca2a2dd09088e6e31f90b59"
   }
 }
