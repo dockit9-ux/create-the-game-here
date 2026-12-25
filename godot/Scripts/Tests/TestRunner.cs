@@ -788,6 +788,45 @@ public partial class TestRunner : Node
         Check(TestGeneratedRegionArt("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn", "hollow_citadel"),
             "generated_hollow_citadel_keeps_far_hlod_and_streams_near_lod0");
 
+        bool residentRegionLightmapReady =
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_VerdantReach_Art.tscn") &&
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_EmberScar_AAA_Art.tscn") &&
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_Frostveil_AAA_Art.tscn") &&
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_DrownedMire_AAA_Art.tscn") &&
+            TestStaticLightmapReadiness("res://scenes/generated/regions/EOTR_HollowCitadel_AAA_Art.tscn");
+        Check(residentRegionLightmapReady,
+            "all_five_resident_region_environment_scenes_have_uv2_and_static_gi_meshes");
+
+        string[] expandedRegionIds =
+            ["ember_scar", "frostveil", "drowned_mire", "hollow_citadel"];
+        int validatedLightmapChunkCount = 0;
+        bool allLightmapChunksReady = true;
+        foreach (string regionId in expandedRegionIds)
+        {
+            for (int cellX = 0; cellX < 4; cellX++)
+            {
+                for (int cellY = 0; cellY < 4; cellY++)
+                {
+                    if (!RegionSceneCatalog.TryGetChunkScenePath(
+                            regionId, cellX, cellY, out string chunkPath) ||
+                        !ResourceLoader.Exists(chunkPath, "PackedScene") ||
+                        !TestStaticLightmapReadiness(chunkPath))
+                    {
+                        allLightmapChunksReady = false;
+                        GD.PushError(
+                            $"[EOTR][LIGHTMAP] Missing UV2/static-GI-ready chunk: " +
+                            $"{regionId} ({cellX},{cellY}).");
+                    }
+                    else
+                    {
+                        validatedLightmapChunkCount++;
+                    }
+                }
+            }
+        }
+        Check(allLightmapChunksReady && validatedLightmapChunkCount == 64,
+            "all_sixty_four_streamed_lod0_region_chunks_have_uv2_and_static_gi_meshes");
+
         Vector2 lowerLeftCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(0, 0);
         Vector2 upperRightCellCenter = RegionalEnvironmentChunkStreamer.GetCellCenter(3, 3);
         bool canopyBudgetScalesAcrossAndroidTiers =
@@ -3572,6 +3611,76 @@ public partial class TestRunner : Node
                 metadataAccepted &&
                 staticBodies > 0 &&
                 shapes > 0;
+        }
+        finally
+        {
+            root.Free();
+        }
+    }
+
+    private bool TestStaticLightmapReadiness(string resourcePath)
+    {
+        PackedScene? packed = GD.Load<PackedScene>(resourcePath);
+        if (packed is null || !packed.CanInstantiate())
+        {
+            GD.PushError("[EOTR][LIGHTMAP] Static environment scene could not be loaded: " + resourcePath);
+            return false;
+        }
+
+        Node root = packed.Instantiate();
+        try
+        {
+            MeshInstance3D[] meshes = FindDescendants<MeshInstance3D>(root)
+                .Where(mesh => mesh.Mesh is not null)
+                .ToArray();
+            int surfaceCount = 0;
+            int invalidUv2SurfaceCount = 0;
+            int nonStaticMeshCount = 0;
+
+            foreach (MeshInstance3D mesh in meshes)
+            {
+                if (mesh.Get("gi_mode").AsInt32() != 1)
+                    nonStaticMeshCount++;
+
+                Mesh source = mesh.Mesh!;
+                for (int surfaceIndex = 0; surfaceIndex < source.GetSurfaceCount(); surfaceIndex++)
+                {
+                    Godot.Collections.Array arrays = source.SurfaceGetArrays(surfaceIndex);
+                    if (arrays.Count <= 5)
+                    {
+                        invalidUv2SurfaceCount++;
+                        continue;
+                    }
+
+                    Variant verticesValue = arrays[0];
+                    Variant uv2Value = arrays[5];
+                    if (verticesValue.VariantType != Variant.Type.PackedVector3Array ||
+                        uv2Value.VariantType != Variant.Type.PackedVector2Array)
+                    {
+                        invalidUv2SurfaceCount++;
+                        continue;
+                    }
+
+                    Vector3[] vertices = verticesValue.AsVector3Array();
+                    Vector2[] uv2 = uv2Value.AsVector2Array();
+                    if (vertices.Length == 0 || uv2.Length != vertices.Length ||
+                        uv2.Any(value => !float.IsFinite(value.X) || !float.IsFinite(value.Y)))
+                    {
+                        invalidUv2SurfaceCount++;
+                        continue;
+                    }
+
+                    surfaceCount++;
+                }
+            }
+
+            bool ready = meshes.Length > 0 && surfaceCount > 0 &&
+                invalidUv2SurfaceCount == 0 && nonStaticMeshCount == 0;
+            GD.Print(
+                $"[EOTR][LIGHTMAP] {resourcePath}: meshes={meshes.Length}, " +
+                $"surfaces={surfaceCount}, invalidUv2={invalidUv2SurfaceCount}, " +
+                $"nonStatic={nonStaticMeshCount}, ready={ready}");
+            return ready;
         }
         finally
         {
