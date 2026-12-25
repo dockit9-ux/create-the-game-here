@@ -55,6 +55,262 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def build_void_vault_gate_art(region_art, root: Path, region_output_root: Path):
+    """Export an authored PBR portal frame and a separately hinged Void Vault door leaf."""
+    collection = region_art.make_collection("EOTR_StoryGate_VoidVault_Asset")
+
+    voidstone = region_art.pbr_material(
+        "EOTR_VoidVaultGate_Obsidian", (.055, .038, .092, 1), .42, .78)
+    dark_metal = region_art.pbr_material(
+        "EOTR_VoidVaultGate_BlackenedIron", (.085, .072, .12, 1), .88, .30)
+    silver = region_art.pbr_material(
+        "EOTR_VoidVaultGate_AgedSilver", (.48, .43, .60, 1), .91, .24)
+    pale_trim = region_art.pbr_material(
+        "EOTR_VoidVaultGate_PaleBoneTrim", (.34, .29, .44, 1), .34, .55)
+    violet = region_art.pbr_material(
+        "EOTR_VoidVaultGate_RiftEnamel", (.27, .055, .46, 1), .52, .22,
+        emission=(.46, .08, .94, 1), emission_strength=1.25)
+    glow = region_art.pbr_material(
+        "EOTR_VoidVaultGate_SealEmission", (.62, .18, 1, 1), .12, .16,
+        emission=(.58, .12, 1, 1), emission_strength=3.0)
+
+    frame_parts, leaf_parts = [], []
+
+    def box(parts, name, location, scale, material, bevel=.025, rotation_y=0.0):
+        obj = region_art.primitive_cube(
+            name, location, scale, material, collection, bevel=0.0)
+        obj.rotation_euler = (0.0, rotation_y, 0.0)
+        if bevel > 0:
+            bpy.ops.object.select_all(action="DESELECT")
+            obj.select_set(True)
+            bpy.context.view_layer.objects.active = obj
+            bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+            modifier = obj.modifiers.new("Hand-finished bevel", "BEVEL")
+            modifier.width = min(bevel, min(scale) * .22)
+            modifier.segments = 3
+            modifier.limit_method = "ANGLE"
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
+        obj["eotr_authored_component"] = True
+        parts.append(obj)
+        return obj
+
+    def ico(parts, name, location, scale, material, subdivisions=2):
+        obj = region_art.primitive_ico(
+            name, location, scale, material, collection, subdivisions=subdivisions)
+        obj["eotr_authored_component"] = True
+        parts.append(obj)
+        return obj
+
+    def cylinder(parts, name, start, end, radius, material, vertices=12, radius_top=None):
+        obj = region_art.primitive_cylinder(
+            name, start, end, radius, material, collection,
+            radius_top=radius_top, vertices=vertices)
+        obj["eotr_authored_component"] = True
+        parts.append(obj)
+        return obj
+
+    def ring(parts, name, location, major, minor, material):
+        obj = region_art.primitive_torus(
+            name, location, major, minor, material, collection,
+            rotation=(math.pi * .5, 0.0, 0.0))
+        obj["eotr_authored_component"] = True
+        parts.append(obj)
+        return obj
+
+    def prism(parts, name, vertices, faces, material):
+        obj = region_art.mesh_from_pydata(
+            name, vertices, faces, collection, material, smooth=False)
+        obj["eotr_authored_component"] = True
+        parts.append(obj)
+        return obj
+
+    # Fixed carved portal surround. Origin: centre of the threshold.
+    for side in (-1, 1):
+        x = side * 1.17
+        box(frame_parts, f"VoidGateFrame_Jamb_{side}",
+            (x, 0, 1.52), (.34, .52, 3.04), voidstone, .065)
+        box(frame_parts, f"VoidGateFrame_JambFoot_{side}",
+            (x, 0, .16), (.58, .72, .31), dark_metal, .045)
+        box(frame_parts, f"VoidGateFrame_JambCapital_{side}",
+            (x, 0, 2.93), (.56, .68, .24), silver, .035)
+        for offset in (-.105, .105):
+            box(frame_parts, f"VoidGateFrame_Flute_{side}_{offset}",
+                (x + offset, -.276, 1.60), (.038, .045, 2.24), silver, .012)
+            box(frame_parts, f"VoidGateFrame_FluteBack_{side}_{offset}",
+                (x + offset, .276, 1.60), (.038, .045, 2.24), silver, .012)
+        for z in (.42, 1.50, 2.58):
+            ring(frame_parts, f"VoidGateFrame_SideSeal_{side}_{z}",
+                 (x, -.285, z), .17, .035, violet)
+            ico(frame_parts, f"VoidGateFrame_SideGem_{side}_{z}",
+                (x, -.294, z), (.075, .045, .11), glow, 2)
+        for z in (.30, 2.72):
+            for face in (-1, 1):
+                ico(frame_parts, f"VoidGateFrame_Rivet_{side}_{z}_{face}",
+                    (x + face * .19, -.295, z), (.055, .035, .055), pale_trim, 1)
+
+    box(frame_parts, "VoidGateFrame_Lintel",
+        (0, 0, 3.10), (2.80, .62, .34), dark_metal, .055)
+    box(frame_parts, "VoidGateFrame_LintelInlay",
+        (0, -.328, 3.10), (2.46, .055, .12), silver, .018)
+    box(frame_parts, "VoidGateFrame_Threshold",
+        (0, 0, .055), (2.64, .82, .13), silver, .025)
+
+    # Solid pointed gothic crown, not a flat decorative card.
+    prism(
+        frame_parts,
+        "VoidGateFrame_GothicCrown",
+        [
+            (-1.40, -.27, 3.24), (0, -.27, 3.82), (1.40, -.27, 3.24),
+            (-1.40, .27, 3.24), (0, .27, 3.82), (1.40, .27, 3.24)
+        ],
+        [
+            (0, 1, 2), (5, 4, 3),
+            (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)
+        ],
+        voidstone
+    )
+    for side in (-1, 1):
+        cylinder(frame_parts, f"VoidGateFrame_CrownSpire_{side}",
+            (side * 1.31, 0, 3.18), (side * 1.47, 0, 3.62),
+            .095, silver, vertices=10, radius_top=.015)
+        ring(frame_parts, f"VoidGateFrame_CrownRing_{side}",
+            (side * .86, -.31, 3.30), .12, .028, glow)
+    ico(frame_parts, "VoidGateFrame_CrownKeystone",
+        (0, -.34, 3.48), (.20, .09, .29), violet, 2)
+    ico(frame_parts, "VoidGateFrame_CrownEye",
+        (0, -.405, 3.49), (.085, .035, .12), glow, 2)
+    ring(frame_parts, "VoidGateFrame_CrownHalo",
+        (0, -.35, 3.48), .24, .035, silver)
+
+    for side in (-1, 1):
+        box(frame_parts, f"VoidGateFrame_InnerJambLine_{side}",
+            (side * 1.035, -.30, 1.48), (.045, .055, 2.72), violet, .014)
+        for z in (.42, 1.42, 2.42):
+            cylinder(frame_parts, f"VoidGateFrame_HingeStud_{side}_{z}",
+                (side * 1.17, -.34, z), (side * 1.17, .34, z),
+                .075, dark_metal, vertices=12)
+            ring(frame_parts, f"VoidGateFrame_HingeCollar_{side}_{z}",
+                (side * 1.17, -.365, z), .095, .025, silver)
+
+    # Moving leaf origin is at its left hinge; the mesh spans X=0..2.04, Z=0..2.88.
+    width, height = 2.04, 2.88
+    box(leaf_parts, "VoidGateLeaf_ObsidianCore",
+        (width * .5, 0, height * .5), (width, .22, height), voidstone, .075)
+    for face in (-1, 1):
+        y = face * .125
+        box(leaf_parts, f"VoidGateLeaf_RailLeft_{face}",
+            (.105, y, height * .5), (.15, .075, height - .20), dark_metal, .026)
+        box(leaf_parts, f"VoidGateLeaf_RailRight_{face}",
+            (width - .105, y, height * .5), (.15, .075, height - .20), dark_metal, .026)
+        box(leaf_parts, f"VoidGateLeaf_RailTop_{face}",
+            (width * .5, y, height - .105), (width - .20, .075, .15), dark_metal, .026)
+        box(leaf_parts, f"VoidGateLeaf_RailBottom_{face}",
+            (width * .5, y, .105), (width - .20, .075, .15), dark_metal, .026)
+        for x in (.105, width - .105):
+            box(leaf_parts, f"VoidGateLeaf_RailInlay_{face}_{x}",
+                (x, face * .190, height * .5), (.032, .035, height - .34), silver, .010)
+        for z in (.105, height - .105):
+            box(leaf_parts, f"VoidGateLeaf_RailInlayH_{face}_{z}",
+                (width * .5, face * .190, z), (width - .34, .035, .032), silver, .010)
+
+        # Upper and lower recessed panels with double raised borders.
+        for panel_index, zc in enumerate((.64, 2.28)):
+            box(leaf_parts, f"VoidGateLeaf_Recess_{face}_{panel_index}",
+                (width * .5, face * .135, zc), (.98, .035, .78), dark_metal, .035)
+            box(leaf_parts, f"VoidGateLeaf_Inset_{face}_{panel_index}",
+                (width * .5, face * .162, zc), (.78, .022, .59), violet, .025)
+            for x in (.53, 1.51):
+                box(leaf_parts, f"VoidGateLeaf_PanelBead_{face}_{panel_index}_{x}",
+                    (x, face * .184, zc), (.035, .035, .82), silver, .012)
+            for z in (zc - .39, zc + .39):
+                box(leaf_parts, f"VoidGateLeaf_PanelBeadH_{face}_{panel_index}_{z}",
+                    (width * .5, face * .184, z), (1.00, .035, .035), silver, .012)
+            ico(leaf_parts, f"VoidGateLeaf_PanelGem_{face}_{panel_index}",
+                (width * .5, face * .205, zc), (.095, .050, .14), glow, 2)
+
+        center_x, center_z = width * .5, height * .5 + .03
+        for ring_index, (major, minor, material) in enumerate((
+            (.48, .055, silver), (.39, .035, violet), (.29, .027, glow)
+        )):
+            ring(leaf_parts, f"VoidGateLeaf_SealRing_{face}_{ring_index}",
+                (center_x, face * .205, center_z), major, minor, material)
+        ico(leaf_parts, f"VoidGateLeaf_SealHeart_{face}",
+            (center_x, face * .238, center_z), (.22, .075, .32), glow, 3)
+        ico(leaf_parts, f"VoidGateLeaf_SealCore_{face}",
+            (center_x, face * .300, center_z), (.10, .045, .16), pale_trim, 2)
+        box(leaf_parts, f"VoidGateLeaf_SealSpine_{face}",
+            (center_x, face * .20, center_z), (.075, .07, 1.30), silver, .018)
+
+        for rune_index in range(12):
+            angle = math.tau * rune_index / 12
+            x = center_x + math.cos(angle) * .59
+            z = center_z + math.sin(angle) * .59
+            ico(leaf_parts, f"VoidGateLeaf_Rune_{face}_{rune_index}",
+                (x, face * .22, z), (.055, .032, .10), glow if rune_index % 3 == 0 else pale_trim, 1)
+        for rivet_index in range(8):
+            x = .27 + (rivet_index % 2) * (width - .54)
+            z = .30 + (rivet_index // 2) * .76
+            ico(leaf_parts, f"VoidGateLeaf_Rivet_{face}_{rivet_index}",
+                (x, face * .214, z), (.045, .03, .045), silver, 1)
+
+    for z in (.48, 1.44, 2.40):
+        cylinder(leaf_parts, f"VoidGateLeaf_HingeBarrel_{z}",
+            (.09, -.22, z), (.09, .22, z), .085, dark_metal, vertices=14)
+        ring(leaf_parts, f"VoidGateLeaf_HingeBand_{z}",
+            (.09, -.235, z), .10, .024, silver)
+
+    def finish_asset(parts, name, role):
+        combined = region_art.join_region_meshes(collection, parts, name)
+        bpy.context.scene.cursor.location = (0.0, 0.0, 0.0)
+        bpy.context.view_layer.objects.active = combined
+        combined.select_set(True)
+        bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+        bpy.context.view_layer.update()
+        combined["eotr_asset_role"] = role
+        combined["eotr_original_region_master_modified"] = False
+        combined["eotr_story_gate_original_geometry"] = True
+        return combined
+
+    frame = finish_asset(
+        frame_parts, "EOTR_HollowCitadel_VoidVaultGateFrame",
+        "Authored static PBR gothic portal surround for the Hollow Citadel Void Vault")
+    leaf = finish_asset(
+        leaf_parts, "EOTR_HollowCitadel_VoidVaultGateLeaf",
+        "Authored hinged PBR obsidian and silver Void Vault door leaf")
+
+    gate_output = region_output_root / "Props"
+    gate_output.mkdir(parents=True, exist_ok=True)
+    records = []
+    for asset_id, obj, role, components in (
+        ("VoidVaultGateFrame", frame, "static_portal_frame", len(frame_parts)),
+        ("VoidVaultGateLeaf", leaf, "hinged_door_leaf", len(leaf_parts)),
+    ):
+        file_name = f"EOTR_HollowCitadel_AAA_{asset_id}.fbx"
+        filepath = gate_output / file_name
+        region_art.export_fbx(filepath, obj)
+        vertices = len(obj.data.vertices)
+        triangles = sum(len(poly.vertices) - 2 for poly in obj.data.polygons)
+        materials = sorted({mat.name for mat in obj.data.materials if mat})
+        if vertices < 800 or triangles < 1200 or len(materials) < 4 or filepath.stat().st_size < 4096:
+            raise RuntimeError(
+                f"{asset_id} failed art minimums: vertices={vertices}, "
+                f"triangles={triangles}, materials={len(materials)}")
+        records.append({
+            "asset_id": asset_id,
+            "role": role,
+            "path": filepath.relative_to(region_output_root).as_posix(),
+            "sha256": sha256(filepath),
+            "bytes": filepath.stat().st_size,
+            "component_count_before_join": components,
+            "vertices": vertices,
+            "triangles": triangles,
+            "material_count": len(materials),
+            "materials": materials,
+            "origin": "left_hinge" if role == "hinged_door_leaf" else "portal_threshold_center",
+        })
+    return records
+
+
 def main():
     if tuple(bpy.app.version) != PINNED_BLENDER:
         raise RuntimeError(f"Expected Blender {PINNED_BLENDER}, got {tuple(bpy.app.version)}")
@@ -644,6 +900,8 @@ def main():
             "walkable_door_width_m": round(door_half * 2, 3),
         })
 
+    gate_records = build_void_vault_gate_art(region_art, root, output.parent)
+
     source_copy = root / args.source_dir / "EOTR_AAA_Regional_Interior_Source.blend"
     source_copy.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(source_copy))
@@ -659,14 +917,17 @@ def main():
             "sha256": sha256(source_copy),
             "bytes": source_copy.stat().st_size,
         },
-        "license": "Original procedural interior geometry authored in this repository; no external art assets used.",
+        "license": "Original procedural interior and story-gate geometry authored in this repository; no external art assets used.",
         "assets": records,
+        "story_gate_assets": gate_records,
     }
     manifest_path = root / args.source_dir / "EOTR_Regional_Interior_Manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     if len(records) != 15:
         raise RuntimeError(f"Expected fifteen regional interiors and story dungeons, got {len(records)}.")
+    if len(gate_records) != 2:
+        raise RuntimeError(f"Expected two authored Void Vault gate assets, got {len(gate_records)}.")
     for item in records:
         path = output / item["path"]
         if not path.is_file() or sha256(path) != item["sha256"]:
@@ -675,6 +936,7 @@ def main():
         raise RuntimeError("The additive region source was modified during interior generation.")
 
     print("EOTR_REGIONAL_INTERIORS_OK=15")
+    print("EOTR_VOID_VAULT_GATE_ASSETS_OK=2")
     print("EOTR_REGIONAL_INTERIOR_COMPONENTS=" + str(sum(x["component_count_before_join"] for x in records)))
     print("EOTR_REGIONAL_INTERIOR_VERTICES=" + str(sum(x["vertices"] for x in records)))
     print("EOTR_REGIONAL_INTERIOR_SOURCE=" + str(source_copy))

@@ -220,13 +220,22 @@ jobs:
               assert item["vertices"] >= 1500 and item["triangles"] >= 1200
               assert item["material_count"] >= 8
               assert item["walkable_door_width_m"] >= 2.0
+          gate_assets = manifest["story_gate_assets"]
+          assert {item["asset_id"] for item in gate_assets} == {"VoidVaultGateFrame", "VoidVaultGateLeaf"}
+          gate_root = Path("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA")
+          for item in gate_assets:
+              path = gate_root / item["path"]
+              assert path.is_file() and path.stat().st_size > 4096, path
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"], path
+              assert item["vertices"] >= 800 and item["triangles"] >= 1200
+              assert item["material_count"] >= 4
           source = Path(manifest["source_blend"]["path"])
           assert source.is_file() and source.stat().st_size > 4096
           assert hashlib.sha256(source.read_bytes()).hexdigest() == manifest["source_blend"]["sha256"]
           original = Path(manifest["source_region_master"])
           assert original.is_file()
           assert hashlib.sha256(original.read_bytes()).hexdigest() == manifest["source_region_master_sha256"]
-          print("Validated fifteen five-region interior/cave/dungeon FBXs, per-region counts, geometry/material minimums and immutable source hashes.")
+          print("Validated fifteen five-region interior/cave/dungeon FBXs, two authored Void Vault portal/leaf FBXs, geometry/material minimums and immutable source hashes.")
           PY
 
       - name: Copy all regional interior, cave and dungeon FBXs and editable Blender source into Godot
@@ -249,13 +258,20 @@ jobs:
               destination.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(source, destination)
 
+          gate_source_root = Path("Assets/EchoesOfTheRift/Art/Generated/RegionsAAA")
+          gate_destination = Path("godot/art/props")
+          gate_destination.mkdir(parents=True, exist_ok=True)
+          for item in manifest["story_gate_assets"]:
+              source = gate_source_root / item["path"]
+              shutil.copy2(source, gate_destination / source.name)
+
           source_copy = Path(manifest["source_blend"]["path"])
           shutil.copy2(source_copy, Path("godot/art/source/EOTR_AAA_Regional_Interior_Source.blend"))
           shutil.copy2(
               Path("Tools/Blender/Generated/Source/EOTR_Regional_Interior_Manifest.json"),
               Path("godot/art/source/EOTR_Regional_Interior_Manifest.json"),
           )
-          print("Copied fifteen region-specific interior/cave/dungeon FBXs plus the editable derivative source and manifest into Godot.")
+          print("Copied fifteen region-specific interiors, the two authored Void Vault gate FBXs, and the editable Blender source and manifest into Godot.")
           PY
 
       - name: Validate all 80 additive FBX assets, regions and hashes
